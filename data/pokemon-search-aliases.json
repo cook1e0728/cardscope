@@ -1,0 +1,873 @@
+{
+  "notice": "非官方中文名，只作搜尋別名。這是 CardScope 自行整理的台灣與香港玩家常用叫法、簡稱與譯名差異，不是寶可夢官方卡名：只附加到 tcg_cards.search_text 讓搜尋找得到，不寫入 name_zh、不顯示在介面。不確定或有歧義的叫法放 uncertain，不進正式別名清單。",
+  "version": 1,
+  "source": "cardscope-curated",
+  "entries": [
+    {
+      "alias": "皮捷",
+      "expandsTo": "皮卡丘&捷克羅姆",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特 PTCG 板、Dcard 與賽事戰報通用簡稱（對應官方卡名「皮卡丘&捷克羅姆GX」）。"
+    },
+    {
+      "alias": "PikaRom",
+      "expandsTo": "皮卡丘&捷克羅姆",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特與英文圈同步使用之 TAG TEAM 簡稱（Pikachu & Zekrom-GX）。"
+    },
+    {
+      "alias": "金皮捷",
+      "expandsTo": "皮卡丘&捷克羅姆",
+      "kind": "tag-team",
+      "evidence": "台灣玩家對「皮卡丘&捷克羅姆GX」UR 金卡版本之社群與賣場俗稱。"
+    },
+    {
+      "alias": "水波TT",
+      "expandsTo": "水箭龜&波加曼",
+      "kind": "tag-team",
+      "evidence": "台灣蝦皮／拍賣與社群對「水箭龜&波加曼GX」之常用 TAG TEAM 簡稱。"
+    },
+    {
+      "alias": "龜波",
+      "expandsTo": "水箭龜&波加曼",
+      "kind": "tag-team",
+      "evidence": "台灣玩家與賣場對「水箭龜&波加曼GX」之雙字縮寫。"
+    },
+    {
+      "alias": "鯉魚吼鯨",
+      "expandsTo": "鯉魚王&吼鯨王",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特與卡表社群對「鯉魚王&吼鯨王GX」之常用省略簡稱。"
+    },
+    {
+      "alias": "伊布卡比",
+      "expandsTo": "伊布&卡比獸",
+      "kind": "tag-team",
+      "evidence": "台灣社群對「伊布&卡比獸GX」之常用簡稱。"
+    },
+    {
+      "alias": "三鳥TT",
+      "expandsTo": "火焰鳥&閃電鳥&急凍鳥",
+      "kind": "tag-team",
+      "evidence": "台灣 BigGo／拍賣與社群對 TAG TEAM「火焰鳥&閃電鳥&急凍鳥GX」之無歧義簡稱。"
+    },
+    {
+      "alias": "三神鳥TT",
+      "expandsTo": "火焰鳥&閃電鳥&急凍鳥",
+      "kind": "tag-team",
+      "evidence": "台灣玩家社群對 TAG TEAM「火焰鳥&閃電鳥&急凍鳥GX」之別稱。"
+    },
+    {
+      "alias": "超夢幻",
+      "expandsTo": "超夢&夢幻",
+      "kind": "tag-team",
+      "evidence": "台灣玩家與 BigGo 拍賣對「超夢&夢幻GX」之無歧義簡稱。"
+    },
+    {
+      "alias": "超夢TT",
+      "expandsTo": "超夢&夢幻",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特 PTCG 板對「超夢&夢幻GX」牌組之常用簡稱。"
+    },
+    {
+      "alias": "三寶TT",
+      "expandsTo": "波克比&皮寶寶&寶寶丁",
+      "kind": "tag-team",
+      "evidence": "台灣拍賣與玩家對「波克比&皮寶寶&寶寶丁GX」之無歧義簡稱。"
+    },
+    {
+      "alias": "寶寶三",
+      "expandsTo": "波克比&皮寶寶&寶寶丁",
+      "kind": "tag-team",
+      "evidence": "台灣蝦皮／Feebee 賣場對「波克比&皮寶寶&寶寶丁GX」之常用暱稱。"
+    },
+    {
+      "alias": "太陽代歐",
+      "expandsTo": "太陽伊布&代歐奇希斯",
+      "kind": "tag-team",
+      "evidence": "台灣露天拍賣與 YouTube 戰報對「太陽伊布&代歐奇希斯GX」之簡稱。"
+    },
+    {
+      "alias": "月達",
+      "expandsTo": "月亮伊布&達克萊伊",
+      "kind": "tag-team",
+      "evidence": "台灣露天拍賣與玩家社群對「月亮伊布&達克萊伊GX」之雙字簡稱。"
+    },
+    {
+      "alias": "沙奈仙",
+      "expandsTo": "沙奈朵&仙子伊布",
+      "kind": "tag-team",
+      "evidence": "台灣蝦皮賣場與玩家對「沙奈朵&仙子伊布GX」之常用簡稱。"
+    },
+    {
+      "alias": "仙沙",
+      "expandsTo": "沙奈朵&仙子伊布",
+      "kind": "tag-team",
+      "evidence": "台灣社群對「沙奈朵&仙子伊布GX」之反向雙字簡稱。"
+    },
+    {
+      "alias": "惡班TT",
+      "expandsTo": "超級勾魂眼&班基拉斯",
+      "kind": "tag-team",
+      "evidence": "華語 PTCG 戰報影片對惡屬性「超級勾魂眼&班基拉斯GX」之簡稱。"
+    },
+    {
+      "alias": "愛心兄妹",
+      "expandsTo": "拉帝亞斯&拉帝歐斯",
+      "kind": "tag-team",
+      "evidence": "台灣露天、蝦皮與 BigGo 對「拉帝亞斯&拉帝歐斯GX」（SR 異圖愛心構圖）之極高頻暱稱。"
+    },
+    {
+      "alias": "愛心龍",
+      "expandsTo": "拉帝亞斯&拉帝歐斯",
+      "kind": "tag-team",
+      "evidence": "台港收藏圈對「拉帝亞斯&拉帝歐斯GX」SR 異圖版本之俗稱。"
+    },
+    {
+      "alias": "水都兄妹",
+      "expandsTo": "拉帝亞斯&拉帝歐斯",
+      "kind": "tag-team",
+      "evidence": "台港玩家依劇場版《水都的守護神》對「拉帝亞斯&拉帝歐斯GX」之稱呼。"
+    },
+    {
+      "alias": "雙水都",
+      "expandsTo": "拉帝亞斯&拉帝歐斯",
+      "kind": "tag-team",
+      "evidence": "台港社群與賣場對「拉帝亞斯&拉帝歐斯GX」之別稱。"
+    },
+    {
+      "alias": "長耳兔TT",
+      "expandsTo": "超級長耳兔&胖丁",
+      "kind": "tag-team",
+      "evidence": "華語 PTCG 文章對「超級長耳兔&胖丁GX」之簡稱。"
+    },
+    {
+      "alias": "烈咬鬼龍",
+      "expandsTo": "烈咬陸鯊&騎拉帝納",
+      "kind": "tag-team",
+      "evidence": "香港 Carousell 與台灣賣場對「烈咬陸鯊&騎拉帝納GX」之常用簡稱。"
+    },
+    {
+      "alias": "咬鯊鬼龍",
+      "expandsTo": "烈咬陸鯊&騎拉帝納",
+      "kind": "tag-team",
+      "evidence": "台港社群對「烈咬陸鯊&騎拉帝納GX」之簡稱。"
+    },
+    {
+      "alias": "路卡美錄",
+      "expandsTo": "路卡利歐&美錄梅塔",
+      "kind": "tag-team",
+      "evidence": "台灣社群對「路卡利歐&美錄梅塔GX」之常用四字簡稱。"
+    },
+    {
+      "alias": "萊捷",
+      "expandsTo": "萊希拉姆&捷克羅姆",
+      "kind": "tag-team",
+      "evidence": "台灣玩家對「萊希拉姆&捷克羅姆GX」之雙字簡稱。"
+    },
+    {
+      "alias": "萊噴",
+      "expandsTo": "萊希拉姆&噴火龍",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特與賽事戰報對「萊希拉姆&噴火龍GX」之通用簡稱。"
+    },
+    {
+      "alias": "白龍噴",
+      "expandsTo": "萊希拉姆&噴火龍",
+      "kind": "tag-team",
+      "evidence": "台灣社群對「萊希拉姆&噴火龍GX」之常見俗稱。"
+    },
+    {
+      "alias": "金萊噴",
+      "expandsTo": "萊希拉姆&噴火龍",
+      "kind": "tag-team",
+      "evidence": "台灣 BigGo 與拍賣對「萊希拉姆&噴火龍GX」UR 金卡版本之俗稱。"
+    },
+    {
+      "alias": "朽黑TT",
+      "expandsTo": "朽木妖&黑夜魔靈",
+      "kind": "tag-team",
+      "evidence": "台灣 BigGo 與玩家對「朽木妖&黑夜魔靈GX」之簡稱。"
+    },
+    {
+      "alias": "椰蛋樹TT",
+      "expandsTo": "木木梟&阿羅拉椰蛋樹",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特 PTCG 討論對「木木梟&阿羅拉椰蛋樹GX」之常用簡稱。"
+    },
+    {
+      "alias": "費洛蚊",
+      "expandsTo": "費洛美螂&爆肌蚊",
+      "kind": "tag-team",
+      "evidence": "台灣 BigGo 與社群對「費洛美螂&爆肌蚊GX」之常用簡稱。"
+    },
+    {
+      "alias": "蚊螂",
+      "expandsTo": "費洛美螂&爆肌蚊",
+      "kind": "tag-team",
+      "evidence": "台灣社群對「費洛美螂&爆肌蚊GX」之雙字縮寫。"
+    },
+    {
+      "alias": "瑪夏怪力",
+      "expandsTo": "瑪夏多&怪力",
+      "kind": "tag-team",
+      "evidence": "台灣社群與賣場對「瑪夏多&怪力GX」之簡稱。"
+    },
+    {
+      "alias": "四顎惡食",
+      "expandsTo": "四顎針龍&惡食大王",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特攻略文對「四顎針龍&惡食大王GX」之四字簡稱。"
+    },
+    {
+      "alias": "噴狐",
+      "expandsTo": "噴火龍&長尾火狐",
+      "kind": "tag-team",
+      "evidence": "台灣 BigGo／蝦皮賣場對「噴火龍&長尾火狐GX」之雙字簡稱。"
+    },
+    {
+      "alias": "日獅月蝙",
+      "expandsTo": "索爾迦雷歐&露奈雅拉",
+      "kind": "tag-team",
+      "evidence": "台灣社群依外型對「索爾迦雷歐&露奈雅拉GX」之暱稱。"
+    },
+    {
+      "alias": "呆鴨",
+      "expandsTo": "呆呆獸&可達鴨",
+      "kind": "tag-team",
+      "evidence": "台灣蝦皮／BigGo 對「呆呆獸&可達鴨GX」之雙字簡稱。"
+    },
+    {
+      "alias": "耿擬",
+      "expandsTo": "耿鬼&謎擬Q",
+      "kind": "tag-team",
+      "evidence": "台灣 BigGo 與社群對「耿鬼&謎擬QGX」之簡稱（官方卡名含半形 Q）。"
+    },
+    {
+      "alias": "鬼擬",
+      "expandsTo": "耿鬼&謎擬Q",
+      "kind": "tag-team",
+      "evidence": "台灣玩家對「耿鬼&謎擬QGX」之雙字簡稱。"
+    },
+    {
+      "alias": "耿鬼謎擬",
+      "expandsTo": "耿鬼&謎擬Q",
+      "kind": "tag-team",
+      "evidence": "台灣賣場與玩家對「耿鬼&謎擬QGX」之常見省略寫法。"
+    },
+    {
+      "alias": "三神",
+      "expandsTo": "阿爾宙斯&帝牙盧卡&帕路奇亞",
+      "kind": "tag-team",
+      "evidence": "台灣巴哈姆特、Dcard 與香港社群對「阿爾宙斯&帝牙盧卡&帕路奇亞GX」之通用稱呼。"
+    },
+    {
+      "alias": "ADP",
+      "expandsTo": "阿爾宙斯&帝牙盧卡&帕路奇亞",
+      "kind": "tag-team",
+      "evidence": "台灣與香港玩家（含香港官方資訊與蝦皮賣場）通用之英文縮寫（Arceus & Dialga & Palkia）。"
+    },
+    {
+      "alias": "金三神",
+      "expandsTo": "阿爾宙斯&帝牙盧卡&帕路奇亞",
+      "kind": "tag-team",
+      "evidence": "台灣蝦皮拍賣對「阿爾宙斯&帝牙盧卡&帕路奇亞GX」UR 金卡版本之俗稱。"
+    },
+    {
+      "alias": "起源帕",
+      "expandsTo": "起源帕路奇亞",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特／戰報對「起源帕路奇亞V / VSTAR」之簡稱（官方卡名為「起源帕路奇亞」，不含「形態」二字）。"
+    },
+    {
+      "alias": "起源帝",
+      "expandsTo": "起源帝牙盧卡",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣社群對「起源帝牙盧卡V / VSTAR」之簡稱（官方卡名為「起源帝牙盧卡」）。"
+    },
+    {
+      "alias": "惡噴",
+      "expandsTo": "噴火龍ex",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特、PTT 與 YouTube 對惡屬性太晶「噴火龍ex」及其主軸牌組之通用稱呼。"
+    },
+    {
+      "alias": "老噴",
+      "expandsTo": "噴火龍",
+      "kind": "pokemon-nickname",
+      "evidence": "華語與台灣 Dcard／YouTube 寶可夢玩家對「噴火龍」各世代卡牌之常見暱稱。"
+    },
+    {
+      "alias": "黑馬",
+      "expandsTo": "黑馬蕾冠王",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與玩家對「黑馬蕾冠王V / VMAX」之簡稱。"
+    },
+    {
+      "alias": "白馬",
+      "expandsTo": "白馬蕾冠王",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與玩家對「白馬蕾冠王V / VMAX」之簡稱。"
+    },
+    {
+      "alias": "鬼龍",
+      "expandsTo": "騎拉帝納",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特、Dcard 對「騎拉帝納」（VSTAR / GX 等）之通用別稱。"
+    },
+    {
+      "alias": "劍狗",
+      "expandsTo": "蒼響",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與社群對「蒼響」（蒼響V / VSTAR / ex）之通用暱稱。"
+    },
+    {
+      "alias": "盾狗",
+      "expandsTo": "藏瑪然特",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與社群對「藏瑪然特」（藏瑪然特V / VSTAR）之通用暱稱。"
+    },
+    {
+      "alias": "連擊熊",
+      "expandsTo": "連擊武道熊師",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣玩家與巴哈姆特對「連擊武道熊師V / VMAX」之通用簡稱。"
+    },
+    {
+      "alias": "一擊熊",
+      "expandsTo": "一擊武道熊師",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣玩家與巴哈姆特對「一擊武道熊師V / VMAX」之通用簡稱。"
+    },
+    {
+      "alias": "無極",
+      "expandsTo": "無極汰那",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣 PTCG 社群對「無極汰那V / VMAX」之常見雙字簡稱。"
+    },
+    {
+      "alias": "小丑",
+      "expandsTo": "砰頭小丑",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特 PTCG 板對「砰頭小丑GX / 小丑牌組」之通用簡稱。"
+    },
+    {
+      "alias": "光輝忍蛙",
+      "expandsTo": "光輝甲賀忍蛙",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣玩家與 YouTube 牌組解說對「光輝甲賀忍蛙」之通用簡稱。"
+    },
+    {
+      "alias": "光輝噴",
+      "expandsTo": "光輝噴火龍",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣蝦皮與玩家對「光輝噴火龍」之常用簡稱。"
+    },
+    {
+      "alias": "多龍",
+      "expandsTo": "多龍巴魯托",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣玩家對「多龍巴魯托ex / VMAX」之通用簡稱。"
+    },
+    {
+      "alias": "劍豹",
+      "expandsTo": "古劍豹",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣與 YouTube 戰報對「古劍豹ex」之常用簡稱。"
+    },
+    {
+      "alias": "金人",
+      "expandsTo": "賽富豪",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣玩家與 YouTube 實況主對「賽富豪ex」之常見外型暱稱。"
+    },
+    {
+      "alias": "起司人",
+      "expandsTo": "賽富豪",
+      "kind": "pokemon-nickname",
+      "evidence": "寶可夢社群對「賽富豪」之常見外型暱稱。"
+    },
+    {
+      "alias": "雷鼓",
+      "expandsTo": "猛雷鼓",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣 PTCG 玩家對「猛雷鼓ex」之雙字簡稱。"
+    },
+    {
+      "alias": "蝶蝶",
+      "expandsTo": "卡璞・蝶蝶",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣社群對「卡璞・蝶蝶GX」之簡稱（官方卡名含全形間隔號「・」）。"
+    },
+    {
+      "alias": "鳴鳴",
+      "expandsTo": "卡璞・鳴鳴",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣社群對「卡璞・鳴鳴」系列卡牌之簡稱（官方卡名含全形間隔號「・」）。"
+    },
+    {
+      "alias": "咚咚",
+      "expandsTo": "咚咚鼠",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣 PTCG 社群對「咚咚鼠GX」等卡牌之口語簡稱。"
+    },
+    {
+      "alias": "仙布",
+      "expandsTo": "仙子伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與拍賣對「仙子伊布」之通用雙字簡稱。"
+    },
+    {
+      "alias": "月布",
+      "expandsTo": "月亮伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與收藏圈對「月亮伊布」（如月亮伊布VMAX 異圖）之通用簡稱。"
+    },
+    {
+      "alias": "太陽布",
+      "expandsTo": "太陽伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特伊布家族討論對「太陽伊布」之簡稱。"
+    },
+    {
+      "alias": "葉布",
+      "expandsTo": "葉伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特伊布家族討論對「葉伊布」之簡稱。"
+    },
+    {
+      "alias": "冰布",
+      "expandsTo": "冰伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特伊布家族討論對「冰伊布」之簡稱。"
+    },
+    {
+      "alias": "雷布",
+      "expandsTo": "雷伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特伊布家族討論對「雷伊布」之簡稱。"
+    },
+    {
+      "alias": "火布",
+      "expandsTo": "火伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特伊布家族討論對「火伊布」之簡稱。"
+    },
+    {
+      "alias": "水布",
+      "expandsTo": "水伊布",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特伊布家族討論對「水伊布」之簡稱。"
+    },
+    {
+      "alias": "蓋諾",
+      "expandsTo": "蓋諾賽克特",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣玩家對「蓋諾賽克特V / ex」之常用雙字簡稱。"
+    },
+    {
+      "alias": "老班",
+      "expandsTo": "班基拉斯",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣論壇對「班基拉斯」之常用暱稱。"
+    },
+    {
+      "alias": "肥大",
+      "expandsTo": "快龍",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣巴哈姆特與遊戲玩家對「快龍」之經典暱稱。"
+    },
+    {
+      "alias": "皮神",
+      "expandsTo": "皮卡丘",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣社群對「皮卡丘」之常用暱稱。"
+    },
+    {
+      "alias": "卡比",
+      "expandsTo": "卡比獸",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣 PTCG 社群對「卡比獸」之雙字簡稱。"
+    },
+    {
+      "alias": "鬼面",
+      "expandsTo": "厄鬼椪",
+      "kind": "pokemon-nickname",
+      "evidence": "台灣社群對「厄鬼椪」各面具形態卡牌之通稱。"
+    },
+    {
+      "alias": "雪道",
+      "expandsTo": "通頂雪道",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對競技場卡「通頂雪道」（Path to the Peak）之通用簡稱。"
+    },
+    {
+      "alias": "博士",
+      "expandsTo": "博士的研究",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對支援者卡「博士的研究」之通用簡稱。"
+    },
+    {
+      "alias": "老大",
+      "expandsTo": "老大的指令",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對支援者卡「老大的指令」之通用簡稱。"
+    },
+    {
+      "alias": "寶芬",
+      "expandsTo": "好友寶芬",
+      "kind": "trainer-nickname",
+      "evidence": "台灣巴哈姆特與競技牌組討論對物品卡「好友寶芬」之通用簡稱。"
+    },
+    {
+      "alias": "糖果",
+      "expandsTo": "神奇糖果",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對物品卡「神奇糖果」之通用簡稱。"
+    },
+    {
+      "alias": "森石",
+      "expandsTo": "森林封印石",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對寶可夢道具「森林封印石」之無歧義簡稱。"
+    },
+    {
+      "alias": "VIP",
+      "expandsTo": "對戰VIP參加證",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對物品卡「對戰VIP參加證」之通用縮寫。"
+    },
+    {
+      "alias": "反抓",
+      "expandsTo": "反擊捕捉器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對物品卡「反擊捕捉器」之通用簡稱。"
+    },
+    {
+      "alias": "頂抓",
+      "expandsTo": "頂尖捕捉器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對 ACE SPEC「頂尖捕捉器」之簡稱。"
+    },
+    {
+      "alias": "頂級捕捉器",
+      "expandsTo": "頂尖捕捉器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群與賣場對「頂尖捕捉器」（Prime Catcher）之常見異譯／誤記。"
+    },
+    {
+      "alias": "特等捕捉器",
+      "expandsTo": "頂尖捕捉器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群對「頂尖捕捉器」（Prime Catcher）之非官方直譯。"
+    },
+    {
+      "alias": "頭等捕捉器",
+      "expandsTo": "頂尖捕捉器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群對「頂尖捕捉器」（Prime Catcher）之非官方直譯。"
+    },
+    {
+      "alias": "容器",
+      "expandsTo": "大地之容器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣巴哈姆特與牌組討論對物品卡「大地之容器」之簡稱。"
+    },
+    {
+      "alias": "發電機",
+      "expandsTo": "電氣發生器",
+      "kind": "trainer-nickname",
+      "evidence": "台灣玩家對雷系物品卡「電氣發生器」之通用口語稱呼。"
+    },
+    {
+      "alias": "齒輪",
+      "expandsTo": "寶可裝置3.0",
+      "kind": "trainer-nickname",
+      "evidence": "台灣玩家沿用舊譯「寶可齒輪3.0」對「寶可裝置3.0」之簡稱。"
+    },
+    {
+      "alias": "寶可齒輪3.0",
+      "expandsTo": "寶可裝置3.0",
+      "kind": "legacy-translation",
+      "evidence": "台灣官方於朱&紫系列前之舊正式譯名，官方公告視同「寶可裝置3.0」。"
+    },
+    {
+      "alias": "交替",
+      "expandsTo": "寶可夢交替",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對物品卡「寶可夢交替」之雙字簡稱。"
+    },
+    {
+      "alias": "釣竿",
+      "expandsTo": "厲害釣竿",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對物品卡「厲害釣竿」之簡稱。"
+    },
+    {
+      "alias": "粉錘",
+      "expandsTo": "粉碎之錘",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 Feebee／賣場與玩家對「粉碎之錘」之簡稱（亦常見同音俗寫「粉錘」）。"
+    },
+    {
+      "alias": "改錘",
+      "expandsTo": "改造之錘",
+      "kind": "trainer-nickname",
+      "evidence": "台灣蝦皮與玩家對物品卡「改造之錘」之雙字簡稱。"
+    },
+    {
+      "alias": "不公正印章",
+      "expandsTo": "不公印章",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群對 ACE SPEC「不公印章」（Unfair Stamp）之常見非官方直譯。"
+    },
+    {
+      "alias": "英雄披風",
+      "expandsTo": "英雄斗篷",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群對 ACE SPEC「英雄斗篷」（Hero's Cape）之常見非官方直譯。"
+    },
+    {
+      "alias": "大樹",
+      "expandsTo": "壯偉碩木",
+      "kind": "trainer-nickname",
+      "evidence": "台灣巴哈姆特與 YouTube 對 ACE SPEC 競技場卡「壯偉碩木」之簡稱。"
+    },
+    {
+      "alias": "偉大之樹",
+      "expandsTo": "壯偉碩木",
+      "kind": "trainer-nickname",
+      "evidence": "日文「偉大な大樹」直譯，台灣玩家常以此搜尋官方繁中卡「壯偉碩木」。"
+    },
+    {
+      "alias": "夜晚擔架",
+      "expandsTo": "夜間擔架",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群對物品卡「夜間擔架」（Night Stretcher）之常見異譯。"
+    },
+    {
+      "alias": "補給站",
+      "expandsTo": "寶可補給站",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對競技場卡「寶可補給站」之簡稱。"
+    },
+    {
+      "alias": "護符",
+      "expandsTo": "勇氣護符",
+      "kind": "trainer-nickname",
+      "evidence": "台灣 PTCG 社群對寶可夢道具「勇氣護符」之簡稱。"
+    },
+    {
+      "alias": "小藍",
+      "expandsTo": "碧藍的探索",
+      "kind": "trainer-nickname",
+      "evidence": "台灣玩家與賣場對支援者卡「碧藍的探索」之常見暱稱。"
+    },
+    {
+      "alias": "小藍的探索",
+      "expandsTo": "碧藍的探索",
+      "kind": "trainer-nickname",
+      "evidence": "台灣社群依角色譯名對支援者卡「碧藍的探索」之常見誤記／異譯。"
+    },
+    {
+      "alias": "熔接",
+      "expandsTo": "熔接工",
+      "kind": "trainer-nickname",
+      "evidence": "台灣玩家對火系支援者卡「熔接工」之簡稱。"
+    },
+    {
+      "alias": "雙無",
+      "expandsTo": "雙重無色能量",
+      "kind": "energy-nickname",
+      "evidence": "台灣 PTCG 社群對特殊能量「雙重無色能量」之通用雙字簡稱。"
+    },
+    {
+      "alias": "雙無色能量",
+      "expandsTo": "雙重無色能量",
+      "kind": "energy-nickname",
+      "evidence": "台灣玩家與蝦皮賣場對「雙重無色能量」之常見省略寫法。"
+    },
+    {
+      "alias": "雙渦輪",
+      "expandsTo": "雙重渦輪能量",
+      "kind": "energy-nickname",
+      "evidence": "台灣 PTCG 社群對特殊能量「雙重渦輪能量」之簡稱。"
+    },
+    {
+      "alias": "比卡超",
+      "expandsTo": "皮卡丘",
+      "kind": "hk-translation",
+      "evidence": "香港 Carousell 與 LIHKG 玩家搜尋「皮卡丘」卡牌通用之傳統港譯。"
+    },
+    {
+      "alias": "伊貝",
+      "expandsTo": "伊布",
+      "kind": "hk-translation",
+      "evidence": "香港 Carousell 玩家搜尋「伊布」卡牌通用之傳統港譯。"
+    },
+    {
+      "alias": "奇異花",
+      "expandsTo": "妙蛙花",
+      "kind": "hk-translation",
+      "evidence": "香港 Carousell 玩家搜尋「妙蛙花」卡牌通用之傳統港譯。"
+    },
+    {
+      "alias": "啟暴龍",
+      "expandsTo": "快龍",
+      "kind": "hk-translation",
+      "evidence": "香港 Carousell 玩家搜尋「快龍」卡牌通用之傳統港譯。"
+    },
+    {
+      "alias": "乘龍",
+      "expandsTo": "拉普拉斯",
+      "kind": "legacy-translation",
+      "evidence": "台港舊譯，搜尋「拉普拉斯」卡牌常見之跨世代別名。"
+    },
+    {
+      "alias": "比雕",
+      "expandsTo": "大比鳥",
+      "kind": "legacy-translation",
+      "evidence": "台灣巴哈姆特與玩家常混用之「大比鳥」舊譯名。"
+    },
+    {
+      "alias": "雪拉比",
+      "expandsTo": "時拉比",
+      "kind": "legacy-translation",
+      "evidence": "台灣巴哈姆特與玩家常混用之「時拉比」舊譯名。"
+    },
+    {
+      "alias": "3D龍",
+      "expandsTo": "多邊獸",
+      "kind": "legacy-translation",
+      "evidence": "台港舊譯，搜尋「多邊獸」系列卡牌之常見別名。"
+    },
+    {
+      "alias": "呆河馬",
+      "expandsTo": "呆殼獸",
+      "kind": "legacy-translation",
+      "evidence": "台港舊譯，搜尋「呆殼獸」卡牌之常見別名。"
+    },
+    {
+      "alias": "班吉拉",
+      "expandsTo": "班基拉斯",
+      "kind": "legacy-translation",
+      "evidence": "台港舊譯／省字稱呼，搜尋「班基拉斯」卡牌極常見。"
+    },
+    {
+      "alias": "太陽精靈",
+      "expandsTo": "太陽伊布",
+      "kind": "legacy-translation",
+      "evidence": "台港舊譯，搜尋「太陽伊布」卡牌常見之舊譯別名。"
+    },
+    {
+      "alias": "月精靈",
+      "expandsTo": "月亮伊布",
+      "kind": "legacy-translation",
+      "evidence": "台港舊譯，搜尋「月亮伊布」卡牌常見之舊譯別名。"
+    },
+    {
+      "alias": "仙子精靈",
+      "expandsTo": "仙子伊布",
+      "kind": "hk-translation",
+      "evidence": "香港地區搜尋「仙子伊布」卡牌常見之舊譯別名。"
+    }
+  ],
+  "uncertain": [
+    {
+      "alias": "超夢夢",
+      "reason": "台港嚴重歧義：台灣 PTCG 曾用以簡稱 TAG TEAM「超夢&夢幻GX」（或 Pocket 超夢ex＋夢幻ex 組合），但香港長期將單卡「超夢」（Mewtwo）譯作「超夢夢」，不可單向展開。"
+    },
+    {
+      "alias": "三鳥",
+      "reason": "有多重指代：可指 TAG TEAM「火焰鳥&閃電鳥&急凍鳥GX」（已收無歧義之「三鳥TT」），亦可指伽勒爾三鳥或關都三聖鳥各自單卡。"
+    },
+    {
+      "alias": "三寶",
+      "reason": "除可指 TAG TEAM「波克比&皮寶寶&寶寶丁GX」（已收無歧義之「三寶TT」與「寶寶三」）外，亦常泛指不同環境的三卡外掛組或御三家，具歧義。"
+    },
+    {
+      "alias": "黑白龍 / 黑白雙龍",
+      "reason": "可指 TAG TEAM「萊希拉姆&捷克羅姆GX」（已收「萊捷」），亦常指 SV11B/SV11W「捷克羅姆ex」與「萊希拉姆ex」雙龍組合（BWR 等），具跨世代歧義。"
+    },
+    {
+      "alias": "忍蛙索羅 / 蛙狐",
+      "reason": "同時可指 TAG TEAM「甲賀忍蛙&索羅亞克GX」及近期朱紫／超級進化環境之「超級甲賀忍蛙ex＋N的索羅亞克ex」混搭牌組，不單向展開。"
+    },
+    {
+      "alias": "日月神",
+      "reason": "雖偶指 TAG TEAM「索爾迦雷歐&露奈雅拉GX」（已收「日獅月蝙」），但更多場合指「索爾迦雷歐」與「露奈雅拉」各自單卡或兩者合稱。"
+    },
+    {
+      "alias": "雙雷丘",
+      "reason": "除對應 TAG TEAM「雷丘&阿羅拉雷丘GX」之討論外，亦廣泛用於 Pokémon TCG Pocket「皮卡丘ex＋雷丘」雙電鼠快攻牌組，具歧義。"
+    },
+    {
+      "alias": "雙臭泥",
+      "reason": "對應 TAG TEAM「臭臭泥&阿羅拉臭臭泥GX」時偶有提及，但在 PTCG Pocket 等社群更常指「雙彈瓦斯＋臭臭泥」毒系牌組；該 TAG TEAM 在台港無單一通用簡稱。"
+    },
+    {
+      "alias": "花蛇",
+      "reason": "偶指 TAG TEAM「妙蛙花&藤藤蛇GX」，但社群亦常泛指草系或蛇類干擾牌組，缺乏單一明確對應；台港買賣多直接搜尋「妙蛙花 藤藤蛇」。"
+    },
+    {
+      "alias": "時拉比花 / 草TT",
+      "reason": "TAG TEAM「時拉比&妙蛙花GX」在台港社群缺少高共識簡稱，「草TT」亦涵蓋多組草屬性 TAG TEAM，故暫不收錄。"
+    },
+    {
+      "alias": "兔丁",
+      "reason": "偶見於 TAG TEAM「超級長耳兔&胖丁GX」之縮寫（已收較明確之「長耳兔TT」），但亦可能與其他兔類寶可夢暱稱混淆，佐證不足。"
+    },
+    {
+      "alias": "魚鯨",
+      "reason": "偶見於「鯉魚王&吼鯨王GX」之雙字縮寫，但台港實際搜尋與討論多用「鯉魚吼鯨」，故將「魚鯨」暫列待查。"
+    },
+    {
+      "alias": "勾魂班基",
+      "reason": "「超級勾魂眼&班基拉斯GX」在台港多直接使用全名或「惡班TT」，「勾魂班基」之實際社群使用佐證不足。"
+    },
+    {
+      "alias": "黑噴",
+      "reason": "歧義高：在台港收藏圈指異色黑色噴火龍（GX SSR、VMAX SSR、Pocket 異色噴火龍ex），在對戰圈有時亦混稱惡太晶「噴火龍ex」。"
+    },
+    {
+      "alias": "火噴",
+      "reason": "在實體卡與 Pocket 中可泛指火屬性噴火龍牌組或火系「噴火龍ex」，與「惡噴」相對但指向不明確。"
+    },
+    {
+      "alias": "封印石",
+      "reason": "同系列有「森林封印石」與「大地封印石」兩張道具卡；雖然多數情境指前者，仍保留無歧義之「森石」入正式清單，將「封印石」列待查。"
+    },
+    {
+      "alias": "超回",
+      "reason": "在華語社群同時指「超級能量回收」（最多回收4張基本能量）與舊卡「寶可夢超級回收」，具歧義。"
+    },
+    {
+      "alias": "擔架",
+      "reason": "可指現行標準「夜間擔架」或早期「救援擔架」，兩張卡片效果與名稱不同，具歧義。"
+    },
+    {
+      "alias": "印章",
+      "reason": "可指 SM 時代「重置印章」或 SV 時代 ACE SPEC「不公印章」，具跨世代歧義。"
+    },
+    {
+      "alias": "阿克",
+      "reason": "同時可能指「阿克羅瑪的實驗」或「阿克羅瑪的執著」等多張同名角色支援者卡，無單一對應。"
+    },
+    {
+      "alias": "阿塞",
+      "reason": "同時可能指「阿塞蘿拉」、「阿塞蘿拉的預感」或「阿塞蘿拉的惡作劇」等多張支援者卡，無單一對應。"
+    },
+    {
+      "alias": "冰龍",
+      "reason": "台灣社群可能用以指稱「酋雷姆」、「白酋雷姆」或「戟脊龍」，對應對象不唯一。"
+    },
+    {
+      "alias": "草貓",
+      "reason": "涵蓋「新葉喵」、「蒂蕾喵」、「魔幻假面喵」整條進化鏈之統稱，非單一卡名縮寫。"
+    },
+    {
+      "alias": "火鱷",
+      "reason": "涵蓋「呆火鱷」、「炙燙鱷」、「骨紋巨聲鱷」整條進化鏈之統稱，非單一卡名縮寫。"
+    }
+  ]
+}

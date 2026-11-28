@@ -1,0 +1,404 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "id": "bwr-black-white-dragons",
+      "label": "黑白雙龍 BWR",
+      "reason": "第五世代合眾雙神捷克羅姆ex與萊希拉姆ex以黑／白極簡單色箔印 BWR（Black White Rare）同步登場於雙子彈封面，為社群公認必收對卡。",
+      "members": [
+        { "nameZh": "捷克羅姆ex", "nameJa": "ゼクロムex", "nameEn": "Zekrom ex", "region": "JP", "setCode": "SV11B", "setCodeSystem": "official-jp", "number": "174", "rarity": "BWR" },
+        { "nameZh": "萊希拉姆ex", "nameJa": "レシラムex", "nameEn": "Reshiram ex", "region": "JP", "setCode": "SV11W", "setCodeSystem": "official-jp", "number": "174", "rarity": "BWR" },
+        { "nameZh": "捷克羅姆ex", "nameJa": "ゼクロムex", "nameEn": "Zekrom ex", "region": "EN", "setCode": "zsv10pt5", "setCodeSystem": "pokemontcg-io", "number": "172", "rarity": "BWR" },
+        { "nameZh": "萊希拉姆ex", "nameJa": "レシラムex", "nameEn": "Reshiram ex", "region": "EN", "setCode": "rsv10pt5", "setCodeSystem": "pokemontcg-io", "number": "173", "rarity": "BWR" }
+      ],
+      "evidence": "日版《ブラックボルト》(SV11B 174/086) 與《ホワイトフレア》(SV11W 174/086) 官方收錄；英文版對應 Black Bolt (zsv10pt5 172/086) 與 White Flare (rsv10pt5 173/086)。"
+    },
+    {
+      "id": "bwr-red-victini",
+      "label": "紅卡比克提尼 BWR",
+      "reason": "與黑白雙龍同屬 BWR 單色稀有度企劃，日版為 2025 年「ビクティニBWR争奪戦」優勝限定全紅卡面特典，英文版則直接收錄於 Black Bolt 與 White Flare。",
+      "members": [
+        { "nameZh": "比克提尼", "nameJa": "ビクティニ", "nameEn": "Victini", "region": "JP", "setCode": "SV-P", "setCodeSystem": "official-jp", "number": "288", "rarity": "BWR" },
+        { "nameZh": "比克提尼", "nameJa": "ビクティニ", "nameEn": "Victini", "region": "EN", "setCode": "zsv10pt5", "setCodeSystem": "pokemontcg-io", "number": "171", "rarity": "BWR" },
+        { "nameZh": "比克提尼", "nameJa": "ビクティニ", "nameEn": "Victini", "region": "EN", "setCode": "rsv10pt5", "setCodeSystem": "pokemontcg-io", "number": "172", "rarity": "BWR" }
+      ],
+      "evidence": "日版官方賽事「ビクティニBWR争奪戦」優勝／猜拳賞特典 288/SV-P（繁中版對應為 265/SV-P）；英文版收錄於 Black Bolt (zsv10pt5 171/086) 與 White Flare (rsv10pt5 172/086)。"
+    },
+    {
+      "id": "sar-black-white-dragons",
+      "label": "黑白雙龍 SAR／SIR",
+      "reason": "除 BWR 單色版外，SV11B／SV11W 同彈亦推出全彩寫實畫風的捷克羅姆ex與萊希拉姆ex SAR，兩張常作為黑白雙龍主圖鑑對卡一起收藏。",
+      "members": [
+        { "nameZh": "捷克羅姆ex", "nameJa": "ゼクロムex", "nameEn": "Zekrom ex", "region": "JP", "setCode": "SV11B", "setCodeSystem": "official-jp", "number": "169", "rarity": "SAR" },
+        { "nameZh": "萊希拉姆ex", "nameJa": "レシラムex", "nameEn": "Reshiram ex", "region": "JP", "setCode": "SV11W", "setCodeSystem": "official-jp", "number": "168", "rarity": "SAR" },
+        { "nameZh": "捷克羅姆ex", "nameJa": "ゼクロムex", "nameEn": "Zekrom ex", "region": "EN", "setCode": "zsv10pt5", "setCodeSystem": "pokemontcg-io", "number": "166", "rarity": "SIR" },
+        { "nameZh": "萊希拉姆ex", "nameJa": "レシラムex", "nameEn": "Reshiram ex", "region": "EN", "setCode": "rsv10pt5", "setCodeSystem": "pokemontcg-io", "number": "166", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV11B 169/086 與 SV11W 168/086；英文版 zsv10pt5 166/086 與 rsv10pt5 166/086。"
+    },
+    {
+      "id": "origin-palkia-dialga-gold-ur",
+      "label": "起源帕路奇亞 & 起源帝牙盧卡 金卡 UR",
+      "reason": "劍盾雙子彈《空間魔術師》與《時間觀察者》的封面神獸金卡 UR（編號同為 086/067），常被視為起源形態金卡對卡成對收藏。",
+      "members": [
+        { "nameZh": "起源帕路奇亞VSTAR", "nameJa": "オリジンパルキアVSTAR", "nameEn": "Origin Forme Palkia VSTAR", "region": "JP", "setCode": "S10P", "setCodeSystem": "official-jp", "number": "086", "rarity": "UR" },
+        { "nameZh": "起源帝牙盧卡VSTAR", "nameJa": "オリジンディアルガVSTAR", "nameEn": "Origin Forme Dialga VSTAR", "region": "JP", "setCode": "S10D", "setCodeSystem": "official-jp", "number": "086", "rarity": "UR" },
+        { "nameZh": "起源帕路奇亞VSTAR", "nameJa": "オリジンパルキアVSTAR", "nameEn": "Origin Forme Palkia VSTAR", "region": "EN", "setCode": "swsh10", "setCodeSystem": "pokemontcg-io", "number": "208", "rarity": "Gold Secret Rare" },
+        { "nameZh": "起源帝牙盧卡VSTAR", "nameJa": "オリジンディアルガVSTAR", "nameEn": "Origin Forme Dialga VSTAR", "region": "EN", "setCode": "swsh10", "setCodeSystem": "pokemontcg-io", "number": "210", "rarity": "Gold Secret Rare" }
+      ],
+      "evidence": "日版 S10P 086/067 與 S10D 086/067；英文版 Astral Radiance (swsh10) 208/189 與 210/189。"
+    },
+    {
+      "id": "sinnoh-four-gods-gold-vstar",
+      "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+      "reason": "由 AKIRA EGAWA 繪製的四格連畫神奧創世神話金卡，其中 VSTAR 騎拉帝納與阿爾宙斯金卡及起源帕路奇亞、起源帝牙盧卡可拼成完整宇宙構圖，為劍盾時代最具代表性的四神金卡套組。",
+      "members": [
+        { "nameZh": "起源帕路奇亞VSTAR", "nameJa": "オリジンパルキアVSTAR", "nameEn": "Origin Forme Palkia VSTAR", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "259", "rarity": "UR" },
+        { "nameZh": "起源帝牙盧卡VSTAR", "nameJa": "オリジンディアルガVSTAR", "nameEn": "Origin Forme Dialga VSTAR", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "260", "rarity": "UR" },
+        { "nameZh": "騎拉帝納VSTAR", "nameJa": "ギラティナVSTAR", "nameEn": "Giratina VSTAR", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "261", "rarity": "UR" },
+        { "nameZh": "阿爾宙斯VSTAR", "nameJa": "アルセウスVSTAR", "nameEn": "Arceus VSTAR", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "262", "rarity": "UR" },
+        { "nameZh": "起源帕路奇亞VSTAR", "nameJa": "オリジンパルキアVSTAR", "nameEn": "Origin Forme Palkia VSTAR", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG67", "rarity": "Gold Secret Rare" },
+        { "nameZh": "起源帝牙盧卡VSTAR", "nameJa": "オリジンディアルガVSTAR", "nameEn": "Origin Forme Dialga VSTAR", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG68", "rarity": "Gold Secret Rare" },
+        { "nameZh": "騎拉帝納VSTAR", "nameJa": "ギラティナVSTAR", "nameEn": "Giratina VSTAR", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG69", "rarity": "Gold Secret Rare" },
+        { "nameZh": "阿爾宙斯VSTAR", "nameJa": "アルセウスVSTAR", "nameEn": "Arceus VSTAR", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG70", "rarity": "Gold Secret Rare" }
+      ],
+      "evidence": "日版《VSTARユニバース》(S12a) 259–262/172；英文版 Crown Zenith Galarian Gallery (swsh12pt5gg) GG67–GG70。"
+    },
+    {
+      "id": "arceus-giratina-vstar-gold-ur-origins",
+      "label": "阿爾宙斯 VSTAR & 騎拉帝納 VSTAR 初代金卡 UR",
+      "reason": "兩人最早於《星星誕生》與《迷途深淵》登場的黃金 UR 卡面（編號皆為 125/100），常與 S12a 四神連畫金卡並收以集齊兩種金卡版本。",
+      "members": [
+        { "nameZh": "阿爾宙斯VSTAR", "nameJa": "アルセウスVSTAR", "nameEn": "Arceus VSTAR", "region": "JP", "setCode": "S9", "setCodeSystem": "official-jp", "number": "125", "rarity": "UR" },
+        { "nameZh": "騎拉帝納VSTAR", "nameJa": "ギラティナVSTAR", "nameEn": "Giratina VSTAR", "region": "JP", "setCode": "S11", "setCodeSystem": "official-jp", "number": "125", "rarity": "UR" },
+        { "nameZh": "阿爾宙斯VSTAR", "nameJa": "アルセウスVSTAR", "nameEn": "Arceus VSTAR", "region": "EN", "setCode": "swsh9", "setCodeSystem": "pokemontcg-io", "number": "184", "rarity": "Gold Secret Rare" },
+        { "nameZh": "騎拉帝納VSTAR", "nameJa": "ギラティナVSTAR", "nameEn": "Giratina VSTAR", "region": "EN", "setCode": "swsh11", "setCodeSystem": "pokemontcg-io", "number": "212", "rarity": "Gold Secret Rare" }
+      ],
+      "evidence": "日版 S9 125/100 與 S11 125/100；英文版 Brilliant Stars (swsh9 184/172) 與 Lost Origin (swsh11 212/196)。"
+    },
+    {
+      "id": "origin-palkia-dialga-alt-art",
+      "label": "起源帕路奇亞 V & 起源帝牙盧卡 V SA",
+      "reason": "S10P 與 S10D 雙彈主推的空間扭曲與時鐘遺跡風格 Special Art，視覺語言與神話主題成對呼應。",
+      "members": [
+        { "nameZh": "起源帕路奇亞V", "nameJa": "オリジンパルキアV", "nameEn": "Origin Forme Palkia V", "region": "JP", "setCode": "S10P", "setCodeSystem": "official-jp", "number": "071", "rarity": "SR (SA)" },
+        { "nameZh": "起源帝牙盧卡V", "nameJa": "オリジンディアルガV", "nameEn": "Origin Forme Dialga V", "region": "JP", "setCode": "S10D", "setCodeSystem": "official-jp", "number": "075", "rarity": "SR (SA)" },
+        { "nameZh": "起源帕路奇亞V", "nameJa": "オリジンパルキアV", "nameEn": "Origin Forme Palkia V", "region": "EN", "setCode": "swsh10", "setCodeSystem": "pokemontcg-io", "number": "167", "rarity": "Alternate Art" },
+        { "nameZh": "起源帝牙盧卡V", "nameJa": "オリジンディアルガV", "nameEn": "Origin Forme Dialga V", "region": "EN", "setCode": "swsh10", "setCodeSystem": "pokemontcg-io", "number": "177", "rarity": "Alternate Art" }
+      ],
+      "evidence": "日版 S10P 071/067 與 S10D 075/067；英文版 Astral Radiance (swsh10) 167/189 與 177/189。"
+    },
+    {
+      "id": "charizard-mewtwo-vstar-duel",
+      "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+      "reason": "以噴火龍與超夢激戰的同一場戰鬥為主題，分別從雙方視角描繪同一隻小巨鱷／地貌細節，為經典雙卡鏡像劇情對。",
+      "members": [
+        { "nameZh": "噴火龍VSTAR", "nameJa": "リザードンVSTAR", "nameEn": "Charizard VSTAR", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "212", "rarity": "SAR" },
+        { "nameZh": "超夢VSTAR", "nameJa": "ミュウツーVSTAR", "nameEn": "Mewtwo VSTAR", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "221", "rarity": "SAR" },
+        { "nameZh": "噴火龍VSTAR", "nameJa": "リザードンVSTAR", "nameEn": "Charizard VSTAR", "region": "EN", "setCode": "swshp", "setCodeSystem": "pokemontcg-io", "number": "SWSH262", "rarity": "Promo" },
+        { "nameZh": "超夢VSTAR", "nameJa": "ミュウツーVSTAR", "nameEn": "Mewtwo VSTAR", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG44", "rarity": "Galarian Gallery" }
+      ],
+      "evidence": "日版同收錄於 S12a (212/172、221/172)；英文版噴火龍 VSTAR 為 UPC 特典 swshp SWSH262，超夢 VSTAR 為 swsh12pt5gg GG44。"
+    },
+    {
+      "id": "vstar-universe-ar-9-mural",
+      "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+      "reason": "日版「神包」專屬九張連貫拼圖卡，以皮卡丘為中心與 8 隻寶可夢組成 3×3 完整畫作，裝框收藏需求極高。",
+      "members": [
+        { "nameZh": "利歐路", "nameJa": "リオル", "nameEn": "Riolu", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "201", "rarity": "AR" },
+        { "nameZh": "青綿鳥", "nameJa": "チルット", "nameEn": "Swablu", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "202", "rarity": "AR" },
+        { "nameZh": "夜巡靈", "nameJa": "ヨマワル", "nameEn": "Duskull", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "203", "rarity": "AR" },
+        { "nameZh": "大牙狸", "nameJa": "ビッパ", "nameEn": "Bidoof", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "204", "rarity": "AR" },
+        { "nameZh": "皮卡丘", "nameJa": "ピカチュウ", "nameEn": "Pikachu", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "205", "rarity": "AR" },
+        { "nameZh": "草苗龜", "nameJa": "ナエトル", "nameEn": "Turtwig", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "206", "rarity": "AR" },
+        { "nameZh": "派拉斯", "nameJa": "パラス", "nameEn": "Paras", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "207", "rarity": "AR" },
+        { "nameZh": "土狼犬", "nameJa": "ポチエナ", "nameEn": "Poochyena", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "208", "rarity": "AR" },
+        { "nameZh": "咩利羊", "nameJa": "メリープ", "nameEn": "Mareep", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "209", "rarity": "AR" },
+        { "nameZh": "利歐路", "nameJa": "リオル", "nameEn": "Riolu", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG26", "rarity": "Galarian Gallery" },
+        { "nameZh": "青綿鳥", "nameJa": "チルット", "nameEn": "Swablu", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG27", "rarity": "Galarian Gallery" },
+        { "nameZh": "夜巡靈", "nameJa": "ヨマワル", "nameEn": "Duskull", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG28", "rarity": "Galarian Gallery" },
+        { "nameZh": "大牙狸", "nameJa": "ビッパ", "nameEn": "Bidoof", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG29", "rarity": "Galarian Gallery" },
+        { "nameZh": "皮卡丘", "nameJa": "ピカチュウ", "nameEn": "Pikachu", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG30", "rarity": "Galarian Gallery" },
+        { "nameZh": "草苗龜", "nameJa": "ナエトル", "nameEn": "Turtwig", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG31", "rarity": "Galarian Gallery" },
+        { "nameZh": "派拉斯", "nameJa": "パラス", "nameEn": "Paras", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG32", "rarity": "Galarian Gallery" },
+        { "nameZh": "土狼犬", "nameJa": "ポチエナ", "nameEn": "Poochyena", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG33", "rarity": "Galarian Gallery" },
+        { "nameZh": "咩利羊", "nameJa": "メリープ", "nameEn": "Mareep", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG34", "rarity": "Galarian Gallery" }
+      ],
+      "evidence": "日版 S12a 201–209/172（ゴッドパック AR9枚セット）；英文版 swsh12pt5gg GG26–GG34。"
+    },
+    {
+      "id": "johto-beasts-v-sar-trio",
+      "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+      "reason": "S12a 與 Crown Zenith 中以野外實景風格繪製的炎帝V、水君V、雷公V SAR／GG 三聯套卡，為二代傳說三狗熱門套收組合。",
+      "members": [
+        { "nameZh": "炎帝V", "nameJa": "エンテイV", "nameEn": "Entei V", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "213", "rarity": "SAR" },
+        { "nameZh": "水君V", "nameJa": "スイクンV", "nameEn": "Suicune V", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "215", "rarity": "SAR" },
+        { "nameZh": "雷公V", "nameJa": "ライコウV", "nameEn": "Raikou V", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "218", "rarity": "SAR" },
+        { "nameZh": "炎帝V", "nameJa": "エンテイV", "nameEn": "Entei V", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG36", "rarity": "Galarian Gallery" },
+        { "nameZh": "水君V", "nameJa": "スイクンV", "nameEn": "Suicune V", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG38", "rarity": "Galarian Gallery" },
+        { "nameZh": "雷公V", "nameJa": "ライコウV", "nameEn": "Raikou V", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG41", "rarity": "Galarian Gallery" }
+      ],
+      "evidence": "日版 S12a 213/172、215/172、218/172；英文版 swsh12pt5gg GG36、GG38、GG41。"
+    },
+    {
+      "id": "zacian-zamazenta-v-sar-pair",
+      "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+      "reason": "取材自《劍／盾》終盤微睡森林祭壇的對稱場景連畫 SAR，常被擺放在一起展現左右呼應構圖。",
+      "members": [
+        { "nameZh": "蒼響V", "nameJa": "ザシアンV", "nameEn": "Zacian V", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "225", "rarity": "SAR" },
+        { "nameZh": "藏瑪然特V", "nameJa": "ザマゼンタV", "nameEn": "Zamazenta V", "region": "JP", "setCode": "S12a", "setCodeSystem": "official-jp", "number": "232", "rarity": "SAR" },
+        { "nameZh": "蒼響V", "nameJa": "ザシアンV", "nameEn": "Zacian V", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG48", "rarity": "Galarian Gallery" },
+        { "nameZh": "藏瑪然特V", "nameJa": "ザマゼンタV", "nameEn": "Zamazenta V", "region": "EN", "setCode": "swsh12pt5gg", "setCodeSystem": "pokemontcg-io", "number": "GG54", "rarity": "Galarian Gallery" }
+      ],
+      "evidence": "日版 S12a 225/172 與 232/172；英文版 swsh12pt5gg GG48 與 GG54。"
+    },
+    {
+      "id": "zacian-zamazenta-v-gold-ur",
+      "label": "蒼響 V & 藏瑪然特 V 劍盾初代金卡 UR",
+      "reason": "第八世代開山雙彈《ソード》與《シールド》各自的封面金卡 UR（編號同為 073/060），為劍盾初期經典雙狼金卡對。",
+      "members": [
+        { "nameZh": "蒼響V", "nameJa": "ザシアンV", "nameEn": "Zacian V", "region": "JP", "setCode": "S1W", "setCodeSystem": "official-jp", "number": "073", "rarity": "UR" },
+        { "nameZh": "藏瑪然特V", "nameJa": "ザマゼンタV", "nameEn": "Zamazenta V", "region": "JP", "setCode": "S1H", "setCodeSystem": "official-jp", "number": "073", "rarity": "UR" },
+        { "nameZh": "蒼響V", "nameJa": "ザシアンV", "nameEn": "Zacian V", "region": "EN", "setCode": "swsh1", "setCodeSystem": "pokemontcg-io", "number": "211", "rarity": "Gold Secret Rare" },
+        { "nameZh": "藏瑪然特V", "nameJa": "ザマゼンタV", "nameEn": "Zamazenta V", "region": "EN", "setCode": "swsh1", "setCodeSystem": "pokemontcg-io", "number": "212", "rarity": "Gold Secret Rare" }
+      ],
+      "evidence": "日版 S1W 073/060 與 S1H 073/060；英文版 Sword & Shield (swsh1) 211/202 與 212/202。"
+    },
+    {
+      "id": "paldea-box-legendaries-sar",
+      "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+      "reason": "第九世代開山雙彈《朱ex》與《紫ex》封面傳說寶可夢的首版 SAR，與各自標誌性的古代／未來生態背景成對。",
+      "members": [
+        { "nameZh": "故勒頓ex", "nameJa": "コライドンex", "nameEn": "Koraidon ex", "region": "JP", "setCode": "SV1S", "setCodeSystem": "official-jp", "number": "103", "rarity": "SAR" },
+        { "nameZh": "密勒頓ex", "nameJa": "ミライドンex", "nameEn": "Miraidon ex", "region": "JP", "setCode": "SV1V", "setCodeSystem": "official-jp", "number": "102", "rarity": "SAR" },
+        { "nameZh": "故勒頓ex", "nameJa": "コライドンex", "nameEn": "Koraidon ex", "region": "EN", "setCode": "sv1", "setCodeSystem": "pokemontcg-io", "number": "247", "rarity": "SIR" },
+        { "nameZh": "密勒頓ex", "nameJa": "ミライドンex", "nameEn": "Miraidon ex", "region": "EN", "setCode": "sv1", "setCodeSystem": "pokemontcg-io", "number": "244", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV1S 103/078 與 SV1V 102/078；英文版 Scarlet & Violet (sv1) 247/198 與 244/198。"
+    },
+    {
+      "id": "151-kanto-starters-sar",
+      "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+      "reason": "《寶可夢卡牌 151》最核心的初代御三家三連號 SAR，各自延續其一階／二階 AR 的直向進化故事構圖。",
+      "members": [
+        { "nameZh": "妙蛙花ex", "nameJa": "フシギバナex", "nameEn": "Venusaur ex", "region": "JP", "setCode": "SV2a", "setCodeSystem": "official-jp", "number": "200", "rarity": "SAR" },
+        { "nameZh": "噴火龍ex", "nameJa": "リザードンex", "nameEn": "Charizard ex", "region": "JP", "setCode": "SV2a", "setCodeSystem": "official-jp", "number": "201", "rarity": "SAR" },
+        { "nameZh": "水箭龜ex", "nameJa": "カメックスex", "nameEn": "Blastoise ex", "region": "JP", "setCode": "SV2a", "setCodeSystem": "official-jp", "number": "202", "rarity": "SAR" },
+        { "nameZh": "妙蛙花ex", "nameJa": "フシギバナex", "nameEn": "Venusaur ex", "region": "EN", "setCode": "sv3pt5", "setCodeSystem": "pokemontcg-io", "number": "198", "rarity": "SIR" },
+        { "nameZh": "噴火龍ex", "nameJa": "リザードンex", "nameEn": "Charizard ex", "region": "EN", "setCode": "sv3pt5", "setCodeSystem": "pokemontcg-io", "number": "199", "rarity": "SIR" },
+        { "nameZh": "水箭龜ex", "nameJa": "カメックスex", "nameEn": "Blastoise ex", "region": "EN", "setCode": "sv3pt5", "setCodeSystem": "pokemontcg-io", "number": "200", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV2a 200–202/165；英文版 151 (sv3pt5) 198–200/165。"
+    },
+    {
+      "id": "terastal-eeveelutions-sar",
+      "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+      "reason": "集齊太晶化伊布與全 8 種伊布進化型 SAR（含日版神包可一次開出 9 種之結構，以及雙圖版伊布ex），為 SV 世代規模最大的必收全圖家族組。",
+      "members": [
+        { "nameZh": "葉伊布ex", "nameJa": "リーフィアex", "nameEn": "Leafeon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "200", "rarity": "SAR" },
+        { "nameZh": "火伊布ex", "nameJa": "ブースターex", "nameEn": "Flareon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "202", "rarity": "SAR" },
+        { "nameZh": "水伊布ex", "nameJa": "シャワーズex", "nameEn": "Vaporeon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "205", "rarity": "SAR" },
+        { "nameZh": "冰伊布ex", "nameJa": "グレイシアex", "nameEn": "Glaceon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "206", "rarity": "SAR" },
+        { "nameZh": "雷伊布ex", "nameJa": "サンダースex", "nameEn": "Jolteon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "209", "rarity": "SAR" },
+        { "nameZh": "太陽伊布ex", "nameJa": "エーフィex", "nameEn": "Espeon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "211", "rarity": "SAR" },
+        { "nameZh": "仙子伊布ex", "nameJa": "ニンフィアex", "nameEn": "Sylveon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "212", "rarity": "SAR" },
+        { "nameZh": "月亮伊布ex", "nameJa": "ブラッキーex", "nameEn": "Umbreon ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "217", "rarity": "SAR" },
+        { "nameZh": "伊布ex", "nameJa": "イーブイex", "nameEn": "Eevee ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "223", "rarity": "SAR" },
+        { "nameZh": "伊布ex（蛋糕甜點版）", "nameJa": "イーブイex", "nameEn": "Eevee ex", "region": "JP", "setCode": "SV8a", "setCodeSystem": "official-jp", "number": "224", "rarity": "SAR" },
+        { "nameZh": "葉伊布ex", "nameJa": "リーフィアex", "nameEn": "Leafeon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "144", "rarity": "SIR" },
+        { "nameZh": "火伊布ex", "nameJa": "ブースターex", "nameEn": "Flareon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "146", "rarity": "SIR" },
+        { "nameZh": "水伊布ex", "nameJa": "シャワーズex", "nameEn": "Vaporeon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "149", "rarity": "SIR" },
+        { "nameZh": "冰伊布ex", "nameJa": "グレイシアex", "nameEn": "Glaceon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "150", "rarity": "SIR" },
+        { "nameZh": "雷伊布ex", "nameJa": "サンダースex", "nameEn": "Jolteon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "153", "rarity": "SIR" },
+        { "nameZh": "太陽伊布ex", "nameJa": "エーフィex", "nameEn": "Espeon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "155", "rarity": "SIR" },
+        { "nameZh": "仙子伊布ex", "nameJa": "ニンフィアex", "nameEn": "Sylveon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "156", "rarity": "SIR" },
+        { "nameZh": "月亮伊布ex", "nameJa": "ブラッキーex", "nameEn": "Umbreon ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "161", "rarity": "SIR" },
+        { "nameZh": "伊布ex", "nameJa": "イーブイex", "nameEn": "Eevee ex", "region": "EN", "setCode": "sv8pt5", "setCodeSystem": "pokemontcg-io", "number": "167", "rarity": "SIR" },
+        { "nameZh": "伊布ex（蛋糕甜點版）", "nameJa": "イーブイex", "nameEn": "Eevee ex", "region": "EN", "setCode": "svp", "setCodeSystem": "pokemontcg-io", "number": "174", "rarity": "Promo" }
+      ],
+      "evidence": "日版 SV8a 200/202/205/206/209/211/212/217/223/224；英文版 Prismatic Evolutions (sv8pt5) 144/146/149/150/153/155/156/161/167 與 SPC 特典 svp 174。"
+    },
+    {
+      "id": "eevee-heroes-vmax-alt-art",
+      "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+      "reason": "由「月黑」月亮伊布 VMAX SA 領銜的劍盾極巨化伊布五寶 SA，日版太陽伊布 VMAX SA 獨立發行於 S-P 特典（英文版則落於 Fusion Strike），玩家習慣跨彈一次補齊五張。",
+      "members": [
+        { "nameZh": "葉伊布VMAX", "nameJa": "リーフィアVMAX", "nameEn": "Leafeon VMAX", "region": "JP", "setCode": "S6a", "setCodeSystem": "official-jp", "number": "089", "rarity": "HR (SA)" },
+        { "nameZh": "冰伊布VMAX", "nameJa": "グレイシアVMAX", "nameEn": "Glaceon VMAX", "region": "JP", "setCode": "S6a", "setCodeSystem": "official-jp", "number": "091", "rarity": "HR (SA)" },
+        { "nameZh": "仙子伊布VMAX", "nameJa": "ニンフィアVMAX", "nameEn": "Sylveon VMAX", "region": "JP", "setCode": "S6a", "setCodeSystem": "official-jp", "number": "093", "rarity": "HR (SA)" },
+        { "nameZh": "月亮伊布VMAX", "nameJa": "ブラッキーVMAX", "nameEn": "Umbreon VMAX", "region": "JP", "setCode": "S6a", "setCodeSystem": "official-jp", "number": "095", "rarity": "HR (SA)" },
+        { "nameZh": "太陽伊布VMAX", "nameJa": "エーフィVMAX", "nameEn": "Espeon VMAX", "region": "JP", "setCode": "S-P", "setCodeSystem": "official-jp", "number": "189", "rarity": "Promo" },
+        { "nameZh": "葉伊布VMAX", "nameJa": "リーフィアVMAX", "nameEn": "Leafeon VMAX", "region": "EN", "setCode": "swsh7", "setCodeSystem": "pokemontcg-io", "number": "205", "rarity": "Alternate Art" },
+        { "nameZh": "冰伊布VMAX", "nameJa": "グレイシアVMAX", "nameEn": "Glaceon VMAX", "region": "EN", "setCode": "swsh7", "setCodeSystem": "pokemontcg-io", "number": "209", "rarity": "Alternate Art" },
+        { "nameZh": "仙子伊布VMAX", "nameJa": "ニンフィアVMAX", "nameEn": "Sylveon VMAX", "region": "EN", "setCode": "swsh7", "setCodeSystem": "pokemontcg-io", "number": "212", "rarity": "Alternate Art" },
+        { "nameZh": "月亮伊布VMAX", "nameJa": "ブラッキーVMAX", "nameEn": "Umbreon VMAX", "region": "EN", "setCode": "swsh7", "setCodeSystem": "pokemontcg-io", "number": "215", "rarity": "Alternate Art" },
+        { "nameZh": "太陽伊布VMAX", "nameJa": "エーフィVMAX", "nameEn": "Espeon VMAX", "region": "EN", "setCode": "swsh8", "setCodeSystem": "pokemontcg-io", "number": "270", "rarity": "Alternate Art" }
+      ],
+      "evidence": "日版 S6a 089/091/093/095 與伊布英雄禮盒特典 189/S-P；英文版 Evolving Skies (swsh7 205/209/212/215) 與 Fusion Strike (swsh8 270)。"
+    },
+    {
+      "id": "calyrex-vmax-alt-art-pair",
+      "label": "白馬蕾冠王 VMAX & 黑馬蕾冠王 VMAX SA",
+      "reason": "雙子彈《銀白戰槍》與《漆黑幽魂》各自的封面雙騎 VMAX SA，代表蕾冠王冰／幽雙型態對組。",
+      "members": [
+        { "nameZh": "白馬蕾冠王VMAX", "nameJa": "はくばバドレックスVMAX", "nameEn": "Ice Rider Calyrex VMAX", "region": "JP", "setCode": "S6H", "setCodeSystem": "official-jp", "number": "085", "rarity": "HR (SA)" },
+        { "nameZh": "黑馬蕾冠王VMAX", "nameJa": "こくばバドレックスVMAX", "nameEn": "Shadow Rider Calyrex VMAX", "region": "JP", "setCode": "S6K", "setCodeSystem": "official-jp", "number": "086", "rarity": "HR (SA)" },
+        { "nameZh": "白馬蕾冠王VMAX", "nameJa": "はくばバドレックスVMAX", "nameEn": "Ice Rider Calyrex VMAX", "region": "EN", "setCode": "swsh6", "setCodeSystem": "pokemontcg-io", "number": "203", "rarity": "Alternate Art" },
+        { "nameZh": "黑馬蕾冠王VMAX", "nameJa": "こくばバドレックスVMAX", "nameEn": "Shadow Rider Calyrex VMAX", "region": "EN", "setCode": "swsh6", "setCodeSystem": "pokemontcg-io", "number": "205", "rarity": "Alternate Art" }
+      ],
+      "evidence": "日版 S6H 085/070 與 S6K 086/070；英文版 Chilling Reign (swsh6) 203/198 與 205/198。"
+    },
+    {
+      "id": "urshifu-vmax-alt-art-pair",
+      "label": "一擊武道熊師 VMAX & 連擊武道熊師 VMAX SA",
+      "reason": "《一擊大師》與《連擊大師》同步開創劍盾 VMAX SA 雙子對卡系統，分別呈現一擊與連擊武道熊師的極巨化絕景。",
+      "members": [
+        { "nameZh": "一擊武道熊師VMAX", "nameJa": "いちげきウーラオスVMAX", "nameEn": "Single Strike Urshifu VMAX", "region": "JP", "setCode": "S5I", "setCodeSystem": "official-jp", "number": "085", "rarity": "HR (SA)" },
+        { "nameZh": "連擊武道熊師VMAX", "nameJa": "れんげきウーラオスVMAX", "nameEn": "Rapid Strike Urshifu VMAX", "region": "JP", "setCode": "S5R", "setCodeSystem": "official-jp", "number": "084", "rarity": "HR (SA)" },
+        { "nameZh": "一擊武道熊師VMAX", "nameJa": "いちげきウーラオスVMAX", "nameEn": "Single Strike Urshifu VMAX", "region": "EN", "setCode": "swsh5", "setCodeSystem": "pokemontcg-io", "number": "168", "rarity": "Alternate Art" },
+        { "nameZh": "連擊武道熊師VMAX", "nameJa": "れんげきウーラオスVMAX", "nameEn": "Rapid Strike Urshifu VMAX", "region": "EN", "setCode": "swsh5", "setCodeSystem": "pokemontcg-io", "number": "170", "rarity": "Alternate Art" }
+      ],
+      "evidence": "日版 S5I 085/070 與 S5R 084/070；英文版 Battle Styles (swsh5) 168/163 與 170/163。"
+    },
+    {
+      "id": "galarian-legendary-birds-alt-art",
+      "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+      "reason": "《雙璧戰士》內一舉收錄伽勒爾急凍鳥、閃電鳥與火焰鳥 V SA，三人為《冠之雪原》專屬地區形態三神鳥固定套卡。",
+      "members": [
+        { "nameZh": "伽勒爾急凍鳥V", "nameJa": "ガラルフリーザーV", "nameEn": "Galarian Articuno V", "region": "JP", "setCode": "S5a", "setCodeSystem": "official-jp", "number": "074", "rarity": "SR (SA)" },
+        { "nameZh": "伽勒爾閃電鳥V", "nameJa": "ガラルサンダーV", "nameEn": "Galarian Zapdos V", "region": "JP", "setCode": "S5a", "setCodeSystem": "official-jp", "number": "076", "rarity": "SR (SA)" },
+        { "nameZh": "伽勒爾火焰鳥V", "nameJa": "ガラルファイヤーV", "nameEn": "Galarian Moltres V", "region": "JP", "setCode": "S5a", "setCodeSystem": "official-jp", "number": "078", "rarity": "SR (SA)" },
+        { "nameZh": "伽勒爾急凍鳥V", "nameJa": "ガラルフリーザーV", "nameEn": "Galarian Articuno V", "region": "EN", "setCode": "swsh6", "setCodeSystem": "pokemontcg-io", "number": "170", "rarity": "Alternate Art" },
+        { "nameZh": "伽勒爾閃電鳥V", "nameJa": "ガラルサンダーV", "nameEn": "Galarian Zapdos V", "region": "EN", "setCode": "swsh6", "setCodeSystem": "pokemontcg-io", "number": "174", "rarity": "Alternate Art" },
+        { "nameZh": "伽勒爾火焰鳥V", "nameJa": "ガラルファイヤーV", "nameEn": "Galarian Moltres V", "region": "EN", "setCode": "swsh6", "setCodeSystem": "pokemontcg-io", "number": "177", "rarity": "Alternate Art" }
+      ],
+      "evidence": "日版 S5a 074/070、076/070、078/070；英文版 Chilling Reign (swsh6) 170/198、174/198、177/198。"
+    },
+    {
+      "id": "rayquaza-duraludon-vmax-alt-art",
+      "label": "烈空坐 VMAX & 鋁鋼龍 VMAX 雙龍封面 SA",
+      "reason": "《蒼空烈流》與《摩天巔峰》同日發售的雙龍主題雙子彈頂點卡（日版編號同為 083/067），共同構成英文 Evolving Skies 龍系雙核心。",
+      "members": [
+        { "nameZh": "烈空坐VMAX", "nameJa": "レックウザVMAX", "nameEn": "Rayquaza VMAX", "region": "JP", "setCode": "S7R", "setCodeSystem": "official-jp", "number": "083", "rarity": "HR (SA)" },
+        { "nameZh": "鋁鋼龍VMAX", "nameJa": "ジュラルドンVMAX", "nameEn": "Duraludon VMAX", "region": "JP", "setCode": "S7D", "setCodeSystem": "official-jp", "number": "083", "rarity": "HR (SA)" },
+        { "nameZh": "烈空坐VMAX", "nameJa": "レックウザVMAX", "nameEn": "Rayquaza VMAX", "region": "EN", "setCode": "swsh7", "setCodeSystem": "pokemontcg-io", "number": "218", "rarity": "Alternate Art" },
+        { "nameZh": "鋁鋼龍VMAX", "nameJa": "ジュラルドンVMAX", "nameEn": "Duraludon VMAX", "region": "EN", "setCode": "swsh7", "setCodeSystem": "pokemontcg-io", "number": "220", "rarity": "Alternate Art" }
+      ],
+      "evidence": "日版 S7R 083/067 與 S7D 083/067；英文版 Evolving Skies (swsh7) 218/203 與 220/203。"
+    },
+    {
+      "id": "paldea-ruinous-quartet-sar",
+      "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+      "reason": "分拆收錄於雙子彈《冰雪險境》與《碟旋暴擊》的古簡蝸、古劍豹、古玉魚、古鼎鹿四災厄傳說寶可夢 SAR 全套。",
+      "members": [
+        { "nameZh": "古簡蝸ex", "nameJa": "チオンジェンex", "nameEn": "Wo-Chien ex", "region": "JP", "setCode": "SV2P", "setCodeSystem": "official-jp", "number": "092", "rarity": "SAR" },
+        { "nameZh": "古劍豹ex", "nameJa": "パオジアンex", "nameEn": "Chien-Pao ex", "region": "JP", "setCode": "SV2P", "setCodeSystem": "official-jp", "number": "093", "rarity": "SAR" },
+        { "nameZh": "古玉魚ex", "nameJa": "イーユイex", "nameEn": "Chi-Yu ex", "region": "JP", "setCode": "SV2D", "setCodeSystem": "official-jp", "number": "092", "rarity": "SAR" },
+        { "nameZh": "古鼎鹿ex", "nameJa": "ディンルーex", "nameEn": "Ting-Lu ex", "region": "JP", "setCode": "SV2D", "setCodeSystem": "official-jp", "number": "094", "rarity": "SAR" },
+        { "nameZh": "古簡蝸ex", "nameJa": "チオンジェンex", "nameEn": "Wo-Chien ex", "region": "EN", "setCode": "sv2", "setCodeSystem": "pokemontcg-io", "number": "257", "rarity": "SIR" },
+        { "nameZh": "古玉魚ex", "nameJa": "イーユイex", "nameEn": "Chi-Yu ex", "region": "EN", "setCode": "sv2", "setCodeSystem": "pokemontcg-io", "number": "259", "rarity": "SIR" },
+        { "nameZh": "古劍豹ex", "nameJa": "パオジアンex", "nameEn": "Chien-Pao ex", "region": "EN", "setCode": "sv2", "setCodeSystem": "pokemontcg-io", "number": "261", "rarity": "SIR" },
+        { "nameZh": "古鼎鹿ex", "nameJa": "ディンルーex", "nameEn": "Ting-Lu ex", "region": "EN", "setCode": "sv2", "setCodeSystem": "pokemontcg-io", "number": "263", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV2P 092/093 與 SV2D 092/094；英文版 Paldea Evolved (sv2) 257/259/261/263。"
+    },
+    {
+      "id": "paradox-rift-ancient-future-pair",
+      "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+      "reason": "《古代咆哮》與《未來閃光》同日發售的古代／未來看板悖謬寶可夢 SAR，分別對應暴飛龍與艾路雷朵／沙奈朵悖謬種。",
+      "members": [
+        { "nameZh": "轟鳴月ex", "nameJa": "トドロクツキex", "nameEn": "Roaring Moon ex", "region": "JP", "setCode": "SV4K", "setCodeSystem": "official-jp", "number": "090", "rarity": "SAR" },
+        { "nameZh": "鐵武者ex", "nameJa": "テツノブジンex", "nameEn": "Iron Valiant ex", "region": "JP", "setCode": "SV4M", "setCodeSystem": "official-jp", "number": "089", "rarity": "SAR" },
+        { "nameZh": "轟鳴月ex", "nameJa": "トドロクツキex", "nameEn": "Roaring Moon ex", "region": "EN", "setCode": "sv4", "setCodeSystem": "pokemontcg-io", "number": "251", "rarity": "SIR" },
+        { "nameZh": "鐵武者ex", "nameJa": "テツノブジンex", "nameEn": "Iron Valiant ex", "region": "EN", "setCode": "sv4", "setCodeSystem": "pokemontcg-io", "number": "249", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV4K 090/066 與 SV4M 089/066；英文版 Paradox Rift (sv4) 251/182 與 249/182。"
+    },
+    {
+      "id": "temporal-forces-paradox-trios-sar",
+      "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+      "reason": "《狂野之力》收錄破空焰・波盪水・猛雷鼓三尊古代悖謬聖獸，與《異度審判》收錄的鐵斑葉・鐵頭殼・鐵磐岩未來三劍客形成 3 對 3 鏡像全套。",
+      "members": [
+        { "nameZh": "破空焰ex", "nameJa": "ウガツホムラex", "nameEn": "Gouging Fire ex", "region": "JP", "setCode": "SV5K", "setCodeSystem": "official-jp", "number": "093", "rarity": "SAR" },
+        { "nameZh": "波盪水ex", "nameJa": "ウネルミナモex", "nameEn": "Walking Wake ex", "region": "JP", "setCode": "SV5K", "setCodeSystem": "official-jp", "number": "094", "rarity": "SAR" },
+        { "nameZh": "猛雷鼓ex", "nameJa": "タケルライコex", "nameEn": "Raging Bolt ex", "region": "JP", "setCode": "SV5K", "setCodeSystem": "official-jp", "number": "095", "rarity": "SAR" },
+        { "nameZh": "鐵斑葉ex", "nameJa": "テツノイサハex", "nameEn": "Iron Leaves ex", "region": "JP", "setCode": "SV5M", "setCodeSystem": "official-jp", "number": "093", "rarity": "SAR" },
+        { "nameZh": "鐵頭殼ex", "nameJa": "テツノカシラex", "nameEn": "Iron Crown ex", "region": "JP", "setCode": "SV5M", "setCodeSystem": "official-jp", "number": "094", "rarity": "SAR" },
+        { "nameZh": "鐵磐岩ex", "nameJa": "テツノイワオex", "nameEn": "Iron Boulder ex", "region": "JP", "setCode": "SV5M", "setCodeSystem": "official-jp", "number": "095", "rarity": "SAR" },
+        { "nameZh": "鐵斑葉ex", "nameJa": "テツノイサハex", "nameEn": "Iron Leaves ex", "region": "EN", "setCode": "sv5", "setCodeSystem": "pokemontcg-io", "number": "203", "rarity": "SIR" },
+        { "nameZh": "破空焰ex", "nameJa": "ウガツホムラex", "nameEn": "Gouging Fire ex", "region": "EN", "setCode": "sv5", "setCodeSystem": "pokemontcg-io", "number": "204", "rarity": "SIR" },
+        { "nameZh": "波盪水ex", "nameJa": "ウネルミナモex", "nameEn": "Walking Wake ex", "region": "EN", "setCode": "sv5", "setCodeSystem": "pokemontcg-io", "number": "205", "rarity": "SIR" },
+        { "nameZh": "鐵頭殼ex", "nameJa": "テツノカシラex", "nameEn": "Iron Crown ex", "region": "EN", "setCode": "sv5", "setCodeSystem": "pokemontcg-io", "number": "206", "rarity": "SIR" },
+        { "nameZh": "鐵磐岩ex", "nameJa": "テツノイワオex", "nameEn": "Iron Boulder ex", "region": "EN", "setCode": "sv5", "setCodeSystem": "pokemontcg-io", "number": "207", "rarity": "SIR" },
+        { "nameZh": "猛雷鼓ex", "nameJa": "タケルライコex", "nameEn": "Raging Bolt ex", "region": "EN", "setCode": "sv5", "setCodeSystem": "pokemontcg-io", "number": "208", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV5K 093–095/071 與 SV5M 093–095/071；英文版 Temporal Forces (sv5) 203–208/162。"
+    },
+    {
+      "id": "ogerpon-four-masks-sar",
+      "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+      "reason": "統一採用彩繪玻璃風格描繪厄鬼椪碧草、火灶、水井、礎石四種面具型態的連號 SAR 套卡。",
+      "members": [
+        { "nameZh": "厄鬼椪 碧草面具ex", "nameJa": "オーガポン みどりのめんex", "nameEn": "Teal Mask Ogerpon ex", "region": "JP", "setCode": "SV6", "setCodeSystem": "official-jp", "number": "125", "rarity": "SAR" },
+        { "nameZh": "厄鬼椪 火灶面具ex", "nameJa": "オーガポン かまどのめんex", "nameEn": "Hearthflame Mask Ogerpon ex", "region": "JP", "setCode": "SV6", "setCodeSystem": "official-jp", "number": "126", "rarity": "SAR" },
+        { "nameZh": "厄鬼椪 水井面具ex", "nameJa": "オーガポン いどのめんex", "nameEn": "Wellspring Mask Ogerpon ex", "region": "JP", "setCode": "SV6", "setCodeSystem": "official-jp", "number": "127", "rarity": "SAR" },
+        { "nameZh": "厄鬼椪 礎石面具ex", "nameJa": "オーガポン いしずえのめんex", "nameEn": "Cornerstone Mask Ogerpon ex", "region": "JP", "setCode": "SV6", "setCodeSystem": "official-jp", "number": "128", "rarity": "SAR" },
+        { "nameZh": "厄鬼椪 碧草面具ex", "nameJa": "オーガポン みどりのめんex", "nameEn": "Teal Mask Ogerpon ex", "region": "EN", "setCode": "sv6", "setCodeSystem": "pokemontcg-io", "number": "211", "rarity": "SIR" },
+        { "nameZh": "厄鬼椪 火灶面具ex", "nameJa": "オーガポン かまどのめんex", "nameEn": "Hearthflame Mask Ogerpon ex", "region": "EN", "setCode": "sv6", "setCodeSystem": "pokemontcg-io", "number": "212", "rarity": "SIR" },
+        { "nameZh": "厄鬼椪 水井面具ex", "nameJa": "オーガポン いどのめんex", "nameEn": "Wellspring Mask Ogerpon ex", "region": "EN", "setCode": "sv6", "setCodeSystem": "pokemontcg-io", "number": "213", "rarity": "SIR" },
+        { "nameZh": "厄鬼椪 礎石面具ex", "nameJa": "オーガポン いしずえのめんex", "nameEn": "Cornerstone Mask Ogerpon ex", "region": "EN", "setCode": "sv6", "setCodeSystem": "pokemontcg-io", "number": "215", "rarity": "SIR" }
+      ],
+      "evidence": "日版 SV6 125–128/101；英文版 Twilight Masquerade (sv6) 211/212/213/215。"
+    },
+    {
+      "id": "latias-latios-connected-art",
+      "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+      "reason": "雖分別為 SAR 與 AR 不同稀有度，但兩張描繪同一片夕陽海灣中相互呼應的無限寶可夢雙子，為近年最受歡迎的跨稀有度連畫配對。",
+      "members": [
+        { "nameZh": "拉帝亞斯ex", "nameJa": "ラティアスex", "nameEn": "Latias ex", "region": "JP", "setCode": "SV7a", "setCodeSystem": "official-jp", "number": "087", "rarity": "SAR" },
+        { "nameZh": "拉帝歐斯", "nameJa": "ラティオス", "nameEn": "Latios", "region": "JP", "setCode": "SV7a", "setCodeSystem": "official-jp", "number": "070", "rarity": "AR" },
+        { "nameZh": "拉帝亞斯ex", "nameJa": "ラティアスex", "nameEn": "Latias ex", "region": "EN", "setCode": "sv8", "setCodeSystem": "pokemontcg-io", "number": "239", "rarity": "SIR" },
+        { "nameZh": "拉帝歐斯", "nameJa": "ラティオス", "nameEn": "Latios", "region": "EN", "setCode": "sv8", "setCodeSystem": "pokemontcg-io", "number": "203", "rarity": "IR" }
+      ],
+      "evidence": "日版 SV7a 087/064 與 070/064；英文版 Surging Sparks (sv8) 239/191 與 203/191。"
+    },
+    {
+      "id": "mega-lucario-gardevoir-mur-sar",
+      "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+      "reason": "MEGA 世代開山雙彈《超級勇氣》與《超級交響樂》的兩大招牌超級進化寶可夢，各自擁有 SAR 故事插畫與全新純金 MUR（Mega Ultra Rare／MHR）版本。",
+      "members": [
+        { "nameZh": "超級路卡利歐ex", "nameJa": "メガルカリオex", "nameEn": "Mega Lucario ex", "region": "JP", "setCode": "M1L", "setCodeSystem": "official-jp", "number": "088", "rarity": "SAR" },
+        { "nameZh": "超級路卡利歐ex", "nameJa": "メガルカリオex", "nameEn": "Mega Lucario ex", "region": "JP", "setCode": "M1L", "setCodeSystem": "official-jp", "number": "092", "rarity": "MUR" },
+        { "nameZh": "超級沙奈朵ex", "nameJa": "メガサーナイトex", "nameEn": "Mega Gardevoir ex", "region": "JP", "setCode": "M1S", "setCodeSystem": "official-jp", "number": "087", "rarity": "SAR" },
+        { "nameZh": "超級沙奈朵ex", "nameJa": "メガサーナイトex", "nameEn": "Mega Gardevoir ex", "region": "JP", "setCode": "M1S", "setCodeSystem": "official-jp", "number": "092", "rarity": "MUR" },
+        { "nameZh": "超級路卡利歐ex", "nameJa": "メガルカリオex", "nameEn": "Mega Lucario ex", "region": "EN", "setCode": "me1", "setCodeSystem": "pokemontcg-io", "number": "179", "rarity": "SIR" },
+        { "nameZh": "超級路卡利歐ex", "nameJa": "メガルカリオex", "nameEn": "Mega Lucario ex", "region": "EN", "setCode": "me1", "setCodeSystem": "pokemontcg-io", "number": "188", "rarity": "Mega Hyper Rare" },
+        { "nameZh": "超級沙奈朵ex", "nameJa": "メガサーナイトex", "nameEn": "Mega Gardevoir ex", "region": "EN", "setCode": "me1", "setCodeSystem": "pokemontcg-io", "number": "178", "rarity": "SIR" },
+        { "nameZh": "超級沙奈朵ex", "nameJa": "メガサーナイトex", "nameEn": "Mega Gardevoir ex", "region": "EN", "setCode": "me1", "setCodeSystem": "pokemontcg-io", "number": "187", "rarity": "Mega Hyper Rare" }
+      ],
+      "evidence": "日版 M1L 088/092 與 M1S 087/092；英文版 Mega Evolution (me1) 178/179/187/188。"
+    }
+  ],
+  "uncertain": [
+    {
+      "id": "tag-team-gx-gold-ur-trio",
+      "label": "TAG TEAM GX 金卡 UR 三巨頭（SM12a）",
+      "reason": "日版 SM12a 收錄萊希拉姆&噴火龍GX (220/173)、皮卡丘&捷克羅姆GX (221/173) 與超夢&夢幻GX (222/173) 三張金卡 UR；但英文版僅有萊希拉姆&噴火龍 (smp SM247) 與皮卡丘&捷克羅姆 (smp SM248) 發行金卡特典，超夢&夢幻GX 並無英文版金卡印刷（SM191 為異圖 AA），為避免英文成員規格不對等而暫列於此。"
+    },
+    {
+      "id": "25th-anniversary-kanto-starters",
+      "label": "25週年紀念特典 御三家經典復刻（S8a-P）",
+      "reason": "雖然 25 週年噴火龍・水箭龜・妙蛙花為社群經典三張一套收藏目標，但 .agy-input/pokemon-series.tsv 中僅收錄 S8a 與 S8a-G，未獨立列出 S8a-P（プロモカードパック 25th ANNIVERSARY edition）之 officialCode，依站內系列代碼對齊原則暫不列入 groups。"
+    },
+    {
+      "id": "red-victini-tw-promo",
+      "label": "繁體中文版 紅卡比克提尼 BWR（265/SV-P）",
+      "reason": "已查證繁體中文版「比克提尼 BWR 爭奪戰」特典卡號為 265/SV-P（SV-P），因本次 groups 成員結構聚焦 JP (official-jp) 與 EN (pokemontcg-io) 雙語系對照，暫記於此作為後續擴充 TW 區成員之參考。"
+    },
+    {
+      "id": "mega-evolution-later-waves",
+      "label": "MEGA 進化後續系列高稀有對組（M3–M6 / me3–me6）",
+      "reason": "pokemon-series.tsv 已收錄 M3–M6 與 me3–me6 系列代碼，但相關對組卡號尚未逐張完成雙語交叉查證，依嚴格查證原則暫不收錄。"
+    }
+  ]
+}
