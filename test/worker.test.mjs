@@ -378,10 +378,11 @@ test('worker proxies remaining /api/admin/* and rolled-back routes to origin wit
   assert.equal(resolveOriginUrl({ ORIGIN_URL: 'https://origin.example.test/ignored/path' }), 'https://origin.example.test');
   assert.equal(resolveOriginUrl({ ORIGIN_URL: 'javascript:alert(1)' }), DEFAULT_ORIGIN_URL);
 
-  assert.equal(DEFAULT_MIGRATED_APIS.length, 36);
+  assert.equal(DEFAULT_MIGRATED_APIS.length, 37);
   assert.equal(matchMigratedApi(new URL('https://x/api/search?q=a'), 'GET'), 'search');
   assert.equal(matchMigratedApi(new URL('https://x/api/cards/c1/price-history'), 'GET'), 'card-price-history');
   assert.equal(matchMigratedApi(new URL('https://x/api/cards/c1/market'), 'GET'), 'card-market');
+  assert.equal(matchMigratedApi(new URL('https://x/api/cards/c1/related'), 'GET'), 'card-related');
   assert.equal(matchMigratedApi(new URL('https://x/api/cards/c1'), 'GET'), 'card-detail');
   assert.equal(matchMigratedApi(new URL('https://x/api/auth/config'), 'GET'), 'auth-config');
   assert.equal(matchMigratedApi(new URL('https://x/api/auth/exchange'), 'POST'), 'auth-exchange');
@@ -619,9 +620,9 @@ test('MIGRATED_API 防訪客竄改與混合語法 (all,-cards,-search)', async (
   }
   assert.equal(originCalls.length, 0);
 
-  // 2. 環境變數 MIGRATED_API="all,-cards,-search" 僅切回 cards 與 search，其餘 34 支仍由 Worker 處理
+  // 2. 環境變數 MIGRATED_API="all,-cards,-search" 僅切回 cards 與 search，其餘 35 支仍由 Worker 處理
   const mixedSet = resolveMigratedApis({ MIGRATED_API: 'all,-cards,-search' });
-  assert.equal(mixedSet.size, 34);
+  assert.equal(mixedSet.size, 35);
   assert.equal(mixedSet.has('cards'), false);
   assert.equal(mixedSet.has('search'), false);
   for (const api of DEFAULT_MIGRATED_APIS) {
@@ -689,7 +690,7 @@ test('MIGRATED_API 防訪客竄改與混合語法 (all,-cards,-search)', async (
   assert.equal(smRes.status, 200);
   const seoRes = await handler.fetch(new Request('https://cardseektcg.com/?card=pokemon-a'), mixedEnv);
   assert.equal(seoRes.status, 404);
-  assert.equal(originCalls.length, 2, '其餘 34 項端點不應觸發原點代理');
+  assert.equal(originCalls.length, 2, '其餘 35 項端點不應觸發原點代理');
 });
 
 test('Worker 端限流：依 cf-connecting-ip 計數、忽略 X-Forwarded-For、圖片獨立配額與 SCRAPE_SECRET 豁免', async () => {

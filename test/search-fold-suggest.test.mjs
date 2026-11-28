@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { foldSearch, foldedSpan, gameHintFor, parseSearchQuery, rarityOnlyExample } from '../providers/search-query.mjs';
+import { foldSearch, foldedSpan, gameHintFor, parseSearchQuery } from '../providers/search-query.mjs';
 
 test('foldedSpan 從資料庫卡名切出對應原文（保留空白與中點）',()=>{
   const span=(name,query)=>foldedSpan(name,foldSearch(query));
@@ -15,10 +15,7 @@ test('foldedSpan 從資料庫卡名切出對應原文（保留空白與中點）
   assert.equal(span('噴火龍','皮卡丘'),null);
 });
 
-test('稀有度單獨搜尋的範例與 IP 名稱提示',()=>{
-  assert.equal(rarityOnlyExample(['SAR']),'皮卡丘 SAR');
-  assert.equal(rarityOnlyExample(['SEC']),'魯夫 SEC');
-  assert.equal(rarityOnlyExample([]),null);
+test('稀有度單獨搜尋的解析與 IP 名稱提示',()=>{
   assert.equal(parseSearchQuery('SAR').rarityOnly,true);
   assert.deepEqual(gameHintFor('排球少年'),{gameId:'haikyuu',franchiseId:'haikyuu'});
   assert.deepEqual(gameHintFor('ハイキュー'),{gameId:'haikyuu',franchiseId:'haikyuu'});
@@ -37,7 +34,7 @@ const answer=cards=>({matchedBy:cards.length?'name':null,matchedSeries:0,matchCo
 
 // handlers: {ranked(body, call)->answer, fold(body)->rows, suggest(body)->value|Error}；rpc 以外的資料表回 []。calls 依 rpc 名稱記錄 body。
 async function withApp(handlers,run){
-  const calls={search_cards_ranked:[],search_fold_names:[],search_name_suggestion:[]};
+  const calls={search_cards_ranked:[],search_cards_by_rarity:[],search_fold_names:[],search_name_suggestion:[]};
   const mock=createServer((req,res)=>{
     const name=new URL(req.url,'http://mock-supabase').pathname.split('/').at(-1),chunks=[];
     req.on('data',chunk=>chunks.push(chunk));
@@ -45,7 +42,7 @@ async function withApp(handlers,run){
       const respond=(payload,status=200)=>{if(res.destroyed||res.writableEnded)return;res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(payload))};
       if(!(name in calls))return respond([]);
       const body=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}');calls[name].push(body);
-      const key={search_cards_ranked:'ranked',search_fold_names:'fold',search_name_suggestion:'suggest'}[name],value=handlers[key]?handlers[key](body,calls[name].length):(key==='ranked'?answer([]):key==='fold'?[]:null);
+      const key={search_cards_ranked:'ranked',search_cards_by_rarity:'byRarity',search_fold_names:'fold',search_name_suggestion:'suggest'}[name],value=handlers[key]?handlers[key](body,calls[name].length):(key==='ranked'||key==='byRarity'?answer([]):key==='fold'?[]:null);
       if(value instanceof Error)return respond({message:value.message},500);
       respond(value);
     });
@@ -123,28 +120,32 @@ test('卡號分隔符號：OP-17-118、BETB EN060、SV6a 090、sv6a-090 都查�
   });
 });
 
-test('只輸入稀有度代碼：不比對卡名，回提示與查得到結果的範例；加上卡名照舊搜尋',async()=>{
-  // 範例要真的查得到：假資料庫只在 p_rarities 含 sar／sec 時回卡
-  const hit=body=>(body.p_rarities||[]).some(v=>['sar','sec'].includes(v));
-  const cardOf=body=>card('c1','範例卡',{printings:[{id:'p1',cardId:'c1',seriesId:'s1',region:'JP',language:'ja-JP',localSetCode:'S1',localCardNumber:'001',rarity:body.p_rarities[0],rarityCode:body.p_rarities[0].toUpperCase(),imageUrl:null,imageRehostRequired:false}]});
-  await withApp({ranked:body=>answer(hit(body)?[cardOf(body)]:[])},async({search,calls})=>{
-    for(const [q,example] of [['SAR','皮卡丘 SAR'],['sar 日版','皮卡丘 SAR'],['SEC','魯夫 SEC']]){
-      const result=await search(q);
-      assert.equal(result.status,200);
-      assert.deepEqual([result.body.data,result.body.meta.total,result.body.meta.hasMore],[[],0,false],q);
-      assert.equal(result.body.meta.parsed.rarityOnly,true);
-      assert.deepEqual(result.body.meta.suggestion,{q:example,reason:'稀有度請搭配卡名一起搜'},q);
-      assert.match(result.body.meta.hint.message,/請加上卡名/);
-      assert.ok(result.body.meta.hint.message.includes(example));
-    }
-    assert.ok(calls.search_cards_ranked.every(body=>body.p_limit===1&&!body.p_patterns.some(p=>/sar|sec/i.test(p))),'只查範例（一筆），沒有拿代碼去比對卡名');
-    const ur=await search('UR');
-    assert.equal(ur.body.meta.suggestion,null,'範例查不到結果就不給');
-    assert.equal(ur.body.meta.hint.kind,'rarity-only');
-    assert.doesNotMatch(ur.body.meta.hint.message,/例如/);
+test('只輸入稀有度代碼：不比對卡名，走 search_cards_by_rarity 回該稀有度的卡（含拼法、版本詞、分頁）；加上卡名照舊搜尋',async()=>{
+  const bwr=card('c1','捷克羅姆ex',{printings:[{id:'p1',cardId:'c1',seriesId:'s1',region:'JP',language:'ja-JP',localSetCode:'SV11B',localCardNumber:'174',rarity:'BWR',rarityCode:'BWR',imageUrl:null,imageRehostRequired:false}]});
+  await withApp({byRarity:()=>({...answer([bwr]),matchedBy:'rarity',groupCount:41}),ranked:()=>answer([card('c2','皮卡丘',{printings:[{...bwr.printings[0],id:'p2',cardId:'c2',rarity:'SAR',rarityCode:'SAR'}]})])},async({search,calls})=>{
+    const result=await search({q:'BWR',limit:'1',offset:'5'});
+    assert.equal(result.status,200);
+    assert.deepEqual(result.body.data.map(c=>c.id),['c1']);
+    assert.deepEqual([result.body.meta.total,result.body.meta.hasMore,result.body.meta.parsed.rarityOnly,result.body.meta.hint],[41,true,true,undefined]);
+    assert.deepEqual(calls.search_cards_by_rarity[0],{p_rarities:['bwr','black white rare'],p_region:null,p_limit:1,p_offset:5},'兩種拼法都送，分頁沿用 limit／offset');
+    assert.equal(calls.search_cards_ranked.length,0,'沒有拿代碼去比對卡名');
+    await search('sar 日版');
+    assert.equal(calls.search_cards_by_rarity.at(-1).p_region,'JP');
+    assert.ok(calls.search_cards_by_rarity.at(-1).p_rarities.includes('special illustration rare'));
     const named=await search('皮卡丘 SAR');
     assert.equal(named.body.meta.parsed.rarityOnly,undefined);
     assert.equal(named.body.data.length,1);
+    assert.equal(calls.search_cards_by_rarity.length,2);
+  });
+});
+
+test('只輸入稀有度但資料庫沒有這支 RPC（還沒套用 migration）：空結果、不退回比對卡名，五分鐘內不再重打',async()=>{
+  await withApp({byRarity:()=>new Error('PGRST202 not found')},async({search,calls})=>{
+    const first=await search('BWR');
+    assert.deepEqual([first.status,first.body.data,first.body.meta.total],[200,[],0]);
+    await search('UR');
+    assert.equal(calls.search_cards_by_rarity.length,1,'缺 RPC 時記住五分鐘');
+    assert.equal(calls.search_cards_ranked.length,0);
   });
 });
 
