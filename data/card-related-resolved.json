@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "note": "scripts/resolve-card-related-groups.mjs 從 data/card-related-groups.json 解析出來的結果（cardId -> 策展群組）；目前是空的，等策展資料到了再由腳本產生。",
+  "cards": {}
+}

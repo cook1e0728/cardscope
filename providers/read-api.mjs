@@ -39,7 +39,9 @@ import {
   renderUrlSet,
   seriesSeo
 } from './seo.mjs';
-import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues, rarityOnlyExample } from './search-query.mjs';
+import { relatedForCard } from './card-related.mjs';
+import { expandSearchAliases, loadSearchAliases } from './search-aliases.mjs';
+import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet } from './ygoprodeck.mjs';
@@ -665,6 +667,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const searchCache = new Map();
   let rankedPageMissingUntil = 0;
   let rankedSeriesMissingUntil = 0;
+  let rankedRarityMissingUntil = 0;
   const CARD_CACHE_TTL_MS = 600000;
   const CARD_CACHE_MAX = 200;
   const cardCache = new Map();
@@ -1642,15 +1645,15 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
-  async function searchCatalogDatabaseIn(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], budget = null } = {}, targetDb = 'main') {
+  async function searchCatalogDatabaseIn(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, budget = null } = {}, targetDb = 'main') {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
     const hasSeriesScope = scopedSeries.length > 0;
     const seriesIdSet = hasSeriesScope ? new Set(scopedSeries) : null;
     const rarityValues = rarityMatchValues(rarities);
     const filtered = region !== 'ALL' || rarityValues.length > 0 || hasSeriesScope;
     if (!db.supabaseConfigured()) return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: false };
-    const terms = searchQueryTerms(rawQuery).slice(0, SEARCH_PATTERNS_MAX);
-    if (!terms.length) return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: false };
+    const terms = rarityOnly ? [] : searchQueryTerms(rawQuery).slice(0, SEARCH_PATTERNS_MAX);
+    if (!terms.length && !(rarityOnly && rarityValues.length)) return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: false };
 
     const dbTimeoutOpt = targetDb === 'ip2' ? { timeoutMs: db.secondDbTimeoutMs } : {};
     const dbFetch = (pathAndQuery, opts = {}) => {
@@ -1731,6 +1734,21 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }).sort((a, b) => (seriesOrder.get(a.seriesId) ?? 999) - (seriesOrder.get(b.seriesId) ?? 999));
         }
       }
+    } else if (rarityOnly) {
+      // 只搜稀有度：search_cards_by_rarity 走 lower(rarity_code)／lower(rarity) 索引，回傳形狀與 search_cards_ranked 相同；RPC 還沒套用時當作沒有結果（不退回全表掃描）。
+      if (now() >= rankedRarityMissingUntil && !budget?.exhausted()) {
+        try {
+          ranked = await timed('rpc', dbFetch('/rpc/search_cards_by_rarity', { method: 'POST', body: JSON.stringify({ p_rarities: rarityValues, p_region: regionArg, p_limit: limit, p_offset: offset }) }));
+          paged = rankedShape(ranked);
+        } catch (error) {
+          if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
+          if (/PGRST202|SUPABASE_404/.test(error?.message || '')) rankedRarityMissingUntil = now() + 300000;
+          console.error('search by rarity rpc failed', error?.message || error);
+        }
+      }
+      viaRanked = paged;
+      rankedHits = viaRanked && ranked.cards.length > 0;
+      cards = rankedHits ? ranked.cards.map(({ hit, ...card }) => card) : [];
     } else {
       if (now() >= rankedPageMissingUntil && !budget?.exhausted()) {
         try {
@@ -1886,7 +1904,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     };
   }
 
-  async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], budget = null } = {}) {
+  async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, budget = null } = {}) {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
     const mergeSecond = (main, second, mainTotal, secondOffset) => {
       if (!second.cards.length && !second.total) return main;
@@ -1936,8 +1954,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       return mergeSecond(main, second, mainTotal, secondOffset);
     }
 
-    const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, budget }, 'main');
-    if (!db.secondDbConfigured() || !main.searched || main.cards.length >= limit || budget?.exhausted()) return main;
+    const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, rarityOnly, budget }, 'main');
+    // 只搜稀有度只查主庫（副庫是 UNION ARENA，沒有這支 RPC）。
+    if (rarityOnly || !db.secondDbConfigured() || !main.searched || main.cards.length >= limit || budget?.exhausted()) return main;
     const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
     const secondOffset = Math.max(offset - mainTotal, 0);
     let second;
@@ -3164,15 +3183,38 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const limit = Math.min(Math.max(Math.floor(Number(url.searchParams.get('limit'))) || SEARCH_RESULT_LIMIT, 1), SEARCH_PAGE_MAX);
           const offset = Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset'))) || 0, 0), 200000);
           const suggestOnly = url.searchParams.get('fields') === 'suggest';
+          const noAlias = url.searchParams.get('noAlias') === '1';
           const cacheReq = canonicalEdgeKeyRequest('search', '/api/search', {
             q: rawQ,
             region: regionParam,
             limit,
             offset,
-            fields: suggestOnly ? 'suggest' : ''
+            fields: suggestOnly ? 'suggest' : '',
+            alias: noAlias ? 'off' : ''
           });
           const edgeHit = await matchEdgeCache(cacheReq);
           if (edgeHit) return edgeHit;
+
+          // 社群縮寫只當後備：先用原查詢搜，0 筆才換成 expandsTo 再搜一次（「博士」「老大」這類縮寫本身就是卡名的一部分，直接取代會讓原本搜得到的卡消失）。
+          // 兩次都走同一條路（noAlias=1 不再展開），最終回應以原查詢為鍵快取。
+          if (!noAlias) {
+            const aliasTo = expandSearchAliases(rawQ, await loadSearchAliases());
+            if (aliasTo !== rawQ) {
+              const pass = q => { const u = new URL(url); u.searchParams.set('q', q); u.searchParams.set('noAlias', '1'); return handleRoute(apiKey, request, u, ctx, runtimeEnv); };
+              const first = await pass(rawQ);
+              const firstBody = first.status === 200 ? await first.clone().json() : null;
+              if (firstBody && !firstBody.data?.length && !firstBody.meta?.hint) {
+                const second = await pass(aliasTo);
+                const secondBody = second.status === 200 ? await second.clone().json() : null;
+                if (secondBody?.data?.length) {
+                  const res = jsonRes(200, { ...secondBody, meta: { ...secondBody.meta, aliasExpanded: { from: rawQ, to: aliasTo } } }, SHORT_CACHE);
+                  writeEdgeCache(ctx, cacheReq, res);
+                  return res;
+                }
+              }
+              return first;
+            }
+          }
 
           if (!/[\p{L}\p{N}]/u.test(normalizeSearch(rawQ))) {
             return jsonRes(200, {
@@ -3228,41 +3270,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
           const budget = createSearchBudget();
 
-          if (parsedQuery.rarityOnly) {
-            let example = rarityOnlyExample(rarities);
-            if (example) {
-              const check = parseSearchQuery(example);
-              try {
-                if (!db.supabaseConfigured() || !(await searchCatalogDatabase(check.name, 'ALL', 1, { rarities: check.rarities, budget })).cards.length) example = null;
-              } catch {
-                example = null;
-              }
-            }
-            const body = {
-              data: [],
-              meta: {
-                source: 'rarity-only',
-                architecture: 'canonical-card-with-printings',
-                match: 'rarity-only',
-                resultLimit: limit,
-                mayHaveMore: false,
-                queryTerms: [],
-                total: 0,
-                offset,
-                limit,
-                hasMore: false,
-                parsed,
-                suggestion: example ? { q: example, reason: '稀有度請搭配卡名一起搜' } : null,
-                hint: { kind: 'rarity-only', message: '只輸入稀有度無法判斷是哪一張卡，請加上卡名' + (example ? `，例如「${example}」` : '') + '。' }
-              }
-            };
-            rememberSearch(searchCacheKey, body);
-            const res = jsonRes(200, body, SHORT_CACHE);
-            writeEdgeCache(ctx, cacheReq, res);
-            return res;
-          }
-
-          if (!/[\p{L}\p{N}]/u.test(normalizeSearch(searchName))) {
+          // 只有稀有度（BWR、SAR 日版）沒有卡名：回該稀有度的卡（search_cards_by_rarity），不是符號查詢。
+          const rarityOnly = Boolean(parsedQuery.rarityOnly);
+          if (!rarityOnly && !/[\p{L}\p{N}]/u.test(normalizeSearch(searchName))) {
             return jsonRes(200, {
               data: [],
               meta: {
@@ -3288,7 +3298,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const databasePending = db.supabaseConfigured()
             ? (hasSeriesFeature && !seriesIds.length
                 ? Promise.resolve({ value: emptyScopedDb, doneAt: performance.now() })
-                : searchCatalogDatabase(searchName, region, limit, { offset, rarities, seriesIds, budget }).then(value => ({ value, doneAt: performance.now() }), error => ({ error })))
+                : searchCatalogDatabase(searchName, region, limit, { offset, rarities, seriesIds, rarityOnly, budget }).then(value => ({ value, doneAt: performance.now() }), error => ({ error })))
             : null;
 
           const localNeedles = searchQueryTerms(searchName).map(normalizeSearch).filter(Boolean);
@@ -3362,7 +3372,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             let matchedAs = null;
             let retryMs = 0;
 
-            if (total === 0 && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
+            if (total === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
               const retryStarted = performance.now();
               const spans = await foldedNameSpans(searchName, budget);
               if (spans.length && !budget.exhausted()) {
@@ -3393,7 +3403,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             let otherRegion = null;
             if (total === 0 && regionParam !== 'ALL' && !budget.exhausted()) {
               try {
-                const all = await searchCatalogDatabase(searchName, 'ALL', 1, { rarities, seriesIds: hasSeriesFeature ? allSeriesIds : [], budget });
+                const all = await searchCatalogDatabase(searchName, 'ALL', 1, { rarities, seriesIds: hasSeriesFeature ? allSeriesIds : [], rarityOnly, budget });
                 const hit = all.cards[0];
                 const other = hit && (hit.region !== region ? hit.region : hit.printings?.find(p => p.region && p.region !== region)?.region);
                 if (other) otherRegion = { region: other };
@@ -3550,6 +3560,32 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             console.error('image status failed', error?.message || error);
             return jsonRes(502, { error: '資料暫時無法讀取' });
           }
+        }
+
+        case 'card-related': {
+          let tail;
+          try {
+            tail = decodeURIComponent(url.pathname.slice(11));
+          } catch {
+            return jsonRes(400, { error: '網址格式錯誤' });
+          }
+          const id = tail.slice(0, -8);
+          if (!validCardId(id)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
+          const cacheReq = canonicalEdgeKeyRequest('related', `/api/cards/${encodeURIComponent(id)}/related`);
+          const cached = await matchEdgeCache(cacheReq);
+          if (cached) return cached;
+          const { card } = await getCard(id);
+          if (!card) return jsonRes(404, { error: '找不到這張卡' });
+          const targetDb = dbForId(card.id);
+          const related = await relatedForCard({
+            card,
+            seriesList: (await loadCatalogShared(ctx)).series || [],
+            fetchJson: pathAndQuery => db.fetchJson(pathAndQuery, { db: targetDb }),
+            log: (...args) => console.error(...args)
+          });
+          const res = jsonRes(200, related, SHORT_CACHE);
+          if (!related.meta.partial) writeEdgeCache(ctx, cacheReq, res);
+          return res;
         }
 
         case 'card-market': {

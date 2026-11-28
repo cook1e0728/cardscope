@@ -398,7 +398,7 @@ function extractRarityAndRegion(text) {
 
 // 回傳 {q, name, rarities, region}（以及有需要時附帶 rarityOnly:true 與／或 series:{kind, label, terms, ...}）；
 // 沒有拆出任何條件時，原樣當一般查詢（name＝原查詢），與既有契約完全相容。
-// 整串只有稀有度代碼（可再加版本詞，例如「SAR」「UR 日版」）時回傳 {name:'', rarities, region, rarityOnly:true}。
+// 整串只有稀有度代碼（可再加版本詞，例如「SAR」「UR 日版」）時回傳 {name:'', rarities, region, rarityOnly:true}；搜尋端據此回該稀有度的卡（search_cards_by_rarity）。
 export function parseSearchQuery(query, options = {}) {
   const q = String(query ?? '').trim(), plain = { q, name: q, rarities: [], region: null };
   if (!q) return plain;
@@ -454,18 +454,6 @@ export function parseSearchQuery(query, options = {}) {
 export const rarityMatchValues = codes => [...new Set((codes || []).flatMap(code => [...(spellings.get(code) || [String(code).toLowerCase()])]))];
 // printing 的 rarity 或 rarityCode 是否在拼法陣列內（與資料庫端的比對一致）。
 export const printingMatchesRarity = (printing, values) => !values.length || [printing?.rarityCode, printing?.rarity].some(v => v && values.includes(String(v).toLowerCase()));
-
-// 稀有度代碼單獨搜尋時給的範例查詢：代碼所屬的第一個遊戲（寶可夢、航海王、遊戲王）配一個該遊戲的常見卡名；其他遊戲不給範例。
-const EXAMPLE_NAMES = { pokemon: '皮卡丘', onepiece: '魯夫', yugioh: '黑魔導女孩' };
-export function rarityOnlyExample(rarities) {
-  const code = (rarities || [])[0];
-  if (!code) return null;
-  for (const [game, name] of Object.entries(EXAMPLE_NAMES)) {
-    const system = RARITY_RANKINGS.systems?.[game];
-    if (system && ((system.canonicalCodes || []).includes(code) || (system.aliases || {})[code])) return `${name} ${code}`;
-  }
-  return null;
-}
 
 // 資料庫卡名 name 折疊後含有 folded 時，回傳 name 裡對應的原文片段（保留裡面的空白與中點）；沒有則 null。
 export function foldedSpan(name, folded) {

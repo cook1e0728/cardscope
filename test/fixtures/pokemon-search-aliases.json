@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    { "alias": "皮捷", "expandsTo": "皮卡丘&捷克羅姆", "kind": "tag-team", "evidence": "fixture" },
+    { "alias": "皮捷", "expandsTo": "不會用到的重複項", "kind": "tag-team", "evidence": "fixture" },
+    { "alias": "空白", "expandsTo": "", "kind": "tag-team", "evidence": "fixture" },
+    { "alias": "同名", "expandsTo": "同名", "kind": "tag-team", "evidence": "fixture" },
+    { "alias": "BW龍", "expandsTo": "捷克羅姆 萊希拉姆", "kind": "nickname", "evidence": "fixture" }
+  ],
+  "uncertain": []
+}

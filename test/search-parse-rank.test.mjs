@@ -113,8 +113,8 @@ test('「桃歹郎ex SAR」拆成卡名＋稀有度篩選，只留 SAR 的 print
     assert.equal(calls[2].p_region,'JP','region 參數優先');
     assert.deepEqual(withParam.body.meta.parsed,{q:'魯夫 台版',name:'魯夫',rarities:[],region:null});
     const bare=await search({q:'SAR'});
-    assert.deepEqual([calls.length,calls[3].p_patterns[0],calls[3].p_limit],[4,'%皮卡丘%',1],'只有稀有度代碼時不拿代碼比對卡名，只查一筆範例是否有結果');
-    assert.deepEqual([bare.body.data,bare.body.meta.total,bare.body.meta.parsed.rarityOnly,bare.body.meta.hint.kind],[[],0,true,'rarity-only']);
+    assert.equal(calls.length,3,'只有稀有度代碼時不拿代碼比對卡名（改走 search_cards_by_rarity，見 search-fold-suggest）');
+    assert.deepEqual([bare.body.data,bare.body.meta.total,bare.body.meta.parsed.rarityOnly],[[],0,true]);
   });
 });
 
