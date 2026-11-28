@@ -5,6 +5,7 @@
 import RESOLVED from '../data/card-related-resolved.json' with { type: 'json' };
 import { BROWSE_CARD_SELECT, BROWSE_PRINTING_SELECT, buildPrintingIndex, hydrateBrowseCard } from './catalog-core.mjs';
 import { rarityCanonicalCode, rarityDefinition, rarityRank } from './normalize.mjs';
+import { rarityMatchValues } from './search-query.mjs';
 
 export const RELATED_LIMIT = 8;
 const TWIN_SERIES_MAX = 6, SERIES_PRINTINGS_MAX = 1500, AUTO_CANDIDATES = RELATED_LIMIT * 3;
@@ -47,9 +48,11 @@ export function pickAutoRelatedIds(card, printings = [], seriesOrder = []) {
 
 const inList = ids => ids.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',');
 
-export async function loadSeriesPrintings(fetchJson, seriesIds) {
+// spellings：只回這些稀有度拼法（小寫）的 printing，讓資料庫在 series_id 索引內就篩掉其他稀有度，不用整個系列搬回來。
+export async function loadSeriesPrintings(fetchJson, seriesIds, spellings = []) {
   if (!seriesIds.length) return [];
-  const params = new URLSearchParams({ select: 'cardId:card_id,seriesId:series_id,rarity,rarityCode:rarity_code,localCardNumber:local_card_number', series_id: `in.(${inList(seriesIds)})`, order: 'series_id.asc,local_card_number.asc,card_id.asc', limit: String(SERIES_PRINTINGS_MAX) });
+  const orFilter = spellings.length ? { or: `(${spellings.flatMap(v => [`rarity_code.ilike.${inList([v])}`, `rarity.ilike.${inList([v])}`]).join(',')})` } : {};
+  const params = new URLSearchParams({ ...orFilter, select: 'cardId:card_id,seriesId:series_id,rarity,rarityCode:rarity_code,localCardNumber:local_card_number', series_id: `in.(${inList(seriesIds)})`, order: 'series_id.asc,local_card_number.asc,card_id.asc', limit: String(SERIES_PRINTINGS_MAX) });
   return (await fetchJson(`/tcg_printings?${params}`)) || [];
 }
 
@@ -79,10 +82,12 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   let partial = false;
   for (const group of groups) for (const id of group.cardIds || []) wanted.push({ id, groupId: group.groupId, label: group.label });
   let autoIds = [];
-  if (wanted.length < limit && card.game) {
+  // 只有高階稀有度的卡才有「同系列同稀有度」可找；一般卡不查資料庫。
+  const autoCode = topRarityCode(card);
+  if (wanted.length < limit && card.game && autoCode && isHighRarity(card.game, autoCode)) {
     try {
       const seriesIds = relatedSeriesIds(card, seriesList);
-      autoIds = pickAutoRelatedIds(card, await loadSeriesPrintings(fetchJson, seriesIds), seriesIds);
+      autoIds = pickAutoRelatedIds(card, await loadSeriesPrintings(fetchJson, seriesIds, rarityMatchValues([autoCode])), seriesIds);
     } catch (error) { partial = true; log('related auto failed', error?.message || error); }
   }
   const ids = [...new Set([...wanted.map(w => w.id), ...autoIds])].filter(id => id !== card.id);

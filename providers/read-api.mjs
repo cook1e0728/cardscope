@@ -3203,7 +3203,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               const pass = q => { const u = new URL(url); u.searchParams.set('q', q); u.searchParams.set('noAlias', '1'); return handleRoute(apiKey, request, u, ctx, runtimeEnv); };
               const first = await pass(rawQ);
               const firstBody = first.status === 200 ? await first.clone().json() : null;
-              if (firstBody && !firstBody.data?.length && !firstBody.meta?.hint) {
+              if (offset === 0 && firstBody && !firstBody.data?.length && !firstBody.meta?.total && !firstBody.meta?.hint) {
                 const second = await pass(aliasTo);
                 const secondBody = second.status === 200 ? await second.clone().json() : null;
                 if (secondBody?.data?.length) {
@@ -3583,7 +3583,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             fetchJson: pathAndQuery => db.fetchJson(pathAndQuery, { db: targetDb }),
             log: (...args) => console.error(...args)
           });
-          const res = jsonRes(200, related, SHORT_CACHE);
+          const res = jsonRes(200, related, related.meta.partial ? {} : SHORT_CACHE);
           if (!related.meta.partial) writeEdgeCache(ctx, cacheReq, res);
           return res;
         }

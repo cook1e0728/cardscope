@@ -834,7 +834,7 @@ const detailPainted=phase=>{syncWall();if(typeof CustomEvent==='function')docume
 async function mountRelatedCards(box,id,stale){
   try{
     const response=await fetch('/api/cards/'+encodeURIComponent(id)+'/related');if(!response.ok||stale())return;
-    const items=(await response.json()).data,host=box.querySelector('.detail-flow-main');if(!Array.isArray(items)||!items.length||!host)return;
+    const items=(await response.json()).data;if(stale())return;const host=box.querySelector('.detail-flow-main');if(!Array.isArray(items)||!items.length||!host)return;
     host.querySelector('.detail-related')?.remove();
     host.insertAdjacentHTML('beforeend',`<section class="dpanel detail-related" aria-labelledby="detailRelatedTitle"><h3 class="dpanel-title" id="detailRelatedTitle">你可能也在找</h3><ul class="related-list">${items.slice(0,8).map(item=>{const title=name(item),rarity=rarityMarkup(item.rarity,item.game);return `<li><a class="related-card" href="${e(window.cardHref?.(item.game,item.id)||'#')}" data-do="openCard" data-arg="${e(item.id)}"><span class="related-art">${resilientImage(item.imageUrl,title,'尚未收錄圖片')}</span><b class="related-name">${e(title)}</b>${rarity?`<small class="related-rarity">${rarity}</small>`:''}${item.groupLabel?`<small class="related-group meta">${e(item.groupLabel)}</small>`:''}</a></li>`}).join('')}</ul></section>`);
   }catch{}

@@ -82,7 +82,12 @@ test('relatedForCard：低階卡沒有自動來源（不查資料庫）；資料
   const low = card('low', { rarity: 'R', printings: [printing('low', { rarity: 'R', rarityCode: 'R' })] });
   const quiet = fakeDb();
   assert.deepEqual(await relatedForCard({ card: low, seriesList: series, fetchJson: quiet.fetchJson, resolved: { cards: {} } }), { data: [], meta: { groups: [] } });
-  assert.equal(quiet.calls.filter(c => c.startsWith('/tcg_printings')).length, 1, '只查系列 printing 一次，沒有候選就不查卡片');
+  assert.equal(quiet.calls.length, 0, '低階卡完全不查資料庫');
+  // 高階卡查系列 printing 時，只要同稀有度的拼法（資料庫在 series_id 索引內就篩掉其他稀有度）。
+  const hi = fakeDb();
+  await relatedForCard({ card: card('tw-b-174'), seriesList: series, fetchJson: hi.fetchJson, resolved: { cards: {} } });
+  const printingCall = hi.calls.find(c => c.startsWith('/tcg_printings'));
+  assert.match(decodeURIComponent(printingCall), /or=\(rarity_code\.ilike\."bwr",rarity\.ilike\."bwr"/);
   const broken = await relatedForCard({ card: card('tw-b-174'), seriesList: series, ...fakeDb({ printings: [{ cardId: 'tw-b-175', seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '175' }], failCards: true }), resolved: { cards: {} }, log: () => {} });
   assert.deepEqual([broken.data, broken.meta.partial], [[], true]);
 });

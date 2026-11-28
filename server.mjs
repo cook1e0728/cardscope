@@ -1345,7 +1345,7 @@ const handleRequest=async(req,res)=>{
     if(aliasTo===origQ)return runSearch(origQ,(status,body,headers)=>json(res,status,body,headers));
     let first=null,second=null;
     await runSearch(origQ,(status,body,headers)=>{first={status,body,headers}});
-    if(first?.status===200&&!first.body.data?.length&&!first.body.meta?.hint)await runSearch(aliasTo,(status,body,headers)=>{second={status,body,headers}});
+    if(!(Number(url.searchParams.get('offset'))>0)&&first?.status===200&&!first.body.data?.length&&!first.body.meta?.total&&!first.body.meta?.hint)await runSearch(aliasTo,(status,body,headers)=>{second={status,body,headers}});
     if(second?.status===200&&second.body.data?.length)return json(res,200,{...second.body,meta:{...second.body.meta,aliasExpanded:{from:origQ,to:aliasTo}}},second.headers);
     return first?json(res,first.status,first.body,first.headers):undefined;
   }

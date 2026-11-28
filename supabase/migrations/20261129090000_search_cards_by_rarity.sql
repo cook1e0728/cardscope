@@ -65,7 +65,6 @@ as $function$
       select k.id from public.tcg_cards k join top_groups g on k.canonical_id = g.group_id
       union
       select k.id from public.tcg_cards k join top_groups g on k.id = g.group_id)
-    limit 300
   )
   select jsonb_build_object(
     'matchedBy', 'rarity',
