@@ -1,5 +1,3329 @@
 {
   "version": 1,
-  "note": "scripts/resolve-card-related-groups.mjs 從 data/card-related-groups.json 解析出來的結果（cardId -> 策展群組）；目前是空的，等策展資料到了再由腳本產生。",
-  "cards": {}
+  "note": "scripts/resolve-card-related-groups.mjs 從 data/card-related-groups.json 解析出來的結果（cardId -> 策展群組）；不要手改，改策展檔後重跑腳本。",
+  "cards": {
+    "pokemon-tcgdex-tw-sv2a-200": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-201",
+          "pokemon-tcgdex-tw-sv2a-202",
+          "pokemon-pokemontcg-sv3pt5-199",
+          "pokemon-pokemontcg-sv3pt5-200"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2a-200": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-201",
+          "pokemon-tcgdex-tw-sv2a-202",
+          "pokemon-pokemontcg-sv3pt5-199",
+          "pokemon-pokemontcg-sv3pt5-200"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv2a-201": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-200",
+          "pokemon-tcgdex-tw-sv2a-202",
+          "pokemon-pokemontcg-sv3pt5-198",
+          "pokemon-pokemontcg-sv3pt5-200"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2a-201": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-200",
+          "pokemon-tcgdex-tw-sv2a-202",
+          "pokemon-pokemontcg-sv3pt5-198",
+          "pokemon-pokemontcg-sv3pt5-200"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv2a-202": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-200",
+          "pokemon-tcgdex-tw-sv2a-201",
+          "pokemon-pokemontcg-sv3pt5-198",
+          "pokemon-pokemontcg-sv3pt5-199"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2a-202": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-200",
+          "pokemon-tcgdex-tw-sv2a-201",
+          "pokemon-pokemontcg-sv3pt5-198",
+          "pokemon-pokemontcg-sv3pt5-199"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv3pt5-198": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-201",
+          "pokemon-tcgdex-tw-sv2a-202",
+          "pokemon-pokemontcg-sv3pt5-199",
+          "pokemon-pokemontcg-sv3pt5-200"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv3pt5-199": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-200",
+          "pokemon-tcgdex-tw-sv2a-202",
+          "pokemon-pokemontcg-sv3pt5-198",
+          "pokemon-pokemontcg-sv3pt5-200"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv3pt5-200": [
+      {
+        "groupId": "151-kanto-starters-sar",
+        "label": "151 關都御三家最終進化 SAR（妙蛙花・噴火龍・水箭龜ex）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv2a-200",
+          "pokemon-tcgdex-tw-sv2a-201",
+          "pokemon-pokemontcg-sv3pt5-198",
+          "pokemon-pokemontcg-sv3pt5-199"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s9-125": [
+      {
+        "groupId": "arceus-giratina-vstar-gold-ur-origins",
+        "label": "阿爾宙斯 VSTAR & 騎拉帝納 VSTAR 初代金卡 UR",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s11-125",
+          "pokemon-pokemontcg-swsh11-212"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s11-125": [
+      {
+        "groupId": "arceus-giratina-vstar-gold-ur-origins",
+        "label": "阿爾宙斯 VSTAR & 騎拉帝納 VSTAR 初代金卡 UR",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s9-125",
+          "pokemon-pokemontcg-swsh9-184"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh9-184": [
+      {
+        "groupId": "arceus-giratina-vstar-gold-ur-origins",
+        "label": "阿爾宙斯 VSTAR & 騎拉帝納 VSTAR 初代金卡 UR",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s11-125",
+          "pokemon-pokemontcg-swsh11-212"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh11-212": [
+      {
+        "groupId": "arceus-giratina-vstar-gold-ur-origins",
+        "label": "阿爾宙斯 VSTAR & 騎拉帝納 VSTAR 初代金卡 UR",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s9-125",
+          "pokemon-pokemontcg-swsh9-184"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv11b-174": [
+      {
+        "groupId": "bwr-black-white-dragons",
+        "label": "黑白雙龍 BWR",
+        "cardIds": [
+          "pokemon-official-tw-sv11w-174",
+          "pokemon-pokemontcg-rsv10pt5-173"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv11b-174": [
+      {
+        "groupId": "bwr-black-white-dragons",
+        "label": "黑白雙龍 BWR",
+        "cardIds": [
+          "pokemon-official-tw-sv11w-174",
+          "pokemon-pokemontcg-rsv10pt5-173"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv11w-174": [
+      {
+        "groupId": "bwr-black-white-dragons",
+        "label": "黑白雙龍 BWR",
+        "cardIds": [
+          "pokemon-official-tw-sv11b-174",
+          "pokemon-pokemontcg-zsv10pt5-172"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv11w-174": [
+      {
+        "groupId": "bwr-black-white-dragons",
+        "label": "黑白雙龍 BWR",
+        "cardIds": [
+          "pokemon-official-tw-sv11b-174",
+          "pokemon-pokemontcg-zsv10pt5-172"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-zsv10pt5-172": [
+      {
+        "groupId": "bwr-black-white-dragons",
+        "label": "黑白雙龍 BWR",
+        "cardIds": [
+          "pokemon-official-tw-sv11w-174",
+          "pokemon-pokemontcg-rsv10pt5-173"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-rsv10pt5-173": [
+      {
+        "groupId": "bwr-black-white-dragons",
+        "label": "黑白雙龍 BWR",
+        "cardIds": [
+          "pokemon-official-tw-sv11b-174",
+          "pokemon-pokemontcg-zsv10pt5-172"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv-p-288": [
+      {
+        "groupId": "bwr-red-victini",
+        "label": "紅卡比克提尼 BWR",
+        "cardIds": []
+      }
+    ],
+    "pokemon-pokemontcg-zsv10pt5-171": [
+      {
+        "groupId": "bwr-red-victini",
+        "label": "紅卡比克提尼 BWR",
+        "cardIds": []
+      }
+    ],
+    "pokemon-pokemontcg-rsv10pt5-172": [
+      {
+        "groupId": "bwr-red-victini",
+        "label": "紅卡比克提尼 BWR",
+        "cardIds": []
+      }
+    ],
+    "pokemon-tcgdex-ja-s6h-085": [
+      {
+        "groupId": "calyrex-vmax-alt-art-pair",
+        "label": "白馬蕾冠王 VMAX & 黑馬蕾冠王 VMAX SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s6k-086",
+          "pokemon-pokemontcg-swsh6-205"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s6k-086": [
+      {
+        "groupId": "calyrex-vmax-alt-art-pair",
+        "label": "白馬蕾冠王 VMAX & 黑馬蕾冠王 VMAX SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s6h-085",
+          "pokemon-pokemontcg-swsh6-203"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh6-203": [
+      {
+        "groupId": "calyrex-vmax-alt-art-pair",
+        "label": "白馬蕾冠王 VMAX & 黑馬蕾冠王 VMAX SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s6k-086",
+          "pokemon-pokemontcg-swsh6-205"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh6-205": [
+      {
+        "groupId": "calyrex-vmax-alt-art-pair",
+        "label": "白馬蕾冠王 VMAX & 黑馬蕾冠王 VMAX SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s6h-085",
+          "pokemon-pokemontcg-swsh6-203"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-212": [
+      {
+        "groupId": "charizard-mewtwo-vstar-duel",
+        "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-221",
+          "pokemon-pokemontcg-swsh12pt5gg-gg44"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-212": [
+      {
+        "groupId": "charizard-mewtwo-vstar-duel",
+        "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-221",
+          "pokemon-pokemontcg-swsh12pt5gg-gg44"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-221": [
+      {
+        "groupId": "charizard-mewtwo-vstar-duel",
+        "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-212",
+          "pokemon-pokemontcg-swshp-swsh262"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-221": [
+      {
+        "groupId": "charizard-mewtwo-vstar-duel",
+        "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-212",
+          "pokemon-pokemontcg-swshp-swsh262"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swshp-swsh262": [
+      {
+        "groupId": "charizard-mewtwo-vstar-duel",
+        "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-221",
+          "pokemon-pokemontcg-swsh12pt5gg-gg44"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg44": [
+      {
+        "groupId": "charizard-mewtwo-vstar-duel",
+        "label": "噴火龍 VSTAR & 超夢 VSTAR 宿命對決雙視角連畫",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-212",
+          "pokemon-pokemontcg-swshp-swsh262"
+        ]
+      }
+    ],
+    "pokemon-official-ja-s-p-189": [
+      {
+        "groupId": "eevee-heroes-vmax-alt-art",
+        "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh7-205",
+          "pokemon-pokemontcg-swsh7-209",
+          "pokemon-pokemontcg-swsh7-212",
+          "pokemon-pokemontcg-swsh7-215"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh7-205": [
+      {
+        "groupId": "eevee-heroes-vmax-alt-art",
+        "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+        "cardIds": [
+          "pokemon-official-ja-s-p-189",
+          "pokemon-pokemontcg-swsh7-209",
+          "pokemon-pokemontcg-swsh7-212",
+          "pokemon-pokemontcg-swsh7-215",
+          "pokemon-pokemontcg-swsh8-270"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh7-209": [
+      {
+        "groupId": "eevee-heroes-vmax-alt-art",
+        "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+        "cardIds": [
+          "pokemon-official-ja-s-p-189",
+          "pokemon-pokemontcg-swsh7-205",
+          "pokemon-pokemontcg-swsh7-212",
+          "pokemon-pokemontcg-swsh7-215",
+          "pokemon-pokemontcg-swsh8-270"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh7-212": [
+      {
+        "groupId": "eevee-heroes-vmax-alt-art",
+        "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+        "cardIds": [
+          "pokemon-official-ja-s-p-189",
+          "pokemon-pokemontcg-swsh7-205",
+          "pokemon-pokemontcg-swsh7-209",
+          "pokemon-pokemontcg-swsh7-215",
+          "pokemon-pokemontcg-swsh8-270"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh7-215": [
+      {
+        "groupId": "eevee-heroes-vmax-alt-art",
+        "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+        "cardIds": [
+          "pokemon-official-ja-s-p-189",
+          "pokemon-pokemontcg-swsh7-205",
+          "pokemon-pokemontcg-swsh7-209",
+          "pokemon-pokemontcg-swsh7-212",
+          "pokemon-pokemontcg-swsh8-270"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh8-270": [
+      {
+        "groupId": "eevee-heroes-vmax-alt-art",
+        "label": "伊布英雄 VMAX SA 五色連套（Moonbreon 領銜）",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh7-205",
+          "pokemon-pokemontcg-swsh7-209",
+          "pokemon-pokemontcg-swsh7-212",
+          "pokemon-pokemontcg-swsh7-215"
+        ]
+      }
+    ],
+    "pokemon-official-ja-s5a-074": [
+      {
+        "groupId": "galarian-legendary-birds-alt-art",
+        "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+        "cardIds": [
+          "pokemon-official-ja-s5a-076",
+          "pokemon-official-ja-s5a-078",
+          "pokemon-pokemontcg-swsh6-174",
+          "pokemon-pokemontcg-swsh6-177"
+        ]
+      }
+    ],
+    "pokemon-official-ja-s5a-076": [
+      {
+        "groupId": "galarian-legendary-birds-alt-art",
+        "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+        "cardIds": [
+          "pokemon-official-ja-s5a-074",
+          "pokemon-official-ja-s5a-078",
+          "pokemon-pokemontcg-swsh6-170",
+          "pokemon-pokemontcg-swsh6-177"
+        ]
+      }
+    ],
+    "pokemon-official-ja-s5a-078": [
+      {
+        "groupId": "galarian-legendary-birds-alt-art",
+        "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+        "cardIds": [
+          "pokemon-official-ja-s5a-074",
+          "pokemon-official-ja-s5a-076",
+          "pokemon-pokemontcg-swsh6-170",
+          "pokemon-pokemontcg-swsh6-174"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh6-170": [
+      {
+        "groupId": "galarian-legendary-birds-alt-art",
+        "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+        "cardIds": [
+          "pokemon-official-ja-s5a-076",
+          "pokemon-official-ja-s5a-078",
+          "pokemon-pokemontcg-swsh6-174",
+          "pokemon-pokemontcg-swsh6-177"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh6-174": [
+      {
+        "groupId": "galarian-legendary-birds-alt-art",
+        "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+        "cardIds": [
+          "pokemon-official-ja-s5a-074",
+          "pokemon-official-ja-s5a-078",
+          "pokemon-pokemontcg-swsh6-170",
+          "pokemon-pokemontcg-swsh6-177"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh6-177": [
+      {
+        "groupId": "galarian-legendary-birds-alt-art",
+        "label": "伽勒爾三神鳥 V SA（雙璧戰士）",
+        "cardIds": [
+          "pokemon-official-ja-s5a-074",
+          "pokemon-official-ja-s5a-076",
+          "pokemon-pokemontcg-swsh6-170",
+          "pokemon-pokemontcg-swsh6-174"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-213": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-215",
+          "pokemon-tcgdex-tw-s12a-218",
+          "pokemon-pokemontcg-swsh12pt5gg-gg38",
+          "pokemon-pokemontcg-swsh12pt5gg-gg41"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-213": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-215",
+          "pokemon-tcgdex-tw-s12a-218",
+          "pokemon-pokemontcg-swsh12pt5gg-gg38",
+          "pokemon-pokemontcg-swsh12pt5gg-gg41"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-215": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-213",
+          "pokemon-tcgdex-tw-s12a-218",
+          "pokemon-pokemontcg-swsh12pt5gg-gg36",
+          "pokemon-pokemontcg-swsh12pt5gg-gg41"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-215": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-213",
+          "pokemon-tcgdex-tw-s12a-218",
+          "pokemon-pokemontcg-swsh12pt5gg-gg36",
+          "pokemon-pokemontcg-swsh12pt5gg-gg41"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-218": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-213",
+          "pokemon-tcgdex-tw-s12a-215",
+          "pokemon-pokemontcg-swsh12pt5gg-gg36",
+          "pokemon-pokemontcg-swsh12pt5gg-gg38"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-218": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-213",
+          "pokemon-tcgdex-tw-s12a-215",
+          "pokemon-pokemontcg-swsh12pt5gg-gg36",
+          "pokemon-pokemontcg-swsh12pt5gg-gg38"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg36": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-215",
+          "pokemon-tcgdex-tw-s12a-218",
+          "pokemon-pokemontcg-swsh12pt5gg-gg38",
+          "pokemon-pokemontcg-swsh12pt5gg-gg41"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg38": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-213",
+          "pokemon-tcgdex-tw-s12a-218",
+          "pokemon-pokemontcg-swsh12pt5gg-gg36",
+          "pokemon-pokemontcg-swsh12pt5gg-gg41"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg41": [
+      {
+        "groupId": "johto-beasts-v-sar-trio",
+        "label": "城都三聖獸 SAR（炎帝・水君・雷公 V）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-213",
+          "pokemon-tcgdex-tw-s12a-215",
+          "pokemon-pokemontcg-swsh12pt5gg-gg36",
+          "pokemon-pokemontcg-swsh12pt5gg-gg38"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv7a-087": [
+      {
+        "groupId": "latias-latios-connected-art",
+        "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+        "cardIds": [
+          "pokemon-official-tw-sv7a-070",
+          "pokemon-pokemontcg-sv8-203"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv7a-087": [
+      {
+        "groupId": "latias-latios-connected-art",
+        "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+        "cardIds": [
+          "pokemon-official-tw-sv7a-070",
+          "pokemon-pokemontcg-sv8-203"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv7a-070": [
+      {
+        "groupId": "latias-latios-connected-art",
+        "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+        "cardIds": [
+          "pokemon-official-tw-sv7a-087",
+          "pokemon-pokemontcg-sv8-239"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv7a-070": [
+      {
+        "groupId": "latias-latios-connected-art",
+        "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+        "cardIds": [
+          "pokemon-official-tw-sv7a-087",
+          "pokemon-pokemontcg-sv8-239"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8-239": [
+      {
+        "groupId": "latias-latios-connected-art",
+        "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+        "cardIds": [
+          "pokemon-official-tw-sv7a-070",
+          "pokemon-pokemontcg-sv8-203"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8-203": [
+      {
+        "groupId": "latias-latios-connected-art",
+        "label": "拉帝亞斯ex SAR & 拉帝歐斯 AR 日落海岸連畫對",
+        "cardIds": [
+          "pokemon-official-tw-sv7a-087",
+          "pokemon-pokemontcg-sv8-239"
+        ]
+      }
+    ],
+    "pokemon-official-tw-m1l-088": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1s-087",
+          "pokemon-official-tw-m1s-092",
+          "pokemon-pokemontcg-me1-178",
+          "pokemon-pokemontcg-me1-187"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-m1l-088": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1s-087",
+          "pokemon-official-tw-m1s-092",
+          "pokemon-pokemontcg-me1-178",
+          "pokemon-pokemontcg-me1-187"
+        ]
+      }
+    ],
+    "pokemon-official-tw-m1l-092": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1s-087",
+          "pokemon-official-tw-m1s-092",
+          "pokemon-pokemontcg-me1-178",
+          "pokemon-pokemontcg-me1-187"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-m1l-092": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1s-087",
+          "pokemon-official-tw-m1s-092",
+          "pokemon-pokemontcg-me1-178",
+          "pokemon-pokemontcg-me1-187"
+        ]
+      }
+    ],
+    "pokemon-official-tw-m1s-087": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1l-088",
+          "pokemon-official-tw-m1l-092",
+          "pokemon-pokemontcg-me1-179",
+          "pokemon-pokemontcg-me1-188"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-m1s-087": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1l-088",
+          "pokemon-official-tw-m1l-092",
+          "pokemon-pokemontcg-me1-179",
+          "pokemon-pokemontcg-me1-188"
+        ]
+      }
+    ],
+    "pokemon-official-tw-m1s-092": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1l-088",
+          "pokemon-official-tw-m1l-092",
+          "pokemon-pokemontcg-me1-179",
+          "pokemon-pokemontcg-me1-188"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-m1s-092": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1l-088",
+          "pokemon-official-tw-m1l-092",
+          "pokemon-pokemontcg-me1-179",
+          "pokemon-pokemontcg-me1-188"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-me1-179": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1s-087",
+          "pokemon-official-tw-m1s-092",
+          "pokemon-pokemontcg-me1-178",
+          "pokemon-pokemontcg-me1-187"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-me1-188": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1s-087",
+          "pokemon-official-tw-m1s-092",
+          "pokemon-pokemontcg-me1-178",
+          "pokemon-pokemontcg-me1-187"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-me1-178": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1l-088",
+          "pokemon-official-tw-m1l-092",
+          "pokemon-pokemontcg-me1-179",
+          "pokemon-pokemontcg-me1-188"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-me1-187": [
+      {
+        "groupId": "mega-lucario-gardevoir-mur-sar",
+        "label": "超級路卡利歐ex & 超級沙奈朵ex SAR／MUR 雙雄對組",
+        "cardIds": [
+          "pokemon-official-tw-m1l-088",
+          "pokemon-official-tw-m1l-092",
+          "pokemon-pokemontcg-me1-179",
+          "pokemon-pokemontcg-me1-188"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv6-125": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-213",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv6-125": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-213",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv6-126": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-213",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv6-126": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-213",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv6-127": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv6-127": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv6-128": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-213"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv6-128": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-213"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv6-211": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-213",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv6-212": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-213",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv6-213": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-128",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-215"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv6-215": [
+      {
+        "groupId": "ogerpon-four-masks-sar",
+        "label": "厄鬼椪四面具 SAR 全套（變幻假面）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv6-125",
+          "pokemon-tcgdex-tw-sv6-126",
+          "pokemon-tcgdex-tw-sv6-127",
+          "pokemon-pokemontcg-sv6-211",
+          "pokemon-pokemontcg-sv6-212",
+          "pokemon-pokemontcg-sv6-213"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s10p-071": [
+      {
+        "groupId": "origin-palkia-dialga-alt-art",
+        "label": "起源帕路奇亞 V & 起源帝牙盧卡 V SA",
+        "cardIds": [
+          "pokemon-official-ja-s10d-075",
+          "pokemon-pokemontcg-swsh10-177"
+        ]
+      }
+    ],
+    "pokemon-official-ja-s10d-075": [
+      {
+        "groupId": "origin-palkia-dialga-alt-art",
+        "label": "起源帕路奇亞 V & 起源帝牙盧卡 V SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s10p-071",
+          "pokemon-pokemontcg-swsh10-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh10-167": [
+      {
+        "groupId": "origin-palkia-dialga-alt-art",
+        "label": "起源帕路奇亞 V & 起源帝牙盧卡 V SA",
+        "cardIds": [
+          "pokemon-official-ja-s10d-075",
+          "pokemon-pokemontcg-swsh10-177"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh10-177": [
+      {
+        "groupId": "origin-palkia-dialga-alt-art",
+        "label": "起源帕路奇亞 V & 起源帝牙盧卡 V SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s10p-071",
+          "pokemon-pokemontcg-swsh10-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s10p-086": [
+      {
+        "groupId": "origin-palkia-dialga-gold-ur",
+        "label": "起源帕路奇亞 & 起源帝牙盧卡 金卡 UR",
+        "cardIds": [
+          "pokemon-official-ja-s10d-086",
+          "pokemon-pokemontcg-swsh10-210"
+        ]
+      }
+    ],
+    "pokemon-official-ja-s10d-086": [
+      {
+        "groupId": "origin-palkia-dialga-gold-ur",
+        "label": "起源帕路奇亞 & 起源帝牙盧卡 金卡 UR",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s10p-086",
+          "pokemon-pokemontcg-swsh10-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh10-208": [
+      {
+        "groupId": "origin-palkia-dialga-gold-ur",
+        "label": "起源帕路奇亞 & 起源帝牙盧卡 金卡 UR",
+        "cardIds": [
+          "pokemon-official-ja-s10d-086",
+          "pokemon-pokemontcg-swsh10-210"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh10-210": [
+      {
+        "groupId": "origin-palkia-dialga-gold-ur",
+        "label": "起源帕路奇亞 & 起源帝牙盧卡 金卡 UR",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s10p-086",
+          "pokemon-pokemontcg-swsh10-208"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv1s-103": [
+      {
+        "groupId": "paldea-box-legendaries-sar",
+        "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv1v-102",
+          "pokemon-pokemontcg-sv1-244"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv1s-103": [
+      {
+        "groupId": "paldea-box-legendaries-sar",
+        "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv1v-102",
+          "pokemon-pokemontcg-sv1-244"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv1v-102": [
+      {
+        "groupId": "paldea-box-legendaries-sar",
+        "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv1s-103",
+          "pokemon-pokemontcg-sv1-247"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv1v-102": [
+      {
+        "groupId": "paldea-box-legendaries-sar",
+        "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv1s-103",
+          "pokemon-pokemontcg-sv1-247"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv1-247": [
+      {
+        "groupId": "paldea-box-legendaries-sar",
+        "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv1v-102",
+          "pokemon-pokemontcg-sv1-244"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv1-244": [
+      {
+        "groupId": "paldea-box-legendaries-sar",
+        "label": "故勒頓ex & 密勒頓ex 帕底亞雙神 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv1s-103",
+          "pokemon-pokemontcg-sv1-247"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv2p-092": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-261",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2p-092": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-261",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv2p-093": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2p-093": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv2d-092": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-261",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2d-092": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-261",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv2d-094": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-261"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv2d-094": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-261"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv2-257": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-261",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv2-259": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-261",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv2-261": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-official-tw-sv2d-094",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-263"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv2-263": [
+      {
+        "groupId": "paldea-ruinous-quartet-sar",
+        "label": "帕底亞四災厄 SAR（冰雪險境／碟旋暴擊）",
+        "cardIds": [
+          "pokemon-official-tw-sv2p-092",
+          "pokemon-official-tw-sv2p-093",
+          "pokemon-official-tw-sv2d-092",
+          "pokemon-pokemontcg-sv2-257",
+          "pokemon-pokemontcg-sv2-259",
+          "pokemon-pokemontcg-sv2-261"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv4k-090": [
+      {
+        "groupId": "paradox-rift-ancient-future-pair",
+        "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv4m-089",
+          "pokemon-pokemontcg-sv4-249"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv4k-090": [
+      {
+        "groupId": "paradox-rift-ancient-future-pair",
+        "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv4m-089",
+          "pokemon-pokemontcg-sv4-249"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv4m-089": [
+      {
+        "groupId": "paradox-rift-ancient-future-pair",
+        "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv4k-090",
+          "pokemon-pokemontcg-sv4-251"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv4m-089": [
+      {
+        "groupId": "paradox-rift-ancient-future-pair",
+        "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv4k-090",
+          "pokemon-pokemontcg-sv4-251"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv4-251": [
+      {
+        "groupId": "paradox-rift-ancient-future-pair",
+        "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv4m-089",
+          "pokemon-pokemontcg-sv4-249"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv4-249": [
+      {
+        "groupId": "paradox-rift-ancient-future-pair",
+        "label": "轟鳴月ex & 鐵武者ex 古代未來封面雙悖謬 SAR",
+        "cardIds": [
+          "pokemon-official-tw-sv4k-090",
+          "pokemon-pokemontcg-sv4-251"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s7d-083": [
+      {
+        "groupId": "rayquaza-duraludon-vmax-alt-art",
+        "label": "烈空坐 VMAX & 鋁鋼龍 VMAX 雙龍封面 SA",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh7-218"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh7-218": [
+      {
+        "groupId": "rayquaza-duraludon-vmax-alt-art",
+        "label": "烈空坐 VMAX & 鋁鋼龍 VMAX 雙龍封面 SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s7d-083",
+          "pokemon-pokemontcg-swsh7-220"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh7-220": [
+      {
+        "groupId": "rayquaza-duraludon-vmax-alt-art",
+        "label": "烈空坐 VMAX & 鋁鋼龍 VMAX 雙龍封面 SA",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh7-218"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv11b-169": [
+      {
+        "groupId": "sar-black-white-dragons",
+        "label": "黑白雙龍 SAR／SIR",
+        "cardIds": [
+          "pokemon-official-tw-sv11w-168",
+          "pokemon-pokemontcg-rsv10pt5-166"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv11b-169": [
+      {
+        "groupId": "sar-black-white-dragons",
+        "label": "黑白雙龍 SAR／SIR",
+        "cardIds": [
+          "pokemon-official-tw-sv11w-168",
+          "pokemon-pokemontcg-rsv10pt5-166"
+        ]
+      }
+    ],
+    "pokemon-official-tw-sv11w-168": [
+      {
+        "groupId": "sar-black-white-dragons",
+        "label": "黑白雙龍 SAR／SIR",
+        "cardIds": [
+          "pokemon-official-tw-sv11b-169",
+          "pokemon-pokemontcg-zsv10pt5-166"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv11w-168": [
+      {
+        "groupId": "sar-black-white-dragons",
+        "label": "黑白雙龍 SAR／SIR",
+        "cardIds": [
+          "pokemon-official-tw-sv11b-169",
+          "pokemon-pokemontcg-zsv10pt5-166"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-zsv10pt5-166": [
+      {
+        "groupId": "sar-black-white-dragons",
+        "label": "黑白雙龍 SAR／SIR",
+        "cardIds": [
+          "pokemon-official-tw-sv11w-168",
+          "pokemon-pokemontcg-rsv10pt5-166"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-rsv10pt5-166": [
+      {
+        "groupId": "sar-black-white-dragons",
+        "label": "黑白雙龍 SAR／SIR",
+        "cardIds": [
+          "pokemon-official-tw-sv11b-169",
+          "pokemon-pokemontcg-zsv10pt5-166"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-259": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-260",
+          "pokemon-tcgdex-ja-s12a-261",
+          "pokemon-tcgdex-ja-s12a-262",
+          "pokemon-pokemontcg-swsh12pt5gg-gg68",
+          "pokemon-pokemontcg-swsh12pt5gg-gg69",
+          "pokemon-pokemontcg-swsh12pt5gg-gg70"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-260": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-259",
+          "pokemon-tcgdex-ja-s12a-261",
+          "pokemon-tcgdex-ja-s12a-262",
+          "pokemon-pokemontcg-swsh12pt5gg-gg67",
+          "pokemon-pokemontcg-swsh12pt5gg-gg69",
+          "pokemon-pokemontcg-swsh12pt5gg-gg70"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-261": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-259",
+          "pokemon-tcgdex-ja-s12a-260",
+          "pokemon-tcgdex-ja-s12a-262",
+          "pokemon-pokemontcg-swsh12pt5gg-gg67",
+          "pokemon-pokemontcg-swsh12pt5gg-gg68",
+          "pokemon-pokemontcg-swsh12pt5gg-gg70"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-262": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-259",
+          "pokemon-tcgdex-ja-s12a-260",
+          "pokemon-tcgdex-ja-s12a-261",
+          "pokemon-pokemontcg-swsh12pt5gg-gg67",
+          "pokemon-pokemontcg-swsh12pt5gg-gg68",
+          "pokemon-pokemontcg-swsh12pt5gg-gg69"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg67": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-260",
+          "pokemon-tcgdex-ja-s12a-261",
+          "pokemon-tcgdex-ja-s12a-262",
+          "pokemon-pokemontcg-swsh12pt5gg-gg68",
+          "pokemon-pokemontcg-swsh12pt5gg-gg69",
+          "pokemon-pokemontcg-swsh12pt5gg-gg70"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg68": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-259",
+          "pokemon-tcgdex-ja-s12a-261",
+          "pokemon-tcgdex-ja-s12a-262",
+          "pokemon-pokemontcg-swsh12pt5gg-gg67",
+          "pokemon-pokemontcg-swsh12pt5gg-gg69",
+          "pokemon-pokemontcg-swsh12pt5gg-gg70"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg69": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-259",
+          "pokemon-tcgdex-ja-s12a-260",
+          "pokemon-tcgdex-ja-s12a-262",
+          "pokemon-pokemontcg-swsh12pt5gg-gg67",
+          "pokemon-pokemontcg-swsh12pt5gg-gg68",
+          "pokemon-pokemontcg-swsh12pt5gg-gg70"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg70": [
+      {
+        "groupId": "sinnoh-four-gods-gold-vstar",
+        "label": "神奧四神連畫金卡 UR（騎拉帝納・阿爾宙斯・起源帕路奇亞・起源帝牙盧卡 VSTAR）",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s12a-259",
+          "pokemon-tcgdex-ja-s12a-260",
+          "pokemon-tcgdex-ja-s12a-261",
+          "pokemon-pokemontcg-swsh12pt5gg-gg67",
+          "pokemon-pokemontcg-swsh12pt5gg-gg68",
+          "pokemon-pokemontcg-swsh12pt5gg-gg69"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv5k-093": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv5k-093": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv5k-094": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv5k-094": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv5k-095": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv5k-095": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv5m-093": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv5m-093": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv5m-094": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv5m-094": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv5m-095": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-official-ja-sv5m-095": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv5-203": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv5-204": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv5-205": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv5-206": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-207",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv5-207": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5k-095",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-208"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv5-208": [
+      {
+        "groupId": "temporal-forces-paradox-trios-sar",
+        "label": "古代三聖獸 & 未來三劍客 悖謬傳說六神 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv5k-093",
+          "pokemon-tcgdex-tw-sv5k-094",
+          "pokemon-tcgdex-tw-sv5m-093",
+          "pokemon-tcgdex-tw-sv5m-094",
+          "pokemon-tcgdex-tw-sv5m-095",
+          "pokemon-pokemontcg-sv5-203",
+          "pokemon-pokemontcg-sv5-204",
+          "pokemon-pokemontcg-sv5-205",
+          "pokemon-pokemontcg-sv5-206",
+          "pokemon-pokemontcg-sv5-207"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-200": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-200": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-202": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-202": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-205": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-205": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-206": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-206": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-209": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-209": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-211": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-211": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-212": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-212": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-217": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-217": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-223": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-223": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-sv8a-224": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-sv8a-224": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-144": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-146": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-149": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-150": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-153": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-155": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-156": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-161",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-161": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-223",
+          "pokemon-tcgdex-tw-sv8a-224",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-167"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-sv8pt5-167": [
+      {
+        "groupId": "terastal-eeveelutions-sar",
+        "label": "太晶慶典ex 伊布家族全套 SAR（Prismatic Evolutions）",
+        "cardIds": [
+          "pokemon-tcgdex-tw-sv8a-200",
+          "pokemon-tcgdex-tw-sv8a-202",
+          "pokemon-tcgdex-tw-sv8a-205",
+          "pokemon-tcgdex-tw-sv8a-206",
+          "pokemon-tcgdex-tw-sv8a-209",
+          "pokemon-tcgdex-tw-sv8a-211",
+          "pokemon-tcgdex-tw-sv8a-212",
+          "pokemon-tcgdex-tw-sv8a-217",
+          "pokemon-pokemontcg-sv8pt5-144",
+          "pokemon-pokemontcg-sv8pt5-146",
+          "pokemon-pokemontcg-sv8pt5-149",
+          "pokemon-pokemontcg-sv8pt5-150",
+          "pokemon-pokemontcg-sv8pt5-153",
+          "pokemon-pokemontcg-sv8pt5-155",
+          "pokemon-pokemontcg-sv8pt5-156",
+          "pokemon-pokemontcg-sv8pt5-161"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s5i-085": [
+      {
+        "groupId": "urshifu-vmax-alt-art-pair",
+        "label": "一擊武道熊師 VMAX & 連擊武道熊師 VMAX SA",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh5-170"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh5-168": [
+      {
+        "groupId": "urshifu-vmax-alt-art-pair",
+        "label": "一擊武道熊師 VMAX & 連擊武道熊師 VMAX SA",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh5-170"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh5-170": [
+      {
+        "groupId": "urshifu-vmax-alt-art-pair",
+        "label": "一擊武道熊師 VMAX & 連擊武道熊師 VMAX SA",
+        "cardIds": [
+          "pokemon-tcgdex-ja-s5i-085",
+          "pokemon-pokemontcg-swsh5-168"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-201": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-201": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-202": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-202": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-203": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-203": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-204": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-204": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-205": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-205": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-206": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-206": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-207": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-207": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-208": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-208": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-209": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-209": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg26": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg27": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg28": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg29": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg30": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg31": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg32": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg33": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-209",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg34"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg34": [
+      {
+        "groupId": "vstar-universe-ar-9-mural",
+        "label": "天地萬物 VSTAR 神奧原野九宮格連畫 AR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-201",
+          "pokemon-tcgdex-tw-s12a-202",
+          "pokemon-tcgdex-tw-s12a-203",
+          "pokemon-tcgdex-tw-s12a-204",
+          "pokemon-tcgdex-tw-s12a-205",
+          "pokemon-tcgdex-tw-s12a-206",
+          "pokemon-tcgdex-tw-s12a-207",
+          "pokemon-tcgdex-tw-s12a-208",
+          "pokemon-pokemontcg-swsh12pt5gg-gg26",
+          "pokemon-pokemontcg-swsh12pt5gg-gg27",
+          "pokemon-pokemontcg-swsh12pt5gg-gg28",
+          "pokemon-pokemontcg-swsh12pt5gg-gg29",
+          "pokemon-pokemontcg-swsh12pt5gg-gg30",
+          "pokemon-pokemontcg-swsh12pt5gg-gg31",
+          "pokemon-pokemontcg-swsh12pt5gg-gg32",
+          "pokemon-pokemontcg-swsh12pt5gg-gg33"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh1-211": [
+      {
+        "groupId": "zacian-zamazenta-v-gold-ur",
+        "label": "蒼響 V & 藏瑪然特 V 劍盾初代金卡 UR",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh1-212"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh1-212": [
+      {
+        "groupId": "zacian-zamazenta-v-gold-ur",
+        "label": "蒼響 V & 藏瑪然特 V 劍盾初代金卡 UR",
+        "cardIds": [
+          "pokemon-pokemontcg-swsh1-211"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-225": [
+      {
+        "groupId": "zacian-zamazenta-v-sar-pair",
+        "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-232",
+          "pokemon-pokemontcg-swsh12pt5gg-gg54"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-225": [
+      {
+        "groupId": "zacian-zamazenta-v-sar-pair",
+        "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-232",
+          "pokemon-pokemontcg-swsh12pt5gg-gg54"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-tw-s12a-232": [
+      {
+        "groupId": "zacian-zamazenta-v-sar-pair",
+        "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-225",
+          "pokemon-pokemontcg-swsh12pt5gg-gg48"
+        ]
+      }
+    ],
+    "pokemon-tcgdex-ja-s12a-232": [
+      {
+        "groupId": "zacian-zamazenta-v-sar-pair",
+        "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-225",
+          "pokemon-pokemontcg-swsh12pt5gg-gg48"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg48": [
+      {
+        "groupId": "zacian-zamazenta-v-sar-pair",
+        "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-232",
+          "pokemon-pokemontcg-swsh12pt5gg-gg54"
+        ]
+      }
+    ],
+    "pokemon-pokemontcg-swsh12pt5gg-gg54": [
+      {
+        "groupId": "zacian-zamazenta-v-sar-pair",
+        "label": "蒼響 V & 藏瑪然特 V 微睡森林祭壇 SAR",
+        "cardIds": [
+          "pokemon-tcgdex-tw-s12a-225",
+          "pokemon-pokemontcg-swsh12pt5gg-gg48"
+        ]
+      }
+    ]
+  }
 }

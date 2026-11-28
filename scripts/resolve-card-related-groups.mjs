@@ -10,7 +10,7 @@ const quote = value => `"${String(value).replace(/["\\]/g, '')}"`;
 const like = value => String(value).replace(/[*%,()\\]/g, '');
 
 // 卡號寫法：資料庫多半是補零三碼（090），策展檔可能寫 90。
-const numberVariants = number => [...new Set([String(number).trim(), String(number).trim().padStart(3, '0'), String(Number(number))].filter(v => v && v !== 'NaN'))];
+const numberVariants = number => [...new Set([String(number).trim(), String(number).trim().padStart(3, '0'), String(Number(number))].filter(v => v && v !== 'NaN').flatMap(v => [v, v.toUpperCase(), v.toLowerCase()]))];
 
 // 純邏輯（fetchJson 由呼叫端提供，測試用假資料）：回 { cards, resolved, unresolved }。
 export async function resolveGroups({ groups, fetchJson }) {
@@ -27,12 +27,15 @@ export async function resolveGroups({ groups, fetchJson }) {
     const game = member.game || group.game || 'pokemon', label = `${member.setCode || '?'} ${member.number || '?'} ${member.region || '?'}`;
     const miss = reason => ({ miss: { groupId: group.id, member: `${member.nameZh || member.nameEn || label}（${label}${member.rarity ? ` ${member.rarity}` : ''}）`, reason } });
     if (!member.region || !member.setCode || !member.number) return miss('缺 region／setCode／number');
-    const seriesIds = await findSeries(game, member.region, member.setCode);
+    // 資料庫的英文版地區叫 US；策展檔可能寫 EN。
+    const region = member.region === 'EN' ? 'US' : member.region;
+    const seriesIds = await findSeries(game, region, member.setCode);
     if (!seriesIds.length) return miss('找不到這個系列代碼');
     const params = new URLSearchParams({ select: 'cardId:card_id,rarity,rarityCode:rarity_code', series_id: `in.(${seriesIds.map(quote).join(',')})`, local_card_number: `in.(${numberVariants(member.number).map(quote).join(',')})`, limit: '50' });
     let rows = (await fetchJson(`/tcg_printings?${params}`)) || [];
     if (!rows.length) return miss('系列裡沒有這個卡號');
-    if (member.rarity) {
+    // 美版稀有度命名（Rare Secret 等）和日版代碼（UR）對不起來，只在非美版時用稀有度過濾。
+    if (member.rarity && region !== 'US') {
       const want = rarityCanonicalCode(game, member.rarity), seen = [...new Set(rows.flatMap(r => [r.rarityCode, r.rarity]).filter(Boolean))];
       rows = rows.filter(r => [r.rarityCode, r.rarity].some(v => v && rarityCanonicalCode(game, v) === want));
       if (!rows.length) return miss(`稀有度不符（資料庫是 ${seen.join('、') || '空'}）`);
@@ -48,13 +51,14 @@ export async function resolveGroups({ groups, fetchJson }) {
     const members = [];
     for (const member of group.members || []) {
       const found = await resolveMember(group, member);
-      if (found.miss) unresolved.push(found.miss); else members.push(found);
+      if (found.miss) unresolved.push(found.miss); else members.push({ ...found, who: String(member.nameEn || member.nameZh || '').toLowerCase().replace(/[^a-z0-9぀-鿿]/g, '') });
     }
     const unique = members.filter((m, i) => members.findIndex(o => o.canonicalId === m.canonicalId) === i);
     resolved.push({ groupId: group.id, label: group.label, members: unique.map(m => m.canonicalId) });
     if (unique.length < 2) { unresolved.push({ groupId: group.id, member: '（整組）', reason: `只對到 ${unique.length} 個成員，不產生關聯` }); continue; }
     for (const member of unique) {
-      const others = unique.filter(m => m !== member).map(m => m.canonicalId);
+      // 同一張卡的其他語言版本（名稱相同）不算「也在找」的搭配卡。
+      const others = unique.filter(m => m !== member && (!m.who || m.who !== member.who)).map(m => m.canonicalId);
       for (const id of member.ids) (cards[id] ||= []).push({ groupId: group.id, label: group.label, cardIds: others });
     }
   }
