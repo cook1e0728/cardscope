@@ -45,6 +45,7 @@ export const DEFAULT_MIGRATED_APIS = Object.freeze([
   'search',
   'card-detail',
   'card-market',
+  'card-related',
   'card-price-history',
   'exchange-rates',
   'hot-cards',
@@ -87,6 +88,7 @@ const MIGRATED_API_ALIASES = new Map([
   ['/api/search', 'search'],
   ['/api/cards/:id', 'card-detail'],
   ['/api/cards/:id/market', 'card-market'],
+  ['/api/cards/:id/related', 'card-related'],
   ['/api/cards/:id/price-history', 'card-price-history'],
   ['price-history', 'card-price-history'],
   ['/api/exchange-rates', 'exchange-rates'],
@@ -240,6 +242,7 @@ export function matchMigratedApi(url, method = 'GET') {
     }
     if (tail.endsWith('/price-history')) return 'card-price-history';
     if (tail.endsWith('/market')) return 'card-market';
+    if (tail.endsWith('/related')) return 'card-related';
     return 'card-detail';
   }
   return null;

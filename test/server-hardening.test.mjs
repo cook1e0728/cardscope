@@ -174,7 +174,7 @@ test('card list, search and detail answers can be cached for a minute; errors an
     const cacheable=/^public, max-age=60, stale-while-revalidate=300$/;
     assert.match((await fetch(base+'/api/cards?game=pokemon&limit=2')).headers.get('cache-control'),cacheable);
     assert.equal((await fetch(base+'/api/cards?game=bogus')).headers.get('cache-control'),'no-store');
-    assert.match((await fetch(base+'/api/search?q=SAR')).headers.get('cache-control'),cacheable);
+    assert.match((await fetch(base+'/api/search?q=._%25')).headers.get('cache-control'),cacheable); // symbols-only: answered without a database; bare rarity now needs the database
     const list=(await (await fetch(base+'/api/cards?game=pokemon&limit=1')).json()).data;
     const detail=await fetch(base+'/api/cards/'+encodeURIComponent(list[0].id));
     assert.match(detail.headers.get('cache-control'),cacheable);

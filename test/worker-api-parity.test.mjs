@@ -1132,7 +1132,7 @@ test('MIGRATED_API 回滾開關與未搬遷端點代理驗證', async () => {
     );
     assert.equal((await r.json()).proxiedByOrigin, true, `${path} 在 ${flag} 時應切回代理原點`);
   }
-  assert.equal(DEFAULT_MIGRATED_APIS.length, 36);
+  assert.equal(DEFAULT_MIGRATED_APIS.length, 37);
 });
 
 test('Worker 相容性靜態檢查（零 node:*、Buffer、AsyncLocalStorage、snkrdunk 域名）與 bundle/ASSETS 安全性', async () => {
