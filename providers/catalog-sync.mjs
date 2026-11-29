@@ -400,7 +400,7 @@ export async function refreshBrowseKeys(db,{games=null,attempts=3}={}){
   const call=(name,game)=>db(`/rpc/${name}`,{method:'POST',body:JSON.stringify({p_game:game})});
   for(const game of targets){
     for(let attempt=1;attempt<=attempts;attempt++){let built;try{built=await call('browse_refresh_keys_build',game)}catch(error){results[game]={error:error.message,attempts:attempt};continue}
-      // A publish cut by the 20 s limit (Pokemon needs ~25 s) is not retried with a new build: the database cron job browse-keys-publish (migration 20261028120000) publishes the pending generation at :25.
+      // A publish cut by the 20 s limit (Pokemon needs ~25 s) is not retried with a new build: the database cron job browse-keys-publish (migration 20261028120000) publishes the pending generation at :25 (and since 20261129150000 also builds games still stale, since a Pokemon build ~35 s never fits in 20 s).
       try{results[game]={built,published:await call('browse_refresh_keys_publish',game),attempts:attempt}}catch(error){results[game]={built,publishDeferred:true,error:error.message,attempts:attempt}}
       break}
   }
