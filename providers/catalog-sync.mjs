@@ -73,11 +73,13 @@ export function parsePokemonSpeciesNames(csv){
   for(const line of String(csv).split(/\r?\n/)){const m=line.match(/^(\d+),(4|9),("(?:[^"]|"")*"|[^,]*),/);if(!m)continue;const id=Number(m[1]),name=m[3].replace(/^"|"$/g,'').replaceAll('""','"'),row=rows.get(id)||{};row[m[2]==='4'?'zh':'en']=name;rows.set(id,row)}
   return rows;
 }
+export const POKEMON_NAME_AFFIXES=/^(?: (?:ex|EX|GX|V|VMAX|VSTAR|V-UNION|BREAK|LV\.X|δ|★|◇|G|GL|E4|C|FB|LEGEND|\[.+\]))+$/;
 export function localizePokemonName(name,pokedexNumbers,speciesNames){
   const row=(pokedexNumbers||[]).map(id=>speciesNames.get(Number(id))).find(x=>x?.zh&&x?.en);if(!row)return null;
   const value=clean(name),lower=value.toLocaleLowerCase(),english=row.en.toLocaleLowerCase();
   if(lower===english)return row.zh;
-  if(lower.startsWith(`${english} `))return `${row.zh}${value.slice(row.en.length)}`;
+  // Only mechanic labels may follow the species; anything else ("& Zekrom-GX", "Sandy Cloak") would leave a half-English name.
+  if(lower.startsWith(`${english} `)&&POKEMON_NAME_AFFIXES.test(value.slice(row.en.length)))return `${row.zh}${value.slice(row.en.length)}`;
   return null;
 }
 
