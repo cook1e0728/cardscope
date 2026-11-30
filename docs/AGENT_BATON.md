@@ -8,6 +8,7 @@
 - 執行：Antigravity
 
 ## 目前狀態
+- 2026-11-30 中午：老卡中文名 240→319／512（ADR 0013 標記名 11、種名 1、新 `owner` 規則 80，另補現代日版 13 張主人卡）。PokeAPI `pokemon_species_names.csv` 只放在本機暫存，沒進 repo。剩 193 張缺名見 `docs/evidence/pokemon-jp/adv-era/README.md`。
 - 2026-11-30 上午：**初代 PMCG1–6 457 張已上線**（無卡圖；中文名 190）；e／neo／VS／web 在 TCGdex 也是機器翻譯日文名，不可用。資料庫 474 MB。pg_cron 02:25 已實測自動重建寶可夢瀏覽鍵（gen 286，PR #59 生效）。
 - 2026-11-30：日版老卡第一批。**ADV1 55 張已上線**（無卡圖；中文名 50，ADR 0013＋0053）。**PCG1–9 722 張匯入後已整批刪除**：TCGdex 這些系列的日文名是英文機器翻譯（おしっこ、金星…），不可再用這個來源，詳見 `docs/evidence/pokemon-jp/adv-era/README.md`。容量：資料庫 471 MB／500 MB，主要是 `browse_card_keys_mat` 重建後 22→60 MB（新舊世代並存，空間會重用，不會再長）；再匯大批資料前要先省空間。種名推導（`scripts/fill-pokemon-jp-zh-name-species.mjs`）需要 PokeAPI 的 `pokemon_species_names.csv`，未下載、未執行。
 - 2026-11-29 晚：PR #59 合併，migration `20261129150000` 已套用：pg_cron `browse-keys-publish`（每小時 :25）改成過期遊戲先 build 再發布，不再依賴伺服器經 PostgREST（20 s 上限，寶可夢 build 約 35 s 必失敗）。目前無過期遊戲，build 路徑要等下次資料變動後的 :25 才會實際跑到（查 `cron.job_run_details`）。老卡匯入**卡住**：①`SUPABASE_ACCESS_TOKEN` 失效（401），`scripts/import-pokemon-jp-series.sh` 走 run-sql 不能寫，需使用者換新權杖；②TCGdex 最新版 data-asia 有日文名的舊系列：ADV1 55、PCG1–9 722、e1–5 492、neo1–4 323、PMCG1–6 457（ADV2–5 只有系列檔、沒有卡）；PLAY 推廣卡不在 TCGdex；③這些舊系列 TCGdex 都沒有卡圖，只能先做無圖（依 PRODUCT_PLAN 先補中繼資料）。

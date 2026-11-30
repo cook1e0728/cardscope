@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSpeciesCsv, checkSpecies, planSpeciesNames } from '../scripts/fill-pokemon-jp-zh-name-species.mjs';
+import { parseSpeciesCsv, checkSpecies, planSpeciesNames, ownerNames } from '../scripts/fill-pokemon-jp-zh-name-species.mjs';
 
 const csv = ['pokemon_species_id,local_language_id,name,genus', '25,1,ピカチュウ,', '25,4,皮卡丘,', '194,1,ウパー,', '194,4,烏波,', '37,1,ロコン,', '37,4,六尾,', '778,1,ミミッキュ,', '778,4,謎擬Ｑ,', '282,1,サーナイト,', '282,4,沙奈朵,', '9,1,ピカチュウ,', '9,4,別的,'].join('\n');
 
@@ -31,4 +31,19 @@ test('plan: plain species, regional form, kanji prefix only via one TW name, eve
     ['ウパー', '烏波', 'species'], ['ロコンGX', '六尾GX', 'species'], ['アローラロコン', '阿羅拉 六尾', 'regional-form'], ['名探偵ピカチュウ', '名偵探皮卡丘', 'tw-name']
   ]);
   assert.deepEqual(Object.fromEntries(skipped), { 'no-species': 2, 'prefix-not-in-tw-names': 1, 'prefix-not-kanji': 1 });
+});
+
+test('owner rule: owner zh only from TW-official <owner>の cards with one spelling, species from PokeAPI', () => {
+  const owners = ownerNames([
+    { name_ja: 'カスミのスターミー', name_zh: '<小霞的>寶石海星', b: 'tw-official' },
+    { name_ja: 'カスミの勝負', name_zh: '小霞的勝負', b: 'tw-official' },
+    { name_ja: 'ナツメのゴース', name_zh: '<娜姿的>鬼斯', b: 'derived-cross-series' },
+    { name_ja: 'サカキのワナ', name_zh: '坂木的陷阱', b: 'tw-official' },
+    { name_ja: 'サカキのワナ', name_zh: '阪木的陷阱', b: 'tw-official' }
+  ]);
+  assert.deepEqual([...owners], [['カスミ', '小霞']], '推導名不當證據；兩種寫法的主人不用');
+  const species = new Map([['ギャラドス', '暴鯉龍'], ['ゴース', '鬼斯'], ['ニャース', '喵喵']]);
+  const rows = ['カスミのギャラドス', 'ナツメのゴース', 'サカキのニャース'].map(name_ja => ({ id: name_ja, name_ja }));
+  const { plan } = planSpeciesNames(rows, species, new Set(), owners);
+  assert.deepEqual(plan.map(p => [p.name_zh, p.rule]), [['<小霞的>暴鯉龍', 'owner']]);
 });

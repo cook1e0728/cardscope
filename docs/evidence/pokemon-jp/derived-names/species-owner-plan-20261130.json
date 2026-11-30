@@ -1,0 +1,504 @@
+{
+ "plan": [
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-001",
+   "name_ja": "タケシのズバット",
+   "name_zh": "<小剛的>超音蝠",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-004",
+   "name_ja": "エリカのパラス",
+   "name_zh": "<莉佳的>派拉斯",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-007",
+   "name_ja": "エリカのフシギダネ",
+   "name_zh": "<莉佳的>妙蛙種子",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-008",
+   "name_ja": "タケシのゴルバット",
+   "name_zh": "<小剛的>大嘴蝠",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-012",
+   "name_ja": "エリカのタマタマ",
+   "name_zh": "<莉佳的>蛋蛋",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-013",
+   "name_ja": "エリカのナッシー",
+   "name_zh": "<莉佳的>椰蛋樹",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-014",
+   "name_ja": "エリカのラフレシア",
+   "name_zh": "<莉佳的>霸王花",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-017",
+   "name_ja": "タケシのロコン",
+   "name_zh": "<小剛的>六尾",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-018",
+   "name_ja": "タケシのロコン",
+   "name_zh": "<小剛的>六尾",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-019",
+   "name_ja": "タケシのキュウコン",
+   "name_zh": "<小剛的>九尾",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-022",
+   "name_ja": "カスミのニョロモ",
+   "name_zh": "<小霞的>蚊香蝌蚪",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-023",
+   "name_ja": "カスミのパウワウ",
+   "name_zh": "<小霞的>小海獅",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-024",
+   "name_ja": "カスミのタッツー",
+   "name_zh": "<小霞的>墨海馬",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-025",
+   "name_ja": "カスミのタッツー",
+   "name_zh": "<小霞的>墨海馬",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-026",
+   "name_ja": "カスミのトサキント",
+   "name_zh": "<小霞的>角金魚",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-029",
+   "name_ja": "カスミのニョロゾ",
+   "name_zh": "<小霞的>蚊香君",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-030",
+   "name_ja": "カスミのメノクラゲ",
+   "name_zh": "<小霞的>瑪瑙水母",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-031",
+   "name_ja": "カスミのジュゴン",
+   "name_zh": "<小霞的>白海獅",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-032",
+   "name_ja": "カスミのゴルダック",
+   "name_zh": "<小霞的>哥達鴨",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-033",
+   "name_ja": "カスミのドククラゲ",
+   "name_zh": "<小霞的>毒刺水母",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-034",
+   "name_ja": "カスミのシードラ",
+   "name_zh": "<小霞的>海刺龍",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-036",
+   "name_ja": "マチスのピカチュウ",
+   "name_zh": "<馬志士的>皮卡丘",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-037",
+   "name_ja": "マチスのコイル",
+   "name_zh": "<馬志士的>小磁怪",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-038",
+   "name_ja": "マチスのビリリダマ",
+   "name_zh": "<馬志士的>霹靂電球",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-039",
+   "name_ja": "マチスのコイル",
+   "name_zh": "<馬志士的>小磁怪",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-040",
+   "name_ja": "マチスのレアコイル",
+   "name_zh": "<馬志士的>三合一磁怪",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-041",
+   "name_ja": "マチスのエレブー",
+   "name_zh": "<馬志士的>電擊獸",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-042",
+   "name_ja": "マチスのサンダース",
+   "name_zh": "<馬志士的>雷伊布",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-044",
+   "name_ja": "タケシのディグダ",
+   "name_zh": "<小剛的>地鼠",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-045",
+   "name_ja": "タケシのマンキー",
+   "name_zh": "<小剛的>猴怪",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-046",
+   "name_ja": "タケシのイシツブテ",
+   "name_zh": "<小剛的>小拳石",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-047",
+   "name_ja": "タケシのイシツブテ",
+   "name_zh": "<小剛的>小拳石",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-048",
+   "name_ja": "タケシのイワーク",
+   "name_zh": "<小剛的>大岩蛇",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-049",
+   "name_ja": "タケシのサイホーン",
+   "name_zh": "<小剛的>獨角犀牛",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-050",
+   "name_ja": "タケシのサンドパン",
+   "name_zh": "<小剛的>穿山王",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-051",
+   "name_ja": "タケシのオコリザル",
+   "name_zh": "<小剛的>火爆猴",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-052",
+   "name_ja": "タケシのゴローン",
+   "name_zh": "<小剛的>隆隆石",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-053",
+   "name_ja": "タケシのゴローニャ",
+   "name_zh": "<小剛的>隆隆岩",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-055",
+   "name_ja": "タケシのサイドン",
+   "name_zh": "<小剛的>鑽角犀獸",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-056",
+   "name_ja": "マチスのコラッタ",
+   "name_zh": "<馬志士的>小拉達",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-057",
+   "name_ja": "マチスのオニスズメ",
+   "name_zh": "<馬志士的>烈雀",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-059",
+   "name_ja": "マチスのラッタ",
+   "name_zh": "<馬志士的>拉達",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-060",
+   "name_ja": "エリカのピッピ",
+   "name_zh": "<莉佳的>皮皮",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-061",
+   "name_ja": "タケシのベロリンガ",
+   "name_zh": "<小剛的>大舌頭",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-062",
+   "name_ja": "マチスのイーブイ",
+   "name_zh": "<馬志士的>伊布",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-063",
+   "name_ja": "エリカのミニリュウ",
+   "name_zh": "<莉佳的>迷你龍",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-064",
+   "name_ja": "マチスのオニドリル",
+   "name_zh": "<馬志士的>大嘴雀",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-065",
+   "name_ja": "エリカのピクシー",
+   "name_zh": "<莉佳的>皮可西",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-066",
+   "name_ja": "エリカのハクリュー",
+   "name_zh": "<莉佳的>哈克龍",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-010",
+   "name_ja": "エリカのフシギソウ",
+   "name_zh": "<莉佳的>妙蛙草",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-012",
+   "name_ja": "サカキのニドリーナ",
+   "name_zh": "<坂木的>尼多娜",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-013",
+   "name_ja": "サカキのニドリーノ",
+   "name_zh": "<坂木的>尼多力諾",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-017",
+   "name_ja": "エリカのフシギバナ",
+   "name_zh": "<莉佳的>妙蛙花",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-020",
+   "name_ja": "サカキのニドクイン",
+   "name_zh": "<坂木的>尼多后",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-021",
+   "name_ja": "サカキのニドキング",
+   "name_zh": "<坂木的>尼多王",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-024",
+   "name_ja": "サカキのカイロス",
+   "name_zh": "<坂木的>凱羅斯",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-037",
+   "name_ja": "サカキのコイキング",
+   "name_zh": "<坂木的>鯉魚王",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-039",
+   "name_ja": "カスミのニョロボン",
+   "name_zh": "<小霞的>蚊香泳士",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-040",
+   "name_ja": "サカキのギャラドス",
+   "name_zh": "<坂木的>暴鯉龍",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-041",
+   "name_ja": "マチスのライチュウ",
+   "name_zh": "<馬志士的>雷丘",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-057",
+   "name_ja": "サカキのワンリキー",
+   "name_zh": "<坂木的>腕力",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-059",
+   "name_ja": "サカキのゴーリキー",
+   "name_zh": "<坂木的>豪力",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-060",
+   "name_ja": "タケシのダグトリオ",
+   "name_zh": "<小剛的>三地鼠",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-061",
+   "name_ja": "サカキのカイリキー",
+   "name_zh": "<坂木的>怪力",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-063",
+   "name_ja": "サカキのニャース",
+   "name_zh": "<坂木的>喵喵",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-068",
+   "name_ja": "サカキのニャース",
+   "name_zh": "<坂木的>喵喵",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-071",
+   "name_ja": "サカキのペルシアン",
+   "name_zh": "<坂木的>貓老大",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-smd-010",
+   "name_ja": "ロケット団のミミッキュGX",
+   "name_zh": "<火箭隊的>謎擬QGX",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-sv-p-233",
+   "name_ja": "ホップのバチンウニex",
+   "name_zh": "<赫普的>啪嚓海膽ex",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-sv-p-265",
+   "name_ja": "ロケット団のガルーラex",
+   "name_zh": "<火箭隊的>袋獸ex",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svod-001",
+   "name_ja": "ダイゴのヤジロン",
+   "name_zh": "<大吾的>天秤偶",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svod-002",
+   "name_ja": "ダイゴのネンドール",
+   "name_zh": "<大吾的>念力土偶",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svod-003",
+   "name_ja": "ダイゴのメレシー",
+   "name_zh": "<大吾的>小碎鑽",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svod-005",
+   "name_ja": "ダイゴのダンバル",
+   "name_zh": "<大吾的>鐵啞鈴",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svod-006",
+   "name_ja": "ダイゴのメタング",
+   "name_zh": "<大吾的>金屬怪",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svod-019",
+   "name_ja": "ダイゴのダンバル",
+   "name_zh": "<大吾的>鐵啞鈴",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svom-005",
+   "name_ja": "マリィのベロバー",
+   "name_zh": "<瑪俐的>搗蛋小妖",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svom-006",
+   "name_ja": "マリィのギモー",
+   "name_zh": "<瑪俐的>詐唬魔",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svom-008",
+   "name_ja": "マリィのモルペコ",
+   "name_zh": "<瑪俐的>莫魯貝可",
+   "rule": "owner"
+  },
+  {
+   "id": "pokemon-official-ja-svom-020",
+   "name_ja": "マリィのモルペコ",
+   "name_zh": "<瑪俐的>莫魯貝可",
+   "rule": "owner"
+  }
+ ],
+ "conflicts": [
+  {
+   "ja": "サーナイト",
+   "pokeapi": "沙奈朵",
+   "official": "M沙奈朵",
+   "card": "pokemon-tcgdex-ja-m6a-156"
+  },
+  {
+   "ja": "ブロロン",
+   "pokeapi": "噗隆隆",
+   "official": "噗隆隆[進化前分岐α]",
+   "card": "pokemon-tcgdex-ja-sv3-117"
+  },
+  {
+   "ja": "グルトン",
+   "pokeapi": "愛吃豚",
+   "official": "愛吃豚[進化前分岐α]",
+   "card": "pokemon-tcgdex-ja-sv3-120"
+  }
+ ]
+}
