@@ -3629,6 +3629,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const data = { ...card, series, game };
           const priced = card.game === 'pokemon' ? await attachReferencePrices([data]) : null;
           if (priced?.referenceFailed) data.referencePriceFailed = true;
+          if (data.referencePrice) {
+            const priceRegion = (data.printings || []).find(p => p.cardId === data.id)?.region || data.region || null;
+            data.referencePrice = { ...data.referencePrice, cardId: data.id, ...(priceRegion ? { region: priceRegion } : {}) };
+          }
           const cacheable = !catalog.fallbackReason && !priced?.referenceFailed;
           const res = jsonRes(
             200,

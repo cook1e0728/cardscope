@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { createWorkerHandler } from '../worker/index.mjs';
 
 const source = await readFile(new URL('../price-timeline.js', import.meta.url), 'utf8');
 const cssSource = await readFile(new URL('../catalog-layout.css', import.meta.url), 'utf8');
@@ -205,4 +206,110 @@ test('the chart marks the latest point and states the range change in red-up / g
   const css = cssSource;
   assert.match(css, /\.ptl-corner\.up\{fill:#C4000F\}/);
   assert.match(css, /\.ptl-corner\.down\{fill:#1F6F43\}/);
+});
+
+test('single line from another region includes the region prefix in model and platformSummary', () => {
+  const regionLabel = r => ({ JP: '日版', TW: '台版', US: '美版' })[r] || r;
+  const jpSeries = { series: [line({ region: 'JP', variant: 'holo' })] };
+
+  const [diffModel] = T.model(jpSeries, {}, { cardRegion: 'TW', regionLabel });
+  assert.equal(diffModel.label, '日版 · holo');
+  assert.equal(diffModel.otherRegion, '日版');
+
+  const [sameModel] = T.model(jpSeries, {}, { cardRegion: 'JP', regionLabel });
+  assert.equal(sameModel.label, 'holo');
+  assert.equal(sameModel.otherRegion, '');
+
+  const diffSummary = plain(T.platformSummary(jpSeries, { cardRegion: 'TW', regionLabel }));
+  assert.equal(diffSummary.recent[0].label, '日版 · holo');
+
+  const diffSummaryNoVariant = plain(T.platformSummary({ series: [line({ region: 'JP', variant: '' })] }, { cardRegion: 'TW', regionLabel }));
+  assert.equal(diffSummaryNoVariant.recent[0].label, '日版 · 版本未標示');
+
+  const sameSummary = plain(T.platformSummary(jpSeries, { cardRegion: 'JP', regionLabel }));
+  assert.equal(sameSummary.recent[0].label, 'holo');
+});
+
+test('detail price header prefixes region when viewing TW card priced from JP', async () => {
+  const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  const extract = fnName => {
+    const start = ui.indexOf(`function ${fnName}(`);
+    let depth = 0, i = ui.indexOf('{', start);
+    for (; i < ui.length; i++) {
+      if (ui[i] === '{') depth++;
+      else if (ui[i] === '}') { if (--depth === 0) break; }
+    }
+    return ui.slice(start, i + 1);
+  };
+  const fnCode = ['referenceAmountText', 'referenceChangeInfo', 'usableReference', 'liveReference', 'detailPriceMarkup'].map(extract).join('\n');
+  const uiSandbox = {
+    REFERENCE_SOURCE_NAMES: { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' },
+    MARKET_VARIANTS: { holo: '閃卡 Holo' },
+    cardGameId: card => card?.game || 'pokemon',
+    rn: r => ({ JP: '日版', TW: '台版', US: '美版' })[r] || r,
+    e: s => String(s ?? '')
+  };
+  vm.runInNewContext(fnCode, uiSandbox);
+  const twCardWithJpPrice = {
+    id: 'pk-jp-1',
+    game: 'pokemon',
+    region: 'JP',
+    printings: [
+      { cardId: 'pk-tw-1', region: 'TW' },
+      { cardId: 'pk-jp-1', region: 'JP' }
+    ],
+    referencePrice: {
+      cardId: 'pk-jp-1',
+      region: 'JP',
+      amount: 10,
+      currency: 'EUR',
+      source: 'cardmarket',
+      variant: 'holo',
+      snapshotDate: '2026-11-29',
+      amountTwd: 360
+    }
+  };
+  const twHtml = uiSandbox.detailPriceMarkup(twCardWithJpPrice, [], 'TW');
+  assert.match(twHtml, /日版 · Cardmarket 參考/);
+  const jpHtml = uiSandbox.detailPriceMarkup(twCardWithJpPrice, [], 'JP');
+  assert.doesNotMatch(jpHtml, /日版 · Cardmarket 參考/);
+  assert.match(jpHtml, /Cardmarket 參考/);
+});
+
+test('card-detail API attaches region and cardId on referencePrice', async () => {
+  const fetchFn = async input => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    if (url.pathname.endsWith('/rpc/get_card_detail')) {
+      return Response.json({
+        cards: [
+          {
+            id: 'pk-jp-1', canonicalId: 'pk-jp-1', game: 'pokemon', seriesId: 's-jp', officialCardNumber: '001', nameJa: 'ピカチュウ', nameZh: '皮卡丘', aliases: [], metadata: {},
+            printings: [{ id: 1, cardId: 'pk-jp-1', seriesId: 's-jp', region: 'JP', language: 'ja-JP', localSetCode: 'S1', localCardNumber: '001', rarity: 'RR', rarityCode: 'RR', imageUrl: null, imageRehostRequired: false }]
+          },
+          {
+            id: 'pk-tw-1', canonicalId: 'pk-jp-1', game: 'pokemon', seriesId: 's-tw', officialCardNumber: '001', nameJa: 'ピカチュウ', nameZh: '皮卡丘', aliases: [], metadata: {},
+            printings: [{ id: 2, cardId: 'pk-tw-1', seriesId: 's-tw', region: 'TW', language: 'zh-TW', localSetCode: 'S1F', localCardNumber: '001', rarity: 'RR', rarityCode: 'RR', imageUrl: null, imageRehostRequired: false }]
+          }
+        ],
+        series: [
+          { id: 's-jp', game: 'pokemon', officialCode: 'S1', nameJa: 'S1', region: 'JP' },
+          { id: 's-tw', game: 'pokemon', officialCode: 'S1F', nameZh: 'S1F', region: 'TW' }
+        ],
+        games: [{ id: 'pokemon', nameZh: '寶可夢' }]
+      });
+    }
+    if (url.pathname.endsWith('/rpc/price_reference_best')) {
+      return Response.json([{ card_id: 'pk-jp-1', amount: 12, currency: 'EUR', variant: 'holo', observed_at: '2026-11-29T00:00:00Z', snapshot_date: '2026-11-29' }]);
+    }
+    if (url.pathname.endsWith('/rpc/price_reference_prior')) return Response.json([]);
+    if (url.pathname.includes('/exchange_rates')) return Response.json([{ base: 'TWD', rates: { EUR: 35 }, fetched_at: '2026-11-29T00:00:00Z' }]);
+    return Response.json([]);
+  };
+  const handler = createWorkerHandler({ fetchFn, edgeCache: null });
+  const env = { SUPABASE_URL: 'http://mock-supabase.invalid', SUPABASE_SERVICE_KEY: 'k', PUBLIC_BASE_URL: 'https://cardseektcg.com' };
+  const res = await handler.fetch(new Request('https://cardseektcg.com/api/cards/pk-tw-1'), env);
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.equal(data.referencePrice.cardId, 'pk-jp-1');
+  assert.equal(data.referencePrice.region, 'JP');
 });
