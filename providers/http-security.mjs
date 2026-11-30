@@ -34,7 +34,10 @@ const PAGE_IMG_SOURCES = [
   'https://www.unionarena-tcg.com',
   'https://www.db.yugioh-card.com',
   'https://product-images.tcgplayer.com',
-  'https://i.ebayimg.com'
+  'https://i.ebayimg.com',
+  'https://item-shopping.c.yimg.jp',
+  'https://shopping.c.yimg.jp',
+  'https://thumbnail.image.rakuten.co.jp'
 ];
 
 export const inlineScripts = html =>

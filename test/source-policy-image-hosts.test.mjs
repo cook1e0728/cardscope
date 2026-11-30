@@ -8,6 +8,7 @@ import {
   imageDisplayPolicies,
   imageHostsForSource,
   imageUrlMatchesSourceHost,
+  sourceById,
   sourceDisplayDenied
 } from '../providers/source-policy.mjs';
 
@@ -62,11 +63,53 @@ test('CSP image hosts in providers/http-security.mjs map to known registry image
     'https://www.unionarena-tcg.com/jp/images/cardlist/card/UA01BT_CGH-1-004.png',
     'https://www.db.yugioh-card.com/yugiohdb/get_image.action?ope=1&cid=4007',
     'https://product-images.tcgplayer.com/fit-in/400x400/123.jpg',
-    'https://i.ebayimg.com/images/g/abc/s-l500.jpg'
+    'https://i.ebayimg.com/images/g/abc/s-l500.jpg',
+    'https://item-shopping.c.yimg.jp/i/n/example_123',
+    'https://shopping.c.yimg.jp/lib/example/item.jpg',
+    'https://thumbnail.image.rakuten.co.jp/@0_mall/example/cabinet/item.jpg'
   ];
   for (const url of sampleUrls) {
     assert.ok(findSourcesForImageUrl(url).length >= 1, `no imageHosts match for ${url}`);
     const host = new URL(url).hostname;
     assert.ok(security.includes(host) || security.includes('*.supabase.co') || security.includes('*.onepiece-cardgame.com'), `unexpected host ${host}`);
   }
+});
+
+test('yahoo-shopping and rakuten-ichiba registry entries, policies, and exact image hosts are configured', () => {
+  const policies = imageDisplayPolicies();
+  assert.equal(policies['yahoo-shopping'], 'risk-accepted');
+  assert.equal(policies['rakuten-ichiba'], 'risk-accepted');
+
+  assert.deepEqual(imageHostsForSource('yahoo-shopping'), [
+    { host: 'item-shopping.c.yimg.jp', pathPrefix: '/' },
+    { host: 'shopping.c.yimg.jp', pathPrefix: '/' }
+  ]);
+  assert.deepEqual(imageHostsForSource('rakuten-ichiba'), [
+    { host: 'thumbnail.image.rakuten.co.jp', pathPrefix: '/' }
+  ]);
+
+  assert.equal(imageUrlMatchesSourceHost('yahoo-shopping', 'https://item-shopping.c.yimg.jp/i/n/card_1'), true);
+  assert.equal(imageUrlMatchesSourceHost('yahoo-shopping', 'https://shopping.c.yimg.jp/lib/shop/1.jpg'), true);
+  assert.equal(imageUrlMatchesSourceHost('yahoo-shopping', 'http://item-shopping.c.yimg.jp/i/n/card_1'), false);
+  assert.equal(imageUrlMatchesSourceHost('yahoo-shopping', 'https://item-shopping.c.yimg.jp.evil.test/1.jpg'), false);
+  assert.equal(imageUrlMatchesSourceHost('rakuten-ichiba', 'https://thumbnail.image.rakuten.co.jp/@0_mall/shop/1.jpg'), true);
+  assert.equal(imageUrlMatchesSourceHost('rakuten-ichiba', 'http://thumbnail.image.rakuten.co.jp/@0_mall/shop/1.jpg'), false);
+  assert.equal(imageUrlMatchesSourceHost('rakuten-ichiba', 'https://thumbnail.image.rakuten.co.jp.evil.test/1.jpg'), false);
+
+  for (const id of ['yahoo-shopping', 'rakuten-ichiba']) {
+    const entry = sourceById(id);
+    assert.ok(entry, `missing source-registry entry for ${id}`);
+    assert.equal(entry.kind, 'market-api');
+    assert.equal(entry.region, 'JP');
+    assert.equal(entry.access, 'authenticated-api');
+    assert.equal(entry.collectionEnabled, true);
+    assert.equal(entry.imagePolicy, 'remote-listing-only');
+    assert.equal(entry.attributionRequired, true);
+    assert.equal(entry.refreshHours, 6);
+    assert.match(entry.notes, /never stored in DB/i);
+    assert.match(entry.notes, /6 hours/i);
+  }
+  assert.match(sourceById('yahoo-shopping').notes, /Webサービス by Yahoo! JAPAN/);
+  assert.match(sourceById('yahoo-shopping').notes, /未核對/);
+  assert.match(sourceById('rakuten-ichiba').notes, /503/);
 });

@@ -380,7 +380,7 @@ test('worker proxies remaining /api/admin/* and rolled-back routes to origin wit
   assert.equal(resolveOriginUrl({ ORIGIN_URL: 'https://origin.example.test/ignored/path' }), 'https://origin.example.test');
   assert.equal(resolveOriginUrl({ ORIGIN_URL: 'javascript:alert(1)' }), DEFAULT_ORIGIN_URL);
 
-  assert.equal(DEFAULT_MIGRATED_APIS.length, 37);
+  assert.equal(DEFAULT_MIGRATED_APIS.length, 38);
   assert.equal(matchMigratedApi(new URL('https://x/api/search?q=a'), 'GET'), 'search');
   assert.equal(matchMigratedApi(new URL('https://x/api/cards/c1/price-history'), 'GET'), 'card-price-history');
   assert.equal(matchMigratedApi(new URL('https://x/api/cards/c1/market'), 'GET'), 'card-market');
@@ -399,6 +399,7 @@ test('worker proxies remaining /api/admin/* and rolled-back routes to origin wit
   assert.equal(matchMigratedApi(new URL('https://x/api/catalog/image-status'), 'GET'), 'catalog-image-status');
   assert.equal(matchMigratedApi(new URL('https://x/api/graded-prices'), 'GET'), 'graded-prices');
   assert.equal(matchMigratedApi(new URL('https://x/api/ebay-listings'), 'GET'), 'ebay-listings');
+  assert.equal(matchMigratedApi(new URL('https://x/api/shop-listings'), 'GET'), 'shop-listings');
   assert.equal(matchMigratedApi(new URL('https://x/api/admin/catalog/health'), 'GET'), null, '/api/admin/* 保留代理');
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/search?q=a'), 'GET'), null, '第 2 步預設由 Worker 直接處理');
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/search?q=a'), 'GET', { MIGRATED_API: '-search' }), 'api', '單支切回代理');
@@ -414,6 +415,8 @@ test('worker proxies remaining /api/admin/* and rolled-back routes to origin wit
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/graded-prices'), 'GET', { MIGRATED_API: '-graded-prices' }), 'api');
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/ebay-listings'), 'GET'), null);
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/ebay-listings'), 'GET', { MIGRATED_API: '-ebay-listings' }), 'api');
+  assert.equal(shouldProxyToOrigin(new URL('https://x/api/shop-listings'), 'GET'), null);
+  assert.equal(shouldProxyToOrigin(new URL('https://x/api/shop-listings'), 'GET', { MIGRATED_API: '-shop-listings' }), 'api');
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/cards/c1/price-history'), 'GET'), null);
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/cards/c1/price-history'), 'GET', { MIGRATED_API: '-card-price-history' }), 'api');
   assert.equal(shouldProxyToOrigin(new URL('https://x/api/admin/catalog/health'), 'GET'), 'api');
@@ -559,6 +562,18 @@ test('worker degrades gracefully when origin is unreachable or returns Render 50
   assert.equal(html503Ebay.status, 200);
   assert.deepEqual(await html503Ebay.json(), { data: { status: 'not-configured', enabled: false, limited: false, items: [] } });
 
+  const html503ShopBad = await html503Handler.fetch(new Request('https://cardseektcg.com/api/shop-listings?game=bad'), { ...env, MIGRATED_API: '-shop-listings' });
+  assert.equal(html503ShopBad.status, 400);
+  assert.deepEqual(await html503ShopBad.json(), { error: '參數無效' });
+
+  const html503Shop = await html503Handler.fetch(new Request('https://cardseektcg.com/api/shop-listings?game=pokemon&name=Pikachu&number=025/165'), { ...env, MIGRATED_API: '-shop-listings' });
+  assert.equal(html503Shop.status, 200);
+  const html503ShopBody = await html503Shop.json();
+  assert.equal(html503ShopBody.data.status, 'not-configured');
+  assert.deepEqual(html503ShopBody.data.shops, { yahoo: [], rakuten: [] });
+  assert.equal(html503ShopBody.data.lowest, null);
+  assert.equal(html503ShopBody.data.affiliate, false);
+
   const html503PriceHistory = await html503Handler.fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), { ...env, MIGRATED_API: '-card-price-history' });
   assert.equal(html503PriceHistory.status, 200);
   const phFallback = await html503PriceHistory.json();
@@ -622,9 +637,9 @@ test('MIGRATED_API 防訪客竄改與混合語法 (all,-cards,-search)', async (
   }
   assert.equal(originCalls.length, 0);
 
-  // 2. 環境變數 MIGRATED_API="all,-cards,-search" 僅切回 cards 與 search，其餘 35 支仍由 Worker 處理
+  // 2. 環境變數 MIGRATED_API="all,-cards,-search" 僅切回 cards 與 search，其餘 36 支仍由 Worker 處理
   const mixedSet = resolveMigratedApis({ MIGRATED_API: 'all,-cards,-search' });
-  assert.equal(mixedSet.size, 35);
+  assert.equal(mixedSet.size, 36);
   assert.equal(mixedSet.has('cards'), false);
   assert.equal(mixedSet.has('search'), false);
   for (const api of DEFAULT_MIGRATED_APIS) {
@@ -670,9 +685,10 @@ test('MIGRATED_API 防訪客竄改與混合語法 (all,-cards,-search)', async (
     ['/api/series-hits', 'GET'],
     ['/api/catalog/coverage', 'GET'],
     ['/api/graded-prices?tcgPlayerId=123', 'GET'],
-    ['/api/ebay-listings?name=Pikachu&number=25', 'GET']
+    ['/api/ebay-listings?name=Pikachu&number=25', 'GET'],
+    ['/api/shop-listings?game=pokemon&name=Pikachu&number=025/165', 'GET']
   ];
-  assert.equal(nonProxiedApis.length, 32);
+  assert.equal(nonProxiedApis.length, 33);
   for (const [path, method] of nonProxiedApis) {
     const res = await handler.fetch(
       new Request(`https://cardseektcg.com${path}`, {
@@ -692,7 +708,7 @@ test('MIGRATED_API 防訪客竄改與混合語法 (all,-cards,-search)', async (
   assert.equal(smRes.status, 200);
   const seoRes = await handler.fetch(new Request('https://cardseektcg.com/?card=pokemon-a'), mixedEnv);
   assert.equal(seoRes.status, 404);
-  assert.equal(originCalls.length, 2, '其餘 35 項端點不應觸發原點代理');
+  assert.equal(originCalls.length, 2, '其餘 36 項端點不應觸發原點代理');
 });
 
 test('Worker 端限流：依 cf-connecting-ip 計數、忽略 X-Forwarded-For、圖片獨立配額與 SCRAPE_SECRET 豁免', async () => {
@@ -791,4 +807,13 @@ test('Worker 端限流：依 cf-connecting-ip 計數、忽略 X-Forwarded-For、
   currentNow += 60001;
   const recoveredRes = await handler.fetch(new Request('https://cardseektcg.com/api/providers', { headers: { 'cf-connecting-ip': ip1 } }), env);
   assert.equal(recoveredRes.status, 200);
+
+  // /api/shop-listings 獨立使用 SHOP_RATE_LIMIT_PER_MINUTE 限流
+  const shopEnv = { ...env, API_RATE_LIMIT_PER_MINUTE: '20', SHOP_RATE_LIMIT_PER_MINUTE: '2' };
+  const shopUrl = 'https://cardseektcg.com/api/shop-listings?game=onepiece&number=OP05-060';
+  assert.equal((await handler.fetch(new Request(shopUrl, { headers: { 'cf-connecting-ip': ip2 } }), shopEnv)).status, 200);
+  assert.equal((await handler.fetch(new Request(shopUrl, { headers: { 'cf-connecting-ip': ip2 } }), shopEnv)).status, 200);
+  const shopLimited = await handler.fetch(new Request(shopUrl, { headers: { 'cf-connecting-ip': ip2 } }), shopEnv);
+  assert.equal(shopLimited.status, 429);
+  assert.equal(shopLimited.headers.get('retry-after'), '60');
 });

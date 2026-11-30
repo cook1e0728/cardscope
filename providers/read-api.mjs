@@ -12,6 +12,11 @@ import {
   pickListings
 } from './ebay-listings.mjs';
 import {
+  SHOP_TTL_MS,
+  createShopListings,
+  shopQuery
+} from './shop-listings.mjs';
+import {
   GRADED_DAILY_LOOKUPS,
   GRADED_ENDPOINT,
   GRADED_TTL_MS,
@@ -696,6 +701,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   let ebayToken = null;
   let ebayTokenPending = null;
   let ebayQuota = { day: '', used: 0, syncedFromKv: false };
+  const shopCache = new Map();
+  const shopPending = new Map();
+  const shopLookups = new Map();
 
   function publicReason(label, error) {
     console.error(label, error?.message || error);
@@ -2705,6 +2713,80 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return task;
   }
 
+  // ---- Japan Shop Listings (/api/shop-listings) ----
+  async function lookupShopListings(input, ctx) {
+    const query = shopQuery(input);
+    if (!query) return { status: 'unsupported' };
+    const yahooAppId = String(currentEnv?.YAHOO_SHOPPING_APPID || '').trim();
+    const yahooAffiliateId = String(currentEnv?.YAHOO_VC_AFFILIATE_ID || '').trim();
+    const rakutenAppId = String(currentEnv?.RAKUTEN_APPLICATION_ID || '').trim();
+    const rakutenAffiliateId = String(currentEnv?.RAKUTEN_AFFILIATE_ID || '').trim();
+    if (!yahooAppId && !rakutenAppId) {
+      return {
+        status: 'not-configured',
+        shops: { yahoo: [], rakuten: [] },
+        lowest: null,
+        affiliate: false,
+        fetchedAt: new Date(now()).toISOString()
+      };
+    }
+
+    const rawLimit = Number(currentEnv?.SHOP_DAILY_LIMIT);
+    const dailyLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : undefined;
+    const credKey = [yahooAppId, yahooAffiliateId, rakutenAppId, rakutenAffiliateId, dailyLimit ?? ''].join('\u001f');
+    const memKey = `${credKey}\u001f${query.key}`;
+    const current = now();
+    const memHit = shopCache.get(memKey);
+    if (memHit && memHit.expiresAt > current) return memHit.value;
+    if (shopPending.has(memKey)) {
+      const shared = shopPending.get(memKey);
+      return joinInFlight(
+        shared,
+        () => { if (shopPending.get(memKey) === shared) shopPending.delete(memKey); },
+        () => lookupShopListings(input, ctx)
+      );
+    }
+
+    const task = (async () => {
+      const kvCacheKey = `${KV_KEYS.shopCachePrefix}${query.key}`;
+      const kvCached = parseKvJson(await readKvRaw(currentEnv, kvCacheKey));
+      if (kvCached && kvCached.value && Number(kvCached.expiresAt) > current) {
+        if (shopCache.size >= 500) shopCache.delete(shopCache.keys().next().value);
+        shopCache.set(memKey, { value: kvCached.value, expiresAt: Number(kvCached.expiresAt) });
+        return kvCached.value;
+      }
+
+      let lookup = shopLookups.get(credKey);
+      if (!lookup) {
+        lookup = createShopListings({
+          yahooAppId,
+          yahooAffiliateId,
+          rakutenAppId,
+          rakutenAffiliateId,
+          fetchFn,
+          now,
+          ...(dailyLimit ? { dailyLimit } : {})
+        });
+        shopLookups.set(credKey, lookup);
+        while (shopLookups.size > 4) shopLookups.delete(shopLookups.keys().next().value);
+      }
+
+      const value = await lookup(input);
+      if (value && value.status !== 'error' && value.status !== 'limited' && value.status !== 'not-configured' && value.status !== 'unsupported' && !value.errors) {
+        const expiresAt = now() + SHOP_TTL_MS;
+        if (shopCache.size >= 500) shopCache.delete(shopCache.keys().next().value);
+        shopCache.set(memKey, { value, expiresAt });
+        const cacheWrite = writeKvRaw(currentEnv, kvCacheKey, { value, expiresAt }, Math.floor(SHOP_TTL_MS / 1000));
+        if (ctx?.waitUntil) ctx.waitUntil(cacheWrite);
+      }
+      return value;
+    })().finally(() => {
+      if (shopPending.get(memKey) === task) shopPending.delete(memKey);
+    });
+    shopPending.set(memKey, task);
+    return task;
+  }
+
   // ---- SEO (/?card=<id>, /?series=<id>) & Sitemaps (/sitemap.xml, /sitemaps/*.xml) ----
   function seoCacheGet(key) {
     const hit = seoCache.get(key);
@@ -3571,6 +3653,49 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             return res;
           } catch (error) {
             console.error('ebay listings failed', error?.message || error);
+            return jsonRes(502, { error: '資料暫時無法讀取' });
+          }
+        }
+
+        case 'shop-listings': {
+          const input = {
+            game: url.searchParams.get('game') || '',
+            name: url.searchParams.get('name') || '',
+            number: url.searchParams.get('number') || ''
+          };
+          const query = shopQuery(input);
+          if (!query) return jsonRes(400, { error: '參數無效' });
+          const yahooAppId = String(currentEnv?.YAHOO_SHOPPING_APPID || '').trim();
+          const yahooAffiliateId = String(currentEnv?.YAHOO_VC_AFFILIATE_ID || '').trim();
+          const rakutenAppId = String(currentEnv?.RAKUTEN_APPLICATION_ID || '').trim();
+          const rakutenAffiliateId = String(currentEnv?.RAKUTEN_AFFILIATE_ID || '').trim();
+          if (!yahooAppId && !rakutenAppId) {
+            return jsonRes(200, {
+              data: {
+                status: 'not-configured',
+                shops: { yahoo: [], rakuten: [] },
+                lowest: null,
+                affiliate: false,
+                fetchedAt: new Date(now()).toISOString()
+              }
+            });
+          }
+          const cacheReq = canonicalEdgeKeyRequest('shop-listings', '/api/shop-listings', {
+            q: query.key,
+            aff: (yahooAffiliateId || rakutenAffiliateId) ? '1' : '0'
+          });
+          const cached = await matchEdgeCache(cacheReq, 'no-store');
+          if (cached) return cached;
+          try {
+            const data = await lookupShopListings(input, ctx);
+            if (data.status === 'unsupported') return jsonRes(400, { error: '參數無效' });
+            const res = jsonRes(200, { data });
+            if ((data.status === 'ok' || data.status === 'empty') && !data.errors) {
+              writeEdgeCache(ctx, cacheReq, res, 'public, max-age=21600');
+            }
+            return res;
+          } catch (error) {
+            console.error('shop listings failed', error?.message || error);
             return jsonRes(502, { error: '資料暫時無法讀取' });
           }
         }

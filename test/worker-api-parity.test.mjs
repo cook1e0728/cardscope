@@ -379,6 +379,42 @@ function createMockUpstream(state) {
         res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': String(pngBytes.length) });
         return res.end(pngBytes);
       }
+      if (url.pathname.startsWith('/ext/yahoo-shop/')) {
+        state.extCalls.push('yahoo-shop');
+        if (state.failShopUpstream) return sendJson(503, { error: 'SECRET_YAHOO_CRASH' });
+        const q = url.searchParams.get('query') || '';
+        const isOnePiece = q.includes('OP05-060');
+        return sendJson(200, {
+          hits: [
+            {
+              name: isOnePiece ? 'ワンピースカード OP05-060 モンキー・D・ルフィ' : 'ポケモンカード ピカチュウ 025/165 シングル',
+              price: isOnePiece ? 980 : 1200,
+              shipping: { code: 2 },
+              seller: { name: 'Yahoo Card Shop' },
+              url: 'https://store.shopping.yahoo.co.jp/cardshop/item-1.html',
+              image: { medium: 'https://item-shopping.c.yimg.jp/i/n/cardshop_item1' }
+            }
+          ]
+        });
+      }
+      if (url.pathname.startsWith('/ext/rakuten-shop/')) {
+        state.extCalls.push('rakuten-shop');
+        if (state.failShopUpstream) return sendJson(503, { error: 'SECRET_RAKUTEN_CRASH' });
+        const kw = url.searchParams.get('keyword') || '';
+        const isOnePiece = kw.includes('OP05-060');
+        return sendJson(200, {
+          Items: [
+            {
+              itemName: isOnePiece ? 'ワンピースカード OP05-060 モンキー・D・ルフィ SEC' : 'ポケモンカード ピカチュウ 025/165 SV2a',
+              itemPrice: isOnePiece ? 850 : 1400,
+              postageFlag: 1,
+              shopName: 'Rakuten Card Shop',
+              itemUrl: 'https://item.rakuten.co.jp/cardshop/item-1/',
+              mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/@0_mall/cardshop/cabinet/item1.jpg']
+            }
+          ]
+        });
+      }
 
       const isIp2 = url.pathname.startsWith('/ip2/');
       const prefix = isIp2 ? '/ip2' : '/main';
@@ -697,7 +733,7 @@ function createMockUpstream(state) {
   });
 }
 
-async function spawnTestServer({ mockPort, preloadPath, supabase = true, supabase2 = true, scrapeSecret = '', supabaseKey = 'test-main-key', supabase2Key = 'test-ip2-key' }) {
+async function spawnTestServer({ mockPort, preloadPath, supabase = true, supabase2 = true, scrapeSecret = '', supabaseKey = 'test-main-key', supabase2Key = 'test-ip2-key', extraEnv = {} }) {
   const port = await freePort();
   const env = {
     ...process.env,
@@ -709,7 +745,8 @@ async function spawnTestServer({ mockPort, preloadPath, supabase = true, supabas
     SUPABASE_SERVICE_KEY: supabase ? supabaseKey : '',
     SUPABASE2_URL: supabase2 ? `http://127.0.0.1:${mockPort}/ip2` : '',
     SUPABASE2_SERVICE_KEY: supabase2 ? supabase2Key : '',
-    SCRAPE_SECRET: scrapeSecret
+    SCRAPE_SECRET: scrapeSecret,
+    ...extraEnv
   };
   const args = preloadPath ? ['--import', new URL(`file:///${preloadPath.replace(/\\/g, '/')}`).href, 'server.mjs'] : ['server.mjs'];
   const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -747,7 +784,9 @@ function createWorkerFetch(mockPort) {
     ['open.er-api.com', `/ext/fx`],
     ['db.ygoprodeck.com', `/ext/ygo`],
     ['api.tcgdex.net', `/ext/tcgdex`],
-    ['asia-tc.onepiece-cardgame.com', `/ext/onepiece`]
+    ['asia-tc.onepiece-cardgame.com', `/ext/onepiece`],
+    ['shopping.yahooapis.jp', `/ext/yahoo-shop`],
+    ['app.rakuten.co.jp', `/ext/rakuten-shop`]
   ]);
   return async (input, init) => {
     const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -807,7 +846,9 @@ const map = new Map([
   ['open.er-api.com', '/ext/fx'],
   ['db.ygoprodeck.com', '/ext/ygo'],
   ['api.tcgdex.net', '/ext/tcgdex'],
-  ['asia-tc.onepiece-cardgame.com', '/ext/onepiece']
+  ['asia-tc.onepiece-cardgame.com', '/ext/onepiece'],
+  ['shopping.yahooapis.jp', '/ext/yahoo-shop'],
+  ['app.rakuten.co.jp', '/ext/rakuten-shop']
 ]);
 globalThis.fetch = async (input, init) => {
   const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -1121,6 +1162,7 @@ test('MIGRATED_API 回滾開關與未搬遷端點代理驗證', async () => {
     ['/api/cards/pokemon-p1/price-history', 'GET', '-card-price-history'],
     ['/api/graded-prices', 'GET', '-graded-prices'],
     ['/api/ebay-listings', 'GET', '-ebay-listings'],
+    ['/api/shop-listings', 'GET', '-shop-listings'],
     ['/sitemap.xml', 'GET', '-sitemaps'],
     ['/?card=pokemon-p1', 'GET', '-seo-db']
   ]) {
@@ -1133,7 +1175,7 @@ test('MIGRATED_API 回滾開關與未搬遷端點代理驗證', async () => {
     );
     assert.equal((await r.json()).proxiedByOrigin, true, `${path} 在 ${flag} 時應切回代理原點`);
   }
-  assert.equal(DEFAULT_MIGRATED_APIS.length, 37);
+  assert.equal(DEFAULT_MIGRATED_APIS.length, 38);
 });
 
 test('Worker 相容性靜態檢查（零 node:*、Buffer、AsyncLocalStorage、snkrdunk 域名）與 bundle/ASSETS 安全性', async () => {
@@ -1188,7 +1230,9 @@ const map = new Map([
   ['open.er-api.com', '/ext/fx'],
   ['db.ygoprodeck.com', '/ext/ygo'],
   ['api.tcgdex.net', '/ext/tcgdex'],
-  ['asia-tc.onepiece-cardgame.com', '/ext/onepiece']
+  ['asia-tc.onepiece-cardgame.com', '/ext/onepiece'],
+  ['shopping.yahooapis.jp', '/ext/yahoo-shop'],
+  ['app.rakuten.co.jp', '/ext/rakuten-shop']
 ]);
 globalThis.fetch = async (input, init) => {
   const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -2697,11 +2741,17 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/graded-prices?bad=1');
     await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/ebay-listings?name=Pikachu&number=25');
     await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/ebay-listings?name=bad<script>');
+    await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/shop-listings?game=pokemon&name=%E3%83%94%E3%82%AB%E3%83%81%E3%83%A5%E3%82%A6&number=025/165');
+    await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/shop-listings?game=onepiece&number=OP05-060');
+    await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/shop-listings?game=yugioh&name=Blue&number=001');
+    await assertNodeWorkerParity(nodeServer.baseUrl, phWorker, baseEnv, '/api/shop-listings?game=pokemon&name=bad<script>&number=025/165');
 
     // 已設金鑰時：測試 graded-prices 與 ebay-listings 正常運作並寫入 KV 快取與計數
     let gradedUpstreamCalls = 0;
     let ebayTokenCalls = 0;
     let ebaySearchCalls = 0;
+    let yahooShopCalls = 0;
+    let rakutenShopCalls = 0;
     const extMarketFetch = async (input, init) => {
       const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
       if (raw.startsWith('https://www.pokemonpricetracker.com/api/v2/cards')) {
@@ -2751,6 +2801,48 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
           { status: 200, headers: { 'Content-Type': 'application/json' } }
         );
       }
+      if (raw.startsWith('https://shopping.yahooapis.jp/ShoppingWebService/V3/itemSearch')) {
+        yahooShopCalls++;
+        if (state.failShopUpstream) return new Response('SECRET_YAHOO_CRASH', { status: 503 });
+        const u = new URL(raw);
+        const isOnePiece = (u.searchParams.get('query') || '').includes('OP05-060');
+        return new Response(
+          JSON.stringify({
+            hits: [
+              {
+                name: isOnePiece ? 'ワンピースカード OP05-060 モンキー・D・ルフィ' : 'ポケモンカード ピカチュウ 025/165 シングル',
+                price: isOnePiece ? 980 : 1200,
+                shipping: { code: 2 },
+                seller: { name: 'Yahoo Card Shop' },
+                url: 'https://store.shopping.yahoo.co.jp/cardshop/item-1.html',
+                image: { medium: 'https://item-shopping.c.yimg.jp/i/n/cardshop_item1' }
+              }
+            ]
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (raw.startsWith('https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601')) {
+        rakutenShopCalls++;
+        if (state.failShopUpstream) return new Response('SECRET_RAKUTEN_CRASH', { status: 503 });
+        const u = new URL(raw);
+        const isOnePiece = (u.searchParams.get('keyword') || '').includes('OP05-060');
+        return new Response(
+          JSON.stringify({
+            Items: [
+              {
+                itemName: isOnePiece ? 'ワンピースカード OP05-060 モンキー・D・ルフィ SEC' : 'ポケモンカード ピカチュウ 025/165 SV2a',
+                itemPrice: isOnePiece ? 850 : 980,
+                postageFlag: 1,
+                shopName: 'Rakuten Card Shop',
+                itemUrl: 'https://item.rakuten.co.jp/cardshop/item-1/',
+                mediumImageUrls: ['https://thumbnail.image.rakuten.co.jp/@0_mall/cardshop/cabinet/item1.jpg']
+              }
+            ]
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
       return archiveAwareFetch(input, init);
     };
 
@@ -2758,7 +2850,9 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
       ...baseEnv,
       POKEMONPRICETRACKER_API_KEY: 'ppt-test-key',
       EBAY_CLIENT_ID: 'ebay-id-test',
-      EBAY_CLIENT_SECRET: 'ebay-secret-test'
+      EBAY_CLIENT_SECRET: 'ebay-secret-test',
+      YAHOO_SHOPPING_APPID: 'yahoo-id-test',
+      RAKUTEN_APPLICATION_ID: 'rakuten-id-test'
     };
     const marketWorker1 = createWorkerHandler({ fetchFn: extMarketFetch, edgeCache: null });
     const gRes1 = await marketWorker1.fetch(new Request('https://cardseektcg.com/api/graded-prices?tcgPlayerId=123456'), configuredEnv);
@@ -2804,6 +2898,93 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     assert.equal(eErrText.includes('SECRET_EBAY_CRASH'), false);
     state.failGradedUpstream = false;
     state.failEbayUpstream = false;
+
+    // 日本網購現售價：KV 快取跨 Isolate 共享、錯誤不外洩且不寫入 KV、Node ↔ Worker Parity
+    const sRes1 = await marketWorker1.fetch(
+      new Request('https://cardseektcg.com/api/shop-listings?game=pokemon&name=%E3%83%94%E3%82%AB%E3%83%81%E3%83%A5%E3%82%A6&number=025/165'),
+      configuredEnv
+    );
+    assert.equal(sRes1.status, 200);
+    const sJson1 = await sRes1.json();
+    assert.equal(sJson1.data.status, 'ok');
+    assert.equal(sJson1.data.shops.yahoo.length, 1);
+    assert.equal(sJson1.data.shops.rakuten.length, 1);
+    assert.equal(sJson1.data.lowest.shop, 'rakuten');
+    assert.equal(sJson1.data.lowest.price.value, 980);
+    assert.equal(sJson1.data.affiliate, false);
+    assert.equal(yahooShopCalls, 1);
+    assert.equal(rakutenShopCalls, 1);
+    const shopKvKeysBeforeErr = [...kvStore.keys()].filter(k => k.startsWith(KV_KEYS.shopCachePrefix));
+    assert.equal(shopKvKeysBeforeErr.length, 1, '日本網購查詢結果應寫入 KV 6 小時快取');
+
+    const sRes2 = await marketWorker2.fetch(
+      new Request('https://cardseektcg.com/api/shop-listings?game=pokemon&name=%E3%83%94%E3%82%AB%E3%83%81%E3%83%A5%E3%82%A6&number=025/165'),
+      configuredEnv
+    );
+    assert.equal(sRes2.status, 200);
+    assert.deepEqual(await sRes2.json(), sJson1);
+    assert.equal(yahooShopCalls, 1, '新 Isolate 應命中 KV 快取而不重複呼叫 Yahoo');
+    assert.equal(rakutenShopCalls, 1, '新 Isolate 應命中 KV 快取而不重複呼叫 Rakuten');
+
+    state.failShopUpstream = true;
+    const sErrRes = await marketWorker1.fetch(
+      new Request('https://cardseektcg.com/api/shop-listings?game=onepiece&number=OP05-060'),
+      configuredEnv
+    );
+    assert.equal(sErrRes.status, 200);
+    const sErrText = await sErrRes.text();
+    assert.equal(sErrText.includes('SECRET_YAHOO_CRASH'), false);
+    assert.equal(sErrText.includes('SECRET_RAKUTEN_CRASH'), false);
+    const sErrJson = JSON.parse(sErrText);
+    assert.equal(sErrJson.data.status, 'error');
+    assert.ok(sErrJson.data.errors);
+    assert.equal(
+      [...kvStore.keys()].filter(k => k.startsWith(KV_KEYS.shopCachePrefix)).length,
+      1,
+      '錯誤結果不應寫入 KV 快取'
+    );
+    state.failShopUpstream = false;
+
+    const shopNodeServer = await spawnTestServer({
+      mockPort,
+      preloadPath,
+      supabase: false,
+      supabase2: false,
+      extraEnv: {
+        YAHOO_SHOPPING_APPID: 'yahoo-id-test',
+        RAKUTEN_APPLICATION_ID: 'rakuten-id-test'
+      }
+    });
+    spawnedChildren.push(shopNodeServer.child);
+    try {
+      const parityShopWorker = createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache: null });
+      const parityShopEnv = {
+        ...baseEnv,
+        YAHOO_SHOPPING_APPID: 'yahoo-id-test',
+        RAKUTEN_APPLICATION_ID: 'rakuten-id-test',
+        SNAPSHOT_KV: undefined
+      };
+      await assertNodeWorkerParity(
+        shopNodeServer.baseUrl,
+        parityShopWorker,
+        parityShopEnv,
+        '/api/shop-listings?game=pokemon&name=%E3%83%94%E3%82%AB%E3%83%81%E3%83%A5%E3%82%A6&number=025/165'
+      );
+      await assertNodeWorkerParity(
+        shopNodeServer.baseUrl,
+        parityShopWorker,
+        parityShopEnv,
+        '/api/shop-listings?game=onepiece&number=OP05-060'
+      );
+      await assertNodeWorkerParity(
+        shopNodeServer.baseUrl,
+        parityShopWorker,
+        parityShopEnv,
+        '/api/shop-listings?game=invalid&number=025/165'
+      );
+    } finally {
+      await stopSpawnedServer(shopNodeServer.child);
+    }
 
     // 4. Sitemaps（/sitemaps/pages.xml 直接產；/sitemap.xml、/sitemaps/series.xml、/sitemaps/cards-1.xml 由 KV 預產供應）
     const nPagesRes = await fetch(`${nodeServer.baseUrl}/sitemaps/pages.xml`);

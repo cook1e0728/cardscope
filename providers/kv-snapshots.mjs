@@ -68,7 +68,9 @@ export const KV_KEYS = Object.freeze({
   gradedCachePrefix: 'graded:cache:v1:',
   gradedQuota: 'graded:quota:v1',
   ebayToken: 'ebay:token:v1',
-  ebayQuota: 'ebay:quota:v1'
+  ebayQuota: 'ebay:quota:v1',
+  shopCachePrefix: 'shop:cache:v1:',
+  shopQuota: 'shop:quota:v1'
 });
 
 export function sitemapCardsKvKey(index) {

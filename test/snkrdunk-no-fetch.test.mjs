@@ -118,7 +118,8 @@ test('C1-C4 pages: sources table lists eBay as planned and SNKRDUNK as link-only
   const footer = html.match(/<footer class="brand-footer">[\s\S]*?<\/footer>/)[0];
   assert.match(footer, /<a href="https:\/\/www\.dbs-cardgame\.com\/fw\/asia-tc\/">七龍珠超 Fusion World<\/a>/);
   assert.match(footer, /<a href="https:\/\/www\.unionarena-tcg\.com\/jp\/">UNION ARENA<\/a>/);
-  // 全站不放廣告與聯盟連結
+  // 全站不放廣告與寫死的聯盟參數；依 ADR 0060，price-timeline.js 允許樂天網域白名單／credit 與 API affiliate===true 旗標判斷，index.html 維持原嚴格檢查
   const timeline = await readFile(new URL('price-timeline.js', root), 'utf8');
-  assert.doesNotMatch(html + timeline, /[?&](?:campid|mkcid|mkrid|toolid|customid|aff\w*|ref=)\b|affiliate|partnerize|rakuten/i);
+  assert.doesNotMatch(html, /[?&](?:campid|mkcid|mkrid|toolid|customid|aff\w*|ref=)\b|affiliate|partnerize|rakuten/i);
+  assert.doesNotMatch(timeline, /[?&](?:campid|mkcid|mkrid|toolid|customid|aff\w*|ref=)\b|partnerize|googlesyndication|doubleclick/i);
 });
