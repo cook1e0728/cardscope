@@ -3,12 +3,16 @@
 // 每天一輪：讀一次系列清單（約 5 次請求），再照 price_tcgapi_targets 的順序（最久沒補的先）逐系列抓卡表，用完當天額度就停，明天接著補。
 // 對應規則（寧可不補也不配錯）：系列名稱以「我們的系列代號:」開頭且只有一個；卡號取斜線前的數字，同一個卡號只能有一列且有市價。
 // 寫入 price_snapshots：provider 'tcgplayer'、currency 'USD'、variant 'tcgapi-<printing>'；price_reference_best 只在卡沒有 Cardmarket 價時才用它。
+import { SNAPSHOT_DB_BRAKE_BYTES, readDatabaseSize } from './price-snapshot.mjs';
+
 export const TCGAPI_BASE = 'https://api.tcgapi.dev/v1';
 export const TCGAPI_GAME = 'pokemon-japan';
 export const TCGAPI_DAILY_REQUESTS = 70;      // 免費 100 次，留 30 次餘裕
 export const TCGAPI_PAGE_SIZE = 100;
 export const TCGAPI_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const TCGAPI_INITIAL_DELAY_MS = 10 * 60 * 1000;
+export const TCGAPI_DB_BRAKE_BYTES = SNAPSHOT_DB_BRAKE_BYTES;
+export { SNAPSHOT_DB_BRAKE_BYTES };
 const TIMEOUT_MS = 20000, REQUEST_GAP_MS = 1200, IMAGE_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 
 const leadingNumber = value => { const m = String(value ?? '').trim().match(/^0*(\d+)/); return m ? m[1] : null; };
@@ -65,7 +69,7 @@ export function matchSetImages(cards, rows) {
   return out;
 }
 
-export function createTcgapiPricing({ apiKey, db, fetchFn = fetch, now = () => new Date(), dailyRequests = TCGAPI_DAILY_REQUESTS, gapMs = REQUEST_GAP_MS, log = console, lastImageRun: initialImageRun = 0 } = {}) {
+export function createTcgapiPricing({ apiKey, db, fetchFn = fetch, now = () => new Date(), dailyRequests = TCGAPI_DAILY_REQUESTS, gapMs = REQUEST_GAP_MS, log = console, lastImageRun: initialImageRun = 0, dbBrakeBytes = SNAPSHOT_DB_BRAKE_BYTES } = {}) {
   let timer = null, running = false, last = null, lastImageRun = initialImageRun;
   async function get(path, budget) {
     if (budget.used >= dailyRequests) throw Object.assign(new Error('TCGAPI_BUDGET'), { code: 'TCGAPI_BUDGET' });
@@ -91,8 +95,23 @@ export function createTcgapiPricing({ apiKey, db, fetchFn = fetch, now = () => n
     if (!apiKey || running) return { skipped: !apiKey ? 'not-configured' : 'running' };
     running = true;
     const imagesDue = !lastImageRun || now().getTime() - lastImageRun >= IMAGE_INTERVAL_MS;
-    const budget = { used: 0 }, today = now().toISOString().slice(0, 10), result = { series: 0, written: 0, unmapped: 0, imageSeries: 0, images: 0, requests: 0, stoppedBy: null };
+    const budget = { used: 0 }, today = now().toISOString().slice(0, 10), result = { status: 'completed', series: 0, written: 0, unmapped: 0, imageSeries: 0, images: 0, requests: 0, dbSizeBytes: null, stoppedBy: null, error: null };
     try {
+      try {
+        const size = await readDatabaseSize(db);
+        result.dbSizeBytes = size;
+        if (size == null) {
+          log.warn?.('tcgapi pricing size probe returned no size; continuing');
+        } else if (size >= dbBrakeBytes) {
+          result.status = 'paused';
+          result.error = 'DB_SIZE_BRAKE';
+          result.stoppedBy = 'DB_SIZE_BRAKE';
+          log.warn?.('tcgapi pricing paused by the database size brake', size, dbBrakeBytes);
+          return result;
+        }
+      } catch (error) {
+        log.warn?.('tcgapi pricing size probe failed', error?.message || error);
+      }
       const [targets, imageTargets] = await Promise.all([
         db('/rpc/price_tcgapi_targets', { method: 'POST', body: JSON.stringify({ p_limit: 300 }) }),
         // shortcut: 對不到的系列每次補圖都會再查一遍，所以補圖只在啟動後第一輪與之後每 7 天跑；重啟頻繁時會多查幾次
@@ -122,7 +141,7 @@ export function createTcgapiPricing({ apiKey, db, fetchFn = fetch, now = () => n
         result.written += rows.length;
       }
     } catch (error) {
-      if (error.code !== 'TCGAPI_BUDGET') { result.stoppedBy = error.message; log.error('tcgapi pricing failed', error.message); }
+      if (error.code !== 'TCGAPI_BUDGET') { result.status = 'failed'; result.error = error.message; result.stoppedBy = error.message; log.error('tcgapi pricing failed', error.message); }
       else result.stoppedBy = 'daily-budget';
     } finally { running = false; result.requests = budget.used; last = { at: now().toISOString(), ...result }; }
     log.log('tcgapi pricing', JSON.stringify(result));
