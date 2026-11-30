@@ -262,6 +262,10 @@ test('Pokemon cards keep their edition image but display official Traditional Ch
   assert.equal(localizePokemonName('Goldeen',[118],names),'角金魚');
   assert.equal(localizePokemonName('Charizard ex',[6],names),'噴火龍 ex');
   assert.equal(localizePokemonName("Blaine's Charizard",[6],names),null);
+  assert.equal(localizePokemonName('Charizard ex δ',[6],names),'噴火龍 ex δ');
+  assert.equal(localizePokemonName('Charizard LV.X',[6],names),'噴火龍 LV.X');
+  assert.equal(localizePokemonName('Charizard & Braixen-GX',[6],names),null);
+  assert.equal(localizePokemonName('Charizard Sandy Cloak',[6],names),null);
 });
 
 test('all product feeds receive a Chinese display name',()=>{
