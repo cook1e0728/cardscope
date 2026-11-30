@@ -1,13 +1,80 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-11-29 凌晨（台灣）｜更新者：Claude Code
+> 上次更新：2026-11-30 下午（台灣）｜更新者：Claude Code
 
 ## 角色
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 待執行：卡圖／卡名／價格補強（2026-11-30 Claude 裁決，交 Antigravity）
+
+依 `PRODUCT_PLAN.md`、`providers/source-policy.mjs`（`data/source-registry.json`）、`AUDIT_20261028.md` 審核。
+
+**原提案前提已過時，以此為準：**
+- AUDIT #1 #2 已在 10-28 做完（460→383 MB）；#1–#17 都已處理，沒有要穿插的舊項目。
+- 現況：主庫 `pg_database_size` 474 MiB（全部資料庫合計 489 MB）。價格快照從 **11-29** 起被 440 MiB 煞車擋下（`catalog_sync_runs` 的 `DB_SIZE_BRAKE`）。
+- `price_snapshots` 早已只留 16 天＋封存（ADR 0046），再清只省約 5 MB。真正的膨脹在 `browse_card_keys_mat`：60 MB，實際資料只有 17 MB。
+- `private.*_audit` 是追加式稽核表（禁止修改與 truncate），**不可清**。
+
+### 來源裁決
+- **TCGCSV：不採用。** 理由有三：
+  - 授權鏈不明，`docs/research/price-sources/global.md` §12 已判高風險；
+  - 它是 TCGplayer 英文版商品，不是本站的日版／亞洲版 printing，違反「只比較相同 printing」；
+  - 也不在 `source-registry`。
+  - 要用需使用者另外接受新的法律風險（`PRODUCT_PLAN` 自主決策邊界）。
+- **開源遊戲王中文庫（ygocdb／mycard 等）：未核准，不可匯入。**
+  - 授權未查證，內容是官方簡中加社群譯名，不在 `source-registry`。
+  - 只允許 P2-C 的唯讀授權調查。
+  - OpenCC（Apache-2.0）本身可用，但轉出的名稱一律算非官方譯名，必須標示。
+- **他版卡圖代用：可以。** 照 ADR 0031 與 11-03 的 158 張先例：寫 `card_images`，畫面一定要標「英文版卡圖／其他版本卡圖」。不可不標示就當作本版圖。
+- **轉存圖片到 Storage：目前沒有來源可以。**
+  - `imageCollectionAllowed()` 要求 `imagePolicy: rehost-permitted`，現在沒有任何來源符合。
+  - 遊戲王（YGOPRODeck 條款要求自行快取）要改政策，見 P1-D，需使用者決定。
+- **eBay：可以**（approved-api）。但 Worker 還沒設 `EBAY_CLIENT_ID／SECRET`，詳細頁現售掛牌目前不會出現，要使用者加 secret。
+
+### 共通規則
+- 每包一個分支、一個 PR，跑 `npm test` 和 `npm run check`。
+- 寫正式庫前先 dry-run，把計畫檔放 `docs/evidence/`。
+- 標「需同意」的要等使用者在對話裡同意才可以做。
+- **DB 寫入大於 1 MB 的包，要等主庫低於 430 MiB 才可以做。**
+- 同一欄「檔案」有重疊的包要依序做，不可並行。
+
+### 第 1 波（可並行，不寫正式庫資料）
+| 包 | 內容 | 檔案 | 完成標準 |
+|---|---|---|---|
+| P0-B | tcgapi-pricing 加上和 price-snapshot 相同的 440 MiB 煞車（`cardscope_db_size_bytes`） | `providers/tcgapi-pricing.mjs`、測試 | 超過線時不寫，記 `DB_SIZE_BRAKE`；有測試 |
+| P0-C | 查 `browse_card_keys_mat` 每次重建後膨脹成約 2 倍的原因（build／publish 新舊世代並存），提出不膨脹的 migration 草案。**只提案、不套用** | `supabase/migrations/`（草案）、`docs/evidence/` | 有實測數字和回滾步驟 |
+| P1-B | `image_official_jp_targets` 排除日本官方卡片搜尋沒有收錄的舊世代（PMCG、ADV、DP 以前），改成從新系列往舊系列排 | 新 migration、測試 | 每週三不再查 PMCG／ADV |
+| P3-A | **必修誤導**：台版卡詳細頁顯示的價格屬於其他版本時，就算只有一條線，也要印出「日版」，頂部價格也要一致 | `price-timeline.js`、`providers/read-api.mjs`（價格頭）、測試 | 台版卡看到的價格一定有地區字樣 |
+| P2-B | 卡名誠實與搜尋：①排球少年／黑白雙翼 1,826 張 `name_zh = name_ja`，覆蓋率統計不可算成有中文名 ②修搜尋別名「載入更多」第二頁變 0 筆（前端沒帶 `meta.aliasExpanded`）③UA、黑白雙翼、排球少年、航海王的角色中→日搜尋別名 JSON（只做搜尋，不寫進卡名） | `index.html`、`providers/search-aliases.mjs`、`data/`、覆蓋率查詢、測試 | 「日向翔陽」搜得到卡；第二頁有結果 |
+
+### 第 2 波（第 1 波合併後）
+| 包 | 內容 | 檔案 | 完成標準 |
+|---|---|---|---|
+| P1-A | 卡圖顯示：①`PROXIED_IMAGE_PATHS` 加 `en.onepiece-cardgame.com`（先數有多少卡用這個主機）②`series-band.js` 改用 `displayImageUrl` ③首頁三排、漲跌榜、搜尋建議、「你可能也在找」載入備援圖時補「其他版本卡圖」角標 ④七龍珠 FW 會不會疊兩層 SAMPLE：**先截圖確認**，有才修 | `providers/catalog-core.mjs`、`series-band.js`、`home-rails.js`、`price-movers.js`、`ui-enhancements.js`（卡圖部分） | 正式站 console 沒有 NotSameSite；1440／375 截圖給使用者看 |
+| P2-A | P1-A 合併後才做（同一個檔）：所有非官方中文名都要在詳細頁標「非官方譯名」，包括 `derived-*`、`jp-name-affix-unique`、`jp-species-name`、`derived-community`，以及美版用 PokeAPI 拼出來的名稱；手機也要看得到（不能只靠滑鼠懸停） | `ui-enhancements.js`（卡名部分） | 截圖給使用者看 |
+| P3-C | 價格對應漏接：OP18 異圖 `_p1／_p2`、寶可夢 RGB／FUR／SAR 等「來源有價、但卡號或稀有度沒對上」的正規化。**先盤點再修** | price provider 對應規則、測試 | 列出補上的筆數 |
+| P3-D | eBay 卡號規則接受 `OP05-060`、`FB01-001`、`SFN/S108-001`、`LOB-001` 這類有連字號的卡號（`providers/ebay-listings.mjs` 的 `NUMBER_PATTERN`），並精確比對卡號 | `providers/ebay-listings.mjs`、測試 | 測試涵蓋 5 個遊戲；secret 設好前上線也看不到效果 |
+| P2-E | 唯讀盤點：航海王缺 350、七龍珠 FW 缺 83 是不是繁中官網本來就沒收錄。只有能用卡號精確對上 `asia-tc` 的才補 | `docs/evidence/` | 清單；沒有能補的就照實留白 |
+
+### 第 3 波（主庫低於 430 MiB 之後）
+| 包 | 內容 | 備註 |
+|---|---|---|
+| P2-D | 寶可夢缺中文名（日版 2,268、美版 4,557）：用現有的 `fill-pokemon-jp-zh-name-species.mjs`、`fill-pokemon-us-zh-names.mjs`，先 dry-run 出計畫檔，寫入時要帶 `nameZhBasis` | **需同意**；統一空格寫法（台版官方不空格） |
+| P3-B | 台版寶可夢卡牆和收藏頁顯示「同卡號日版參考價」，一定要標日版。收藏頁另列一行，不算進總值 | **需使用者先看預覽**；依賴 P3-A |
+| P1-C | 509 張日版老卡借用美版卡圖（寫 `card_images`、標英文版卡圖），另修 PMCG4-010「邪惡霸王花」 | **Claude 負責**（配對資料在 Claude 本機）；需同意 |
+
+### 要使用者決定（Antigravity 不可以做）
+- **P0-A**：半夜對 `browse_card_keys_mat`（和 `price_snapshots`）做 `VACUUM FULL`。預估省 35–40 MB，表會鎖住幾十秒。做完約 439 MiB，剛好卡在煞車線，所以要搭配 P0-C。
+- **P0-D**：停寫並刪除網站沒在讀的 `tcg_card_names`（25 MB）。要先匯出備份，並改 `catalog-sync` 等同步程式。`PRODUCT_PLAN` 寫了「不刪表」，所以算破壞性操作。
+- **長期容量**：把遊戲王搬到第二庫 `cardscope-ip2`（可省 60–70 MB，免費），或升級 Pro（每月 25 美元，違反「不花錢」前提，需使用者明說）。
+- **P1-D**：遊戲王卡圖依 YGOPRODeck 條款改成自行快取（`source-registry` 的 imagePolicy）。
+- **P2-C**：遊戲王 14,181 張中文名的來源授權（先做唯讀調查報告）；做的話放 Cloudflare KV，不寫主庫。
+- **TCGCSV**：維持不採用，除非使用者明確接受風險。
+
 ## 目前狀態
+- 2026-11-30 下午：**價格快照自 11-29 被 440 MiB 煞車擋下**（主庫 474 MiB）。卡圖／卡名／價格補強已裁決並拆成工作封包，見上方「待執行」一節；容量相關的寫庫操作等使用者同意。
 - 2026-11-30 中午：老卡中文名 240→319／512（ADR 0013 標記名 11、種名 1、新 `owner` 規則 80，另補現代日版 13 張主人卡）。PokeAPI `pokemon_species_names.csv` 只放在本機暫存，沒進 repo。剩 193 張缺名見 `docs/evidence/pokemon-jp/adv-era/README.md`。
 - 2026-11-30 上午：**初代 PMCG1–6 457 張已上線**（無卡圖；中文名 190）；e／neo／VS／web 在 TCGdex 也是機器翻譯日文名，不可用。資料庫 474 MB。pg_cron 02:25 已實測自動重建寶可夢瀏覽鍵（gen 286，PR #59 生效）。
 - 2026-11-30：日版老卡第一批。**ADV1 55 張已上線**（無卡圖；中文名 50，ADR 0013＋0053）。**PCG1–9 722 張匯入後已整批刪除**：TCGdex 這些系列的日文名是英文機器翻譯（おしっこ、金星…），不可再用這個來源，詳見 `docs/evidence/pokemon-jp/adv-era/README.md`。容量：資料庫 471 MB／500 MB，主要是 `browse_card_keys_mat` 重建後 22→60 MB（新舊世代並存，空間會重用，不會再長）；再匯大批資料前要先省空間。種名推導（`scripts/fill-pokemon-jp-zh-name-species.mjs`）需要 PokeAPI 的 `pokemon_species_names.csv`，未下載、未執行。
