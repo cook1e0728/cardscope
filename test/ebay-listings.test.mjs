@@ -145,3 +145,16 @@ test('全字母卡號（30th 夢幻 R/RGB）：標題要有 R/RGB，或同時有
   assert.equal(titleHasNumber('Mew G/RGB Expansion Pack 30th Celebration', 'R/RGB'), false);
   assert.equal(titleHasNumber('Mew ex 151 R', 'R/RGB'), false);
 });
+
+test('hyphenated card numbers (One Piece, Dragon Ball, Weiss, Yu-Gi-Oh) need the whole number in the title', () => {
+  assert.ok(ebayQuery({ name: 'Roronoa Zoro', number: 'OP13-037' }));
+  assert.ok(ebayQuery({ name: 'Son Goku', number: 'FB01-001' }));
+  assert.equal(ebayQuery({ name: 'x', number: 'a-b-c-d' }), null);
+  assert.ok(titleHasNumber('One Piece OP05-060 Monkey D Luffy SR', 'OP05-060'));
+  assert.ok(titleHasNumber('one piece op05 060 luffy', 'OP05-060'));
+  assert.ok(!titleHasNumber('OP05-061 Luffy', 'OP05-060'));
+  assert.ok(!titleHasNumber('OP05-0601', 'OP05-060'));
+  assert.ok(titleHasNumber('Weiss SFN/S108-001 RR', 'SFN/S108-001'));
+  assert.ok(!titleHasNumber('Weiss SFN/S108-001S', 'SFN/S108-001'));
+  assert.ok(titleHasNumber('OP01 P-045 Zoro promo', 'P-045'));
+});

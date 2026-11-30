@@ -64,12 +64,15 @@ test('loadEbay queries by English name and card number only, once, and skips car
   await T.loadEbay(slot, { card, fetchFn });
   assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165']);
   assert.match(slot.innerHTML, /ebay-item/);
-  for (const bad of [{ printings: [{ localCardNumber: '1' }] }, { nameEn: 'Pikachu', printings: [] }, { nameEn: 'Pikachu <b>', printings: [{ localCardNumber: '1' }] }, { nameEn: 'Luffy', officialCardNumber: 'OP05-060' }]) {
+  for (const bad of [{ printings: [{ localCardNumber: '1' }] }, { nameEn: 'Pikachu', printings: [] }, { nameEn: 'Pikachu <b>', printings: [{ localCardNumber: '1' }] }, { nameEn: 'Luffy', officialCardNumber: 'OP05-060-1-2' }]) {
     const other = { dataset: {}, innerHTML: '', isConnected: true };
     await T.loadEbay(other, { card: bad, fetchFn });
     assert.equal(other.innerHTML, '');
   }
   assert.equal(urls.length, 1, 'no request for unqueryable cards');
+  // 航海王、七龍珠這類有連字號的卡號也查
+  await T.loadEbay({ dataset: {}, innerHTML: '', isConnected: true }, { card: { nameEn: 'Luffy', officialCardNumber: 'OP05-060' }, fetchFn });
+  assert.equal(urls.at(-1), '/api/ebay-listings?name=Luffy&number=OP05-060');
 });
 
 test('loadEbay hides the block on 400 and shows a short message on any other failure', async () => {
