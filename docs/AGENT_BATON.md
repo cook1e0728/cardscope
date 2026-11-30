@@ -7,6 +7,12 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 營利計畫：第 2 步卡名跨版本補齊（2026-11-30 23:00，Claude，PR #63）
+- 441 張補上官方中文名（腳本 `scripts/fill-zh-names-cross-version.mjs`，已套用主庫）：航海王 5,533／5,535、七龍珠 4,365／4,384、寶可夢 +29。原狀在 `docs/evidence/zh-cross-version-20261130/before.json`。
+- 覆蓋率修正：七龍珠中文名＝日文名（例：孫悟空）但來自台版卡表的，算有中文名（migration 20261202100000，主庫、二庫已套用）。
+- 寶可夢剩 6,796 張沒中文名：原估日文同名 216 張的來源都是社群譯名，不採用；其餘是美版組合名、訓練家卡，要另做拆解。
+- 瀏覽鍵等 15:25 UTC 排程重建，之後跑 kv-snapshots。
+
 ## 營利計畫：第 1 步條款查證完成（2026-11-30 23:00，Claude）
 - 方向：比價聚合＋聯盟分潤（使用者 11-30 同意）。查證結果在 `docs/research/monetization-sources-20261130.md`。
 - 已核對：Yahoo 購物要標 credit、每秒 1 次；YGOPRODeck 要求卡圖轉存，所以**遊戲王保留 Storage 轉存，取消「改外連」**。
