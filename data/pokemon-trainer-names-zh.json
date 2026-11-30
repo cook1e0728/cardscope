@@ -1,11 +1,19 @@
 {
- "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; pokeapi-item = PokeAPI item_names agrees.",
+ "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; effect-illustrator = same trainer type, same numbers in the effect text and a shared illustrator, required on both the direct zh-TW and the JA route; pokeapi-item = PokeAPI item_names agrees.",
  "en": [
   {
    "en": "Aarune",
    "zh": "基利",
    "basis": [
     "illustrator-via-ja:ギリー"
+   ]
+  },
+  {
+   "en": "Accompanying Flute",
+   "zh": "配樂之笛",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:おはやし笛"
    ]
   },
   {
@@ -63,6 +71,14 @@
    ]
   },
   {
+   "en": "Ancient Booster Energy Capsule",
+   "zh": "驅勁能量 古代",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ブーストエナジー 古代"
+   ]
+  },
+  {
    "en": "Anthea & Concordia",
    "zh": "巴貝娜與荷蓮娜",
    "basis": [
@@ -81,6 +97,14 @@
    "zh": "派帕",
    "basis": [
     "illustrator-via-ja:ペパー"
+   ]
+  },
+  {
+   "en": "Arven's Sandwich",
+   "zh": "派帕的三明治",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ペパーのサンドウィッチ"
    ]
   },
   {
@@ -105,10 +129,26 @@
    ]
   },
   {
+   "en": "Bianca's Devotion",
+   "zh": "白露的真心",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ベルのまごころ"
+   ]
+  },
+  {
    "en": "Big Malasada",
    "zh": "大馬拉薩達",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Binding Mochi",
+   "zh": "鎖鏈糬",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:くさりもち"
    ]
   },
   {
@@ -138,6 +178,22 @@
    "zh": "白蕾雅",
    "basis": [
     "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Buddy-Buddy Poffin",
+   "zh": "好友寶芬",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:なかよしポフィン"
+   ]
+  },
+  {
+   "en": "Bug Catching Set",
+   "zh": "捕蟲組合",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:むしとりセット"
    ]
   },
   {
@@ -256,12 +312,28 @@
    ]
   },
   {
+   "en": "Collapsed Stadium",
+   "zh": "崩塌的競技場",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:崩れたスタジアム"
+   ]
+  },
+  {
    "en": "Colress's Experiment",
    "zh": "阿克羅瑪的實驗",
    "basis": [
     "illustrator-mutual",
     "illustrator-elimination",
     "illustrator-via-ja:アクロマの実験"
+   ]
+  },
+  {
+   "en": "Cook",
+   "zh": "西餐廚師",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:コック"
    ]
   },
   {
@@ -279,6 +351,14 @@
    ]
   },
   {
+   "en": "Cross Switcher",
+   "zh": "交錯切換機",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:クロススイッチャー"
+   ]
+  },
+  {
    "en": "Cynthia's Ambition",
    "zh": "竹蘭的霸氣",
    "basis": [
@@ -288,10 +368,42 @@
    ]
   },
   {
+   "en": "Cyrano",
+   "zh": "席藍",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:シアノ"
+   ]
+  },
+  {
+   "en": "Dancer",
+   "zh": "舞者",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ダンサー"
+   ]
+  },
+  {
    "en": "Dawn",
    "zh": "小光",
    "basis": [
     "illustrator-via-ja:ヒカリ"
+   ]
+  },
+  {
+   "en": "Defiance Vest",
+   "zh": "不服輸背心",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:まけんきチョッキ"
+   ]
+  },
+  {
+   "en": "Deluxe Bomb",
+   "zh": "奢華炸彈",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:デラックスボム"
    ]
   },
   {
@@ -413,6 +525,22 @@
    ]
   },
   {
+   "en": "Explorer's Guidance",
+   "zh": "探險家的嚮導",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:探検家の先導"
+   ]
+  },
+  {
+   "en": "Fantina",
+   "zh": "梅麗莎",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:メリッサ"
+   ]
+  },
+  {
    "en": "Feather Ball",
    "zh": "飛羽球",
    "basis": [
@@ -424,6 +552,14 @@
    "zh": "真菰",
    "basis": [
     "illustrator-via-ja:マコモ"
+   ]
+  },
+  {
+   "en": "Fighting Au Lait",
+   "zh": "戰鬥牛奶",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ファイトオレ"
    ]
   },
   {
@@ -448,6 +584,14 @@
    ]
   },
   {
+   "en": "Fresh Water Set",
+   "zh": "美味之水組合",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:おいしいみずセット"
+   ]
+  },
+  {
    "en": "Friend Ball",
    "zh": "友友球",
    "basis": [
@@ -461,6 +605,14 @@
     "illustrator-mutual",
     "illustrator-elimination",
     "illustrator-via-ja:ヒスイの仲間たち"
+   ]
+  },
+  {
+   "en": "Friends in Paldea",
+   "zh": "帕底亞的夥伴",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:パルデアの仲間たち"
    ]
   },
   {
@@ -510,6 +662,14 @@
    ]
   },
   {
+   "en": "Gordie",
+   "zh": "瑪瓜",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:マクワ"
+   ]
+  },
+  {
    "en": "Grant",
    "zh": "查克洛",
    "basis": [
@@ -523,6 +683,14 @@
    "zh": "青草記憶碟",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Gravity Mountain",
+   "zh": "引力山岳",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:グラビティーマウンテン"
    ]
   },
   {
@@ -552,6 +720,38 @@
    "zh": "莓榴果",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Hand Trimmer",
+   "zh": "手部修剪器",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ハンドトリマー"
+   ]
+  },
+  {
+   "en": "Hassel",
+   "zh": "八朔",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ハッサク"
+   ]
+  },
+  {
+   "en": "Heavy Baton",
+   "zh": "沉重接力棒",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ヘビーバトン"
+   ]
+  },
+  {
+   "en": "Hero's Cape",
+   "zh": "英雄斗篷",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ヒーローマント"
    ]
   },
   {
@@ -635,6 +835,14 @@
    ]
   },
   {
+   "en": "Katy",
+   "zh": "阿楓",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:カエデ"
+   ]
+  },
+  {
    "en": "Kieran",
    "zh": "烏栗",
    "basis": [
@@ -664,6 +872,14 @@
    "zh": "千金小姐",
    "basis": [
     "illustrator-via-ja:おじょうさま"
+   ]
+  },
+  {
+   "en": "Lake Acuity",
+   "zh": "睿智湖",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:エイチ湖"
    ]
   },
   {
@@ -717,6 +933,14 @@
    ]
   },
   {
+   "en": "Lively Stadium",
+   "zh": "激動競技場",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:エキサイトスタジアム"
+   ]
+  },
+  {
    "en": "Love Ball",
    "zh": "甜蜜球",
    "basis": [
@@ -759,12 +983,28 @@
    ]
   },
   {
+   "en": "Luxurious Cape",
+   "zh": "豪華斗篷",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ゴージャスマント"
+   ]
+  },
+  {
    "en": "Magma Basin",
    "zh": "熔岩的瀑布深潭",
    "basis": [
     "illustrator-mutual",
     "illustrator-elimination",
     "illustrator-via-ja:マグマの滝壺"
+   ]
+  },
+  {
+   "en": "Marnie",
+   "zh": "瑪俐",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:マリィ"
    ]
   },
   {
@@ -794,6 +1034,14 @@
    "zh": "美蓉",
    "basis": [
     "illustrator-via-ja:メロン"
+   ]
+  },
+  {
+   "en": "Mirage Gate",
+   "zh": "幻想門",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ミラージュゲート"
    ]
   },
   {
@@ -907,6 +1155,14 @@
    ]
   },
   {
+   "en": "Parasol Lady",
+   "zh": "陽傘姐姐",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:パラソルおねえさん"
+   ]
+  },
+  {
    "en": "Passho Berry",
    "zh": "千香果",
    "basis": [
@@ -968,6 +1224,14 @@
    ]
   },
   {
+   "en": "Poké Vital A",
+   "zh": "寶可生機劑A",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ポケバイタルA"
+   ]
+  },
+  {
    "en": "PokéStop",
    "zh": "寶可補給站",
    "basis": [
@@ -989,6 +1253,14 @@
    "basis": [
     "illustrator-mutual",
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Practice Studio",
+   "zh": "練習工房",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:レッスンスタジオ"
    ]
   },
   {
@@ -1018,6 +1290,14 @@
    "basis": [
     "illustrator-mutual",
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Raifort",
+   "zh": "蕾荷",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:レホール"
    ]
   },
   {
@@ -1072,6 +1352,14 @@
    "zh": "復活草",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rika",
+   "zh": "辛俐",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:チリ"
    ]
   },
   {
@@ -1178,6 +1466,14 @@
    ]
   },
   {
+   "en": "Schoolgirl",
+   "zh": "女學生",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:スクールガール"
+   ]
+  },
+  {
    "en": "Serena",
    "zh": "莎莉娜",
    "basis": [
@@ -1193,6 +1489,14 @@
    ]
   },
   {
+   "en": "Siebold",
+   "zh": "志米",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ズミ"
+   ]
+  },
+  {
    "en": "Single Strike Style Mustard",
    "zh": "馬士德 一擊流",
    "basis": [
@@ -1204,6 +1508,14 @@
    "zh": "文柚果",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Snorlax Doll",
+   "zh": "卡比獸娃娃",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:カビゴンドール"
    ]
   },
   {
@@ -1228,10 +1540,26 @@
    ]
   },
   {
+   "en": "Superior Energy Retrieval",
+   "zh": "超級能量回收",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:スーパーエネルギー回収"
+   ]
+  },
+  {
    "en": "Surfer",
    "zh": "衝浪手",
    "basis": [
     "illustrator-via-ja:サーファー"
+   ]
+  },
+  {
+   "en": "Sweet Honey",
+   "zh": "甜甜蜜",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:あまいミツ"
    ]
   },
   {
@@ -1246,6 +1574,14 @@
    "zh": "小楓與小南的修行",
    "basis": [
     "illustrator-via-ja:フウとランの修行"
+   ]
+  },
+  {
+   "en": "Team Rocket's Archer",
+   "zh": "火箭隊的阿波羅",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ロケット団のアポロ"
    ]
   },
   {
@@ -1282,6 +1618,22 @@
    "zh": "計時球",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Tool Box",
+   "zh": "道具箱",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:ツールボックス"
+   ]
+  },
+  {
+   "en": "Treasure Tracker",
+   "zh": "珍寶配件",
+   "basis": [
+    "effect-illustrator",
+    "effect-illustrator-via-ja:トレジャーガジェット"
    ]
   },
   {
