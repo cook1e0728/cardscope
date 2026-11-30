@@ -7,14 +7,16 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
-## 遊戲王已搬到第二庫並上線（2026-11-30 22:00，Claude）— 觀察期中
-- **已上線**：PR #62 合併，Worker 版本 5fb23dc9。正式站卡片詳細頁回傳的版本 id 是二庫的編號（例：`yugioh-ygoprodeck-10000` 的 59991），確認讀二庫。
-- 搬遷：8 張表筆數一致；cards／printings／card_images／series 的內容 md5 兩庫相同。二庫 156 MB。二庫遊戲王瀏覽鍵已重建（gen 3，14,189 張）。
-- 已套用：二庫補齊檔 `supabase/ip2/20261202080000_*`、主庫 `card_hot_top_ids`。最熱卡和健康頁現在也有 UNION ARENA。
-- **同步暫停中**：repo 變數 `CATALOG_SYNC_PAUSE=yugioh,yugiohJp`。主庫上次遊戲王同步 11-28 21:46 UTC。
-- 全站搜尋「Dragon」第一頁沒有遊戲王（主庫結果先排，已知取捨）；「Magician」「青眼」直接是遊戲王。
-- **下一步（第 9 步，需使用者同意）**：12-02 22:00 後，pg_dump 主庫遊戲王資料上傳 Google 雲端硬碟，再依計畫書順序刪主庫遊戲王資料、凌晨 VACUUM FULL；之後刪 repo 變數 `CATALOG_SYNC_PAUSE` 恢復同步（寫二庫），隔天確認同步成功。
-- 回滾（第 9 步前）：把 `yugioh` 從 `SECOND_DB_GAMES` 拿掉重新部署即可，主庫資料還在。
+## 遊戲王已搬到第二庫，主庫資料已刪（2026-11-30 22:15，Claude）
+- **已上線**：PR #62 合併，Worker 5fb23dc9。正式站卡片詳細頁回傳的版本 id 是二庫的編號（`yugioh-ygoprodeck-10000` 的 59991），確認讀二庫。二庫 156 MB，遊戲王瀏覽鍵 gen 3。
+- 搬遷：8 張表筆數一致；cards／printings／card_images／series 的內容 md5 兩庫相同。已套用二庫補齊檔、主庫 `card_hot_top_ids`。
+- **主庫遊戲王已刪（使用者同意提前，不等 48 小時）**：cards、printings、card_images、canonical、series、products、rarities、瀏覽鍵各表都是 0；`tcg_games` 的 yugioh 列保留（`catalog_source_policies` 參照它）。
+  - 備份：`C:/Users/99wye/backup/cardscope-yugioh-main-20261130`（9 個 JSONL.gz）＋ Drive `desktop-backup/cardscope-yugioh-main-20261130`（rclone check 0 差異）；另有舊主機 11-30 02:30 的主庫 pg_dump。
+  - 回滾：把 jsonl 依 series → products → canonical → cards → printings → card_images 匯回主庫，再把 `yugioh` 從 `SECOND_DB_GAMES` 拿掉部署。
+- **待確認**：
+  - 主庫 pg_cron `ygo-cleanup-vacuum-full` 會在 12-01 04:00（台灣）跑 VACUUM FULL，04:30 由 `ygo-cleanup-unschedule` 移除兩個排程。之後查主庫大小（預估 320–340 MB），確認 `cron.job` 只剩 `browse-keys-publish`。
+  - 同步已恢復（刪了 repo 變數 `CATALOG_SYNC_PAUSE`）。下次遊戲王同步約 12-02 05:46（台灣），要確認寫進二庫、`browseKeysIp2` 成功。遊戲王卡圖工作被來源政策關著（原本就是），寫二庫的路徑還沒在正式環境跑過。
+- 全站搜尋「Dragon」第一頁沒有遊戲王（主庫結果先排，已知取捨）。
 - 二庫管理 token：`.env.local` 的 `SUPABASE_ACCESS_TOKEN_IP2`（別名腳本也讀它）。
 
 ## 待執行：卡圖／卡名／價格補強（2026-11-30 Claude 裁決，交 Antigravity）
