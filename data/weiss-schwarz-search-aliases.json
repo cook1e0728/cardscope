@@ -1,0 +1,31 @@
+{
+  "notice": "非官方搜尋別名，只作搜尋展開（Weiß Schwarz 台灣官方中文角色譯名→官方日文角色名），不寫入資料庫 name_zh。",
+  "version": 1,
+  "source": "cardscope-curated",
+  "entries": [
+    { "alias": "芙莉蓮", "expandsTo": "フリーレン", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣代理東立／木棉花官方譯名。" },
+    { "alias": "費倫", "expandsTo": "フェルン", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "修塔爾克", "expandsTo": "シュタルク", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "欣梅爾", "expandsTo": "ヒンメル", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "海塔", "expandsTo": "ハイター", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "艾冉", "expandsTo": "アイゼン", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "贊恩", "expandsTo": "ザイン", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "伏拉梅", "expandsTo": "フランメ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "賽麗艾", "expandsTo": "ゼーリエ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "阿烏拉", "expandsTo": "アウラ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "鄧肯", "expandsTo": "デンケン", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "尤蓓爾", "expandsTo": "ユーベル", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "蘭特", "expandsTo": "ラント", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "威亞貝爾", "expandsTo": "ヴィアベル", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "康涅", "expandsTo": "カンネ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "拉比涅", "expandsTo": "ラヴィーネ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "莉妮耶", "expandsTo": "リーニエ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "琉古納", "expandsTo": "リュグナー", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "利希塔", "expandsTo": "リヒター", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "克拉福特", "expandsTo": "クラフト", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "古瓦爾", "expandsTo": "クヴァール", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "冉澤", "expandsTo": "ゼンゼ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" },
+    { "alias": "蓋納烏", "expandsTo": "ゲナウ", "kind": "character", "evidence": "《葬送的芙莉蓮》台灣官方譯名。" }
+  ],
+  "uncertain": []
+}

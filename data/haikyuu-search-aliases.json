@@ -1,0 +1,30 @@
+{
+  "notice": "非官方搜尋別名，只作搜尋展開（排球少年官方繁中譯名→卡表日文異體字／片假名寫法；僅差空白者由 search_fold_names 處理），不寫入資料庫 name_zh。",
+  "version": 1,
+  "source": "cardscope-curated",
+  "entries": [
+    { "alias": "黑尾鐵朗", "expandsTo": "黒尾 鉄朗", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文新字體「黒尾 鉄朗」。" },
+    { "alias": "黑尾", "expandsTo": "黒尾", "kind": "character", "evidence": "《排球少年!!》黑尾鐵朗姓氏簡稱對應日文「黒尾」。" },
+    { "alias": "月島螢", "expandsTo": "月島 蛍", "kind": "character", "evidence": "《排球少年!!》台灣官方繁體中文譯名對應日文新字體「蛍」。" },
+    { "alias": "木兔光太郎", "expandsTo": "木兎 光太郎", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「木兎 光太郎」。" },
+    { "alias": "木兔", "expandsTo": "木兎", "kind": "character", "evidence": "《排球少年!!》木兔光太郎姓氏簡稱對應日文「木兎」。" },
+    { "alias": "天童覺", "expandsTo": "天童 覚", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文新字體「覚」。" },
+    { "alias": "星海光來", "expandsTo": "星海 光来", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「光来」。" },
+    { "alias": "灰羽列夫", "expandsTo": "灰羽 リエーフ", "kind": "character", "evidence": "《排球少年!!》台灣官方中文譯名對應日文片假名「リエーフ」。" },
+    { "alias": "列夫", "expandsTo": "リエーフ", "kind": "character", "evidence": "《排球少年!!》灰羽列夫名字簡稱對應日文「リエーフ」。" },
+    { "alias": "尾白阿蘭", "expandsTo": "尾白 アラン", "kind": "character", "evidence": "《排球少年!!》台灣官方中文譯名對應日文片假名「アラン」。" },
+    { "alias": "緣下力", "expandsTo": "縁下 力", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「縁下」。" },
+    { "alias": "烏養繫心", "expandsTo": "烏養 繋心", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「繋心」。" },
+    { "alias": "武田一鐵", "expandsTo": "武田 一鉄", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「一鉄」。" },
+    { "alias": "國見英", "expandsTo": "国見 英", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文新字體「国見」。" },
+    { "alias": "花卷貴大", "expandsTo": "花巻 貴大", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「花巻」。" },
+    { "alias": "松川一靜", "expandsTo": "松川 一静", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「一静」。" },
+    { "alias": "瀨見英太", "expandsTo": "瀬見 英太", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「瀬見」。" },
+    { "alias": "晝神幸郎", "expandsTo": "昼神 幸郎", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「昼神」。" },
+    { "alias": "黃金川貫至", "expandsTo": "黄金川 貫至", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「黄金川」。" },
+    { "alias": "百澤雄大", "expandsTo": "百沢 雄大", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「百沢」。" },
+    { "alias": "照島遊兒", "expandsTo": "照島 遊児", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「遊児」。" },
+    { "alias": "貓又育史", "expandsTo": "猫又 育史", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「猫又」。" }
+  ],
+  "uncertain": []
+}

@@ -203,6 +203,11 @@ const auditRowProviderId = row => auditClean(row?.providerId ?? row?.provider_id
 const auditRowCardNumber = row => auditClean(row?.officialCardNumber ?? row?.official_card_number ?? row?.localCardNumber ?? row?.local_card_number);
 const auditRowImageUrl = row => auditClean(row?.imageUrl ?? row?.image_url);
 const auditRowChineseName = row => auditClean(row?.nameZh ?? row?.name_zh);
+const auditRowJapaneseName = row => auditClean(row?.nameJa ?? row?.name_ja);
+const auditRowHasDistinctChineseName = row => {
+  const zh = auditRowChineseName(row);
+  return Boolean(zh) && zh !== auditRowJapaneseName(row);
+};
 
 /**
  * Audit catalog relationships without guessing identity from names. The
@@ -221,7 +226,7 @@ export function auditCatalogLinks({ cards = [], printings = [], images = [], pro
   const cardsWithImages = new Set([...imagesWithKnownCard, ...printingsWithKnownCard.filter(auditRowImageUrl)].map(auditRowCardId));
   const stableIdentityRows = cardRows.filter(row => auditRowId(row) && auditRowGameId(row) && (auditRowProviderId(row) || auditRowCardNumber(row)));
   const missingImages = cardRows.filter(row => !cardsWithImages.has(auditRowId(row)) && !auditRowImageUrl(row));
-  const missingChineseNames = cardRows.filter(row => !auditRowChineseName(row));
+  const missingChineseNames = cardRows.filter(row => !auditRowHasDistinctChineseName(row));
   const orphanPrintings = printingRows.filter(row => !cardIds.has(auditRowCardId(row)));
   const orphanImages = imageRows.filter(row => !cardIds.has(auditRowCardId(row)));
   const crossGameReferences = printingRows.filter(row => {

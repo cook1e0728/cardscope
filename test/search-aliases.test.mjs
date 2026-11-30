@@ -128,3 +128,62 @@ test('縮寫後備：兩次都 0 筆時回原查詢的空結果，不標 aliasEx
     assert.equal(body.meta.aliasExpanded, undefined);
   });
 });
+
+test('多遊戲搜尋別名：依遊戲載入與合併載入皆可用，不保留空目標或重複別名', async () => {
+  setSearchAliasesForTests(undefined);
+  try {
+    const haikyuu = await loadSearchAliases('haikyuu');
+    assert.equal(expandSearchAliases('黑尾鐵朗', haikyuu), '黒尾 鉄朗');
+    assert.equal(expandSearchAliases('月島螢', haikyuu), '月島 蛍');
+
+    const weiss = await loadSearchAliases('weiss-schwarz');
+    assert.equal(expandSearchAliases('芙莉蓮', weiss), 'フリーレン');
+
+    const ua = await loadSearchAliases('union-arena');
+    assert.equal(expandSearchAliases('紅月卡蓮', ua), '紅月 カレン');
+    assert.equal(expandSearchAliases('五條悟', await loadSearchAliases('unionarena')), '五条 悟');
+
+    assert.equal((await loadSearchAliases('non-existent-game')).size, 0);
+
+    const all = await loadSearchAliases();
+    assert.equal(expandSearchAliases('皮捷', all), '皮卡丘&捷克羅姆');
+    assert.equal(expandSearchAliases('黑尾鐵朗', all), '黒尾 鉄朗');
+    assert.equal(expandSearchAliases('芙莉蓮', all), 'フリーレン');
+    assert.equal(expandSearchAliases('五條悟', all), '五条 悟');
+  } finally {
+    setSearchAliasesForTests(undefined);
+  }
+});
+
+test('新別名 JSON 資料檔格式與筆數符合 10–30 筆規範', async () => {
+  const { foldSearch } = await import('../providers/search-query.mjs');
+  for (const file of [
+    '../data/haikyuu-search-aliases.json',
+    '../data/weiss-schwarz-search-aliases.json',
+    '../data/unionarena-search-aliases.json'
+  ]) {
+    const data = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
+    assert.equal(data.version, 1);
+    assert.equal(data.source, 'cardscope-curated');
+    assert.ok(Array.isArray(data.entries) && data.entries.length >= 10 && data.entries.length <= 30, `${file} count=${data.entries?.length}`);
+    const seen = new Set();
+    for (const entry of data.entries) {
+      assert.ok(String(entry.alias || '').trim(), `${file} empty alias`);
+      assert.ok(String(entry.expandsTo || '').trim(), `${file} empty expandsTo`);
+      assert.ok(String(entry.evidence || '').trim(), `${file} empty evidence`);
+      const folded = foldSearch(entry.alias);
+      assert.notEqual(folded, foldSearch(entry.expandsTo), `${file} alias matches folded expandsTo: ${entry.alias}`);
+      assert.ok(!seen.has(folded), `${file} duplicate alias ${entry.alias}`);
+      seen.add(folded);
+    }
+  }
+});
+
+test('前端 index.html：別名展開後載入更多改搜展開詞並顯示「已改搜『X』」提示', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /aliasExpanded:null/);
+  assert.match(html, /requestQ=more&&previous\?\.aliasExpanded\?\.to\?previous\.aliasExpanded\.to:q/);
+  assert.match(html, /if\(more&&previous\?\.aliasExpanded\?\.to\)params\.set\('noAlias','1'\)/);
+  assert.match(html, /activeSearch\.aliasExpanded=meta\.aliasExpanded\?\.to\?meta\.aliasExpanded:null/);
+  assert.match(html, /已改搜「\$\{activeSearch\.aliasExpanded\.to\}」/);
+});
