@@ -11,6 +11,23 @@
 
 依 `PRODUCT_PLAN.md`、`providers/source-policy.mjs`（`data/source-registry.json`）、`AUDIT_20261028.md` 審核。
 
+**進度（2026-11-30 16:50，Claude）**：
+- **第 1 波已上線**（PR #61，Worker 版本 1470c2a6）：P0-B、P1-B、P3-A、P2-B、C1、C2 都已完成，三個 migration 已套用主庫。
+- **P0-A 已做**：`VACUUM FULL` 後主庫從 474.8 降到 428.8 MiB。
+- **P0-D 已做**：`tcg_card_names` 已刪，連同沒人呼叫的 `private.promote_pokemon_tcgdex_candidates`。
+  - 備份在 `docs/evidence/cleanup-20261130/tcg_card_names.jsonl.gz`（69,390 列）。
+  - `catalog-sync` 已停寫這張表。
+  - 主庫現在 403 MB。
+- **瀏覽鍵每小時失敗已修**（migration `20261130160000`）。
+  - 原因：pg_cron 在同一個交易裡 build 完立刻 publish，新世代的列還沒有統計資料，facets 查詢估錯列數，超過 90 秒逾時。
+  - 每次失敗回滾都留下 5.7 萬列死列。
+  - 修法：publish 開頭先 `analyze`。
+- **P0-C 改為只剩長期方案**：寶可夢每次重建後，mat 表仍有約 17 MiB 可重用空間。依 slot 分割的設計還沒做。
+- **eBay**：Worker 已有 `EBAY_CLIENT_ID`／`EBAY_CLIENT_SECRET`，實測 `/api/ebay-listings` 回 ok。
+- **P3-D 要同時改兩處**：`providers/ebay-listings.mjs` 的 `NUMBER_PATTERN`，以及 `price-timeline.js` 的 `ebayQueryString`。兩處都擋了有連字號的卡號。上線後要用航海王和七龍珠各 3–5 張實測給使用者看。
+- **C3 可以開始**：`image_official_jp_targets` 只剩 6 個系列，就是那 17 張卡的來源。等使用者整理 CSV。
+- **還沒查**：`/api/catalog/health` 要 20 秒以上。
+
 **原提案前提已過時，以此為準：**
 - AUDIT #1 #2 已在 10-28 做完（460→383 MB）；#1–#17 都已處理，沒有要穿插的舊項目。
 - 現況：主庫 `pg_database_size` 474 MiB（全部資料庫合計 489 MB）。價格快照從 **11-29** 起被 440 MiB 煞車擋下（`catalog_sync_runs` 的 `DB_SIZE_BRAKE`）。
