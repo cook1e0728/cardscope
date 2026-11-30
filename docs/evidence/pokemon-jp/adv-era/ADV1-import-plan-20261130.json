@@ -1,0 +1,1519 @@
+{
+  "planVersion": 1,
+  "source": "tcgdex-ja",
+  "seriesProviderId": "ADV1",
+  "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+  "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+  "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4",
+  "sourceObservedAt": "2026-11-30T01:38:38Z",
+  "series": {
+    "id": "pokemon-tcgdex-ja-adv1",
+    "provider_id": "ADV1",
+    "name_ja": "拡張パック",
+    "release_date": "2003-01-31",
+    "source_url": "https://api.tcgdex.net/v2/ja/sets/ADV1",
+    "metadata": {
+      "sourceEvidence": {
+        "url": "https://api.tcgdex.net/v2/ja/sets/ADV1",
+        "urlType": "derived-provider-endpoint",
+        "observedAt": "2026-11-30T01:38:38Z",
+        "retrievedVia": "github-archive",
+        "archive": {
+          "repository": "tcgdex/cards-database",
+          "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+          "path": "data-asia/ADV/ADV1.ts"
+        }
+      },
+      "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+      "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+      "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+    }
+  },
+  "cards": [
+    {
+      "id": "pokemon-tcgdex-ja-adv1-001",
+      "provider_id": "ADV1-001",
+      "official_card_number": "001",
+      "name_ja": "ドガース",
+      "rarity_code": "C",
+      "search_text": "ドガース 001 ADV1-001 adv1001",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-001",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-001",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-001",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/001.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-002",
+      "provider_id": "ADV1-002",
+      "official_card_number": "002",
+      "name_ja": "マタドガス",
+      "rarity_code": "R",
+      "search_text": "マタドガス 002 ADV1-002 adv1002",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-002",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-002",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-002",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/002.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-003",
+      "provider_id": "ADV1-003",
+      "official_card_number": "003",
+      "name_ja": "ジュカイン",
+      "rarity_code": null,
+      "search_text": "ジュカイン 003 ADV1-003 adv1003",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-003",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-003",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-003",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/003.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-004",
+      "provider_id": "ADV1-004",
+      "official_card_number": "004",
+      "name_ja": "ケムッソ",
+      "rarity_code": "C",
+      "search_text": "ケムッソ 004 ADV1-004 adv1004",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-004",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-004",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-004",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/004.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-005",
+      "provider_id": "ADV1-005",
+      "official_card_number": "005",
+      "name_ja": "カラサリス",
+      "rarity_code": "U",
+      "search_text": "カラサリス 005 ADV1-005 adv1005",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-005",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-005",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-005",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/005.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-006",
+      "provider_id": "ADV1-006",
+      "official_card_number": "006",
+      "name_ja": "アゲハント",
+      "rarity_code": null,
+      "search_text": "アゲハント 006 ADV1-006 adv1006",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-006",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-006",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-006",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/006.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-007",
+      "provider_id": "ADV1-007",
+      "official_card_number": "007",
+      "name_ja": "マユルド",
+      "rarity_code": "U",
+      "search_text": "マユルド 007 ADV1-007 adv1007",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-007",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-007",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-007",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/007.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-008",
+      "provider_id": "ADV1-008",
+      "official_card_number": "008",
+      "name_ja": "ドクケイル",
+      "rarity_code": null,
+      "search_text": "ドクケイル 008 ADV1-008 adv1008",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-008",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-008",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-008",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/008.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-009",
+      "provider_id": "ADV1-009",
+      "official_card_number": "009",
+      "name_ja": "キノココ",
+      "rarity_code": "C",
+      "search_text": "キノココ 009 ADV1-009 adv1009",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-009",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-009",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-009",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/009.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-010",
+      "provider_id": "ADV1-010",
+      "official_card_number": "010",
+      "name_ja": "キノガッサ",
+      "rarity_code": "R",
+      "search_text": "キノガッサ 010 ADV1-010 adv1010",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-010",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-010",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-010",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/010.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-011",
+      "provider_id": "ADV1-011",
+      "official_card_number": "011",
+      "name_ja": "バシャーモ",
+      "rarity_code": null,
+      "search_text": "バシャーモ 011 ADV1-011 adv1011",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-011",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-011",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-011",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/011.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-012",
+      "provider_id": "ADV1-012",
+      "official_card_number": "012",
+      "name_ja": "ドンメル",
+      "rarity_code": "C",
+      "search_text": "ドンメル 012 ADV1-012 adv1012",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-012",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-012",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-012",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/012.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-013",
+      "provider_id": "ADV1-013",
+      "official_card_number": "013",
+      "name_ja": "バクーダ",
+      "rarity_code": null,
+      "search_text": "バクーダ 013 ADV1-013 adv1013",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-013",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-013",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-013",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/013.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-014",
+      "provider_id": "ADV1-014",
+      "official_card_number": "014",
+      "name_ja": "トサキント",
+      "rarity_code": "C",
+      "search_text": "トサキント 014 ADV1-014 adv1014",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-014",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-014",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-014",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/014.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-015",
+      "provider_id": "ADV1-015",
+      "official_card_number": "015",
+      "name_ja": "アズマオウ",
+      "rarity_code": "R",
+      "search_text": "アズマオウ 015 ADV1-015 adv1015",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-015",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-015",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-015",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/015.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-016",
+      "provider_id": "ADV1-016",
+      "official_card_number": "016",
+      "name_ja": "ラグラージ",
+      "rarity_code": null,
+      "search_text": "ラグラージ 016 ADV1-016 adv1016",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-016",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-016",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-016",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/016.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-017",
+      "provider_id": "ADV1-017",
+      "official_card_number": "017",
+      "name_ja": "キャモメ",
+      "rarity_code": "C",
+      "search_text": "キャモメ 017 ADV1-017 adv1017",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-017",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-017",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-017",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/017.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-018",
+      "provider_id": "ADV1-018",
+      "official_card_number": "018",
+      "name_ja": "ペリッパー",
+      "rarity_code": "R",
+      "search_text": "ペリッパー 018 ADV1-018 adv1018",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-018",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-018",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-018",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/018.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-019",
+      "provider_id": "ADV1-019",
+      "official_card_number": "019",
+      "name_ja": "キバニア",
+      "rarity_code": "U",
+      "search_text": "キバニア 019 ADV1-019 adv1019",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-019",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-019",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-019",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/019.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-020",
+      "provider_id": "ADV1-020",
+      "official_card_number": "020",
+      "name_ja": "サメハダー",
+      "rarity_code": "R",
+      "search_text": "サメハダー 020 ADV1-020 adv1020",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-020",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-020",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-020",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/020.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-021",
+      "provider_id": "ADV1-021",
+      "official_card_number": "021",
+      "name_ja": "ホエルコ",
+      "rarity_code": "U",
+      "search_text": "ホエルコ 021 ADV1-021 adv1021",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-021",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-021",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-021",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/021.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-022",
+      "provider_id": "ADV1-022",
+      "official_card_number": "022",
+      "name_ja": "ホエルオー",
+      "rarity_code": null,
+      "search_text": "ホエルオー 022 ADV1-022 adv1022",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-022",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-022",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-022",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/022.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-023",
+      "provider_id": "ADV1-023",
+      "official_card_number": "023",
+      "name_ja": "エレブーex",
+      "rarity_code": "R",
+      "search_text": "エレブーex 023 ADV1-023 adv1023",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-023",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-023",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-023",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/023.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-024",
+      "provider_id": "ADV1-024",
+      "official_card_number": "024",
+      "name_ja": "ラクライ",
+      "rarity_code": "U",
+      "search_text": "ラクライ 024 ADV1-024 adv1024",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-024",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-024",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-024",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/024.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-025",
+      "provider_id": "ADV1-025",
+      "official_card_number": "025",
+      "name_ja": "ライボルト",
+      "rarity_code": null,
+      "search_text": "ライボルト 025 ADV1-025 adv1025",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-025",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-025",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-025",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/025.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-026",
+      "provider_id": "ADV1-026",
+      "official_card_number": "026",
+      "name_ja": "ミュウツーex",
+      "rarity_code": "R",
+      "search_text": "ミュウツーex 026 ADV1-026 adv1026",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-026",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-026",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-026",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/026.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-027",
+      "provider_id": "ADV1-027",
+      "official_card_number": "027",
+      "name_ja": "ラルトス",
+      "rarity_code": "C",
+      "search_text": "ラルトス 027 ADV1-027 adv1027",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-027",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-027",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-027",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/027.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-028",
+      "provider_id": "ADV1-028",
+      "official_card_number": "028",
+      "name_ja": "キルリア",
+      "rarity_code": "R",
+      "search_text": "キルリア 028 ADV1-028 adv1028",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-028",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-028",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-028",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/028.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-029",
+      "provider_id": "ADV1-029",
+      "official_card_number": "029",
+      "name_ja": "サーナイト",
+      "rarity_code": null,
+      "search_text": "サーナイト 029 ADV1-029 adv1029",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-029",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-029",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-029",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/029.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-030",
+      "provider_id": "ADV1-030",
+      "official_card_number": "030",
+      "name_ja": "エビワラーex",
+      "rarity_code": "R",
+      "search_text": "エビワラーex 030 ADV1-030 adv1030",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-030",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-030",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-030",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/030.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-031",
+      "provider_id": "ADV1-031",
+      "official_card_number": "031",
+      "name_ja": "ゴマゾウ",
+      "rarity_code": "C",
+      "search_text": "ゴマゾウ 031 ADV1-031 adv1031",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-031",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-031",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-031",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/031.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-032",
+      "provider_id": "ADV1-032",
+      "official_card_number": "032",
+      "name_ja": "ドンファン",
+      "rarity_code": "R",
+      "search_text": "ドンファン 032 ADV1-032 adv1032",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-032",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-032",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-032",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/032.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-033",
+      "provider_id": "ADV1-033",
+      "official_card_number": "033",
+      "name_ja": "マクノシタ",
+      "rarity_code": "C",
+      "search_text": "マクノシタ 033 ADV1-033 adv1033",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-033",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-033",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-033",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/033.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-034",
+      "provider_id": "ADV1-034",
+      "official_card_number": "034",
+      "name_ja": "ハリテヤマ",
+      "rarity_code": null,
+      "search_text": "ハリテヤマ 034 ADV1-034 adv1034",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-034",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-034",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-034",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/034.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-035",
+      "provider_id": "ADV1-035",
+      "official_card_number": "035",
+      "name_ja": "ノズパス",
+      "rarity_code": "R",
+      "search_text": "ノズパス 035 ADV1-035 adv1035",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-035",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-035",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-035",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/035.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-036",
+      "provider_id": "ADV1-036",
+      "official_card_number": "036",
+      "name_ja": "ラッキーex",
+      "rarity_code": "R",
+      "search_text": "ラッキーex 036 ADV1-036 adv1036",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-036",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-036",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-036",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/036.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-037",
+      "provider_id": "ADV1-037",
+      "official_card_number": "037",
+      "name_ja": "ジグザグマ",
+      "rarity_code": "C",
+      "search_text": "ジグザグマ 037 ADV1-037 adv1037",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-037",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-037",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-037",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/037.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-038",
+      "provider_id": "ADV1-038",
+      "official_card_number": "038",
+      "name_ja": "マッスグマ",
+      "rarity_code": "R",
+      "search_text": "マッスグマ 038 ADV1-038 adv1038",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-038",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-038",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-038",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/038.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-039",
+      "provider_id": "ADV1-039",
+      "official_card_number": "039",
+      "name_ja": "スバメ",
+      "rarity_code": "C",
+      "search_text": "スバメ 039 ADV1-039 adv1039",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-039",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-039",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-039",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/039.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-040",
+      "provider_id": "ADV1-040",
+      "official_card_number": "040",
+      "name_ja": "オオスバメ",
+      "rarity_code": "R",
+      "search_text": "オオスバメ 040 ADV1-040 adv1040",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-040",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-040",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-040",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/040.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-041",
+      "provider_id": "ADV1-041",
+      "official_card_number": "041",
+      "name_ja": "ナマケロ",
+      "rarity_code": "U",
+      "search_text": "ナマケロ 041 ADV1-041 adv1041",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-041",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-041",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-041",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/041.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-042",
+      "provider_id": "ADV1-042",
+      "official_card_number": "042",
+      "name_ja": "ヤルキモノ",
+      "rarity_code": "R",
+      "search_text": "ヤルキモノ 042 ADV1-042 adv1042",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-042",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-042",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-042",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/042.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-043",
+      "provider_id": "ADV1-043",
+      "official_card_number": "043",
+      "name_ja": "ケッキング",
+      "rarity_code": null,
+      "search_text": "ケッキング 043 ADV1-043 adv1043",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-043",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-043",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-043",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/043.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-044",
+      "provider_id": "ADV1-044",
+      "official_card_number": "044",
+      "name_ja": "エネコ",
+      "rarity_code": "U",
+      "search_text": "エネコ 044 ADV1-044 adv1044",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-044",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-044",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-044",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/044.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-045",
+      "provider_id": "ADV1-045",
+      "official_card_number": "045",
+      "name_ja": "エネコロロ",
+      "rarity_code": null,
+      "search_text": "エネコロロ 045 ADV1-045 adv1045",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-045",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-045",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-045",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/045.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-046",
+      "provider_id": "ADV1-046",
+      "official_card_number": "046",
+      "name_ja": "ニューラex",
+      "rarity_code": "R",
+      "search_text": "ニューラex 046 ADV1-046 adv1046",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-046",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-046",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-046",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/046.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-047",
+      "provider_id": "ADV1-047",
+      "official_card_number": "047",
+      "name_ja": "ポチエナ",
+      "rarity_code": "C",
+      "search_text": "ポチエナ 047 ADV1-047 adv1047",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-047",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-047",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-047",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/047.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-048",
+      "provider_id": "ADV1-048",
+      "official_card_number": "048",
+      "name_ja": "グラエナ",
+      "rarity_code": null,
+      "search_text": "グラエナ 048 ADV1-048 adv1048",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-048",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-048",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-048",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/048.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-049",
+      "provider_id": "ADV1-049",
+      "official_card_number": "049",
+      "name_ja": "ココドラ",
+      "rarity_code": "U",
+      "search_text": "ココドラ 049 ADV1-049 adv1049",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-049",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-049",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-049",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/049.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-050",
+      "provider_id": "ADV1-050",
+      "official_card_number": "050",
+      "name_ja": "コドラ",
+      "rarity_code": "R",
+      "search_text": "コドラ 050 ADV1-050 adv1050",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-050",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-050",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-050",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/050.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-051",
+      "provider_id": "ADV1-051",
+      "official_card_number": "051",
+      "name_ja": "ボスゴドラ",
+      "rarity_code": null,
+      "search_text": "ボスゴドラ 051 ADV1-051 adv1051",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-051",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-051",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-051",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/051.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-052",
+      "provider_id": "ADV1-052",
+      "official_card_number": "052",
+      "name_ja": "ポケナビ",
+      "rarity_code": "U",
+      "search_text": "ポケナビ 052 ADV1-052 adv1052",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-052",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-052",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-052",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/052.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-053",
+      "provider_id": "ADV1-053",
+      "official_card_number": "053",
+      "name_ja": "おじょうさまのお散歩",
+      "rarity_code": "U",
+      "search_text": "おじょうさまのお散歩 053 ADV1-053 adv1053",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-053",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-053",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-053",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/053.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-054",
+      "provider_id": "ADV1-054",
+      "official_card_number": "054",
+      "name_ja": "オダマキはかせ",
+      "rarity_code": "U",
+      "search_text": "オダマキはかせ 054 ADV1-054 adv1054",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-054",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-054",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-054",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/054.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-adv1-055",
+      "provider_id": "ADV1-055",
+      "official_card_number": "055",
+      "name_ja": "オレンのみ",
+      "rarity_code": "U",
+      "search_text": "オレンのみ 055 ADV1-055 adv1055",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/ADV1-055",
+      "release_date": "2003-01-31",
+      "metadata": {
+        "tcgdexId": "ADV1-055",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/ADV1-055",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T01:38:38Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/ADV/ADV1/055.ts"
+          }
+        },
+        "manifestHash": "d7e27914a891e9feacfba4784c50f558dba593cd2ef3b6926b1af54812252ed0",
+        "sourceHash": "e9403b764085cce90345bf98f2aacd1e8304399e27762b2e6745b2561a04e25b",
+        "seedHash": "4bbf3f43535b4ac0a784761f0033ce1d0cab5c23ec33efbeb70b7928066f54d4"
+      }
+    }
+  ]
+}

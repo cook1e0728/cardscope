@@ -1,0 +1,905 @@
+{
+ "observedAt": "2026-11-30T01:38:38Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/ADV/ADV1.ts"
+ },
+ "sets": [
+  {
+   "id": "ADV1",
+   "name": "拡張パック",
+   "releaseDate": "2003-01-31",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "ADV1-001",
+   "localId": "001",
+   "name": "ドガース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/001.ts"
+  },
+  {
+   "id": "ADV1-002",
+   "localId": "002",
+   "name": "マタドガス",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/002.ts"
+  },
+  {
+   "id": "ADV1-003",
+   "localId": "003",
+   "name": "ジュカイン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/003.ts"
+  },
+  {
+   "id": "ADV1-004",
+   "localId": "004",
+   "name": "ケムッソ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/004.ts"
+  },
+  {
+   "id": "ADV1-005",
+   "localId": "005",
+   "name": "カラサリス",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/005.ts"
+  },
+  {
+   "id": "ADV1-006",
+   "localId": "006",
+   "name": "アゲハント",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/006.ts"
+  },
+  {
+   "id": "ADV1-007",
+   "localId": "007",
+   "name": "マユルド",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/007.ts"
+  },
+  {
+   "id": "ADV1-008",
+   "localId": "008",
+   "name": "ドクケイル",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/008.ts"
+  },
+  {
+   "id": "ADV1-009",
+   "localId": "009",
+   "name": "キノココ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/009.ts"
+  },
+  {
+   "id": "ADV1-010",
+   "localId": "010",
+   "name": "キノガッサ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/010.ts"
+  },
+  {
+   "id": "ADV1-011",
+   "localId": "011",
+   "name": "バシャーモ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/011.ts"
+  },
+  {
+   "id": "ADV1-012",
+   "localId": "012",
+   "name": "ドンメル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/012.ts"
+  },
+  {
+   "id": "ADV1-013",
+   "localId": "013",
+   "name": "バクーダ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/013.ts"
+  },
+  {
+   "id": "ADV1-014",
+   "localId": "014",
+   "name": "トサキント",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/014.ts"
+  },
+  {
+   "id": "ADV1-015",
+   "localId": "015",
+   "name": "アズマオウ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/015.ts"
+  },
+  {
+   "id": "ADV1-016",
+   "localId": "016",
+   "name": "ラグラージ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/016.ts"
+  },
+  {
+   "id": "ADV1-017",
+   "localId": "017",
+   "name": "キャモメ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/017.ts"
+  },
+  {
+   "id": "ADV1-018",
+   "localId": "018",
+   "name": "ペリッパー",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/018.ts"
+  },
+  {
+   "id": "ADV1-019",
+   "localId": "019",
+   "name": "キバニア",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/019.ts"
+  },
+  {
+   "id": "ADV1-020",
+   "localId": "020",
+   "name": "サメハダー",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/020.ts"
+  },
+  {
+   "id": "ADV1-021",
+   "localId": "021",
+   "name": "ホエルコ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/021.ts"
+  },
+  {
+   "id": "ADV1-022",
+   "localId": "022",
+   "name": "ホエルオー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/022.ts"
+  },
+  {
+   "id": "ADV1-023",
+   "localId": "023",
+   "name": "エレブーex",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/023.ts"
+  },
+  {
+   "id": "ADV1-024",
+   "localId": "024",
+   "name": "ラクライ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/024.ts"
+  },
+  {
+   "id": "ADV1-025",
+   "localId": "025",
+   "name": "ライボルト",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/025.ts"
+  },
+  {
+   "id": "ADV1-026",
+   "localId": "026",
+   "name": "ミュウツーex",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/026.ts"
+  },
+  {
+   "id": "ADV1-027",
+   "localId": "027",
+   "name": "ラルトス",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/027.ts"
+  },
+  {
+   "id": "ADV1-028",
+   "localId": "028",
+   "name": "キルリア",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/028.ts"
+  },
+  {
+   "id": "ADV1-029",
+   "localId": "029",
+   "name": "サーナイト",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/029.ts"
+  },
+  {
+   "id": "ADV1-030",
+   "localId": "030",
+   "name": "エビワラーex",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/030.ts"
+  },
+  {
+   "id": "ADV1-031",
+   "localId": "031",
+   "name": "ゴマゾウ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/031.ts"
+  },
+  {
+   "id": "ADV1-032",
+   "localId": "032",
+   "name": "ドンファン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/032.ts"
+  },
+  {
+   "id": "ADV1-033",
+   "localId": "033",
+   "name": "マクノシタ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/033.ts"
+  },
+  {
+   "id": "ADV1-034",
+   "localId": "034",
+   "name": "ハリテヤマ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/034.ts"
+  },
+  {
+   "id": "ADV1-035",
+   "localId": "035",
+   "name": "ノズパス",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/035.ts"
+  },
+  {
+   "id": "ADV1-036",
+   "localId": "036",
+   "name": "ラッキーex",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/036.ts"
+  },
+  {
+   "id": "ADV1-037",
+   "localId": "037",
+   "name": "ジグザグマ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/037.ts"
+  },
+  {
+   "id": "ADV1-038",
+   "localId": "038",
+   "name": "マッスグマ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/038.ts"
+  },
+  {
+   "id": "ADV1-039",
+   "localId": "039",
+   "name": "スバメ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/039.ts"
+  },
+  {
+   "id": "ADV1-040",
+   "localId": "040",
+   "name": "オオスバメ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/040.ts"
+  },
+  {
+   "id": "ADV1-041",
+   "localId": "041",
+   "name": "ナマケロ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/041.ts"
+  },
+  {
+   "id": "ADV1-042",
+   "localId": "042",
+   "name": "ヤルキモノ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/042.ts"
+  },
+  {
+   "id": "ADV1-043",
+   "localId": "043",
+   "name": "ケッキング",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/043.ts"
+  },
+  {
+   "id": "ADV1-044",
+   "localId": "044",
+   "name": "エネコ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/044.ts"
+  },
+  {
+   "id": "ADV1-045",
+   "localId": "045",
+   "name": "エネコロロ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/045.ts"
+  },
+  {
+   "id": "ADV1-046",
+   "localId": "046",
+   "name": "ニューラex",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/046.ts"
+  },
+  {
+   "id": "ADV1-047",
+   "localId": "047",
+   "name": "ポチエナ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/047.ts"
+  },
+  {
+   "id": "ADV1-048",
+   "localId": "048",
+   "name": "グラエナ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/048.ts"
+  },
+  {
+   "id": "ADV1-049",
+   "localId": "049",
+   "name": "ココドラ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/049.ts"
+  },
+  {
+   "id": "ADV1-050",
+   "localId": "050",
+   "name": "コドラ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/050.ts"
+  },
+  {
+   "id": "ADV1-051",
+   "localId": "051",
+   "name": "ボスゴドラ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/051.ts"
+  },
+  {
+   "id": "ADV1-052",
+   "localId": "052",
+   "name": "ポケナビ",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/052.ts"
+  },
+  {
+   "id": "ADV1-053",
+   "localId": "053",
+   "name": "おじょうさまのお散歩",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/053.ts"
+  },
+  {
+   "id": "ADV1-054",
+   "localId": "054",
+   "name": "オダマキはかせ",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/054.ts"
+  },
+  {
+   "id": "ADV1-055",
+   "localId": "055",
+   "name": "オレンのみ",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "ADV1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 55,
+     "total": 55
+    }
+   },
+   "sourceFile": "data-asia/ADV/ADV1/055.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130.json（21,191 列，未提交；觀察時間 2026-11-30T01:38:38Z 從正式庫匯出）"
+}
