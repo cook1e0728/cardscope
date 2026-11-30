@@ -29,7 +29,7 @@ test('grouping preserves omitted protected fields instead of adding nulls',()=>{
 
 test('catalog sync guards empty enrichment evidence and uses physical Yu-Gi-Oh printing identity',async()=>{
   const source=await readFile(new URL('../providers/catalog-sync.mjs',import.meta.url),'utf8');
-  assert.match(source,/names=\(names\|\|\[\]\)\.filter\(Boolean\)/);
+  assert.doesNotMatch(source,/\/tcg_card_names/,'tcg_card_names 已刪除（P0-D），同步不可再寫');
   assert.match(source,/rarities=\(rarities\|\|\[\]\)\.filter\(Boolean\)/);
   assert.match(source,/upsert\(db,'\/tcg_printings',printings,'card_id,region,language,local_set_code,local_card_number'\)/);
 });

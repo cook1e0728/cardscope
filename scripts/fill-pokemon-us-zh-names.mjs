@@ -83,13 +83,8 @@ u as (
   from p
   where c.id = p.id and c.name_en = p.name_en and c.game_id = 'pokemon' and c.source = 'pokemontcg' and nullif(btrim(c.name_zh), '') is null
   returning c.id, p.name_zh
-), n as (
-  insert into public.tcg_card_names (card_id, locale, name, name_type, source_url, data_status, source)
-  select u.id, 'zh-Hant-TW', u.name_zh, 'official', e.source_url, 'verified', 'pokemontcg'
-  from u join public.tcg_card_names e on e.card_id = u.id and e.locale = 'en' and e.name_type = 'official'
-  on conflict do nothing returning 1
 )
-select (select count(*) from u) updated, (select count(*) from n) names_inserted;`;
+select (select count(*) from u) updated, 0 names_inserted;`;
 
 async function main() {
   const args = process.argv.slice(2), out = args.includes('--out') ? args[args.indexOf('--out') + 1] : null;
