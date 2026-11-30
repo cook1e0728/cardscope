@@ -1,0 +1,1634 @@
+[
+ {
+  "id": "pokemon-official-ja-m-p-009",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-010",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-011",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-012",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-013",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-014",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-015",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-016",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-023",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-024",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-025",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-026",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-027",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-028",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-029",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-030",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-035",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-036",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-037",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-038",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-039",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-040",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-041",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-042",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-087",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-088",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-089",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-090",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-091",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-092",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-093",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-094",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-156",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-157",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-158",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-159",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-160",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-161",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-162",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-m-p-163",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-dar",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-fig",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-fir",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-gra",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-lig",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-met",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-psy",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-m6a-wat",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-dar",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-fig",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-fir",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-gra",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-lig",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-met",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-psy",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mc-wat",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mf-dar",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mf-fir",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mf-gra",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mf-lig",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-mf-psy",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-009",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-010",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-011",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-012",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-013",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-014",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-015",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-016",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-083",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-090",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-091",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-092",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-093",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-094",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-095",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-096",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-097",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-133",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-153",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-166",
+  "name_ja": "アルセウス&ディアルガ&パルキアGX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-246",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-247",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-248",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-249",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-250",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-251",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-252",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-s-p-253",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s12a-255",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s12a-256",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s12a-257",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s12a-258",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s6h-095",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s6k-095",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s7d-090",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s8-127",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-s8-128",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-007",
+  "name_ja": "レシラム&リザードンGX",
+  "name_zh": "萊希拉姆&噴火龍GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-042",
+  "name_ja": "マーシャドー&カイリキーGX",
+  "name_zh": "瑪夏多&怪力GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-096",
+  "name_ja": "レシラム&リザードンGX",
+  "name_zh": "萊希拉姆&噴火龍GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-097",
+  "name_ja": "レシラム&リザードンGX",
+  "name_zh": "萊希拉姆&噴火龍GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-101",
+  "name_ja": "マーシャドー&カイリキーGX",
+  "name_zh": "瑪夏多&怪力GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-100",
+  "name_ja": "マーシャドー&カイリキーGX",
+  "name_zh": "瑪夏多&怪力GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-108",
+  "name_ja": "レシラム&リザードンGX",
+  "name_zh": "萊希拉姆&噴火龍GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10-110",
+  "name_ja": "マーシャドー&カイリキーGX",
+  "name_zh": "瑪夏多&怪力GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10a-032",
+  "name_ja": "ガブリアス&ギラティナGX",
+  "name_zh": "烈咬陸鯊&騎拉帝納GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10a-059",
+  "name_ja": "ガブリアス&ギラティナGX",
+  "name_zh": "烈咬陸鯊&騎拉帝納GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10a-060",
+  "name_ja": "ガブリアス&ギラティナGX",
+  "name_zh": "烈咬陸鯊&騎拉帝納GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10a-066",
+  "name_ja": "ガブリアス&ギラティナGX",
+  "name_zh": "烈咬陸鯊&騎拉帝納GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10b-035",
+  "name_ja": "ファイヤー&サンダー&フリーザーGX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10b-059",
+  "name_ja": "ファイヤー&サンダー&フリーザーGX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10b-060",
+  "name_ja": "ファイヤー&サンダー&フリーザーGX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm10b-066",
+  "name_ja": "ファイヤー&サンダー&フリーザーGX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-011",
+  "name_ja": "ヤドン&コダックGX",
+  "name_zh": "呆呆獸&可達鴨GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-029",
+  "name_ja": "ミュウツー&ミュウGX",
+  "name_zh": "超夢&夢幻GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-095",
+  "name_ja": "ヤドン&コダックGX",
+  "name_zh": "呆呆獸&可達鴨GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-096",
+  "name_ja": "ヤドン&コダックGX",
+  "name_zh": "呆呆獸&可達鴨GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-097",
+  "name_ja": "ミュウツー&ミュウGX",
+  "name_zh": "超夢&夢幻GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-098",
+  "name_ja": "ミュウツー&ミュウGX",
+  "name_zh": "超夢&夢幻GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-107",
+  "name_ja": "ヤドン&コダックGX",
+  "name_zh": "呆呆獸&可達鴨GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11-108",
+  "name_ja": "ミュウツー&ミュウGX",
+  "name_zh": "超夢&夢幻GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-001",
+  "name_ja": "フシギバナ&ツタージャGX",
+  "name_zh": "妙蛙花&藤藤蛇GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-008",
+  "name_ja": "リザードン&テールナーGX",
+  "name_zh": "噴火龍&長尾火狐GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-016",
+  "name_ja": "カメックス&ポッチャマGX",
+  "name_zh": "水箭龜&波加曼GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-066",
+  "name_ja": "フシギバナ&ツタージャGX",
+  "name_zh": "妙蛙花&藤藤蛇GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-067",
+  "name_ja": "リザードン&テールナーGX",
+  "name_zh": "噴火龍&長尾火狐GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-068",
+  "name_ja": "リザードン&テールナーGX",
+  "name_zh": "噴火龍&長尾火狐GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-065",
+  "name_ja": "フシギバナ&ツタージャGX",
+  "name_zh": "妙蛙花&藤藤蛇GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-069",
+  "name_ja": "カメックス&ポッチャマGX",
+  "name_zh": "水箭龜&波加曼GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-070",
+  "name_ja": "カメックス&ポッチャマGX",
+  "name_zh": "水箭龜&波加曼GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-074",
+  "name_ja": "フシギバナ&ツタージャGX",
+  "name_zh": "妙蛙花&藤藤蛇GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-075",
+  "name_ja": "リザードン&テールナーGX",
+  "name_zh": "噴火龍&長尾火狐GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11a-076",
+  "name_ja": "カメックス&ポッチャマGX",
+  "name_zh": "水箭龜&波加曼GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11b-020",
+  "name_ja": "ソルガレオ&ルナアーラGX",
+  "name_zh": "索爾迦雷歐&露奈雅拉GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11b-036",
+  "name_ja": "レシラム&ゼクロムGX",
+  "name_zh": "萊希拉姆&捷克羅姆GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11b-063",
+  "name_ja": "ソルガレオ&ルナアーラGX",
+  "name_zh": "索爾迦雷歐&露奈雅拉GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11b-064",
+  "name_ja": "レシラム&ゼクロムGX",
+  "name_zh": "萊希拉姆&捷克羅姆GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11b-070",
+  "name_ja": "ソルガレオ&ルナアーラGX",
+  "name_zh": "索爾迦雷歐&露奈雅拉GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm11b-071",
+  "name_ja": "レシラム&ゼクロムGX",
+  "name_zh": "萊希拉姆&捷克羅姆GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-065",
+  "name_ja": "アルセウス&ディアルガ&パルキアGX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-066",
+  "name_ja": "アーゴヨン&アクジキングGX",
+  "name_zh": "四顎針龍&惡食大王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-101",
+  "name_ja": "アーゴヨン&アクジキングGX",
+  "name_zh": "四顎針龍&惡食大王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-102",
+  "name_ja": "アーゴヨン&アクジキングGX",
+  "name_zh": "四顎針龍&惡食大王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-099",
+  "name_ja": "アルセウス&ディアルガ&パルキアGX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-100",
+  "name_ja": "アルセウス&ディアルガ&パルキアGX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-112",
+  "name_ja": "アルセウス&ディアルガ&パルキアGX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12-113",
+  "name_ja": "アーゴヨン&アクジキングGX",
+  "name_zh": "四顎針龍&惡食大王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-001",
+  "name_ja": "フェローチェ&マッシブーンGX",
+  "name_zh": "費洛美螂&爆肌蚊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-016",
+  "name_ja": "レシラム&リザードンGX",
+  "name_zh": "萊希拉姆&噴火龍GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-052",
+  "name_ja": "ミュウツー&ミュウGX",
+  "name_zh": "超夢&夢幻GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-053",
+  "name_ja": "オーロット&ヨノワールGX",
+  "name_zh": "朽木妖&黑夜魔靈GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-067",
+  "name_ja": "マーシャドー&カイリキーGX",
+  "name_zh": "瑪夏多&怪力GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-072",
+  "name_ja": "ゲッコウガ&ゾロアークGX",
+  "name_zh": "甲賀忍蛙&索羅亞克GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-083",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-094",
+  "name_ja": "トゲピー&ピィ&ププリンGX",
+  "name_zh": "波克比&皮寶寶&寶寶丁GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-099",
+  "name_ja": "ガブリアス&ギラティナGX",
+  "name_zh": "烈咬陸鯊&騎拉帝納GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-102",
+  "name_ja": "ファイヤー&サンダー&フリーザーGX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-176",
+  "name_ja": "エーフィ&デオキシスGX",
+  "name_zh": "太陽伊布&代歐奇希斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-177",
+  "name_ja": "エーフィ&デオキシスGX",
+  "name_zh": "太陽伊布&代歐奇希斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-178",
+  "name_ja": "オーロット&ヨノワールGX",
+  "name_zh": "朽木妖&黑夜魔靈GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-179",
+  "name_ja": "オーロット&ヨノワールGX",
+  "name_zh": "朽木妖&黑夜魔靈GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-181",
+  "name_ja": "ブラッキー&ダークライGX",
+  "name_zh": "月亮伊布&達克萊伊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-182",
+  "name_ja": "ブラッキー&ダークライGX",
+  "name_zh": "月亮伊布&達克萊伊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-185",
+  "name_ja": "トゲピー&ピィ&ププリンGX",
+  "name_zh": "波克比&皮寶寶&寶寶丁GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-186",
+  "name_ja": "トゲピー&ピィ&ププリンGX",
+  "name_zh": "波克比&皮寶寶&寶寶丁GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-202",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-203",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-204",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-205",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-206",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-207",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-208",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-209",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-212",
+  "name_ja": "エーフィ&デオキシスGX",
+  "name_zh": "太陽伊布&代歐奇希斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-213",
+  "name_ja": "オーロット&ヨノワールGX",
+  "name_zh": "朽木妖&黑夜魔靈GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-215",
+  "name_ja": "ブラッキー&ダークライGX",
+  "name_zh": "月亮伊布&達克萊伊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-217",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-218",
+  "name_ja": "トゲピー&ピィ&ププリンGX",
+  "name_zh": "波克比&皮寶寶&寶寶丁GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-220",
+  "name_ja": "レシラム&リザードンGX",
+  "name_zh": "萊希拉姆&噴火龍GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-222",
+  "name_ja": "ミュウツー&ミュウGX",
+  "name_zh": "超夢&夢幻GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-223",
+  "name_ja": "ゲッコウガ&ゾロアークGX",
+  "name_zh": "甲賀忍蛙&索羅亞克GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-224",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-225",
+  "name_ja": "ガブリアス&ギラティナGX",
+  "name_zh": "烈咬陸鯊&騎拉帝納GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm12a-226",
+  "name_ja": "ファイヤー&サンダー&フリーザーGX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm1m-073",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm1p-068",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm1s-073",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm2l-062",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm3h-064",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm4s-062",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-019",
+  "name_ja": "コイキング&ホエルオーGX",
+  "name_zh": "鯉魚王&吼鯨王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-038",
+  "name_ja": "ゲンガー&ミミッキュGX",
+  "name_zh": "耿鬼&謎擬QGX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-060",
+  "name_ja": "ラティアス&ラティオスGX",
+  "name_zh": "拉帝亞斯&拉帝歐斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-066",
+  "name_ja": "イーブイ&カビゴンGX",
+  "name_zh": "伊布&卡比獸GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-096",
+  "name_ja": "セレビィ&フシギバナGX",
+  "name_zh": "時拉比&妙蛙花GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-102",
+  "name_ja": "ゲンガー&ミミッキュGX",
+  "name_zh": "耿鬼&謎擬QGX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-103",
+  "name_ja": "ゲンガー&ミミッキュGX",
+  "name_zh": "耿鬼&謎擬QGX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-104",
+  "name_ja": "ラティアス&ラティオスGX",
+  "name_zh": "拉帝亞斯&拉帝歐斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-097",
+  "name_ja": "セレビィ&フシギバナGX",
+  "name_zh": "時拉比&妙蛙花GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-098",
+  "name_ja": "コイキング&ホエルオーGX",
+  "name_zh": "鯉魚王&吼鯨王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-099",
+  "name_ja": "コイキング&ホエルオーGX",
+  "name_zh": "鯉魚王&吼鯨王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-001",
+  "name_ja": "セレビィ&フシギバナGX",
+  "name_zh": "時拉比&妙蛙花GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-105",
+  "name_ja": "ラティアス&ラティオスGX",
+  "name_zh": "拉帝亞斯&拉帝歐斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-106",
+  "name_ja": "イーブイ&カビゴンGX",
+  "name_zh": "伊布&卡比獸GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-110",
+  "name_ja": "セレビィ&フシギバナGX",
+  "name_zh": "時拉比&妙蛙花GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-111",
+  "name_ja": "コイキング&ホエルオーGX",
+  "name_zh": "鯉魚王&吼鯨王GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-113",
+  "name_ja": "ゲンガー&ミミッキュGX",
+  "name_zh": "耿鬼&謎擬QGX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-114",
+  "name_ja": "ラティアス&ラティオスGX",
+  "name_zh": "拉帝亞斯&拉帝歐斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9-115",
+  "name_ja": "イーブイ&カビゴンGX",
+  "name_zh": "伊布&卡比獸GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9a-025",
+  "name_ja": "ゲッコウガ&ゾロアークGX",
+  "name_zh": "甲賀忍蛙&索羅亞克GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9a-058",
+  "name_ja": "ゲッコウガ&ゾロアークGX",
+  "name_zh": "甲賀忍蛙&索羅亞克GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9a-059",
+  "name_ja": "ゲッコウガ&ゾロアークGX",
+  "name_zh": "甲賀忍蛙&索羅亞克GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9a-066",
+  "name_ja": "ゲッコウガ&ゾロアークGX",
+  "name_zh": "甲賀忍蛙&索羅亞克GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-001",
+  "name_ja": "フェローチェ&マッシブーンGX",
+  "name_zh": "費洛美螂&爆肌蚊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-029",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-055",
+  "name_ja": "フェローチェ&マッシブーンGX",
+  "name_zh": "費洛美螂&爆肌蚊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-056",
+  "name_ja": "フェローチェ&マッシブーンGX",
+  "name_zh": "費洛美螂&爆肌蚊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-058",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-059",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-063",
+  "name_ja": "フェローチェ&マッシブーンGX",
+  "name_zh": "費洛美螂&爆肌蚊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sm9b-065",
+  "name_ja": "ルカリオ&メルメタルGX",
+  "name_zh": "路卡利歐&美錄梅塔GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-official-ja-smm-001",
+  "name_ja": "エーフィ&デオキシスGX",
+  "name_zh": "太陽伊布&代歐奇希斯GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-official-ja-smm-010",
+  "name_ja": "ブラッキー&ダークライGX",
+  "name_zh": "月亮伊布&達克萊伊GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-079",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-080",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-081",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-082",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-083",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-084",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-085",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-086",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-100",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-101",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-102",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-103",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-104",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-105",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-106",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-107",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-175",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-176",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-177",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-178",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-179",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-180",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-181",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-182",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-202",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-203",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-204",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-205",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-206",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-207",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-208",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-209",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-280",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-281",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-282",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-283",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-284",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-285",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-286",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-official-ja-sv-p-287",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv1s-108",
+  "name_ja": "基本闘エネルギー",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv1v-108",
+  "name_ja": "基本雷エネルギー",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv2a-210",
+  "name_ja": "基本超エネルギー",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv2d-099",
+  "name_ja": "基本草エネルギー",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv2p-099",
+  "name_ja": "基本水エネルギー",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv3-141",
+  "name_ja": "基本炎エネルギー",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv4k-095",
+  "name_ja": "基本悪エネルギー",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-tcgdex-ja-sv4m-095",
+  "name_ja": "基本鋼エネルギー",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ }
+]

@@ -20,6 +20,8 @@ export const BASIS = 'jp-species-name';
 const OFFICIAL = new Set(['tw-official', 'tw-official-same-number']);
 export const REGIONAL = { 'アローラ': '阿羅拉', 'ガラル': '伽勒爾', 'ヒスイ': '洗翠', 'パルデア': '帕底亞' };
 const HAN = /^[\p{Script=Han}]+$/u;
+// Basic energy types as TW official cards write them (基本火能量, 基本鬥能量); フェアリー never had a TW basic energy.
+export const JA_ENERGY = { 草: '草', 炎: '火', 水: '水', 雷: '雷', 超: '超', 闘: '鬥', 悪: '惡', 鋼: '鋼' };
 const sortedChars = s => [...s].sort().join('');
 
 // csv text -> Map(ja key -> zh-Hant); a Japanese name that two species share is dropped.
@@ -78,7 +80,19 @@ export function planSpeciesNames(rows, species, twNames, owners = new Map()) {
   const plan = [], skipped = new Map(), skip = reason => skipped.set(reason, (skipped.get(reason) || 0) + 1);
   for (const r of rows) {
     if (r.name_zh?.trim() || !r.name_ja?.trim()) continue;
-    const { base, affix } = splitAffix(r.name_ja), hit = speciesTail(base, species);
+    const energy = /^基本(.)エネルギー$/.exec(jaKey(r.name_ja));
+    if (energy) {
+      if (JA_ENERGY[energy[1]]) plan.push({ id: r.id, name_ja: r.name_ja, name_zh: `基本${JA_ENERGY[energy[1]]}能量`, rule: 'basic-energy' }); else skip('energy-type');
+      continue;
+    }
+    const { base, affix } = splitAffix(r.name_ja);
+    if (base.includes('&')) {
+      // Tag teams: every part must be exactly a species name (TW official 妙蛙花&藤藤蛇GX).
+      const zhParts = base.split('&').map(p => species.get(jaKey(p)));
+      if (zhParts.every(Boolean)) plan.push({ id: r.id, name_ja: r.name_ja, name_zh: zhParts.join('&') + affix, rule: 'tag-team' }); else skip('tag-team-unresolved');
+      continue;
+    }
+    const hit = speciesTail(base, species);
     if (!hit) { skip('no-species'); continue; }
     let zh = null, rule = null;
     if (!hit.prefix) { zh = hit.zh + affix; rule = 'species'; }
