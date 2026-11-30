@@ -27,6 +27,12 @@
 - **P3-D 要同時改兩處**：`providers/ebay-listings.mjs` 的 `NUMBER_PATTERN`，以及 `price-timeline.js` 的 `ebayQueryString`。兩處都擋了有連字號的卡號。上線後要用航海王和七龍珠各 3–5 張實測給使用者看。
 - **C3 可以開始**：`image_official_jp_targets` 只剩 6 個系列，就是那 17 張卡的來源。等使用者整理 CSV。
 - **還沒查**：`/api/catalog/health` 要 20 秒以上。
+- **二庫已轉到自己的免費組織 `cardscope-ip2`（2026-11-30，使用者操作）**。
+  - 原因：Supabase 免費額度以組織計算，兩庫原本共用 500 MB，加總約 459 MB。
+  - 轉移後兩庫各有 500 MB 資料庫、1 GB 檔案儲存、5 GB 流量。
+  - 網址、金鑰、連線字串都沒變；正式站 UNION ARENA、搜尋、auth、sync 實測正常。
+  - Claude 的 Supabase 連接器目前只看得到主庫，要讀寫二庫需要使用者授權新組織。
+- **遊戲王搬到二庫現在有意義**（主庫預估可省 40–70 MB），需另外排計畫。
 
 **原提案前提已過時，以此為準：**
 - AUDIT #1 #2 已在 10-28 做完（460→383 MB）；#1–#17 都已處理，沒有要穿插的舊項目。
