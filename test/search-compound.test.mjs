@@ -558,9 +558,7 @@ test('HTTP 整合：無資料庫時本地 catalog.json 備援支援跨欄位系�
 
     const ygo = await search({ q: '25周年黑魔導女孩' });
     assert.equal(ygo.status, 200);
-    assert.equal(ygo.body.meta.total, 1);
-    assert.equal(ygo.body.data[0].id, 'yugioh-dark-magician-girl-qccu-jp002');
-    assert.equal(ygo.body.meta.parsed.series.label, '25th');
+    assert.equal(ygo.body.meta.total, 0, '遊戲王在第二庫，沒設第二庫時備援目錄不含遊戲王');
 
     const miss = await search({ q: 'OP05黑魔導女孩' });
     assert.equal(miss.status, 200);

@@ -4,7 +4,7 @@ import seriesZhData from '../data/series-zh.json' with { type: 'json' };
 import tcgdexEnSetMapData from '../data/tcgdex-en-set-map.json' with { type: 'json' };
 
 import { auditCatalogLinks, chunkCardIds, imageSourceOf, summarizeImageHealth } from './backend-reliability.mjs';
-import { aggregateCatalogBaselines } from './catalog-baseline.mjs';
+import { CATALOG_BASELINE_REGISTRY, aggregateCatalogBaselines } from './catalog-baseline.mjs';
 import {
   rarityCanonicalCode as normalizeRarityCanonicalCode,
   rarityDefinition as normalizeRarityDefinition,
@@ -15,6 +15,7 @@ import {
 import { normalizeProduct } from './products.mjs';
 import { anniversaryTerms, postgrestLike } from './search-query.mjs';
 import { imageRightsAllowDisplay } from './source-policy.mjs';
+import { SECOND_DB_GAMES, dbForGame, dbForId } from './supabase-client.mjs';
 import { tcgdexLookupForPrinting } from './tcgdex-pricing.mjs';
 
 export const SHORT_CACHE = Object.freeze({ 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' });
@@ -1178,6 +1179,11 @@ export function mergeCatalogRows(fallbackRows = [], databaseRows = [], { keepFal
   return [...rows.values()];
 }
 
+// 第二庫沒設（或關閉）時，catalog.json 備援裡的第二庫遊戲不能出現在目錄：點進去讀不到卡。
+export function omitSecondDbGames(catalog) {
+  return { ...catalog, games: (catalog.games || []).filter(row => !SECOND_DB_GAMES.has(row.id)), series: (catalog.series || []).filter(row => !SECOND_DB_GAMES.has(row.game)), cards: (catalog.cards || []).filter(row => !SECOND_DB_GAMES.has(row.game)) };
+}
+
 export function canonicalizeCatalog(catalog) {
   const grouped = new Map();
   for (const physical of catalog.cards || []) {
@@ -1434,6 +1440,117 @@ export function buildHotCardsPayload(rows, now = Date.now()) {
       generatedAt: new Date(now).toISOString()
     }
   };
+}
+
+// 最熱卡：card_hot_top_ids（主庫，只回排名 id）之後，卡片資料依 dbForId 到各庫補；第二庫失敗只少那幾張，主庫失敗照常丟錯。
+// shortcut: 每庫只讀一頁（1000 筆）印刷，印刷極多的卡可能漏掉版號／圖，漏掉時退回 official_card_number 與 card_images。
+export async function hotCardRowsFromIds(ids, fetchRows, { secondDbConfigured = true } = {}) {
+  const quote = list => `in.(${list.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',')})`;
+  const groups = { main: [], ip2: [] };
+  for (const id of ids) groups[dbForId(id)].push(id);
+  const hydrate = async (targetDb, list) => {
+    if (!list.length) return [];
+    const [cards, printings, images] = await Promise.all([
+      fetchRows(`/tcg_cards?${new URLSearchParams({ select: 'id,name_zh,name_ja,name_en,official_card_number,game_id,series_id', id: quote(list) })}`, targetDb),
+      fetchRows(`/tcg_printings?${new URLSearchParams({ select: 'card_id,local_card_number,image_url', card_id: quote(list), order: 'id.asc', limit: '1000' })}`, targetDb),
+      fetchRows(`/card_images?${new URLSearchParams({ select: 'card_id,image_url', card_id: quote(list), image_url: 'not.is.null', image_rights_status: 'neq.not-displayable', order: 'is_primary.desc,id.asc', limit: '1000' })}`, targetDb)
+    ]);
+    const seriesIds = [...new Set((cards || []).map(card => card.series_id).filter(Boolean))];
+    const series = new Map((seriesIds.length ? await fetchRows(`/tcg_series?${new URLSearchParams({ select: 'id,official_code,name_zh,name_ja,name_en', id: quote(seriesIds) })}`, targetDb) : []).map(row => [row.id, row]));
+    const firstPrinting = new Map(), printingImage = new Map(), cardImage = new Map();
+    for (const row of printings || []) {
+      if (!firstPrinting.has(row.card_id)) firstPrinting.set(row.card_id, row);
+      if (row.image_url && !printingImage.has(row.card_id)) printingImage.set(row.card_id, row.image_url);
+    }
+    for (const row of images || []) if (!cardImage.has(row.card_id)) cardImage.set(row.card_id, row.image_url);
+    return (cards || []).map(card => {
+      const serie = series.get(card.series_id);
+      return {
+        card_id: card.id, name_zh: card.name_zh, name_ja: card.name_ja, name_en: card.name_en,
+        card_number: firstPrinting.get(card.id)?.local_card_number || card.official_card_number || null,
+        series_code: serie?.official_code || null, series_name: serie?.name_zh || serie?.name_ja || serie?.name_en || null,
+        game: card.game_id, image_url: printingImage.get(card.id) || cardImage.get(card.id) || null
+      };
+    });
+  };
+  let partial = false;
+  const [mainRows, secondRows] = await Promise.all([
+    hydrate('main', groups.main),
+    secondDbConfigured ? hydrate('ip2', groups.ip2).catch(error => { partial = true; console.error('second database hot cards failed', error?.message || error); return []; }) : []
+  ]);
+  const byId = new Map([...mainRows, ...secondRows].map(row => [row.card_id, row]));
+  const rows = ids.map(id => byId.get(id)).filter(Boolean);
+  if (partial) rows.partial = true; // 第二庫失敗少了幾張：呼叫端不可把這份快取起來
+  return rows;
+}
+
+// fetchJson(path, { db, method, body, timeoutMs })：card_hot_top_ids 還沒套用（404）時退回舊的 card_hot_top（它在主庫 join，遊戲搬到第二庫後會漏）。
+export async function loadHotCardRows(fetchJson, params, { secondDbConfigured = true, secondDbTimeoutMs } = {}) {
+  const call = name => fetchJson(`/rpc/${name}`, { db: 'main', method: 'POST', body: JSON.stringify(params) });
+  let idRows;
+  try {
+    idRows = await call('card_hot_top_ids');
+  } catch (error) {
+    if (!/PGRST202|SUPABASE_404/.test(error?.message || '')) throw error;
+    return call('card_hot_top');
+  }
+  const fetchRows = (path, targetDb) => fetchJson(path, { db: targetDb, ...(targetDb === 'ip2' ? { timeoutMs: secondDbTimeoutMs } : {}) });
+  return hotCardRowsFromIds((idRows || []).map(row => row?.card_id).filter(Boolean), fetchRows, { secondDbConfigured });
+}
+
+// 部分結果（第二庫失敗只剩主庫）不進快取：loader 用 throwPartial 丟出，快取保留上一次好的值；沒有舊值時由 readSnapshotAllowPartial 回這份一次性結果（cache.status 'partial'）。
+export function throwPartial(what, partial) {
+  throw Object.assign(new Error(`${what}_PARTIAL`), { partial });
+}
+export async function readSnapshotAllowPartial(cache, loader, options) {
+  try {
+    return await cache.get(loader, options);
+  } catch (error) {
+    if (error?.partial === undefined) throw error;
+    return { data: error.partial, cache: { status: 'partial', stale: false, error: null } };
+  }
+}
+
+// 覆蓋基準的系列列：主庫只留主庫遊戲、第二庫只留第二庫遊戲（觀察期兩邊都有遊戲王，不能重複），且第二庫的遊戲要登記在基準表（UNION ARENA 沒有）。
+const BASELINE_GAME_IDS = new Set(CATALOG_BASELINE_REGISTRY.games.map(game => game.gameId));
+export function mergeCoverageSeriesRows(mainRows, secondRows) {
+  return [
+    ...(mainRows || []).filter(row => dbForGame(row.gameId) === 'main'),
+    ...(secondRows || []).filter(row => dbForGame(row.gameId) === 'ip2' && BASELINE_GAME_IDS.has(row.gameId))
+  ];
+}
+
+// 健康快照：第二庫（UNION ARENA、遊戲王）的遊戲以第二庫的數字為準，總數由合併後的 games 重算，孤兒計數相加。
+// 第二庫是舊版快照（沒有逐遊戲 totalPrintings）時，印刷總數是「不知道」不是 0：省略該欄。
+export function mergeHealthSnapshots(main, second) {
+  if (!main || !second || typeof second.games !== 'object' || !second.games) return main;
+  const games = { ...(main.games || {}) };
+  for (const [id, entry] of Object.entries(second.games)) if (dbForGame(id) === 'ip2') games[id] = entry;
+  const sum = key => Object.values(games).reduce((total, game) => total + (Number(game?.[key]) || 0), 0);
+  const orphans = main.orphans && second.orphans
+    ? Object.fromEntries([...new Set([...Object.keys(main.orphans), ...Object.keys(second.orphans)])].map(key => [key, (Number(main.orphans[key]) || 0) + (Number(second.orphans[key]) || 0)]))
+    : main.orphans;
+  const merged = { ...main, games, totalCards: sum('cards'), ...(orphans ? { orphans } : {}) };
+  if (main.totalPrintings != null) {
+    if (Object.entries(second.games).every(([id, entry]) => dbForGame(id) !== 'ip2' || entry?.totalPrintings != null)) merged.totalPrintings = sum('totalPrintings');
+    else delete merged.totalPrintings;
+  }
+  return merged;
+}
+
+// 第二庫的健康快照（v2，失敗退回舊版）；任何失敗都回 null，呼叫端只用主庫。fetchSecond(path, { method, body, timeoutMs }) 要綁第二庫。
+export const SECOND_HEALTH_TIMEOUT_MS = 20000;
+export async function loadSecondHealthSnapshot(fetchSecond, policies) {
+  try {
+    return await fetchSecond('/rpc/catalog_health_snapshot_v2', { method: 'POST', body: JSON.stringify({ p_display_policies: policies }), timeoutMs: SECOND_HEALTH_TIMEOUT_MS });
+  } catch {
+    try {
+      return await fetchSecond('/rpc/catalog_health_snapshot', { method: 'POST', body: '{}', timeoutMs: SECOND_HEALTH_TIMEOUT_MS });
+    } catch (error) {
+      console.error('second database catalog health failed; main only', error?.message || error);
+      return null;
+    }
+  }
 }
 
 export function median(nums) {

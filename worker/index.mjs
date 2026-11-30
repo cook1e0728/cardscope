@@ -13,6 +13,7 @@ import {
   seoRequestTarget
 } from '../providers/http-security.mjs';
 import { KV_KEYS } from '../providers/kv-snapshots.mjs';
+import { SECOND_DB_GAMES } from '../providers/supabase-client.mjs';
 import { googleCallbackLocation } from '../providers/auth-sync.mjs';
 import { createReadApi, priceHistoryNote } from '../providers/read-api.mjs';
 import { applyNoindexToHtml, applySeoToHtml, homeSeo, normalizeBaseUrl, renderRobotsTxt, viewSeo, withSeriesPages } from '../providers/seo.mjs';
@@ -352,8 +353,9 @@ function pathExtension(pathname) {
 }
 
 function gameIdsForEnv(env) {
-  const list = env?.SECOND_DB_ENABLED === 'false'
-    ? WORKER_GAME_IDS.filter(id => id !== 'union-arena')
+  // 與 supabase-client 的 secondDbConfigured 一致：沒設第二庫金鑰或明確關閉，就不收第二庫的遊戲。
+  const list = env?.SECOND_DB_ENABLED === 'false' || !env?.SUPABASE2_URL || !env?.SUPABASE2_SERVICE_KEY
+    ? WORKER_GAME_IDS.filter(id => !SECOND_DB_GAMES.has(id))
     : WORKER_GAME_IDS;
   return new Set(list);
 }
@@ -366,6 +368,7 @@ function readApiSignature(env) {
     env?.SUPABASE2_SERVICE_KEY || '',
     env?.SUPABASE2_ANON_KEY || '',
     env?.SUPABASE2_TIMEOUT_MS || '',
+    env?.SECOND_DB_ENABLED || '',
     env?.AUTH_CACHE_MS || '',
     env?.AUTH_CACHE_MAX || '',
     env?.SCRAPE_SECRET || '',

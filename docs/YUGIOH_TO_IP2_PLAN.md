@@ -55,7 +55,7 @@
 | 0 | 使用者授權：Claude 的 Supabase 連接器加入新組織，或在 `.env.local` 放一把能存取新組織的 access token（使用者自己放） | 使用者 | 無 |
 | 1 | 比對兩庫結構，把缺的 migration 套到二庫；二庫寫入 `tcg_games`、`tcg_rarities` 的遊戲王列 | Claude | 無 |
 | 2 | 程式改動（上面 1–5）＋測試，**先不合併** | agy（Claude/GPT 群組的 Sonnet）寫，Claude 看 diff、跑測試 | 無 |
-| 3 | 暫停遊戲王的每日同步和卡圖工作（用 repo 變數當開關，第 2 步的 PR 不可覆蓋它），避免搬到一半有新寫入 | Claude | 遊戲王暫時不更新新卡 |
+| 3 | 暫停遊戲王的每日同步和卡圖工作：repo 變數 `CATALOG_SYNC_PAUSE=yugioh,yugiohJp`（Settings → Secrets and variables → Actions → Variables；第 2 步的 PR 已支援，不會覆蓋它），避免搬到一半有新寫入 | Claude | 遊戲王暫時不更新新卡 |
 | 4 | 複製資料主庫 → 二庫：series → products → canonical → cards → printings → card_images，用 service key 分批 upsert（每批 500）。完成後比對兩邊筆數，抽樣比對內容 | Claude | 無（網站還在讀主庫） |
 | 5 | 二庫重建遊戲王瀏覽鍵，確認 `browse_key_state` 有遊戲王的世代 | Claude | 無 |
 | 6 | **切換**：合併第 2 步的 PR、`worker:prepare`、`wrangler deploy`，跑一次 kv-snapshots | Claude | 遊戲王改讀二庫 |

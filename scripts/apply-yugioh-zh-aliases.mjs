@@ -5,13 +5,11 @@
 // Dry-run by default (also reports names that match no card and aliases already shadowed by an existing card name); --apply writes in one transaction.
 // Re-run after a YGOPRODeck catalog sync: that sync rewrites search_text and drops the appended aliases. Re-running is safe (only missing terms are appended).
 // Usage: node scripts/apply-yugioh-zh-aliases.mjs [--apply]
-import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, unlinkSync, mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
-const RUN_SQL = fileURLToPath(new URL('./run-sql.mjs', import.meta.url));
+// 遊戲王在第二庫（cardscope-ip2），所以這支腳本的 SQL 打第二庫的 Management API（scripts/run-sql.mjs 固定打主庫）；token 用 SUPABASE_ACCESS_TOKEN_IP2（環境變數或 .env.local；二庫在獨立組織，不能用主庫的 SUPABASE_ACCESS_TOKEN）。
+const IP2_PROJECT_REF = 'kcqtmmurmggitbivonll';
 const DATA = new URL('../data/yugioh-zh-aliases.json', import.meta.url);
 export const SOURCE = 'cardscope-curated';
 // Same folding as providers/catalog-sync.mjs searchText(): lower case, NFKC, no spaces or separators, so "人造人-念力衝擊者" is also found as "人造人念力衝擊者".
@@ -52,11 +50,27 @@ export function planAliases(entries, rows) {
   return { plan: [...plan.values()].map(p => ({ ...p, terms: termsOf(p.aliases) })), unmatched };
 }
 
-function sql(query, write = false) {
-  const dir = mkdtempSync(join(tmpdir(), 'zhalias-')), path = join(dir, 'q.sql');
-  writeFileSync(path, query);
-  try { return JSON.parse(execFileSync('node', [RUN_SQL, path, ...(write ? [] : ['--read-only'])], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })); }
-  finally { unlinkSync(path); }
+function loadToken() {
+  if (process.env.SUPABASE_ACCESS_TOKEN_IP2) return process.env.SUPABASE_ACCESS_TOKEN_IP2;
+  try {
+    const line = readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).find(row => row.startsWith('SUPABASE_ACCESS_TOKEN_IP2='));
+    return line ? line.slice('SUPABASE_ACCESS_TOKEN_IP2='.length).trim() : null;
+  } catch { return null; }
+}
+
+// 整個請求是一個交易；唯讀模式拒絕不是 SELECT/WITH 的語句（與 run-sql.mjs --read-only 相同）。
+export async function sql(query, write = false) {
+  if (!write && !/^\s*(select|with)\b/i.test(query)) throw new Error('READ_ONLY_REFUSED');
+  const token = loadToken();
+  if (!token) throw new Error('SUPABASE_ACCESS_TOKEN_IP2_MISSING（二庫在獨立組織，需要該組織的 access token）');
+  const response = await fetch(`https://api.supabase.com/v1/projects/${IP2_PROJECT_REF}/database/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query })
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`SUPABASE_SQL_${response.status}:${text.slice(0, 300)}`);
+  return JSON.parse(text);
 }
 
 const literal = value => `$zhalias$${JSON.stringify(value)}$zhalias$::jsonb`;
@@ -87,14 +101,14 @@ const NAME_ZH = `select count(*) filter (where name_zh is not null) as name_zh_s
 
 async function main() {
   const apply = process.argv.includes('--apply'), entries = validate(JSON.parse(readFileSync(DATA, 'utf8')));
-  const { plan, unmatched } = planAliases(entries, sql(fetchSql(entries)));
-  const shadowed = sql(shadowSql([...new Set(plan.flatMap(p => p.aliases))])).filter(r => Number(r.name_hits) > 0);
-  console.log(JSON.stringify({ entries: entries.length, cardsToUpdate: plan.length, unmatched, shadowedByCardName: shadowed, before: sql(NAME_ZH) }, null, 1));
-  console.log('SEARCH BEFORE', JSON.stringify(sql(checkSql)));
+  const { plan, unmatched } = planAliases(entries, await sql(fetchSql(entries)));
+  const shadowed = (await sql(shadowSql([...new Set(plan.flatMap(p => p.aliases))]))).filter(r => Number(r.name_hits) > 0);
+  console.log(JSON.stringify({ entries: entries.length, cardsToUpdate: plan.length, unmatched, shadowedByCardName: shadowed, before: await sql(NAME_ZH) }, null, 1));
+  console.log('SEARCH BEFORE', JSON.stringify(await sql(checkSql)));
   if (!apply) return console.log('dry-run only (pass --apply to write)');
-  const [r] = sql(applySql(plan), true);
-  console.log(JSON.stringify({ updated: r.updated, after: sql(NAME_ZH) }, null, 1));
-  console.log('SEARCH AFTER', JSON.stringify(sql(checkSql)));
+  const [r] = await sql(applySql(plan), true);
+  console.log(JSON.stringify({ updated: r.updated, after: await sql(NAME_ZH) }, null, 1));
+  console.log('SEARCH AFTER', JSON.stringify(await sql(checkSql)));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch(e => { console.error(e.message); process.exit(1); });

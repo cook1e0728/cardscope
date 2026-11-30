@@ -89,6 +89,12 @@ import {
   buildCuratedProducts,
   buildFallbackCatalogCoverage,
   buildHotCardsPayload,
+  loadHotCardRows,
+  omitSecondDbGames,
+  readSnapshotAllowPartial,
+  throwPartial,
+  loadSecondHealthSnapshot,
+  mergeHealthSnapshots,
   buildPriceMovers,
   buildPrintingIndex,
   buildProductSetsFromSources,
@@ -667,7 +673,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const searchCache = new Map();
   let rankedPageMissingUntil = 0;
   let rankedSeriesMissingUntil = 0;
-  let rankedRarityMissingUntil = 0;
+  // 兩庫各記一份：第二庫還沒有 search_cards_by_rarity 時，不能連主庫的稀有度搜尋一起停掉。
+  const rankedRarityMissingUntil = { main: 0, ip2: 0 };
   const CARD_CACHE_TTL_MS = 600000;
   const CARD_CACHE_MAX = 200;
   const cardCache = new Map();
@@ -902,20 +909,31 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       return { ...snapshot.data, cache: snapshot.cache, policy: sourcePolicySummary(), _fallback: false };
     }
     try {
-      const cached = await catalogHealthCache.get(async () => {
+      const cached = await readSnapshotAllowPartial(catalogHealthCache, async () => {
         const policies = imageDisplayPolicies();
-        try {
-          return await db.fetchJson('/rpc/catalog_health_snapshot_v2', {
-            db: 'main',
-            method: 'POST',
-            body: JSON.stringify({ p_display_policies: policies }),
-            timeoutMs: 60000
-          });
-        } catch (v2Error) {
-          console.error('catalog health v2 snapshot failed; falling back to legacy snapshot', v2Error?.message || v2Error);
-          const legacy = await db.fetchJson('/rpc/catalog_health_snapshot', { db: 'main', method: 'POST', body: '{}' });
-          return { ...legacy, metricStatus: { ...(legacy.metricStatus || {}), images: 'legacy-strict' }, healthCompatibilityWarning: 'v2 snapshot unavailable' };
-        }
+        const mainSnapshot = async () => {
+          try {
+            return await db.fetchJson('/rpc/catalog_health_snapshot_v2', {
+              db: 'main',
+              method: 'POST',
+              body: JSON.stringify({ p_display_policies: policies }),
+              timeoutMs: 60000
+            });
+          } catch (v2Error) {
+            console.error('catalog health v2 snapshot failed; falling back to legacy snapshot', v2Error?.message || v2Error);
+            const legacy = await db.fetchJson('/rpc/catalog_health_snapshot', { db: 'main', method: 'POST', body: '{}' });
+            return { ...legacy, metricStatus: { ...(legacy.metricStatus || {}), images: 'legacy-strict' }, healthCompatibilityWarning: 'v2 snapshot unavailable' };
+          }
+        };
+        // 第二庫的遊戲（UNION ARENA、遊戲王）也算進健康頁；第二庫失敗或逾時只回主庫的結果。
+        const [main, second] = await Promise.all([
+          mainSnapshot(),
+          db.secondDbConfigured() ? loadSecondHealthSnapshot((path, options) => db.fetchJson(path, { db: 'ip2', ...options }), policies) : null
+        ]);
+        const merged = mergeHealthSnapshots(main, second);
+        // 第二庫設了卻沒讀到：這份只有主庫的結果不進快取。
+        if (db.secondDbConfigured() && !second) throwPartial('HEALTH', merged);
+        return merged;
       }, cacheOpts);
       return { ...cached.data, policy: sourcePolicySummary(), cache: cached.cache, _fallback: false };
     } catch (error) {
@@ -939,11 +957,16 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       })(), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
     } catch (error) {
       console.error('second database catalog failed; main catalog only', error?.message || error);
-      return { games: [], series: [] };
+      return { games: [], series: [], failed: true };
     }
   }
 
   async function loadCatalogUncached() {
+    const catalog = await loadCatalogRaw();
+    return db.secondDbConfigured() ? catalog : omitSecondDbGames(catalog);
+  }
+
+  async function loadCatalogRaw() {
     const fallback = getFallbackCatalogCopy();
     if (!db.supabaseConfigured()) return canonicalizeCatalog({ ...fallback, source: 'catalog.json' });
     try {
@@ -991,6 +1014,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         version: 3,
         updatedAt: new Date(now()).toISOString(),
         source: 'supabase+catalog.json',
+        // 第二庫失敗只剩主庫：借用 fallbackReason 讓這份不進快取、不寫邊緣快取。
+        ...(second.failed ? { fallbackReason: 'second database unavailable; partial catalog' } : {}),
         games: mergeCatalogRows(fallback.games, [...(games || []), ...second.games]),
         series: mergeCatalogRows(fallback.series, [...(series || []), ...second.series], { keepFallbackOnly: false }),
         cards: mergeCatalogRows(fallback.cards, databaseCards, { keepFallbackOnly: false })
@@ -1029,21 +1054,28 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
   async function loadStoredProducts() {
     if (!db.supabaseConfigured()) return [];
-    const rows = await db.fetchAll(
-      '/tcg_products?select=id,game:game_id,seriesId:series_id,officialCode:official_code,productType:product_type,nameZh:name_zh,nameJa:name_ja,name:name_en,nameKo:name_ko,region,language,releaseDate:release_date,imageUrl:image_url,imageKind:image_kind,source,sourceUrl:source_url,metadata&order=release_date.desc.nullslast',
-      1000,
-      { db: 'main', maxPages: 20 }
-    );
-    return rows.map(row => ({
+    const productsPath = '/tcg_products?select=id,game:game_id,seriesId:series_id,officialCode:official_code,productType:product_type,nameZh:name_zh,nameJa:name_ja,name:name_en,nameKo:name_ko,region,language,releaseDate:release_date,imageUrl:image_url,imageKind:image_kind,source,sourceUrl:source_url,metadata&order=release_date.desc.nullslast';
+    let secondFailed = false;
+    const [mainRows, secondRows] = await Promise.all([
+      db.fetchAll(productsPath, 1000, { db: 'main', maxPages: 20 }),
+      db.secondDbConfigured()
+        ? withTimeout(db.fetchAll(productsPath, 1000, { db: 'ip2', maxPages: 20, timeoutMs: db.secondDbTimeoutMs }), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(error => { console.error('second database products failed; main products only', error?.message || error); secondFailed = true; return []; })
+        : []
+    ]);
+    const stored = [...mainRows, ...secondRows].map(row => ({
       ...row,
       versionLabel: regionLabel(row.region, row.language, row.game),
       cardsCount: row.metadata?.cardsCount ?? row.metadata?.total ?? null
     }));
+    // 第二庫失敗時商品清單少了遊戲，標成 partial 讓它不被快取。
+    stored.partial = secondFailed;
+    return stored;
   }
 
   async function loadProductSetsUncached() {
     let storedFailed = false;
     const stored = await loadStoredProducts().catch(() => { storedFailed = true; return []; });
+    if (stored.partial) storedFailed = true;
     const curated = buildCuratedProducts(getFallbackCatalogCopy());
     const twSeriesNames = new Map();
     if (db.supabaseConfigured()) {
@@ -1736,13 +1768,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }
     } else if (rarityOnly) {
       // 只搜稀有度：search_cards_by_rarity 走 lower(rarity_code)／lower(rarity) 索引，回傳形狀與 search_cards_ranked 相同；RPC 還沒套用時當作沒有結果（不退回全表掃描）。
-      if (now() >= rankedRarityMissingUntil && !budget?.exhausted()) {
+      if (now() >= rankedRarityMissingUntil[targetDb] && !budget?.exhausted()) {
         try {
           ranked = await timed('rpc', dbFetch('/rpc/search_cards_by_rarity', { method: 'POST', body: JSON.stringify({ p_rarities: rarityValues, p_region: regionArg, p_limit: limit, p_offset: offset }) }));
           paged = rankedShape(ranked);
         } catch (error) {
           if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
-          if (/PGRST202|SUPABASE_404/.test(error?.message || '')) rankedRarityMissingUntil = now() + 300000;
+          if (/PGRST202|SUPABASE_404/.test(error?.message || '')) rankedRarityMissingUntil[targetDb] = now() + 300000;
           console.error('search by rarity rpc failed', error?.message || error);
         }
       }
@@ -1906,19 +1938,26 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
   async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, budget = null } = {}) {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
+    // 主庫這頁剛好滿且已到底時，第二庫可能還有下一頁：仍要問第二庫（只取總數，不加卡片），hasMore 才不會被主庫的總數截斷。
+    const mainHasMore = main => Number(main.total) > offset + main.cards.length || Boolean(main.mayHaveMore);
+    const secondPending = main => !main.searched || budget?.exhausted() || (main.cards.length >= limit && mainHasMore(main));
     const mergeSecond = (main, second, mainTotal, secondOffset) => {
       if (!second.cards.length && !second.total) return main;
+      const probeOnly = main.cards.length >= limit;
+      // 觀察期兩庫都有遊戲王：第二庫的遊戲以第二庫為準，主庫那份丟掉並從總數扣掉，不重複。
+      const own = probeOnly ? main.cards : main.cards.filter(card => dbForId(card.id) === 'main');
       const secondTotal = Number(second.total) || secondOffset + second.cards.length;
       const timings = { ...main.timings };
       for (const [name, ms] of Object.entries(second.timings || {})) timings[`second-${name}`] = ms;
+      const seen = new Set(own.map(card => card.id));
       return {
         ...main,
-        cards: [...main.cards, ...second.cards],
+        cards: probeOnly ? own : [...own, ...second.cards.filter(card => !seen.has(card.id))],
         candidateCount: main.candidateCount + second.candidateCount,
         mayHaveMore: second.mayHaveMore,
         matchedSeries: main.matchedSeries || second.matchedSeries,
         timings,
-        total: mainTotal + secondTotal,
+        total: mainTotal - (main.cards.length - own.length) + secondTotal,
         paged: Boolean(main.cards.length ? main.paged : second.paged)
       };
     };
@@ -1937,34 +1976,33 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           return await withTimeout(searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, seriesIds: secondSeries, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
         } catch (error) {
           console.error('second database scoped search failed', error?.message || error);
-          return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {}, total: 0, paged: false };
+          return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {}, total: 0, paged: false, secondFailed: true };
         }
       }
       const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, seriesIds: mainSeries, budget }, 'main');
-      if (!secondSeries.length || !main.searched || main.cards.length >= limit || budget?.exhausted()) return main;
+      if (!secondSeries.length || secondPending(main)) return main;
       const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
       const secondOffset = Math.max(offset - mainTotal, 0);
       let second;
       try {
-        second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, limit - main.cards.length, { offset: secondOffset, rarities, seriesIds: secondSeries, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
+        second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, Math.max(limit - main.cards.length, 1), { offset: secondOffset, rarities, seriesIds: secondSeries, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
       } catch (error) {
         console.error('second database search failed; main results only', error?.message || error);
-        return main;
+        return { ...main, secondFailed: true };
       }
       return mergeSecond(main, second, mainTotal, secondOffset);
     }
 
     const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, rarityOnly, budget }, 'main');
-    // 只搜稀有度只查主庫（副庫是 UNION ARENA，沒有這支 RPC）。
-    if (rarityOnly || !db.secondDbConfigured() || !main.searched || main.cards.length >= limit || budget?.exhausted()) return main;
+    if (!db.secondDbConfigured() || secondPending(main)) return main;
     const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
     const secondOffset = Math.max(offset - mainTotal, 0);
     let second;
     try {
-      second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, limit - main.cards.length, { offset: secondOffset, rarities, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
+      second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, Math.max(limit - main.cards.length, 1), { offset: secondOffset, rarities, rarityOnly, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
     } catch (error) {
       console.error('second database search failed; main results only', error?.message || error);
-      return main;
+      return { ...main, secondFailed: true };
     }
     return mergeSecond(main, second, mainTotal, secondOffset);
   }
@@ -2294,13 +2332,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   }
 
   async function loadHotCards(ctx = null) {
-    return hotCardsCache.get(async () =>
-      buildHotCardsPayload(
-        await db.fetchJson('/rpc/card_hot_top', { db: 'main', method: 'POST', body: JSON.stringify({ p_days: HOT_CARDS_DAYS, p_limit: HOT_CARDS_LIMIT, p_min: HOT_CARDS_MIN_OPENS }) }),
-        now()
-      ),
-      { waitUntil: p => ctx?.waitUntil?.(p) }
-    );
+    return readSnapshotAllowPartial(hotCardsCache, async () => {
+      const rows = await loadHotCardRows((path, options) => db.fetchJson(path, options), { p_days: HOT_CARDS_DAYS, p_limit: HOT_CARDS_LIMIT, p_min: HOT_CARDS_MIN_OPENS }, { secondDbConfigured: db.secondDbConfigured(), secondDbTimeoutMs: db.secondDbTimeoutMs });
+      const payload = buildHotCardsPayload(rows, now());
+      if (rows.partial) throwPartial('HOT_CARDS', payload);
+      return payload;
+    }, { waitUntil: p => ctx?.waitUntil?.(p) });
   }
 
   async function loadTrendSnapshot() {
@@ -2862,7 +2899,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       if (saved) return saved;
     }
     const res = await handleRoute(apiKey, request, url, ctx, runtimeEnv);
-    if (res.status === 200 && db.supabaseConfigured()) {
+    // 部分結果（第二庫失敗）回的是 no-store：不當成「好的」存進 KV。
+    if (res.status === 200 && db.supabaseConfigured() && res.headers.get('Cache-Control') !== 'no-store') {
       lastGoodFailedUntil.delete(key);
       if (!lastGoodDue(key)) return res;
       const save = saveLastGood(activeEnv, key, res.clone().text()).catch(error => console.error('last-good save failed', key, error?.message || error));
@@ -2904,6 +2942,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             !_fallback &&
             db.supabaseConfigured() &&
             !healthRaw.cache?.stale &&
+            healthRaw.cache?.status !== 'partial' &&
             storage !== null &&
             (!db.secondDbConfigured() || secondStorage !== null)
           ) {
@@ -3068,7 +3107,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               });
               writeEdgeCache(ctx, cacheReq, res);
             } else {
-              res = jsonRes(200, { data: catalog.products, series: catalog.series, meta: productFeedMeta(catalog) }, SHORT_CACHE);
+              res = jsonRes(200, { data: catalog.products, series: catalog.series, meta: productFeedMeta(catalog) }, {});
             }
             return res;
           } catch (error) {
@@ -3446,9 +3485,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               candidateCount: database.candidateCount,
               candidateLimit: database.candidateLimit
             }, data, total, suggestion);
-            rememberSearch(searchCacheKey, searchBody);
-            const res = jsonRes(200, slimBody(searchBody), { ...SHORT_CACHE, 'Server-Timing': timing });
-            writeEdgeCache(ctx, cacheReq, res);
+            // 第二庫失敗只剩主庫的結果：不記進搜尋快取、不寫邊緣快取。
+            const partialSearch = Boolean(database.secondFailed);
+            if (!partialSearch) rememberSearch(searchCacheKey, searchBody);
+            const res = jsonRes(200, slimBody(searchBody), { ...(partialSearch ? {} : SHORT_CACHE), 'Server-Timing': timing });
+            if (!partialSearch) writeEdgeCache(ctx, cacheReq, res);
             return res;
           } catch (error) {
             console.error('catalog search failed', error?.message || error);
@@ -3536,6 +3577,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'catalog-image-status': {
           if (!db.supabaseConfigured()) return jsonRes(502, { error: '資料暫時無法讀取' });
+          if (!db.secondDbConfigured()) return jsonRes(503, { error: '此遊戲資料暫時無法連線' });
           const cacheReq = canonicalEdgeKeyRequest('image-status', '/api/catalog/image-status');
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
@@ -3543,12 +3585,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             const data = await cachedBrowseRows(
               'catalog-image-status',
               async () => {
-                const [cards, cachedRows] = await Promise.all([
-                  db.fetchAll('/tcg_cards?select=id&source=eq.ygoprodeck', 1000, { db: 'main', maxPages: 20 }),
-                  db.fetchAll(`/card_images?select=card_id&source=eq.${YUGIOH_CACHE_SOURCE}`, 1000, { db: 'main', maxPages: 20 })
-                ]);
-                const total = (cards || []).length;
-                const cachedCount = (cachedRows || []).length;
+                // 筆數用 count=exact 加 limit=1（content-range），不分頁拉整張表。
+                const count = async path => {
+                  const { total } = await db.fetchPage(`${path}&limit=1`, { db: 'ip2', timeoutMs: db.secondDbTimeoutMs });
+                  if (!Number.isInteger(total)) throw new Error('COUNT_UNAVAILABLE');
+                  return total;
+                };
+                const [total, cachedCount] = await Promise.all([count('/tcg_cards?select=id&source=eq.ygoprodeck'), count(`/card_images?select=card_id&source=eq.${YUGIOH_CACHE_SOURCE}`)]);
                 return { total, cached: cachedCount, missing: Math.max(0, total - cachedCount) };
               },
               10 * 60 * 1000
@@ -3660,8 +3703,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (cached) return cached;
           try {
             const snapshot = await loadHotCards(ctx);
-            const res = jsonRes(200, snapshot.data, SHORT_CACHE);
-            if (!snapshot.cache?.stale) writeEdgeCache(ctx, cacheReq, res);
+            const partial = snapshot.cache?.status === 'partial';
+            const res = jsonRes(200, snapshot.data, partial ? {} : SHORT_CACHE);
+            if (!snapshot.cache?.stale && !partial) writeEdgeCache(ctx, cacheReq, res);
             return res;
           } catch (error) {
             console.error('hot cards failed', error?.message || error);

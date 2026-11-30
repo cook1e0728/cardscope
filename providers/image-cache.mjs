@@ -1,3 +1,4 @@
+import { ip2Db } from './supabase-client.mjs';
 const BUCKET='card-images';
 const SOURCE='cardscope-yugioh-cache';
 const chunks=(rows,size)=>Array.from({length:Math.ceil(rows.length/size)},(_,i)=>rows.slice(i*size,(i+1)*size));
@@ -40,7 +41,9 @@ async function restoreCachedPrinting(db,cardId,imageUrl){
 }
 async function cacheWithRetry(db,card){let lastError;for(let attempt=1;attempt<=3;attempt++){try{return await cacheOne(db,card)}catch(error){lastError=error;if(attempt<3)await new Promise(resolve=>setTimeout(resolve,attempt*500))}}throw lastError}
 
-export async function cacheYugiohImages(db,{limit=15000,concurrency=4}={}){
+// 遊戲王的資料表在第二庫（tcg_cards、card_images、tcg_printings 都走 ip2Db）；卡圖檔上傳與公開網址仍用主庫的 SUPABASE_URL。
+export async function cacheYugiohImages(mainDb,{limit=15000,concurrency=4}={}){
+  const db=ip2Db(mainDb);
   await ensureBucket();
   const [cards,cached,missingPrintings]=await Promise.all([
     dbAll(db,'/tcg_cards?select=id,provider_id&source=eq.ygoprodeck&order=id',Math.max(1,Number(limit)||15000)),
@@ -55,7 +58,9 @@ export async function cacheYugiohImages(db,{limit=15000,concurrency=4}={}){
   return stats;
 }
 
-export async function yugiohImageStatus(db){
-  const [cards,cached]=await Promise.all([dbAll(db,'/tcg_cards?select=id&source=eq.ygoprodeck',20000),dbAll(db,`/card_images?select=card_id&source=eq.${SOURCE}`,20000)]);
-  return {total:(cards||[]).length,cached:(cached||[]).length,missing:Math.max(0,(cards||[]).length-(cached||[]).length)};
+// 筆數只要 count=exact 加 limit=1（content-range），不分頁拉整張表。fetchPage(path,{db})回 {total}。
+export async function yugiohImageStatus(fetchPage){
+  const count=async path=>{const {total}=await fetchPage(`${path}&limit=1`,{db:'ip2'});if(!Number.isInteger(total))throw new Error('COUNT_UNAVAILABLE');return total};
+  const [total,cached]=await Promise.all([count('/tcg_cards?select=id&source=eq.ygoprodeck'),count(`/card_images?select=card_id&source=eq.${SOURCE}`)]);
+  return {total,cached,missing:Math.max(0,total-cached)};
 }

@@ -49,6 +49,8 @@ function mockDatabase(state={}){
       if(url.pathname==='/rest/v1/rpc/page_stats_add'){if(state.rpcMissing)return reply(404,'{"message":"function not found"}');res.writeHead(204);return res.end()}
       if(url.pathname==='/rest/v1/rpc/get_card_detail')return reply(200,JSON.parse(body||'{}').p_id===HOT_CARD.id?{cards:[HOT_CARD],series:[],games:[{id:'pokemon',nameZh:'寶可夢'}]}:{cards:[],series:[],games:[]});
       if(url.pathname==='/rest/v1/rpc/card_hot_add'){if(state.hotMissing)return reply(404,'{"message":"function not found"}');res.writeHead(204);return res.end()}
+      // card_hot_top_ids not applied yet (PostgREST 404) unless a test sets state.hotIds: the server then falls back to card_hot_top.
+      if(url.pathname==='/rest/v1/rpc/card_hot_top_ids'){if(!state.hotIds)return reply(404,'{"code":"PGRST202","message":"function not found"}');return reply(200,state.hotIds.map(card_id=>({card_id})))}
       if(url.pathname==='/rest/v1/rpc/card_hot_top'){state.hotTopCalls=(state.hotTopCalls||0)+1;if(state.hotTopFails)return reply(500,'{"message":"secret db detail"}');return reply(200,state.hotRows||[])}
       if(url.pathname==='/rest/v1/card_hot_daily')return reply(200,state.hotDays||[]);
       if(url.pathname==='/rest/v1/rpc/db_size_report'){state.sizeCalls=(state.sizeCalls||0)+1;if(state.sizeFails)return reply(500,'{"message":"boom"}');return reply(200,{databaseBytes:state.databaseBytes,tables:state.tables||[]})}

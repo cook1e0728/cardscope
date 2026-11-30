@@ -2,6 +2,7 @@ import { normalizeCardNameRecord, normalizeRarityRecord, normalizeRarityValue } 
 import { auditCatalogLinks } from './backend-reliability.mjs';
 import { syncDragonballFw, syncHaikyuu, syncWeissFrieren } from './official-ip-sync.mjs';
 import { syncYugiohJp, YGO_JP_SOURCE } from './yugioh-official-jp.mjs';
+import { ip2Db } from './supabase-client.mjs';
 import { readFileSync } from 'node:fs';
 // 遊戲王熱門卡的台灣常用叫法（非官方中文名，只作搜尋別名；ADR 0052 Q8）。每日同步會重寫 search_text，所以在這裡一併帶入，不必同步後重跑腳本。
 const YUGIOH_ZH_ALIASES=(()=>{try{const file=JSON.parse(readFileSync(new URL('../data/yugioh-zh-aliases.json',import.meta.url),'utf8'));return new Map((file.entries||[]).map(entry=>[String(entry.nameEn||'').toLowerCase(),entry.aliases||[]]))}catch{return new Map()}})();
@@ -378,6 +379,9 @@ export async function catalogProvidersNeedingSync(db,maxAgeHours=72,{includeTcgd
     covered=new Set(live.filter(row=>row.status==='running'||(row.provider!=='onepiece-official-tw'||Number(row.metadata?.twCards)>0)&&(row.provider!==YGO_JP_SOURCE||row.metadata?.complete!==false)).map(row=>row.provider)),providerNames={pokemon:'pokemontcg',...(includeTcgdexTw?{pokemonZhTw:'tcgdex-zh-tw'}:{}),onepiece:'onepiece-official-tw',yugioh:'ygoprodeck',haikyuu:'haikyu-official',weissFrieren:'weiss-schwarz-official',dragonballFw:'dbs-fw-official',yugiohJp:YGO_JP_SOURCE};return Object.entries(providerNames).filter(([,stored])=>!covered.has(stored)).map(([runtime])=>runtime);
 }
 
+// 第二庫沒設或關閉時，遊戲王來源不同步：否則會先下載大檔、寫入時才失敗。
+export const withoutSecondDbProviders=(providers,secondDbReady)=>secondDbReady?providers:providers.filter(provider=>provider!=='yugioh'&&provider!=='yugiohJp');
+
 export async function shouldSyncCatalog(db,maxAgeHours=72){return (await catalogProvidersNeedingSync(db,maxAgeHours)).length>0}
 
 // Browse keys (migration 20261017110000): the game-wide browse RPCs read a materialized key table that must be rebuilt after the catalog changes.
@@ -398,10 +402,13 @@ export async function refreshBrowseKeys(db,{games=null,attempts=3}={}){
 }
 
 export async function syncCatalog(db,{providers=['pokemon','onepiece','yugioh'],maxPokemonPages=Infinity}={}){
-  const results={};
-  for(const provider of providers){try{results[provider]=provider==='pokemon'?await syncPokemon(db,{maxPages:maxPokemonPages}):provider==='pokemonZhTw'?await syncPokemonZhTw(db):provider==='onepiece'?await syncOnePiece(db):provider==='haikyuu'?await syncHaikyuu(db):provider==='weissFrieren'?await syncWeissFrieren(db):provider==='dragonballFw'?await syncDragonballFw(db):provider==='yugiohJp'?await syncYugiohJp(db):await syncYugioh(db)}catch(error){results[provider]={error:error.message}}}
+  // 遊戲王在第二庫（SECOND_DB_GAMES）：兩個遊戲王來源的資料表都寫第二庫，同步紀錄（catalog_sync_runs）照舊在主庫（MAIN_ONLY_PATH）。
+  const results={},second=ip2Db(db);
+  for(const provider of providers){try{results[provider]=provider==='pokemon'?await syncPokemon(db,{maxPages:maxPokemonPages}):provider==='pokemonZhTw'?await syncPokemonZhTw(db):provider==='onepiece'?await syncOnePiece(db):provider==='haikyuu'?await syncHaikyuu(db):provider==='weissFrieren'?await syncWeissFrieren(db):provider==='dragonballFw'?await syncDragonballFw(db):provider==='yugiohJp'?await syncYugiohJp(second):await syncYugioh(second)}catch(error){results[provider]={error:error.message}}}
   // Whatever the providers wrote (even partly, after an error) is picked up by the key rebuild; a failure here only leaves the slow live query in place.
   try{const keys=await refreshBrowseKeys(db);if(Object.keys(keys).length)results.browseKeys=keys}catch(error){results.browseKeys={error:error.message}}
+  // 瀏覽鍵每個庫各自重建：遊戲王寫在第二庫，所以第二庫也要重建一次。
+  if(providers.some(provider=>provider==='yugioh'||provider==='yugiohJp')){try{const keys=await refreshBrowseKeys(second);if(Object.keys(keys).length)results.browseKeysIp2=keys}catch(error){results.browseKeysIp2={error:error.message}}}
   return results;
 }
 

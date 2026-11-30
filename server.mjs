@@ -17,7 +17,7 @@ import { createTcgapiPricing } from './providers/tcgapi-pricing.mjs';
 import { createArchiveReader, createArchiveStorage, createPriceArchiveController, mergeSnapshotRows } from './providers/price-archive.mjs';
 import { REFERENCE_BODY_MAX_BYTES, buildReferencePrices, referenceQueryParams, validateReferenceRequest } from './providers/collection-valuation.mjs';
 import { normalizeMarketRecord, withTwd, RARITY_RANKINGS, rarityCanonicalCode as normalizeRarityCanonicalCode, rarityDisplayLabel as normalizeRarityDisplayLabel, rarityRank as normalizeRarityRank, rarityToken as normalizeRarityToken, rarityDefinition as normalizeRarityDefinition } from './providers/normalize.mjs';
-import { auditCatalogLinks, catalogProvidersNeedingSync, closeInterruptedCatalogRuns, localizeProductName, refreshBrowseKeys, syncCatalog } from './providers/catalog-sync.mjs';
+import { auditCatalogLinks, catalogProvidersNeedingSync, closeInterruptedCatalogRuns, localizeProductName, refreshBrowseKeys, syncCatalog, withoutSecondDbProviders } from './providers/catalog-sync.mjs';
 import { cacheYugiohImages, yugiohImageStatus } from './providers/image-cache.mjs';
 import { relatedForCard } from './providers/card-related.mjs';
 import { expandSearchAliases, loadSearchAliases } from './providers/search-aliases.mjs';
@@ -85,6 +85,13 @@ import {
   buildCuratedProducts,
   buildFallbackCatalogCoverage,
   buildHotCardsPayload,
+  loadHotCardRows,
+  loadSecondHealthSnapshot,
+  omitSecondDbGames,
+  mergeCoverageSeriesRows,
+  mergeHealthSnapshots,
+  readSnapshotAllowPartial,
+  throwPartial,
   buildPriceMovers,
   buildPrintingIndex,
   buildProductSetsFromSources,
@@ -270,7 +277,7 @@ const providerStatus=()=>({
 });
 
 function supabaseConfigured(){return Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_KEY)}
-function secondDbConfigured(){return Boolean(process.env.SUPABASE2_URL&&process.env.SUPABASE2_SERVICE_KEY)}
+function secondDbConfigured(){return Boolean(process.env.SUPABASE2_URL&&process.env.SUPABASE2_SERVICE_KEY)&&process.env.SECOND_DB_ENABLED!=='false'}
 // Which project a call goes to: options.db when given, else the scope set by withDb (a game page, a card or series id), else the main one.
 // Prices, reports, stats and sync runs exist only in the main project, whatever the scope.
 const dbScope=new AsyncLocalStorage();
@@ -596,13 +603,20 @@ function slimCoverageGame(entry){
   const keys=entry.linkAudit?.duplicateProviderKeys||[];
   return {...entry,sources:undefined,sourceCount:entry.sources?.length??0,linkAudit:{...entry.linkAudit,duplicateProviderKeys:keys.slice(0,20),duplicateProviderKeyCount:keys.length}};
 }
+// 第二庫的遊戲（UNION ARENA、遊戲王）系列也要進基準；第二庫失敗只讓系列狀態變 unknown，主庫的列照用。
+const COVERAGE_SERIES_PATH='/tcg_series?select=id,gameId:game_id,region,language,providerId:provider_id,sourceUrl:source_url,updatedAt:updated_at,metadata&order=game_id,region,id';
+async function loadCoverageSeries(){
+  const load=run=>run().then(rows=>({rows,status:'complete'})).catch(error=>({rows:[],status:'unknown',error:publicReason('coverage series failed',error)}));
+  const [main,second]=await Promise.all([load(()=>supabaseFetchAll(COVERAGE_SERIES_PATH)),secondDbConfigured()?load(()=>withTimeout(withDb('ip2',()=>supabaseFetchAll(COVERAGE_SERIES_PATH)),SECOND_DB_TIMEOUT_MS)):{rows:[],status:'complete'}]);
+  return {rows:mergeCoverageSeriesRows(main.rows,second.rows),status:main.status==='complete'&&second.status==='complete'?'complete':'unknown',...(main.error||second.error?{error:main.error||second.error}:{})};
+}
 async function loadCatalogCoverageUncached(){
   const fallback=await loadFallbackCatalog();
   if(!supabaseConfigured())return buildFallbackCatalogCoverage(fallback);
   try{
     const printingRelation=createCoverageRelation('tcg_printings',BROWSE_PRINTING_SELECT,'id,cardId:card_id,seriesId:series_id,region,language,localSetCode:local_set_code,localCardNumber:local_card_number,rarity,imageUrl:image_url,sourceUrl:source_url,source,providerId:provider_id,releaseDate:release_date,imageRehostRequired:image_rehost_required'),imageRelation=createCoverageRelation('card_images',BROWSE_IMAGE_SELECT,'id,cardId:card_id,language,source,imageUrl:image_url,sourceUrl:source_url,isPrimary:is_primary,fetchedAt:fetched_at'),secondRelations={printing:createCoverageRelation('tcg_printings',BROWSE_PRINTING_SELECT,'id,cardId:card_id,seriesId:series_id,region,language,localSetCode:local_set_code,localCardNumber:local_card_number,rarity,imageUrl:image_url,sourceUrl:source_url,source,providerId:provider_id,releaseDate:release_date,imageRehostRequired:image_rehost_required'),image:createCoverageRelation('card_images',BROWSE_IMAGE_SELECT,'id,cardId:card_id,language,source,imageUrl:image_url,sourceUrl:source_url,isPrimary:is_primary,fetchedAt:fetched_at')};
     const results=await Promise.all([
-      supabaseFetchAll('/tcg_series?select=id,gameId:game_id,region,language,providerId:provider_id,sourceUrl:source_url,updatedAt:updated_at,metadata&order=game_id,region,id').then(rows=>({rows,status:'complete'})).catch(error=>({rows:[],status:'unknown',error:publicReason('coverage series failed',error)})),
+      loadCoverageSeries(),
       // A second-project game reads its own project with its own relation state, so a failure there does not mark the main project's relations unknown.
       ...[...CATALOG_GAME_IDS].map(gameId=>dbForGame(gameId)==='ip2'?withDb('ip2',()=>loadCoverageGame(gameId,secondRelations.printing,secondRelations.image)):loadCoverageGame(gameId,printingRelation,imageRelation))
     ]),seriesResult=results[0],cardGroups=results.slice(1),printingResult={status:printingRelation.status,error:printingRelation.error},imageResult={status:imageRelation.status,error:imageRelation.error},games={},allTimestamps=[],baseline=catalogBaselineReport(seriesResult.rows);
@@ -650,15 +664,23 @@ async function loadTrendSnapshot(){
 async function loadCatalogHealth(){
   if(!supabaseConfigured())return {...await loadCatalogCoverage(),policy:sourcePolicySummary()};
   try{
-    const cached=await catalogHealthCache.get(async()=>{
+    const cached=await readSnapshotAllowPartial(catalogHealthCache,async()=>{
       const policies=imageDisplayPolicies();
       // The v2 snapshot scans every printing, card and image (about 14 s on the current instance), past the default 12 s fetch timeout.
-      try{return await supabaseFetch('/rpc/catalog_health_snapshot_v2',{method:'POST',body:JSON.stringify({p_display_policies:policies}),signal:AbortSignal.timeout(60000)})}
-      catch(v2Error){
-        console.error('catalog health v2 snapshot failed; falling back to legacy snapshot',v2Error?.message||v2Error);
-        const legacy=await supabaseFetch('/rpc/catalog_health_snapshot',{method:'POST',body:'{}'});
-        return {...legacy,metricStatus:{...(legacy.metricStatus||{}),images:'legacy-strict'},healthCompatibilityWarning:'v2 snapshot unavailable'};
-      }
+      const mainSnapshot=async()=>{
+        try{return await supabaseFetch('/rpc/catalog_health_snapshot_v2',{db:'main',method:'POST',body:JSON.stringify({p_display_policies:policies}),signal:AbortSignal.timeout(60000)})}
+        catch(v2Error){
+          console.error('catalog health v2 snapshot failed; falling back to legacy snapshot',v2Error?.message||v2Error);
+          const legacy=await supabaseFetch('/rpc/catalog_health_snapshot',{db:'main',method:'POST',body:'{}'});
+          return {...legacy,metricStatus:{...(legacy.metricStatus||{}),images:'legacy-strict'},healthCompatibilityWarning:'v2 snapshot unavailable'};
+        }
+      };
+      // 第二庫的遊戲（UNION ARENA、遊戲王）也算進健康頁；第二庫失敗或逾時只回主庫的結果。
+      const [main,second]=await Promise.all([mainSnapshot(),secondDbConfigured()?loadSecondHealthSnapshot((path,{timeoutMs,...options})=>supabaseFetch(path,{...options,db:'ip2',signal:AbortSignal.timeout(timeoutMs)}),policies):null]);
+      const merged=mergeHealthSnapshots(main,second);
+      // 第二庫設了卻沒讀到：這份只有主庫的結果不進快取。
+      if(secondDbConfigured()&&!second)throwPartial('HEALTH',merged);
+      return merged;
     });
     return {...cached.data,policy:sourcePolicySummary(),cache:cached.cache};
   }catch(error){return {...await loadCatalogCoverage(),policy:sourcePolicySummary(),healthFallbackReason:publicReason('catalog health failed',error)}}
@@ -758,7 +780,9 @@ async function loadPokemonOfficialProducts(){
 }
 async function loadYugiohSets(){const response=await fetch('https://db.ygoprodeck.com/api/v7/cardsets.php',{headers:{Accept:'application/json'}});if(!response.ok)throw new Error(`YGO_SETS_${response.status}`);const body=await response.json();return (body||[]).map((s,i)=>({id:`yugioh-${s.set_code}-${i}`,game:'yugioh',name:s.set_name,nameZh:null,region:'US',language:'en-US',versionLabel:'美版',releaseDate:s.tcg_date||null,sealedCount:null,cardsCount:Number(s.num_of_cards)||0,imageUrl:s.set_image||null,imageKind:'series-logo',productType:'系列',source:'ygoprodeck',sourceUrl:'https://ygoprodeck.com/'}))}
 async function loadCuratedProducts(){return buildCuratedProducts(await loadFallbackCatalog())}
-async function loadStoredProducts(){if(!supabaseConfigured())return [];const rows=await supabaseFetchAll('/tcg_products?select=id,game:game_id,seriesId:series_id,officialCode:official_code,productType:product_type,nameZh:name_zh,nameJa:name_ja,name:name_en,nameKo:name_ko,region,language,releaseDate:release_date,imageUrl:image_url,imageKind:image_kind,source,sourceUrl:source_url,metadata&order=release_date.desc.nullslast');return rows.map(row=>({...row,versionLabel:regionLabel(row.region,row.language,row.game),cardsCount:row.metadata?.cardsCount??row.metadata?.total??null}))}
+async function loadStoredProducts(){if(!supabaseConfigured())return [];const productsPath='/tcg_products?select=id,game:game_id,seriesId:series_id,officialCode:official_code,productType:product_type,nameZh:name_zh,nameJa:name_ja,name:name_en,nameKo:name_ko,region,language,releaseDate:release_date,imageUrl:image_url,imageKind:image_kind,source,sourceUrl:source_url,metadata&order=release_date.desc.nullslast';let secondFailed=false;const [mainRows,secondRows]=await Promise.all([supabaseFetchAll(productsPath),secondDbConfigured()?withTimeout(withDb('ip2',()=>supabaseFetchAll(productsPath)),SECOND_DB_TIMEOUT_MS).catch(error=>{console.error('second database products failed; main products only',error?.message||error);secondFailed=true;return []}):[]]);const stored=[...mainRows,...secondRows].map(row=>({...row,versionLabel:regionLabel(row.region,row.language,row.game),cardsCount:row.metadata?.cardsCount??row.metadata?.total??null}));
+  // 第二庫失敗時商品清單少了遊戲，標成 partial 讓它不被快取。
+  stored.partial=secondFailed;return stored}
 const loadSeriesTranslations=async()=>SERIES_ZH_ENTRIES;
 // The product feed reads every stored product row on each call; keep it like the catalog: serve the cached feed and refresh it
 // in one background load once it is older than the TTL (products only change in batch imports). A feed missing the stored
@@ -773,6 +797,7 @@ async function loadProductSets(){
 async function loadProductSetsUncached(){
   // 只合併系列列（資料庫的系列 Logo 與內建備用目錄同代碼）；卡盒商品各自是一件商品，同代碼多件（SVD 十副牌組）或同名重發（はじめてセット 2010／2013）都要保留，依 ID 去重。
   let storedFailed=false;const stored=await loadStoredProducts().catch(()=>{storedFailed=true;return []}),curated=await loadCuratedProducts();
+  if(stored.partial)storedFailed=true;
   // Taiwanese series names straight from tcg_series too: series imported from the Taiwanese official card search (ADR 0015) have no series-logo product row.
   const twSeriesNames=new Map();if(supabaseConfigured())try{for(const row of await supabaseFetchAll('/tcg_series?select=game:game_id,code:official_code,nameZh:name_zh,source&region=eq.TW&name_zh=not.is.null')){const key=`${row.game}:${String(row.code||'').toUpperCase()}`;if(!twSeriesNames.has(key)||row.source==='asia-pokemon-card-official-tw')twSeriesNames.set(key,row.nameZh)}}catch(error){console.error('tw series names for products failed',error.message)}
   const {products,series}=buildProductSetsFromSources({stored,curated,twSeriesNames,seriesTranslations:await loadSeriesTranslations()});
@@ -795,9 +820,13 @@ const loadCatalog=async()=>structuredClone(await loadCatalogShared());
 async function loadSecondDbCatalogRows(){
   if(!secondDbConfigured())return {games:[],series:[]};
   try{return await withTimeout(withDb('ip2',async()=>{const [games,series]=await Promise.all([supabaseFetch(CATALOG_GAMES_PATH),supabaseFetchAll(CATALOG_SERIES_PATH)]);return {games:games||[],series:series||[]}}),SECOND_DB_TIMEOUT_MS)}
-  catch(error){console.error('second database catalog failed; main catalog only',error.message);return {games:[],series:[]}}
+  catch(error){console.error('second database catalog failed; main catalog only',error.message);return {games:[],series:[],failed:true}}
 }
 async function loadCatalogUncached(){
+  const catalog=await loadCatalogRaw();
+  return secondDbConfigured()?catalog:omitSecondDbGames(catalog);
+}
+async function loadCatalogRaw(){
   const fallback=await loadFallbackCatalog();
   if(!supabaseConfigured())return canonicalizeCatalog({...fallback,source:'catalog.json'});
   try{
@@ -814,7 +843,7 @@ async function loadCatalogUncached(){
     const printingByCard=new Map(),imageByCard=new Map();
     for(const p of printings||[]){const list=printingByCard.get(p.cardId)||[];list.push(p);printingByCard.set(p.cardId,list)}
     for(const i of images||[]){const list=imageByCard.get(i.cardId)||[];list.push(i);imageByCard.set(i.cardId,list)}
-    const databaseCards=(cards||[]).map(c=>{const ps=printingByCard.get(c.id)||[],imgs=imageByCard.get(c.id)||[],primary=imgs.find(browseHasUsableImage)||ps.find(browseHasUsableImage);return {...c,region:ps[0]?.region||null,language:ps[0]?.language||null,imageUrl:primary?.imageUrl||null,imageSource:primary?.source||null,imageRightsStatus:primary?.imageRightsStatus||null,printings:ps,images:imgs}}),merged={version:3,updatedAt:new Date().toISOString(),source:'supabase+catalog.json',games:mergeCatalogRows(fallback.games,[...(games||[]),...second.games]),series:mergeCatalogRows(fallback.series,[...(series||[]),...second.series],{keepFallbackOnly:false}),cards:mergeCatalogRows(fallback.cards,databaseCards,{keepFallbackOnly:false})};
+    const databaseCards=(cards||[]).map(c=>{const ps=printingByCard.get(c.id)||[],imgs=imageByCard.get(c.id)||[],primary=imgs.find(browseHasUsableImage)||ps.find(browseHasUsableImage);return {...c,region:ps[0]?.region||null,language:ps[0]?.language||null,imageUrl:primary?.imageUrl||null,imageSource:primary?.source||null,imageRightsStatus:primary?.imageRightsStatus||null,printings:ps,images:imgs}}),merged={version:3,updatedAt:new Date().toISOString(),source:'supabase+catalog.json',...(second.failed?{fallbackReason:'second database unavailable; partial catalog'}:{}),games:mergeCatalogRows(fallback.games,[...(games||[]),...second.games]),series:mergeCatalogRows(fallback.series,[...(series||[]),...second.series],{keepFallbackOnly:false}),cards:mergeCatalogRows(fallback.cards,databaseCards,{keepFallbackOnly:false})};
     return canonicalizeCatalog(merged);
   }catch(error){return canonicalizeCatalog({...fallback,source:'catalog.json',fallbackReason:publicReason('catalog load failed; using catalog.json',error)})}
 }
@@ -848,7 +877,8 @@ function recallSearch(key){const hit=searchCache.get(key);if(!hit)return null;se
 function rememberSearch(key,body){searchCache.delete(key);searchCache.set(key,{at:Date.now(),body});while(searchCache.size>SEARCH_CACHE_MAX)searchCache.delete(searchCache.keys().next().value)}
 // search_cards_ranked(..., p_offset, p_rarities) (migration 20261019090000) pages, filters by rarity and returns matchRank; while it is missing the four-argument version answers (first page only) and this is not retried for five minutes.
 // search_cards_ranked(..., p_series_ids) (migration 20261121000000) intersects target series with card features in SQL; while missing, falls back to bounded PostgREST intersection.
-let rankedPageMissingUntil=0,rankedSeriesMissingUntil=0,rankedRarityMissingUntil=0;
+// 稀有度 RPC 兩庫各記一份：第二庫還沒有 search_cards_by_rarity 時，不能連主庫的稀有度搜尋一起停掉。
+let rankedPageMissingUntil=0,rankedSeriesMissingUntil=0;const rankedRarityMissingUntil={main:0,ip2:0};
 // A search that found nothing is retried with the database's own spelling when only spaces, middle dots or hyphens differ (日向翔陽 -> 日向 翔陽, OP-17-118 -> OP17-118):
 // search_fold_names (migration 20261023140000) lists names whose folded form contains the folded query; we cut the matching span out of each. Fewer than 3 folded characters has no trigram index, so no retry.
 async function foldedNameSpans(name){
@@ -868,30 +898,29 @@ async function suggestCardName(name,region){
 // (it grows on the first page that reaches the second project); merge by matchRank and ask both for counts if UA results feel buried.
 async function searchCatalogDatabase(rawQuery,region='ALL',limit=SEARCH_RESULT_LIMIT,{offset=0,rarities=[],seriesIds=[],rarityOnly=false}={}){
   const scopedSeries=[...new Set((seriesIds||[]).map(id=>String(id||'').trim()).filter(Boolean))].slice(0,SEARCH_SERIES_IDS_MAX);
-  if(scopedSeries.length){
-    const mainSeries=scopedSeries.filter(id=>dbForId(id)==='main'),secondSeries=secondDbConfigured()?scopedSeries.filter(id=>dbForId(id)==='ip2'):[];
-    if(!mainSeries.length&&!secondSeries.length)return {cards:[],candidateCount:0,candidateLimit:SEARCH_CANDIDATE_LIMIT,resultLimit:limit,mayHaveMore:false,searched:true,matchedSeries:0,timings:{},total:0,paged:false};
-    if(!mainSeries.length){try{return await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:secondSeries})),SECOND_DB_TIMEOUT_MS)}catch(error){console.error('second database scoped search failed',error.message);return {cards:[],candidateCount:0,candidateLimit:SEARCH_CANDIDATE_LIMIT,resultLimit:limit,mayHaveMore:false,searched:true,matchedSeries:0,timings:{},total:0,paged:false}}}
-    const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:mainSeries}));
-    if(!secondSeries.length||!main.searched||main.cards.length>=limit)return main;
+  const empty=()=>({cards:[],candidateCount:0,candidateLimit:SEARCH_CANDIDATE_LIMIT,resultLimit:limit,mayHaveMore:false,searched:true,matchedSeries:0,timings:{},total:0,paged:false});
+  // 主庫補完後第二庫接著補；主庫這頁剛好滿且已到底時，第二庫可能還有下一頁，仍問第二庫（只取總數，不加卡片），hasMore 才不會被主庫的總數截斷。
+  const withSecond=async(main,secondOptions)=>{
+    if(main.cards.length>=limit&&(Number(main.total)>offset+main.cards.length||main.mayHaveMore))return main;
     const mainTotal=main.cards.length?offset+main.cards.length:Number(main.total)||0,secondOffset=Math.max(offset-mainTotal,0);
-    let second;try{second=await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,limit-main.cards.length,{offset:secondOffset,rarities,seriesIds:secondSeries})),SECOND_DB_TIMEOUT_MS)}
-    catch(error){console.error('second database search failed; main results only',error.message);return main}
+    let second;try{second=await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,Math.max(limit-main.cards.length,1),{offset:secondOffset,rarities,...secondOptions})),SECOND_DB_TIMEOUT_MS)}
+    catch(error){console.error('second database search failed; main results only',error.message);return {...main,secondFailed:true}}
     if(!second.cards.length&&!second.total)return main;
+    // 觀察期兩庫都有遊戲王：第二庫的遊戲以第二庫為準，主庫那份丟掉並從總數扣掉，不重複。
+    const probeOnly=main.cards.length>=limit,own=probeOnly?main.cards:main.cards.filter(card=>dbForId(card.id)==='main'),seen=new Set(own.map(card=>card.id));
     const secondTotal=Number(second.total)||secondOffset+second.cards.length,timings={...main.timings};
     for(const [name,ms] of Object.entries(second.timings||{}))timings[`second-${name}`]=ms;
-    return {...main,cards:[...main.cards,...second.cards],candidateCount:main.candidateCount+second.candidateCount,mayHaveMore:second.mayHaveMore,matchedSeries:main.matchedSeries||second.matchedSeries,timings,total:mainTotal+secondTotal,paged:Boolean(main.cards.length?main.paged:second.paged)};
+    return {...main,cards:probeOnly?own:[...own,...second.cards.filter(card=>!seen.has(card.id))],candidateCount:main.candidateCount+second.candidateCount,mayHaveMore:second.mayHaveMore,matchedSeries:main.matchedSeries||second.matchedSeries,timings,total:mainTotal-(main.cards.length-own.length)+secondTotal,paged:Boolean(main.cards.length?main.paged:second.paged)};
+  };
+  if(scopedSeries.length){
+    const mainSeries=scopedSeries.filter(id=>dbForId(id)==='main'),secondSeries=secondDbConfigured()?scopedSeries.filter(id=>dbForId(id)==='ip2'):[];
+    if(!mainSeries.length&&!secondSeries.length)return empty();
+    if(!mainSeries.length){try{return await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:secondSeries})),SECOND_DB_TIMEOUT_MS)}catch(error){console.error('second database scoped search failed',error.message);return {...empty(),secondFailed:true}}}
+    const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:mainSeries}));
+    return !secondSeries.length||!main.searched?main:withSecond(main,{seriesIds:secondSeries});
   }
   const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,rarityOnly}));
-  // 只搜稀有度只查主庫（副庫是 UNION ARENA，沒有 search_cards_by_rarity）。
-  if(rarityOnly||!secondDbConfigured()||!main.searched||main.cards.length>=limit)return main;
-  const mainTotal=main.cards.length?offset+main.cards.length:Number(main.total)||0,secondOffset=Math.max(offset-mainTotal,0);
-  let second;try{second=await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,limit-main.cards.length,{offset:secondOffset,rarities})),SECOND_DB_TIMEOUT_MS)}
-  catch(error){console.error('second database search failed; main results only',error.message);return main}
-  if(!second.cards.length&&!second.total)return main;
-  const secondTotal=Number(second.total)||secondOffset+second.cards.length,timings={...main.timings};
-  for(const [name,ms] of Object.entries(second.timings||{}))timings[`second-${name}`]=ms;
-  return {...main,cards:[...main.cards,...second.cards],candidateCount:main.candidateCount+second.candidateCount,mayHaveMore:second.mayHaveMore,matchedSeries:main.matchedSeries||second.matchedSeries,timings,total:mainTotal+secondTotal,paged:Boolean(main.cards.length?main.paged:second.paged)};
+  return !secondDbConfigured()||!main.searched?main:withSecond(main,{rarityOnly});
 }
 async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT_LIMIT,{offset=0,rarities=[],seriesIds=[],rarityOnly=false}={}){
   const scopedSeries=[...new Set((seriesIds||[]).map(id=>String(id||'').trim()).filter(Boolean))].slice(0,SEARCH_SERIES_IDS_MAX),hasSeriesScope=scopedSeries.length>0,seriesIdSet=hasSeriesScope?new Set(scopedSeries):null;
@@ -933,7 +962,8 @@ async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT
     }
   }else if(rarityOnly){
     // 只搜稀有度：search_cards_by_rarity 走 lower(rarity_code)／lower(rarity) 索引，回傳形狀與 search_cards_ranked 相同；RPC 還沒套用時當作沒有結果（不退回全表掃描）。
-    if(Date.now()>=rankedRarityMissingUntil){try{ranked=await timed('rpc',supabaseFetch('/rpc/search_cards_by_rarity',{method:'POST',body:JSON.stringify({p_rarities:rarityValues,p_region:regionArg,p_limit:limit,p_offset:offset})}));paged=rankedShape(ranked)}catch(error){if(searchTimedOut(error))throw error;if(/PGRST202|SUPABASE_404/.test(error.message))rankedRarityMissingUntil=Date.now()+300000;console.error('search by rarity rpc failed',error.message)}}
+    const rarityDb=dbScope.getStore()||'main';
+    if(Date.now()>=rankedRarityMissingUntil[rarityDb]){try{ranked=await timed('rpc',supabaseFetch('/rpc/search_cards_by_rarity',{method:'POST',body:JSON.stringify({p_rarities:rarityValues,p_region:regionArg,p_limit:limit,p_offset:offset})}));paged=rankedShape(ranked)}catch(error){if(searchTimedOut(error))throw error;if(/PGRST202|SUPABASE_404/.test(error.message))rankedRarityMissingUntil[rarityDb]=Date.now()+300000;console.error('search by rarity rpc failed',error.message)}}
     viaRanked=paged;rankedHits=viaRanked&&ranked.cards.length>0;cards=rankedHits?ranked.cards.map(({hit,...card})=>card):[];
   }else{
     // The paging/filtering version first (every parameter named, nulls included, as PostgREST resolves the function by name); missing or malformed -> the four-argument version, which only knows the first 100 groups.
@@ -1085,8 +1115,8 @@ async function loadPriceMovers(){
 // 最熱的卡（/api/hot-cards）：資料庫函式 card_hot_top 排名；近 7 天至少被開 3 次才上榜（避免從排名反推個人行為），不回傳次數；一小時快取，失敗不快取。
 const hotCardsCache=createBoundedSnapshotCache({ttlMs:3600000,maxStaleMs:24*60*60*1000,serveStaleWhileRevalidate:true});
 async function loadHotCards(){
-  const snapshot=await hotCardsCache.get(async()=>buildHotCardsPayload(await supabaseFetch('/rpc/card_hot_top',{method:'POST',body:JSON.stringify({p_days:HOT_CARDS_DAYS,p_limit:HOT_CARDS_LIMIT,p_min:HOT_CARDS_MIN_OPENS})})));
-  return snapshot.data;
+  const snapshot=await readSnapshotAllowPartial(hotCardsCache,async()=>{const rows=await loadHotCardRows((path,{timeoutMs,...options})=>supabaseFetch(path,{...options,...(timeoutMs?{signal:AbortSignal.timeout(timeoutMs)}:{})}),{p_days:HOT_CARDS_DAYS,p_limit:HOT_CARDS_LIMIT,p_min:HOT_CARDS_MIN_OPENS},{secondDbConfigured:secondDbConfigured(),secondDbTimeoutMs:SECOND_DB_TIMEOUT_MS}),payload=buildHotCardsPayload(rows);if(rows.partial)throwPartial('HOT_CARDS',payload);return payload});
+  return snapshot;
 }
 // 本彈大獎（/api/pack-prizes，首頁「最夯」）：寶可夢、航海王、黑白雙翼各取近 90 天最新主流彈的最高稀有度卡（規則在 providers/pack-prizes.mjs），
 // 加上 data/pack-prizes.json 的手動置頂。同一彈的台版、日版、亞洲版合成一排（互補缺卡與參考價），合起來不到 3 張大獎就往前找下一彈，每個遊戲最多看 3 彈。一小時快取，失敗不快取。
@@ -1193,13 +1223,13 @@ async function collectSitemapRows(groups,seriesRows){
 async function buildSitemaps(){
   const groups=new Map(),seriesRows=[];
   await withDb('main',()=>collectSitemapRows(groups,seriesRows));
-  // 第二庫的卡與系列另外收齊才併入：中途失敗不留半套，主庫照常。
-  if(secondDbConfigured()){const secondGroups=new Map(),secondSeries=[];try{await withDb('ip2',()=>collectSitemapRows(secondGroups,secondSeries));for(const [id,entry] of secondGroups)groups.set(id,entry);seriesRows.push(...secondSeries)}catch(error){console.error('second database sitemap failed; main rows only',error.message)}}
+  // 第二庫失敗就整份丟錯（不快取，有上一份好的就沿用）：只有主庫的 sitemap 會少掉遊戲王／UNION ARENA 的網址。
+  if(secondDbConfigured()){const secondGroups=new Map();await withDb('ip2',()=>collectSitemapRows(secondGroups,seriesRows));for(const [id,entry] of secondGroups)groups.set(id,entry)}
   const generated=new Date().toISOString().slice(0,10),cardFiles=chunkEntries(cardSitemapEntries(PUBLIC_BASE_URL,groups),SITEMAP_URLS_PER_FILE).map(renderUrlSet),index=[{loc:`${PUBLIC_BASE_URL}/sitemaps/pages.xml`,lastmod:generated},{loc:`${PUBLIC_BASE_URL}/sitemaps/series.xml`,lastmod:generated},...cardFiles.map((_,i)=>({loc:`${PUBLIC_BASE_URL}/sitemaps/cards-${i+1}.xml`,lastmod:generated}))];
-  return {index:renderSitemapIndex(index),pages:renderUrlSet(pageSitemapEntries(PUBLIC_BASE_URL,[...CATALOG_GAME_IDS])),series:renderUrlSet(seriesSitemapEntries(PUBLIC_BASE_URL,seriesRows)),cards:cardFiles,cardCount:groups.size};
+  return {index:renderSitemapIndex(index),pages:renderUrlSet(pageSitemapEntries(PUBLIC_BASE_URL,[...CATALOG_GAME_IDS])),series:renderUrlSet(seriesSitemapEntries(PUBLIC_BASE_URL,[...new Map(seriesRows.map(row=>[row.id,row])).values()])),cards:cardFiles,cardCount:groups.size};
 }
 // Built at most once at a time and kept 24 hours; a failed build is never cached.
-function loadSitemaps(){if(sitemapCache.value&&sitemapCache.expiresAt>Date.now())return Promise.resolve(sitemapCache.value);if(!sitemapCache.promise)sitemapCache.promise=buildSitemaps().then(value=>{sitemapCache.value=value;sitemapCache.expiresAt=Date.now()+SITEMAP_TTL_MS;return value}).finally(()=>{sitemapCache.promise=null});return sitemapCache.promise}
+function loadSitemaps(){if(sitemapCache.value&&sitemapCache.expiresAt>Date.now())return Promise.resolve(sitemapCache.value);if(!sitemapCache.promise)sitemapCache.promise=buildSitemaps().then(value=>{sitemapCache.value=value;sitemapCache.expiresAt=Date.now()+SITEMAP_TTL_MS;return value}).catch(error=>{if(sitemapCache.value)return sitemapCache.value;throw error}).finally(()=>{sitemapCache.promise=null});return sitemapCache.promise}
 async function serveSitemap(res,pathname){
   const xml=body=>sendResponse(res,200,body,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=3600'}),cardFile=pathname.match(/^\/sitemaps\/cards-(\d+)\.xml$/);
   if(pathname==='/sitemaps/pages.xml')return xml(renderUrlSet(pageSitemapEntries(PUBLIC_BASE_URL,[...CATALOG_GAME_IDS])));
@@ -1236,7 +1266,7 @@ const handleRequest=async(req,res)=>{
   if(url.pathname==='/api/graded-prices'&&req.method==='GET')return gradedPrices(res,url.searchParams);
   if(url.pathname==='/api/ebay-listings'&&req.method==='GET')return ebayListings(res,url.searchParams);
   if(url.pathname==='/api/providers')return json(res,200,{data:providerStatus()});
-  if(url.pathname==='/api/catalog/image-status'&&req.method==='GET'){try{return json(res,200,{data:await yugiohImageStatus(supabaseFetch)})}catch(e){return failJson(res,502,'image status failed',e)}}
+  if(url.pathname==='/api/catalog/image-status'&&req.method==='GET'){if(!secondDbConfigured())return json(res,503,{error:'此遊戲資料暫時無法連線'});try{return json(res,200,{data:await yugiohImageStatus(supabaseFetchPage)})}catch(e){return failJson(res,502,'image status failed',e)}}
   if(url.pathname==='/api/admin/catalog/cache-images'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!imageCollectionAllowed('yugioh'))return json(res,409,{error:'來源尚未明確允許保存卡圖，圖片快取已暫停'});try{return json(res,200,{data:await cacheYugiohImages(supabaseFetch,{limit:Number(process.env.CARD_IMAGE_CACHE_LIMIT||15000),concurrency:Number(process.env.CARD_IMAGE_CACHE_CONCURRENCY||4)})})}catch(e){return json(res,502,{error:e.message})}}
   if(url.pathname==='/api/catalog'&&req.method==='GET'){const data=await loadCatalog();return json(res,200,{data,meta:{source:data.source,fallbackReason:data.fallbackReason||null}},data.fallbackReason?{}:SHORT_CACHE)}
   if(url.pathname==='/api/catalog/coverage'&&req.method==='GET'){return json(res,200,{data:await loadCatalogCoverage()},SHORT_CACHE)}
@@ -1263,11 +1293,11 @@ const handleRequest=async(req,res)=>{
       return json(res,200,{data,meta:{source:'yuyutei-buyback',label:'遊々亭日版買取價',warning:'只用於篩選與排序有可靠對應的卡片；不是成交價、掛牌價或市場均價。'}});
     }catch(e){return failJson(res,502,'buyback prices failed',e)}
   }
-  if(url.pathname==='/api/products'&&req.method==='GET'){try{const catalog=await loadProductSets();return json(res,200,{data:catalog.products,series:catalog.series,meta:productFeedMeta(catalog)},SHORT_CACHE)}catch(e){return failJson(res,502,'products failed',e)}}
+  if(url.pathname==='/api/products'&&req.method==='GET'){try{const catalog=await loadProductSets();return json(res,200,{data:catalog.products,series:catalog.series,meta:productFeedMeta(catalog)},catalog.partial?{}:SHORT_CACHE)}catch(e){return failJson(res,502,'products failed',e)}}
   if(url.pathname==='/api/market-events'&&req.method==='GET'){if(!supabaseConfigured())return json(res,200,{data:[],meta:{unavailable:'not-configured'}});return json(res,200,await marketEventsResponse(url.searchParams.get('game')||null),SHORT_CACHE)}
   if(url.pathname==='/api/pack-prizes'&&req.method==='GET'){try{return json(res,200,await loadPackPrizes(),SHORT_CACHE)}catch(e){console.error('pack prizes failed',e.message);return json(res,502,{error:'資料暫時無法讀取'})}}
   if(url.pathname==='/api/series-hits'&&req.method==='GET'){try{return json(res,200,await loadSeriesHits(),SHORT_CACHE)}catch(e){console.error('series hits failed',e.message);return json(res,502,{error:'資料暫時無法讀取'})}}
-  if(url.pathname==='/api/hot-cards'&&req.method==='GET'){if(!supabaseConfigured())return json(res,200,{data:[],meta:{unavailable:'not-configured'}});try{return json(res,200,await loadHotCards(),SHORT_CACHE)}catch(e){console.error('hot cards failed',e.message);return json(res,502,{error:'資料暫時無法讀取'})}}
+  if(url.pathname==='/api/hot-cards'&&req.method==='GET'){if(!supabaseConfigured())return json(res,200,{data:[],meta:{unavailable:'not-configured'}});try{const hot=await loadHotCards();return json(res,200,hot.data,hot.cache.status==='partial'?{}:SHORT_CACHE)}catch(e){console.error('hot cards failed',e.message);return json(res,502,{error:'資料暫時無法讀取'})}}
   if(url.pathname==='/api/price-movers'&&req.method==='GET'){if(!supabaseConfigured())return json(res,200,{data:{up:[],down:[]},meta:{unavailable:'not-configured'}});try{return json(res,200,await loadPriceMovers(),SHORT_CACHE)}catch(e){console.error('price movers failed',e.message);return json(res,502,{error:'資料暫時無法讀取'})}}
   if(url.pathname==='/api/exchange-rates'&&req.method==='GET')return json(res,200,{data:await getTwdRates()});
   if(url.pathname==='/api/cards'&&req.method==='GET'){const requestedGame=(url.searchParams.get('game')||'').trim();if(requestedGame&&SECOND_DB_GAMES.has(requestedGame)&&!secondDbConfigured())return json(res,503,{error:'此遊戲資料暫時無法連線'});if(requestedGame&&!CATALOG_GAME_IDS.has(requestedGame))return json(res,400,{error:'請選擇單一卡牌遊戲'});const region=normalizeBrowseRegion(url.searchParams.get('region')),rarity=normalizeBrowseRarity(url.searchParams.get('rarity')),sort=normalizeBrowseSort(url.searchParams.get('sort'),requestedGame),seriesId=(url.searchParams.get('series')||'').trim()||null,limit=Math.min(Math.max(Math.floor(Number(url.searchParams.get('limit')))||60,1),BROWSE_PAGE_MAX),offset=Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset')))||0,0),200000);if(region&&!CATALOG_REGION_IDS.has(region))return json(res,400,{error:'不支援的版本地區'});if(seriesId&&seriesId.length>128)return json(res,400,{error:'系列代碼過長'});if(rarity&&!BROWSE_RARITY_FORMAT.test(rarity))return json(res,400,{error:'稀有度格式不正確'});if(requestedGame&&supabaseConfigured()){try{const started=performance.now(),page=await browseDatabaseCards(requestedGame,{region,rarity,seriesId,sort,limit,offset});if(requestedGame==='pokemon')await attachReferencePrices(page.data);return json(res,200,{data:page.data,meta:{source:'supabase-full-catalog',game:requestedGame,seriesId,region,rarity,sort,limit,offset,hasMore:page.hasMore,total:page.total,facets:page.facets,facetStatus:page.facetStatus,errors:page.errors,referencePriced:page.referencePriced??null}},{...SHORT_CACHE,'Server-Timing':`${Object.entries(page.timings||{}).map(([name,dur])=>`${name};dur=${dur}`).concat(`total;dur=${Math.round(performance.now()-started)}`).join(', ')}`})}catch(e){if(e.code==='BROWSE_BUSY')return json(res,503,{error:e.message},{'Retry-After':'5'});if(e.code==='BROWSE_REFUSED')return json(res,502,{error:e.message});return failJson(res,502,'browse failed',e)}}const catalog=await loadCatalog(),printingByCard=buildPrintingIndex(catalog.cards.flatMap(card=>(card.printings||[]).map(printing=>({...printing,cardId:printing.cardId||card.id})))),page=buildBrowsePage(requestedGame?catalog.cards.filter(card=>card.game===requestedGame):catalog.cards,{region,rarity,seriesId,sort,limit,offset,printingByCard});return json(res,200,{data:page.data,meta:{source:catalog.source,game:requestedGame||null,seriesId,region,rarity,sort,limit,offset,hasMore:page.hasMore,total:page.total,facets:page.facets,facetStatus:page.facetStatus}},catalog.fallbackReason?{}:SHORT_CACHE)}
@@ -1333,7 +1363,7 @@ const handleRequest=async(req,res)=>{
       else if(total===0){const trimmed=searchName.replace(/\s+[A-Za-z]$/,'');if(trimmed&&trimmed!==searchName)try{const base=await searchCatalogDatabase(trimmed,regionParam,1);if(base.cards.length)suggestion={q:trimmed,reason:'去掉結尾的單一字母'}}catch(error){console.error('search suggestion failed',error.message)}}
       // Still nothing (typo?): offer the closest card name; an IP name that has no cards of its own (排球少年) is not a typo.
       if(total===0&&!suggestion&&!gameHint&&!otherRegion)suggestion=await suggestCardName(searchName,region);
-      const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(otherRegion?{otherRegion}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...SHORT_CACHE,'Server-Timing':timing})
+      const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(otherRegion?{otherRegion}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
     }catch(error){
       console.error('catalog search failed',error.message);
       const page=pageLocal(exact.length?exact:found);
@@ -1366,7 +1396,7 @@ const handleRequest=async(req,res)=>{
   if(url.pathname==='/api/admin/price-archive'&&req.method==='GET'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});return json(res,200,{data:priceArchive.status()})}
   if(url.pathname==='/api/admin/price-archive/run'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});const result=await priceArchive.runNow();return json(res,result.started?202:409,{data:result})}
   if(url.pathname==='/api/admin/price-snapshot/stop'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});return json(res,200,{data:priceSnapshot.stop()})}
-  if(url.pathname==='/api/admin/catalog/sync'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});const requested=(url.searchParams.get('provider')||'all').toLowerCase(),aliases={pokemontw:'pokemonZhTw',pokemonzh:'pokemonZhTw',weissfrieren:'weissFrieren',frieren:'weissFrieren',dragonball:'dragonballFw',dbs:'dragonballFw',yugiohjp:'yugiohJp',neuron:'yugiohJp'},selected=aliases[requested]||requested,tcgdexTw=process.env.TCGDEX_TW_SYNC==='true',candidates=requested==='all'?['pokemon',...(tcgdexTw?['pokemonZhTw']:[]),'onepiece','yugioh','haikyuu','weissFrieren','dragonballFw','yugiohJp']:[selected];if(candidates.some(p=>!['pokemon','pokemonZhTw','onepiece','yugioh','haikyuu','weissFrieren','dragonballFw','yugiohJp'].includes(p)))return json(res,400,{error:'不支援的 provider'});if(candidates.includes('pokemonZhTw')&&!tcgdexTw)return json(res,409,{error:'TCGdex 台版同步會覆寫台灣官方補正的資料，需設定 TCGDEX_TW_SYNC=true 才能執行'});const providers=filterAllowedCatalogProviders(candidates),blocked=candidates.filter(provider=>!providers.includes(provider));if(!providers.length)return json(res,409,{error:'所選來源尚未通過來源政策',blocked});syncCatalog(supabaseFetch,{providers}).then(result=>console.log('catalog sync complete',JSON.stringify(result))).catch(error=>console.error('catalog sync failed',error));return json(res,202,{data:{message:'Catalog 同步已在背景開始',providers,blocked}})}
+  if(url.pathname==='/api/admin/catalog/sync'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});const requested=(url.searchParams.get('provider')||'all').toLowerCase(),aliases={pokemontw:'pokemonZhTw',pokemonzh:'pokemonZhTw',weissfrieren:'weissFrieren',frieren:'weissFrieren',dragonball:'dragonballFw',dbs:'dragonballFw',yugiohjp:'yugiohJp',neuron:'yugiohJp'},selected=aliases[requested]||requested,tcgdexTw=process.env.TCGDEX_TW_SYNC==='true',candidates=requested==='all'?['pokemon',...(tcgdexTw?['pokemonZhTw']:[]),'onepiece','yugioh','haikyuu','weissFrieren','dragonballFw','yugiohJp']:[selected];if(candidates.some(p=>!['pokemon','pokemonZhTw','onepiece','yugioh','haikyuu','weissFrieren','dragonballFw','yugiohJp'].includes(p)))return json(res,400,{error:'不支援的 provider'});if(candidates.includes('pokemonZhTw')&&!tcgdexTw)return json(res,409,{error:'TCGdex 台版同步會覆寫台灣官方補正的資料，需設定 TCGDEX_TW_SYNC=true 才能執行'});const providers=withoutSecondDbProviders(filterAllowedCatalogProviders(candidates),secondDbConfigured()),blocked=candidates.filter(provider=>!providers.includes(provider));if(!providers.length)return json(res,409,{error:'所選來源尚未通過來源政策',blocked});syncCatalog(supabaseFetch,{providers}).then(result=>console.log('catalog sync complete',JSON.stringify(result))).catch(error=>console.error('catalog sync failed',error));return json(res,202,{data:{message:'Catalog 同步已在背景開始',providers,blocked}})}
   // 聯絡信箱：SITE_IMPROVEMENT_PLAN 決定 5（2026-11-12 使用者開設）。
   if((req.method==='GET'||req.method==='HEAD')&&url.pathname==='/.well-known/security.txt')return sendResponse(res,200,renderSecurityTxt(PUBLIC_BASE_URL),{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600'});
   if((req.method==='GET'||req.method==='HEAD')&&url.pathname==='/robots.txt')return sendResponse(res,200,renderRobotsTxt(PUBLIC_BASE_URL),{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600'});
@@ -1418,7 +1448,7 @@ server.listen(port,()=>{
     // The sitemap scans every card (about a minute cold, 24-hour cache): build it after the other warm-ups so a crawler's first request is not the one that waits.
     setTimeout(()=>{sitemapWarm=loadSitemaps().catch(error=>console.error('sitemap warm-up failed',error.message))},15000).unref()}
   // A kept-warm instance can run for days, so the 72-hour freshness check repeats hourly instead of only at start-up.
-  if(process.env.CATALOG_SYNC_ON_START!=='false'&&supabaseConfigured()){let syncRunning=false,firstRun=true;const bootedAt=new Date().toISOString();const runScheduledCatalogSync=async()=>{if(syncRunning)return;syncRunning=true;const startup=firstRun;firstRun=false;try{if(startup){await Promise.allSettled([sitemapWarm,coverageWarm]);await closeInterruptedCatalogRuns(supabaseFetch,bootedAt).catch(error=>console.warn('closing interrupted catalog runs failed',error?.message))}const maxAgeHours=Math.max(1,Number(process.env.CATALOG_SYNC_MAX_AGE_HOURS)||72),needed=await catalogProvidersNeedingSync(supabaseFetch,maxAgeHours,{includeTcgdexTw:process.env.TCGDEX_TW_SYNC==='true'}),providers=filterAllowedCatalogProviders(needed),blocked=needed.filter(provider=>!providers.includes(provider));if(blocked.length)console.warn('source policy blocked scheduled catalog sync',blocked.join(','));if(providers.length){console.log('starting scheduled catalog sync',providers.join(','));const result=await syncCatalog(supabaseFetch,{providers});console.log('scheduled catalog sync complete',JSON.stringify(result))}{const keys=await refreshBrowseKeys(supabaseFetch);if(Object.keys(keys).length)console.log('browse keys rebuilt',JSON.stringify(keys))}const cacheSetting=process.env.CARD_IMAGE_CACHE_ON_START,shouldCacheImages=((startup&&cacheSetting==='true')||(cacheSetting!=='false'&&providers.includes('yugioh')))&&imageCollectionAllowed('yugioh');if(shouldCacheImages){console.log('starting card image cache');const images=await cacheYugiohImages(supabaseFetch,{limit:Number(process.env.CARD_IMAGE_CACHE_LIMIT||15000),concurrency:Number(process.env.CARD_IMAGE_CACHE_CONCURRENCY||4)});console.log('card image cache complete',JSON.stringify(images))}}catch(error){console.error('scheduled catalog/image sync failed',error.message)}finally{syncRunning=false}};
+  if(process.env.CATALOG_SYNC_ON_START!=='false'&&supabaseConfigured()){let syncRunning=false,firstRun=true;const bootedAt=new Date().toISOString();const runScheduledCatalogSync=async()=>{if(syncRunning)return;syncRunning=true;const startup=firstRun;firstRun=false;try{if(startup){await Promise.allSettled([sitemapWarm,coverageWarm]);await closeInterruptedCatalogRuns(supabaseFetch,bootedAt).catch(error=>console.warn('closing interrupted catalog runs failed',error?.message))}const maxAgeHours=Math.max(1,Number(process.env.CATALOG_SYNC_MAX_AGE_HOURS)||72),needed=await catalogProvidersNeedingSync(supabaseFetch,maxAgeHours,{includeTcgdexTw:process.env.TCGDEX_TW_SYNC==='true'}),providers=withoutSecondDbProviders(filterAllowedCatalogProviders(needed),secondDbConfigured()),blocked=needed.filter(provider=>!providers.includes(provider));if(blocked.length)console.warn('source policy blocked scheduled catalog sync',blocked.join(','));if(providers.length){console.log('starting scheduled catalog sync',providers.join(','));const result=await syncCatalog(supabaseFetch,{providers});console.log('scheduled catalog sync complete',JSON.stringify(result))}{const keys=await refreshBrowseKeys(supabaseFetch);if(Object.keys(keys).length)console.log('browse keys rebuilt',JSON.stringify(keys))}const cacheSetting=process.env.CARD_IMAGE_CACHE_ON_START,shouldCacheImages=((startup&&cacheSetting==='true')||(cacheSetting!=='false'&&providers.includes('yugioh')))&&imageCollectionAllowed('yugioh');if(shouldCacheImages){console.log('starting card image cache');const images=await cacheYugiohImages(supabaseFetch,{limit:Number(process.env.CARD_IMAGE_CACHE_LIMIT||15000),concurrency:Number(process.env.CARD_IMAGE_CACHE_CONCURRENCY||4)});console.log('card image cache complete',JSON.stringify(images))}}catch(error){console.error('scheduled catalog/image sync failed',error.message)}finally{syncRunning=false}};
     // The first look waits until the sitemap and coverage warm-ups (15 s and 30 s after start) are done: a sync holds tens of MB (YGOPRODeck's card list alone is 20 MB of JSON) and must not peak together with them.
     setTimeout(runScheduledCatalogSync,process.env.CATALOG_WARM_ON_START!=='false'?45000:3000);const intervalMinutes=Number(process.env.CATALOG_SYNC_INTERVAL_MINUTES??60);if(intervalMinutes>0)setInterval(runScheduledCatalogSync,intervalMinutes*60000).unref()}
 });

@@ -354,13 +354,15 @@ test('HTTP: the home page and game pages get a canonical, og:image and (games) t
   assert.match(head(home.body), /<title>好卡在 CardSeek｜TCG 卡牌圖鑑<\/title>/);
   assert.equal(home.body.includes('<noscript>'), indexHtml.includes('<noscript>'), 'no card summary is added to the home page');
   assert.equal((home.body.match(/rel="canonical"/g) || []).length, 1);
-  for (const path of ['/?game=yugioh&region=JP&sort=rarity-desc&q=x&pages=2', '/?game=yugioh']) {
+  for (const path of ['/?game=haikyuu&region=JP&sort=rarity-desc&q=x&pages=2', '/?game=haikyuu']) {
     const page = await get(path);
     assert.equal(page.status, 200, path);
-    assert.match(head(page.body), /<title>遊戲王卡牌圖鑑｜好卡在 CardSeek<\/title>/, path);
-    assert.match(head(page.body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/\?game=yugioh">/, path);
+    assert.match(head(page.body), /<title>排球少年卡牌圖鑑｜好卡在 CardSeek<\/title>/, path);
+    assert.match(head(page.body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/\?game=haikyuu">/, path);
     assert.match(head(page.body), /<meta property="og:image" content="https:\/\/seo\.example\.test\/assets\/brand\/web\/og-default-1200x630\.png">/, path);
   }
+  // 遊戲王在第二庫：沒設定第二庫（這個測試只有主庫）時它不是有效遊戲，當成首頁。
+  assert.match(head((await get('/?game=yugioh')).body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/">/, 'yugioh needs the second database');
   assert.match(head((await get('/?game=bogus')).body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/">/, 'an unknown game is the home page');
   for (const path of ['/?view=other', '/?game=pokemon&view=other', '/index.html']) assert.equal((await get(path)).body, indexHtml, path);
 });
@@ -444,7 +446,7 @@ test('HTTP: pages.xml needs no database', async () => {
   const pages = await get('/sitemaps/pages.xml');
   assert.equal(pages.status, 200);
   assert.match(pages.type, /^application\/xml/);
-  assert.deepEqual([...pages.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&')), ['https://seo.example.test/', ...['pokemon', 'onepiece', 'yugioh', 'haikyuu', 'weiss-schwarz', 'dragonball-fw'].map(game => `https://seo.example.test/?game=${game}`), 'https://seo.example.test/?view=about', 'https://seo.example.test/?view=privacy', 'https://seo.example.test/?view=market']);
+  assert.deepEqual([...pages.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&')), ['https://seo.example.test/', ...['pokemon', 'onepiece', 'haikyuu', 'weiss-schwarz', 'dragonball-fw'].map(game => `https://seo.example.test/?game=${game}`), 'https://seo.example.test/?view=about', 'https://seo.example.test/?view=privacy', 'https://seo.example.test/?view=market']);
 });
 
 test('HTTP: a failed sitemap build is a 503 and is not cached; concurrent requests share one build; keyset paging covers every card once', async () => {

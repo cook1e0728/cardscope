@@ -51,6 +51,7 @@ import {
   finishCoverage,
   getFallbackCatalogCopy,
   mergeCatalogRows,
+  mergeCoverageSeriesRows,
   referenceChange,
   referencePriceFromRow,
   uniqueValues,
@@ -849,10 +850,21 @@ export function createSnapshotGenerator({
     const legacyPrintingSelect = 'id,cardId:card_id,seriesId:series_id,region,language,localSetCode:local_set_code,localCardNumber:local_card_number,rarity,imageUrl:image_url,sourceUrl:source_url,source,providerId:provider_id,releaseDate:release_date,imageRehostRequired:image_rehost_required';
     const legacyImageSelect = 'id,cardId:card_id,language,source,imageUrl:image_url,sourceUrl:source_url,isPrimary:is_primary,fetchedAt:fetched_at';
 
-    const seriesResult = await withRetry(() =>
-      db.fetchAll('/tcg_series?select=id,gameId:game_id,region,language,providerId:provider_id,sourceUrl:source_url,updatedAt:updated_at,metadata&order=game_id,region,id', 1000, { db: 'main' })
+    const coverageSeriesPath = '/tcg_series?select=id,gameId:game_id,region,language,providerId:provider_id,sourceUrl:source_url,updatedAt:updated_at,metadata&order=game_id,region,id';
+    const loadCoverageSeries = targetDb => withRetry(() =>
+      db.fetchAll(coverageSeriesPath, 1000, { db: targetDb, ...(targetDb === 'ip2' ? { timeoutMs: db.secondDbTimeoutMs } : {}) })
     ).then(rows => ({ rows, status: 'complete' }))
       .catch(() => ({ rows: [], status: 'unknown', error: UPSTREAM_ERROR }));
+    // 第二庫的遊戲（UNION ARENA、遊戲王）系列也要進基準；第二庫失敗只讓系列狀態變 unknown，主庫的列照用。
+    const [mainSeries, secondSeries] = await Promise.all([
+      loadCoverageSeries('main'),
+      db.secondDbConfigured() ? loadCoverageSeries('ip2') : { rows: [], status: 'complete' }
+    ]);
+    const seriesResult = {
+      rows: mergeCoverageSeriesRows(mainSeries.rows, secondSeries.rows),
+      status: mainSeries.status === 'complete' && secondSeries.status === 'complete' ? 'complete' : 'unknown',
+      ...(mainSeries.error || secondSeries.error ? { error: UPSTREAM_ERROR } : {})
+    };
 
     const gameIds = [...db.catalogGameIds()];
     const cardGroups = [];
@@ -1079,15 +1091,10 @@ export function createSnapshotGenerator({
     const seriesRows = [];
     await collectSitemapRows(groups, seriesRows, 'main');
     if (db.secondDbConfigured()) {
+      // 第二庫失敗就整份丟錯：只有主庫的 sitemap 會少掉遊戲王／UNION ARENA 的網址，不能蓋掉 KV 裡上一份好的。
       const secondGroups = new Map();
-      const secondSeries = [];
-      try {
-        await collectSitemapRows(secondGroups, secondSeries, 'ip2');
-        for (const [id, entry] of secondGroups) groups.set(id, entry);
-        seriesRows.push(...secondSeries);
-      } catch (error) {
-        console.error('second database sitemap failed; main rows only', error?.message || error);
-      }
+      await collectSitemapRows(secondGroups, seriesRows, 'ip2');
+      for (const [id, entry] of secondGroups) groups.set(id, entry);
     }
     const currentNow = now();
     const generated = new Date(currentNow).toISOString().slice(0, 10);
@@ -1100,7 +1107,8 @@ export function createSnapshotGenerator({
     return {
       index: renderSitemapIndex(indexEntries),
       pages: renderUrlSet(pageSitemapEntries(publicBaseUrl, [...db.catalogGameIds()])),
-      series: renderUrlSet(seriesSitemapEntries(publicBaseUrl, seriesRows)),
+      // 觀察期兩庫都有遊戲王的系列：依 id 去重（後面的第二庫列蓋掉主庫列）。
+      series: renderUrlSet(seriesSitemapEntries(publicBaseUrl, [...new Map(seriesRows.map(row => [row.id, row])).values()])),
       cards: cardFiles,
       cardCount: groups.size,
       cardFileCount: cardFiles.length,
