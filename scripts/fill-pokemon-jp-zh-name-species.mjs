@@ -4,6 +4,7 @@
 // Rules, all ending in an optional ex/EX/GX/V/VMAX/VSTAR written without a space (超夢EX, 皮卡丘ex):
 //   species        ウパー -> 烏波
 //   regional-form  アローラロコン -> 阿羅拉 六尾 (same spacing as the existing derived names)
+//   owner          カスミのギャラドス -> <小霞的>暴鯉龍: owner zh from TW-official <owner>の… cards, only when that owner has one zh spelling.
 //   tw-name        名探偵ピカチュウ -> 名偵探皮卡丘: a kanji prefix whose characters are exactly those of a TW official card name's prefix, and only one such TW name.
 // Dry-run by default; --apply writes only where name_zh is still empty, in transactional batches.
 // Usage: node scripts/fill-pokemon-jp-zh-name-species.mjs --csv pokemon_species_names.csv [--out plan.json] [--apply] [--batch 200]
@@ -61,7 +62,19 @@ function speciesTail(base, species) {
   return null;
 }
 
-export function planSpeciesNames(rows, species, twNames) {
+// Owner names (カスミの… -> 小霞) from TW-official JP cards written <owner>の<rest> = <owner>的<rest>; an owner with two zh spellings is dropped.
+export function ownerNames(rows) {
+  const seen = new Map();
+  for (const r of rows) {
+    if (!OFFICIAL.has(r.b) || !r.name_zh?.trim()) continue;
+    const ja = /^(.+?)の./.exec(jaKey(r.name_ja)), zh = /^<?([^<>的\s]+)的>?./.exec(r.name_zh.trim().normalize('NFKC'));
+    if (!ja || !zh) continue;
+    (seen.get(ja[1]) || seen.set(ja[1], new Set()).get(ja[1])).add(zh[1]);
+  }
+  return new Map([...seen].filter(([, zh]) => zh.size === 1).map(([ja, zh]) => [ja, [...zh][0]]));
+}
+
+export function planSpeciesNames(rows, species, twNames, owners = new Map()) {
   const plan = [], skipped = new Map(), skip = reason => skipped.set(reason, (skipped.get(reason) || 0) + 1);
   for (const r of rows) {
     if (r.name_zh?.trim() || !r.name_ja?.trim()) continue;
@@ -70,6 +83,8 @@ export function planSpeciesNames(rows, species, twNames) {
     let zh = null, rule = null;
     if (!hit.prefix) { zh = hit.zh + affix; rule = 'species'; }
     else if (REGIONAL[hit.prefix]) { zh = `${REGIONAL[hit.prefix]} ${hit.zh}${affix}`; rule = 'regional-form'; }
+    // Same Source name markup as the official owner cards (<小霞的>暴鯉龍).
+    else if (hit.prefix.endsWith('の') && owners.has(hit.prefix.slice(0, -1))) { zh = `<${owners.get(hit.prefix.slice(0, -1))}的>${hit.zh}${affix}`; rule = 'owner'; }
     else if (HAN.test(hit.prefix)) {
       const want = sortedChars(hit.prefix), tail = hit.zh + affix;
       const found = [...twNames].filter(n => n.endsWith(tail) && n.length > tail.length && sortedChars(n.slice(0, -tail.length)) === want);
@@ -115,7 +130,7 @@ async function main() {
   if (!arg('--csv')) throw new Error('--csv <pokemon_species_names.csv> is required');
   const size = Math.min(1000, Number(arg('--batch')) || 200), out = arg('--out');
   const species = parseSpeciesCsv(readFileSync(arg('--csv'), 'utf8')), rows = sql(FETCH_JP), conflicts = checkSpecies(species, rows);
-  const { plan, skipped } = planSpeciesNames(rows, species, new Set(sql(FETCH_TW).map(r => r.name)));
+  const { plan, skipped } = planSpeciesNames(rows, species, new Set(sql(FETCH_TW).map(r => r.name)), ownerNames(rows));
   if (out) writeFileSync(out, JSON.stringify({ plan, conflicts }, null, 1));
   const byRule = {};
   for (const p of plan) byRule[p.rule] = (byRule[p.rule] || 0) + 1;
