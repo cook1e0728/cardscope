@@ -1,5 +1,5 @@
 {
- "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; effect-illustrator = same trainer type, same numbers in the effect text and a shared illustrator, required on both the direct zh-TW and the JA route; pokeapi-item = PokeAPI item_names agrees.",
+ "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; effect-illustrator = same trainer type, same numbers in the effect text and a shared illustrator, required on both the direct zh-TW and the JA route; pokeapi-item = PokeAPI item_names agrees. forms: Pokemon cards with a form in the English name; card-fingerprint = TCGdex EN and zh-TW cards share dex number, HP, attack costs and damages and an illustrator, unique both ways.",
  "en": [
   {
    "en": "Aarune",
@@ -1933,6 +1933,309 @@
    "zh": "洛拍棒",
    "basis": [
     "pokeapi-item"
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "en": "Bloodmoon Ursaluna",
+   "zh": "月月熊 赫月",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Castform Rainy Form",
+   "zh": "飄浮泡泡 雨水的樣子",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Castform Snowy Form",
+   "zh": "飄浮泡泡 雪雲的樣子",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Castform Sunny Form",
+   "zh": "飄浮泡泡 太陽的樣子",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Cornerstone Mask Ogerpon",
+   "zh": "厄鬼椪 礎石面具",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Cornerstone Mask Ogerpon ex",
+   "zh": "厄鬼椪 礎石面具ex",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Fan Rotom",
+   "zh": "旋轉洛托姆",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Hearthflame Mask Ogerpon",
+   "zh": "厄鬼椪 火灶面具",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Hearthflame Mask Ogerpon ex",
+   "zh": "厄鬼椪 火灶面具ex",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Heat Rotom",
+   "zh": "加熱洛托姆",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Ice Rider Calyrex V",
+   "zh": "白馬蕾冠王V",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Ice Rider Calyrex VMAX",
+   "zh": "白馬蕾冠王VMAX",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Iono's Kilowattrel",
+   "zh": "奇樹的大電海燕",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Mow Rotom",
+   "zh": "切割洛托姆",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Origin Forme Dialga V",
+   "zh": "起源帝牙盧卡V",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Origin Forme Dialga VSTAR",
+   "zh": "起源帝牙盧卡VSTAR",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Origin Forme Palkia V",
+   "zh": "起源帕路奇亞V",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Origin Forme Palkia VSTAR",
+   "zh": "起源帕路奇亞VSTAR",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Alakazam",
+   "zh": "光輝胡地",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Charizard",
+   "zh": "光輝噴火龍",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Charjabug",
+   "zh": "光輝蟲電寶",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Eternatus",
+   "zh": "光輝無極汰那",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Gardevoir",
+   "zh": "光輝沙奈朵",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Greninja",
+   "zh": "光輝甲賀忍蛙",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Hawlucha",
+   "zh": "光輝摔角鷹人",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Heatran",
+   "zh": "光輝席多藍恩",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Hisuian Sneasler",
+   "zh": "光輝洗翠 大狃拉",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Jirachi",
+   "zh": "光輝基拉祈",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Steelix",
+   "zh": "光輝大鋼蛇",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Radiant Tsareena",
+   "zh": "光輝甜冷美后",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Rapid Strike Urshifu",
+   "zh": "連擊武道熊師",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Rapid Strike Urshifu V",
+   "zh": "連擊武道熊師V",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Rapid Strike Urshifu VMAX",
+   "zh": "連擊武道熊師VMAX",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Shadow Rider Calyrex V",
+   "zh": "黑馬蕾冠王V",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Shadow Rider Calyrex VMAX",
+   "zh": "黑馬蕾冠王VMAX",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Single Strike Urshifu",
+   "zh": "一擊武道熊師",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Single Strike Urshifu V",
+   "zh": "一擊武道熊師V",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Single Strike Urshifu VMAX",
+   "zh": "一擊武道熊師VMAX",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Teal Mask Ogerpon",
+   "zh": "厄鬼椪 碧草面具",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Teal Mask Ogerpon ex",
+   "zh": "厄鬼椪 碧草面具ex",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Wash Rotom",
+   "zh": "清洗洛托姆",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Wellspring Mask Ogerpon",
+   "zh": "厄鬼椪 水井面具",
+   "basis": [
+    "card-fingerprint"
+   ]
+  },
+  {
+   "en": "Wellspring Mask Ogerpon ex",
+   "zh": "厄鬼椪 水井面具ex",
+   "basis": [
+    "card-fingerprint"
    ]
   }
  ]

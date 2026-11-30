@@ -12,14 +12,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RUN_SQL = fileURLToPath(new URL('./run-sql.mjs', import.meta.url));
 const DICT = fileURLToPath(new URL('../data/pokemon-trainer-names-zh.json', import.meta.url));
+const SIDES = ['en', 'ja', 'forms'];
 export const BASIS = 'trainer-dictionary';
 const TAG = '$' + 'trainer' + '$';
 const WHERE = {
   en: "c.source = 'pokemontcg' and c.metadata->>'supertype' in ('Trainer', 'Energy') and c.name_en = p.k",
+  // Pokemon cards whose English name carries a form (Teal Mask Ogerpon ex -> 厄鬼椪 碧草面具ex).
+  forms: "c.source = 'pokemontcg' and c.metadata->>'supertype' = 'Pokémon' and c.name_en = p.k",
   ja: "c.name_ja = p.k and exists (select 1 from public.tcg_series s where s.id = c.series_id and s.region = 'JP')",
 };
 
-// side: 'en' | 'ja'; rows: [{ k, zh, basis }]. Writes only empty name_zh, same columns as the cross-version fill.
+// side: 'en' | 'ja' | 'forms'; rows: [{ k, zh, basis }]. Writes only empty name_zh, same columns as the cross-version fill.
 export const applySql = (side, rows) => `with p as (select * from jsonb_to_recordset(${TAG}${JSON.stringify(rows)}${TAG}::jsonb) as x(k text, zh text, basis text)),
 u as (
   update public.tcg_cards c set
@@ -37,12 +40,13 @@ select count(*) updated from u;`;
 // Dictionary file -> { en: rows, ja: rows } in applySql's shape; a key listed twice is an error.
 export function loadDictionary(text) {
   const dict = JSON.parse(text), out = {};
-  for (const side of ['en', 'ja']) {
+  for (const side of SIDES) {
     const seen = new Set();
-    out[side] = dict[side].map(e => {
-      if (seen.has(e[side])) throw new Error(`duplicate ${side} key: ${e[side]}`);
-      seen.add(e[side]);
-      return { k: e[side], zh: e.zh, basis: e.basis.join(',') };
+    const field = side === 'forms' ? 'en' : side;
+    out[side] = (dict[side] || []).map(e => {
+      if (seen.has(e[field])) throw new Error(`duplicate ${side} key: ${e[field]}`);
+      seen.add(e[field]);
+      return { k: e[field], zh: e.zh, basis: e.basis.join(',') };
     });
   }
   return out;
@@ -62,7 +66,7 @@ async function main() {
   const dict = loadDictionary(readFileSync(DICT, 'utf8'));
   console.log(JSON.stringify({ en: dict.en.length, ja: dict.ja.length, coverageBefore: sql(TOTAL) }));
   if (!process.argv.includes('--apply')) return console.log('dry-run only (pass --apply to write)');
-  for (const side of ['en', 'ja']) console.log(side, JSON.stringify(sql(applySql(side, dict[side]), true)));
+  for (const side of SIDES) console.log(side, JSON.stringify(sql(applySql(side, dict[side]), true)));
   console.log(JSON.stringify({ coverageAfter: sql(TOTAL) }));
 }
 
