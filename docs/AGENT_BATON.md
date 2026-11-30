@@ -1,7 +1,7 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-11-30 下午（台灣）｜更新者：Claude Code
+> 上次更新：2026-11-30 晚（台灣）｜更新者：Claude Code
 
 ## 角色
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
@@ -45,7 +45,7 @@
 |---|---|---|---|
 | P0-B | tcgapi-pricing 加上和 price-snapshot 相同的 440 MiB 煞車（`cardscope_db_size_bytes`） | `providers/tcgapi-pricing.mjs`、測試 | 超過線時不寫，記 `DB_SIZE_BRAKE`；有測試 |
 | P0-C | 查 `browse_card_keys_mat` 每次重建後膨脹成約 2 倍的原因（build／publish 新舊世代並存），提出不膨脹的 migration 草案。**只提案、不套用** | `supabase/migrations/`（草案）、`docs/evidence/` | 有實測數字和回滾步驟 |
-| P1-B | `image_official_jp_targets` 排除日本官方卡片搜尋沒有收錄的舊世代（PMCG、ADV、DP 以前），改成從新系列往舊系列排 | 新 migration、測試 | 每週三不再查 PMCG／ADV |
+| P1-B | `image_official_jp_targets` 排除日本官方卡片搜尋沒有收錄的舊世代（PMCG、ADV、DP 以前），改成從新系列往舊系列排；rights_note 有 stand-in: 的借用圖要算「仍然缺圖」 | 新 migration、測試 | 每週三不再查 PMCG／ADV |
 | P3-A | **必修誤導**：台版卡詳細頁顯示的價格屬於其他版本時，就算只有一條線，也要印出「日版」，頂部價格也要一致 | `price-timeline.js`、`providers/read-api.mjs`（價格頭）、測試 | 台版卡看到的價格一定有地區字樣 |
 | P2-B | 卡名誠實與搜尋：①排球少年／黑白雙翼 1,826 張 `name_zh = name_ja`，覆蓋率統計不可算成有中文名 ②修搜尋別名「載入更多」第二頁變 0 筆（前端沒帶 `meta.aliasExpanded`）③UA、黑白雙翼、排球少年、航海王的角色中→日搜尋別名 JSON（只做搜尋，不寫進卡名） | `index.html`、`providers/search-aliases.mjs`、`data/`、覆蓋率查詢、測試 | 「日向翔陽」搜得到卡；第二頁有結果 |
 
@@ -65,12 +65,94 @@
 | P3-B | 台版寶可夢卡牆和收藏頁顯示「同卡號日版參考價」，一定要標日版。收藏頁另列一行，不算進總值 | **需使用者先看預覽**；依賴 P3-A |
 | P1-C | 509 張日版老卡借用美版卡圖（寫 `card_images`、標英文版卡圖），另修 PMCG4-010「邪惡霸王花」 | **Claude 負責**（配對資料在 Claude 本機）；需同意 |
 
+### 2026-11-30 晚：使用者改走「人工策展匯入」（取代上面依賴第三方來源的部分）
+
+**使用者決定**：
+- 不採用 TCGCSV。
+- 不直接匯入未查證的遊戲王開源庫。
+- 不把圖片轉存到 Storage。
+- 價格堅持同版本比較。
+- 官方卡圖、官方卡名、價格對應都由使用者親自整理，經管線審核後匯入。
+- 這一節取代上方的 P2-C（遊戲王中文庫調查），P1-D 也不做。
+
+**P0-A 使用者已同意（2026-11-30）**：
+- 只做 `VACUUM FULL browse_card_keys_mat` 和 `VACUUM FULL price_snapshots`，不刪任何資料。舊快照早已依 ADR 0046 封存，再清也只省約 5 MB。
+- 在台灣時間 02:00–05:00 執行，不可以在 :25 重建、快照、目錄同步執行中做。
+- 前後都記錄 `pg_database_size` 和兩張表的大小。
+- 做完要確認下一輪 price-snapshot 沒有被 `DB_SIZE_BRAKE` 擋下。
+- 預估只會降到約 439 MiB，剛好在煞車線上，所以要同時推進 P0-C。
+
+**eBay**：
+- 使用者會自己在 Worker 加 `EBAY_CLIENT_ID`、`EBAY_CLIENT_SECRET`（`wrangler secret put`）。
+- Antigravity 不可以碰金鑰，只做 P3-D（接受有連字號的卡號）。
+
+#### 規格查證（Claude 查正式庫和程式碼；第二意見來自 agy `gemini-4-hydrogen-medium`，15 點中 13 點成立）
+- **沒有 `card_identities` 表**：`providers/README.md` 是舊描述，`/api/card-identities` 已在 10-28 刪除。卡片身分一律用 `tcg_cards.id`。日版、台版、美版是各自獨立的卡，彼此用 `canonical_id` 連起來。
+- **`tcg_cards.aliases` 搜不到**：搜尋只比對 `search_names`，它不含 aliases；aliases 只用來排序，`search_text` 也只在卡名完全沒命中時才查。所以 `alias_zh` **不寫資料庫**，改寫進 repo 的搜尋別名檔 `data/<game>-search-aliases.json`（`{alias, expandsTo}`，`providers/search-aliases.mjs`）。`expandsTo` 要填官方卡名或日文名。
+- **改 `tcg_cards` 有副作用**：
+  - 會觸發 `browse_note_cards_update`，整個遊戲的瀏覽鍵過期，每小時 :25 重建，表會膨脹；
+  - 會觸發 `sync_tcg_canonical_from_card`。
+  - 所以寫卡名的批次一次最多 200 張，而且主庫要**低於 430 MiB**。
+- **`card_images` 沒有這些觸發器**：只寫卡圖的批次，主庫低於 460 MiB 就可以做。
+- **`metadata` 只能合併、不能覆寫**：一律用 `coalesce(metadata,'{}') || jsonb_build_object(...)`，否則會洗掉 `numberStatus` 等既有欄位。
+- **UNION ARENA 在副庫 `cardscope-ip2`**：匯出和匯入都要依 game 分流到對的資料庫。
+- **`tcg_card_names` 不寫**：這張表預計停用（P0-D）。
+- **`price_snapshots` 有 CHECK 限制**：provider 只能是 `tcgplayer`、`cardmarket`，幣別只能是 `EUR`、`USD`，而且沒有 `price_type` 欄。`price_reference_best`、`buildPriceHistory`、`collection-valuation.mjs` 也寫死了這兩個來源。任何新價格來源都要先改 schema 和這幾處白名單，等 P0 完成後才能提案。
+- **借用他版圖**：依 ADR 0031 和 11-03 補 158 張的先例可以，但一定要標示。
+  - `PRODUCT_PLAN` §3 的「不拿他版冒充」指的是不能沒標示。
+  - 借用圖會讓缺圖排程以為這張卡已經有圖，所以要在 `rights_note` 寫上 `stand-in:<被借的 card_id>`，P1-B 也要把借用圖當成「仍然缺圖」。
+- **不成立的 2 點**：
+  - agy 說「430 MiB 門檻會讓腳本無法執行」：這個門檻本來就是要等 P0 做完。
+  - agy 說「借用圖違反 PRODUCT_PLAN」：上一點已說明，只要有標示就可以。
+
+#### 策展封包
+| 包 | 內容 | 依賴 | 完成標準 |
+|---|---|---|---|
+| C1 匯出 | `scripts/export-curated-gaps.mjs --game --series [--missing images,names,prices]` 依遊戲和系列匯出缺口 CSV，寫法見下方「CSV 規格」；依 game 分流兩個資料庫；只讀不寫 | 無 | 一個系列匯出後用 Excel 和 Google Sheets 開都不亂碼，卡號不會變成日期 |
+| C2 匯入 | `scripts/import-curated-batch.mjs <csv>`：預設 dry-run，加 `--apply` 才寫，加 `--batch` 調整每批張數（最多 200）。驗證和寫入照下方「C2 規則」；證據放 `docs/evidence/curated/<批次>/`（`input.csv`、`plan.json`、`result.json`）。`data/source-registry.json` 為每個來源加 `imageHosts`（允許的主機與路徑開頭），寫測試確認正式庫現有的 `card_images` 主機都對得到某個來源 | C1 | 測試用固定的 fixture 涵蓋每一條拒絕規則；dry-run 輸出人看得懂的差異表 |
+| C3 試跑 1（卡圖） | 日版寶可夢 **17 張**缺圖：SM5p 5、SM1p 4、M6 3、SM2p 3、S8b 1、SM12 1。使用者從日本官方卡片搜尋找到圖片網址填進 CSV，先 dry-run 給使用者看，再 apply | C2、P1-B | 17 張正式站有圖；之後的週三補圖不會再碰這幾張 |
+| C4 試跑 2（卡名） | 選一個日版系列，挑台版有官方譯名、但自動配對失敗的訓練家卡；使用者附台版官方頁網址 | C2、主庫低於 430 MiB | `nameZhBasis: curated-official`，詳細頁不標非官方 |
+| S1 綜合參考價（只做詳細頁） | 規則見下方「價格綜合規則」。只用現有資料（tcgplayer＋cardmarket），不改 schema；卡牆維持現在的單一來源 | P3-A；給使用者看預覽 | 1440 和 375 截圖；明細列出每個來源、價格類型和日期 |
+| C5 價格對應（之後） | migration 新增 `price_curated_links(card_id, provider, provider_card_id, variant, evidence_url, batch)`；快照優先用它，但保留卡名和卡號比對防止配錯；跟 `price_product_links`（每天自動覆寫）分開 | P0 完成；**需使用者同意 migration** | 配對錯誤的卡會被擋下並寫進報告 |
+
+**CSV 規格**
+- 唯讀欄：`card_id, game, region, series_id, set_code, card_number, name_ja, name_en, current_name_zh, has_image, row_hash`。
+- 可填欄：`name_zh, name_zh_evidence_url, alias_zh(| 分隔), image_url, image_source, image_evidence_url, standin_from_card_id, image_note, price_provider, provider_card_id, price_variant, price_evidence_url, reviewer_note`。
+- `row_hash` 怎麼算：唯讀欄依序，每欄先做 NFKC 並去頭尾空白，空值一律當成 `""`，用 `\u001f` 接起來，取 sha256 的前 12 碼。
+- 檔案用 UTF-8 加 BOM。`card_number` 前面加 `'`，避免 Excel 改成日期；匯入時去掉。
+
+**C2 規則**
+- 身分檢查：`card_id` 要存在，`row_hash` 要相符。
+- 卡名：
+  - `name_zh` 只寫目前空白的卡；有值但不同就列進衝突報告，不覆寫；
+  - `name_zh` 不可等於 `name_ja`；
+  - 一定要附 `name_zh_evidence_url`，網域要是該 IP 的官方網站。
+- 卡圖：
+  - `image_url` 必須是 https，網域和路徑屬於 `image_source` 的 `imageHosts`；
+  - `image_source` 的 `imageDisplayPolicies` 必須是 `risk-accepted`；
+  - 擋掉 `sourceDisplayDenied()`、`external-only`、`link-only` 的來源；
+  - 用 GET 檢查回 200、content-type 是 `image/*`，同一主機每次請求間隔至少 1 秒。CORP same-site 的主機改用 `/api/images/onepiece` 代理檢查，主機不在代理白名單就拒絕；
+  - 借用他版圖時，`standin_from_card_id` 和 `image_note` 都必填，而且被借的卡要跟這張卡同 `canonical_id`，或兩張的 official number 和日文名相同。
+- 寫入：
+  - `card_images`：`language` 填來源語言；`on_conflict (card_id, source, image_url)`；卡片原本沒有主圖時才設 `is_primary`；`rights_note 'ADR 0031 curated <批次>'`（借用圖再加 `stand-in:<card_id>`）。
+  - 卡名寫進 `metadata` 的 `nameZhBasis: curated-official`、`nameZhSource`、`nameZhEvidence`、`curatedBatch`。
+  - `alias_zh` 輸出成搜尋別名 JSON 的修改，走 PR 審核。
+- 每次 apply 前檢查 `cardscope_db_size_bytes`（門檻見上方）。寫完不要手動重建瀏覽鍵，交給 :25 的排程。
+
+**價格綜合規則**
+- 只合成 `market`（平台均價）。條件：同一個 `card_id`（同一版本、同地區），同 variant，未鑑定，7 天內，各來源先換成新台幣再比。
+- 兩個來源顯示「平台參考價 NT$a–b（2 個來源）」；三個以上顯示中位數加區間。
+- 最高除以最低超過 3 倍時不合成，只列明細，並標「來源差異大」。
+- `listing`（eBay 現售）、`buyback`、`retail`、`user_report`、鑑定卡，永遠各自一行，不合成。
+- `sale` 目前沒有可以存庫的合法成交來源，暫時不顯示。
+- 台版卡借用日版價（P3-B）時一律另列一行，不合成，也不算進台版。
+
 ### 要使用者決定（Antigravity 不可以做）
-- **P0-A**：半夜對 `browse_card_keys_mat`（和 `price_snapshots`）做 `VACUUM FULL`。預估省 35–40 MB，表會鎖住幾十秒。做完約 439 MiB，剛好卡在煞車線，所以要搭配 P0-C。
+- **P0-A（使用者已於 11-30 晚同意，見上方「人工策展」一節）**：半夜對 `browse_card_keys_mat`（和 `price_snapshots`）做 `VACUUM FULL`。預估省 35–40 MB，表會鎖住幾十秒。做完約 439 MiB，剛好卡在煞車線，所以要搭配 P0-C。
 - **P0-D**：停寫並刪除網站沒在讀的 `tcg_card_names`（25 MB）。要先匯出備份，並改 `catalog-sync` 等同步程式。`PRODUCT_PLAN` 寫了「不刪表」，所以算破壞性操作。
 - **長期容量**：把遊戲王搬到第二庫 `cardscope-ip2`（可省 60–70 MB，免費），或升級 Pro（每月 25 美元，違反「不花錢」前提，需使用者明說）。
-- **P1-D**：遊戲王卡圖依 YGOPRODeck 條款改成自行快取（`source-registry` 的 imagePolicy）。
-- **P2-C**：遊戲王 14,181 張中文名的來源授權（先做唯讀調查報告）；做的話放 Cloudflare KV，不寫主庫。
+- **P1-D（使用者 11-30 晚決定不轉存，不做）**：遊戲王卡圖依 YGOPRODeck 條款改成自行快取（`source-registry` 的 imagePolicy）。
+- **P2-C（使用者 11-30 晚決定不直接匯入未查證的庫，改走人工策展）**：遊戲王 14,181 張中文名的來源授權（先做唯讀調查報告）；做的話放 Cloudflare KV，不寫主庫。
 - **TCGCSV**：維持不採用，除非使用者明確接受風險。
 
 ## 目前狀態
