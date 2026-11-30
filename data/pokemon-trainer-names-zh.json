@@ -1,0 +1,1587 @@
+{
+ "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; pokeapi-item = PokeAPI item_names agrees.",
+ "en": [
+  {
+   "en": "Aarune",
+   "zh": "基利",
+   "basis": [
+    "illustrator-via-ja:ギリー"
+   ]
+  },
+  {
+   "en": "Acerola's Mischief",
+   "zh": "阿塞蘿拉的惡作劇",
+   "basis": [
+    "illustrator-via-ja:アセロラのいたずら"
+   ]
+  },
+  {
+   "en": "Acerola's Premonition",
+   "zh": "阿塞蘿拉的預感",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:アセロラの予感"
+   ]
+  },
+  {
+   "en": "Acro Bike",
+   "zh": "越野自行車",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Adaman",
+   "zh": "剛石",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:セキ"
+   ]
+  },
+  {
+   "en": "Agatha",
+   "zh": "菊子",
+   "basis": [
+    "illustrator-via-ja:キクコ"
+   ]
+  },
+  {
+   "en": "Air Balloon",
+   "zh": "氣球",
+   "basis": [
+    "illustrator-via-ja:ふうせん",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Amarys",
+   "zh": "納莉",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ネリネ"
+   ]
+  },
+  {
+   "en": "Anthea & Concordia",
+   "zh": "巴貝娜與荷蓮娜",
+   "basis": [
+    "illustrator-via-ja:バーベナとヘレナ"
+   ]
+  },
+  {
+   "en": "Arezu",
+   "zh": "火夏",
+   "basis": [
+    "illustrator-via-ja:ヒナツ"
+   ]
+  },
+  {
+   "en": "Arven",
+   "zh": "派帕",
+   "basis": [
+    "illustrator-via-ja:ペパー"
+   ]
+  },
+  {
+   "en": "AZ's Tranquility",
+   "zh": "AZ的平和",
+   "basis": [
+    "illustrator-via-ja:AZの安らぎ"
+   ]
+  },
+  {
+   "en": "Babiri Berry",
+   "zh": "霹霹果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Beast Ball",
+   "zh": "究極球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Big Malasada",
+   "zh": "大馬拉薩達",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Black Belt",
+   "zh": "黑帶",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Blanche",
+   "zh": "布蘭雪",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination"
+   ]
+  },
+  {
+   "en": "Blunder Policy",
+   "zh": "打空保險",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Briar",
+   "zh": "白蕾雅",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Café Master",
+   "zh": "老闆",
+   "basis": [
+    "illustrator-via-ja:マスター"
+   ]
+  },
+  {
+   "en": "Caitlin",
+   "zh": "嘉德麗雅",
+   "basis": [
+    "illustrator-via-ja:カトレア"
+   ]
+  },
+  {
+   "en": "Camping Gear",
+   "zh": "露營組合",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Canari",
+   "zh": "卡娜莉",
+   "basis": [
+    "illustrator-via-ja:カナリィ"
+   ]
+  },
+  {
+   "en": "Carmine",
+   "zh": "丹瑜",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Cassiopeia",
+   "zh": "仙后",
+   "basis": [
+    "illustrator-via-ja:カシオペア"
+   ]
+  },
+  {
+   "en": "Cheren",
+   "zh": "黑連",
+   "basis": [
+    "illustrator-via-ja:チェレン"
+   ]
+  },
+  {
+   "en": "Cheren's Care",
+   "zh": "黑連的關心",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:チェレンの気くばり"
+   ]
+  },
+  {
+   "en": "Cherish Ball",
+   "zh": "貴重球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Chili & Cilan & Cress",
+   "zh": "伯特與天桐與寇恩",
+   "basis": [
+    "illustrator-via-ja:ポッドとデントとコーン"
+   ]
+  },
+  {
+   "en": "Choice Band",
+   "zh": "講究頭帶",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Choice Belt",
+   "zh": "講究腰帶",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Clavell",
+   "zh": "克拉韋爾",
+   "basis": [
+    "illustrator-via-ja:クラベル"
+   ]
+  },
+  {
+   "en": "Clemont's Quick Wit",
+   "zh": "希特隆的機智",
+   "basis": [
+    "illustrator-via-ja:シトロンの機転"
+   ]
+  },
+  {
+   "en": "Clive",
+   "zh": "聶凱",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:ネルケ"
+   ]
+  },
+  {
+   "en": "Colbur Berry",
+   "zh": "刺耳果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Colress's Experiment",
+   "zh": "阿克羅瑪的實驗",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:アクロマの実験"
+   ]
+  },
+  {
+   "en": "Copycat",
+   "zh": "模仿少女",
+   "basis": [
+    "illustrator-via-ja:モノマネむすめ"
+   ]
+  },
+  {
+   "en": "Counter Gain",
+   "zh": "反擊增幅器",
+   "basis": [
+    "illustrator-via-ja:カウンターゲイン"
+   ]
+  },
+  {
+   "en": "Cynthia's Ambition",
+   "zh": "竹蘭的霸氣",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:シロナの覇気"
+   ]
+  },
+  {
+   "en": "Dawn",
+   "zh": "小光",
+   "basis": [
+    "illustrator-via-ja:ヒカリ"
+   ]
+  },
+  {
+   "en": "Dendra",
+   "zh": "凰檗",
+   "basis": [
+    "illustrator-via-ja:キハダ"
+   ]
+  },
+  {
+   "en": "Drayton",
+   "zh": "杜若",
+   "basis": [
+    "illustrator-via-ja:カキツバタ"
+   ]
+  },
+  {
+   "en": "Dream Ball",
+   "zh": "夢境球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Dusk Ball",
+   "zh": "黑暗球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Dusk Stone",
+   "zh": "暗之石",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Electric Memory",
+   "zh": "電子記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Elesa's Sparkle",
+   "zh": "小菊兒的璀璨",
+   "basis": [
+    "illustrator-via-ja:カミツレのきらめき"
+   ]
+  },
+  {
+   "en": "Emcee's Hype",
+   "zh": "主持人的帶動",
+   "basis": [
+    "illustrator-via-ja:MCの盛り上げ"
+   ]
+  },
+  {
+   "en": "Energy Loto",
+   "zh": "能量籤",
+   "basis": [
+    "illustrator-via-ja:エネくじ"
+   ]
+  },
+  {
+   "en": "Energy Search",
+   "zh": "能量輸送",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Enhanced Hammer",
+   "zh": "改造之錘",
+   "basis": [
+    "illustrator-via-ja:改造ハンマー"
+   ]
+  },
+  {
+   "en": "Eri",
+   "zh": "枇琶",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ビワ"
+   ]
+  },
+  {
+   "en": "Erika's Invitation",
+   "zh": "莉佳的招待",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Escape Rope",
+   "zh": "離洞繩",
+   "basis": [
+    "illustrator-via-ja:あなぬけのヒモ",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Ethan's Adventure",
+   "zh": "阿響的冒險",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:ヒビキの冒険"
+   ]
+  },
+  {
+   "en": "Exp. Share",
+   "zh": "學習裝置",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:学習装置",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Feather Ball",
+   "zh": "飛羽球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Fennel",
+   "zh": "真菰",
+   "basis": [
+    "illustrator-via-ja:マコモ"
+   ]
+  },
+  {
+   "en": "Fighting Memory",
+   "zh": "戰鬥記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Fire Memory",
+   "zh": "火焰記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Fossil Quarry",
+   "zh": "化石採掘場",
+   "basis": [
+    "illustrator-via-ja:化石採掘場"
+   ]
+  },
+  {
+   "en": "Friend Ball",
+   "zh": "友友球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Friends in Hisui",
+   "zh": "洗翠的夥伴",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:ヒスイの仲間たち"
+   ]
+  },
+  {
+   "en": "Full Heal",
+   "zh": "萬靈藥",
+   "basis": [
+    "illustrator-elimination",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Furisode Girl",
+   "zh": "長袖和服少女",
+   "basis": [
+    "illustrator-via-ja:ふりそで"
+   ]
+  },
+  {
+   "en": "Gardenia's Vigor",
+   "zh": "菜種的活力",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination"
+   ]
+  },
+  {
+   "en": "Geeta",
+   "zh": "也慈",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:オモダカ"
+   ]
+  },
+  {
+   "en": "Giacomo",
+   "zh": "皮拿",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ピーニャ"
+   ]
+  },
+  {
+   "en": "Gladion's Final Battle",
+   "zh": "格拉吉歐的決戰",
+   "basis": [
+    "illustrator-via-ja:グラジオの決戦"
+   ]
+  },
+  {
+   "en": "Grant",
+   "zh": "查克洛",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:ザクロ"
+   ]
+  },
+  {
+   "en": "Grass Memory",
+   "zh": "青草記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Great Ball",
+   "zh": "超級球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Gutsy Pickaxe",
+   "zh": "堅毅十字鎬",
+   "basis": [
+    "illustrator-elimination",
+    "illustrator-via-ja:ガッツのつるはし"
+   ]
+  },
+  {
+   "en": "Gwynn",
+   "zh": "沐淨",
+   "basis": [
+    "illustrator-via-ja:ムク"
+   ]
+  },
+  {
+   "en": "Haban Berry",
+   "zh": "莓榴果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Hilda",
+   "zh": "鬥子",
+   "basis": [
+    "illustrator-via-ja:トウコ"
+   ]
+  },
+  {
+   "en": "Honey",
+   "zh": "甜甜蜜",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Hyper Potion",
+   "zh": "厲害傷藥",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Iono",
+   "zh": "奇樹",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Iris's Fighting Spirit",
+   "zh": "艾莉絲的鬥志",
+   "basis": [
+    "illustrator-via-ja:アイリスの闘志"
+   ]
+  },
+  {
+   "en": "Iscan",
+   "zh": "阿芒",
+   "basis": [
+    "illustrator-via-ja:ススキ"
+   ]
+  },
+  {
+   "en": "Jacinthe",
+   "zh": "由紫",
+   "basis": [
+    "illustrator-via-ja:ユカリ"
+   ]
+  },
+  {
+   "en": "Jacq",
+   "zh": "吉尼亞",
+   "basis": [
+    "illustrator-via-ja:ジニア"
+   ]
+  },
+  {
+   "en": "Janine's Secret Art",
+   "zh": "阿杏的秘招",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:アンズの秘技"
+   ]
+  },
+  {
+   "en": "Jasmine's Gaze",
+   "zh": "阿蜜的目光",
+   "basis": [
+    "illustrator-via-ja:ミカンのまなざし"
+   ]
+  },
+  {
+   "en": "Judge",
+   "zh": "裁判",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ジャッジマン"
+   ]
+  },
+  {
+   "en": "Kieran",
+   "zh": "烏栗",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:スグリ"
+   ]
+  },
+  {
+   "en": "Korrina's Focus",
+   "zh": "可爾妮的氣勢",
+   "basis": [
+    "illustrator-via-ja:コルニの気合い"
+   ]
+  },
+  {
+   "en": "Lacey",
+   "zh": "紫竽",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:タロ"
+   ]
+  },
+  {
+   "en": "Lady",
+   "zh": "千金小姐",
+   "basis": [
+    "illustrator-via-ja:おじょうさま"
+   ]
+  },
+  {
+   "en": "Lana's Aid",
+   "zh": "水蓮的照顧",
+   "basis": [
+    "illustrator-via-ja:スイレンのお世話"
+   ]
+  },
+  {
+   "en": "League Staff",
+   "zh": "聯盟職員",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination"
+   ]
+  },
+  {
+   "en": "Leftovers",
+   "zh": "吃剩的東西",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Level Ball",
+   "zh": "等級球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Light Ball",
+   "zh": "電氣球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Lillie's Determination",
+   "zh": "莉莉艾的決意",
+   "basis": [
+    "illustrator-via-ja:リーリエの決心"
+   ]
+  },
+  {
+   "en": "Lisia's Appeal",
+   "zh": "琉琪亞的展示",
+   "basis": [
+    "illustrator-via-ja:ルチアのアピール"
+   ]
+  },
+  {
+   "en": "Love Ball",
+   "zh": "甜蜜球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Lt. Surge's Bargain",
+   "zh": "馬志士的交易",
+   "basis": [
+    "illustrator-via-ja:マチスの取引"
+   ]
+  },
+  {
+   "en": "Lucky Egg",
+   "zh": "幸運蛋",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Lum Berry",
+   "zh": "木子果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Lumiose Galette",
+   "zh": "密阿雷格雷派餅",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Lure Ball",
+   "zh": "誘餌球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Magma Basin",
+   "zh": "熔岩的瀑布深潭",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:マグマの滝壺"
+   ]
+  },
+  {
+   "en": "Master Ball",
+   "zh": "大師球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Max Potion",
+   "zh": "全滿藥",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Mela",
+   "zh": "梅洛可",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:メロコ"
+   ]
+  },
+  {
+   "en": "Melony",
+   "zh": "美蓉",
+   "basis": [
+    "illustrator-via-ja:メロン"
+   ]
+  },
+  {
+   "en": "Miriam",
+   "zh": "米莫莎",
+   "basis": [
+    "illustrator-via-ja:ミモザ"
+   ]
+  },
+  {
+   "en": "Moomoo Cheese",
+   "zh": "哞哞乳酪",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Moomoo Milk",
+   "zh": "哞哞鮮奶",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Morty's Conviction",
+   "zh": "松葉的信心",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:マツバの確信"
+   ]
+  },
+  {
+   "en": "N's Plan",
+   "zh": "N的謀劃",
+   "basis": [
+    "illustrator-via-ja:Nの筋書き"
+   ]
+  },
+  {
+   "en": "Naveen",
+   "zh": "琵魯",
+   "basis": [
+    "illustrator-via-ja:ピュール"
+   ]
+  },
+  {
+   "en": "Nemona",
+   "zh": "妮莫",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ネモ"
+   ]
+  },
+  {
+   "en": "Nest Ball",
+   "zh": "巢穴球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Net Ball",
+   "zh": "捕網球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Nugget",
+   "zh": "金珠",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Occa Berry",
+   "zh": "巧可果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Ortega",
+   "zh": "奧爾迪加",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:オルティガ"
+   ]
+  },
+  {
+   "en": "Pal Pad",
+   "zh": "朋友手冊",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Paldean Student",
+   "zh": "帕底亞的學生",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:パルデアの学生"
+   ]
+  },
+  {
+   "en": "Paradise Resort",
+   "zh": "樂園度假地",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination"
+   ]
+  },
+  {
+   "en": "Passho Berry",
+   "zh": "千香果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Payapa Berry",
+   "zh": "福祿果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Penny",
+   "zh": "牡丹",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ボタン"
+   ]
+  },
+  {
+   "en": "Peony",
+   "zh": "皮歐尼",
+   "basis": [
+    "illustrator-via-ja:ピオニー"
+   ]
+  },
+  {
+   "en": "Phoebe",
+   "zh": "芙蓉",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:フヨウ"
+   ]
+  },
+  {
+   "en": "Picnic Basket",
+   "zh": "野餐籃",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:ピクニックバスケット"
+   ]
+  },
+  {
+   "en": "Poison Barb",
+   "zh": "毒針",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Poké Ball",
+   "zh": "精靈球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "PokéStop",
+   "zh": "寶可補給站",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination"
+   ]
+  },
+  {
+   "en": "Poppy",
+   "zh": "波琵",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ポピー"
+   ]
+  },
+  {
+   "en": "Potion",
+   "zh": "傷藥",
+   "basis": [
+    "illustrator-mutual",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Professor Sada's Vitality",
+   "zh": "奧琳博士的氣魄",
+   "basis": [
+    "illustrator-via-ja:オーリム博士の気迫"
+   ]
+  },
+  {
+   "en": "Professor Turo's Scenario",
+   "zh": "弗圖博士的劇本",
+   "basis": [
+    "illustrator-via-ja:フトゥー博士のシナリオ"
+   ]
+  },
+  {
+   "en": "Psychic Memory",
+   "zh": "精神記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Quick Ball",
+   "zh": "先機球",
+   "basis": [
+    "illustrator-mutual",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Raihan",
+   "zh": "奇巴納",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Rainbow Flower",
+   "zh": "虹色之花",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rapid Strike Style Mustard",
+   "zh": "馬士德 連擊流",
+   "basis": [
+    "illustrator-via-ja:マスタード れんげきのかた"
+   ]
+  },
+  {
+   "en": "Rare Candy",
+   "zh": "神奇糖果",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:ふしぎなアメ",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Repel",
+   "zh": "除蟲噴霧",
+   "basis": [
+    "illustrator-via-ja:むしよけスプレー",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rescue Carrier",
+   "zh": "救援行李箱",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:レスキューキャリー"
+   ]
+  },
+  {
+   "en": "Revival Herb",
+   "zh": "復活草",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Risky Ruins",
+   "zh": "險惡廢墟",
+   "basis": [
+    "illustrator-via-ja:危ない廃墟"
+   ]
+  },
+  {
+   "en": "Rocky Helmet",
+   "zh": "凸凸頭盔",
+   "basis": [
+    "illustrator-mutual",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rosa's Encouragement",
+   "zh": "鳴依的勉勵",
+   "basis": [
+    "illustrator-via-ja:メイのはげまし"
+   ]
+  },
+  {
+   "en": "Roseanne's Backup",
+   "zh": "濱名的後援",
+   "basis": [
+    "illustrator-via-ja:ハマナのバックアップ"
+   ]
+  },
+  {
+   "en": "Roto-Stick",
+   "zh": "洛拍棒",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rotom Bike",
+   "zh": "洛托姆自行車",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rotom Phone",
+   "zh": "手機洛托姆",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Roxanne",
+   "zh": "杜娟",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ツツジ"
+   ]
+  },
+  {
+   "en": "Roxie's Performance",
+   "zh": "霍米加的演奏",
+   "basis": [
+    "illustrator-via-ja:ホミカの演奏"
+   ]
+  },
+  {
+   "en": "Rusted Shield",
+   "zh": "腐朽的盾",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Rusted Sword",
+   "zh": "腐朽的劍",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Sacred Ash",
+   "zh": "聖灰",
+   "basis": [
+    "illustrator-via-ja:せいなるはい",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Saguaro",
+   "zh": "薩瓦羅",
+   "basis": [
+    "illustrator-via-ja:サワロ"
+   ]
+  },
+  {
+   "en": "Salvatore",
+   "zh": "賽吉",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination",
+    "illustrator-via-ja:セイジ"
+   ]
+  },
+  {
+   "en": "Serena",
+   "zh": "莎莉娜",
+   "basis": [
+    "illustrator-via-ja:セレナ"
+   ]
+  },
+  {
+   "en": "Shauntal",
+   "zh": "婉龍",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:シキミ"
+   ]
+  },
+  {
+   "en": "Single Strike Style Mustard",
+   "zh": "馬士德 一擊流",
+   "basis": [
+    "illustrator-via-ja:マスタード いちげきのかた"
+   ]
+  },
+  {
+   "en": "Sitrus Berry",
+   "zh": "文柚果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Spell Tag",
+   "zh": "詛咒之符",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Super Potion",
+   "zh": "好傷藥",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Super Rod",
+   "zh": "厲害釣竿",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Surfer",
+   "zh": "衝浪手",
+   "basis": [
+    "illustrator-via-ja:サーファー"
+   ]
+  },
+  {
+   "en": "Switch",
+   "zh": "寶可夢交替",
+   "basis": [
+    "illustrator-via-ja:ポケモンいれかえ"
+   ]
+  },
+  {
+   "en": "Tate & Liza's Training",
+   "zh": "小楓與小南的修行",
+   "basis": [
+    "illustrator-via-ja:フウとランの修行"
+   ]
+  },
+  {
+   "en": "Team Rocket's Ariana",
+   "zh": "火箭隊的雅典娜",
+   "basis": [
+    "illustrator-via-ja:ロケット団のアテナ"
+   ]
+  },
+  {
+   "en": "Team Rocket's Factory",
+   "zh": "火箭隊的工廠",
+   "basis": [
+    "illustrator-via-ja:ロケット団のファクトリー"
+   ]
+  },
+  {
+   "en": "Team Rocket's Giovanni",
+   "zh": "火箭隊的坂木",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-elimination"
+   ]
+  },
+  {
+   "en": "Tera Orb",
+   "zh": "太晶珠",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Timer Ball",
+   "zh": "計時球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Tulip",
+   "zh": "莉普",
+   "basis": [
+    "illustrator-via-ja:リップ"
+   ]
+  },
+  {
+   "en": "Tyme",
+   "zh": "泰姆",
+   "basis": [
+    "illustrator-via-ja:タイム"
+   ]
+  },
+  {
+   "en": "Ultra Ball",
+   "zh": "高級球",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ハイパーボール",
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Unidentified Fossil",
+   "zh": "謎之化石",
+   "basis": [
+    "illustrator-via-ja:なぞの化石"
+   ]
+  },
+  {
+   "en": "Vitality Band",
+   "zh": "活力頭帶",
+   "basis": [
+    "illustrator-mutual"
+   ]
+  },
+  {
+   "en": "Volo",
+   "zh": "望羅",
+   "basis": [
+    "illustrator-mutual",
+    "illustrator-via-ja:ウォロ"
+   ]
+  },
+  {
+   "en": "Waitress",
+   "zh": "女服務生",
+   "basis": [
+    "illustrator-via-ja:ウエートレス"
+   ]
+  },
+  {
+   "en": "Wally's Compassion",
+   "zh": "滿充的體貼",
+   "basis": [
+    "illustrator-via-ja:ミツルの思いやり"
+   ]
+  },
+  {
+   "en": "Water Memory",
+   "zh": "清水記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Weakness Policy",
+   "zh": "弱點保險",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "en": "Zinnia's Trust",
+   "zh": "希嘉娜的信賴",
+   "basis": [
+    "illustrator-via-ja:ヒガナの信頼"
+   ]
+  }
+ ],
+ "ja": [
+  {
+   "ja": "エレクトロメモリ",
+   "zh": "電子記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "おおきいマラサダ",
+   "zh": "大馬拉薩達",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "オボンのみ",
+   "zh": "文柚果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "からぶりほけん",
+   "zh": "打空保險",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "きんのたま",
+   "zh": "金珠",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "グラスメモリ",
+   "zh": "青草記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "くろおび",
+   "zh": "黑帶",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "こだわりハチマキ",
+   "zh": "講究頭帶",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "サイキックメモリ",
+   "zh": "精神記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "しあわせタマゴ",
+   "zh": "幸運蛋",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "じゃくてんほけん",
+   "zh": "弱點保險",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "スマホロトム",
+   "zh": "手機洛托姆",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ダートじてんしゃ",
+   "zh": "越野自行車",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "タイマーボール",
+   "zh": "計時球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "どくバリ",
+   "zh": "毒針",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "なんでもなおし",
+   "zh": "萬靈藥",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ネットボール",
+   "zh": "捕網球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "のろいのおふだ",
+   "zh": "詛咒之符",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ファイトメモリ",
+   "zh": "戰鬥記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ファイヤーメモリ",
+   "zh": "火焰記憶碟",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ふっかつそう",
+   "zh": "復活草",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "プレシャスボール",
+   "zh": "貴重球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "フレンドボール",
+   "zh": "友友球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "マスターボール",
+   "zh": "大師球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "まんたんのくすり",
+   "zh": "全滿藥",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "モーモーチーズ",
+   "zh": "哞哞乳酪",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "モーモーミルク",
+   "zh": "哞哞鮮奶",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "やみのいし",
+   "zh": "暗之石",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ラムのみ",
+   "zh": "木子果",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ルアーボール",
+   "zh": "誘餌球",
+   "basis": [
+    "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "ロトりぼう",
+   "zh": "洛拍棒",
+   "basis": [
+    "pokeapi-item"
+   ]
+  }
+ ]
+}
