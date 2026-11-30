@@ -47,3 +47,13 @@ test('owner rule: owner zh only from TW-official <owner>の cards with one spell
   const { plan } = planSpeciesNames(rows, species, new Set(), owners);
   assert.deepEqual(plan.map(p => [p.name_zh, p.rule]), [['<小霞的>暴鯉龍', 'owner']]);
 });
+
+test('plan: basic energy and tag teams', () => {
+  const species = new Map([['ピカチュウ', '皮卡丘'], ['ロコン', '六尾']]);
+  const rows = ['基本炎エネルギー', '基本闘エネルギー', '基本フェアリーエネルギー', 'ピカチュウ&ロコンGX', 'ピカチュウ&ヌオーGX'].map(name_ja => ({ id: name_ja, name_ja }));
+  const { plan, skipped } = planSpeciesNames(rows, species, new Set());
+  assert.deepEqual(plan.map(p => [p.name_ja, p.name_zh, p.rule]), [
+    ['基本炎エネルギー', '基本火能量', 'basic-energy'], ['基本闘エネルギー', '基本鬥能量', 'basic-energy'], ['ピカチュウ&ロコンGX', '皮卡丘&六尾GX', 'tag-team']]);
+  assert.equal(skipped.get('no-species'), 1); // フェアリー is not a single-kanji type
+  assert.equal(skipped.get('tag-team-unresolved'), 1);
+});

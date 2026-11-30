@@ -1,0 +1,4262 @@
+[
+ {
+  "id": "pokemon-pokemontcg-base1-101",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base1-98",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base1-99",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base1-102",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base1-100",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base1-97",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-126",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-127",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-128",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-125",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-129",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-130",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-basep-18",
+  "name_en": "Team Rocket's Meowth",
+  "name_zh": "<火箭隊的>喵喵",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-106",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-107",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-108",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-109",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-110",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-111",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-112",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw1-105",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw6-22",
+  "name_en": "Ho-Oh-EX",
+  "name_zh": "鳳王 EX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw6-119",
+  "name_en": "Ho-Oh-EX",
+  "name_zh": "鳳王 EX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-87",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-88",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-89",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-90",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-91",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-92",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-93",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-94",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-95",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-col1-86",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-125",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-126",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-128",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-130",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-129",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-123",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-124",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp1-127",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp2-120",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp2-119",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp3-129",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp3-130",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp5-93",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp5-95",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-160",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-158",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-159",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-162",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-163",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-161",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-164",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard1-165",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard2-142",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard2-143",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-93",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-104",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-108",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-109",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-94",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-105",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-106",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex1-107",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex10-96",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex10-97",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex11-103",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex11-107",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-94",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-95",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-105",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-106",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-107",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-108",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-109",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex13-110",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-88",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-103",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-105",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-106",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-107",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-108",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-87",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex16-104",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-86",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-88",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-102",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-103",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-104",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-105",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-106",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-101",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-75",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-76",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-77",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-78",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-79",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-80",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-81",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-82",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-127",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-132",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-9",
+  "name_en": "Misty's Seadra",
+  "name_zh": "<小霞的>海刺龍",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-10",
+  "name_en": "Misty's Tentacruel",
+  "name_zh": "<小霞的>毒刺水母",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-25",
+  "name_en": "Erika's Clefairy",
+  "name_zh": "<莉佳的>皮皮",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-30",
+  "name_en": "Misty's Goldeen",
+  "name_zh": "<小霞的>角金魚",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-31",
+  "name_en": "Misty's Poliwrath",
+  "name_zh": "<小霞的>蚊香泳士",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-42",
+  "name_en": "Erika's Dratini",
+  "name_zh": "<莉佳的>迷你龍",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-43",
+  "name_en": "Erika's Exeggcute",
+  "name_zh": "<莉佳的>蛋蛋",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-44",
+  "name_en": "Erika's Exeggutor",
+  "name_zh": "<莉佳的>椰蛋樹",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-45",
+  "name_en": "Erika's Gloom",
+  "name_zh": "<莉佳的>臭臭花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-46",
+  "name_en": "Erika's Gloom",
+  "name_zh": "<莉佳的>臭臭花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-48",
+  "name_en": "Erika's Weepinbell",
+  "name_zh": "<莉佳的>口呆花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-49",
+  "name_en": "Erika's Weepinbell",
+  "name_zh": "<莉佳的>口呆花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-53",
+  "name_en": "Misty's Poliwhirl",
+  "name_zh": "<小霞的>蚊香君",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-54",
+  "name_en": "Misty's Psyduck",
+  "name_zh": "<小霞的>可達鴨",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-55",
+  "name_en": "Misty's Seaking",
+  "name_zh": "<小霞的>金魚王",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-56",
+  "name_en": "Misty's Starmie",
+  "name_zh": "<小霞的>寶石海星",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-57",
+  "name_en": "Misty's Tentacool",
+  "name_zh": "<小霞的>瑪瑙水母",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-75",
+  "name_en": "Erika's Bellsprout",
+  "name_zh": "<莉佳的>喇叭芽",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-76",
+  "name_en": "Erika's Bellsprout",
+  "name_zh": "<莉佳的>喇叭芽",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-77",
+  "name_en": "Erika's Exeggcute",
+  "name_zh": "<莉佳的>蛋蛋",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-78",
+  "name_en": "Erika's Oddish",
+  "name_zh": "<莉佳的>走路草",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-79",
+  "name_en": "Erika's Tangela",
+  "name_zh": "<莉佳的>蔓藤怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-85",
+  "name_en": "Misty's Goldeen",
+  "name_zh": "<小霞的>角金魚",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-86",
+  "name_en": "Misty's Horsea",
+  "name_zh": "<小霞的>墨海馬",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-87",
+  "name_en": "Misty's Poliwag",
+  "name_zh": "<小霞的>蚊香蝌蚪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-88",
+  "name_en": "Misty's Seel",
+  "name_zh": "<小霞的>小海獅",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-90",
+  "name_en": "Misty's Staryu",
+  "name_zh": "<小霞的>海星星",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-4",
+  "name_en": "Erika's Dragonair",
+  "name_zh": "<莉佳的>哈克龍",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-128",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-129",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-26",
+  "name_en": "Erika's Victreebel",
+  "name_zh": "<莉佳的>大食花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-29",
+  "name_en": "Misty's Cloyster",
+  "name_zh": "<小霞的>刺甲貝",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-130",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-3",
+  "name_en": "Erika's Clefable",
+  "name_zh": "<莉佳的>皮可西",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-5",
+  "name_en": "Erika's Vileplume",
+  "name_zh": "<莉佳的>霸王花",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-32",
+  "name_en": "Misty's Tentacool",
+  "name_zh": "<小霞的>瑪瑙水母",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-47",
+  "name_en": "Erika's Oddish",
+  "name_zh": "<莉佳的>走路草",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-89",
+  "name_en": "Misty's Shellder",
+  "name_zh": "<小霞的>大舌貝",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym1-131",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-132",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-128",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-129",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-130",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-38",
+  "name_en": "Erika's Bellsprout",
+  "name_zh": "<莉佳的>喇叭芽",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-39",
+  "name_en": "Erika's Bulbasaur",
+  "name_zh": "<莉佳的>妙蛙種子",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-40",
+  "name_en": "Erika's Clefairy",
+  "name_zh": "<莉佳的>皮皮",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-54",
+  "name_en": "Misty's Dewgong",
+  "name_zh": "<小霞的>白海獅",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-69",
+  "name_en": "Erika's Jigglypuff",
+  "name_zh": "<莉佳的>胖丁",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-70",
+  "name_en": "Erika's Oddish",
+  "name_zh": "<莉佳的>走路草",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-71",
+  "name_en": "Erika's Paras",
+  "name_zh": "<莉佳的>派拉斯",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-87",
+  "name_en": "Misty's Horsea",
+  "name_zh": "<小霞的>墨海馬",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-88",
+  "name_en": "Misty's Magikarp",
+  "name_zh": "<小霞的>鯉魚王",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-89",
+  "name_en": "Misty's Poliwag",
+  "name_zh": "<小霞的>蚊香蝌蚪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-90",
+  "name_en": "Misty's Psyduck",
+  "name_zh": "<小霞的>可達鴨",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-91",
+  "name_en": "Misty's Seel",
+  "name_zh": "<小霞的>小海獅",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-92",
+  "name_en": "Misty's Staryu",
+  "name_zh": "<小霞的>海星星",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-127",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-41",
+  "name_en": "Erika's Ivysaur",
+  "name_zh": "<莉佳的>妙蛙草",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-131",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-4",
+  "name_en": "Erika's Venusaur",
+  "name_zh": "<莉佳的>妙蛙花",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-12",
+  "name_en": "Misty's Golduck",
+  "name_zh": "<小霞的>哥達鴨",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-gym2-13",
+  "name_en": "Misty's Gyarados",
+  "name_zh": "<小霞的>暴鯉龍",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-115",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-116",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-118",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-119",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-120",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-121",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-122",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-117",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss3-79",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss3-80",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-163",
+  "name_en": "Mega Latias ex",
+  "name_zh": "超級拉帝亞斯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-164",
+  "name_en": "Mega Kangaskhan ex",
+  "name_zh": "超級袋獸 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-188",
+  "name_en": "Mega Lucario ex",
+  "name_zh": "超級路卡利歐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-36",
+  "name_en": "Mega Abomasnow ex",
+  "name_zh": "超級暴雪王 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-50",
+  "name_en": "Mega Manectric ex",
+  "name_zh": "超級雷電獸 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-60",
+  "name_en": "Mega Gardevoir ex",
+  "name_zh": "超級沙奈朵 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-77",
+  "name_en": "Mega Lucario ex",
+  "name_zh": "超級路卡利歐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-86",
+  "name_en": "Mega Absol ex",
+  "name_zh": "超級阿勃梭魯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-94",
+  "name_en": "Mega Mawile ex",
+  "name_zh": "超級大嘴娃 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-180",
+  "name_en": "Mega Absol ex",
+  "name_zh": "超級阿勃梭魯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-3",
+  "name_en": "Mega Venusaur ex",
+  "name_zh": "超級妙蛙花 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-22",
+  "name_en": "Mega Camerupt ex",
+  "name_zh": "超級噴火駝 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-100",
+  "name_en": "Mega Latias ex",
+  "name_zh": "超級拉帝亞斯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-104",
+  "name_en": "Mega Kangaskhan ex",
+  "name_zh": "超級袋獸 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-155",
+  "name_en": "Mega Venusaur ex",
+  "name_zh": "超級妙蛙花 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-156",
+  "name_en": "Mega Camerupt ex",
+  "name_zh": "超級噴火駝 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-157",
+  "name_en": "Mega Abomasnow ex",
+  "name_zh": "超級暴雪王 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-158",
+  "name_en": "Mega Manectric ex",
+  "name_zh": "超級雷電獸 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-159",
+  "name_en": "Mega Gardevoir ex",
+  "name_zh": "超級沙奈朵 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-160",
+  "name_en": "Mega Lucario ex",
+  "name_zh": "超級路卡利歐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-161",
+  "name_en": "Mega Absol ex",
+  "name_zh": "超級阿勃梭魯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-162",
+  "name_en": "Mega Mawile ex",
+  "name_zh": "超級大嘴娃 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-177",
+  "name_en": "Mega Venusaur ex",
+  "name_zh": "超級妙蛙花 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-178",
+  "name_en": "Mega Gardevoir ex",
+  "name_zh": "超級沙奈朵 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-179",
+  "name_en": "Mega Lucario ex",
+  "name_zh": "超級路卡利歐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-187",
+  "name_en": "Mega Gardevoir ex",
+  "name_zh": "超級沙奈朵 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-181",
+  "name_en": "Mega Latias ex",
+  "name_zh": "超級拉帝亞斯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me1-182",
+  "name_en": "Mega Kangaskhan ex",
+  "name_zh": "超級袋獸 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-4",
+  "name_en": "Mega Heracross ex",
+  "name_zh": "超級赫拉克羅斯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-41",
+  "name_en": "Mega Diancie ex",
+  "name_zh": "超級蒂安希 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-56",
+  "name_en": "Mega Gengar ex",
+  "name_zh": "超級耿鬼 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-61",
+  "name_en": "Mega Sharpedo ex",
+  "name_zh": "超級巨牙鯊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-84",
+  "name_en": "Mega Lopunny ex",
+  "name_zh": "超級長耳兔 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-108",
+  "name_en": "Mega Heracross ex",
+  "name_zh": "超級赫拉克羅斯 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-113",
+  "name_en": "Mega Sharpedo ex",
+  "name_zh": "超級巨牙鯊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-115",
+  "name_en": "Mega Lopunny ex",
+  "name_zh": "超級長耳兔 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-127",
+  "name_en": "Mega Sharpedo ex",
+  "name_zh": "超級巨牙鯊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2-128",
+  "name_en": "Mega Lopunny ex",
+  "name_zh": "超級長耳兔 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-286",
+  "name_en": "N's Zoroark ex",
+  "name_zh": "<N的>索羅亞克 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-10",
+  "name_en": "Mega Meganium ex",
+  "name_zh": "超級大竺葵 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-23",
+  "name_en": "Ethan's Slugma",
+  "name_zh": "<阿響的>熔岩蟲",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-1",
+  "name_en": "Erika's Oddish",
+  "name_zh": "<莉佳的>走路草",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-2",
+  "name_en": "Erika's Gloom",
+  "name_zh": "<莉佳的>臭臭花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-3",
+  "name_en": "Erika's Vileplume ex",
+  "name_zh": "<莉佳的>霸王花 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-4",
+  "name_en": "Erika's Bellsprout",
+  "name_zh": "<莉佳的>喇叭芽",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-5",
+  "name_en": "Erika's Weepinbell",
+  "name_zh": "<莉佳的>口呆花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-6",
+  "name_en": "Erika's Victreebel",
+  "name_zh": "<莉佳的>大食花",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-7",
+  "name_en": "Erika's Tangela",
+  "name_zh": "<莉佳的>蔓藤怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-18",
+  "name_en": "Team Rocket's Tarountula",
+  "name_zh": "<火箭隊的>團珠蛛",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-77",
+  "name_en": "Team Rocket's Exeggcute",
+  "name_zh": "<火箭隊的>蛋蛋",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-19",
+  "name_en": "Team Rocket's Spidops",
+  "name_zh": "<火箭隊的>操陷蛛",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-24",
+  "name_en": "Ethan's Magcargo",
+  "name_zh": "<阿響的>熔岩蝸牛",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-26",
+  "name_en": "Ethan's Ho-Oh ex",
+  "name_zh": "<阿響的>鳳王 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-31",
+  "name_en": "Mega Emboar ex",
+  "name_zh": "超級炎武王 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-32",
+  "name_en": "N's Darumaka",
+  "name_zh": "<N的>火紅不倒翁",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-33",
+  "name_en": "N's Darmanitan",
+  "name_zh": "<N的>達摩狒狒",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-43",
+  "name_en": "Mega Feraligatr ex",
+  "name_zh": "超級大力鱷 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-47",
+  "name_en": "Mega Froslass ex",
+  "name_zh": "超級雪妖女 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-49",
+  "name_en": "N's Vanillite",
+  "name_zh": "<N的>迷你冰",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-50",
+  "name_en": "N's Vanillish",
+  "name_zh": "<N的>多多冰",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-51",
+  "name_en": "N's Vanilluxe",
+  "name_zh": "<N的>雙倍多多冰",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-61",
+  "name_en": "Mega Eelektross ex",
+  "name_zh": "超級麻麻鰻魚王 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-68",
+  "name_en": "Hop's Pincurchin ex",
+  "name_zh": "<赫普的>啪嚓海膽 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-69",
+  "name_en": "Iono's Tadbulb",
+  "name_zh": "<奇樹的>光蚪仔",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-70",
+  "name_en": "Iono's Bellibolt ex",
+  "name_zh": "<奇樹的>電肚蛙 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-71",
+  "name_en": "Iono's Wattrel",
+  "name_zh": "<奇樹的>電海燕",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-76",
+  "name_en": "Lillie's Clefairy ex",
+  "name_zh": "<莉莉艾的>皮皮 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-78",
+  "name_en": "Team Rocket's Exeggutor",
+  "name_zh": "<火箭隊的>椰蛋樹",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-79",
+  "name_en": "Team Rocket's Mewtwo ex",
+  "name_zh": "<火箭隊的>超夢 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-89",
+  "name_en": "Mega Gardevoir ex",
+  "name_zh": "超級沙奈朵 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-95",
+  "name_en": "Hop's Phantump",
+  "name_zh": "<赫普的>小木靈",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-96",
+  "name_en": "Hop's Trevenant",
+  "name_zh": "<赫普的>朽木妖",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-97",
+  "name_en": "Team Rocket's Mimikyu",
+  "name_zh": "<火箭隊的>謎擬Q",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-100",
+  "name_en": "Team Rocket's Diglett",
+  "name_zh": "<火箭隊的>地鼠",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-101",
+  "name_en": "Team Rocket's Dugtrio",
+  "name_zh": "<火箭隊的>三地鼠",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-109",
+  "name_en": "Cynthia's Gible",
+  "name_zh": "<竹蘭的>圓陸鯊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-110",
+  "name_en": "Cynthia's Gabite",
+  "name_zh": "<竹蘭的>尖牙陸鯊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-111",
+  "name_en": "Cynthia's Garchomp ex",
+  "name_zh": "<竹蘭的>烈咬陸鯊 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-113",
+  "name_en": "Mega Lucario ex",
+  "name_zh": "超級路卡利歐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-126",
+  "name_en": "Team Rocket's Murkrow",
+  "name_zh": "<火箭隊的>黑暗鴉",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-127",
+  "name_en": "Team Rocket's Honchkrow",
+  "name_zh": "<火箭隊的>烏鴉頭頭",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-135",
+  "name_en": "Mega Scrafty ex",
+  "name_zh": "超級頭巾混混 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-136",
+  "name_en": "N's Zorua",
+  "name_zh": "<N的>索羅亞",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-152",
+  "name_en": "Mega Dragonite ex",
+  "name_zh": "超級快龍 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-155",
+  "name_en": "N's Zekrom",
+  "name_zh": "<N的>捷克羅姆",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-162",
+  "name_en": "Team Rocket's Kangaskhan ex",
+  "name_zh": "<火箭隊的>袋獸 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-163",
+  "name_en": "Larry's Dunsparce",
+  "name_zh": "<青木的>土龍弟弟",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-168",
+  "name_en": "Larry's Starly",
+  "name_zh": "<青木的>姆克兒",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-169",
+  "name_en": "Larry's Staravia",
+  "name_zh": "<青木的>姆克鳥",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-170",
+  "name_en": "Larry's Staraptor",
+  "name_zh": "<青木的>姆克鷹",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-222",
+  "name_en": "Ethan's Magcargo",
+  "name_zh": "<阿響的>熔岩蝸牛",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-231",
+  "name_en": "Iono's Wattrel",
+  "name_zh": "<奇樹的>電海燕",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-237",
+  "name_en": "Hop's Trevenant",
+  "name_zh": "<赫普的>朽木妖",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-116",
+  "name_en": "Mega Hawlucha ex",
+  "name_zh": "超級摔角鷹人 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-125",
+  "name_en": "Mega Gengar ex",
+  "name_zh": "超級耿鬼 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-238",
+  "name_en": "Team Rocket's Mimikyu",
+  "name_zh": "<火箭隊的>謎擬Q",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-239",
+  "name_en": "Team Rocket's Dugtrio",
+  "name_zh": "<火箭隊的>三地鼠",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-132",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-133",
+  "name_en": "Cynthia's Spiritomb",
+  "name_zh": "<竹蘭的>花岩怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-137",
+  "name_en": "N's Zoroark ex",
+  "name_zh": "<N的>索羅亞克 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-244",
+  "name_en": "Cynthia's Spiritomb",
+  "name_zh": "<竹蘭的>花岩怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-154",
+  "name_en": "N's Reshiram",
+  "name_zh": "<N的>萊希拉姆",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-161",
+  "name_en": "Team Rocket's Meowth",
+  "name_zh": "<火箭隊的>喵喵",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-245",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-249",
+  "name_en": "Larry's Staraptor",
+  "name_zh": "<青木的>姆克鷹",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-253",
+  "name_en": "Mega Audino ex",
+  "name_zh": "超級差不多娃娃 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-172",
+  "name_en": "Mega Audino ex",
+  "name_zh": "超級差不多娃娃 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-173",
+  "name_en": "Larry's Rufflet",
+  "name_zh": "<青木的>毛頭小鷹",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-265",
+  "name_en": "Mega Froslass ex",
+  "name_zh": "超級雪妖女 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-174",
+  "name_en": "Larry's Braviary",
+  "name_zh": "<青木的>勇士雄鷹",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-267",
+  "name_en": "Mega Diancie ex",
+  "name_zh": "超級蒂安希 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-175",
+  "name_en": "Larry's Komala",
+  "name_zh": "<青木的>樹枕尾熊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-177",
+  "name_en": "Hop's Cramorant",
+  "name_zh": "<赫普的>古月鳥",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-268",
+  "name_en": "Mega Hawlucha ex",
+  "name_zh": "超級摔角鷹人 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-269",
+  "name_en": "Mega Gengar ex",
+  "name_zh": "超級耿鬼 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-270",
+  "name_en": "Mega Scrafty ex",
+  "name_zh": "超級頭巾混混 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-271",
+  "name_en": "Mega Dragonite ex",
+  "name_zh": "超級快龍 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-272",
+  "name_en": "Mega Meganium ex",
+  "name_zh": "超級大竺葵 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-273",
+  "name_en": "Mega Emboar ex",
+  "name_zh": "超級炎武王 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-274",
+  "name_en": "Mega Feraligatr ex",
+  "name_zh": "超級大力鱷 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-275",
+  "name_en": "Mega Froslass ex",
+  "name_zh": "超級雪妖女 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-278",
+  "name_en": "Mega Eelektross ex",
+  "name_zh": "超級麻麻鰻魚王 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-279",
+  "name_en": "Iono's Bellibolt ex",
+  "name_zh": "<奇樹的>電肚蛙 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-280",
+  "name_en": "Lillie's Clefairy ex",
+  "name_zh": "<莉莉艾的>皮皮 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-281",
+  "name_en": "Team Rocket's Mewtwo ex",
+  "name_zh": "<火箭隊的>超夢 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-282",
+  "name_en": "Mega Diancie ex",
+  "name_zh": "超級蒂安希 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-283",
+  "name_en": "Mega Hawlucha ex",
+  "name_zh": "超級摔角鷹人 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-284",
+  "name_en": "Mega Gengar ex",
+  "name_zh": "超級耿鬼 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-285",
+  "name_en": "Mega Scrafty ex",
+  "name_zh": "超級頭巾混混 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-287",
+  "name_en": "Marnie's Grimmsnarl ex",
+  "name_zh": "<瑪俐的>長毛巨魔 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-289",
+  "name_en": "Steven's Metagross ex",
+  "name_zh": "<大吾的>巨金怪 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-290",
+  "name_en": "Mega Dragonite ex",
+  "name_zh": "超級快龍 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-218",
+  "name_en": "Erika's Tangela",
+  "name_zh": "<莉佳的>蔓藤怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-266",
+  "name_en": "Mega Eelektross ex",
+  "name_zh": "超級麻麻鰻魚王 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me2pt5-295",
+  "name_en": "Mega Dragonite ex",
+  "name_zh": "超級快龍 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-21",
+  "name_en": "Mega Starmie ex",
+  "name_zh": "超級寶石海星 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-31",
+  "name_en": "Mega Clefable ex",
+  "name_zh": "超級皮可西 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-47",
+  "name_en": "Mega Zygarde ex",
+  "name_zh": "超級基格爾德 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-55",
+  "name_en": "Mega Skarmory ex",
+  "name_zh": "超級盔甲鳥 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-102",
+  "name_en": "Mega Starmie ex",
+  "name_zh": "超級寶石海星 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-103",
+  "name_en": "Mega Clefable ex",
+  "name_zh": "超級皮可西 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-104",
+  "name_en": "Mega Zygarde ex",
+  "name_zh": "超級基格爾德 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-106",
+  "name_en": "Mega Skarmory ex",
+  "name_zh": "超級盔甲鳥 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-118",
+  "name_en": "Mega Starmie ex",
+  "name_zh": "超級寶石海星 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-119",
+  "name_en": "Mega Clefable ex",
+  "name_zh": "超級皮可西 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-120",
+  "name_en": "Mega Zygarde ex",
+  "name_zh": "超級基格爾德 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me3-124",
+  "name_en": "Mega Zygarde ex",
+  "name_zh": "超級基格爾德 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-22",
+  "name_en": "Mega Greninja ex",
+  "name_zh": "超級甲賀忍蛙 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-35",
+  "name_en": "Mega Floette ex",
+  "name_zh": "超級花葉蒂 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-15",
+  "name_en": "Mega Pyroar ex",
+  "name_zh": "超級火炎獅 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-48",
+  "name_en": "Mega Gallade ex",
+  "name_zh": "超級艾路雷朵 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-65",
+  "name_en": "Mega Dragalge ex",
+  "name_zh": "超級毒藻龍 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-99",
+  "name_en": "Mega Pyroar ex",
+  "name_zh": "超級火炎獅 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-100",
+  "name_en": "Mega Greninja ex",
+  "name_zh": "超級甲賀忍蛙 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-101",
+  "name_en": "Mega Floette ex",
+  "name_zh": "超級花葉蒂 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-104",
+  "name_en": "Mega Dragalge ex",
+  "name_zh": "超級毒藻龍 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-116",
+  "name_en": "Mega Greninja ex",
+  "name_zh": "超級甲賀忍蛙 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-117",
+  "name_en": "Mega Floette ex",
+  "name_zh": "超級花葉蒂 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-118",
+  "name_en": "Mega Dragalge ex",
+  "name_zh": "超級毒藻龍 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me4-122",
+  "name_en": "Mega Greninja ex",
+  "name_zh": "超級甲賀忍蛙 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-27",
+  "name_en": "Mega Zeraora ex",
+  "name_zh": "超級捷拉奧拉 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-31",
+  "name_en": "Mega Slowbro ex",
+  "name_zh": "超級呆殼獸 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-38",
+  "name_en": "Mega Chandelure ex",
+  "name_zh": "超級水晶燈火靈 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-48",
+  "name_en": "Mega Darkrai ex",
+  "name_zh": "超級達克萊伊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-65",
+  "name_en": "Mega Excadrill ex",
+  "name_zh": "超級龍頭地鼠 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-98",
+  "name_en": "Mega Zeraora ex",
+  "name_zh": "超級捷拉奧拉 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-99",
+  "name_en": "Mega Chandelure ex",
+  "name_zh": "超級水晶燈火靈 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-101",
+  "name_en": "Mega Darkrai ex",
+  "name_zh": "超級達克萊伊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-103",
+  "name_en": "Mega Excadrill ex",
+  "name_zh": "超級龍頭地鼠 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-114",
+  "name_en": "Mega Zeraora ex",
+  "name_zh": "超級捷拉奧拉 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-115",
+  "name_en": "Mega Chandelure ex",
+  "name_zh": "超級水晶燈火靈 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-116",
+  "name_en": "Mega Darkrai ex",
+  "name_zh": "超級達克萊伊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-120",
+  "name_en": "Mega Darkrai ex",
+  "name_zh": "超級達克萊伊 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me5-8",
+  "name_en": "Mega Delphox ex",
+  "name_zh": "超級妖火紅狐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-141",
+  "name_en": "Mega Rayquaza ex",
+  "name_zh": "超級烈空坐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-11",
+  "name_en": "Mega Golisopod ex",
+  "name_zh": "超級具甲武者 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-47",
+  "name_en": "Mega Golurk ex",
+  "name_zh": "超級泥偶巨人 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-69",
+  "name_en": "Mega Malamar ex",
+  "name_zh": "超級烏賊王 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-84",
+  "name_en": "Mega Rayquaza ex",
+  "name_zh": "超級烈空坐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-118",
+  "name_en": "Mega Golisopod ex",
+  "name_zh": "超級具甲武者 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-122",
+  "name_en": "Mega Golurk ex",
+  "name_zh": "超級泥偶巨人 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-123",
+  "name_en": "Mega Malamar ex",
+  "name_zh": "超級烏賊王 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-135",
+  "name_en": "Mega Golisopod ex",
+  "name_zh": "超級具甲武者 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-137",
+  "name_en": "Mega Golurk ex",
+  "name_zh": "超級泥偶巨人 ex",
+  "rule": "mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-me6-138",
+  "name_en": "Mega Rayquaza ex",
+  "name_zh": "超級烈空坐 ex",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-110",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-111",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-19",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-106",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-104",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-107",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-108",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo1-109",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-pl2-99",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-pl2-100",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-162",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-163",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-164",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-165",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-166",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-167",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-168",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-169",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-170",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm1-171",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-20",
+  "name_en": "Reshiram & Charizard-GX",
+  "name_zh": "萊希拉姆&噴火龍 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-217",
+  "name_en": "Reshiram & Charizard-GX",
+  "name_zh": "萊希拉姆&噴火龍 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-201",
+  "name_en": "Greninja & Zoroark-GX",
+  "name_zh": "甲賀忍蛙&索羅亞克 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-191",
+  "name_en": "Pheromosa & Buzzwole-GX",
+  "name_zh": "費洛美螂&爆肌蚊 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-199",
+  "name_en": "Marshadow & Machamp-GX",
+  "name_zh": "瑪夏多&怪力 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-192",
+  "name_en": "Pheromosa & Buzzwole-GX",
+  "name_zh": "費洛美螂&爆肌蚊 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-1",
+  "name_en": "Pheromosa & Buzzwole-GX",
+  "name_zh": "費洛美螂&爆肌蚊 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-194",
+  "name_en": "Reshiram & Charizard-GX",
+  "name_zh": "萊希拉姆&噴火龍 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-198",
+  "name_en": "Marshadow & Machamp-GX",
+  "name_zh": "瑪夏多&怪力 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-200",
+  "name_en": "Greninja & Zoroark-GX",
+  "name_zh": "甲賀忍蛙&索羅亞克 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-215",
+  "name_en": "Pheromosa & Buzzwole-GX",
+  "name_zh": "費洛美螂&爆肌蚊 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-221",
+  "name_en": "Marshadow & Machamp-GX",
+  "name_zh": "瑪夏多&怪力 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-222",
+  "name_en": "Greninja & Zoroark-GX",
+  "name_zh": "甲賀忍蛙&索羅亞克 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-82",
+  "name_en": "Marshadow & Machamp-GX",
+  "name_zh": "瑪夏多&怪力 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm10-107",
+  "name_en": "Greninja & Zoroark-GX",
+  "name_zh": "甲賀忍蛙&索羅亞克 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm11-218",
+  "name_en": "Slowpoke & Psyduck-GX",
+  "name_zh": "呆呆獸&可達鴨 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm11-35",
+  "name_en": "Slowpoke & Psyduck-GX",
+  "name_zh": "呆呆獸&可達鴨 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm11-217",
+  "name_en": "Slowpoke & Psyduck-GX",
+  "name_zh": "呆呆獸&可達鴨 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm11-239",
+  "name_en": "Slowpoke & Psyduck-GX",
+  "name_zh": "呆呆獸&可達鴨 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm115-44",
+  "name_en": "Moltres & Zapdos & Articuno-GX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm115-69",
+  "name_en": "Moltres & Zapdos & Articuno-GX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm115-66",
+  "name_en": "Moltres & Zapdos & Articuno-GX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-220",
+  "name_en": "Arceus & Dialga & Palkia-GX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-221",
+  "name_en": "Arceus & Dialga & Palkia-GX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-223",
+  "name_en": "Naganadel & Guzzlord-GX",
+  "name_zh": "四顎針龍&惡食大王 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-143a",
+  "name_en": "Togepi & Cleffa & Igglybuff-GX",
+  "name_zh": "波克比&皮寶寶&寶寶丁 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-143",
+  "name_en": "Togepi & Cleffa & Igglybuff-GX",
+  "name_zh": "波克比&皮寶寶&寶寶丁 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-156",
+  "name_en": "Arceus & Dialga & Palkia-GX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-158",
+  "name_en": "Naganadel & Guzzlord-GX",
+  "name_zh": "四顎針龍&惡食大王 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-224",
+  "name_en": "Naganadel & Guzzlord-GX",
+  "name_zh": "四顎針龍&惡食大王 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-258",
+  "name_en": "Arceus & Dialga & Palkia-GX",
+  "name_zh": "阿爾宙斯&帝牙盧卡&帕路奇亞 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-260",
+  "name_en": "Naganadel & Guzzlord-GX",
+  "name_zh": "四顎針龍&惡食大王 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm2-167",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm2-168",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm2-169",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm3-131",
+  "name_en": "Ho-Oh-GX",
+  "name_zh": "鳳王 GX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm3-167",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm3-168",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm3-21",
+  "name_en": "Ho-Oh-GX",
+  "name_zh": "鳳王 GX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm4-124",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm9-1",
+  "name_en": "Celebi & Venusaur-GX",
+  "name_zh": "時拉比&妙蛙花 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm9-182",
+  "name_en": "Celebi & Venusaur-GX",
+  "name_zh": "時拉比&妙蛙花 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm9-159",
+  "name_en": "Celebi & Venusaur-GX",
+  "name_zh": "時拉比&妙蛙花 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sma-sv50",
+  "name_en": "Ho-Oh-GX",
+  "name_zh": "鳳王 GX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm201",
+  "name_en": "Reshiram & Charizard-GX",
+  "name_zh": "萊希拉姆&噴火龍 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm217",
+  "name_en": "Trevenant & Dusknoir-GX",
+  "name_zh": "朽木妖&黑夜魔靈 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm57",
+  "name_en": "Ho-Oh-GX",
+  "name_zh": "鳳王 GX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm80",
+  "name_en": "Ho-Oh-GX",
+  "name_zh": "鳳王 GX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm167",
+  "name_en": "Celebi & Venusaur-GX",
+  "name_zh": "時拉比&妙蛙花 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm210",
+  "name_en": "Moltres & Zapdos & Articuno-GX",
+  "name_zh": "火焰鳥&閃電鳥&急凍鳥 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm247",
+  "name_en": "Reshiram & Charizard-GX",
+  "name_zh": "萊希拉姆&噴火龍 GX",
+  "rule": "tag-team"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv1-258",
+  "name_en": "Basic Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv1-257",
+  "name_en": "Basic Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-1",
+  "name_en": "Ethan's Pinsir",
+  "name_zh": "<阿響的>凱羅斯",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-232",
+  "name_en": "Cynthia's Garchomp ex",
+  "name_zh": "<竹蘭的>烈咬陸鯊 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-233",
+  "name_en": "Team Rocket's Nidoking ex",
+  "name_zh": "<火箭隊的>尼多王 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-234",
+  "name_en": "Team Rocket's Crobat ex",
+  "name_zh": "<火箭隊的>叉字蝠 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-7",
+  "name_en": "Cynthia's Roselia",
+  "name_zh": "<竹蘭的>毒薔薇",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-8",
+  "name_en": "Cynthia's Roserade",
+  "name_zh": "<竹蘭的>羅絲雷朵",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-15",
+  "name_en": "Team Rocket's Blipbug",
+  "name_zh": "<火箭隊的>索偵蟲",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-19",
+  "name_en": "Team Rocket's Tarountula",
+  "name_zh": "<火箭隊的>團珠蛛",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-20",
+  "name_en": "Team Rocket's Spidops",
+  "name_zh": "<火箭隊的>操陷蛛",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-31",
+  "name_en": "Team Rocket's Moltres ex",
+  "name_zh": "<火箭隊的>火焰鳥 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-32",
+  "name_en": "Ethan's Cyndaquil",
+  "name_zh": "<阿響的>火球鼠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-33",
+  "name_en": "Ethan's Quilava",
+  "name_zh": "<阿響的>火岩鼠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-34",
+  "name_en": "Ethan's Typhlosion",
+  "name_zh": "<阿響的>火爆獸",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-35",
+  "name_en": "Ethan's Slugma",
+  "name_zh": "<阿響的>熔岩蟲",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-36",
+  "name_en": "Ethan's Magcargo",
+  "name_zh": "<阿響的>熔岩蝸牛",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-37",
+  "name_en": "Team Rocket's Houndour",
+  "name_zh": "<火箭隊的>戴魯比",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-38",
+  "name_en": "Team Rocket's Houndoom",
+  "name_zh": "<火箭隊的>黑魯加",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-39",
+  "name_en": "Ethan's Ho-Oh ex",
+  "name_zh": "<阿響的>鳳王 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-45",
+  "name_en": "Misty's Psyduck",
+  "name_zh": "<小霞的>可達鴨",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-46",
+  "name_en": "Misty's Staryu",
+  "name_zh": "<小霞的>海星星",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-47",
+  "name_en": "Misty's Starmie",
+  "name_zh": "<小霞的>寶石海星",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-48",
+  "name_en": "Misty's Magikarp",
+  "name_zh": "<小霞的>鯉魚王",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-49",
+  "name_en": "Misty's Gyarados",
+  "name_zh": "<小霞的>暴鯉龍",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-50",
+  "name_en": "Misty's Lapras",
+  "name_zh": "<小霞的>拉普拉斯",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-51",
+  "name_en": "Team Rocket's Articuno",
+  "name_zh": "<火箭隊的>急凍鳥",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-52",
+  "name_en": "Cynthia's Feebas",
+  "name_zh": "<竹蘭的>醜醜魚",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-53",
+  "name_en": "Cynthia's Milotic",
+  "name_zh": "<竹蘭的>美納斯",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-70",
+  "name_en": "Team Rocket's Zapdos",
+  "name_zh": "<火箭隊的>閃電鳥",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-71",
+  "name_en": "Ethan's Pichu",
+  "name_zh": "<阿響的>皮丘",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-72",
+  "name_en": "Team Rocket's Mareep",
+  "name_zh": "<火箭隊的>咩利羊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-73",
+  "name_en": "Team Rocket's Flaaffy",
+  "name_zh": "<火箭隊的>茸茸羊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-74",
+  "name_en": "Team Rocket's Ampharos",
+  "name_zh": "<火箭隊的>電龍",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-79",
+  "name_en": "Team Rocket's Drowzee",
+  "name_zh": "<火箭隊的>催眠貘",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-80",
+  "name_en": "Team Rocket's Hypno",
+  "name_zh": "<火箭隊的>引夢貘人",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-81",
+  "name_en": "Team Rocket's Mewtwo ex",
+  "name_zh": "<火箭隊的>超夢 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-82",
+  "name_en": "Team Rocket's Wobbuffet",
+  "name_zh": "<火箭隊的>果然翁",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-83",
+  "name_en": "Steven's Baltoy",
+  "name_zh": "<大吾的>天秤偶",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-84",
+  "name_en": "Steven's Claydol",
+  "name_zh": "<大吾的>念力土偶",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-85",
+  "name_en": "Team Rocket's Chingling",
+  "name_zh": "<火箭隊的>鈴鐺響",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-86",
+  "name_en": "Steven's Carbink",
+  "name_zh": "<大吾的>小碎鑽",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-87",
+  "name_en": "Team Rocket's Mimikyu",
+  "name_zh": "<火箭隊的>謎擬Q",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-88",
+  "name_en": "Team Rocket's Dottler",
+  "name_zh": "<火箭隊的>天罩蟲",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-89",
+  "name_en": "Team Rocket's Orbeetle",
+  "name_zh": "<火箭隊的>以歐路普",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-93",
+  "name_en": "Ethan's Sudowoodo",
+  "name_zh": "<阿響的>樹才怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-94",
+  "name_en": "Team Rocket's Larvitar",
+  "name_zh": "<火箭隊的>幼基拉斯",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-95",
+  "name_en": "Team Rocket's Pupitar",
+  "name_zh": "<火箭隊的>沙基拉斯",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-96",
+  "name_en": "Team Rocket's Tyranitar",
+  "name_zh": "<火箭隊的>班基拉斯",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-102",
+  "name_en": "Cynthia's Gible",
+  "name_zh": "<竹蘭的>圓陸鯊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-103",
+  "name_en": "Cynthia's Gabite",
+  "name_zh": "<竹蘭的>尖牙陸鯊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-104",
+  "name_en": "Cynthia's Garchomp ex",
+  "name_zh": "<竹蘭的>烈咬陸鯊 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-109",
+  "name_en": "Arven's Toedscool",
+  "name_zh": "<派帕的>原野水母",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-110",
+  "name_en": "Arven's Toedscruel",
+  "name_zh": "<派帕的>陸地水母",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-112",
+  "name_en": "Team Rocket's Ekans",
+  "name_zh": "<火箭隊的>阿柏蛇",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-113",
+  "name_en": "Team Rocket's Arbok",
+  "name_zh": "<火箭隊的>阿柏怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-114",
+  "name_en": "Team Rocket's Nidoran♀",
+  "name_zh": "<火箭隊的>尼多蘭",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-115",
+  "name_en": "Team Rocket's Nidorina",
+  "name_zh": "<火箭隊的>尼多娜",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-116",
+  "name_en": "Team Rocket's Nidoqueen",
+  "name_zh": "<火箭隊的>尼多后",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-117",
+  "name_en": "Team Rocket's Nidoran♂",
+  "name_zh": "<火箭隊的>尼多朗",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-118",
+  "name_en": "Team Rocket's Nidorino",
+  "name_zh": "<火箭隊的>尼多力諾",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-119",
+  "name_en": "Team Rocket's Nidoking ex",
+  "name_zh": "<火箭隊的>尼多王 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-120",
+  "name_en": "Team Rocket's Zubat",
+  "name_zh": "<火箭隊的>超音蝠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-121",
+  "name_en": "Team Rocket's Golbat",
+  "name_zh": "<火箭隊的>大嘴蝠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-122",
+  "name_en": "Team Rocket's Crobat ex",
+  "name_zh": "<火箭隊的>叉字蝠 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-123",
+  "name_en": "Team Rocket's Grimer",
+  "name_zh": "<火箭隊的>臭泥",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-124",
+  "name_en": "Team Rocket's Muk",
+  "name_zh": "<火箭隊的>臭臭泥",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-125",
+  "name_en": "Team Rocket's Koffing",
+  "name_zh": "<火箭隊的>瓦斯彈",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-126",
+  "name_en": "Team Rocket's Weezing",
+  "name_zh": "<火箭隊的>雙彈瓦斯",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-127",
+  "name_en": "Team Rocket's Murkrow",
+  "name_zh": "<火箭隊的>黑暗鴉",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-128",
+  "name_en": "Team Rocket's Sneasel",
+  "name_zh": "<火箭隊的>狃拉",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-129",
+  "name_en": "Cynthia's Spiritomb",
+  "name_zh": "<竹蘭的>花岩怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-130",
+  "name_en": "Marnie's Purrloin",
+  "name_zh": "<瑪俐的>扒手貓",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-131",
+  "name_en": "Marnie's Liepard",
+  "name_zh": "<瑪俐的>酷豹",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-132",
+  "name_en": "Marnie's Scraggy",
+  "name_zh": "<瑪俐的>滑滑小子",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-134",
+  "name_en": "Marnie's Impidimp",
+  "name_zh": "<瑪俐的>搗蛋小妖",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-135",
+  "name_en": "Marnie's Morgrem",
+  "name_zh": "<瑪俐的>詐唬魔",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-136",
+  "name_en": "Marnie's Grimmsnarl ex",
+  "name_zh": "<瑪俐的>長毛巨魔 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-137",
+  "name_en": "Marnie's Morpeko",
+  "name_zh": "<瑪俐的>莫魯貝可",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-138",
+  "name_en": "Arven's Maschiff",
+  "name_zh": "<派帕的>偶叫獒",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-139",
+  "name_en": "Arven's Mabosstiff ex",
+  "name_zh": "<派帕的>獒教父 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-142",
+  "name_en": "Steven's Skarmory",
+  "name_zh": "<大吾的>盔甲鳥",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-143",
+  "name_en": "Steven's Beldum",
+  "name_zh": "<大吾的>鐵啞鈴",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-144",
+  "name_en": "Steven's Metang",
+  "name_zh": "<大吾的>金屬怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-145",
+  "name_en": "Steven's Metagross ex",
+  "name_zh": "<大吾的>巨金怪 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-147",
+  "name_en": "Team Rocket's Rattata",
+  "name_zh": "<火箭隊的>小拉達",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-148",
+  "name_en": "Team Rocket's Raticate",
+  "name_zh": "<火箭隊的>拉達",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-149",
+  "name_en": "Team Rocket's Meowth",
+  "name_zh": "<火箭隊的>喵喵",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-150",
+  "name_en": "Team Rocket's Persian ex",
+  "name_zh": "<火箭隊的>貓老大 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-153",
+  "name_en": "Team Rocket's Porygon",
+  "name_zh": "<火箭隊的>多邊獸",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-154",
+  "name_en": "Team Rocket's Porygon2",
+  "name_zh": "<火箭隊的>多邊獸Ⅱ",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-155",
+  "name_en": "Team Rocket's Porygon-Z",
+  "name_zh": "<火箭隊的>多邊獸Z",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-158",
+  "name_en": "Arven's Skwovet",
+  "name_zh": "<派帕的>貪心栗鼠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-159",
+  "name_en": "Arven's Greedent",
+  "name_zh": "<派帕的>藏飽栗鼠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-184",
+  "name_en": "Cynthia's Roserade",
+  "name_zh": "<竹蘭的>羅絲雷朵",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-187",
+  "name_en": "Team Rocket's Spidops",
+  "name_zh": "<火箭隊的>操陷蛛",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-190",
+  "name_en": "Ethan's Typhlosion",
+  "name_zh": "<阿響的>火爆獸",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-191",
+  "name_en": "Team Rocket's Houndoom",
+  "name_zh": "<火箭隊的>黑魯加",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-193",
+  "name_en": "Misty's Psyduck",
+  "name_zh": "<小霞的>可達鴨",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-194",
+  "name_en": "Misty's Lapras",
+  "name_zh": "<小霞的>拉普拉斯",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-198",
+  "name_en": "Team Rocket's Orbeetle",
+  "name_zh": "<火箭隊的>以歐路普",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-199",
+  "name_en": "Team Rocket's Weezing",
+  "name_zh": "<火箭隊的>雙彈瓦斯",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-200",
+  "name_en": "Team Rocket's Murkrow",
+  "name_zh": "<火箭隊的>黑暗鴉",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-202",
+  "name_en": "Team Rocket's Raticate",
+  "name_zh": "<火箭隊的>拉達",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-203",
+  "name_en": "Team Rocket's Meowth",
+  "name_zh": "<火箭隊的>喵喵",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-205",
+  "name_en": "Arven's Greedent",
+  "name_zh": "<派帕的>藏飽栗鼠",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-208",
+  "name_en": "Team Rocket's Moltres ex",
+  "name_zh": "<火箭隊的>火焰鳥 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-209",
+  "name_en": "Ethan's Ho-Oh ex",
+  "name_zh": "<阿響的>鳳王 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-213",
+  "name_en": "Team Rocket's Mewtwo ex",
+  "name_zh": "<火箭隊的>超夢 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-215",
+  "name_en": "Cynthia's Garchomp ex",
+  "name_zh": "<竹蘭的>烈咬陸鯊 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-216",
+  "name_en": "Team Rocket's Nidoking ex",
+  "name_zh": "<火箭隊的>尼多王 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-217",
+  "name_en": "Team Rocket's Crobat ex",
+  "name_zh": "<火箭隊的>叉字蝠 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-218",
+  "name_en": "Arven's Mabosstiff ex",
+  "name_zh": "<派帕的>獒教父 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-219",
+  "name_en": "Team Rocket's Persian ex",
+  "name_zh": "<火箭隊的>貓老大 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-229",
+  "name_en": "Team Rocket's Moltres ex",
+  "name_zh": "<火箭隊的>火焰鳥 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-230",
+  "name_en": "Ethan's Ho-Oh ex",
+  "name_zh": "<阿響的>鳳王 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-231",
+  "name_en": "Team Rocket's Mewtwo ex",
+  "name_zh": "<火箭隊的>超夢 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-235",
+  "name_en": "Arven's Mabosstiff ex",
+  "name_zh": "<派帕的>獒教父 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-239",
+  "name_en": "Ethan's Ho-Oh ex",
+  "name_zh": "<阿響的>鳳王 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-240",
+  "name_en": "Team Rocket's Mewtwo ex",
+  "name_zh": "<火箭隊的>超夢 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-241",
+  "name_en": "Cynthia's Garchomp ex",
+  "name_zh": "<竹蘭的>烈咬陸鯊 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-242",
+  "name_en": "Team Rocket's Crobat ex",
+  "name_zh": "<火箭隊的>叉字蝠 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv10-133",
+  "name_en": "Marnie's Scrafty",
+  "name_zh": "<瑪俐的>頭巾混混",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv2-130",
+  "name_en": "Paldean Clodsire ex",
+  "name_zh": "帕底亞 土王 ex",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv2-244",
+  "name_en": "Paldean Clodsire ex",
+  "name_zh": "帕底亞 土王 ex",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv2-278",
+  "name_en": "Basic Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv2-279",
+  "name_en": "Basic Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv3-129",
+  "name_en": "Paldean Clodsire",
+  "name_zh": "帕底亞 土王",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv3-230",
+  "name_en": "Basic Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv3-128",
+  "name_en": "Paldean Clodsire",
+  "name_zh": "帕底亞 土王",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv3pt5-207",
+  "name_en": "Basic Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv4pt5-59",
+  "name_en": "Paldean Clodsire ex",
+  "name_zh": "帕底亞 土王 ex",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv4pt5-219",
+  "name_en": "Paldean Clodsire ex",
+  "name_zh": "帕底亞 土王 ex",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6pt5-98",
+  "name_en": "Basic Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6pt5-99",
+  "name_en": "Basic Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-47",
+  "name_en": "Iono's Voltorb",
+  "name_zh": "<奇樹的>霹靂電球",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-48",
+  "name_en": "Iono's Electrode",
+  "name_zh": "<奇樹的>頑皮雷彈",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-26",
+  "name_en": "N's Darumaka",
+  "name_zh": "<N的>火紅不倒翁",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-27",
+  "name_en": "N's Darmanitan",
+  "name_zh": "<N的>達摩狒狒",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-52",
+  "name_en": "Iono's Tadbulb",
+  "name_zh": "<奇樹的>光蚪仔",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-53",
+  "name_en": "Iono's Bellibolt ex",
+  "name_zh": "<奇樹的>電肚蛙 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-54",
+  "name_en": "Iono's Wattrel",
+  "name_zh": "<奇樹的>電海燕",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-55",
+  "name_en": "Iono's Kilowattrel",
+  "name_zh": "<奇樹的>大電海燕",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-56",
+  "name_en": "Lillie's Clefairy ex",
+  "name_zh": "<莉莉艾的>皮皮 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-64",
+  "name_en": "N's Sigilyph",
+  "name_zh": "<N的>象徵鳥",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-66",
+  "name_en": "Lillie's Cutiefly",
+  "name_zh": "<莉莉艾的>萌虻",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-67",
+  "name_en": "Lillie's Ribombee",
+  "name_zh": "<莉莉艾的>蝶結萌虻",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-68",
+  "name_en": "Lillie's Comfey",
+  "name_zh": "<莉莉艾的>花療環環",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-86",
+  "name_en": "Hop's Silicobra",
+  "name_zh": "<赫普的>沙包蛇",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-87",
+  "name_en": "Hop's Sandaconda",
+  "name_zh": "<赫普的>沙螺蟒",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-94",
+  "name_en": "Paldean Clodsire ex",
+  "name_zh": "帕底亞 土王 ex",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-97",
+  "name_en": "N's Zorua",
+  "name_zh": "<N的>索羅亞",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-98",
+  "name_en": "N's Zoroark ex",
+  "name_zh": "<N的>索羅亞克 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-103",
+  "name_en": "N's Klink",
+  "name_zh": "<N的>齒輪兒",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-104",
+  "name_en": "N's Klang",
+  "name_zh": "<N的>齒輪組",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-105",
+  "name_en": "N's Klinklang",
+  "name_zh": "<N的>齒輪怪",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-108",
+  "name_en": "Hop's Corviknight",
+  "name_zh": "<赫普的>鋼鎧鴉",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-111",
+  "name_en": "Hop's Zacian ex",
+  "name_zh": "<赫普的>蒼響 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-116",
+  "name_en": "N's Reshiram",
+  "name_zh": "<N的>萊希拉姆",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-117",
+  "name_en": "Hop's Snorlax",
+  "name_zh": "<赫普的>卡比獸",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-133",
+  "name_en": "Hop's Rookidee",
+  "name_zh": "<赫普的>稚山雀",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-134",
+  "name_en": "Hop's Corvisquire",
+  "name_zh": "<赫普的>藍鴉",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-135",
+  "name_en": "Hop's Wooloo",
+  "name_zh": "<赫普的>毛辮羊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-136",
+  "name_en": "Hop's Dubwool",
+  "name_zh": "<赫普的>毛毛角羊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-138",
+  "name_en": "Hop's Cramorant",
+  "name_zh": "<赫普的>古月鳥",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-163",
+  "name_en": "Iono's Kilowattrel",
+  "name_zh": "<奇樹的>大電海燕",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-164",
+  "name_en": "Lillie's Ribombee",
+  "name_zh": "<莉莉艾的>蝶結萌虻",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-167",
+  "name_en": "N's Reshiram",
+  "name_zh": "<N的>萊希拉姆",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-170",
+  "name_en": "Hop's Wooloo",
+  "name_zh": "<赫普的>毛辮羊",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-172",
+  "name_en": "Iono's Bellibolt ex",
+  "name_zh": "<奇樹的>電肚蛙 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-173",
+  "name_en": "Lillie's Clefairy ex",
+  "name_zh": "<莉莉艾的>皮皮 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-175",
+  "name_en": "N's Zoroark ex",
+  "name_zh": "<N的>索羅亞克 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-176",
+  "name_en": "Hop's Zacian ex",
+  "name_zh": "<赫普的>蒼響 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-183",
+  "name_en": "Iono's Bellibolt ex",
+  "name_zh": "<奇樹的>電肚蛙 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-184",
+  "name_en": "Lillie's Clefairy ex",
+  "name_zh": "<莉莉艾的>皮皮 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-185",
+  "name_en": "N's Zoroark ex",
+  "name_zh": "<N的>索羅亞克 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-186",
+  "name_en": "Hop's Zacian ex",
+  "name_zh": "<赫普的>蒼響 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-188",
+  "name_en": "Iono's Bellibolt ex",
+  "name_zh": "<奇樹的>電肚蛙 ex",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-189",
+  "name_en": "N's Zoroark ex",
+  "name_zh": "<N的>索羅亞克 ex",
+  "rule": "pokeapi-owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-49",
+  "name_en": "N's Joltik",
+  "name_zh": "<N的>電電蟲",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv9-96",
+  "name_en": "N's Purrloin",
+  "name_zh": "<N的>扒手貓",
+  "rule": "owner"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-1",
+  "name_en": "Basic Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-2",
+  "name_en": "Basic Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-3",
+  "name_en": "Basic Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-4",
+  "name_en": "Basic Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-5",
+  "name_en": "Basic Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-6",
+  "name_en": "Basic Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-7",
+  "name_en": "Basic Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-8",
+  "name_en": "Basic Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-9",
+  "name_en": "Basic Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-10",
+  "name_en": "Basic Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-11",
+  "name_en": "Basic Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-12",
+  "name_en": "Basic Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-13",
+  "name_en": "Basic Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-14",
+  "name_en": "Basic Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-15",
+  "name_en": "Basic Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-sve-16",
+  "name_en": "Basic Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh1-119",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh1-128",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-174",
+  "name_en": "Hisuian Sneasler V",
+  "name_zh": "洗翠 大狃拉 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-175",
+  "name_en": "Hisuian Sneasler V",
+  "name_zh": "洗翠 大狃拉 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-44",
+  "name_en": "Hisuian Basculegion",
+  "name_zh": "洗翠 幽尾玄魚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-49",
+  "name_en": "Galarian Mr. Rime V",
+  "name_zh": "伽勒爾 踏冰人偶 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-90",
+  "name_en": "Hisuian Overqwil",
+  "name_zh": "洗翠 萬針魚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-91",
+  "name_en": "Hisuian Overqwil",
+  "name_zh": "洗翠 萬針魚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-93",
+  "name_en": "Hisuian Sneasler",
+  "name_zh": "洗翠 大狃拉",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10-94",
+  "name_en": "Hisuian Sneasler V",
+  "name_zh": "洗翠 大狃拉 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh10tg-tg10",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh11-183",
+  "name_en": "Galarian Perrserker V",
+  "name_zh": "伽勒爾 喵頭目 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh11-184",
+  "name_en": "Galarian Perrserker V",
+  "name_zh": "伽勒爾 喵頭目 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh11-45",
+  "name_en": "Hisuian Basculegion",
+  "name_zh": "洗翠 幽尾玄魚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh11-129",
+  "name_en": "Galarian Perrserker V",
+  "name_zh": "伽勒爾 喵頭目 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-152",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-154",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-156",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-157",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-158",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-155",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-153",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-159",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh12pt5-85",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-79",
+  "name_en": "Galarian Cursola",
+  "name_zh": "伽勒爾 魔靈珊瑚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-205",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-38",
+  "name_en": "Galarian Mr. Rime",
+  "name_zh": "伽勒爾 踏冰人偶",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-102",
+  "name_en": "Galarian Runerigus",
+  "name_zh": "伽勒爾 死神板",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-127",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh3-36",
+  "name_en": "Galarian Mr. Rime",
+  "name_zh": "伽勒爾 踏冰人偶",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh35-37",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh35-71",
+  "name_en": "Galarian Cursola V",
+  "name_zh": "伽勒爾 魔靈珊瑚 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh35-21",
+  "name_en": "Galarian Cursola V",
+  "name_zh": "伽勒爾 魔靈珊瑚 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh4-113",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh4-198",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv050",
+  "name_en": "Galarian Cursola",
+  "name_zh": "伽勒爾 魔靈珊瑚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv021",
+  "name_en": "Galarian Mr. Rime",
+  "name_zh": "伽勒爾 踏冰人偶",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv066",
+  "name_en": "Galarian Runerigus",
+  "name_zh": "伽勒爾 死神板",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv080",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv087",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh5-35",
+  "name_en": "Galarian Mr. Rime",
+  "name_zh": "伽勒爾 踏冰人偶",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh6-83",
+  "name_en": "Galarian Runerigus",
+  "name_zh": "伽勒爾 死神板",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh6-231",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh6-232",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh6-233",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh7-235",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh7-236",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh7-237",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh8-283",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh8-284",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh8-118",
+  "name_en": "Galarian Cursola",
+  "name_zh": "伽勒爾 魔靈珊瑚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh8-161",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh8-181",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh079",
+  "name_en": "Galarian Mr. Rime",
+  "name_zh": "伽勒爾 踏冰人偶",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh008",
+  "name_en": "Galarian Perrserker",
+  "name_zh": "伽勒爾 喵頭目",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh059",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh193",
+  "name_en": "Galarian Obstagoon",
+  "name_zh": "伽勒爾 堵攔熊",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh205",
+  "name_en": "Hisuian Basculegion",
+  "name_zh": "洗翠 幽尾玄魚",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-tk1a-10",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-tk1b-10",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-tk2a-11",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-tk2a-12",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-tk2b-12",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-tk2b-11",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-132",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-133",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-134",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-135",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-136",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-137",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-138",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-139",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-91",
+  "name_en": "Grass Energy",
+  "name_zh": "基本草能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-92",
+  "name_en": "Fire Energy",
+  "name_zh": "基本火能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-93",
+  "name_en": "Water Energy",
+  "name_zh": "基本水能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-95",
+  "name_en": "Psychic Energy",
+  "name_zh": "基本超能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-96",
+  "name_en": "Fighting Energy",
+  "name_zh": "基本鬥能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-97",
+  "name_en": "Darkness Energy",
+  "name_zh": "基本惡能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-98",
+  "name_en": "Metal Energy",
+  "name_zh": "基本鋼能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-94",
+  "name_en": "Lightning Energy",
+  "name_zh": "基本雷能量",
+  "rule": "basic-energy"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy9-92",
+  "name_en": "Ho-Oh-EX",
+  "name_zh": "鳳王 EX",
+  "rule": "pokeapi-species-suffix"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy9-121",
+  "name_en": "Ho-Oh-EX",
+  "name_zh": "鳳王 EX",
+  "rule": "pokeapi-species-suffix"
+ }
+]
