@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-// 遊戲王在第二庫（cardscope-ip2），所以這支腳本的 SQL 打第二庫的 Management API（scripts/run-sql.mjs 固定打主庫）；token 用 SUPABASE2_ACCESS_TOKEN（環境變數或 .env.local；二庫在獨立組織，不能用主庫的 SUPABASE_ACCESS_TOKEN）。
+// 遊戲王在第二庫（cardscope-ip2），所以這支腳本的 SQL 打第二庫的 Management API（scripts/run-sql.mjs 固定打主庫）；token 用 SUPABASE_ACCESS_TOKEN_IP2（環境變數或 .env.local；二庫在獨立組織，不能用主庫的 SUPABASE_ACCESS_TOKEN）。
 const IP2_PROJECT_REF = 'kcqtmmurmggitbivonll';
 const DATA = new URL('../data/yugioh-zh-aliases.json', import.meta.url);
 export const SOURCE = 'cardscope-curated';
@@ -51,10 +51,10 @@ export function planAliases(entries, rows) {
 }
 
 function loadToken() {
-  if (process.env.SUPABASE2_ACCESS_TOKEN) return process.env.SUPABASE2_ACCESS_TOKEN;
+  if (process.env.SUPABASE_ACCESS_TOKEN_IP2) return process.env.SUPABASE_ACCESS_TOKEN_IP2;
   try {
-    const line = readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).find(row => row.startsWith('SUPABASE2_ACCESS_TOKEN='));
-    return line ? line.slice('SUPABASE2_ACCESS_TOKEN='.length).trim() : null;
+    const line = readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).find(row => row.startsWith('SUPABASE_ACCESS_TOKEN_IP2='));
+    return line ? line.slice('SUPABASE_ACCESS_TOKEN_IP2='.length).trim() : null;
   } catch { return null; }
 }
 
@@ -62,7 +62,7 @@ function loadToken() {
 export async function sql(query, write = false) {
   if (!write && !/^\s*(select|with)\b/i.test(query)) throw new Error('READ_ONLY_REFUSED');
   const token = loadToken();
-  if (!token) throw new Error('SUPABASE2_ACCESS_TOKEN_MISSING（二庫在獨立組織，需要該組織的 access token）');
+  if (!token) throw new Error('SUPABASE_ACCESS_TOKEN_IP2_MISSING（二庫在獨立組織，需要該組織的 access token）');
   const response = await fetch(`https://api.supabase.com/v1/projects/${IP2_PROJECT_REF}/database/query`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

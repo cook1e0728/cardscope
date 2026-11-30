@@ -168,8 +168,8 @@ test('migration card_hot_top_ids returns ranked ids only (no counts, no tcg_card
 
 test('apply-yugioh-zh-aliases sends its SQL to the second project and refuses writes unless asked', async () => {
   const { sql } = await import('../scripts/apply-yugioh-zh-aliases.mjs');
-  const saved = { fetch: globalThis.fetch, token: process.env.SUPABASE2_ACCESS_TOKEN, mainToken: process.env.SUPABASE_ACCESS_TOKEN }, urls = [], auth = [];
-  process.env.SUPABASE2_ACCESS_TOKEN = 'ip2-token';
+  const saved = { fetch: globalThis.fetch, token: process.env.SUPABASE_ACCESS_TOKEN_IP2, mainToken: process.env.SUPABASE_ACCESS_TOKEN }, urls = [], auth = [];
+  process.env.SUPABASE_ACCESS_TOKEN_IP2 = 'ip2-token';
   process.env.SUPABASE_ACCESS_TOKEN = 'main-token';
   globalThis.fetch = async (url, options) => { urls.push(String(url)); auth.push(options.headers.Authorization); return new Response('[{"updated":1}]', { status: 201 }); };
   try {
@@ -180,7 +180,7 @@ test('apply-yugioh-zh-aliases sends its SQL to the second project and refuses wr
     assert.deepEqual(auth, Array(2).fill('Bearer ip2-token'), 'the second organization token is used, never the main one');
   } finally {
     globalThis.fetch = saved.fetch;
-    saved.token === undefined ? delete process.env.SUPABASE2_ACCESS_TOKEN : (process.env.SUPABASE2_ACCESS_TOKEN = saved.token);
+    saved.token === undefined ? delete process.env.SUPABASE_ACCESS_TOKEN_IP2 : (process.env.SUPABASE_ACCESS_TOKEN_IP2 = saved.token);
     saved.mainToken === undefined ? delete process.env.SUPABASE_ACCESS_TOKEN : (process.env.SUPABASE_ACCESS_TOKEN = saved.mainToken);
   }
 });
