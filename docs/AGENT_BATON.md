@@ -7,6 +7,14 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 進行中：遊戲王搬到第二庫（2026-11-30 晚，Claude）
+- 計畫書 `docs/YUGIOH_TO_IP2_PLAN.md`。程式在 **PR #62**（`claude/yugioh-ip2`）：Sonnet 實作，agy swarm 唯讀審核 15 條、Claude 核對後修 13 條；`npm test` 1222 過。**資料搬完才可合併**。
+- 二庫結構比對（OpenAPI）：10 張目錄表欄位與主庫相同；缺 `search_cards_by_rarity`。補齊檔 `supabase/ip2/20261202080000_ip2_catch_up_main_1129_1130.sql` 待套。
+- 搬遷腳本 `scripts/migrate-yugioh-to-ip2.mjs` 只讀試跑：卡 14,189、版本 52,968、卡圖 14,091、canonical 14,721、系列／商品各 650、稀有度 51；二庫目前 0。
+- **卡住**：Management token 對二庫 403（二庫在獨立組織）。要使用者授權連接器或在 `.env.local` 放 `SUPABASE2_ACCESS_TOKEN`（使用者自己放），才能套二庫 SQL、跑別名腳本。
+- 下一步：授權 → 套補齊檔 → repo 變數 `CATALOG_SYNC_PAUSE=yugioh,yugiohJp` → `--apply` 搬資料 → 二庫重建瀏覽鍵 → 主庫套 `card_hot_top_ids` → 合併 PR #62 上線 → 截圖驗證 → 48 小時後刪主庫（需同意）。
+- agy 設定 `~/.gemini/antigravity-cli/settings.json` 的 `read_file`／`write_file` 規則已改成絕對路徑（相對路徑讓沙盒起不來）。
+
 ## 待執行：卡圖／卡名／價格補強（2026-11-30 Claude 裁決，交 Antigravity）
 
 依 `PRODUCT_PLAN.md`、`providers/source-policy.mjs`（`data/source-registry.json`）、`AUDIT_20261028.md` 審核。
