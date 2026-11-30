@@ -3,21 +3,23 @@
 export const BASE_CATALOG_GAME_IDS = Object.freeze([
   'pokemon',
   'onepiece',
-  'yugioh',
   'haikyuu',
   'weiss-schwarz',
   'dragonball-fw'
 ]);
 
-export const SECOND_DB_GAMES = new Set(['union-arena']);
+export const SECOND_DB_GAMES = new Set(['union-arena', 'yugioh']);
 export const CATALOG_REGION_IDS = new Set(['JP', 'TW', 'US', 'CN', 'KR', 'ASIA']);
 
-// 價格、統計、健康快照、匯率、買取與回報只存在主庫，即使目前視圖是第二庫遊戲也不走 ip2。
-export const MAIN_ONLY_PATH = /^\/(?:rpc\/)?(?:price_|card_hot|page_stats|catalog_health|catalog_sync|exchange_rates|jp_buyback|reports)/;
+// 價格、統計、同步紀錄、匯率、買取與回報只存在主庫，即使目前視圖是第二庫遊戲也不走 ip2。健康快照（catalog_health*）兩庫各算一份，由呼叫端指定 db。
+export const MAIN_ONLY_PATH = /^\/(?:rpc\/)?(?:price_|card_hot|page_stats|catalog_sync|exchange_rates|jp_buyback|reports)/;
 
 export const dbForGame = game => (SECOND_DB_GAMES.has(String(game || '')) ? 'ip2' : 'main');
 
 export const dbForId = id => ([...SECOND_DB_GAMES].some(game => String(id || '').startsWith(`${game}-`)) ? 'ip2' : 'main');
+
+// 把 (path, options) => 資料庫呼叫 綁到第二庫（寫遊戲王用）；MAIN_ONLY_PATH（同步紀錄 catalog_sync_runs）照舊走主庫。
+export const ip2Db = db => (path, options = {}) => db(path, MAIN_ONLY_PATH.test(path) ? options : { ...options, db: 'ip2' });
 
 const responseByteSizes = new WeakMap();
 export function getResponseByteSize(value) {
@@ -30,7 +32,7 @@ export function getResponseByteSize(value) {
  */
 export function createSupabaseClient({ env = {}, fetchFn = globalThis.fetch, defaultTimeoutMs = 12000 } = {}) {
   const supabaseConfigured = () => Boolean(env?.SUPABASE_URL && env?.SUPABASE_SERVICE_KEY);
-  const secondDbConfigured = () => Boolean(env?.SUPABASE2_URL && env?.SUPABASE2_SERVICE_KEY);
+  const secondDbConfigured = () => Boolean(env?.SUPABASE2_URL && env?.SUPABASE2_SERVICE_KEY) && env?.SECOND_DB_ENABLED !== 'false';
   const secondDbTimeoutMs = Math.max(100, Number(env?.SUPABASE2_TIMEOUT_MS || 4000));
 
   function catalogGameIds() {

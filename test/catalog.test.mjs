@@ -35,7 +35,9 @@ async function freePort(){const probe=createServer();const free=await listenOnEp
 test('catalog exposes canonical cards and risk-accepted source images without marking them licensed',async()=>{
   const {data}=await api('/api/catalog');
   assert.equal(data.source,'catalog.json');
-  assert.ok(data.cards.length>=5);
+  assert.ok(data.cards.length>=4);
+  assert.ok(!data.games.some(game=>['yugioh','union-arena'].includes(game.id)),'without the second project, its games are not in the fallback catalog');
+  assert.ok(!data.cards.some(card=>card.game==='yugioh'));
   for(const card of data.cards){assert.ok(card.id===card.canonicalId);assert.ok(card.imageUrl);assert.ok(card.printings.length);assert.ok(card.printings[0].region);assert.ok(card.printings[0].language)}
 });
 
@@ -307,7 +309,7 @@ for(const [query,expected] of [
   ['噴火龍','Charizard'],['Charizard','Charizard'],['リザードン','Charizard'],
   ['超夢','Mewtwo'],['Mewtwo','Mewtwo'],['ミュウツー','Mewtwo'],
   ['夢幻','Mew ex'],['Mew','Mew ex'],['ミュウ','Mew ex'],
-  ['魯夫','Monkey.D.Luffy'],['黑魔導女孩','Dark Magician Girl']
+  ['魯夫','Monkey.D.Luffy']
 ])test(`multilingual search: ${query}`,async()=>{const {data,meta}=await api(`/api/search?q=${encodeURIComponent(query)}`);assert.equal(meta.architecture,'canonical-card-with-printings');assert.equal(data.length,1,`${query} should prefer one exact multilingual name`);assert.equal(data[0].nameEn,expected)});
 
 test('configured search merges local exact cards with bounded database matches and reports fallback truthfully',async()=>{
@@ -689,8 +691,8 @@ test('the default browse page comes from browse_cards_page in one call',async()=
     assert.equal(wholeGame()-before,0,'a region page loads no whole-game rows');
     // Old links with a buyback price sort: rows carry no price, so it is number order through the same fast path (it used to load the whole game, >90 s on JP).
     // (Pokemon price sorts have their own database function; see test/reference-price.test.mjs. This one checks a game with no list-wide price.)
-    await (await fetch(`http://127.0.0.1:${appPort}/api/cards?game=yugioh&limit=2&offset=0&region=TW&rarity=all&sort=price-desc`)).json();
-    assert.deepEqual(bodies[2],{p_game:'yugioh',p_limit:2,p_offset:0,p_desc:false,p_region:'TW'});
+    await (await fetch(`http://127.0.0.1:${appPort}/api/cards?game=haikyuu&limit=2&offset=0&region=TW&rarity=all&sort=price-desc`)).json();
+    assert.deepEqual(bodies[2],{p_game:'haikyuu',p_limit:2,p_offset:0,p_desc:false,p_region:'TW'});
     assert.equal(wholeGame()-before,0,'a price sort loads no whole-game rows');
   }finally{
     if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});

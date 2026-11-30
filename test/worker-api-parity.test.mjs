@@ -513,7 +513,8 @@ function createMockUpstream(state) {
         if (isIp2 && id === uaCard.id) return sendJson(200, { cards: [uaCard], series: seriesIp2, games: [{ id: 'union-arena', nameZh: 'UNION ARENA' }] });
         if (!isIp2 && id === sampleCatalogCard.id) return sendJson(200, { cards: [sampleCatalogCard], series: seriesMain, games: [{ id: 'pokemon', nameZh: '寶可夢' }] });
         if (!isIp2 && id === detailPokemonCard.id) return sendJson(200, { cards: [detailPokemonCard], series: seriesMain, games: [{ id: 'pokemon', nameZh: '寶可夢' }] });
-        if (!isIp2 && id === yugiohCard.id) return sendJson(200, { cards: [yugiohCard], series: [], games: [{ id: 'yugioh', nameZh: '遊戲王' }] });
+        // 遊戲王在第二庫：卡片詳細只在 ip2 找得到。
+        if (isIp2 && id === yugiohCard.id) return sendJson(200, { cards: [yugiohCard], series: [], games: [{ id: 'yugioh', nameZh: '遊戲王' }] });
         return sendJson(200, { cards: [], series: [], games: [] });
       }
       if (restPath === '/rpc/search_cards_ranked') {
@@ -2424,7 +2425,9 @@ test('KV 快照容錯與逾時修復：catalog-coverage 縮小分頁重試、單
   const snapEnv = {
     SUPABASE_URL: 'https://main-snap.example.test',
     SUPABASE_SERVICE_KEY: 'main-snap-key',
-    SECOND_DB_ENABLED: 'false'
+    // 遊戲王在第二庫，沒設第二庫就不會算它；fetch 假件只看路徑，兩庫共用。
+    SUPABASE2_URL: 'https://ip2-snap.example.test',
+    SUPABASE2_SERVICE_KEY: 'ip2-snap-key'
   };
 
   // 1. 模擬 yugioh 在大頁面時發生 57014 statement timeout，縮小分頁重試後成功，且查詢使用 card_id.asc,id.asc 索引順序

@@ -9,7 +9,7 @@
 // 需要的環境變數：SUPABASE_URL、SUPABASE_SERVICE_KEY（tcgapi-pricing 另需 TCGAPI_KEY）。工作本身失敗時結束碼為 1。
 import { pathToFileURL } from 'node:url';
 import { MAIN_ONLY_PATH } from '../providers/supabase-client.mjs';
-import { catalogProvidersNeedingSync, closeInterruptedCatalogRuns, refreshBrowseKeys, syncCatalog } from '../providers/catalog-sync.mjs';
+import { catalogProvidersNeedingSync, closeInterruptedCatalogRuns, refreshBrowseKeys, syncCatalog, withoutSecondDbProviders } from '../providers/catalog-sync.mjs';
 import { cacheYugiohImages } from '../providers/image-cache.mjs';
 import { createArchiveStorage, runPriceArchive } from '../providers/price-archive.mjs';
 import { planNextSnapshotRun, runPriceSnapshot } from '../providers/price-snapshot.mjs';
@@ -36,8 +36,11 @@ export async function runCatalogSync({ db, env = process.env, log = console, sta
   await closeInterruptedCatalogRuns(db, startedAt).catch(error => log.warn('closing interrupted catalog runs failed', error?.message));
   const maxAgeHours = Math.max(1, Number(env.CATALOG_SYNC_MAX_AGE_HOURS) || 72);
   const needed = await catalogProvidersNeedingSync(db, maxAgeHours, { includeTcgdexTw: env.TCGDEX_TW_SYNC === 'true' });
-  const providers = filterAllowedCatalogProviders(needed), blocked = needed.filter(provider => !providers.includes(provider));
-  if (blocked.length) log.warn('source policy blocked scheduled catalog sync', blocked.join(','));
+  const secondDbReady = Boolean(env.SUPABASE2_URL && env.SUPABASE2_SERVICE_KEY) && env.SECOND_DB_ENABLED !== 'false';
+  // 搬資料期間暫停某些來源（repo 變數 CATALOG_SYNC_PAUSE，例如 yugioh,yugiohJp），見 docs/YUGIOH_TO_IP2_PLAN.md 第 3 步。
+  const paused = pausedProviders(env);
+  const providers = withoutSecondDbProviders(filterAllowedCatalogProviders(needed), secondDbReady).filter(provider => !paused.has(provider)), blocked = needed.filter(provider => !providers.includes(provider));
+  if (blocked.length) log.warn('catalog sync skipped (source policy, second DB or CATALOG_SYNC_PAUSE)', blocked.join(','));
   const result = { providers, sync: null, browseKeys: null, images: null };
   if (providers.length) { log.log('starting catalog sync', providers.join(',')); result.sync = await syncCatalog(db, { providers }); }
   result.browseKeys = await refreshBrowseKeys(db);
@@ -45,7 +48,10 @@ export async function runCatalogSync({ db, env = process.env, log = console, sta
   return result;
 }
 
+export const pausedProviders = env => new Set(String(env.CATALOG_SYNC_PAUSE || '').split(',').map(item => item.trim()).filter(Boolean));
+
 export async function runYugiohImages({ db, env = process.env }) {
+  if (pausedProviders(env).has('yugioh')) return { status: 'paused', note: 'CATALOG_SYNC_PAUSE 含 yugioh' };
   if (!imageCollectionAllowed('yugioh')) return { status: 'disabled', note: '來源政策尚未允許保存遊戲王卡圖' };
   return cacheYugiohImages(db, { limit: Number(env.CARD_IMAGE_CACHE_LIMIT || 15000), concurrency: Number(env.CARD_IMAGE_CACHE_CONCURRENCY || 4) });
 }

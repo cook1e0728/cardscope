@@ -61,26 +61,26 @@ function coverageDatabase(state){
     if(url.pathname!=='/rest/v1/tcg_cards')return ok(res,[]);
     const game=url.searchParams.get('game_id');
     state.cardRequests++;
-    if(game==='eq.yugioh'&&state.failYugioh){res.writeHead(500,{'Content-Type':'application/json'});return res.end('{"message":"timeout"}')}
+    if(game==='eq.haikyuu'&&state.failHaikyuu){res.writeHead(500,{'Content-Type':'application/json'});return res.end('{"message":"timeout"}')}
     if(game==='eq.pokemon')return ok(res,Array.from({length:state.pokemonCards||1},(_,index)=>({id:'pokemon-'+String(index).padStart(3,'0'),game:'pokemon',nameZh:'測試',rarity:'UR',providerId:'dup-'+(index%25)})));
-    if(game==='eq.yugioh')return ok(res,[{id:'yugioh-1',game:'yugioh',nameZh:'測試',providerId:'ygo-1'}]);
+    if(game==='eq.haikyuu')return ok(res,[{id:'haikyuu-1',game:'haikyuu',nameZh:'測試',providerId:'hk-1'}]);
     return ok(res,[]);
   };
 }
 
 test('coverage: a failed or timed-out game is unknown (null), not zero, and the failed report is not cached',async()=>{
-  const state={failYugioh:true,cardRequests:0};
+  const state={failHaikyuu:true,cardRequests:0};
   await withServer('degraded',{database:coverageDatabase(state)},async base=>{
     const first=(await (await fetch(base+'/api/catalog/coverage')).json()).data;
     assert.equal(first.complete,false);
     assert.equal(first.metricStatus.cards,'partial');
-    assert.equal(first.games.yugioh.cards,null);
-    assert.equal(first.games.yugioh.metricStatus.cards,'unknown');
+    assert.equal(first.games.haikyuu.cards,null);
+    assert.equal(first.games.haikyuu.metricStatus.cards,'unknown');
     assert.equal(first.games.pokemon.cards,1);
-    assert.equal(first.errors.cards.yugioh.length>0,true);
+    assert.equal(first.errors.cards.haikyuu.length>0,true);
     assert.equal(first.cache.status,'degraded');
     const requests=state.cardRequests;
-    state.failYugioh=false;
+    state.failHaikyuu=false;
     const second=(await (await fetch(base+'/api/catalog/coverage')).json()).data;
     assert.equal(second.cache.status,'degraded','one retry window: no new full scan while the previous one just failed');
     assert.equal(state.cardRequests,requests);
@@ -88,27 +88,27 @@ test('coverage: a failed or timed-out game is unknown (null), not zero, and the 
 });
 
 test('coverage: after a good report, a failing refresh keeps serving the last good values',async()=>{
-  const state={failYugioh:false,cardRequests:0};
+  const state={failHaikyuu:false,cardRequests:0};
   await withServer('stale',{database:coverageDatabase(state),env:{CATALOG_SNAPSHOT_CACHE_MS:'1000'}},async base=>{
     const good=(await (await fetch(base+'/api/catalog/coverage')).json()).data;
     assert.equal(good.complete,true);
-    assert.equal(good.games.yugioh.cards,1);
+    assert.equal(good.games.haikyuu.cards,1);
     await sleep(1100);
-    state.failYugioh=true;
+    state.failHaikyuu=true;
     const before=state.cardRequests;
     const stale=(await (await fetch(base+'/api/catalog/coverage')).json()).data;
-    assert.equal(stale.games.yugioh.cards,1);
+    assert.equal(stale.games.haikyuu.cards,1);
     assert.equal(stale.cache.stale,true);
     await sleep(400);
     assert.ok(state.cardRequests>before,'the background refresh ran (and failed)');
     const after=(await (await fetch(base+'/api/catalog/coverage')).json()).data;
     assert.equal(after.complete,true,'the failed refresh never replaced the last good report');
-    assert.equal(after.games.yugioh.cards,1);
+    assert.equal(after.games.haikyuu.cards,1);
   });
 });
 
 test('coverage: the public report carries counts, not the provider id list',async()=>{
-  const state={failYugioh:false,cardRequests:0,pokemonCards:50};
+  const state={failHaikyuu:false,cardRequests:0,pokemonCards:50};
   await withServer('slim',{database:coverageDatabase(state)},async base=>{
     const game=(await (await fetch(base+'/api/catalog/coverage')).json()).data.games.pokemon;
     assert.equal(game.cards,50);
@@ -123,7 +123,8 @@ test('coverage: the public report carries counts, not the provider id list',asyn
 test('database errors reach the log, not the response: a generic message or a code',async()=>{
   const database=(req,res)=>{res.writeHead(500,{'Content-Type':'application/json'});res.end('{"message":"relation secret_table column secret_col does not exist"}')};
   await withServer('leak',{database},async base=>{
-    for(const path of ['/api/catalog/sync-status','/api/catalog/image-status']){
+    assert.equal((await fetch(base+'/api/catalog/image-status')).status,503,'no second project: image status is unavailable, like the game page');
+    for(const path of ['/api/catalog/sync-status']){
       const response=await fetch(base+path),text=await response.text();
       assert.equal(response.status,502,path);
       assert.equal(JSON.parse(text).error,'資料暫時無法讀取',path);

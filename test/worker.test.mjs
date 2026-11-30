@@ -315,6 +315,8 @@ test('worker serves static SEO pages, ETag 304, HEAD, robots.txt, security.txt a
     });
     const env = {
       PUBLIC_BASE_URL: 'https://cardseektcg.com',
+      SUPABASE2_URL: 'https://ip2.example.test',
+      SUPABASE2_SERVICE_KEY: 'k2',
       ASSETS: createLocalAssetsBinding(outDir)
     };
 
