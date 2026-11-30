@@ -279,6 +279,7 @@ test('round three browsing controls and honest fallbacks stay wired',async()=>{
   assert.match(ui,/圖鑑模式/);
   assert.match(ui,/清單模式/);
   assert.match(ui,/圖片待補/);
+  assert.ok(ui.includes("gid==='pokemon'&&c.nameJa?` <a class=\"meta detail-image-search\" href=\"https://wiki.52poke.com/index.php?search=${encodeURIComponent(c.nameJa)}\" target=\"_blank\" rel=\"noopener noreferrer\">"),'沒有卡圖的寶可夢卡只給 52poke 外部搜尋連結');
   for(const tab of ['資訊','價格','走勢'])assert.match(ui,new RegExp(tab));
   for(const interaction of ['tilt-card','perspective:1000px','ArrowLeft','ArrowRight','card-zoom','點擊卡圖可放大'])assert.match(ui,new RegExp(interaction));
   // 階段 4：上一張／下一張在 index.html 的 .detail-bar（#modal 裡），不再是卡圖兩側

@@ -1,0 +1,1357 @@
+{
+ "version": 1,
+ "basis": "derived-community",
+ "rows": [
+  {
+   "id": "pokemon-tcgdex-ja-adv1-052",
+   "name_ja": "ポケナビ",
+   "name_zh": "寶可領航員",
+   "rule": "manual",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-adv1-053",
+   "name_ja": "おじょうさまのお散歩",
+   "name_zh": "千金小姐的散步",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-adv1-054",
+   "name_ja": "オダマキはかせ",
+   "name_zh": "小田卷博士",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-adv1-055",
+   "name_ja": "オレンのみ",
+   "name_zh": "橙橙果",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-019",
+   "name_ja": "ウィンディ",
+   "name_zh": "風速狗",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-070",
+   "name_ja": "エネルギー・リムーブ",
+   "name_zh": "能量削減",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-072",
+   "name_ja": "突風",
+   "name_zh": "陣風",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-074",
+   "name_ja": "マサキ",
+   "name_zh": "正輝",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-077",
+   "name_ja": "オーキドはかせ",
+   "name_zh": "大木博士",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-078",
+   "name_ja": "げんきのかけら",
+   "name_zh": "更生劑",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-079",
+   "name_ja": "ディフェンダー",
+   "name_zh": "防禦強化",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-080",
+   "name_ja": "なんでもなおし",
+   "name_zh": "萬靈藥",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-081",
+   "name_ja": "プラスパワー",
+   "name_zh": "力量強化",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-082",
+   "name_ja": "ポケモン図鑑",
+   "name_zh": "寶可夢圖鑑",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-083",
+   "name_ja": "ポケモンセンター",
+   "name_zh": "寶可夢中心",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-084",
+   "name_ja": "ポケモンの笛",
+   "name_zh": "寶可夢之笛",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-085",
+   "name_ja": "メンテナンス",
+   "name_zh": "維修",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-086",
+   "name_ja": "退化スプレー",
+   "name_zh": "退化噴霧",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-087",
+   "name_ja": "ダウジングマシーン",
+   "name_zh": "尋寶機器",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-088",
+   "name_ja": "超エネルギーリムーブ",
+   "name_zh": "超級能量消除",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-089",
+   "name_ja": "詐欺師オーク教授",
+   "name_zh": "偽大木博士",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-090",
+   "name_ja": "パソコン通信",
+   "name_zh": "電腦通信",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-091",
+   "name_ja": "ピッピ人形",
+   "name_zh": "皮皮玩偶",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-092",
+   "name_ja": "ポケモン回収",
+   "name_zh": "寶可夢回收",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-093",
+   "name_ja": "ポケモン交換おじさん",
+   "name_zh": "寶可夢交換員",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-094",
+   "name_ja": "ポケモン育て屋さん",
+   "name_zh": "寶可夢飼養員",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-095",
+   "name_ja": "ミニスカート",
+   "name_zh": "迷你裙",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-096",
+   "name_ja": "ダブル無色エネルギー",
+   "name_zh": "雙重無色能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-097",
+   "name_ja": "基本草エネルギー",
+   "name_zh": "基本草能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-098",
+   "name_ja": "基本炎エネルギー",
+   "name_zh": "基本火能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-099",
+   "name_ja": "基本水エネルギー",
+   "name_zh": "基本水能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-100",
+   "name_ja": "基本雷エネルギー",
+   "name_zh": "基本雷能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-101",
+   "name_ja": "基本超エネルギー",
+   "name_zh": "基本超能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-102",
+   "name_ja": "基本闘エネルギー",
+   "name_zh": "基本鬥能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-014",
+   "name_ja": "タッツ",
+   "name_zh": "墨海馬",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-045",
+   "name_ja": "ギャンブラー",
+   "name_zh": "賭徒",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-046",
+   "name_ja": "なにかの化石",
+   "name_zh": "神秘化石",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-047",
+   "name_ja": "リサイクル",
+   "name_zh": "回收利用",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-048",
+   "name_ja": "フジろうじん",
+   "name_zh": "富士老人",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-006",
+   "name_ja": "わるいクサイハナ",
+   "name_zh": "邪惡臭臭花",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-007",
+   "name_ja": "わるいベトベトン",
+   "name_zh": "邪惡臭臭泥",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-008",
+   "name_ja": "わるいアーボック",
+   "name_zh": "邪惡阿柏怪",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-009",
+   "name_ja": "わるいゴルバット",
+   "name_zh": "邪惡大嘴蝠",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-011",
+   "name_ja": "わるいマタドガス",
+   "name_zh": "邪惡雙彈瓦斯",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-014",
+   "name_ja": "わるいギャロップ",
+   "name_zh": "邪惡烈焰馬",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-015",
+   "name_ja": "わるいリザード",
+   "name_zh": "邪惡火恐龍",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-016",
+   "name_ja": "わるいブースター",
+   "name_zh": "邪惡火伊布",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-017",
+   "name_ja": "わるいリザードン",
+   "name_zh": "邪惡噴火龍",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-021",
+   "name_ja": "わるいカメール",
+   "name_zh": "邪惡卡咪龜",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-022",
+   "name_ja": "わるいゴルダック",
+   "name_zh": "邪惡哥達鴨",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-023",
+   "name_ja": "わるいシャワーズ",
+   "name_zh": "邪惡水伊布",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-024",
+   "name_ja": "わるいカメックス",
+   "name_zh": "邪惡水箭龜",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-025",
+   "name_ja": "わるいギャラドス",
+   "name_zh": "邪惡暴鯉龍",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-028",
+   "name_ja": "わるいマルマイン",
+   "name_zh": "邪惡頑皮雷彈",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-029",
+   "name_ja": "わるいサンダース",
+   "name_zh": "邪惡雷伊布",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-030",
+   "name_ja": "わるいレアコイル",
+   "name_zh": "邪惡三合一磁怪",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-034",
+   "name_ja": "わるいユンゲラー",
+   "name_zh": "邪惡勇基拉",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-035",
+   "name_ja": "わるいフーディン",
+   "name_zh": "邪惡胡地",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-036",
+   "name_ja": "わるいヤドラン",
+   "name_zh": "邪惡呆殼獸",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-037",
+   "name_ja": "わるいスリーパー",
+   "name_zh": "邪惡引夢貘人",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-041",
+   "name_ja": "わるいオコリザル",
+   "name_zh": "邪惡火爆猴",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-042",
+   "name_ja": "わるいゴーリキー",
+   "name_zh": "邪惡豪力",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-043",
+   "name_ja": "わるいダグトリオ",
+   "name_zh": "邪惡三地鼠",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-044",
+   "name_ja": "わるいカイリキー",
+   "name_zh": "邪惡怪力",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-046",
+   "name_ja": "わるいラッタ",
+   "name_zh": "邪惡拉達",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-048",
+   "name_ja": "わるいペルシアン",
+   "name_zh": "邪惡貓老大",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-052",
+   "name_ja": "わるいハクリュー",
+   "name_zh": "邪惡哈克龍",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-053",
+   "name_ja": "わるいカイリュー",
+   "name_zh": "邪惡快龍",
+   "rule": "dark",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-054",
+   "name_ja": "ねむれ!ねむれ!",
+   "name_zh": "睡吧！睡吧！",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-055",
+   "name_ja": "バトル場は穴だらけ!",
+   "name_zh": "戰鬥場都是洞！",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-056",
+   "name_ja": "まきちらせ!ベトベトガス",
+   "name_zh": "擴散吧！臭臭瓦斯",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-057",
+   "name_ja": "夜の廃品回収",
+   "name_zh": "夜間廢品回收",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-058",
+   "name_ja": "たたきつけろ!挑戦状",
+   "name_zh": "來打架吧！挑戰書",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-059",
+   "name_ja": "にせオーキドの逆襲",
+   "name_zh": "偽大木博士的逆襲",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-060",
+   "name_ja": "ボスのやりかた",
+   "name_zh": "老大的作法",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-061",
+   "name_ja": "ロケット団のおねーさん",
+   "name_zh": "火箭隊的大姐姐",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-062",
+   "name_ja": "ロケット団参上!",
+   "name_zh": "火箭隊來了！",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-063",
+   "name_ja": "きずぐすり配合エネルギー",
+   "name_zh": "傷藥調配能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-064",
+   "name_ja": "なんでもなおし配合エネルギー",
+   "name_zh": "萬靈藥調配能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-065",
+   "name_ja": "レインボーエネルギー",
+   "name_zh": "彩虹能量",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-016",
+   "name_ja": "R団のストライク",
+   "name_zh": "<火箭隊的>飛天螳螂",
+   "rule": "owner",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-020",
+   "name_ja": "R団のファイヤー",
+   "name_zh": "<火箭隊的>火焰鳥",
+   "rule": "owner",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-043",
+   "name_ja": "タケシサンド",
+   "name_zh": "<小剛的>穿山鼠",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-054",
+   "name_ja": "R団のエビワラー",
+   "name_zh": "<火箭隊的>快拳郎",
+   "rule": "owner",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-067",
+   "name_ja": "エネルギーサーキュレート",
+   "name_zh": "能量循環",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-068",
+   "name_ja": "カスミの勝負",
+   "name_zh": "小霞的決鬥",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-069",
+   "name_ja": "カスミのなみだ",
+   "name_zh": "小霞的眼淚",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-070",
+   "name_ja": "せまいジム",
+   "name_zh": "狹窄道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-071",
+   "name_ja": "思い出させる",
+   "name_zh": "回憶",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-072",
+   "name_ja": "エリカのお付き",
+   "name_zh": "莉佳的侍從",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-073",
+   "name_ja": "エリカの香水",
+   "name_zh": "莉佳的香水",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-074",
+   "name_ja": "お上品攻撃",
+   "name_zh": "高雅攻擊",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-075",
+   "name_ja": "カスミのいかり",
+   "name_zh": "小霞的憤怒",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-076",
+   "name_ja": "クチバシティジム",
+   "name_zh": "枯葉市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-077",
+   "name_ja": "タケシの育て方",
+   "name_zh": "小剛的培育法",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-078",
+   "name_ja": "タマムシシティジム",
+   "name_zh": "玉虹市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-079",
+   "name_ja": "ニビシティジム",
+   "name_zh": "深灰市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-080",
+   "name_ja": "ハナダシティジム",
+   "name_zh": "華藍市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-081",
+   "name_ja": "マチスの交渉",
+   "name_zh": "馬志士的交涉",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-082",
+   "name_ja": "礼儀作法",
+   "name_zh": "禮儀規矩",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-083",
+   "name_ja": "エリカ",
+   "name_zh": "莉佳",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-084",
+   "name_ja": "エリカの親切",
+   "name_zh": "莉佳的親切",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-086",
+   "name_ja": "カスミのわがまま",
+   "name_zh": "小霞的任性",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-087",
+   "name_ja": "錯乱ジム",
+   "name_zh": "錯亂道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-088",
+   "name_ja": "スパイ作戦",
+   "name_zh": "諜報任務",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-089",
+   "name_ja": "タケシ",
+   "name_zh": "小剛",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-090",
+   "name_ja": "タケシの保護",
+   "name_zh": "小剛的保護",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-091",
+   "name_ja": "抵抗力低下ジム",
+   "name_zh": "抵抗力低下道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-092",
+   "name_ja": "マチス",
+   "name_zh": "馬志士",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-093",
+   "name_ja": "マチスの秘策",
+   "name_zh": "馬志士的秘策",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-094",
+   "name_ja": "リムーブ禁止ジム",
+   "name_zh": "禁止削減道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-095",
+   "name_ja": "ロケット団の特訓ジム",
+   "name_zh": "火箭隊的特訓道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-096",
+   "name_ja": "ロケット団のワナ",
+   "name_zh": "火箭隊的陷阱",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-001",
+   "name_ja": "キョウのビードル",
+   "name_zh": "<阿桔的>獨角蟲",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-002",
+   "name_ja": "キョウのアーボ",
+   "name_zh": "<阿桔的>阿柏蛇",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-003",
+   "name_ja": "ジョバンニのニドラン♀",
+   "name_zh": "<坂木的>尼多蘭",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-004",
+   "name_ja": "ジョバンニのニドラン♂",
+   "name_zh": "<坂木的>尼多朗",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-005",
+   "name_ja": "キョウのズバット",
+   "name_zh": "<阿桔的>超音蝠",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-006",
+   "name_ja": "ナツメのコンパン",
+   "name_zh": "<娜姿的>毛球",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-007",
+   "name_ja": "キョウのベトベター",
+   "name_zh": "<阿桔的>臭泥",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-008",
+   "name_ja": "キョウのドガース",
+   "name_zh": "<阿桔的>瓦斯彈",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-009",
+   "name_ja": "キョウのモンジャラ",
+   "name_zh": "<阿桔的>蔓藤怪",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-011",
+   "name_ja": "キョウのコクーン",
+   "name_zh": "<阿桔的>鐵殼蛹",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-014",
+   "name_ja": "キョウのゴルバット",
+   "name_zh": "<阿桔的>大嘴蝠",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-015",
+   "name_ja": "キョウのドガース",
+   "name_zh": "<阿桔的>瓦斯彈",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-016",
+   "name_ja": "キョウのマタドガス",
+   "name_zh": "<阿桔的>雙彈瓦斯",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-018",
+   "name_ja": "キョウのスピアー",
+   "name_zh": "<阿桔的>大針蜂",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-019",
+   "name_ja": "キョウのアーボック",
+   "name_zh": "<阿桔的>阿柏怪",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-022",
+   "name_ja": "ナツメのモルフォン",
+   "name_zh": "<娜姿的>摩魯蛾",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-023",
+   "name_ja": "キョウのベトベトン",
+   "name_zh": "<阿桔的>臭臭泥",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-025",
+   "name_ja": "カツラのヒトカゲ",
+   "name_zh": "<夏伯的>小火龍",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-026",
+   "name_ja": "カツラのロコン",
+   "name_zh": "<夏伯的>六尾",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-027",
+   "name_ja": "カツラのガーディ",
+   "name_zh": "<夏伯的>卡蒂狗",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-028",
+   "name_ja": "カツラのポニータ",
+   "name_zh": "<夏伯的>小火馬",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-029",
+   "name_ja": "カツラのリザード",
+   "name_zh": "<夏伯的>火恐龍",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-030",
+   "name_ja": "カツラのギャロップ",
+   "name_zh": "<夏伯的>烈焰馬",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-031",
+   "name_ja": "カツラのブーバー",
+   "name_zh": "<夏伯的>鴨嘴火獸",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-032",
+   "name_ja": "カツラのリザードン",
+   "name_zh": "<夏伯的>噴火龍",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-033",
+   "name_ja": "カツラのキュウコン",
+   "name_zh": "<夏伯的>九尾",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-034",
+   "name_ja": "カツラのウインディ",
+   "name_zh": "<夏伯的>風速狗",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-035",
+   "name_ja": "カツラのファイヤー",
+   "name_zh": "<夏伯的>火焰鳥",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-036",
+   "name_ja": "ナツメのコダック",
+   "name_zh": "<娜姿的>可達鴨",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-038",
+   "name_ja": "ナツメのゴルダック",
+   "name_zh": "<娜姿的>哥達鴨",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-042",
+   "name_ja": "R団のサンダー",
+   "name_zh": "<火箭隊的>閃電鳥",
+   "rule": "owner",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-043",
+   "name_ja": "ナツメのケーシィ",
+   "name_zh": "<娜姿的>凱西",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-044",
+   "name_ja": "ナツメのヤドン",
+   "name_zh": "<娜姿的>呆呆獸",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-045",
+   "name_ja": "ナツメのスリープ",
+   "name_zh": "<娜姿的>催眠貘",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-046",
+   "name_ja": "ナツメのバリヤード",
+   "name_zh": "<娜姿的>魔牆人偶",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-047",
+   "name_ja": "ナツメのユンゲラー",
+   "name_zh": "<娜姿的>勇基拉",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-048",
+   "name_ja": "ナツメのヤドラン",
+   "name_zh": "<娜姿的>呆殼獸",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-049",
+   "name_ja": "ナツメのゴース",
+   "name_zh": "<娜姿的>鬼斯",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-050",
+   "name_ja": "ナツメのゴースト",
+   "name_zh": "<娜姿的>鬼斯通",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-051",
+   "name_ja": "ナツメのスリーパー",
+   "name_zh": "<娜姿的>引夢貘人",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-052",
+   "name_ja": "ナツメのルージュラ",
+   "name_zh": "<娜姿的>迷唇姐",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-053",
+   "name_ja": "ナツメのフーディン",
+   "name_zh": "<娜姿的>胡地",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-054",
+   "name_ja": "ナツメのゲンガー",
+   "name_zh": "<娜姿的>耿鬼",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-055",
+   "name_ja": "R団のミュウツー",
+   "name_zh": "<火箭隊的>超夢",
+   "rule": "owner",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-056",
+   "name_ja": "カツラのマンキー",
+   "name_zh": "<夏伯的>猴怪",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-058",
+   "name_ja": "カツラのサイホーン",
+   "name_zh": "<夏伯的>獨角犀牛",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-062",
+   "name_ja": "キョウのポッポ",
+   "name_zh": "<阿桔的>波波",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-064",
+   "name_ja": "カツラのドードー",
+   "name_zh": "<夏伯的>嘟嘟",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-065",
+   "name_ja": "カツラのケンタロス",
+   "name_zh": "<夏伯的>肯泰羅",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-066",
+   "name_ja": "ナツメのポリゴン",
+   "name_zh": "<娜姿的>多邊獸",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-067",
+   "name_ja": "キョウのポッポ",
+   "name_zh": "<阿桔的>波波",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-069",
+   "name_ja": "カツラのガルーラ",
+   "name_zh": "<夏伯的>袋獸",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-070",
+   "name_ja": "キョウのピジョン",
+   "name_zh": "<阿桔的>比比鳥",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-072",
+   "name_ja": "キョウのメタモン",
+   "name_zh": "<阿桔的>百變怪",
+   "rule": "owner",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-073",
+   "name_ja": "R団のカビゴン",
+   "name_zh": "<火箭隊的>卡比獸",
+   "rule": "owner",
+   "source": "tw-official-convention"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-074",
+   "name_ja": "イマクニ？のドードー",
+   "name_zh": "<IMAKUNI?的>嘟嘟",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-075",
+   "name_ja": "_____のチャンシー",
+   "name_zh": "<_____的>吉利蛋",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-076",
+   "name_ja": "カツラのギャンブル",
+   "name_zh": "夏伯的賭博",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-077",
+   "name_ja": "トラッシュ交換",
+   "name_zh": "棄牌區交換",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-078",
+   "name_ja": "ナツメの眼",
+   "name_zh": "娜姿的眼睛",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-079",
+   "name_ja": "見えない壁",
+   "name_zh": "看不見的牆壁",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-080",
+   "name_ja": "ワープポイント",
+   "name_zh": "空間傳送點",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-081",
+   "name_ja": "カツラの奥の手",
+   "name_zh": "夏伯的絕招",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-082",
+   "name_ja": "カツラのクイズ その3",
+   "name_zh": "夏伯的謎題 3號",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-083",
+   "name_ja": "キョウ秘伝, 変わり身の術",
+   "name_zh": "阿桔秘傳，變身術",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-084",
+   "name_ja": "くすぐりマシーン",
+   "name_zh": "搔癢機器",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-085",
+   "name_ja": "グレンタウンジム",
+   "name_zh": "紅蓮鎮道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-086",
+   "name_ja": "セキチクシティジム",
+   "name_zh": "淺紅市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-087",
+   "name_ja": "ナツメのESP",
+   "name_zh": "娜姿的超能力",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-088",
+   "name_ja": "ナツメのサイキックコントロール",
+   "name_zh": "娜姿的精神控制",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-089",
+   "name_ja": "ロケット団員",
+   "name_zh": "火箭隊隊員",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-090",
+   "name_ja": "ヤマブキシティジム",
+   "name_zh": "金黃市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-091",
+   "name_ja": "ロケット団の実験",
+   "name_zh": "火箭隊的實驗",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-092",
+   "name_ja": "ロケット団の爆発ジム",
+   "name_zh": "火箭隊的爆炸道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-093",
+   "name_ja": "カツラ",
+   "name_zh": "夏伯",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-094",
+   "name_ja": "キョウ",
+   "name_zh": "阿桔",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-095",
+   "name_ja": "サカキ",
+   "name_zh": "坂木",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-096",
+   "name_ja": "サカキの切り札",
+   "name_zh": "坂木的殺手鐧",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-097",
+   "name_ja": "トキワシティジム",
+   "name_zh": "常青市道館",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-098",
+   "name_ja": "ナツメ",
+   "name_zh": "娜姿",
+   "rule": "manual",
+   "source": "52poke-wiki"
+  }
+ ]
+}
