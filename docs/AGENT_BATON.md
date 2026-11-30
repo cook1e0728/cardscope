@@ -7,6 +7,12 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 營利計畫：第 1 步條款查證完成（2026-11-30 23:00，Claude）
+- 方向：比價聚合＋聯盟分潤（使用者 11-30 同意）。查證結果在 `docs/research/monetization-sources-20261130.md`。
+- 已核對：Yahoo 購物要標 credit、每秒 1 次；YGOPRODeck 要求卡圖轉存，所以**遊戲王保留 Storage 轉存，取消「改外連」**。
+- 未核對：樂天整站 503、eBay 條款 403（可能不能存價格歷史）、Konami 只限非商業、台灣通路沒有價格 API。
+- 下一步：卡名跨版本補齊（航海王 348、七龍珠 65、寶可夢 245＋組合名拆解）；樂天／Yahoo 的開發者帳號要使用者自己註冊。
+
 ## 遊戲王已搬到第二庫，主庫資料已刪（2026-11-30 22:15，Claude）
 - **已上線**：PR #62 合併，Worker 5fb23dc9。正式站卡片詳細頁回傳的版本 id 是二庫的編號（`yugioh-ygoprodeck-10000` 的 59991），確認讀二庫。二庫 156 MB，遊戲王瀏覽鍵 gen 3。
 - 搬遷：8 張表筆數一致；cards／printings／card_images／series 的內容 md5 兩庫相同。已套用二庫補齊檔、主庫 `card_hot_top_ids`。
