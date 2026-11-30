@@ -328,6 +328,57 @@
     if(status===400){slot.innerHTML='';return onState?.('na')}
     slot.dataset.ebayState=body?'done':'';slot.innerHTML=ebayMarkup(body?.data);onState?.(body?ebayState(body.data):'error');
   }
+  // 日本網購現售價（樂天市場・Yahoo!ショッピング，/api/shop-listings）：只查寶可夢與航海王；全部外部字串經過 esc，商品連結與圖片再驗白名單。
+  const SHOP_SHOWN=5,SHOP_LABELS={rakuten:'樂天市場',yahoo:'Yahoo!ショッピング'};
+  const SHOP_NAME=/^[\p{L}\p{N} ・ー'.:&!-]{1,40}$/u;
+  const SHOP_PKM_NUM=/^(?:[A-Za-z]{1,5}(?:-[A-Za-z0-9]{1,4})+\s+\d{1,4}|[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5})$/;
+  const SHOP_OP_NUM=/^[A-Za-z]{1,4}\d{0,2}-\d{1,4}$/i;
+  const shopLink=value=>/^https:\/\/([a-z0-9-]+\.)*(?:store\.shopping\.yahoo\.co\.jp|shopping\.yahoo\.co\.jp|ck\.jp\.ap\.valuecommerce\.com|item\.rakuten\.co\.jp|hb\.afl\.rakuten\.co\.jp)(?=[\/?#]|$)/i.test(String(value||''))?String(value):null;
+  const shopImage=value=>/^https:\/\/(?:item-shopping\.c\.yimg\.jp|shopping\.c\.yimg\.jp|thumbnail\.image\.rakuten\.co\.jp)(?=[\/?#]|$)/i.test(String(value||''))?String(value):null;
+  const shopMoney=amount=>{const value=Number(amount?.value);return Number.isFinite(value)&&value>=0&&(!amount?.currency||amount.currency==='JPY')?`¥${Math.round(value).toLocaleString('en-US')}`:''};
+  const shopItems=items=>(Array.isArray(items)?items:[]).filter(item=>shopLink(item?.url)&&item?.title&&shopMoney(item?.price)).slice(0,SHOP_SHOWN);
+  const SHOP_NOTES={empty:'沒有對得上的商品','no-match':'沒有對得上的商品',limited:'今天次數已用完','not-configured':'目前沒有開放',loading:'正在讀取日本網購現售價…'};
+  function shopQueryString(card,gameId){
+    const game=String(gameId?.id||gameId||card?.game?.id||card?.game||'').trim();
+    if(game!=='pokemon'&&game!=='onepiece')return null;
+    const printed=String(card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim();
+    const name=String(card?.nameJa||'').trim();
+    if(game==='pokemon'){
+      const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
+      return SHOP_NAME.test(name)&&SHOP_PKM_NUM.test(number)?`game=pokemon&name=${encodeURIComponent(name)}&number=${encodeURIComponent(number)}`:null;
+    }
+    if(!SHOP_OP_NUM.test(printed))return null;
+    const safeName=SHOP_NAME.test(name)?name:'';
+    return `game=onepiece${safeName?`&name=${encodeURIComponent(safeName)}`:''}&number=${encodeURIComponent(printed)}`;
+  }
+  function shopsMarkup(data){
+    const ok=data?.status==='ok',rakuten=ok?shopItems(data?.shops?.rakuten):[],yahoo=ok?shopItems(data?.shops?.yahoo):[],total=rakuten.length+yahoo.length;
+    const rel=data?.affiliate===true?'noopener noreferrer sponsored':'noopener noreferrer';
+    const hasErr=key=>Array.isArray(data?.errors)?data.errors.includes(key):Boolean(data?.errors?.[key]);
+    const renderItem=item=>{
+      const url=shopLink(item.url),image=shopImage(item.image),ship=item.postage==='free'?'免運':item.postage==='extra'?'運費另計':'';
+      return `<li class="shop-item">${image?`<img class="shop-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="shop-body"><a class="shop-title" href="${esc(url)}" target="_blank" rel="${rel}">${esc(item.title)}<span class="sr-only">（外部網站，另開分頁）</span></a><div class="shop-money"><b class="shop-price">${esc(shopMoney(item.price))}</b>${ship?`<span class="shop-ship">${esc(ship)}</span>`:''}</div>${item.store?`<div class="shop-meta"><span>店家：${esc(item.store)}</span></div>`:''}</div></li>`;
+    };
+    const low=data?.lowest,lowestValid=total&&low&&SHOP_LABELS[low.shop]&&shopMoney(low.price)&&(!('url' in low)||shopLink(low.url))?low:null;
+    const lowestLine=lowestValid?`<p class="shop-lowest">目前最低：${esc(shopMoney(lowestValid.price))}（${esc(SHOP_LABELS[lowestValid.shop])}）</p>`:'';
+    const note=total?'':SHOP_NOTES[ok?'empty':data?.status]||'暫時讀不到';
+    const cols=total?`<div class="shop-columns">${[['rakuten','樂天市場',rakuten],['yahoo','Yahoo!ショッピング',yahoo]].map(([key,label,items])=>`<div class="shop-col" data-shop="${key}"><h5 class="shop-col-title">${label}</h5>${items.length?`<ol class="shop-list">${items.map(renderItem).join('')}</ol>`:`<p class="shop-col-empty">${hasErr(key)?'暫時讀不到':'沒有對得上的商品'}</p>`}</div>`).join('')}</div>`:`<p class="shop-note" role="status">${esc(note)}</p>`;
+    const foot=`<p class="shop-foot">資料來源：<a href="https://developer.yahoo.co.jp/sitemap/">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/">Supported by Rakuten Developers</a>${data?.affiliate===true?'・<span>含聯盟連結</span>':''}</p>`;
+    return `<section class="ptl-now shop-listings"><h4>日本網購現售價（樂天・Yahoo!ショッピング）</h4><p class="meta">網購現售價（含稅日圓，不含運費）；依商品標題比對卡號，不保證就是這張卡</p>${lowestLine}${cols}${foot}</section>`;
+  }
+  const shopState=data=>data?.status==='ok'?(shopItems(data?.shops?.rakuten).length||shopItems(data?.shops?.yahoo).length)?'yes':'no':data?.status==='empty'||data?.status==='not-configured'?'no':'error';
+  async function loadShops(slot,{card,gameId,fetchFn=root.fetch.bind(root),onState}={}){
+    const query=shopQueryString(card,gameId);
+    if(!slot||slot.dataset.shopState)return;
+    if(!query)return onState?.('na');
+    slot.dataset.shopState='loading';slot.innerHTML=shopsMarkup({status:'loading'});
+    let body=null,status=0;
+    try{const response=await fetchFn(`/api/shop-listings?${query}`);status=response.status;if(response.ok)body=await response.json()}catch{body=null}
+    if(!slot.isConnected)return;
+    // 還沒設定金鑰時整塊不顯示，避免每張卡都多一個「目前沒有開放」
+    if(status===400||body?.data?.status==='not-configured'){slot.innerHTML='';return onState?.('na')}
+    slot.dataset.shopState=body?'done':'';slot.innerHTML=shopsMarkup(body?.data);onState?.(body?shopState(body.data):'error');
+  }
   async function loadGraded(slot,{card,market,fetchFn=root.fetch.bind(root),onState}={}){
     const query=gradedQuery(card,market);
     if(!slot||slot.dataset.gradedState)return;
@@ -363,5 +414,5 @@
     return `<section class="ptl-now pov" aria-labelledby="pov-title"><h4 id="pov-title">各平台價格</h4>${platformsBlock(platforms,searchName)}<h5>其他來源</h5><p class="meta">價格性質不同，不放進同一張表，這裡只標有沒有。</p><ul class="pov-list">${row('eBay 現售掛牌',ebay,OV_EBAY_ID,'看掛牌')}${row('eBay 鑑定卡成交價',graded,OV_GRADED_ID,'看成交')}${snk}</ul></section>`;
   }
 
-  root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,loadEbay,gradedQuery,gradedMarkup,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,dayText,sourceTime,load};
+  root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,loadEbay,shopQueryString,shopsMarkup,loadShops,gradedQuery,gradedMarkup,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,dayText,sourceTime,load};
 })(typeof window!=='undefined'?window:globalThis);

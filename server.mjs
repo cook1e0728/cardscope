@@ -11,6 +11,7 @@ import { crossVersionLowestPrices, matchYgoprodeckSet, searchYgoProDeck } from '
 import { fetchTcgdexPricing, fetchTcgdexPricingEn, tcgdexLookupForPrinting } from './providers/tcgdex-pricing.mjs';
 import { createGradedPrices } from './providers/graded-prices.mjs';
 import { createEbayListings } from './providers/ebay-listings.mjs';
+import { createShopListings } from './providers/shop-listings.mjs';
 import { createPriceSnapshotController } from './providers/price-snapshot.mjs';
 import { createPageStats, createCardHotStats, isBot } from './providers/page-stats.mjs';
 import { createTcgapiPricing } from './providers/tcgapi-pricing.mjs';
@@ -706,7 +707,7 @@ function trustedCfIp(req){
   return cf.trim();
 }
 // 公開 API 每個 IP 每分鐘的上限；卡圖一頁就有幾十張，另算一個寬鬆的額度；SEO 動態查庫與低配額外部價格端點各自獨立收緊。
-const apiLimiter=createRateLimiter({limit:Number(process.env.API_RATE_LIMIT_PER_MINUTE||240)}),imageLimiter=createRateLimiter({limit:Number(process.env.IMAGE_RATE_LIMIT_PER_MINUTE||1200)}),seoLimiter=createRateLimiter({limit:Number(process.env.SEO_RATE_LIMIT_PER_MINUTE||60)}),gradedLimiter=createRateLimiter({limit:Number(process.env.GRADED_RATE_LIMIT_PER_MINUTE||15)}),ebayLimiter=createRateLimiter({limit:Number(process.env.EBAY_RATE_LIMIT_PER_MINUTE||15)});
+const apiLimiter=createRateLimiter({limit:Number(process.env.API_RATE_LIMIT_PER_MINUTE||240)}),imageLimiter=createRateLimiter({limit:Number(process.env.IMAGE_RATE_LIMIT_PER_MINUTE||1200)}),seoLimiter=createRateLimiter({limit:Number(process.env.SEO_RATE_LIMIT_PER_MINUTE||60)}),gradedLimiter=createRateLimiter({limit:Number(process.env.GRADED_RATE_LIMIT_PER_MINUTE||15)}),ebayLimiter=createRateLimiter({limit:Number(process.env.EBAY_RATE_LIMIT_PER_MINUTE||15)}),shopLimiter=createRateLimiter({limit:Number(process.env.SHOP_RATE_LIMIT_PER_MINUTE||15)});
 // 正式站在 Cloudflare 後面，只有這個標頭無法由訪客偽造（X-Forwarded-For 的第一段可以）；若設定 ORIGIN_VERIFY_SECRET 則必須同時通過 x-origin-verify 驗證才採信。沒有這個標頭時（有人繞過 Cloudflare 直連源站）退回用 TCP 連線對端 IP（socket.remoteAddress，同樣無法偽造，每個直連 client 各自計一組額度）；絕不信 X-Forwarded-For。
 function rateLimited(req,url){
   const ip=trustedCfIp(req)||req.socket?.remoteAddress,pathname=url.pathname;
@@ -715,6 +716,7 @@ function rateLimited(req,url){
   if(!pathname.startsWith('/api/'))return false;
   if(pathname==='/api/graded-prices')return !gradedLimiter(ip)||!apiLimiter(ip);
   if(pathname==='/api/ebay-listings')return !ebayLimiter(ip)||!apiLimiter(ip);
+  if(pathname==='/api/shop-listings')return !shopLimiter(ip)||!apiLimiter(ip);
   return !(pathname.startsWith('/api/images/')?imageLimiter:apiLimiter)(ip);
 }
 // ---- 收藏雲端同步（docs/NEXT_PHASE_PLAN.md Y2）與 Google 登入（docs/COLLECTION_SYNC_GOOGLE_PLAN.md）----
@@ -1253,6 +1255,13 @@ async function ebayListings(res,params){
   try{const data=await ebayLookup(input);return data.status==='unsupported'?json(res,400,{error:'參數無效'}):json(res,200,{data})}
   catch(error){return failJson(res,502,'ebay listings failed',error)}
 }
+// 日本網購現售價（樂天・Yahoo!ショッピング）：開卡時即時查、不入庫、缺金鑰回 200 not-configured。
+const shopLookup=createShopListings({yahooAppId:process.env.YAHOO_SHOPPING_APPID,yahooAffiliateId:process.env.YAHOO_VC_AFFILIATE_ID,rakutenAppId:process.env.RAKUTEN_APPLICATION_ID,rakutenAffiliateId:process.env.RAKUTEN_AFFILIATE_ID,fetchFn:fetch});
+async function shopListings(res,params){
+  const input={game:params.get('game')||'',name:params.get('name')||'',number:params.get('number')||''};
+  try{const data=await shopLookup(input);return data.status==='unsupported'?json(res,400,{error:'參數無效'}):json(res,200,{data})}
+  catch(error){return failJson(res,502,'shop listings failed',error)}
+}
 // 記憶體警戒（2026-10-21 Render 免費方案 512 MB 被 OOM 重啟，免費方案沒有請求紀錄）：RSS 超過門檻時，把當下處理中的請求寫進日誌，下次就知道是哪個請求。
 const MEMORY_WARN_BYTES=(Number(process.env.MEMORY_WARN_MB)||380)*1024*1024,inflightRequests=new Set();let memoryWarnedAt=0;
 setInterval(()=>{const m=process.memoryUsage();if(m.rss<MEMORY_WARN_BYTES||Date.now()-memoryWarnedAt<60000)return;memoryWarnedAt=Date.now();console.warn('memory high',JSON.stringify({rssMb:Math.round(m.rss/1048576),heapMb:Math.round(m.heapUsed/1048576),inflight:[...inflightRequests].slice(0,15)}))},2000).unref();
@@ -1265,6 +1274,7 @@ const handleRequest=async(req,res)=>{
   if(url.pathname==='/api/images/onepiece'&&req.method==='GET')return proxyOnePieceImage(res,url.searchParams.get('url'));
   if(url.pathname==='/api/graded-prices'&&req.method==='GET')return gradedPrices(res,url.searchParams);
   if(url.pathname==='/api/ebay-listings'&&req.method==='GET')return ebayListings(res,url.searchParams);
+  if(url.pathname==='/api/shop-listings'&&req.method==='GET')return shopListings(res,url.searchParams);
   if(url.pathname==='/api/providers')return json(res,200,{data:providerStatus()});
   if(url.pathname==='/api/catalog/image-status'&&req.method==='GET'){if(!secondDbConfigured())return json(res,503,{error:'此遊戲資料暫時無法連線'});try{return json(res,200,{data:await yugiohImageStatus(supabaseFetchPage)})}catch(e){return failJson(res,502,'image status failed',e)}}
   if(url.pathname==='/api/admin/catalog/cache-images'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!imageCollectionAllowed('yugioh'))return json(res,409,{error:'來源尚未明確允許保存卡圖，圖片快取已暫停'});try{return json(res,200,{data:await cacheYugiohImages(supabaseFetch,{limit:Number(process.env.CARD_IMAGE_CACHE_LIMIT||15000),concurrency:Number(process.env.CARD_IMAGE_CACHE_CONCURRENCY||4)})})}catch(e){return json(res,502,{error:e.message})}}

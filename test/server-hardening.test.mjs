@@ -161,6 +161,16 @@ test('CSP img-src lets the Japanese Yu-Gi-Oh! card images (hotlinked from www.db
   });
 });
 
+test('CSP img-src lets Yahoo! Shopping and Rakuten listing thumbnails load',async()=>{
+  await withServer('csp-jp-shops',{},async base=>{
+    const csp=(await fetch(base+'/')).headers.get('content-security-policy');
+    for(const host of ['https://item-shopping.c.yimg.jp','https://shopping.c.yimg.jp','https://thumbnail.image.rakuten.co.jp']){
+      const escaped=host.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      assert.ok(new RegExp(`img-src [^;]*${escaped}(?:[ ;]|$)`).test(csp),`${host} missing in ${csp}`);
+    }
+  });
+});
+
 test('a query of only symbols finds nothing instead of listing sample cards',async()=>{
   await withServer('symbols',{},async base=>{
     for(const q of ['.','_','%25','..%20_%20','%EF%BC%8E'])assert.equal((await (await fetch(base+'/api/search?q='+q)).json()).data.length,0,q);

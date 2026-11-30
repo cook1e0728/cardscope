@@ -16,6 +16,7 @@ import { KV_KEYS } from '../providers/kv-snapshots.mjs';
 import { SECOND_DB_GAMES } from '../providers/supabase-client.mjs';
 import { googleCallbackLocation } from '../providers/auth-sync.mjs';
 import { createReadApi, priceHistoryNote } from '../providers/read-api.mjs';
+import { shopQuery } from '../providers/shop-listings.mjs';
 import { applyNoindexToHtml, applySeoToHtml, homeSeo, normalizeBaseUrl, renderRobotsTxt, viewSeo, withSeriesPages } from '../providers/seo.mjs';
 
 export { KV_KEYS };
@@ -67,6 +68,7 @@ export const DEFAULT_MIGRATED_APIS = Object.freeze([
   'catalog-coverage',
   'graded-prices',
   'ebay-listings',
+  'shop-listings',
   'sitemaps',
   'seo-db'
 ]);
@@ -112,6 +114,7 @@ const MIGRATED_API_ALIASES = new Map([
   ['coverage', 'catalog-coverage'],
   ['/api/graded-prices', 'graded-prices'],
   ['/api/ebay-listings', 'ebay-listings'],
+  ['/api/shop-listings', 'shop-listings'],
   ['/sitemap.xml', 'sitemaps'],
   ['/sitemaps/*', 'sitemaps'],
   ['sitemap', 'sitemaps'],
@@ -210,7 +213,8 @@ const EXACT_GET_API_MAP = new Map([
   ['/api/series-hits', 'series-hits'],
   ['/api/catalog/coverage', 'catalog-coverage'],
   ['/api/graded-prices', 'graded-prices'],
-  ['/api/ebay-listings', 'ebay-listings']
+  ['/api/ebay-listings', 'ebay-listings'],
+  ['/api/shop-listings', 'shop-listings']
 ]);
 
 const EXACT_POST_API_MAP = new Map([
@@ -381,6 +385,11 @@ function readApiSignature(env) {
     env?.POKEMONPRICETRACKER_API_KEY || '',
     env?.EBAY_CLIENT_ID || '',
     env?.EBAY_CLIENT_SECRET || '',
+    env?.YAHOO_SHOPPING_APPID || '',
+    env?.YAHOO_VC_AFFILIATE_ID || '',
+    env?.RAKUTEN_APPLICATION_ID || '',
+    env?.RAKUTEN_AFFILIATE_ID || '',
+    env?.SHOP_DAILY_LIMIT || '',
     env?.PRICE_ARCHIVE_SHARD_BUDGET || '',
     env?.PUBLIC_BASE_URL || ''
   ].join('\u001f');
@@ -398,8 +407,9 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
     const syncLimit = Math.max(1, Math.floor(Number(env?.SYNC_RATE_LIMIT_PER_MINUTE) || 6));
     const gradedLimit = Math.max(1, Math.floor(Number(env?.GRADED_RATE_LIMIT_PER_MINUTE) || 15));
     const ebayLimit = Math.max(1, Math.floor(Number(env?.EBAY_RATE_LIMIT_PER_MINUTE) || 15));
+    const shopLimit = Math.max(1, Math.floor(Number(env?.SHOP_RATE_LIMIT_PER_MINUTE) || 15));
     const seoLimit = Math.max(1, Math.floor(Number(env?.SEO_RATE_LIMIT_PER_MINUTE) || 60));
-    const key = `${apiLimit}|${imageLimit}|${authLimit}|${syncLimit}|${gradedLimit}|${ebayLimit}|${seoLimit}`;
+    const key = `${apiLimit}|${imageLimit}|${authLimit}|${syncLimit}|${gradedLimit}|${ebayLimit}|${shopLimit}|${seoLimit}`;
     let group = rateLimiters.get(key);
     if (!group) {
       group = {
@@ -409,6 +419,7 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         syncLimiter: createRateLimiter({ limit: syncLimit, windowMs: 60000, maxKeys: 2000, now }),
         gradedLimiter: createRateLimiter({ limit: gradedLimit, windowMs: 60000, maxKeys: 2000, now }),
         ebayLimiter: createRateLimiter({ limit: ebayLimit, windowMs: 60000, maxKeys: 2000, now }),
+        shopLimiter: createRateLimiter({ limit: shopLimit, windowMs: 60000, maxKeys: 2000, now }),
         seoLimiter: createRateLimiter({ limit: seoLimit, windowMs: 60000, maxKeys: 2000, now })
       };
       rateLimiters.set(key, group);
@@ -487,6 +498,28 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
     }
     if (url.pathname === '/api/ebay-listings') {
       return respondJson(url.pathname, 200, { data: { status: 'not-configured', enabled: false, limited: false, items: [] } }, API_CSP);
+    }
+    if (url.pathname === '/api/shop-listings') {
+      const query = shopQuery({
+        game: url.searchParams.get('game') || '',
+        name: url.searchParams.get('name') || '',
+        number: url.searchParams.get('number') || ''
+      });
+      if (!query) return respondJson(url.pathname, 400, { error: '參數無效' }, API_CSP);
+      return respondJson(
+        url.pathname,
+        200,
+        {
+          data: {
+            status: 'not-configured',
+            shops: { yahoo: [], rakuten: [] },
+            lowest: null,
+            affiliate: false,
+            fetchedAt: new Date(now()).toISOString()
+          }
+        },
+        API_CSP
+      );
     }
     if (url.pathname.startsWith('/api/cards/') && url.pathname.endsWith('/price-history')) {
       return respondJson(
@@ -641,7 +674,7 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
       const apiKey = matchMigratedApi(url, request.method);
       if (apiKey && migrated.has(apiKey)) {
         const cfIp = String(request.headers.get('cf-connecting-ip') || '').trim();
-        const { apiLimiter, imageLimiter, authLimiter, syncLimiter, gradedLimiter, ebayLimiter } = getRateLimiters(env);
+        const { apiLimiter, imageLimiter, authLimiter, syncLimiter, gradedLimiter, ebayLimiter, shopLimiter } = getRateLimiters(env);
         const isAdmin = cfIp ? await adminAuthorized(request, env) : false;
         if (cfIp && !isAdmin) {
           const limiter = apiKey === 'images-onepiece' ? imageLimiter : apiLimiter;
@@ -652,6 +685,9 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
             return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
           }
           if (apiKey === 'ebay-listings' && !ebayLimiter(cfIp)) {
+            return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
+          }
+          if (apiKey === 'shop-listings' && !shopLimiter(cfIp)) {
             return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
           }
         }
