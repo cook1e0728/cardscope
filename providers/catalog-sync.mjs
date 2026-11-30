@@ -136,20 +136,10 @@ async function upsert(db,path,rows,onConflict='id'){
   }
   return written;
 }
-async function upsertCardEnrichment(db,{names=[],rarities=[]}={}){
-  names=(names||[]).filter(Boolean);
+async function upsertCardEnrichment(db,{rarities=[]}={}){
+  // tcg_card_names 已停用並刪除（P0-D，2026-11-30）：網站不讀它；卡名只寫在 tcg_cards。
   rarities=(rarities||[]).filter(Boolean);
   let written=0;
-  if(names.length){
-    try{written+=await upsert(db,'/tcg_card_names',names,'card_id,locale,name,name_type')}
-    catch(error){
-      // Keep scheduled imports working while the additive provenance migration
-      // is waiting to be applied on an existing deployment.
-      const legacy=names.map(({source,metadata,...row})=>row);
-      try{written+=await upsert(db,'/tcg_card_names',legacy,'card_id,locale,name,name_type')}
-      catch{throw error}
-    }
-  }
   if(rarities.length){
     try{written+=await upsert(db,'/tcg_rarities',rarities,'game_id,rarity_code')}
     catch(error){

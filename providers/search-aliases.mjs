@@ -1,8 +1,22 @@
-// 社群縮寫（「皮捷」＝皮卡丘&捷克羅姆GX）：查詢時把「整串或其中一個詞」完全等於縮寫的部分換成 expandsTo，再照一般搜尋走；不寫資料庫。
-// 資料檔 data/pokemon-search-aliases.json 是選用的：不存在或格式不對就當沒有縮寫（動態 import 放在 try 裡，打包時缺檔只是警告）。
+// 社群縮寫（「皮捷」＝皮卡丘&捷克羅姆GX）與多作品中文→日文角色別名：查詢時把「整串或其中一個詞」完全等於別名的部分換成 expandsTo，再照一般搜尋走；不寫資料庫。
+// 資料檔都是選用的：不存在或格式不對就略過；為相容 Cloudflare Workers 打包，各檔使用靜態字面量動態 import。
 import { foldSearch } from './search-query.mjs';
 
-// 縮寫折疊後 → expandsTo。同一個縮寫出現兩次取第一筆；expandsTo 為空或與縮寫相同的略過。
+const GAME_ALIAS_LOADERS = {
+  pokemon: () => import('../data/pokemon-search-aliases.json', { with: { type: 'json' } }),
+  'union-arena': () => import('../data/unionarena-search-aliases.json', { with: { type: 'json' } }),
+  'weiss-schwarz': () => import('../data/weiss-schwarz-search-aliases.json', { with: { type: 'json' } }),
+  haikyuu: () => import('../data/haikyuu-search-aliases.json', { with: { type: 'json' } })
+};
+const GAME_ALIASES = { unionarena: 'union-arena' };
+
+function normalizeGameKey(game) {
+  const key = String(game ?? '').trim().toLowerCase();
+  if (!key || key === 'all') return null;
+  return GAME_ALIASES[key] || key;
+}
+
+// 縮寫／別名折疊後 → expandsTo。同一個縮寫出現兩次取第一筆；expandsTo 為空或與縮寫折疊後相同的略過（僅差空白者由 search_fold_names 處理）。
 export function buildAliasIndex(data) {
   const index = new Map();
   for (const entry of Array.isArray(data?.entries) ? data.entries : []) {
@@ -30,12 +44,49 @@ export function expandSearchAliases(query, index) {
   return changed ? out.join('') : text;
 }
 
-let aliasIndexPromise = null;
-export function loadSearchAliases() {
-  aliasIndexPromise ||= (async () => {
-    try { return buildAliasIndex((await import('../data/pokemon-search-aliases.json', { with: { type: 'json' } })).default); } catch { return new Map(); }
-  })();
-  return aliasIndexPromise;
+const gameIndexPromises = new Map();
+let mergedIndexPromise = null;
+
+async function loadGameAliasesUncached(gameKey) {
+  const loader = GAME_ALIAS_LOADERS[gameKey];
+  if (!loader) return new Map();
+  try {
+    return buildAliasIndex((await loader()).default);
+  } catch {
+    return new Map();
+  }
 }
-// 測試用：換成指定的縮寫資料。
-export function setSearchAliasesForTests(data) { aliasIndexPromise = data === undefined ? null : Promise.resolve(buildAliasIndex(data)); }
+
+export function loadSearchAliases(game = null) {
+  const key = normalizeGameKey(game);
+  if (key) {
+    if (!gameIndexPromises.has(key)) gameIndexPromises.set(key, loadGameAliasesUncached(key));
+    return gameIndexPromises.get(key);
+  }
+  mergedIndexPromise ||= (async () => {
+    const maps = await Promise.all(Object.keys(GAME_ALIAS_LOADERS).map(loadSearchAliases));
+    const merged = new Map();
+    for (const map of maps) {
+      for (const [alias, target] of map) if (!merged.has(alias)) merged.set(alias, target);
+    }
+    return merged;
+  })();
+  return mergedIndexPromise;
+}
+
+// 測試用：換成指定的縮寫資料（省略 game 時取代合併索引，傳 undefined 清空全部快取）。
+export function setSearchAliasesForTests(data, game = null) {
+  if (data === undefined) {
+    mergedIndexPromise = null;
+    gameIndexPromises.clear();
+    return;
+  }
+  const key = normalizeGameKey(game);
+  const resolved = Promise.resolve(buildAliasIndex(data));
+  if (key) {
+    gameIndexPromises.set(key, resolved);
+    mergedIndexPromise = null;
+  } else {
+    mergedIndexPromise = resolved;
+  }
+}

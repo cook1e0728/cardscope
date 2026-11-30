@@ -30,6 +30,68 @@
     "tcgdex-pricing": "not-applicable",
     "pokemonpricetracker": "not-applicable"
   },
+  "imageHosts": {
+    "pokemontcg": [
+      { "host": "images.pokemontcg.io", "pathPrefix": "/" },
+      { "host": "images.scrydex.com", "pathPrefix": "/" }
+    ],
+    "tcgdex-zh-tw": [
+      { "host": "assets.tcgdex.net", "pathPrefix": "/" }
+    ],
+    "tcgdex": [
+      { "host": "assets.tcgdex.net", "pathPrefix": "/" }
+    ],
+    "ygoprodeck": [
+      { "host": "images.ygoprodeck.com", "pathPrefix": "/images/cards" }
+    ],
+    "cardscope-yugioh-cache": [
+      { "host": "ubiaftrvmywwmifqzmik.supabase.co", "pathPrefix": "/storage/v1/object/public/card-images/yugioh/" }
+    ],
+    "onepiece-official": [
+      { "host": "asia-en.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" },
+      { "host": "en.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" },
+      { "host": "www.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" }
+    ],
+    "onepiece-official-runtime": [
+      { "host": "asia-en.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" },
+      { "host": "en.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" },
+      { "host": "www.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" }
+    ],
+    "onepiece-official-tw": [
+      { "host": "asia-tc.onepiece-cardgame.com", "pathPrefix": "/images/cardlist/card/" }
+    ],
+    "weiss-schwarz-official": [
+      { "host": "ws-tcg.com", "pathPrefix": "/wordpress/wp-content/images/cardlist/" },
+      { "host": "en.ws-tcg.com", "pathPrefix": "/wordpress/wp-content/images/cardimages/" }
+    ],
+    "union-arena-official": [
+      { "host": "www.unionarena-tcg.com", "pathPrefix": "/jp/images/cardlist/card/" }
+    ],
+    "haikyu-official": [
+      { "host": "www.takaratomy.co.jp", "pathPrefix": "/products/haikyuvobacabreak/cardlist/card/" }
+    ],
+    "dbs-fw-official": [
+      { "host": "www.dbs-cardgame.com", "pathPrefix": "/fw/images/cards/card/" }
+    ],
+    "pokemon-card-official-jp": [
+      { "host": "www.pokemon-card.com", "pathPrefix": "/assets/images/card_images/" }
+    ],
+    "pokemon-tw-official": [
+      { "host": "asia.pokemon-card.com", "pathPrefix": "/tw/card-img/" }
+    ],
+    "tcgplayer": [
+      { "host": "product-images.tcgplayer.com", "pathPrefix": "/" }
+    ],
+    "yugioh-neuron": [
+      { "host": "www.db.yugioh-card.com", "pathPrefix": "/yugiohdb/get_image.action" }
+    ],
+    "yugioh-official-us": [
+      { "host": "www.db.yugioh-card.com", "pathPrefix": "/yugiohdb/get_image.action" }
+    ],
+    "ebay": [
+      { "host": "i.ebayimg.com", "pathPrefix": "/" }
+    ]
+  },
   "reviewedAt": "2026-11-18",
   "unverifiedImageDisplayEnabled": true,
   "riskAcceptedAt": "2026-09-08",

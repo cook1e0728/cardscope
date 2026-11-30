@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mapSetsByCode, matchSetPrices, matchSetImages, createTcgapiPricing } from '../providers/tcgapi-pricing.mjs';
+import { mapSetsByCode, matchSetPrices, matchSetImages, createTcgapiPricing, SNAPSHOT_DB_BRAKE_BYTES } from '../providers/tcgapi-pricing.mjs';
 
 test('set codes: name prefix before the colon, duplicate codes are dropped', () => {
   const map = mapSetsByCode([
@@ -76,4 +76,71 @@ test('daily run: missing images are filled before prices, then not again for 7 d
   assert.deepEqual(writes, ['/card_images']);
   clock += 24 * 60 * 60 * 1000;
   assert.equal((await pricing.runOnce()).imageSeries, 0, '隔天不再查缺圖');
+});
+
+test('db size brake: pauses at 440 MiB without calling TCG API or writing snapshots', async () => {
+  const calls = [], writes = [], warns = [];
+  const db = async (path, init) => {
+    calls.push(path);
+    if (path === '/rpc/cardscope_db_size_bytes') return SNAPSHOT_DB_BRAKE_BYTES;
+    if (path.startsWith('/rpc/')) throw new Error(`should not query ${path}`);
+    writes.push(init.body);
+    return null;
+  };
+  let fetched = 0;
+  const pricing = createTcgapiPricing({
+    apiKey: 'k',
+    db,
+    fetchFn: async () => { fetched++; return { ok: true, status: 200, json: async () => ({}) }; },
+    now: () => new Date('2026-11-30T05:00:00Z'),
+    gapMs: 0,
+    log: { log() {}, warn(...args) { warns.push(args); }, error() {} }
+  });
+  const result = await pricing.runOnce();
+  assert.equal(result.status, 'paused');
+  assert.equal(result.error, 'DB_SIZE_BRAKE');
+  assert.equal(result.stoppedBy, 'DB_SIZE_BRAKE');
+  assert.equal(result.dbSizeBytes, SNAPSHOT_DB_BRAKE_BYTES);
+  assert.equal(result.written, 0);
+  assert.equal(result.requests, 0);
+  assert.equal(fetched, 0);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(calls, ['/rpc/cardscope_db_size_bytes']);
+  assert.equal(warns.length, 1);
+});
+
+test('db size brake: runs normally below 440 MiB and warns without blocking when size is unreadable', async () => {
+  for (const mode of ['under', 'null', 'error']) {
+    const writes = [], warns = [];
+    const db = async (path, init) => {
+      if (path === '/rpc/cardscope_db_size_bytes') {
+        if (mode === 'error') throw new Error('probe down');
+        return mode === 'under' ? SNAPSHOT_DB_BRAKE_BYTES - 1 : null;
+      }
+      if (path === '/rpc/image_tcgapi_targets') return [];
+      if (path.startsWith('/rpc/')) return [{ official_code: 'M6a', cards: [{ id: 'a', number: '001' }] }];
+      writes.push(path);
+      return null;
+    };
+    const fetchFn = async url => ({
+      ok: true,
+      status: 200,
+      json: async () => url.includes('/sets?')
+        ? { data: [{ id: 9, name: 'M6a: x' }], meta: { has_more: false } }
+        : { data: [{ number: '001/179', printing: 'Holofoil', market_price: 3 }], meta: { has_more: false } }
+    });
+    const pricing = createTcgapiPricing({
+      apiKey: 'k',
+      db,
+      fetchFn,
+      now: () => new Date('2026-11-30T05:00:00Z'),
+      gapMs: 0,
+      log: { log() {}, warn(...args) { warns.push(args); }, error() {} }
+    });
+    const result = await pricing.runOnce();
+    assert.equal(result.status, 'completed', mode);
+    assert.equal(result.written, 1, mode);
+    assert.deepEqual(writes, ['/price_snapshots?on_conflict=card_id,provider,variant,snapshot_date']);
+    assert.equal(warns.length, mode === 'under' ? 0 : 1, mode);
+  }
 });

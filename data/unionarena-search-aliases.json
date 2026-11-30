@@ -1,0 +1,33 @@
+{
+  "notice": "非官方搜尋別名，只作搜尋展開（UNION ARENA 台灣官方／代理中文角色譯名→官方日文片假名／新字體寫法），不寫入資料庫 name_zh。",
+  "version": 1,
+  "source": "cardscope-curated",
+  "entries": [
+    { "alias": "魯路修", "expandsTo": "ルルーシュ", "kind": "character", "evidence": "《Code Geass 反叛的魯路修》台灣官方譯名。" },
+    { "alias": "樞木朱雀", "expandsTo": "枢木 スザク", "kind": "character", "evidence": "《Code Geass 反叛的魯路修》台灣官方譯名。" },
+    { "alias": "紅月卡蓮", "expandsTo": "紅月 カレン", "kind": "character", "evidence": "《Code Geass 反叛的魯路修》台灣官方譯名。" },
+    { "alias": "伏黑惠", "expandsTo": "伏黒 恵", "kind": "character", "evidence": "《咒術迴戰》台灣官方譯名對應日文「伏黒 恵」。" },
+    { "alias": "五條悟", "expandsTo": "五条 悟", "kind": "character", "evidence": "《咒術迴戰》台灣官方譯名對應日文「五条 悟」。" },
+    { "alias": "兩面宿儺", "expandsTo": "両面 宿儺", "kind": "character", "evidence": "《咒術迴戰》台灣官方譯名對應日文「両面 宿儺」。" },
+    { "alias": "小傑", "expandsTo": "ゴン", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣東立／木棉花官方譯名。" },
+    { "alias": "奇犽", "expandsTo": "キルア", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "酷拉皮卡", "expandsTo": "クラピカ", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "雷歐力", "expandsTo": "レオリオ", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "西索", "expandsTo": "ヒソカ", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "庫洛洛", "expandsTo": "クロロ", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "伊耳謎", "expandsTo": "イルミ", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "梅路艾姆", "expandsTo": "メルエム", "kind": "character", "evidence": "《HUNTER×HUNTER 獵人》台灣官方譯名。" },
+    { "alias": "煉獄杏壽郎", "expandsTo": "煉獄 杏寿郎", "kind": "character", "evidence": "《鬼滅之刃》台灣官方譯名對應日文「杏寿郎」。" },
+    { "alias": "胡蝶忍", "expandsTo": "胡蝶 しのぶ", "kind": "character", "evidence": "《鬼滅之刃》台灣官方譯名對應日文「しのぶ」。" },
+    { "alias": "富岡義勇", "expandsTo": "冨岡 義勇", "kind": "character", "evidence": "《鬼滅之刃》台灣官方譯名對應日文「冨岡」。" },
+    { "alias": "不死川實彌", "expandsTo": "不死川 実弥", "kind": "character", "evidence": "《鬼滅之刃》台灣官方譯名對應日文「実弥」。" },
+    { "alias": "桐人", "expandsTo": "キリト", "kind": "character", "evidence": "《刀劍神域》台灣角川／木棉花官方譯名。" },
+    { "alias": "亞絲娜", "expandsTo": "アスナ", "kind": "character", "evidence": "《刀劍神域》台灣官方譯名。" },
+    { "alias": "詩乃", "expandsTo": "シノン", "kind": "character", "evidence": "《刀劍神域》台灣官方譯名。" },
+    { "alias": "黑崎一護", "expandsTo": "黒崎 一護", "kind": "character", "evidence": "《BLEACH 死神》台灣東立官方譯名對應日文「黒崎 一護」。" },
+    { "alias": "朽木露琪亞", "expandsTo": "朽木 ルキア", "kind": "character", "evidence": "《BLEACH 死神》台灣東立官方譯名。" },
+    { "alias": "更木劍八", "expandsTo": "更木 剣八", "kind": "character", "evidence": "《BLEACH 死神》台灣東立官方譯名對應日文「剣八」。" },
+    { "alias": "綠谷出久", "expandsTo": "緑谷 出久", "kind": "character", "evidence": "《我的英雄學院》台灣官方譯名對應日文「緑谷」。" }
+  ],
+  "uncertain": []
+}
