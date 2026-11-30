@@ -1,0 +1,1330 @@
+{
+  "planVersion": 1,
+  "source": "tcgdex-ja",
+  "seriesProviderId": "PMCG2",
+  "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+  "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+  "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4",
+  "sourceObservedAt": "2026-11-30T02:18:47Z",
+  "series": {
+    "id": "pokemon-tcgdex-ja-pmcg2",
+    "provider_id": "PMCG2",
+    "name_ja": "ポケモンジャングル",
+    "release_date": "1997-03-05",
+    "source_url": "https://api.tcgdex.net/v2/ja/sets/PMCG2",
+    "metadata": {
+      "sourceEvidence": {
+        "url": "https://api.tcgdex.net/v2/ja/sets/PMCG2",
+        "urlType": "derived-provider-endpoint",
+        "observedAt": "2026-11-30T02:18:47Z",
+        "retrievedVia": "github-archive",
+        "archive": {
+          "repository": "tcgdex/cards-database",
+          "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+          "path": "data-asia/PMCG/PMCG2.ts"
+        }
+      },
+      "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+      "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+      "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+    }
+  },
+  "cards": [
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-001",
+      "provider_id": "PMCG2-001",
+      "official_card_number": "001",
+      "name_ja": "ニドラン♀",
+      "rarity_code": "C",
+      "search_text": "ニドラン♀ 001 PMCG2-001 pmcg2001",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-001",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-001",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-001",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/001.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-002",
+      "provider_id": "PMCG2-002",
+      "official_card_number": "002",
+      "name_ja": "ナゾノクサ",
+      "rarity_code": "C",
+      "search_text": "ナゾノクサ 002 PMCG2-002 pmcg2002",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-002",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-002",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-002",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/002.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-003",
+      "provider_id": "PMCG2-003",
+      "official_card_number": "003",
+      "name_ja": "パラス",
+      "rarity_code": "C",
+      "search_text": "パラス 003 PMCG2-003 pmcg2003",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-003",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-003",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-003",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/003.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-004",
+      "provider_id": "PMCG2-004",
+      "official_card_number": "004",
+      "name_ja": "コンパン",
+      "rarity_code": "C",
+      "search_text": "コンパン 004 PMCG2-004 pmcg2004",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-004",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-004",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-004",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/004.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-005",
+      "provider_id": "PMCG2-005",
+      "official_card_number": "005",
+      "name_ja": "マダツボミ",
+      "rarity_code": "C",
+      "search_text": "マダツボミ 005 PMCG2-005 pmcg2005",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-005",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-005",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-005",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/005.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-006",
+      "provider_id": "PMCG2-006",
+      "official_card_number": "006",
+      "name_ja": "タマタマ",
+      "rarity_code": "C",
+      "search_text": "タマタマ 006 PMCG2-006 pmcg2006",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-006",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-006",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-006",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/006.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-007",
+      "provider_id": "PMCG2-007",
+      "official_card_number": "007",
+      "name_ja": "バタフリー",
+      "rarity_code": "U",
+      "search_text": "バタフリー 007 PMCG2-007 pmcg2007",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-007",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-007",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-007",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/007.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-008",
+      "provider_id": "PMCG2-008",
+      "official_card_number": "008",
+      "name_ja": "ニドリーナ",
+      "rarity_code": "U",
+      "search_text": "ニドリーナ 008 PMCG2-008 pmcg2008",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-008",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-008",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-008",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/008.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-009",
+      "provider_id": "PMCG2-009",
+      "official_card_number": "009",
+      "name_ja": "クサイハナ",
+      "rarity_code": "U",
+      "search_text": "クサイハナ 009 PMCG2-009 pmcg2009",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-009",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-009",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-009",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/009.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-010",
+      "provider_id": "PMCG2-010",
+      "official_card_number": "010",
+      "name_ja": "パラセクト",
+      "rarity_code": "U",
+      "search_text": "パラセクト 010 PMCG2-010 pmcg2010",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-010",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-010",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-010",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/010.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-011",
+      "provider_id": "PMCG2-011",
+      "official_card_number": "011",
+      "name_ja": "ウツドン",
+      "rarity_code": "U",
+      "search_text": "ウツドン 011 PMCG2-011 pmcg2011",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-011",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-011",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-011",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/011.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-012",
+      "provider_id": "PMCG2-012",
+      "official_card_number": "012",
+      "name_ja": "ナッシー",
+      "rarity_code": "U",
+      "search_text": "ナッシー 012 PMCG2-012 pmcg2012",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-012",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-012",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-012",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/012.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-013",
+      "provider_id": "PMCG2-013",
+      "official_card_number": "013",
+      "name_ja": "ニドクイン",
+      "rarity_code": null,
+      "search_text": "ニドクイン 013 PMCG2-013 pmcg2013",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-013",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-013",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-013",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/013.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-014",
+      "provider_id": "PMCG2-014",
+      "official_card_number": "014",
+      "name_ja": "ラフレシア",
+      "rarity_code": null,
+      "search_text": "ラフレシア 014 PMCG2-014 pmcg2014",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-014",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-014",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-014",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/014.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-015",
+      "provider_id": "PMCG2-015",
+      "official_card_number": "015",
+      "name_ja": "モルフォン",
+      "rarity_code": null,
+      "search_text": "モルフォン 015 PMCG2-015 pmcg2015",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-015",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-015",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-015",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/015.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-016",
+      "provider_id": "PMCG2-016",
+      "official_card_number": "016",
+      "name_ja": "ウツボット",
+      "rarity_code": null,
+      "search_text": "ウツボット 016 PMCG2-016 pmcg2016",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-016",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-016",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-016",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/016.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-017",
+      "provider_id": "PMCG2-017",
+      "official_card_number": "017",
+      "name_ja": "ストライク",
+      "rarity_code": null,
+      "search_text": "ストライク 017 PMCG2-017 pmcg2017",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-017",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-017",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-017",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/017.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-018",
+      "provider_id": "PMCG2-018",
+      "official_card_number": "018",
+      "name_ja": "カイロス",
+      "rarity_code": null,
+      "search_text": "カイロス 018 PMCG2-018 pmcg2018",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-018",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-018",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-018",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/018.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-019",
+      "provider_id": "PMCG2-019",
+      "official_card_number": "019",
+      "name_ja": "ギャロップ",
+      "rarity_code": "U",
+      "search_text": "ギャロップ 019 PMCG2-019 pmcg2019",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-019",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-019",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-019",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/019.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-020",
+      "provider_id": "PMCG2-020",
+      "official_card_number": "020",
+      "name_ja": "ブースター",
+      "rarity_code": null,
+      "search_text": "ブースター 020 PMCG2-020 pmcg2020",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-020",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-020",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-020",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/020.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-021",
+      "provider_id": "PMCG2-021",
+      "official_card_number": "021",
+      "name_ja": "トサキント",
+      "rarity_code": "C",
+      "search_text": "トサキント 021 PMCG2-021 pmcg2021",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-021",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-021",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-021",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/021.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-022",
+      "provider_id": "PMCG2-022",
+      "official_card_number": "022",
+      "name_ja": "アズマオウ",
+      "rarity_code": "U",
+      "search_text": "アズマオウ 022 PMCG2-022 pmcg2022",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-022",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-022",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-022",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/022.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-023",
+      "provider_id": "PMCG2-023",
+      "official_card_number": "023",
+      "name_ja": "シャワーズ",
+      "rarity_code": null,
+      "search_text": "シャワーズ 023 PMCG2-023 pmcg2023",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-023",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-023",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-023",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/023.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-024",
+      "provider_id": "PMCG2-024",
+      "official_card_number": "024",
+      "name_ja": "ピカチュウ",
+      "rarity_code": "C",
+      "search_text": "ピカチュウ 024 PMCG2-024 pmcg2024",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-024",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-024",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-024",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/024.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-025",
+      "provider_id": "PMCG2-025",
+      "official_card_number": "025",
+      "name_ja": "マルマイン",
+      "rarity_code": null,
+      "search_text": "マルマイン 025 PMCG2-025 pmcg2025",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-025",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-025",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-025",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/025.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-026",
+      "provider_id": "PMCG2-026",
+      "official_card_number": "026",
+      "name_ja": "サンダース",
+      "rarity_code": null,
+      "search_text": "サンダース 026 PMCG2-026 pmcg2026",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-026",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-026",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-026",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/026.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-027",
+      "provider_id": "PMCG2-027",
+      "official_card_number": "027",
+      "name_ja": "バリヤード",
+      "rarity_code": null,
+      "search_text": "バリヤード 027 PMCG2-027 pmcg2027",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-027",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-027",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-027",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/027.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-028",
+      "provider_id": "PMCG2-028",
+      "official_card_number": "028",
+      "name_ja": "マンキー",
+      "rarity_code": "C",
+      "search_text": "マンキー 028 PMCG2-028 pmcg2028",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-028",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-028",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-028",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/028.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-029",
+      "provider_id": "PMCG2-029",
+      "official_card_number": "029",
+      "name_ja": "カラカラ",
+      "rarity_code": "C",
+      "search_text": "カラカラ 029 PMCG2-029 pmcg2029",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-029",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-029",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-029",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/029.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-030",
+      "provider_id": "PMCG2-030",
+      "official_card_number": "030",
+      "name_ja": "サイホーン",
+      "rarity_code": "C",
+      "search_text": "サイホーン 030 PMCG2-030 pmcg2030",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-030",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-030",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-030",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/030.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-031",
+      "provider_id": "PMCG2-031",
+      "official_card_number": "031",
+      "name_ja": "オコリザル",
+      "rarity_code": "U",
+      "search_text": "オコリザル 031 PMCG2-031 pmcg2031",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-031",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-031",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-031",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/031.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-032",
+      "provider_id": "PMCG2-032",
+      "official_card_number": "032",
+      "name_ja": "ガラガラ",
+      "rarity_code": "U",
+      "search_text": "ガラガラ 032 PMCG2-032 pmcg2032",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-032",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-032",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-032",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/032.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-033",
+      "provider_id": "PMCG2-033",
+      "official_card_number": "033",
+      "name_ja": "サイドン",
+      "rarity_code": "U",
+      "search_text": "サイドン 033 PMCG2-033 pmcg2033",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-033",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-033",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-033",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/033.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-034",
+      "provider_id": "PMCG2-034",
+      "official_card_number": "034",
+      "name_ja": "オニスズメ",
+      "rarity_code": "C",
+      "search_text": "オニスズメ 034 PMCG2-034 pmcg2034",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-034",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-034",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-034",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/034.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-035",
+      "provider_id": "PMCG2-035",
+      "official_card_number": "035",
+      "name_ja": "プリン",
+      "rarity_code": "C",
+      "search_text": "プリン 035 PMCG2-035 pmcg2035",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-035",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-035",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-035",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/035.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-036",
+      "provider_id": "PMCG2-036",
+      "official_card_number": "036",
+      "name_ja": "ニャース",
+      "rarity_code": "C",
+      "search_text": "ニャース 036 PMCG2-036 pmcg2036",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-036",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-036",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-036",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/036.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-037",
+      "provider_id": "PMCG2-037",
+      "official_card_number": "037",
+      "name_ja": "イーブイ",
+      "rarity_code": "C",
+      "search_text": "イーブイ 037 PMCG2-037 pmcg2037",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-037",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-037",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-037",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/037.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-038",
+      "provider_id": "PMCG2-038",
+      "official_card_number": "038",
+      "name_ja": "オニドリル",
+      "rarity_code": "U",
+      "search_text": "オニドリル 038 PMCG2-038 pmcg2038",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-038",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-038",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-038",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/038.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-039",
+      "provider_id": "PMCG2-039",
+      "official_card_number": "039",
+      "name_ja": "ペルシアン",
+      "rarity_code": "U",
+      "search_text": "ペルシアン 039 PMCG2-039 pmcg2039",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-039",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-039",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-039",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/039.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-040",
+      "provider_id": "PMCG2-040",
+      "official_card_number": "040",
+      "name_ja": "ドードリオ",
+      "rarity_code": "U",
+      "search_text": "ドードリオ 040 PMCG2-040 pmcg2040",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-040",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-040",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-040",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/040.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-041",
+      "provider_id": "PMCG2-041",
+      "official_card_number": "041",
+      "name_ja": "ベロリンガ",
+      "rarity_code": "U",
+      "search_text": "ベロリンガ 041 PMCG2-041 pmcg2041",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-041",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-041",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-041",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/041.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-042",
+      "provider_id": "PMCG2-042",
+      "official_card_number": "042",
+      "name_ja": "ケンタロス",
+      "rarity_code": "U",
+      "search_text": "ケンタロス 042 PMCG2-042 pmcg2042",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-042",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-042",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-042",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/042.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-043",
+      "provider_id": "PMCG2-043",
+      "official_card_number": "043",
+      "name_ja": "ピジョット",
+      "rarity_code": null,
+      "search_text": "ピジョット 043 PMCG2-043 pmcg2043",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-043",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-043",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-043",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/043.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-044",
+      "provider_id": "PMCG2-044",
+      "official_card_number": "044",
+      "name_ja": "ピクシー",
+      "rarity_code": null,
+      "search_text": "ピクシー 044 PMCG2-044 pmcg2044",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-044",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-044",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-044",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/044.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-045",
+      "provider_id": "PMCG2-045",
+      "official_card_number": "045",
+      "name_ja": "プクリン",
+      "rarity_code": null,
+      "search_text": "プクリン 045 PMCG2-045 pmcg2045",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-045",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-045",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-045",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/045.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-046",
+      "provider_id": "PMCG2-046",
+      "official_card_number": "046",
+      "name_ja": "ガルーラ",
+      "rarity_code": null,
+      "search_text": "ガルーラ 046 PMCG2-046 pmcg2046",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-046",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-046",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-046",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/046.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-047",
+      "provider_id": "PMCG2-047",
+      "official_card_number": "047",
+      "name_ja": "カビゴン",
+      "rarity_code": null,
+      "search_text": "カビゴン 047 PMCG2-047 pmcg2047",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-047",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-047",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-047",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/047.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    },
+    {
+      "id": "pokemon-tcgdex-ja-pmcg2-048",
+      "provider_id": "PMCG2-048",
+      "official_card_number": "048",
+      "name_ja": "モンスターボール",
+      "rarity_code": "C",
+      "search_text": "モンスターボール 048 PMCG2-048 pmcg2048",
+      "source_url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-048",
+      "release_date": "1997-03-05",
+      "metadata": {
+        "tcgdexId": "PMCG2-048",
+        "sourceEvidence": {
+          "url": "https://api.tcgdex.net/v2/ja/cards/PMCG2-048",
+          "urlType": "derived-provider-endpoint",
+          "observedAt": "2026-11-30T02:18:47Z",
+          "retrievedVia": "github-archive",
+          "archive": {
+            "repository": "tcgdex/cards-database",
+            "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+            "path": "data-asia/PMCG/PMCG2/048.ts"
+          }
+        },
+        "manifestHash": "7fa8abd9d66bbe81c17c90f696648fadfc96667e3d3ff074569536415a0b5ed7",
+        "sourceHash": "a4d57e5b8d8d620b9f8cbd66162d0cf93e5e81dad1027353878e77e3aa52b0b4",
+        "seedHash": "92296d4bc9f1a501b32cb13db7cb77e91ea0c3a8e79c9918526e3eda74a65dd4"
+      }
+    }
+  ]
+}

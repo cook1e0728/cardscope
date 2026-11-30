@@ -1,0 +1,1657 @@
+{
+ "observedAt": "2026-11-30T02:18:47Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/PMCG/PMCG1.ts"
+ },
+ "sets": [
+  {
+   "id": "PMCG1",
+   "name": "拡張パック",
+   "releaseDate": "1996-10-20",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "PMCG1-001",
+   "localId": "001",
+   "name": "フシギダネ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/001.ts"
+  },
+  {
+   "id": "PMCG1-002",
+   "localId": "002",
+   "name": "キャタピー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/002.ts"
+  },
+  {
+   "id": "PMCG1-003",
+   "localId": "003",
+   "name": "トランセル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/003.ts"
+  },
+  {
+   "id": "PMCG1-004",
+   "localId": "004",
+   "name": "ビードル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/004.ts"
+  },
+  {
+   "id": "PMCG1-005",
+   "localId": "005",
+   "name": "ニドラン♂",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/005.ts"
+  },
+  {
+   "id": "PMCG1-006",
+   "localId": "006",
+   "name": "ドガース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/006.ts"
+  },
+  {
+   "id": "PMCG1-007",
+   "localId": "007",
+   "name": "モンジャラ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/007.ts"
+  },
+  {
+   "id": "PMCG1-008",
+   "localId": "008",
+   "name": "フシギソウ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/008.ts"
+  },
+  {
+   "id": "PMCG1-009",
+   "localId": "009",
+   "name": "コクーン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/009.ts"
+  },
+  {
+   "id": "PMCG1-010",
+   "localId": "010",
+   "name": "ニドリーノ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/010.ts"
+  },
+  {
+   "id": "PMCG1-011",
+   "localId": "011",
+   "name": "フシギバナ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/011.ts"
+  },
+  {
+   "id": "PMCG1-012",
+   "localId": "012",
+   "name": "スピアー",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/012.ts"
+  },
+  {
+   "id": "PMCG1-013",
+   "localId": "013",
+   "name": "ニドキング",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/013.ts"
+  },
+  {
+   "id": "PMCG1-014",
+   "localId": "014",
+   "name": "ヒトカゲ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/014.ts"
+  },
+  {
+   "id": "PMCG1-015",
+   "localId": "015",
+   "name": "ロコン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/015.ts"
+  },
+  {
+   "id": "PMCG1-016",
+   "localId": "016",
+   "name": "ポニータ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/016.ts"
+  },
+  {
+   "id": "PMCG1-017",
+   "localId": "017",
+   "name": "リザード",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/017.ts"
+  },
+  {
+   "id": "PMCG1-018",
+   "localId": "018",
+   "name": "ガーディ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/018.ts"
+  },
+  {
+   "id": "PMCG1-019",
+   "localId": "019",
+   "name": "ウィンディ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/019.ts"
+  },
+  {
+   "id": "PMCG1-020",
+   "localId": "020",
+   "name": "ブーバー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/020.ts"
+  },
+  {
+   "id": "PMCG1-021",
+   "localId": "021",
+   "name": "リザードン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/021.ts"
+  },
+  {
+   "id": "PMCG1-022",
+   "localId": "022",
+   "name": "キュウコン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/022.ts"
+  },
+  {
+   "id": "PMCG1-023",
+   "localId": "023",
+   "name": "ゼニガメ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/023.ts"
+  },
+  {
+   "id": "PMCG1-024",
+   "localId": "024",
+   "name": "ニョロモ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/024.ts"
+  },
+  {
+   "id": "PMCG1-025",
+   "localId": "025",
+   "name": "ヒトデマン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/025.ts"
+  },
+  {
+   "id": "PMCG1-026",
+   "localId": "026",
+   "name": "スターミー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/026.ts"
+  },
+  {
+   "id": "PMCG1-027",
+   "localId": "027",
+   "name": "カメール",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/027.ts"
+  },
+  {
+   "id": "PMCG1-028",
+   "localId": "028",
+   "name": "ニョロゾ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/028.ts"
+  },
+  {
+   "id": "PMCG1-029",
+   "localId": "029",
+   "name": "パウワウ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/029.ts"
+  },
+  {
+   "id": "PMCG1-030",
+   "localId": "030",
+   "name": "ジュゴン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/030.ts"
+  },
+  {
+   "id": "PMCG1-031",
+   "localId": "031",
+   "name": "コイキング",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/031.ts"
+  },
+  {
+   "id": "PMCG1-032",
+   "localId": "032",
+   "name": "カメックス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/032.ts"
+  },
+  {
+   "id": "PMCG1-033",
+   "localId": "033",
+   "name": "ニョロボン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/033.ts"
+  },
+  {
+   "id": "PMCG1-034",
+   "localId": "034",
+   "name": "ギャラドス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/034.ts"
+  },
+  {
+   "id": "PMCG1-035",
+   "localId": "035",
+   "name": "ピカチュウ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/035.ts"
+  },
+  {
+   "id": "PMCG1-036",
+   "localId": "036",
+   "name": "コイル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/036.ts"
+  },
+  {
+   "id": "PMCG1-037",
+   "localId": "037",
+   "name": "ビリリダマ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/037.ts"
+  },
+  {
+   "id": "PMCG1-038",
+   "localId": "038",
+   "name": "ライチュウ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/038.ts"
+  },
+  {
+   "id": "PMCG1-039",
+   "localId": "039",
+   "name": "レアコイル",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/039.ts"
+  },
+  {
+   "id": "PMCG1-040",
+   "localId": "040",
+   "name": "マルマイン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/040.ts"
+  },
+  {
+   "id": "PMCG1-041",
+   "localId": "041",
+   "name": "エレブー",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/041.ts"
+  },
+  {
+   "id": "PMCG1-042",
+   "localId": "042",
+   "name": "サンダー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/042.ts"
+  },
+  {
+   "id": "PMCG1-043",
+   "localId": "043",
+   "name": "ケーシィ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/043.ts"
+  },
+  {
+   "id": "PMCG1-044",
+   "localId": "044",
+   "name": "ゴース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/044.ts"
+  },
+  {
+   "id": "PMCG1-045",
+   "localId": "045",
+   "name": "スリープ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/045.ts"
+  },
+  {
+   "id": "PMCG1-046",
+   "localId": "046",
+   "name": "ユンゲラー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/046.ts"
+  },
+  {
+   "id": "PMCG1-047",
+   "localId": "047",
+   "name": "ゴースト",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/047.ts"
+  },
+  {
+   "id": "PMCG1-048",
+   "localId": "048",
+   "name": "ルージュラ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/048.ts"
+  },
+  {
+   "id": "PMCG1-049",
+   "localId": "049",
+   "name": "フーディン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/049.ts"
+  },
+  {
+   "id": "PMCG1-050",
+   "localId": "050",
+   "name": "ミュウツー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/050.ts"
+  },
+  {
+   "id": "PMCG1-051",
+   "localId": "051",
+   "name": "サンド",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/051.ts"
+  },
+  {
+   "id": "PMCG1-052",
+   "localId": "052",
+   "name": "ディグダ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/052.ts"
+  },
+  {
+   "id": "PMCG1-053",
+   "localId": "053",
+   "name": "ワンリキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/053.ts"
+  },
+  {
+   "id": "PMCG1-054",
+   "localId": "054",
+   "name": "イワーク",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/054.ts"
+  },
+  {
+   "id": "PMCG1-055",
+   "localId": "055",
+   "name": "ゴーリキー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/055.ts"
+  },
+  {
+   "id": "PMCG1-056",
+   "localId": "056",
+   "name": "ダグトリオ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/056.ts"
+  },
+  {
+   "id": "PMCG1-057",
+   "localId": "057",
+   "name": "カイリキー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/057.ts"
+  },
+  {
+   "id": "PMCG1-058",
+   "localId": "058",
+   "name": "エビワラー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/058.ts"
+  },
+  {
+   "id": "PMCG1-059",
+   "localId": "059",
+   "name": "ポッポ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/059.ts"
+  },
+  {
+   "id": "PMCG1-060",
+   "localId": "060",
+   "name": "コラッタ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/060.ts"
+  },
+  {
+   "id": "PMCG1-061",
+   "localId": "061",
+   "name": "ドードー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/061.ts"
+  },
+  {
+   "id": "PMCG1-062",
+   "localId": "062",
+   "name": "ラッタ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/062.ts"
+  },
+  {
+   "id": "PMCG1-063",
+   "localId": "063",
+   "name": "カモネギ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/063.ts"
+  },
+  {
+   "id": "PMCG1-064",
+   "localId": "064",
+   "name": "ポリゴン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/064.ts"
+  },
+  {
+   "id": "PMCG1-065",
+   "localId": "065",
+   "name": "ミニリュウ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/065.ts"
+  },
+  {
+   "id": "PMCG1-066",
+   "localId": "066",
+   "name": "ピジョン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/066.ts"
+  },
+  {
+   "id": "PMCG1-067",
+   "localId": "067",
+   "name": "ピッピ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/067.ts"
+  },
+  {
+   "id": "PMCG1-068",
+   "localId": "068",
+   "name": "ラッキー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/068.ts"
+  },
+  {
+   "id": "PMCG1-069",
+   "localId": "069",
+   "name": "ハクリュー",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/069.ts"
+  },
+  {
+   "id": "PMCG1-070",
+   "localId": "070",
+   "name": "エネルギー・リムーブ",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/070.ts"
+  },
+  {
+   "id": "PMCG1-071",
+   "localId": "071",
+   "name": "きずぐすり",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/071.ts"
+  },
+  {
+   "id": "PMCG1-072",
+   "localId": "072",
+   "name": "突風",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/072.ts"
+  },
+  {
+   "id": "PMCG1-073",
+   "localId": "073",
+   "name": "ポケモンいれかえ",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/073.ts"
+  },
+  {
+   "id": "PMCG1-074",
+   "localId": "074",
+   "name": "マサキ",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/074.ts"
+  },
+  {
+   "id": "PMCG1-075",
+   "localId": "075",
+   "name": "いいきずぐすり",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/075.ts"
+  },
+  {
+   "id": "PMCG1-076",
+   "localId": "076",
+   "name": "エネルギー回収",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/076.ts"
+  },
+  {
+   "id": "PMCG1-077",
+   "localId": "077",
+   "name": "オーキドはかせ",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/077.ts"
+  },
+  {
+   "id": "PMCG1-078",
+   "localId": "078",
+   "name": "げんきのかけら",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/078.ts"
+  },
+  {
+   "id": "PMCG1-079",
+   "localId": "079",
+   "name": "ディフェンダー",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/079.ts"
+  },
+  {
+   "id": "PMCG1-080",
+   "localId": "080",
+   "name": "なんでもなおし",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/080.ts"
+  },
+  {
+   "id": "PMCG1-081",
+   "localId": "081",
+   "name": "プラスパワー",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/081.ts"
+  },
+  {
+   "id": "PMCG1-082",
+   "localId": "082",
+   "name": "ポケモン図鑑",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/082.ts"
+  },
+  {
+   "id": "PMCG1-083",
+   "localId": "083",
+   "name": "ポケモンセンター",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/083.ts"
+  },
+  {
+   "id": "PMCG1-084",
+   "localId": "084",
+   "name": "ポケモンの笛",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/084.ts"
+  },
+  {
+   "id": "PMCG1-085",
+   "localId": "085",
+   "name": "メンテナンス",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/085.ts"
+  },
+  {
+   "id": "PMCG1-086",
+   "localId": "086",
+   "name": "退化スプレー",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/086.ts"
+  },
+  {
+   "id": "PMCG1-087",
+   "localId": "087",
+   "name": "ダウジングマシーン",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/087.ts"
+  },
+  {
+   "id": "PMCG1-088",
+   "localId": "088",
+   "name": "超エネルギーリムーブ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/088.ts"
+  },
+  {
+   "id": "PMCG1-089",
+   "localId": "089",
+   "name": "詐欺師オーク教授",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/089.ts"
+  },
+  {
+   "id": "PMCG1-090",
+   "localId": "090",
+   "name": "パソコン通信",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/090.ts"
+  },
+  {
+   "id": "PMCG1-091",
+   "localId": "091",
+   "name": "ピッピ人形",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/091.ts"
+  },
+  {
+   "id": "PMCG1-092",
+   "localId": "092",
+   "name": "ポケモン回収",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/092.ts"
+  },
+  {
+   "id": "PMCG1-093",
+   "localId": "093",
+   "name": "ポケモン交換おじさん",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/093.ts"
+  },
+  {
+   "id": "PMCG1-094",
+   "localId": "094",
+   "name": "ポケモン育て屋さん",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/094.ts"
+  },
+  {
+   "id": "PMCG1-095",
+   "localId": "095",
+   "name": "ミニスカート",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/095.ts"
+  },
+  {
+   "id": "PMCG1-096",
+   "localId": "096",
+   "name": "ダブル無色エネルギー",
+   "category": "Energy",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/096.ts"
+  },
+  {
+   "id": "PMCG1-097",
+   "localId": "097",
+   "name": "基本草エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/097.ts"
+  },
+  {
+   "id": "PMCG1-098",
+   "localId": "098",
+   "name": "基本炎エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/098.ts"
+  },
+  {
+   "id": "PMCG1-099",
+   "localId": "099",
+   "name": "基本水エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/099.ts"
+  },
+  {
+   "id": "PMCG1-100",
+   "localId": "100",
+   "name": "基本雷エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/100.ts"
+  },
+  {
+   "id": "PMCG1-101",
+   "localId": "101",
+   "name": "基本超エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/101.ts"
+  },
+  {
+   "id": "PMCG1-102",
+   "localId": "102",
+   "name": "基本闘エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG1",
+    "name": "拡張パック",
+    "cardCount": {
+     "official": 102,
+     "total": 102
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG1/102.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130b.json（21,246 列，未提交；觀察時間 2026-11-30T02:18:47Z）"
+}

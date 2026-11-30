@@ -1,0 +1,793 @@
+{
+ "observedAt": "2026-11-30T02:18:47Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/PMCG/PMCG3.ts"
+ },
+ "sets": [
+  {
+   "id": "PMCG3",
+   "name": "化石の秘密",
+   "releaseDate": "1997-06-21",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "PMCG3-001",
+   "localId": "001",
+   "name": "アーボ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/001.ts"
+  },
+  {
+   "id": "PMCG3-002",
+   "localId": "002",
+   "name": "ズバット",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/002.ts"
+  },
+  {
+   "id": "PMCG3-003",
+   "localId": "003",
+   "name": "ベトベター",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/003.ts"
+  },
+  {
+   "id": "PMCG3-004",
+   "localId": "004",
+   "name": "アーボック",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/004.ts"
+  },
+  {
+   "id": "PMCG3-005",
+   "localId": "005",
+   "name": "ゴルバット",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/005.ts"
+  },
+  {
+   "id": "PMCG3-006",
+   "localId": "006",
+   "name": "マタドガス",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/006.ts"
+  },
+  {
+   "id": "PMCG3-007",
+   "localId": "007",
+   "name": "ベトベトン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/007.ts"
+  },
+  {
+   "id": "PMCG3-008",
+   "localId": "008",
+   "name": "ブーバー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/008.ts"
+  },
+  {
+   "id": "PMCG3-009",
+   "localId": "009",
+   "name": "ファイヤー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/009.ts"
+  },
+  {
+   "id": "PMCG3-010",
+   "localId": "010",
+   "name": "コダック",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/010.ts"
+  },
+  {
+   "id": "PMCG3-011",
+   "localId": "011",
+   "name": "メノクラゲ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/011.ts"
+  },
+  {
+   "id": "PMCG3-012",
+   "localId": "012",
+   "name": "シェルダー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/012.ts"
+  },
+  {
+   "id": "PMCG3-013",
+   "localId": "013",
+   "name": "クラブ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/013.ts"
+  },
+  {
+   "id": "PMCG3-014",
+   "localId": "014",
+   "name": "タッツ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/014.ts"
+  },
+  {
+   "id": "PMCG3-015",
+   "localId": "015",
+   "name": "オムナイト",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/015.ts"
+  },
+  {
+   "id": "PMCG3-016",
+   "localId": "016",
+   "name": "ゴルダック",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/016.ts"
+  },
+  {
+   "id": "PMCG3-017",
+   "localId": "017",
+   "name": "ドククラゲ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/017.ts"
+  },
+  {
+   "id": "PMCG3-018",
+   "localId": "018",
+   "name": "パルシェン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/018.ts"
+  },
+  {
+   "id": "PMCG3-019",
+   "localId": "019",
+   "name": "キングラー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/019.ts"
+  },
+  {
+   "id": "PMCG3-020",
+   "localId": "020",
+   "name": "シードラ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/020.ts"
+  },
+  {
+   "id": "PMCG3-021",
+   "localId": "021",
+   "name": "オムスター",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/021.ts"
+  },
+  {
+   "id": "PMCG3-022",
+   "localId": "022",
+   "name": "ラプラス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/022.ts"
+  },
+  {
+   "id": "PMCG3-023",
+   "localId": "023",
+   "name": "フリーザー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/023.ts"
+  },
+  {
+   "id": "PMCG3-024",
+   "localId": "024",
+   "name": "ライチュウ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/024.ts"
+  },
+  {
+   "id": "PMCG3-025",
+   "localId": "025",
+   "name": "レアコイル",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/025.ts"
+  },
+  {
+   "id": "PMCG3-026",
+   "localId": "026",
+   "name": "サンダー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/026.ts"
+  },
+  {
+   "id": "PMCG3-027",
+   "localId": "027",
+   "name": "ヤドン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/027.ts"
+  },
+  {
+   "id": "PMCG3-028",
+   "localId": "028",
+   "name": "ヤドラン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/028.ts"
+  },
+  {
+   "id": "PMCG3-029",
+   "localId": "029",
+   "name": "ゴース",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/029.ts"
+  },
+  {
+   "id": "PMCG3-030",
+   "localId": "030",
+   "name": "ゴースト",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/030.ts"
+  },
+  {
+   "id": "PMCG3-031",
+   "localId": "031",
+   "name": "ゲンガー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/031.ts"
+  },
+  {
+   "id": "PMCG3-032",
+   "localId": "032",
+   "name": "スリーパー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/032.ts"
+  },
+  {
+   "id": "PMCG3-033",
+   "localId": "033",
+   "name": "ミュウ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/033.ts"
+  },
+  {
+   "id": "PMCG3-034",
+   "localId": "034",
+   "name": "イシツブテ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/034.ts"
+  },
+  {
+   "id": "PMCG3-035",
+   "localId": "035",
+   "name": "カブト",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/035.ts"
+  },
+  {
+   "id": "PMCG3-036",
+   "localId": "036",
+   "name": "サンドパン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/036.ts"
+  },
+  {
+   "id": "PMCG3-037",
+   "localId": "037",
+   "name": "ゴローン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/037.ts"
+  },
+  {
+   "id": "PMCG3-038",
+   "localId": "038",
+   "name": "ゴローニャ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/038.ts"
+  },
+  {
+   "id": "PMCG3-039",
+   "localId": "039",
+   "name": "サワムラー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/039.ts"
+  },
+  {
+   "id": "PMCG3-040",
+   "localId": "040",
+   "name": "カブトプス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/040.ts"
+  },
+  {
+   "id": "PMCG3-041",
+   "localId": "041",
+   "name": "プテラ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/041.ts"
+  },
+  {
+   "id": "PMCG3-042",
+   "localId": "042",
+   "name": "メタモン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/042.ts"
+  },
+  {
+   "id": "PMCG3-043",
+   "localId": "043",
+   "name": "カイリュー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/043.ts"
+  },
+  {
+   "id": "PMCG3-044",
+   "localId": "044",
+   "name": "エネルギー転送",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/044.ts"
+  },
+  {
+   "id": "PMCG3-045",
+   "localId": "045",
+   "name": "ギャンブラー",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/045.ts"
+  },
+  {
+   "id": "PMCG3-046",
+   "localId": "046",
+   "name": "なにかの化石",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/046.ts"
+  },
+  {
+   "id": "PMCG3-047",
+   "localId": "047",
+   "name": "リサイクル",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/047.ts"
+  },
+  {
+   "id": "PMCG3-048",
+   "localId": "048",
+   "name": "フジろうじん",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG3",
+    "name": "化石の秘密",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG3/048.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130b.json（21,246 列，未提交；觀察時間 2026-11-30T02:18:47Z）"
+}

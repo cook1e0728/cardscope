@@ -1,0 +1,793 @@
+{
+ "observedAt": "2026-11-30T02:18:47Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/PMCG/PMCG2.ts"
+ },
+ "sets": [
+  {
+   "id": "PMCG2",
+   "name": "ポケモンジャングル",
+   "releaseDate": "1997-03-05",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "PMCG2-001",
+   "localId": "001",
+   "name": "ニドラン♀",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/001.ts"
+  },
+  {
+   "id": "PMCG2-002",
+   "localId": "002",
+   "name": "ナゾノクサ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/002.ts"
+  },
+  {
+   "id": "PMCG2-003",
+   "localId": "003",
+   "name": "パラス",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/003.ts"
+  },
+  {
+   "id": "PMCG2-004",
+   "localId": "004",
+   "name": "コンパン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/004.ts"
+  },
+  {
+   "id": "PMCG2-005",
+   "localId": "005",
+   "name": "マダツボミ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/005.ts"
+  },
+  {
+   "id": "PMCG2-006",
+   "localId": "006",
+   "name": "タマタマ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/006.ts"
+  },
+  {
+   "id": "PMCG2-007",
+   "localId": "007",
+   "name": "バタフリー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/007.ts"
+  },
+  {
+   "id": "PMCG2-008",
+   "localId": "008",
+   "name": "ニドリーナ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/008.ts"
+  },
+  {
+   "id": "PMCG2-009",
+   "localId": "009",
+   "name": "クサイハナ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/009.ts"
+  },
+  {
+   "id": "PMCG2-010",
+   "localId": "010",
+   "name": "パラセクト",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/010.ts"
+  },
+  {
+   "id": "PMCG2-011",
+   "localId": "011",
+   "name": "ウツドン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/011.ts"
+  },
+  {
+   "id": "PMCG2-012",
+   "localId": "012",
+   "name": "ナッシー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/012.ts"
+  },
+  {
+   "id": "PMCG2-013",
+   "localId": "013",
+   "name": "ニドクイン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/013.ts"
+  },
+  {
+   "id": "PMCG2-014",
+   "localId": "014",
+   "name": "ラフレシア",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/014.ts"
+  },
+  {
+   "id": "PMCG2-015",
+   "localId": "015",
+   "name": "モルフォン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/015.ts"
+  },
+  {
+   "id": "PMCG2-016",
+   "localId": "016",
+   "name": "ウツボット",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/016.ts"
+  },
+  {
+   "id": "PMCG2-017",
+   "localId": "017",
+   "name": "ストライク",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/017.ts"
+  },
+  {
+   "id": "PMCG2-018",
+   "localId": "018",
+   "name": "カイロス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/018.ts"
+  },
+  {
+   "id": "PMCG2-019",
+   "localId": "019",
+   "name": "ギャロップ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/019.ts"
+  },
+  {
+   "id": "PMCG2-020",
+   "localId": "020",
+   "name": "ブースター",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/020.ts"
+  },
+  {
+   "id": "PMCG2-021",
+   "localId": "021",
+   "name": "トサキント",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/021.ts"
+  },
+  {
+   "id": "PMCG2-022",
+   "localId": "022",
+   "name": "アズマオウ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/022.ts"
+  },
+  {
+   "id": "PMCG2-023",
+   "localId": "023",
+   "name": "シャワーズ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/023.ts"
+  },
+  {
+   "id": "PMCG2-024",
+   "localId": "024",
+   "name": "ピカチュウ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/024.ts"
+  },
+  {
+   "id": "PMCG2-025",
+   "localId": "025",
+   "name": "マルマイン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/025.ts"
+  },
+  {
+   "id": "PMCG2-026",
+   "localId": "026",
+   "name": "サンダース",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/026.ts"
+  },
+  {
+   "id": "PMCG2-027",
+   "localId": "027",
+   "name": "バリヤード",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/027.ts"
+  },
+  {
+   "id": "PMCG2-028",
+   "localId": "028",
+   "name": "マンキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/028.ts"
+  },
+  {
+   "id": "PMCG2-029",
+   "localId": "029",
+   "name": "カラカラ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/029.ts"
+  },
+  {
+   "id": "PMCG2-030",
+   "localId": "030",
+   "name": "サイホーン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/030.ts"
+  },
+  {
+   "id": "PMCG2-031",
+   "localId": "031",
+   "name": "オコリザル",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/031.ts"
+  },
+  {
+   "id": "PMCG2-032",
+   "localId": "032",
+   "name": "ガラガラ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/032.ts"
+  },
+  {
+   "id": "PMCG2-033",
+   "localId": "033",
+   "name": "サイドン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/033.ts"
+  },
+  {
+   "id": "PMCG2-034",
+   "localId": "034",
+   "name": "オニスズメ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/034.ts"
+  },
+  {
+   "id": "PMCG2-035",
+   "localId": "035",
+   "name": "プリン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/035.ts"
+  },
+  {
+   "id": "PMCG2-036",
+   "localId": "036",
+   "name": "ニャース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/036.ts"
+  },
+  {
+   "id": "PMCG2-037",
+   "localId": "037",
+   "name": "イーブイ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/037.ts"
+  },
+  {
+   "id": "PMCG2-038",
+   "localId": "038",
+   "name": "オニドリル",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/038.ts"
+  },
+  {
+   "id": "PMCG2-039",
+   "localId": "039",
+   "name": "ペルシアン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/039.ts"
+  },
+  {
+   "id": "PMCG2-040",
+   "localId": "040",
+   "name": "ドードリオ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/040.ts"
+  },
+  {
+   "id": "PMCG2-041",
+   "localId": "041",
+   "name": "ベロリンガ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/041.ts"
+  },
+  {
+   "id": "PMCG2-042",
+   "localId": "042",
+   "name": "ケンタロス",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/042.ts"
+  },
+  {
+   "id": "PMCG2-043",
+   "localId": "043",
+   "name": "ピジョット",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/043.ts"
+  },
+  {
+   "id": "PMCG2-044",
+   "localId": "044",
+   "name": "ピクシー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/044.ts"
+  },
+  {
+   "id": "PMCG2-045",
+   "localId": "045",
+   "name": "プクリン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/045.ts"
+  },
+  {
+   "id": "PMCG2-046",
+   "localId": "046",
+   "name": "ガルーラ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/046.ts"
+  },
+  {
+   "id": "PMCG2-047",
+   "localId": "047",
+   "name": "カビゴン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/047.ts"
+  },
+  {
+   "id": "PMCG2-048",
+   "localId": "048",
+   "name": "モンスターボール",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG2",
+    "name": "ポケモンジャングル",
+    "cardCount": {
+     "official": 48,
+     "total": 48
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG2/048.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130b.json（21,246 列，未提交；觀察時間 2026-11-30T02:18:47Z）"
+}

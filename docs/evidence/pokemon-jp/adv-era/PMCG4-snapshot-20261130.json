@@ -1,0 +1,1065 @@
+{
+ "observedAt": "2026-11-30T02:18:47Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/PMCG/PMCG4.ts"
+ },
+ "sets": [
+  {
+   "id": "PMCG4",
+   "name": "ロケット団",
+   "releaseDate": "1997-11-21",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "PMCG4-001",
+   "localId": "001",
+   "name": "アーボ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/001.ts"
+  },
+  {
+   "id": "PMCG4-002",
+   "localId": "002",
+   "name": "ズバット",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/002.ts"
+  },
+  {
+   "id": "PMCG4-003",
+   "localId": "003",
+   "name": "ナゾノクサ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/003.ts"
+  },
+  {
+   "id": "PMCG4-004",
+   "localId": "004",
+   "name": "ベトベター",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/004.ts"
+  },
+  {
+   "id": "PMCG4-005",
+   "localId": "005",
+   "name": "ドガース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/005.ts"
+  },
+  {
+   "id": "PMCG4-006",
+   "localId": "006",
+   "name": "わるいクサイハナ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/006.ts"
+  },
+  {
+   "id": "PMCG4-007",
+   "localId": "007",
+   "name": "わるいベトベトン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/007.ts"
+  },
+  {
+   "id": "PMCG4-008",
+   "localId": "008",
+   "name": "わるいアーボック",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/008.ts"
+  },
+  {
+   "id": "PMCG4-009",
+   "localId": "009",
+   "name": "わるいゴルバット",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/009.ts"
+  },
+  {
+   "id": "PMCG4-010",
+   "localId": "010",
+   "name": "ラフレシア",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/010.ts"
+  },
+  {
+   "id": "PMCG4-011",
+   "localId": "011",
+   "name": "わるいマタドガス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/011.ts"
+  },
+  {
+   "id": "PMCG4-012",
+   "localId": "012",
+   "name": "ヒトカゲ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/012.ts"
+  },
+  {
+   "id": "PMCG4-013",
+   "localId": "013",
+   "name": "ポニータ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/013.ts"
+  },
+  {
+   "id": "PMCG4-014",
+   "localId": "014",
+   "name": "わるいギャロップ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/014.ts"
+  },
+  {
+   "id": "PMCG4-015",
+   "localId": "015",
+   "name": "わるいリザード",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/015.ts"
+  },
+  {
+   "id": "PMCG4-016",
+   "localId": "016",
+   "name": "わるいブースター",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/016.ts"
+  },
+  {
+   "id": "PMCG4-017",
+   "localId": "017",
+   "name": "わるいリザードン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/017.ts"
+  },
+  {
+   "id": "PMCG4-018",
+   "localId": "018",
+   "name": "ゼニガメ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/018.ts"
+  },
+  {
+   "id": "PMCG4-019",
+   "localId": "019",
+   "name": "コダック",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/019.ts"
+  },
+  {
+   "id": "PMCG4-020",
+   "localId": "020",
+   "name": "コイキング",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/020.ts"
+  },
+  {
+   "id": "PMCG4-021",
+   "localId": "021",
+   "name": "わるいカメール",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/021.ts"
+  },
+  {
+   "id": "PMCG4-022",
+   "localId": "022",
+   "name": "わるいゴルダック",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/022.ts"
+  },
+  {
+   "id": "PMCG4-023",
+   "localId": "023",
+   "name": "わるいシャワーズ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/023.ts"
+  },
+  {
+   "id": "PMCG4-024",
+   "localId": "024",
+   "name": "わるいカメックス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/024.ts"
+  },
+  {
+   "id": "PMCG4-025",
+   "localId": "025",
+   "name": "わるいギャラドス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/025.ts"
+  },
+  {
+   "id": "PMCG4-026",
+   "localId": "026",
+   "name": "コイル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/026.ts"
+  },
+  {
+   "id": "PMCG4-027",
+   "localId": "027",
+   "name": "ビリリダマ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/027.ts"
+  },
+  {
+   "id": "PMCG4-028",
+   "localId": "028",
+   "name": "わるいマルマイン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/028.ts"
+  },
+  {
+   "id": "PMCG4-029",
+   "localId": "029",
+   "name": "わるいサンダース",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/029.ts"
+  },
+  {
+   "id": "PMCG4-030",
+   "localId": "030",
+   "name": "わるいレアコイル",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/030.ts"
+  },
+  {
+   "id": "PMCG4-031",
+   "localId": "031",
+   "name": "ケーシィ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/031.ts"
+  },
+  {
+   "id": "PMCG4-032",
+   "localId": "032",
+   "name": "ヤドン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/032.ts"
+  },
+  {
+   "id": "PMCG4-033",
+   "localId": "033",
+   "name": "スリープ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/033.ts"
+  },
+  {
+   "id": "PMCG4-034",
+   "localId": "034",
+   "name": "わるいユンゲラー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/034.ts"
+  },
+  {
+   "id": "PMCG4-035",
+   "localId": "035",
+   "name": "わるいフーディン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/035.ts"
+  },
+  {
+   "id": "PMCG4-036",
+   "localId": "036",
+   "name": "わるいヤドラン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/036.ts"
+  },
+  {
+   "id": "PMCG4-037",
+   "localId": "037",
+   "name": "わるいスリーパー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/037.ts"
+  },
+  {
+   "id": "PMCG4-038",
+   "localId": "038",
+   "name": "ディグダ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/038.ts"
+  },
+  {
+   "id": "PMCG4-039",
+   "localId": "039",
+   "name": "マンキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/039.ts"
+  },
+  {
+   "id": "PMCG4-040",
+   "localId": "040",
+   "name": "ワンリキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/040.ts"
+  },
+  {
+   "id": "PMCG4-041",
+   "localId": "041",
+   "name": "わるいオコリザル",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/041.ts"
+  },
+  {
+   "id": "PMCG4-042",
+   "localId": "042",
+   "name": "わるいゴーリキー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/042.ts"
+  },
+  {
+   "id": "PMCG4-043",
+   "localId": "043",
+   "name": "わるいダグトリオ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/043.ts"
+  },
+  {
+   "id": "PMCG4-044",
+   "localId": "044",
+   "name": "わるいカイリキー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/044.ts"
+  },
+  {
+   "id": "PMCG4-045",
+   "localId": "045",
+   "name": "コラッタ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/045.ts"
+  },
+  {
+   "id": "PMCG4-046",
+   "localId": "046",
+   "name": "わるいラッタ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/046.ts"
+  },
+  {
+   "id": "PMCG4-047",
+   "localId": "047",
+   "name": "ニャース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/047.ts"
+  },
+  {
+   "id": "PMCG4-048",
+   "localId": "048",
+   "name": "わるいペルシアン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/048.ts"
+  },
+  {
+   "id": "PMCG4-049",
+   "localId": "049",
+   "name": "イーブイ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/049.ts"
+  },
+  {
+   "id": "PMCG4-050",
+   "localId": "050",
+   "name": "ポリゴン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/050.ts"
+  },
+  {
+   "id": "PMCG4-051",
+   "localId": "051",
+   "name": "ミニリュウ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/051.ts"
+  },
+  {
+   "id": "PMCG4-052",
+   "localId": "052",
+   "name": "わるいハクリュー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/052.ts"
+  },
+  {
+   "id": "PMCG4-053",
+   "localId": "053",
+   "name": "わるいカイリュー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/053.ts"
+  },
+  {
+   "id": "PMCG4-054",
+   "localId": "054",
+   "name": "ねむれ!ねむれ!",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/054.ts"
+  },
+  {
+   "id": "PMCG4-055",
+   "localId": "055",
+   "name": "バトル場は穴だらけ!",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/055.ts"
+  },
+  {
+   "id": "PMCG4-056",
+   "localId": "056",
+   "name": "まきちらせ!ベトベトガス",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/056.ts"
+  },
+  {
+   "id": "PMCG4-057",
+   "localId": "057",
+   "name": "夜の廃品回収",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/057.ts"
+  },
+  {
+   "id": "PMCG4-058",
+   "localId": "058",
+   "name": "たたきつけろ!挑戦状",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/058.ts"
+  },
+  {
+   "id": "PMCG4-059",
+   "localId": "059",
+   "name": "にせオーキドの逆襲",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/059.ts"
+  },
+  {
+   "id": "PMCG4-060",
+   "localId": "060",
+   "name": "ボスのやりかた",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/060.ts"
+  },
+  {
+   "id": "PMCG4-061",
+   "localId": "061",
+   "name": "ロケット団のおねーさん",
+   "category": "Trainer",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/061.ts"
+  },
+  {
+   "id": "PMCG4-062",
+   "localId": "062",
+   "name": "ロケット団参上!",
+   "category": "Trainer",
+   "rarity": "Secret Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/062.ts"
+  },
+  {
+   "id": "PMCG4-063",
+   "localId": "063",
+   "name": "きずぐすり配合エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/063.ts"
+  },
+  {
+   "id": "PMCG4-064",
+   "localId": "064",
+   "name": "なんでもなおし配合エネルギー",
+   "category": "Energy",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/064.ts"
+  },
+  {
+   "id": "PMCG4-065",
+   "localId": "065",
+   "name": "レインボーエネルギー",
+   "category": "Energy",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG4",
+    "name": "ロケット団",
+    "cardCount": {
+     "official": 65,
+     "total": 65
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG4/065.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130b.json（21,246 列，未提交；觀察時間 2026-11-30T02:18:47Z）"
+}

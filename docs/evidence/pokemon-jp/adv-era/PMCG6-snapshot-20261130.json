@@ -1,0 +1,1593 @@
+{
+ "observedAt": "2026-11-30T02:18:47Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/PMCG/PMCG6.ts"
+ },
+ "sets": [
+  {
+   "id": "PMCG6",
+   "name": "闇からの挑戦",
+   "releaseDate": "1999-06-25",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "PMCG6-001",
+   "localId": "001",
+   "name": "キョウのビードル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/001.ts"
+  },
+  {
+   "id": "PMCG6-002",
+   "localId": "002",
+   "name": "キョウのアーボ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/002.ts"
+  },
+  {
+   "id": "PMCG6-003",
+   "localId": "003",
+   "name": "ジョバンニのニドラン♀",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/003.ts"
+  },
+  {
+   "id": "PMCG6-004",
+   "localId": "004",
+   "name": "ジョバンニのニドラン♂",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/004.ts"
+  },
+  {
+   "id": "PMCG6-005",
+   "localId": "005",
+   "name": "キョウのズバット",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/005.ts"
+  },
+  {
+   "id": "PMCG6-006",
+   "localId": "006",
+   "name": "ナツメのコンパン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/006.ts"
+  },
+  {
+   "id": "PMCG6-007",
+   "localId": "007",
+   "name": "キョウのベトベター",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/007.ts"
+  },
+  {
+   "id": "PMCG6-008",
+   "localId": "008",
+   "name": "キョウのドガース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/008.ts"
+  },
+  {
+   "id": "PMCG6-009",
+   "localId": "009",
+   "name": "キョウのモンジャラ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/009.ts"
+  },
+  {
+   "id": "PMCG6-010",
+   "localId": "010",
+   "name": "エリカのフシギソウ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/010.ts"
+  },
+  {
+   "id": "PMCG6-011",
+   "localId": "011",
+   "name": "キョウのコクーン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/011.ts"
+  },
+  {
+   "id": "PMCG6-012",
+   "localId": "012",
+   "name": "サカキのニドリーナ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/012.ts"
+  },
+  {
+   "id": "PMCG6-013",
+   "localId": "013",
+   "name": "サカキのニドリーノ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/013.ts"
+  },
+  {
+   "id": "PMCG6-014",
+   "localId": "014",
+   "name": "キョウのゴルバット",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/014.ts"
+  },
+  {
+   "id": "PMCG6-015",
+   "localId": "015",
+   "name": "キョウのドガース",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/015.ts"
+  },
+  {
+   "id": "PMCG6-016",
+   "localId": "016",
+   "name": "キョウのマタドガス",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/016.ts"
+  },
+  {
+   "id": "PMCG6-017",
+   "localId": "017",
+   "name": "エリカのフシギバナ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/017.ts"
+  },
+  {
+   "id": "PMCG6-018",
+   "localId": "018",
+   "name": "キョウのスピアー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/018.ts"
+  },
+  {
+   "id": "PMCG6-019",
+   "localId": "019",
+   "name": "キョウのアーボック",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/019.ts"
+  },
+  {
+   "id": "PMCG6-020",
+   "localId": "020",
+   "name": "サカキのニドクイン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/020.ts"
+  },
+  {
+   "id": "PMCG6-021",
+   "localId": "021",
+   "name": "サカキのニドキング",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/021.ts"
+  },
+  {
+   "id": "PMCG6-022",
+   "localId": "022",
+   "name": "ナツメのモルフォン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/022.ts"
+  },
+  {
+   "id": "PMCG6-023",
+   "localId": "023",
+   "name": "キョウのベトベトン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/023.ts"
+  },
+  {
+   "id": "PMCG6-024",
+   "localId": "024",
+   "name": "サカキのカイロス",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/024.ts"
+  },
+  {
+   "id": "PMCG6-025",
+   "localId": "025",
+   "name": "カツラのヒトカゲ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/025.ts"
+  },
+  {
+   "id": "PMCG6-026",
+   "localId": "026",
+   "name": "カツラのロコン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/026.ts"
+  },
+  {
+   "id": "PMCG6-027",
+   "localId": "027",
+   "name": "カツラのガーディ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/027.ts"
+  },
+  {
+   "id": "PMCG6-028",
+   "localId": "028",
+   "name": "カツラのポニータ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/028.ts"
+  },
+  {
+   "id": "PMCG6-029",
+   "localId": "029",
+   "name": "カツラのリザード",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/029.ts"
+  },
+  {
+   "id": "PMCG6-030",
+   "localId": "030",
+   "name": "カツラのギャロップ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/030.ts"
+  },
+  {
+   "id": "PMCG6-031",
+   "localId": "031",
+   "name": "カツラのブーバー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/031.ts"
+  },
+  {
+   "id": "PMCG6-032",
+   "localId": "032",
+   "name": "カツラのリザードン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/032.ts"
+  },
+  {
+   "id": "PMCG6-033",
+   "localId": "033",
+   "name": "カツラのキュウコン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/033.ts"
+  },
+  {
+   "id": "PMCG6-034",
+   "localId": "034",
+   "name": "カツラのウインディ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/034.ts"
+  },
+  {
+   "id": "PMCG6-035",
+   "localId": "035",
+   "name": "カツラのファイヤー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/035.ts"
+  },
+  {
+   "id": "PMCG6-036",
+   "localId": "036",
+   "name": "ナツメのコダック",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/036.ts"
+  },
+  {
+   "id": "PMCG6-037",
+   "localId": "037",
+   "name": "サカキのコイキング",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/037.ts"
+  },
+  {
+   "id": "PMCG6-038",
+   "localId": "038",
+   "name": "ナツメのゴルダック",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/038.ts"
+  },
+  {
+   "id": "PMCG6-039",
+   "localId": "039",
+   "name": "カスミのニョロボン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/039.ts"
+  },
+  {
+   "id": "PMCG6-040",
+   "localId": "040",
+   "name": "サカキのギャラドス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/040.ts"
+  },
+  {
+   "id": "PMCG6-041",
+   "localId": "041",
+   "name": "マチスのライチュウ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/041.ts"
+  },
+  {
+   "id": "PMCG6-042",
+   "localId": "042",
+   "name": "R団のサンダー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/042.ts"
+  },
+  {
+   "id": "PMCG6-043",
+   "localId": "043",
+   "name": "ナツメのケーシィ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/043.ts"
+  },
+  {
+   "id": "PMCG6-044",
+   "localId": "044",
+   "name": "ナツメのヤドン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/044.ts"
+  },
+  {
+   "id": "PMCG6-045",
+   "localId": "045",
+   "name": "ナツメのスリープ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/045.ts"
+  },
+  {
+   "id": "PMCG6-046",
+   "localId": "046",
+   "name": "ナツメのバリヤード",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/046.ts"
+  },
+  {
+   "id": "PMCG6-047",
+   "localId": "047",
+   "name": "ナツメのユンゲラー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/047.ts"
+  },
+  {
+   "id": "PMCG6-048",
+   "localId": "048",
+   "name": "ナツメのヤドラン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/048.ts"
+  },
+  {
+   "id": "PMCG6-049",
+   "localId": "049",
+   "name": "ナツメのゴース",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/049.ts"
+  },
+  {
+   "id": "PMCG6-050",
+   "localId": "050",
+   "name": "ナツメのゴースト",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/050.ts"
+  },
+  {
+   "id": "PMCG6-051",
+   "localId": "051",
+   "name": "ナツメのスリーパー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/051.ts"
+  },
+  {
+   "id": "PMCG6-052",
+   "localId": "052",
+   "name": "ナツメのルージュラ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/052.ts"
+  },
+  {
+   "id": "PMCG6-053",
+   "localId": "053",
+   "name": "ナツメのフーディン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/053.ts"
+  },
+  {
+   "id": "PMCG6-054",
+   "localId": "054",
+   "name": "ナツメのゲンガー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/054.ts"
+  },
+  {
+   "id": "PMCG6-055",
+   "localId": "055",
+   "name": "R団のミュウツー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/055.ts"
+  },
+  {
+   "id": "PMCG6-056",
+   "localId": "056",
+   "name": "カツラのマンキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/056.ts"
+  },
+  {
+   "id": "PMCG6-057",
+   "localId": "057",
+   "name": "サカキのワンリキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/057.ts"
+  },
+  {
+   "id": "PMCG6-058",
+   "localId": "058",
+   "name": "カツラのサイホーン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/058.ts"
+  },
+  {
+   "id": "PMCG6-059",
+   "localId": "059",
+   "name": "サカキのゴーリキー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/059.ts"
+  },
+  {
+   "id": "PMCG6-060",
+   "localId": "060",
+   "name": "タケシのダグトリオ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/060.ts"
+  },
+  {
+   "id": "PMCG6-061",
+   "localId": "061",
+   "name": "サカキのカイリキー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/061.ts"
+  },
+  {
+   "id": "PMCG6-062",
+   "localId": "062",
+   "name": "キョウのポッポ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/062.ts"
+  },
+  {
+   "id": "PMCG6-063",
+   "localId": "063",
+   "name": "サカキのニャース",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/063.ts"
+  },
+  {
+   "id": "PMCG6-064",
+   "localId": "064",
+   "name": "カツラのドードー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/064.ts"
+  },
+  {
+   "id": "PMCG6-065",
+   "localId": "065",
+   "name": "カツラのケンタロス",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/065.ts"
+  },
+  {
+   "id": "PMCG6-066",
+   "localId": "066",
+   "name": "ナツメのポリゴン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/066.ts"
+  },
+  {
+   "id": "PMCG6-067",
+   "localId": "067",
+   "name": "キョウのポッポ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/067.ts"
+  },
+  {
+   "id": "PMCG6-068",
+   "localId": "068",
+   "name": "サカキのニャース",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/068.ts"
+  },
+  {
+   "id": "PMCG6-069",
+   "localId": "069",
+   "name": "カツラのガルーラ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/069.ts"
+  },
+  {
+   "id": "PMCG6-070",
+   "localId": "070",
+   "name": "キョウのピジョン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/070.ts"
+  },
+  {
+   "id": "PMCG6-071",
+   "localId": "071",
+   "name": "サカキのペルシアン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/071.ts"
+  },
+  {
+   "id": "PMCG6-072",
+   "localId": "072",
+   "name": "キョウのメタモン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/072.ts"
+  },
+  {
+   "id": "PMCG6-073",
+   "localId": "073",
+   "name": "R団のカビゴン",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/073.ts"
+  },
+  {
+   "id": "PMCG6-074",
+   "localId": "074",
+   "name": "イマクニ？のドードー",
+   "category": "Pokemon",
+   "rarity": "Hyper rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/074.ts"
+  },
+  {
+   "id": "PMCG6-075",
+   "localId": "075",
+   "name": "_____のチャンシー",
+   "category": "Pokemon",
+   "rarity": "Ultra Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/075.ts"
+  },
+  {
+   "id": "PMCG6-076",
+   "localId": "076",
+   "name": "カツラのギャンブル",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/076.ts"
+  },
+  {
+   "id": "PMCG6-077",
+   "localId": "077",
+   "name": "トラッシュ交換",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/077.ts"
+  },
+  {
+   "id": "PMCG6-078",
+   "localId": "078",
+   "name": "ナツメの眼",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/078.ts"
+  },
+  {
+   "id": "PMCG6-079",
+   "localId": "079",
+   "name": "見えない壁",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/079.ts"
+  },
+  {
+   "id": "PMCG6-080",
+   "localId": "080",
+   "name": "ワープポイント",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/080.ts"
+  },
+  {
+   "id": "PMCG6-081",
+   "localId": "081",
+   "name": "カツラの奥の手",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/081.ts"
+  },
+  {
+   "id": "PMCG6-082",
+   "localId": "082",
+   "name": "カツラのクイズ その3",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/082.ts"
+  },
+  {
+   "id": "PMCG6-083",
+   "localId": "083",
+   "name": "キョウ秘伝, 変わり身の術",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/083.ts"
+  },
+  {
+   "id": "PMCG6-084",
+   "localId": "084",
+   "name": "くすぐりマシーン",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/084.ts"
+  },
+  {
+   "id": "PMCG6-085",
+   "localId": "085",
+   "name": "グレンタウンジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/085.ts"
+  },
+  {
+   "id": "PMCG6-086",
+   "localId": "086",
+   "name": "セキチクシティジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/086.ts"
+  },
+  {
+   "id": "PMCG6-087",
+   "localId": "087",
+   "name": "ナツメのESP",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/087.ts"
+  },
+  {
+   "id": "PMCG6-088",
+   "localId": "088",
+   "name": "ナツメのサイキックコントロール",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/088.ts"
+  },
+  {
+   "id": "PMCG6-089",
+   "localId": "089",
+   "name": "ロケット団員",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/089.ts"
+  },
+  {
+   "id": "PMCG6-090",
+   "localId": "090",
+   "name": "ヤマブキシティジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/090.ts"
+  },
+  {
+   "id": "PMCG6-091",
+   "localId": "091",
+   "name": "ロケット団の実験",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/091.ts"
+  },
+  {
+   "id": "PMCG6-092",
+   "localId": "092",
+   "name": "ロケット団の爆発ジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/092.ts"
+  },
+  {
+   "id": "PMCG6-093",
+   "localId": "093",
+   "name": "カツラ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/093.ts"
+  },
+  {
+   "id": "PMCG6-094",
+   "localId": "094",
+   "name": "キョウ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/094.ts"
+  },
+  {
+   "id": "PMCG6-095",
+   "localId": "095",
+   "name": "サカキ",
+   "category": "Trainer",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/095.ts"
+  },
+  {
+   "id": "PMCG6-096",
+   "localId": "096",
+   "name": "サカキの切り札",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/096.ts"
+  },
+  {
+   "id": "PMCG6-097",
+   "localId": "097",
+   "name": "トキワシティジム",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/097.ts"
+  },
+  {
+   "id": "PMCG6-098",
+   "localId": "098",
+   "name": "ナツメ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG6",
+    "name": "闇からの挑戦",
+    "cardCount": {
+     "official": 98,
+     "total": 98
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG6/098.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130b.json（21,246 列，未提交；觀察時間 2026-11-30T02:18:47Z）"
+}

@@ -1,0 +1,1561 @@
+{
+ "observedAt": "2026-11-30T02:18:47Z",
+ "sourceIdentity": {
+  "source": "tcgdex-ja",
+  "region": "JP",
+  "locale": "ja-JP"
+ },
+ "sourceArchive": {
+  "repository": "tcgdex/cards-database",
+  "commit": "f4c5c759a18d154fba6de71d96c49a56eac73602",
+  "setFile": "data-asia/PMCG/PMCG5.ts"
+ },
+ "sets": [
+  {
+   "id": "PMCG5",
+   "name": "リーダーズスタジアム",
+   "releaseDate": "1998-10-24",
+   "region": "JP",
+   "locale": "ja-JP"
+  }
+ ],
+ "cards": [
+  {
+   "id": "PMCG5-001",
+   "localId": "001",
+   "name": "タケシのズバット",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/001.ts"
+  },
+  {
+   "id": "PMCG5-002",
+   "localId": "002",
+   "name": "エリカのナゾノクサ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/002.ts"
+  },
+  {
+   "id": "PMCG5-003",
+   "localId": "003",
+   "name": "エリカのナゾノクサ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/003.ts"
+  },
+  {
+   "id": "PMCG5-004",
+   "localId": "004",
+   "name": "エリカのパラス",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/004.ts"
+  },
+  {
+   "id": "PMCG5-005",
+   "localId": "005",
+   "name": "エリカのマダツボミ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/005.ts"
+  },
+  {
+   "id": "PMCG5-006",
+   "localId": "006",
+   "name": "エリカのモンジャラ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/006.ts"
+  },
+  {
+   "id": "PMCG5-007",
+   "localId": "007",
+   "name": "エリカのフシギダネ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/007.ts"
+  },
+  {
+   "id": "PMCG5-008",
+   "localId": "008",
+   "name": "タケシのゴルバット",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/008.ts"
+  },
+  {
+   "id": "PMCG5-009",
+   "localId": "009",
+   "name": "エリカのクサイハナ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/009.ts"
+  },
+  {
+   "id": "PMCG5-010",
+   "localId": "010",
+   "name": "エリカのマダツボミ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/010.ts"
+  },
+  {
+   "id": "PMCG5-011",
+   "localId": "011",
+   "name": "エリカのウツドン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/011.ts"
+  },
+  {
+   "id": "PMCG5-012",
+   "localId": "012",
+   "name": "エリカのタマタマ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/012.ts"
+  },
+  {
+   "id": "PMCG5-013",
+   "localId": "013",
+   "name": "エリカのナッシー",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/013.ts"
+  },
+  {
+   "id": "PMCG5-014",
+   "localId": "014",
+   "name": "エリカのラフレシア",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/014.ts"
+  },
+  {
+   "id": "PMCG5-015",
+   "localId": "015",
+   "name": "エリカのウツボット",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/015.ts"
+  },
+  {
+   "id": "PMCG5-016",
+   "localId": "016",
+   "name": "R団のストライク",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/016.ts"
+  },
+  {
+   "id": "PMCG5-017",
+   "localId": "017",
+   "name": "タケシのロコン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/017.ts"
+  },
+  {
+   "id": "PMCG5-018",
+   "localId": "018",
+   "name": "タケシのロコン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/018.ts"
+  },
+  {
+   "id": "PMCG5-019",
+   "localId": "019",
+   "name": "タケシのキュウコン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/019.ts"
+  },
+  {
+   "id": "PMCG5-020",
+   "localId": "020",
+   "name": "R団のファイヤー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/020.ts"
+  },
+  {
+   "id": "PMCG5-021",
+   "localId": "021",
+   "name": "カスミのコダック",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/021.ts"
+  },
+  {
+   "id": "PMCG5-022",
+   "localId": "022",
+   "name": "カスミのニョロモ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/022.ts"
+  },
+  {
+   "id": "PMCG5-023",
+   "localId": "023",
+   "name": "カスミのパウワウ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/023.ts"
+  },
+  {
+   "id": "PMCG5-024",
+   "localId": "024",
+   "name": "カスミのタッツー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/024.ts"
+  },
+  {
+   "id": "PMCG5-025",
+   "localId": "025",
+   "name": "カスミのタッツー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/025.ts"
+  },
+  {
+   "id": "PMCG5-026",
+   "localId": "026",
+   "name": "カスミのトサキント",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/026.ts"
+  },
+  {
+   "id": "PMCG5-027",
+   "localId": "027",
+   "name": "カスミのヒトデマン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/027.ts"
+  },
+  {
+   "id": "PMCG5-028",
+   "localId": "028",
+   "name": "カスミのコイキング",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/028.ts"
+  },
+  {
+   "id": "PMCG5-029",
+   "localId": "029",
+   "name": "カスミのニョロゾ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/029.ts"
+  },
+  {
+   "id": "PMCG5-030",
+   "localId": "030",
+   "name": "カスミのメノクラゲ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/030.ts"
+  },
+  {
+   "id": "PMCG5-031",
+   "localId": "031",
+   "name": "カスミのジュゴン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/031.ts"
+  },
+  {
+   "id": "PMCG5-032",
+   "localId": "032",
+   "name": "カスミのゴルダック",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/032.ts"
+  },
+  {
+   "id": "PMCG5-033",
+   "localId": "033",
+   "name": "カスミのドククラゲ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/033.ts"
+  },
+  {
+   "id": "PMCG5-034",
+   "localId": "034",
+   "name": "カスミのシードラ",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/034.ts"
+  },
+  {
+   "id": "PMCG5-035",
+   "localId": "035",
+   "name": "カスミのギャラドス",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/035.ts"
+  },
+  {
+   "id": "PMCG5-036",
+   "localId": "036",
+   "name": "マチスのピカチュウ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/036.ts"
+  },
+  {
+   "id": "PMCG5-037",
+   "localId": "037",
+   "name": "マチスのコイル",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/037.ts"
+  },
+  {
+   "id": "PMCG5-038",
+   "localId": "038",
+   "name": "マチスのビリリダマ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/038.ts"
+  },
+  {
+   "id": "PMCG5-039",
+   "localId": "039",
+   "name": "マチスのコイル",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/039.ts"
+  },
+  {
+   "id": "PMCG5-040",
+   "localId": "040",
+   "name": "マチスのレアコイル",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/040.ts"
+  },
+  {
+   "id": "PMCG5-041",
+   "localId": "041",
+   "name": "マチスのエレブー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/041.ts"
+  },
+  {
+   "id": "PMCG5-042",
+   "localId": "042",
+   "name": "マチスのサンダース",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/042.ts"
+  },
+  {
+   "id": "PMCG5-043",
+   "localId": "043",
+   "name": "タケシサンド",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/043.ts"
+  },
+  {
+   "id": "PMCG5-044",
+   "localId": "044",
+   "name": "タケシのディグダ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/044.ts"
+  },
+  {
+   "id": "PMCG5-045",
+   "localId": "045",
+   "name": "タケシのマンキー",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/045.ts"
+  },
+  {
+   "id": "PMCG5-046",
+   "localId": "046",
+   "name": "タケシのイシツブテ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/046.ts"
+  },
+  {
+   "id": "PMCG5-047",
+   "localId": "047",
+   "name": "タケシのイシツブテ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/047.ts"
+  },
+  {
+   "id": "PMCG5-048",
+   "localId": "048",
+   "name": "タケシのイワーク",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/048.ts"
+  },
+  {
+   "id": "PMCG5-049",
+   "localId": "049",
+   "name": "タケシのサイホーン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/049.ts"
+  },
+  {
+   "id": "PMCG5-050",
+   "localId": "050",
+   "name": "タケシのサンドパン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/050.ts"
+  },
+  {
+   "id": "PMCG5-051",
+   "localId": "051",
+   "name": "タケシのオコリザル",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/051.ts"
+  },
+  {
+   "id": "PMCG5-052",
+   "localId": "052",
+   "name": "タケシのゴローン",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/052.ts"
+  },
+  {
+   "id": "PMCG5-053",
+   "localId": "053",
+   "name": "タケシのゴローニャ",
+   "category": "Pokemon",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/053.ts"
+  },
+  {
+   "id": "PMCG5-054",
+   "localId": "054",
+   "name": "R団のエビワラー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/054.ts"
+  },
+  {
+   "id": "PMCG5-055",
+   "localId": "055",
+   "name": "タケシのサイドン",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/055.ts"
+  },
+  {
+   "id": "PMCG5-056",
+   "localId": "056",
+   "name": "マチスのコラッタ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/056.ts"
+  },
+  {
+   "id": "PMCG5-057",
+   "localId": "057",
+   "name": "マチスのオニスズメ",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/057.ts"
+  },
+  {
+   "id": "PMCG5-058",
+   "localId": "058",
+   "name": "エリカのプリン",
+   "category": "Pokemon",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/058.ts"
+  },
+  {
+   "id": "PMCG5-059",
+   "localId": "059",
+   "name": "マチスのラッタ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/059.ts"
+  },
+  {
+   "id": "PMCG5-060",
+   "localId": "060",
+   "name": "エリカのピッピ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/060.ts"
+  },
+  {
+   "id": "PMCG5-061",
+   "localId": "061",
+   "name": "タケシのベロリンガ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/061.ts"
+  },
+  {
+   "id": "PMCG5-062",
+   "localId": "062",
+   "name": "マチスのイーブイ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/062.ts"
+  },
+  {
+   "id": "PMCG5-063",
+   "localId": "063",
+   "name": "エリカのミニリュウ",
+   "category": "Pokemon",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/063.ts"
+  },
+  {
+   "id": "PMCG5-064",
+   "localId": "064",
+   "name": "マチスのオニドリル",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/064.ts"
+  },
+  {
+   "id": "PMCG5-065",
+   "localId": "065",
+   "name": "エリカのピクシー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/065.ts"
+  },
+  {
+   "id": "PMCG5-066",
+   "localId": "066",
+   "name": "エリカのハクリュー",
+   "category": "Pokemon",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/066.ts"
+  },
+  {
+   "id": "PMCG5-067",
+   "localId": "067",
+   "name": "エネルギーサーキュレート",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/067.ts"
+  },
+  {
+   "id": "PMCG5-068",
+   "localId": "068",
+   "name": "カスミの勝負",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/068.ts"
+  },
+  {
+   "id": "PMCG5-069",
+   "localId": "069",
+   "name": "カスミのなみだ",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/069.ts"
+  },
+  {
+   "id": "PMCG5-070",
+   "localId": "070",
+   "name": "せまいジム",
+   "category": "Trainer",
+   "rarity": "Common",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/070.ts"
+  },
+  {
+   "id": "PMCG5-071",
+   "localId": "071",
+   "name": "思い出させる",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/071.ts"
+  },
+  {
+   "id": "PMCG5-072",
+   "localId": "072",
+   "name": "エリカのお付き",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/072.ts"
+  },
+  {
+   "id": "PMCG5-073",
+   "localId": "073",
+   "name": "エリカの香水",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/073.ts"
+  },
+  {
+   "id": "PMCG5-074",
+   "localId": "074",
+   "name": "お上品攻撃",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/074.ts"
+  },
+  {
+   "id": "PMCG5-075",
+   "localId": "075",
+   "name": "カスミのいかり",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/075.ts"
+  },
+  {
+   "id": "PMCG5-076",
+   "localId": "076",
+   "name": "クチバシティジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/076.ts"
+  },
+  {
+   "id": "PMCG5-077",
+   "localId": "077",
+   "name": "タケシの育て方",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/077.ts"
+  },
+  {
+   "id": "PMCG5-078",
+   "localId": "078",
+   "name": "タマムシシティジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/078.ts"
+  },
+  {
+   "id": "PMCG5-079",
+   "localId": "079",
+   "name": "ニビシティジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/079.ts"
+  },
+  {
+   "id": "PMCG5-080",
+   "localId": "080",
+   "name": "ハナダシティジム",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/080.ts"
+  },
+  {
+   "id": "PMCG5-081",
+   "localId": "081",
+   "name": "マチスの交渉",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/081.ts"
+  },
+  {
+   "id": "PMCG5-082",
+   "localId": "082",
+   "name": "礼儀作法",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/082.ts"
+  },
+  {
+   "id": "PMCG5-083",
+   "localId": "083",
+   "name": "エリカ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/083.ts"
+  },
+  {
+   "id": "PMCG5-084",
+   "localId": "084",
+   "name": "エリカの親切",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/084.ts"
+  },
+  {
+   "id": "PMCG5-085",
+   "localId": "085",
+   "name": "カスミ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/085.ts"
+  },
+  {
+   "id": "PMCG5-086",
+   "localId": "086",
+   "name": "カスミのわがまま",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/086.ts"
+  },
+  {
+   "id": "PMCG5-087",
+   "localId": "087",
+   "name": "錯乱ジム",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/087.ts"
+  },
+  {
+   "id": "PMCG5-088",
+   "localId": "088",
+   "name": "スパイ作戦",
+   "category": "Trainer",
+   "rarity": "Uncommon",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/088.ts"
+  },
+  {
+   "id": "PMCG5-089",
+   "localId": "089",
+   "name": "タケシ",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/089.ts"
+  },
+  {
+   "id": "PMCG5-090",
+   "localId": "090",
+   "name": "タケシの保護",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/090.ts"
+  },
+  {
+   "id": "PMCG5-091",
+   "localId": "091",
+   "name": "抵抗力低下ジム",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/091.ts"
+  },
+  {
+   "id": "PMCG5-092",
+   "localId": "092",
+   "name": "マチス",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/092.ts"
+  },
+  {
+   "id": "PMCG5-093",
+   "localId": "093",
+   "name": "マチスの秘策",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/093.ts"
+  },
+  {
+   "id": "PMCG5-094",
+   "localId": "094",
+   "name": "リムーブ禁止ジム",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/094.ts"
+  },
+  {
+   "id": "PMCG5-095",
+   "localId": "095",
+   "name": "ロケット団の特訓ジム",
+   "category": "Trainer",
+   "rarity": "Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/095.ts"
+  },
+  {
+   "id": "PMCG5-096",
+   "localId": "096",
+   "name": "ロケット団のワナ",
+   "category": "Trainer",
+   "rarity": "Holo Rare",
+   "set": {
+    "id": "PMCG5",
+    "name": "リーダーズスタジアム",
+    "cardCount": {
+     "official": 96,
+     "total": 96
+    }
+   },
+   "sourceFile": "data-asia/PMCG/PMCG5/096.ts"
+  }
+ ],
+ "existingJpRows": "existing-jp-rows-20261130b.json（21,246 列，未提交；觀察時間 2026-11-30T02:18:47Z）"
+}
