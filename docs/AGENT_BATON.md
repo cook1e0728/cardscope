@@ -1,11 +1,16 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-11-30 晚（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-01 00:10（台灣）｜更新者：Claude Code
 
 ## 角色
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
+
+## 營利計畫：第 4 步日本網購現售價試點已上線（2026-12-01 00:10，Claude，PR #67，Worker 87d2e5b8）
+- `/api/shop-listings`：樂天市場、Yahoo!ショッピング，開卡時查、標題要含卡號、各取最便宜 5 筆，不入庫、快取 6 小時、每家每秒 1 次、每日 2,000 次（ADR 0060）。實作由 agy swarm（gemini-pro-orchestrator）完成。
+- **目前正式站回 not-configured，前端整塊不顯示**。要使用者自己註冊並設定 `YAHOO_SHOPPING_APPID`、`RAKUTEN_APPLICATION_ID`（Worker 與 Render 都要）。聯盟 ID 先不設定。樂天條款未核對。
+- 訓練家／能量卡中文名（PR #66）：字典 `data/pokemon-trainer-names-zh.json`（英 185、日 31），主庫已套用美版 683、日版 96 張，寶可夢中文名 51,830／56,924。原狀在 `docs/evidence/pokemon-trainer-zh-20261130/`。瀏覽鍵等 16:25 UTC 重建後跑 kv-snapshots。
 
 ## 營利計畫：第 2 步卡名跨版本補齊（2026-11-30 23:00，Claude，PR #63）
 - 441 張補上官方中文名（腳本 `scripts/fill-zh-names-cross-version.mjs`，已套用主庫）：航海王 5,533／5,535、七龍珠 4,365／4,384、寶可夢 +29。原狀在 `docs/evidence/zh-cross-version-20261130/before.json`。
