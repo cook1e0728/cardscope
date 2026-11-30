@@ -758,6 +758,9 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .ptl-ext-link::after{content:"↗";margin-left:6px}
 @media (hover:hover) and (pointer:fine){.ptl-ext-link:hover{border-color:var(--v2-ink)}}
 .ptl-ext-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+/* 到賣場搜這張卡：按鈕自動換行，375px 不橫向溢出 */
+.ptl-shop-search{display:flex;flex-wrap:wrap;gap:8px}
+.ptl-shop-search-label{margin:10px 0 6px;font-size:var(--fs-sub);font-weight:700;color:var(--v2-ink-2)}
 /* P5：跳到 eBay／鑑定卡區時讓標題留在詳細側板頂列下方 */
 #shop-listings,#ebay-listings,#graded-prices{scroll-margin-top:64px}
 .pov .ptl-table th,.pov .ptl-table td{white-space:normal}

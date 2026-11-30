@@ -122,7 +122,23 @@
   // 純函式：SNKRDUNK（日本）的搜尋頁外連，P4(b)。只在瀏覽器組網址、讓使用者自己點開；本站的程式不對 SNKRDUNK 發任何請求（它的規約禁止擷取，書面授權申請中，見 data/source-registry.json）。
   // 關鍵字＝卡名（優先日文名，沒有才用英文名）＋卡號；沒有卡名就不給連結，只有卡號搜不準。
   const snkrdunkUrl=(card,cardNumber)=>{const name=String(card?.nameJa||card?.nameEn||'').trim();if(!name)return null;const number=String(cardNumber||card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim();return `https://snkrdunk.com/search?keywords=${encodeURIComponent([name,number].filter(Boolean).join(' '))}`};
-  const snkrdunkMarkup=(card,cardNumber)=>{const url=snkrdunkUrl(card,cardNumber);return url?`<div class="ptl-now ptl-snkrdunk"><h4>日本行情</h4><p class="meta">SNKRDUNK 是日本的交易平台。CardSeek 沒有取得它的資料授權，所以這裡只有連結，不顯示它的價格。</p><a class="ptl-ext-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">到 SNKRDUNK 查看<span class="sr-only">（外部網站，另開分頁）</span></a></div>`:''};
+  // 到其他賣場搜這張卡：只放搜尋連結，不讀對方資料（條款查證見 docs/research/shop-scraping-terms-20261201.md）；日本賣場用日文名，台灣賣場用中文名，都加卡號。
+  const SHOP_SEARCH=[
+    ['jp','メルカリ',q=>`https://jp.mercari.com/search?keyword=${q}`],
+    ['jp','駿河屋',q=>`https://www.suruga-ya.jp/search?search_word=${q}`],
+    ['jp','晴れる屋2',q=>`https://www.hareruya2.com/search?q=${q}`,'pokemon'],
+    ['tw','露天',q=>`https://www.ruten.com.tw/find/?q=${q}`],
+    ['tw','蝦皮',q=>`https://shopee.tw/search?keyword=${q}`],
+    ['tw','Yahoo拍賣',q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
+  ];
+  function shopSearchLinks(card,gameId){
+    const number=String(card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim(),game=String(gameId?.id||gameId||card?.game?.id||card?.game||'');
+    // 日本賣家標題不寫英文名；沒有日文名時只用卡號搜。
+    const words={jp:card?.nameJa?[card.nameJa,number]:[number||card?.nameEn],tw:[card?.nameZh||card?.nameJa||card?.nameEn,number]};
+    return SHOP_SEARCH.filter(([,, ,only])=>!only||only===game).map(([region,label,url])=>{const q=words[region].map(w=>String(w||'').trim()).filter(Boolean).join(' ');return q?{region,label,url:url(encodeURIComponent(q))}:null}).filter(Boolean);
+  }
+  const shopSearchMarkup=(card,gameId)=>{const links=shopSearchLinks(card,gameId);if(!links.length)return '';const group=(region,title)=>{const l=links.filter(x=>x.region===region);return l.length?`<p class="ptl-shop-search-label">${title}</p><div class="ptl-shop-search">${l.map(x=>`<a class="ptl-ext-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}<span class="sr-only">（外部網站，另開分頁）</span></a>`).join('')}</div>`:''};return `<div class="ptl-now ptl-shop-links"><h4>到賣場搜這張卡</h4><p class="meta">只是搜尋連結，CardSeek 不讀取也不顯示這些賣場的價格；搜尋結果不一定都是這張卡。</p>${group('jp','日本')}${group('tw','台灣')}</div>`};
+  const snkrdunkMarkup=(card,cardNumber,gameId)=>{const url=snkrdunkUrl(card,cardNumber);return (url?`<div class="ptl-now ptl-snkrdunk"><h4>日本行情</h4><p class="meta">SNKRDUNK 是日本的交易平台。CardSeek 沒有取得它的資料授權，所以這裡只有連結，不顯示它的價格。</p><a class="ptl-ext-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">到 SNKRDUNK 查看<span class="sr-only">（外部網站，另開分頁）</span></a></div>`:'')+shopSearchMarkup(card,gameId)};
   const gradedSearchUrl=(name,number)=>`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent([name,number,'PSA 10'].filter(Boolean).join(' '))}&LH_Sold=1&LH_Complete=1`;
 
   const motionOff=()=>{if(root.matchMedia?.('(prefers-reduced-motion:reduce)').matches)return true;try{return /^(1|true)$/.test(root.localStorage.getItem('cardscope-motion-paused')||'')}catch{return false}};
@@ -379,20 +395,20 @@
     if(status===400||body?.data?.status==='not-configured'){slot.innerHTML='';return onState?.('na')}
     slot.dataset.shopState=body?'done':'';slot.innerHTML=shopsMarkup(body?.data);onState?.(body?shopState(body.data):'error');
   }
-  async function loadGraded(slot,{card,market,fetchFn=root.fetch.bind(root),onState}={}){
+  async function loadGraded(slot,{card,market,gameId,fetchFn=root.fetch.bind(root),onState}={}){
     const query=gradedQuery(card,market);
     if(!slot||slot.dataset.gradedState)return;
-    if(!query)return loadSnkrdunk(slot,{card,onState});
+    if(!query)return loadSnkrdunk(slot,{card,gameId,onState});
     slot.dataset.gradedState='loading';
     let body=null;
     try{const response=await fetchFn(`/api/graded-prices?${query}`);if(response.ok)body=await response.json()}catch{body=null}
     if(!slot.isConnected)return;
     slot.dataset.gradedState=body?'done':'';
-    slot.innerHTML=(gradedMarkup(body?.data)||gradedSection(body?'目前沒有成交資料來源。':'暫時讀不到。'))+snkrdunkMarkup(card);
+    slot.innerHTML=(gradedMarkup(body?.data)||gradedSection(body?'目前沒有成交資料來源。':'暫時讀不到。'))+snkrdunkMarkup(card,'',gameId);
     onState?.(body?gradedState(body.data):'error');
   }
   // 沒有鑑定卡查詢（台版、其他遊戲）的卡，明寫沒有成交資料來源，底下仍放 SNKRDUNK 外連；已經載入過的區塊不覆蓋。
-  function loadSnkrdunk(slot,{card,onState}={}){if(!slot||slot.dataset.gradedState)return;slot.dataset.gradedState='done';slot.innerHTML=gradedSection('目前沒有成交資料來源。')+snkrdunkMarkup(card);onState?.('no')}
+  function loadSnkrdunk(slot,{card,gameId,onState}={}){if(!slot||slot.dataset.gradedState)return;slot.dataset.gradedState='done';slot.innerHTML=gradedSection('目前沒有成交資料來源。')+snkrdunkMarkup(card,'',gameId);onState?.('no')}
 
   // P5：「各平台價格」總覽。上半是 Cardmarket／TCGplayer 的參考價表；下半只標每個來源「有／沒有／查不到」並跳到該區或外連，不把 eBay 數字抄進來。
   // ebayState／gradedState 把兩個區塊的載入結果收成同一組狀態（yes／no／error／na），由 loadEbay／loadGraded 的 onState 回報。
@@ -414,5 +430,5 @@
     return `<section class="ptl-now pov" aria-labelledby="pov-title"><h4 id="pov-title">各平台價格</h4>${platformsBlock(platforms,searchName)}<h5>其他來源</h5><p class="meta">價格性質不同，不放進同一張表，這裡只標有沒有。</p><ul class="pov-list">${row('eBay 現售掛牌',ebay,OV_EBAY_ID,'看掛牌')}${row('eBay 鑑定卡成交價',graded,OV_GRADED_ID,'看成交')}${snk}</ul></section>`;
   }
 
-  root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,loadEbay,shopQueryString,shopsMarkup,loadShops,gradedQuery,gradedMarkup,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,dayText,sourceTime,load};
+  root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,loadEbay,shopQueryString,shopsMarkup,loadShops,gradedQuery,gradedMarkup,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,shopSearchLinks,shopSearchMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,dayText,sourceTime,load};
 })(typeof window!=='undefined'?window:globalThis);
