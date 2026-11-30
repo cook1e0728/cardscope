@@ -7,13 +7,15 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
-## 進行中：遊戲王搬到第二庫（2026-11-30 晚，Claude）
-- 計畫書 `docs/YUGIOH_TO_IP2_PLAN.md`。程式在 **PR #62**（`claude/yugioh-ip2`）：Sonnet 實作，agy swarm 唯讀審核 15 條、Claude 核對後修 13 條；`npm test` 1222 過。**資料搬完才可合併**。
-- 二庫結構比對（OpenAPI）：10 張目錄表欄位與主庫相同；缺 `search_cards_by_rarity`。補齊檔 `supabase/ip2/20261202080000_ip2_catch_up_main_1129_1130.sql` 待套。
-- 搬遷腳本 `scripts/migrate-yugioh-to-ip2.mjs` 只讀試跑：卡 14,189、版本 52,968、卡圖 14,091、canonical 14,721、系列／商品各 650、稀有度 51；二庫目前 0。
-- **卡住**：Management token 對二庫 403（二庫在獨立組織）。要使用者授權連接器或在 `.env.local` 放 `SUPABASE2_ACCESS_TOKEN`（使用者自己放），才能套二庫 SQL、跑別名腳本。
-- 下一步：授權 → 套補齊檔 → repo 變數 `CATALOG_SYNC_PAUSE=yugioh,yugiohJp` → `--apply` 搬資料 → 二庫重建瀏覽鍵 → 主庫套 `card_hot_top_ids` → 合併 PR #62 上線 → 截圖驗證 → 48 小時後刪主庫（需同意）。
-- agy 設定 `~/.gemini/antigravity-cli/settings.json` 的 `read_file`／`write_file` 規則已改成絕對路徑（相對路徑讓沙盒起不來）。
+## 遊戲王已搬到第二庫並上線（2026-11-30 22:00，Claude）— 觀察期中
+- **已上線**：PR #62 合併，Worker 版本 5fb23dc9。正式站卡片詳細頁回傳的版本 id 是二庫的編號（例：`yugioh-ygoprodeck-10000` 的 59991），確認讀二庫。
+- 搬遷：8 張表筆數一致；cards／printings／card_images／series 的內容 md5 兩庫相同。二庫 156 MB。二庫遊戲王瀏覽鍵已重建（gen 3，14,189 張）。
+- 已套用：二庫補齊檔 `supabase/ip2/20261202080000_*`、主庫 `card_hot_top_ids`。最熱卡和健康頁現在也有 UNION ARENA。
+- **同步暫停中**：repo 變數 `CATALOG_SYNC_PAUSE=yugioh,yugiohJp`。主庫上次遊戲王同步 11-28 21:46 UTC。
+- 全站搜尋「Dragon」第一頁沒有遊戲王（主庫結果先排，已知取捨）；「Magician」「青眼」直接是遊戲王。
+- **下一步（第 9 步，需使用者同意）**：12-02 22:00 後，pg_dump 主庫遊戲王資料上傳 Google 雲端硬碟，再依計畫書順序刪主庫遊戲王資料、凌晨 VACUUM FULL；之後刪 repo 變數 `CATALOG_SYNC_PAUSE` 恢復同步（寫二庫），隔天確認同步成功。
+- 回滾（第 9 步前）：把 `yugioh` 從 `SECOND_DB_GAMES` 拿掉重新部署即可，主庫資料還在。
+- 二庫管理 token：`.env.local` 的 `SUPABASE_ACCESS_TOKEN_IP2`（別名腳本也讀它）。
 
 ## 待執行：卡圖／卡名／價格補強（2026-11-30 Claude 裁決，交 Antigravity）
 
