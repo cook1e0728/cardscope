@@ -14,7 +14,7 @@
   - 未核對：B2 特殊稀有度搜尋、B4 搜尋 CTE limit 截斷、D1 跨分頁收藏覆寫、D3 無障礙、D4 手機重疊、E2 營利快取鍵、E3 UA 無排程同步。下一波從這些挑。
 - 順帶發現：航海王目錄同步 11-25 起失敗 13 次（`ONEPIECE_US_SERIES_EMPTY:0`，美版頁新增費用下拉被當系列）→ PR #79。**先合 #79 再合 #78**，否則 #78 上線後每小時紅燈。
 - 名稱：UNION ARENA 官方只有日／英／簡中，台灣用日版；遊戲王亞洲繁中官網只賣日／英版。這幾款以官方日文名算完整，不補中文名。
-- 狀態：#77（要截圖同意，已給 1440／375）、#78、#79 都還沒合併。
+- 狀態：12-01 使用者說「三個都合併上線」，依序合併 #79（0fb648c）、#78（8c8a4ea）、#77（f60ffa1），Worker 0e9628c0。正式站驗證：`price-timeline.js` 含 `printedNumber`；`/?game=onepiece&view=all` 有 canonical 與「航海王卡牌圖鑑」標題；`/api/ebay-listings` 查 CT13-EN008 回 10 筆。未觸發 kv-snapshots（沒有資料變動）。航海王同步要等下一輪 catalog-sync 才會確認恢復；#78 上線後若 Actions 亮紅燈，先看 `catalog_sync_runs` 的 error。
 
 ## 七龍珠 FW 英文獨有平行卡補稀有度（2026-12-01，Claude，PR #76）
 - 原因：英文官方卡表 C、UC 稀有度頁回「Too many search results」不列卡，1,056 張英文獨有平行卡（活動包 PR 1,026、SB02 28、SB01 2）稀有度一直是 null。
