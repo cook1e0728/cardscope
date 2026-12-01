@@ -2716,7 +2716,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       });
       if (!response.ok) throw new Error(`EBAY_SEARCH_${response.status}`);
       const body = await response.json();
-      const items = campaign ? withAffiliateUrls(pickListings(body, query.number), body) : pickListings(body, query.number);
+      const items = campaign ? withAffiliateUrls(pickListings(body, query.number, { altArt: query.altArt }), body) : pickListings(body, query.number, { altArt: query.altArt });
       if (ebayCache.size >= 500) ebayCache.delete(ebayCache.keys().next().value);
       ebayCache.set(cacheKey, { items, expiresAt: now() + EBAY_TTL_MS });
       return { status: items.length ? 'ok' : 'no-match', enabled: true, limited: false, items };
@@ -3646,7 +3646,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const input = {
             name: url.searchParams.get('name') || '',
             set: url.searchParams.get('set') || '',
-            number: url.searchParams.get('number') || ''
+            number: url.searchParams.get('number') || '',
+            altArt: url.searchParams.get('alt') === '1'
           };
           const query = ebayQuery(input);
           if (!query) return jsonRes(400, { error: '參數無效' });
@@ -3655,7 +3656,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (!clientId || !clientSecret) {
             return jsonRes(200, { data: { status: 'not-configured', enabled: false, limited: false, items: [] } });
           }
-          const cacheReq = canonicalEdgeKeyRequest('ebay-listings', '/api/ebay-listings', { q: query.key });
+          const cacheReq = canonicalEdgeKeyRequest('ebay-listings', '/api/ebay-listings', { q: epnCampaign() ? `${query.key}|epn` : query.key });
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
           try {

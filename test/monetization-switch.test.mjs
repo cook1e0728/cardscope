@@ -74,3 +74,25 @@ test('the TCG API job is skipped when monetization is on', async () => {
   assert.match(src, /job === 'tcgapi-pricing' && String\(env\.MONETIZATION/);
   assert.match(await readFile(new URL('../.github/workflows/background-jobs.yml', import.meta.url), 'utf8'), /MONETIZATION: \$\{\{ vars\.MONETIZATION \}\}/);
 });
+
+test('eBay: parallel cards (id ending -p1) ask for alt-art listings, normal cards exclude them', async () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(await readFile(new URL('../price-timeline.js', import.meta.url), 'utf8'), sandbox);
+  const T = sandbox.window.PriceTimeline;
+  assert.match(T.ebayQueryString({ id: 'onepiece-official-op01-025-p1', nameEn: 'Roronoa Zoro', officialCardNumber: 'OP01-025' }), /&alt=1$/);
+  assert.doesNotMatch(T.ebayQueryString({ id: 'onepiece-official-op01-025', nameEn: 'Roronoa Zoro', officialCardNumber: 'OP01-025' }), /alt=/);
+  const { get } = (() => {
+    const fetchFn = async input => {
+      const url = String(input?.url || input);
+      if (url.includes('oauth2/token')) return new Response(JSON.stringify({ access_token: 't', expires_in: 7200 }), { status: 200 });
+      return new Response(JSON.stringify({ itemSummaries: [
+        { itemId: '1', title: 'Roronoa Zoro OP01-025 Super Rare', price: { value: '5', currency: 'USD' }, itemWebUrl: 'https://www.ebay.com/itm/1' },
+        { itemId: '2', title: 'Roronoa Zoro OP01-025 Alt Art Parallel', price: { value: '160', currency: 'USD' }, itemWebUrl: 'https://www.ebay.com/itm/2' }
+      ] }), { status: 200 });
+    };
+    const api = createReadApi({ env: {}, fetchFn, edgeCache: null });
+    return { get: async path => (await (await api.handle('ebay-listings', new Request(`https://cardseektcg.com${path}`), new URL(`https://cardseektcg.com${path}`), null, base)).json()).data };
+  })();
+  assert.deepEqual((await get('/api/ebay-listings?name=Roronoa%20Zoro&number=OP01-025')).items.map(i => i.itemId), ['1']);
+  assert.deepEqual((await get('/api/ebay-listings?name=Roronoa%20Zoro&number=OP01-025&alt=1')).items.map(i => i.itemId), ['2']);
+});

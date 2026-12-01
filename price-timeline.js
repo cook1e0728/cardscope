@@ -328,9 +328,10 @@
   // 英文名＋卡號；沒有英文名、或字元不合伺服器的白名單就不查（省一次 400）。
   function ebayQueryString(card){
     const name=String(card?.nameEn||'').trim(),printed=String(card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim();
+    // 卡片 id 結尾 -p1 是異圖（平行）版：alt=1 讓 eBay 只留異圖掛牌，普通版則排除異圖。
     // 全字母卡號（30th 夢幻 R／G／B）卡面印「R/RGB」：補上稀有度才查得準
     const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
-    return /^[\p{L}\p{N} '.:&,!-]{1,60}$/u.test(name)&&/^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5}|[A-Za-z]{1,5}\d{0,3}[A-Za-z]?(?:\/[A-Za-z]{1,3}\d{1,4})?(?:-[A-Za-z]{0,3}\d{1,4}[A-Za-z]{0,4}){1,2})$/.test(number)?`name=${encodeURIComponent(name)}&number=${encodeURIComponent(number)}`:null;
+    return /^[\p{L}\p{N} '.:&,!-]{1,60}$/u.test(name)&&/^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5}|[A-Za-z]{1,5}\d{0,3}[A-Za-z]?(?:\/[A-Za-z]{1,3}\d{1,4})?(?:-[A-Za-z]{0,3}\d{1,4}[A-Za-z]{0,4}){1,2})$/.test(number)?`name=${encodeURIComponent(name)}&number=${encodeURIComponent(number)}${/-p\d+$/.test(String(card?.id||''))?'&alt=1':''}`:null;
   }
   async function loadEbay(slot,{card,fetchFn=root.fetch.bind(root),onState}={}){
     const query=ebayQueryString(card);

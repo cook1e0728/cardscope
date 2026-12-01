@@ -54,10 +54,10 @@ export function titleHasNumber(title, number) {
   return false;
 }
 
-export function ebayQuery({ name, set, number, rarity } = {}) {
+export function ebayQuery({ name, set, number, rarity, altArt: alt = false } = {}) {
   const n = String(name ?? '').trim(), s = String(set ?? '').trim(), c = String(number ?? '').trim();
   if (!NAME_PATTERN.test(n) || !(NUMBER_PATTERN.test(c) || HYPHEN_NUMBER.test(c)) || (s && !SET_PATTERN.test(s))) return null;
-  const q = [n, s, c].filter(Boolean).join(' '), altArt = isAltRarity(rarity);
+  const q = [n, s, c].filter(Boolean).join(' '), altArt = alt === true || isAltRarity(rarity);
   // 同卡號的普通版與異圖版結果不同，快取鍵需區分。
   return { key: `${q.toLowerCase()}|${altArt ? 'alt' : 'std'}`, number: c, altArt, params: { q, category_ids: EBAY_SINGLE_CARD_CATEGORY, filter: 'buyingOptions:{FIXED_PRICE}', limit: '50' } };
 }
