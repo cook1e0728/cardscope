@@ -9,7 +9,7 @@
 
 ## 接下來 2–4 週計畫（2026-12-01，Claude＋agy swarm）
 - 計畫書：`docs/NEXT_PLAN_20261201.md`。
-- 進度（12-01）：PR #74（營利開關＋eBay 異圖分開＋露天純函式）、#75（隱私頁購買連結、主機只寫 Cloudflare、SEO 補 UNION ARENA）已合併上線，Worker ba39b545。正式站實測：OP01-025 普通版只列普通掛牌、`alt=1` 只列異圖；隱私頁有購買連結段；UNION ARENA 標題正確。開關未開（Worker 沒有 MONETIZATION、EPN_CAMPAIGN_ID）。另發現：Worker 本來就沒有 POKEMONPRICETRACKER_API_KEY，正式站鑑定卡價自 Render 停用後就是 not-configured；TCG API 仍每天由 GitHub Actions 跑（repo 有 TCGAPI_KEY）。切換日步驟 `docs/MONETIZATION_SWITCH.md`。合作信 `docs/research/price-sources/tw-partner-letters-20261201.md`：卡拍拍已寄（12-01），決鬥城市待使用者從表單送出。使用者待辦：申請 eBay Partner Network。
+- 進度（12-01）：PR #74（營利開關＋eBay 異圖分開＋露天純函式）、#75（隱私頁購買連結、主機只寫 Cloudflare、SEO 補 UNION ARENA）已合併上線，Worker ba39b545。正式站實測：OP01-025 普通版只列普通掛牌、`alt=1` 只列異圖；隱私頁有購買連結段；UNION ARENA 標題正確。開關未開（Worker 沒有 MONETIZATION、EPN_CAMPAIGN_ID）。另發現：Worker 本來就沒有 POKEMONPRICETRACKER_API_KEY，正式站鑑定卡價自 Render 停用後就是 not-configured；TCG API 仍每天由 GitHub Actions 跑（repo 有 TCGAPI_KEY）。切換日步驟 `docs/MONETIZATION_SWITCH.md`。合作信 `docs/research/price-sources/tw-partner-letters-20261201.md`：卡拍拍已寄、決鬥城市已由使用者從表單送出（12-01），等回覆。eBay Partner Network：使用者 12-01 已提交申請（Price Comparison／Content、Websites），等核准後拿 campaign ID 照 `docs/MONETIZATION_SWITCH.md` 切換。
 
 ## 營利計畫：外部賣場（2026-12-01 03:30，Claude）
 - eBay 現售掛牌支援有連字號的卡號（PR #70，Worker eeeb96e6，已上線）：航海王 OP05-119、OP01-025、七龍珠 FB01-139 實測有掛牌；FB01-074 沒對到。OP01-025 會把異圖（約 160 美元）和普通版（約 5 美元）混在一起，還沒處理。
