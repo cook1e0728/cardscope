@@ -187,8 +187,10 @@ export function parseOnePieceCards(html,base='https://asia-en.onepiece-cardgame.
 // Options without a bracketed set code (Family Deck Set, Promotion card, Limited Product Card) come back with code:null: their
 // pages hold alt-art and promo cards, but they are not sets, so series and product rows are built from coded options only.
 export function parseOnePieceSeries(html){
+  // 只讀系列下拉選單：美版頁面另有費用／力量下拉（數字選項），整頁抓會把 0、1、2 當成系列。
+  const block=String(html).match(/<select[^>]*name="series"[^>]*>([\s\S]*?)<\/select>/)?.[1]??String(html);
   const rows=[],seen=new Set(),re=/<option value="(\d+)"[^>]*>([^<]+)/g;let m;
-  while((m=re.exec(html))){const providerId=m[1],name=decodeHtml(m[2]),code=name.match(/[\[【]([^\]】]+)[\]】]/)?.[1]||null;if(seen.has(providerId))continue;seen.add(providerId);const productType=['高級補充包','特殊補充包','補充包','起始牌組','終極牌組','PREMIUM BOOSTER','EXTRA BOOSTER','BOOSTER PACK','STARTER DECK EX','STARTER DECK','ULTIMATE DECK'].find(type=>name.startsWith(type))||'系列';rows.push({providerId,code,name,productType})}
+  while((m=re.exec(block))){const providerId=m[1],name=decodeHtml(m[2]),code=name.match(/[\[【]([^\]】]+)[\]】]/)?.[1]||null;if(seen.has(providerId))continue;seen.add(providerId);const productType=['高級補充包','特殊補充包','補充包','起始牌組','終極牌組','PREMIUM BOOSTER','EXTRA BOOSTER','BOOSTER PACK','STARTER DECK EX','STARTER DECK','ULTIMATE DECK'].find(type=>name.startsWith(type))||'系列';rows.push({providerId,code,name,productType})}
   return rows;
 }
 
