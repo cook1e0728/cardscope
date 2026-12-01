@@ -117,6 +117,8 @@ test('G1/G3: ?view=privacy 有隱私說明與資料來源表，不含待辦字�
   assert.equal([...table.matchAll(/<tbody>[\s\S]*<\/tbody>/g)].length, 1);
   assert.equal([...table.matchAll(/<tr><th scope="row">/g)].length, 6);
   const privacy = html.match(/<section class="info-page" id="privacy"[\s\S]*?<\/section>/)[0] + html.match(/<section class="info-page" id="sources"[\s\S]*?<\/section>/)[0];
+  assert.match(privacy, /<h3>購買連結<\/h3>[\s\S]*含聯盟連結/, '隱私頁含聯盟連結說明');
+  assert.doesNotMatch(privacy, /Render/, '隱私頁不留過時的 Render 文案');
   assert.doesNotMatch(privacy, /\son\w+=|javascript:|<script/i);
   assert.match(privacy, /<a href="https:\/\/www\.exchangerate-api\.com" rel="noopener">/);
   assert.match(html, /<a href="\/\?view=privacy" data-spa>隱私說明<\/a>/, '頁尾連結（W2f 起拆成隱私說明、資料來源兩個）');

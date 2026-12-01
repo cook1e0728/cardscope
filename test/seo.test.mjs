@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import {
   DEFAULT_BASE_URL, SITEMAP_MAX_URLS, applyNoindexToHtml, applySeoToHtml, canonicalUrl, cardSeo, cardSitemapEntries, chunkEntries, dateOnly, escapeHtml,
-  jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo,
+  gameName, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo,
   withSeriesPages
 } from '../providers/seo.mjs';
 
@@ -16,6 +16,10 @@ const series = { id: 'pokemon-tcgdex-ja-sv6a', game: 'pokemon', officialCode: 'S
 const label = (game, value) => ({ SAR: 'SAR', UR: '終極稀有' })[value] || value;
 const seo = (c = card(), over = {}) => cardSeo({ card: c, series, game: { id: 'pokemon', nameZh: '寶可夢' }, baseUrl: BASE, rarityLabel: label, ...over });
 const chars = value => Array.from(value).length;
+
+test('gameName maps union-arena to UNION ARENA', () => {
+  assert.equal(gameName('union-arena'), 'UNION ARENA');
+});
 
 test('card title is name（original name） number rarity｜series｜好卡在 CardSeek, leaving out whatever is missing', () => {
   assert.equal(seo().title, '桃歹郎ex（モモワロウex） 090 SAR｜黑夜漫遊者｜好卡在 CardSeek');
