@@ -56,6 +56,10 @@ test('only images without an embedded SAMPLE receive one horizontal overlay',()=
   assert.match(markup,/>SAMPLE</);
   const onePiece=h.run("resilientImage('https://cardscope.onrender.com/api/images/onepiece?url=https%3A%2F%2Fasia-tc.onepiece-cardgame.com%2Fimages%2Fcardlist%2Fcard%2FEB01-001.png','光月御田','圖片待補',cardWatermarkOptions({game:'onepiece'},'https://cardscope.onrender.com/api/images/onepiece?url=https%3A%2F%2Fasia-tc.onepiece-cardgame.com%2Fimages%2Fcardlist%2Fcard%2FEB01-001.png'))");
   assert.doesNotMatch(onePiece,/>SAMPLE</);
+  // 遊戲王官方圖本身印有 SAMPLE；只看顯示中的圖，YGOPRODeck 快取圖仍要加
+  const konami='https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=23522&ciid=1&enc=x';
+  assert.equal(h.run(`cardWatermarkOptions({game:'yugioh',printings:[{imageUrl:'${konami}'}]},'${konami}')`).embeddedSample,true);
+  assert.equal(h.run(`cardWatermarkOptions({game:'yugioh',printings:[{imageUrl:'${konami}'}]},'https://example.supabase.co/storage/v1/object/public/card-images/yugioh/1.jpg')`).embeddedSample,false);
   const unsignedPlacement=h.run("cardWatermarkOptions({game:'weiss-schwarz',rarity:'SSP'},'/unsigned-source.png')");
   assert.equal(unsignedPlacement.suppressOverlay,true);
   assert.match(uiSource,/card-sample-watermark-zoom/);
