@@ -8,7 +8,8 @@
 - 執行：Antigravity
 
 ## 接下來 2–4 週計畫（2026-12-01，Claude＋agy swarm）
-- 計畫書：`docs/NEXT_PLAN_20261201.md`。使用者決定：先做營利開關（聯盟核准才切）、使用者去申請 eBay Partner Network、隱私頁只加聯盟說明、合作信先擬稿。工作線 A（營利開關）、B（合規頁＋SEO）、C（eBay 異圖、露天過濾純函式）、D（合作信）。
+- 計畫書：`docs/NEXT_PLAN_20261201.md`。
+- 進度（12-01）：PR #74（線 A 營利開關＋線 C eBay 異圖／露天純函式，未合併）、PR #75（線 B 隱私頁購買連結＋SEO 補 UNION ARENA，未合併，截圖 `.claude/shots/privacy-1440.png`、`-375.png` 待使用者看）。切換日步驟 `docs/MONETIZATION_SWITCH.md`。合作信草稿 `docs/research/price-sources/tw-partner-letters-20261201.md`（未寄）。使用者待辦：申請 eBay Partner Network。使用者決定：先做營利開關（聯盟核准才切）、使用者去申請 eBay Partner Network、隱私頁只加聯盟說明、合作信先擬稿。工作線 A（營利開關）、B（合規頁＋SEO）、C（eBay 異圖、露天過濾純函式）、D（合作信）。
 
 ## 營利計畫：外部賣場（2026-12-01 03:30，Claude）
 - eBay 現售掛牌支援有連字號的卡號（PR #70，Worker eeeb96e6，已上線）：航海王 OP05-119、OP01-025、七龍珠 FB01-139 實測有掛牌；FB01-074 沒對到。OP01-025 會把異圖（約 160 美元）和普通版（約 5 美元）混在一起，還沒處理。
