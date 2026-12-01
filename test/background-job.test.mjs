@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDb, runSnapshotJob } from '../scripts/background-job.mjs';
+import { catalogSyncStatus, createDb, runCatalogSync, runSnapshotJob } from '../scripts/background-job.mjs';
 
 // scripts/background-job.mjs：Render 停用後，原本的計時器工作改由 GitHub Actions 一次跑一輪。
 const env = { SUPABASE_URL: 'https://main.example', SUPABASE_SERVICE_KEY: 'k1', SUPABASE2_URL: 'https://ip2.example', SUPABASE2_SERVICE_KEY: 'k2' };
@@ -45,4 +45,70 @@ test('tcgapi images only on Mondays (UTC); other days the whole budget goes to p
   const { tcgapiImagesDue } = await import('../scripts/background-job.mjs');
   assert.equal(tcgapiImagesDue(new Date('2026-11-23T03:00:00Z')), true);
   assert.equal(tcgapiImagesDue(new Date('2026-11-25T03:00:00Z')), false);
+});
+
+test('catalogSyncStatus: reports failed when any provider has error, ignoring browseKeys', () => {
+  assert.deepEqual(catalogSyncStatus({ pokemon: { written: 10 }, onepiece: { written: 5 } }), { status: 'completed' });
+  assert.deepEqual(catalogSyncStatus(null), { status: 'completed' });
+  assert.deepEqual(catalogSyncStatus('not-an-object'), { status: 'completed' });
+  assert.deepEqual(
+    catalogSyncStatus({ pokemon: { written: 10 }, browseKeys: { error: 'timeout' }, browseKeysIp2: { error: 'timeout' } }),
+    { status: 'completed' }
+  );
+
+  const single = catalogSyncStatus({ pokemon: { written: 10 }, onepiece: { error: 'HTTP_502' } });
+  assert.equal(single.status, 'failed');
+  assert.match(single.error, /onepiece/);
+  assert.match(single.error, /HTTP_502/);
+
+  const long = catalogSyncStatus({
+    pokemon: { error: 'a'.repeat(180) },
+    onepiece: { error: 'b'.repeat(180) },
+    yugioh: { error: 'c'.repeat(180) }
+  });
+  assert.equal(long.status, 'failed');
+  assert.ok(long.error.length <= 300);
+});
+
+test('runCatalogSync: attaches status from sync results including null sync and provider errors', async () => {
+  const quietLog = { log() {}, warn() {} };
+  const makeFakeDb = (coveredProviders = []) => async path => {
+    if (path.startsWith('/catalog_sync_runs?select=')) {
+      const now = new Date().toISOString();
+      return coveredProviders.map(provider => ({ provider, status: 'completed', metadata: { twCards: 1, complete: true }, started_at: now }));
+    }
+    if (path === '/rpc/browse_keys_stale') return [];
+    return null;
+  };
+
+  // 無來源需同步時不執行 sync，但仍回傳 completed。
+  let syncCalled = false;
+  const idle = await runCatalogSync({
+    db: makeFakeDb(['pokemontcg', 'onepiece-official-tw', 'ygoprodeck', 'haikyu-official', 'weiss-schwarz-official', 'dbs-fw-official', 'yugioh-neuron']),
+    env: {},
+    log: quietLog,
+    sync: async () => { syncCalled = true; return {}; }
+  });
+  assert.equal(syncCalled, false);
+  assert.equal(idle.sync, null);
+  assert.equal(idle.status, 'completed');
+
+  const ok = await runCatalogSync({
+    db: makeFakeDb([]),
+    env: {},
+    log: quietLog,
+    sync: async (_db, { providers }) => Object.fromEntries(providers.map(p => [p, { written: 1 }]))
+  });
+  assert.equal(ok.status, 'completed');
+  assert.equal(ok.error, undefined);
+
+  const failed = await runCatalogSync({
+    db: makeFakeDb([]),
+    env: {},
+    log: quietLog,
+    sync: async (_db, { providers }) => ({ [providers[0]]: { error: 'SYNC_FAILED' } })
+  });
+  assert.equal(failed.status, 'failed');
+  assert.ok(failed.error.includes(failed.providers[0]));
+  assert.match(failed.error, /SYNC_FAILED/);
 });

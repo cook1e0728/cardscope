@@ -31,7 +31,18 @@ export function createDb(env = process.env, fetchImpl = (...args) => globalThis.
   };
 }
 
-export async function runCatalogSync({ db, env = process.env, log = console, startedAt = new Date().toISOString() }) {
+export function catalogSyncStatus(sync) {
+  if (!sync || typeof sync !== 'object') return { status: 'completed' };
+  const failures = [];
+  for (const [provider, value] of Object.entries(sync)) {
+    // 瀏覽鍵重建失敗不影響目錄資料，只看各資料來源的同步錯誤。
+    if (provider === 'browseKeys' || provider === 'browseKeysIp2') continue;
+    if (value?.error) failures.push(`${provider}: ${value.error}`);
+  }
+  return failures.length ? { status: 'failed', error: failures.join('; ').slice(0, 300) } : { status: 'completed' };
+}
+
+export async function runCatalogSync({ db, env = process.env, log = console, startedAt = new Date().toISOString(), sync = syncCatalog }) {
   // Actions 的 concurrency 讓目錄同步不會重疊，所以開始時還在 running 的目錄同步紀錄一定是被砍掉的上一輪；不關掉它，那個來源要 6 小時後才會再同步。
   await closeInterruptedCatalogRuns(db, startedAt).catch(error => log.warn('closing interrupted catalog runs failed', error?.message));
   const maxAgeHours = Math.max(1, Number(env.CATALOG_SYNC_MAX_AGE_HOURS) || 72);
@@ -42,10 +53,10 @@ export async function runCatalogSync({ db, env = process.env, log = console, sta
   const providers = withoutSecondDbProviders(filterAllowedCatalogProviders(needed), secondDbReady).filter(provider => !paused.has(provider)), blocked = needed.filter(provider => !providers.includes(provider));
   if (blocked.length) log.warn('catalog sync skipped (source policy, second DB or CATALOG_SYNC_PAUSE)', blocked.join(','));
   const result = { providers, sync: null, browseKeys: null, images: null };
-  if (providers.length) { log.log('starting catalog sync', providers.join(',')); result.sync = await syncCatalog(db, { providers }); }
+  if (providers.length) { log.log('starting catalog sync', providers.join(',')); result.sync = await sync(db, { providers }); }
   result.browseKeys = await refreshBrowseKeys(db);
   if (env.CARD_IMAGE_CACHE_ON_START !== 'false' && providers.includes('yugioh')) result.images = await runYugiohImages({ db, env });
-  return result;
+  return Object.assign(result, catalogSyncStatus(result.sync));
 }
 
 export const pausedProviders = env => new Set(String(env.CATALOG_SYNC_PAUSE || '').split(',').map(item => item.trim()).filter(Boolean));

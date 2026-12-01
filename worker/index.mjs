@@ -798,9 +798,11 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
 
         if (indexHtml === null) return respondNotFound(url.pathname, pageCsp, request.method);
         const game = url.searchParams.get('game');
+        const view = url.searchParams.get('view');
         const gameSet = gameIdsForEnv(env);
-        const seo = url.searchParams.has('view')
-          ? viewSeo({ view: url.searchParams.get('view'), baseUrl: publicBaseUrl })
+        // view=all 為單一遊戲全部卡片頁，沿用遊戲首頁 SEO 而不列進 VIEW_PAGES 以免重複進 sitemap。
+        const seo = url.searchParams.has('view') && view !== 'all'
+          ? viewSeo({ view, baseUrl: publicBaseUrl })
           : homeSeo({ gameId: gameSet.has(game) ? game : '', baseUrl: publicBaseUrl });
         const body = seo ? applySeoToHtml(indexHtml, seo) : indexHtml;
         const etag = `"${await sha1Hex(body)}"`;
