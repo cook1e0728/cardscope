@@ -35,13 +35,14 @@ export function parseOfficialJpDetail(html) {
   // Prism Star cards append <span class="pcg pcg-prismstar"></span> to the title; keep the text only.
   const name = html.match(/<h1 class="Heading1[^"]*">([\s\S]*?)<\/h1>/)?.[1]?.replace(/<[^>]*>/g, '');
   const subtext = html.match(/<div class="subtext[^"]*">([\s\S]*?)<\/div>/)?.[1] ?? null;
-  if (!subtext) return { nameJa: name ? decodeText(name) : null, setMark: null, number: null, total: null, rarityIcon: null };
+  if (!subtext) return { nameJa: name ? decodeText(name) : null, setMark: null, number: null, total: null, numberText: null, rarityIcon: null };
   const setMark = subtext.match(/class="img-regulation"[^>]*alt="([^"]*)"/)?.[1] ?? subtext.match(/regulation_logo_\d+\/([^./"]+)\.gif/)?.[1] ?? null;
   // DPs-B 的卡在總數後面還印促銷編號（`011 / 092 DPBP#531`）；只容許這種「大寫字母#數字」尾巴，其餘格式仍視為無卡號。
   // 多片組成的卡（V-UNION、左右兩半的競技場）一頁列多個卡號：`071 / 076 (左) 072 / 076 (右)`，取第一片的卡號。
-  const numbers = decodeText(subtext.replace(/<[^>]*>/g, ' ')).match(/^(\S+)\s*\/\s*(\S+?)(?:\s+[A-Z]+#\d+|\s*\([^()]+\)(?:\s+\S+\s*\/\s*\S+?\s*\([^()]+\))*)?$/);
+  const rawText = decodeText(subtext.replace(/<[^>]*>/g, ' '));
+  const numbers = rawText.match(/^(\S+)\s*\/\s*(\S+?)(?:\s+[A-Z]+#\d+|\s*\([^()]+\)(?:\s+\S+\s*\/\s*\S+?\s*\([^()]+\))*)?$/);
   const rarityIcon = subtext.match(/\/rarity\/(ic_rare_[a-z0-9_]+|ic_prismstar)\.(?:gif|png|svg)/i)?.[1]?.toLowerCase() ?? null;
-  return { nameJa: name ? decodeText(name) : null, setMark, number: numbers?.[1] ?? null, total: numbers?.[2] ?? null, rarityIcon };
+  return { nameJa: name ? decodeText(name) : null, setMark, number: numbers?.[1] ?? null, total: numbers?.[2] ?? null, numberText: rawText.slice(0, 80), rarityIcon };
 }
 
 /**
