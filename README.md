@@ -1,10 +1,10 @@
-# CardScope
+# 好卡在 CardSeek（原名 CardScope）
 
 給繁體中文玩家的跨語言、跨版本 TCG 卡牌查證與比價網站。
 
 **網站：** [cardseektcg.com](https://cardseektcg.com)
 
-![CardScope 首頁](docs/assets/cardscope-home.png)
+![好卡在 CardSeek 首頁](docs/assets/cardscope-home.png)
 
 ## 為什麼做這個
 
@@ -14,7 +14,7 @@
 
 ## 功能
 
-- 收錄逾 80,000 張卡片，同一張卡的各語言、版本、幣別能同時查詢和比較。
+- 收錄 7 種卡牌遊戲、逾 90,000 張卡片，同一張卡的各語言、版本、幣別能同時查詢和比較。
 - 掛牌、買取與成交價分開標示，不混算，也不把掛牌價當成交價。
 - 沒有可靠資料時直接顯示尚未取得，不產生假價格或假交易量。
 
