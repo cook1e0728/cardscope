@@ -351,6 +351,17 @@ test('worker serves static SEO pages, ETag 304, HEAD, robots.txt, security.txt a
     assert.match(uaBody, /<title>UNION ARENA卡牌圖鑑｜好卡在 CardSeek<\/title>/);
     assert.match(uaBody, /<link rel="canonical" href="https:\/\/cardseektcg\.com\/\?game=union-arena">/);
 
+    const onepieceAll = await handler.fetch(new Request('https://cardseektcg.com/?game=onepiece&view=all'), env);
+    assert.equal(onepieceAll.status, 200);
+    const onepieceAllBody = await onepieceAll.text();
+    assert.match(onepieceAllBody, /<title>航海王卡牌圖鑑｜好卡在 CardSeek<\/title>/);
+    assert.match(onepieceAllBody, /<link rel="canonical" href="https:\/\/cardseektcg\.com\/\?game=onepiece">/);
+    assert.match(onepieceAllBody, /<meta property="og:title" content="航海王卡牌圖鑑｜好卡在 CardSeek">/);
+
+    const bogusAll = await handler.fetch(new Request('https://cardseektcg.com/?game=bogus&view=all'), env);
+    assert.equal(bogusAll.status, 200);
+    assert.match(await bogusAll.text(), /<link rel="canonical" href="https:\/\/cardseektcg\.com\/">/);
+
     const collection = await handler.fetch(new Request('https://cardseektcg.com/?view=collection'), env);
     assert.match(await collection.text(), /<meta name="robots" content="noindex">/);
 

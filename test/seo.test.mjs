@@ -368,6 +368,14 @@ test('HTTP: the home page and game pages get a canonical, og:image and (games) t
   // 遊戲王在第二庫：沒設定第二庫（這個測試只有主庫）時它不是有效遊戲，當成首頁。
   assert.match(head((await get('/?game=yugioh')).body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/">/, 'yugioh needs the second database');
   assert.match(head((await get('/?game=bogus')).body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/">/, 'an unknown game is the home page');
+  const onepieceAll = await get('/?game=onepiece&view=all');
+  assert.equal(onepieceAll.status, 200);
+  assert.match(head(onepieceAll.body), /<title>航海王卡牌圖鑑｜好卡在 CardSeek<\/title>/);
+  assert.match(head(onepieceAll.body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/\?game=onepiece">/);
+  assert.match(head(onepieceAll.body), /<meta property="og:image" content="https:\/\/seo\.example\.test\/assets\/brand\/web\/og-default-1200x630\.png">/);
+  const pagesSitemap = await get('/sitemaps/pages.xml');
+  assert.equal(pagesSitemap.status, 200);
+  assert.doesNotMatch(pagesSitemap.body, /view=all/);
   for (const path of ['/?view=other', '/?game=pokemon&view=other', '/index.html']) assert.equal((await get(path)).body, indexHtml, path);
 });
 
