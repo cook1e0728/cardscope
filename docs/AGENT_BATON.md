@@ -11,8 +11,8 @@
 - 官方：BETB 16 張用 Konami 官方英文資料庫卡圖（`card_images` source `yugioh-official-us`，第二庫）。對應：YGOPRODeck `misc_info.konami_id` → 官方頁卡名完全相符；agy（gemini-4-hydrogen-medium）獨立開官方頁核對卡名、BETB 卡號、圖片 16/16 通過。證據 `docs/evidence/curated/yugioh-official-us-20261201/`。
 - 匯入工具會擋：Konami 圖回 `application/octet-stream`（實為 PNG），所以用 SQL 照工具欄位格式直接寫。日版 14,058 張早就用同一個網址。
 - 10 張 YGOPRODeck 臨時編號（1014020xx）重複卡：使用者確認後 2026-12-02 從二庫刪除（printings、cards、canonical 各 10 筆，無引用），備份與對照表 `docs/evidence/curated/yugioh-temp-cleanup-20261201/`。正式站 Angelechy Castellan 已顯示密碼 50284408、收錄版本 1 筆。已觸發 kv-snapshots。
+- Konami 官方圖本身印有 SAMPLE，網站原本又疊一層 → PR #82（9f73d14）只依顯示中的圖判斷，官方圖不再疊；使用者看過 1440／375 截圖後合併，Worker edffdfbd，正式站實測詳細頁浮水印 0 層。
 - 剩 2：
-  - Konami 官方圖本身印有 SAMPLE，網站原本又疊一層 → PR #82（9f73d14）只依顯示中的圖判斷，官方圖不再疊；使用者看過 1440／375 截圖後合併，Worker edffdfbd，正式站實測詳細頁浮水印 0 層。
   - 2 張 IMPH（Power of the Duelist、Nahar-Dex 臨時編號 101403081）：IMPH 2027-01-29 才發售，官方與 TCGplayer 都還沒有圖，等發售。
 - 已手動觸發 kv-snapshots。
 
