@@ -107,6 +107,16 @@ test('the side panel puts the overview on top, with anchored sections and no sec
   assert.match(body, /id="graded-prices" data-graded-prices/);
   assert.match(ui, /ebay\.id='ebay-listings'/);
   assert.match(ui, /onPlatforms:paint/);
-  assert.match(ui, /loadGraded\?\.\(.*\{market,card,onState:onGraded\}\)/);
+  assert.match(ui, /loadGraded\?\.\(.*\{market,card,gameId,onState:onGraded\}\)/);
   assert.doesNotMatch(T.platformsBlock({ text: 't', recent: platforms.recent, stale: [] }, ''), /各平台比價/);
+});
+
+test('shop search links: JP shops get the Japanese name, TW shops the Chinese name, both with the card number; 晴れる屋2 only for Pokemon', () => {
+  const links = T.shopSearchLinks({ nameJa: 'ピカチュウ', nameZh: '皮卡丘', officialCardNumber: '025/165' }, 'pokemon');
+  assert.equal(links.find(l => l.label === 'メルカリ').url, 'https://jp.mercari.com/search?keyword=%E3%83%94%E3%82%AB%E3%83%81%E3%83%A5%E3%82%A6%20025%2F165');
+  assert.equal(links.find(l => l.label === '露天').url, 'https://www.ruten.com.tw/find/?q=%E7%9A%AE%E5%8D%A1%E4%B8%98%20025%2F165');
+  assert.ok(!T.shopSearchLinks({ nameJa: 'ゾロ', officialCardNumber: 'OP01-025' }, 'onepiece').some(l => l.label === '晴れる屋2'));
+  assert.equal(T.shopSearchLinks({ nameEn: 'Saint Killingham', nameZh: '奇林賈姆聖', officialCardNumber: 'OP18-064' }, 'onepiece')[0].url, 'https://jp.mercari.com/search?keyword=OP18-064', 'no English name on Japanese shops');
+  assert.equal(T.shopSearchMarkup({}, 'pokemon'), '');
+  assert.doesNotMatch(T.shopSearchMarkup({ nameJa: '<b>x</b>', officialCardNumber: '1' }, 'pokemon'), /<b>x/);
 });
