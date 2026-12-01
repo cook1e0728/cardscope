@@ -75,6 +75,8 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   if (job === 'catalog-sync') result = await runCatalogSync({ db, env });
   else if (job === 'price-snapshot') result = await runSnapshotJob({ db, env, budgetMinutes: Number(budgetArg?.split('=')[1]) || 300 });
   else if (job === 'price-archive') result = env.PRICE_ARCHIVE_ENABLED === 'false' ? { status: 'disabled' } : await runPriceArchive({ db, storage: createArchiveStorage({ baseUrl: env.SUPABASE_URL, key: env.SUPABASE_SERVICE_KEY }) });
+  // 營利後不能再用限非商業的 TCG API（PRODUCT_PLAN 規則）。
+  else if (job === 'tcgapi-pricing' && String(env.MONETIZATION || '').trim().toLowerCase() === 'on') result = { status: 'disabled', note: 'MONETIZATION=on，TCG API 限非商業，略過' };
   else if (job === 'tcgapi-pricing') result = env.TCGAPI_KEY ? await createTcgapiPricing({ apiKey: env.TCGAPI_KEY, db, lastImageRun: tcgapiImagesDue() ? 0 : Date.now() }).runOnce() : { status: 'not-configured', note: '沒有設定 TCGAPI_KEY，略過' };
   else if (job === 'yugioh-images') result = await runYugiohImages({ db, env });
   else if (job === 'official-jp-images') result = await runOfficialJpImages({ db });
