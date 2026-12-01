@@ -7,6 +7,15 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## agy swarm 完整度盤點與第一波（2026-12-01，Claude＋agy Orchestrator Argon）
+- 盤點：swarm 唯讀讀 166 檔，列約 25 項缺口（全文在 Claude 工作階段，未存檔）。Claude 核對：
+  - 成立：A1 遊戲王購買連結用卡片密碼（→ PR #77）、E1 背景同步失敗仍 exit 0（→ PR #78）、C1 `?game=X&view=all` 沒有 canonical／og（→ PR #78）。
+  - 不成立：B1「全形搜尋查不到」（正式站搜 ＯＰ０５－１１９ 有結果）；A2「非寶可夢鑑定卡死區塊」是既有設計（明寫沒有成交來源＋SNKRDUNK 外連）。
+  - 未核對：B2 特殊稀有度搜尋、B4 搜尋 CTE limit 截斷、D1 跨分頁收藏覆寫、D3 無障礙、D4 手機重疊、E2 營利快取鍵、E3 UA 無排程同步。下一波從這些挑。
+- 順帶發現：航海王目錄同步 11-25 起失敗 13 次（`ONEPIECE_US_SERIES_EMPTY:0`，美版頁新增費用下拉被當系列）→ PR #79。**先合 #79 再合 #78**，否則 #78 上線後每小時紅燈。
+- 名稱：UNION ARENA 官方只有日／英／簡中，台灣用日版；遊戲王亞洲繁中官網只賣日／英版。這幾款以官方日文名算完整，不補中文名。
+- 狀態：#77（要截圖同意，已給 1440／375）、#78、#79 都還沒合併。
+
 ## 七龍珠 FW 英文獨有平行卡補稀有度（2026-12-01，Claude，PR #76）
 - 原因：英文官方卡表 C、UC 稀有度頁回「Too many search results」不列卡，1,056 張英文獨有平行卡（活動包 PR 1,026、SB02 28、SB01 2）稀有度一直是 null。
 - 修：`providers/official-ip-sync.mjs` 稀有度頁空時改「稀有度＋收錄彈」分查；`fillFwBlanks` 補 `rarity is null`（不覆蓋）。測試 1275/1275。
