@@ -121,7 +121,9 @@
   const searchUrl=(provider,name)=>provider==='cardmarket'?`https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent(name)}`:`https://www.tcgplayer.com/search/pokemon/product?q=${encodeURIComponent(name)}`;
   // 純函式：SNKRDUNK（日本）的搜尋頁外連，P4(b)。只在瀏覽器組網址、讓使用者自己點開；本站的程式不對 SNKRDUNK 發任何請求（它的規約禁止擷取，書面授權申請中，見 data/source-registry.json）。
   // 關鍵字＝卡名（優先日文名，沒有才用英文名）＋卡號；沒有卡名就不給連結，只有卡號搜不準。
-  const snkrdunkUrl=(card,cardNumber)=>{const name=String(card?.nameJa||card?.nameEn||'').trim();if(!name)return null;const number=String(cardNumber||card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim();return `https://snkrdunk.com/search?keywords=${encodeURIComponent([name,number].filter(Boolean).join(' '))}`};
+  // 遊戲王的 officialCardNumber 是卡片密碼（數字），賣家標題寫卡面卡號（IGAS-JP000）；依賣場地區挑對應版本的卡號，沒有該地區版本就取第一個有卡號的版本。
+  const printedNumber=(card,regions=['JP'])=>{const printings=(card?.printings||[]).filter(printing=>printing?.localCardNumber);if(/^yugioh-/.test(String(card?.id||'')))return String((regions.map(region=>printings.find(printing=>printing.region===region)).find(Boolean)||printings[0])?.localCardNumber||'').trim();return String(card?.officialCardNumber||printings[0]?.localCardNumber||'').trim()};
+  const snkrdunkUrl=(card,cardNumber)=>{const name=String(card?.nameJa||card?.nameEn||'').trim();if(!name)return null;const number=String(cardNumber||printedNumber(card)).trim();return `https://snkrdunk.com/search?keywords=${encodeURIComponent([name,number].filter(Boolean).join(' '))}`};
   // 到其他賣場搜這張卡：只放搜尋連結，不讀對方資料（條款查證見 docs/research/shop-scraping-terms-20261201.md）；日本賣場用日文名，台灣賣場用中文名，都加卡號。
   const SHOP_SEARCH=[
     ['jp','メルカリ',q=>`https://jp.mercari.com/search?keyword=${q}`],
@@ -132,7 +134,7 @@
     ['tw','Yahoo拍賣',q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
   ];
   function shopSearchLinks(card,gameId){
-    const number=String(card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim(),game=String(gameId?.id||gameId||card?.game?.id||card?.game||'');
+    const number=printedNumber(card),game=String(gameId?.id||gameId||card?.game?.id||card?.game||'');
     // 日本賣家標題不寫英文名；沒有日文名時只用卡號搜。
     const words={jp:card?.nameJa?[card.nameJa,number]:[number||card?.nameEn],tw:[card?.nameZh||card?.nameJa||card?.nameEn,number]};
     return SHOP_SEARCH.filter(([,, ,only])=>!only||only===game).map(([region,label,url])=>{const q=words[region].map(w=>String(w||'').replace(/[<>＜＞]/g,'').trim()).filter(Boolean).join(' ');return q?{region,label,url:url(encodeURIComponent(q))}:null}).filter(Boolean);
@@ -327,7 +329,7 @@
   }
   // 英文名＋卡號；沒有英文名、或字元不合伺服器的白名單就不查（省一次 400）。
   function ebayQueryString(card){
-    const name=String(card?.nameEn||'').trim(),printed=String(card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim();
+    const name=String(card?.nameEn||'').trim(),printed=printedNumber(card,['US','EU']);
     // 卡片 id 結尾 -p1 是異圖（平行）版：alt=1 讓 eBay 只留異圖掛牌，普通版則排除異圖。
     // 全字母卡號（30th 夢幻 R／G／B）卡面印「R/RGB」：補上稀有度才查得準
     const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
@@ -431,5 +433,5 @@
     return `<section class="ptl-now pov" aria-labelledby="pov-title"><h4 id="pov-title">各平台價格</h4>${platformsBlock(platforms,searchName)}<h5>其他來源</h5><p class="meta">價格性質不同，不放進同一張表，這裡只標有沒有。</p><ul class="pov-list">${row('eBay 現售掛牌',ebay,OV_EBAY_ID,'看掛牌')}${row('eBay 鑑定卡成交價',graded,OV_GRADED_ID,'看成交')}${snk}</ul></section>`;
   }
 
-  root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,loadEbay,shopQueryString,shopsMarkup,loadShops,gradedQuery,gradedMarkup,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,shopSearchLinks,shopSearchMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,dayText,sourceTime,load};
+  root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,printedNumber,loadEbay,shopQueryString,shopsMarkup,loadShops,gradedQuery,gradedMarkup,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,shopSearchLinks,shopSearchMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,dayText,sourceTime,load};
 })(typeof window!=='undefined'?window:globalThis);

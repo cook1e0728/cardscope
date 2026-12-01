@@ -121,3 +121,14 @@ test('shop search links: JP shops get the Japanese name, TW shops the Chinese na
   assert.equal(T.shopSearchMarkup({}, 'pokemon'), '');
   assert.doesNotMatch(T.shopSearchMarkup({ nameJa: '<b>x</b>', officialCardNumber: '1' }, 'pokemon'), /<b>x/);
 });
+
+test('Yu-Gi-Oh buy links search the printed number, not the card passcode', () => {
+  const card = { id: 'yugioh-ygoprodeck-10000', nameEn: 'Ten Thousand Dragon', nameJa: '万物創世龍', officialCardNumber: '10000', printings: [{ region: 'JP', localCardNumber: 'IGAS-JP000' }, { region: 'US', localCardNumber: 'BLAR-EN10K' }] };
+  assert.equal(T.printedNumber(card), 'IGAS-JP000');
+  assert.match(T.ebayQueryString(card), /number=BLAR-EN10K/);
+  assert.equal(T.shopSearchLinks(card, 'yugioh')[0].url, 'https://jp.mercari.com/search?keyword=' + encodeURIComponent('万物創世龍 IGAS-JP000'));
+  assert.match(T.snkrdunkUrl(card, ''), /IGAS-JP000/);
+  assert.equal(T.printedNumber({ ...card, printings: [{ region: 'JP', localCardNumber: 'IGAS-JP000' }] }, ['US']), 'IGAS-JP000', 'falls back to any printing');
+  assert.equal(T.printedNumber({ id: 'yugioh-ygoprodeck-1', officialCardNumber: '1' }), '', 'no passcode as a search word');
+  assert.equal(T.printedNumber({ id: 'onepiece-official-op01-025', officialCardNumber: 'OP01-025', printings: [{ region: 'JP', localCardNumber: 'X' }] }), 'OP01-025', 'other games unchanged');
+});
