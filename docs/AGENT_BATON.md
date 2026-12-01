@@ -12,7 +12,8 @@
 - 匯入工具會擋：Konami 圖回 `application/octet-stream`（實為 PNG），所以用 SQL 照工具欄位格式直接寫。日版 14,058 張早就用同一個網址。
 - 剩 12：
   - 10 張 YGOPRODeck 臨時編號（1014020xx）的重複卡：canonical_id 早已指向正式卡，前台合併顯示（BETB 列表 100 張無重名），正式卡已有官方圖，**不必處理**；只是缺圖統計會把它們算進去。
-  - 順帶發現：Konami 官方圖本身印有 SAMPLE，網站又疊一層 SAMPLE 浮水印（`cardHasEmbeddedSample` 沒有遊戲王），日版 14,058 張官方圖應該也一樣。改畫面要先給截圖。
+  - Konami 官方圖本身印有 SAMPLE，網站原本又疊一層 → PR #82（9f73d14）只依顯示中的圖判斷，官方圖不再疊；使用者看過 1440／375 截圖後合併，Worker edffdfbd，正式站實測詳細頁浮水印 0 層。
+  - 未處理：合併過的重複卡，詳細頁卡號欄顯示已撤掉的臨時密碼（例 Angelechy Castellan 顯示「密碼 101402090」，正式為 50284408），其他 9 組未逐一確認。
   - 2 張 IMPH（Power of the Duelist、Nahar-Dex 臨時編號 101403081）：IMPH 2027-01-29 才發售，官方與 TCGplayer 都還沒有圖，等發售。
 - 已手動觸發 kv-snapshots。
 
