@@ -7,6 +7,14 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 補圖缺口與「默默對不上」（2026-12-01，Claude＋agy）
+- 缺圖現況：寶可夢 533（初代 PMCG1–6／ADV1 512、較新日版 17、台版 SV-P 4）、遊戲王 28（BETB／IMPH，英文版獨有彈，約一半是 YGOPRODeck 臨時編號 1014020xx 的重複卡）；其他 5 個遊戲 100%。
+- 17 張：4 張是多片組成的卡（左右競技場、V-UNION），官方頁一次列多個卡號，解析成 null → PR #80 取第一片卡號；其餘 13 張是編號超過收錄總數的金卡，官方卡片搜尋沒有收錄。C3 的 CSV 不用使用者填了。
+- 每週補圖原本不寫任何紀錄 → PR #81（agy 實作）：寫 `catalog_sync_runs`（provider `pokemon-official-jp-images`）、記對不上原因，看不懂卡號就亮紅燈。用真實待補目標實測（攔下寫入）：寫 4 張、no-name 5、no-number-match 8、completed。
+- 狀態：#80、#81 都還沒合併（#81 含 #80 的 commit，先合 #80）。合併後那 4 張要等下週三補圖或手動跑 `official-jp-images`。
+- 還沒做、要使用者決定：①畫面標「官方未提供卡圖」（改畫面要截圖）②遊戲王臨時編號重複卡隱藏或刪除 ③遊戲王英文版獨有彈改用 Konami 美國官方卡圖（`yugioh-official-us` 政策已允許但沒程式，官方是否收錄未查）④初代老卡 512 張、金卡 13 張借美版卡圖並標「英文版卡圖」。
+- 教訓：不要在暫用 worktree 建 node_modules junction；`gh pr merge --delete-branch` 刪 worktree 時會穿過 junction 清空主 repo 的 node_modules（12-01 發生過，已 `npm ci` 補回）。
+
 ## agy swarm 完整度盤點與第一波（2026-12-01，Claude＋agy Orchestrator Argon）
 - 盤點：swarm 唯讀讀 166 檔，列約 25 項缺口（全文在 Claude 工作階段，未存檔）。Claude 核對：
   - 成立：A1 遊戲王購買連結用卡片密碼（→ PR #77）、E1 背景同步失敗仍 exit 0（→ PR #78）、C1 `?game=X&view=all` 沒有 canonical／og（→ PR #78）。
