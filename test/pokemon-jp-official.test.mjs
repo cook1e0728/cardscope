@@ -5,14 +5,14 @@ import { matchOfficialJpRarity, officialJpListUrl, officialJpRarity, parseOffici
 const detail = (rarity = '<img src="/assets/images/card/rarity/ic_rare_rr.gif" width="24" />') => `<h1 class="Heading1 mt20">マシマシラex</h1> <div class="Box"><div class="LeftBox"><img class="fit" src="/x.jpg" alt="マシマシラex" /> <div class="subtext Text-fjalla"> <img src="/assets/images/card/regulation_logo_1/SV8a.gif" class="img-regulation" alt="SV8a" /> &nbsp;103&nbsp;/&nbsp;187&nbsp; ${rarity} </div>`;
 
 test('official detail page yields set mark, number, name and rarity icon', () => {
-  assert.deepEqual(parseOfficialJpDetail(detail()), { nameJa: 'マシマシラex', setMark: 'SV8a', number: '103', total: '187', rarityIcon: 'ic_rare_rr' });
+  assert.deepEqual(parseOfficialJpDetail(detail()), { nameJa: 'マシマシラex', setMark: 'SV8a', number: '103', total: '187', numberText: '103 / 187', rarityIcon: 'ic_rare_rr' });
   assert.equal(parseOfficialJpDetail(detail('')).rarityIcon, null);
-  assert.deepEqual(parseOfficialJpDetail('<h1 class="Heading1">x</h1>'), { nameJa: 'x', setMark: null, number: null, total: null, rarityIcon: null });
+  assert.deepEqual(parseOfficialJpDetail('<h1 class="Heading1">x</h1>'), { nameJa: 'x', setMark: null, number: null, total: null, numberText: null, rarityIcon: null });
 });
 
 test('a printed promo number after the total (DPs-B 011 / 092 DPBP#531) does not hide the card number', () => {
   const html = '<h1 class="Heading1 mt20">シェイミ</h1><div class="subtext Text-fjalla"><img src="/assets/images/card/regulation_logo_1/DPs-B.gif" class="img-regulation" alt="DPs-B" />\n&nbsp;011&nbsp;/&nbsp;092     DPBP#531&nbsp;\n<img src="/assets/images/card/rarity/ic_rare_r.gif" width="24" /></div>';
-  assert.deepEqual(parseOfficialJpDetail(html), { nameJa: 'シェイミ', setMark: 'DPs-B', number: '011', total: '092', rarityIcon: 'ic_rare_r' });
+  assert.deepEqual(parseOfficialJpDetail(html), { nameJa: 'シェイミ', setMark: 'DPs-B', number: '011', total: '092', numberText: '011 / 092 DPBP#531', rarityIcon: 'ic_rare_r' });
   // 基本能量只印 LIG 之類的文字，仍是無卡號；其他尾巴格式也不放寬
   assert.equal(parseOfficialJpDetail(html.replace('011&nbsp;/&nbsp;092     DPBP#531', 'LIG')).number, null);
   assert.equal(parseOfficialJpDetail(html.replace('DPBP#531', 'extra text')).number, null);
@@ -31,7 +31,7 @@ test('rarity icons map to existing codes (dropping _c), while missing or unknown
 
 test('Prism Star pages keep the title text and map ic_prismstar to the existing Rare Prism Star code', () => {
   const html = '<h1 class="Heading1 mt20">カプ・コケコ<span class="pcg pcg-prismstar"></span></h1><div class="subtext Text-fjalla"><img src="/assets/images/card/regulation_logo_1/SM8a.gif" class="img-regulation" alt="SM8a" /> &nbsp;014&nbsp;/&nbsp;052&nbsp; <img src="/assets/images/card/rarity/ic_prismstar.gif" width="24" /></div>';
-  assert.deepEqual(parseOfficialJpDetail(html), { nameJa: 'カプ・コケコ', setMark: 'SM8a', number: '014', total: '052', rarityIcon: 'ic_prismstar' });
+  assert.deepEqual(parseOfficialJpDetail(html), { nameJa: 'カプ・コケコ', setMark: 'SM8a', number: '014', total: '052', numberText: '014 / 052', rarityIcon: 'ic_prismstar' });
   assert.deepEqual(officialJpRarity('ic_prismstar'), { rarity: 'Rare Prism Star' });
 });
 
@@ -102,4 +102,11 @@ test('multi-piece cards (V-UNION, left/right stadiums) list several numbers; the
   assert.deepEqual([parseOfficialJpDetail(page('&nbsp;071&nbsp;/&nbsp;076 &nbsp; &nbsp;&nbsp;(左) &nbsp;072&nbsp;/&nbsp;076&nbsp; &nbsp;&nbsp;(右)')).number, parseOfficialJpDetail(page('&nbsp;071&nbsp;/&nbsp;076 &nbsp; &nbsp;&nbsp;(左) &nbsp;072&nbsp;/&nbsp;076&nbsp; &nbsp;&nbsp;(右)')).total], ['071', '076']);
   assert.equal(parseOfficialJpDetail(page('&nbsp;056&nbsp;/&nbsp;184 &nbsp; &nbsp;&nbsp;(左上)')).number, '056');
   assert.equal(parseOfficialJpDetail(page('&nbsp;GRA&nbsp;')).number, null, 'basic energy has no number');
+});
+
+test('parseOfficialJpDetail returns decoded, trimmed, 80-char capped numberText (null without subtext)', () => {
+  const page = sub => `<h1 class="Heading1 mt20">x</h1><div class="subtext Text-fjalla">${sub}</div>`;
+  assert.equal(parseOfficialJpDetail(page('<span>&nbsp;GRA&nbsp;</span>')).numberText, 'GRA');
+  assert.equal(parseOfficialJpDetail(page(`&nbsp;${'A'.repeat(95)}&nbsp;`)).numberText, 'A'.repeat(80));
+  assert.equal(parseOfficialJpDetail('<h1 class="Heading1 mt20">x</h1>').numberText, null);
 });

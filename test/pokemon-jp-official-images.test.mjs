@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { matchOfficialJpImages, runOfficialJpImages } from '../providers/pokemon-jp-official-images.mjs';
+import { explainOfficialJpMisses, matchOfficialJpImages, runOfficialJpImages } from '../providers/pokemon-jp-official-images.mjs';
 
 const thumb = (id, slug) => ({ cardID: id, cardThumbFile: `/assets/images/card_images/large/M6a/0${id}_P_${slug}.jpg`, cardNameViewText: '' });
 const list = [
@@ -37,6 +37,7 @@ test('official JP images: run fetches the list, only name-matching detail pages,
   const urls = [], writes = [];
   const db = async (path, init) => {
     if (path.startsWith('/rpc/')) return [{ series_id: 's', official_code: 'M6a', cards: cards.slice(0, 2) }];
+    if (path.startsWith('/catalog_sync_runs')) return init.method === 'POST' ? [{ id: 1 }] : null;
     writes.push(JSON.parse(init.body)); return null;
   };
   const detailHtml = n => `<h1 class="Heading1 mt-20">x</h1><div class="subtext Text-fjalla"><img class="img-regulation" alt="M6a" /> &nbsp;${n}&nbsp;/&nbsp;103&nbsp;</div>`;
@@ -72,4 +73,105 @@ test('official JP images: a cold-database statement timeout on the target query 
   assert.equal(failed.status, 'failed', '重試 3 次仍逾時就算失敗');
   const other = await runOfficialJpImages({ db: async () => { throw new Error('SUPABASE_400:bad'); }, gapMs: 0, dbRetryMs: 0, log: quiet });
   assert.equal(other.status, 'failed');
+});
+
+test('explainOfficialJpMisses classifies all four reasons and treats basic energy as readable', () => {
+  const extList = [
+    ...list,
+    { ...thumb('50801', 'WEIRD'), cardNameViewText: 'シェイミ' },
+    { ...thumb('50802', 'ENERGY'), cardNameViewText: '基本草エネルギー' }
+  ];
+  const extDetails = new Map([
+    ...details,
+    ['50801', { number: null, numberText: '011 / 092 extra text' }],
+    ['50802', { number: null, numberText: 'GRA' }]
+  ]);
+  const probe = [
+    { id: 'ja-ok', number: '104', nameJa: 'アローラ ナッシー' },
+    { id: 'ja-no-name', number: '001', nameJa: 'ミュウ' },
+    { id: 'ja-unreadable', number: '011', nameJa: 'シェイミ' },
+    { id: 'ja-no-num', number: '999', nameJa: 'アローラ ナッシー' },
+    { id: 'ja-energy', number: '001', nameJa: '基本草エネルギー' },
+    { id: 'ja-amb-multi', number: '135', nameJa: 'ミュウex' },
+    { id: 'ja-amb-a', number: '134', nameJa: 'ミュウツーex' },
+    { id: 'ja-amb-b', number: '134', nameJa: 'ミュウツーex' }
+  ];
+  const { counts, samples } = explainOfficialJpMisses(probe, extList, extDetails);
+  assert.deepEqual(counts, { 'no-name': 1, 'unreadable-number': 1, 'no-number-match': 2, ambiguous: 3 });
+  assert.deepEqual(samples['no-name'], [{ cardId: 'ja-no-name', number: '001', nameJa: 'ミュウ' }]);
+  assert.deepEqual(samples['unreadable-number'], [{ cardId: 'ja-unreadable', number: '011', nameJa: 'シェイミ', numberText: '011 / 092 extra text' }]);
+  assert.deepEqual(samples['no-number-match'].map(s => s.cardId), ['ja-no-num', 'ja-energy']);
+  assert.deepEqual(samples.ambiguous.map(s => s.cardId), ['ja-amb-multi', 'ja-amb-a', 'ja-amb-b']);
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `miss-${i}`, number: String(i), nameJa: '存在しない' }));
+  const capped = explainOfficialJpMisses(many, list, details);
+  assert.equal(capped.counts['no-name'], 12);
+  assert.equal(capped.samples['no-name'].length, 10);
+});
+
+test('runOfficialJpImages records sync run start/finish and flags unreadable numbers as failed', async () => {
+  const quiet = { log() {}, warn() {}, error() {} };
+  const runWith = async (targetCards, seriesList, subtextById) => {
+    const syncCalls = [], writes = [];
+    const db = async (path, init) => {
+      if (path.startsWith('/catalog_sync_runs')) {
+        syncCalls.push({ path, method: init.method, headers: init.headers, body: JSON.parse(init.body) });
+        return init.method === 'POST' ? [{ id: 42 }] : null;
+      }
+      if (path.startsWith('/rpc/')) return [{ series_id: 's', official_code: 'M6a', cards: targetCards }];
+      if (path === '/card_images') { writes.push(JSON.parse(init.body)); return null; }
+      return null;
+    };
+    const fetchFn = async url => {
+      if (url.includes('resultAPI')) return new Response(JSON.stringify({ result: 1, maxPage: 1, cardList: seriesList }));
+      const id = url.match(/card\/(\d+)/)[1];
+      return new Response(`<h1 class="Heading1 mt-20">x</h1><div class="subtext Text-fjalla"><img class="img-regulation" alt="M6a" /> ${subtextById[id]} </div>`);
+    };
+    const result = await runOfficialJpImages({ db, fetchFn, gapMs: 0, log: quiet });
+    return { result, syncCalls, writes };
+  };
+
+  const ok = await runWith(cards.slice(0, 2), list, { 50614: '&nbsp;002&nbsp;/&nbsp;103&nbsp;', 50700: '&nbsp;104&nbsp;/&nbsp;103&nbsp;', 50730: '&nbsp;134&nbsp;/&nbsp;103&nbsp;' });
+  assert.equal(ok.syncCalls.length, 2);
+  assert.equal(ok.syncCalls[0].method, 'POST');
+  assert.equal(ok.syncCalls[0].headers.Prefer, 'return=representation');
+  assert.deepEqual(ok.syncCalls[0].body, [{ provider: 'pokemon-official-jp-images', scope: 'images', status: 'running' }]);
+  assert.equal(ok.syncCalls[1].path, '/catalog_sync_runs?id=eq.42');
+  assert.equal(ok.syncCalls[1].method, 'PATCH');
+  assert.equal(ok.syncCalls[1].body.status, 'completed');
+  assert.equal(ok.syncCalls[1].body.rows_seen, 2);
+  assert.equal(ok.syncCalls[1].body.rows_written, 2);
+  assert.equal(ok.syncCalls[1].body.error, null);
+  assert.ok(ok.syncCalls[1].body.finished_at);
+  assert.deepEqual(ok.syncCalls[1].body.metadata.misses, {});
+  assert.deepEqual(ok.result.misses, {});
+  assert.equal(ok.result.status, undefined);
+
+  const mixedList = [...list, { ...thumb('50801', 'WEIRD'), cardNameViewText: 'シェイミ' }];
+  const mixedCards = [cards[0], { id: 'ja-bad', canonicalId: 'c-bad', number: '011', nameJa: 'シェイミ' }];
+  const bad = await runWith(mixedCards, mixedList, { 50614: '&nbsp;002&nbsp;/&nbsp;103&nbsp;', 50700: '&nbsp;104&nbsp;/&nbsp;103&nbsp;', 50801: '&nbsp;011&nbsp;/&nbsp;092 weird tail&nbsp;' });
+  assert.equal(bad.writes.length, 1);
+  assert.deepEqual(bad.writes[0].map(r => r.card_id), ['ja-104']);
+  assert.equal(bad.result.status, 'failed');
+  assert.match(bad.result.error, /^UNREADABLE_NUMBER:1$/);
+  assert.deepEqual(bad.result.misses, { 'unreadable-number': 1 });
+  assert.equal(bad.syncCalls[1].body.status, 'failed');
+  assert.equal(bad.syncCalls[1].body.error, 'UNREADABLE_NUMBER:1');
+  assert.equal(bad.syncCalls[1].body.rows_seen, 2);
+  assert.equal(bad.syncCalls[1].body.rows_written, 1);
+  assert.deepEqual(bad.syncCalls[1].body.metadata.misses, { 'unreadable-number': 1 });
+  assert.equal(bad.syncCalls[1].body.metadata.samples['unreadable-number'][0].numberText, '011 / 092 weird tail');
+
+  const writes = [];
+  const flakyDb = async (path, init) => {
+    if (path.startsWith('/catalog_sync_runs')) throw new Error('SUPABASE_503:down');
+    if (path.startsWith('/rpc/')) return [{ series_id: 's', official_code: 'M6a', cards: [cards[1]] }];
+    writes.push(JSON.parse(init.body)); return null;
+  };
+  const fetchOne = async url => url.includes('resultAPI')
+    ? new Response(JSON.stringify({ result: 1, maxPage: 1, cardList: list }))
+    : new Response('<h1 class="Heading1 mt-20">x</h1><div class="subtext Text-fjalla"><img class="img-regulation" alt="M6a" /> &nbsp;134&nbsp;/&nbsp;103&nbsp;</div>');
+  const recovered = await runOfficialJpImages({ db: flakyDb, fetchFn: fetchOne, gapMs: 0, log: quiet });
+  assert.equal(recovered.images, 1);
+  assert.equal(recovered.status, undefined);
+  assert.equal(writes.length, 1);
 });
