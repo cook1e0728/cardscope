@@ -7,7 +7,13 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
-## 接下來 2–4 週計畫（2026-12-01，Claude＋agy swarm）
+## 七龍珠 FW 英文獨有平行卡補稀有度（2026-12-01，Claude，PR #76）
+- 原因：英文官方卡表 C、UC 稀有度頁回「Too many search results」不列卡，1,056 張英文獨有平行卡（活動包 PR 1,026、SB02 28、SB01 2）稀有度一直是 null。
+- 修：`providers/official-ip-sync.mjs` 稀有度頁空時改「稀有度＋收錄彈」分查；`fillFwBlanks` 補 `rarity is null`（不覆蓋）。測試 1275/1275。
+- 資料：對官方站乾跑取值（1,460 張英文獨有卡全有稀有度，1,056 張與基本卡一致、無不符），用 Management API 以 `rarity is null` 為條件更新主庫 1,056 列；七龍珠現在 0 張沒稀有度。只改 `tcg_cards`，`tcg_printings` 的英文版本列 rarity 仍可能是 null（下次同步不會補，未處理）。
+- 寶可夢日版約 4,900 張沒稀有度：多為起始牌組、促銷卡、家庭牌組，官方本來就不標，不是漏抓。
+
+
 - 計畫書：`docs/NEXT_PLAN_20261201.md`。
 - 進度（12-01）：PR #74（營利開關＋eBay 異圖分開＋露天純函式）、#75（隱私頁購買連結、主機只寫 Cloudflare、SEO 補 UNION ARENA）已合併上線，Worker ba39b545。正式站實測：OP01-025 普通版只列普通掛牌、`alt=1` 只列異圖；隱私頁有購買連結段；UNION ARENA 標題正確。開關未開（Worker 沒有 MONETIZATION、EPN_CAMPAIGN_ID）。另發現：Worker 本來就沒有 POKEMONPRICETRACKER_API_KEY，正式站鑑定卡價自 Render 停用後就是 not-configured；TCG API 仍每天由 GitHub Actions 跑（repo 有 TCGAPI_KEY）。切換日步驟 `docs/MONETIZATION_SWITCH.md`。合作信 `docs/research/price-sources/tw-partner-letters-20261201.md`：卡拍拍已寄、決鬥城市已由使用者從表單送出（12-01），等回覆。eBay Partner Network：使用者 12-01 已提交申請，等核准後拿 campaign ID 照 `docs/MONETIZATION_SWITCH.md` 切換。
 
