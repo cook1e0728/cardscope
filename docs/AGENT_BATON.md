@@ -10,7 +10,7 @@
 ## 七龍珠 FW 英文獨有平行卡補稀有度（2026-12-01，Claude，PR #76）
 - 原因：英文官方卡表 C、UC 稀有度頁回「Too many search results」不列卡，1,056 張英文獨有平行卡（活動包 PR 1,026、SB02 28、SB01 2）稀有度一直是 null。
 - 修：`providers/official-ip-sync.mjs` 稀有度頁空時改「稀有度＋收錄彈」分查；`fillFwBlanks` 補 `rarity is null`（不覆蓋）。測試 1275/1275。
-- 資料：對官方站乾跑取值（1,460 張英文獨有卡全有稀有度，1,056 張與基本卡一致、無不符），用 Management API 以 `rarity is null` 為條件更新主庫 1,056 列；七龍珠現在 0 張沒稀有度。只改 `tcg_cards`，`tcg_printings` 的英文版本列 rarity 仍可能是 null（下次同步不會補，未處理）。
+- 資料：對官方站乾跑取值（1,460 張英文獨有卡全有稀有度，1,056 張與基本卡一致、無不符），用 Management API 以 `rarity is null` 為條件更新主庫 1,056 列；七龍珠現在 0 張沒稀有度。`tcg_printings` 對應的 1,056 列也以 `rarity is null` 為條件從所屬卡補上，現在 0 列空白。
 - 寶可夢日版約 4,900 張沒稀有度：多為起始牌組、促銷卡、家庭牌組，官方本來就不標，不是漏抓。
 
 
