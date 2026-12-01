@@ -348,7 +348,7 @@ test('worker serves static SEO pages, ETag 304, HEAD, robots.txt, security.txt a
 
     const ua = await handler.fetch(new Request('https://cardseektcg.com/?game=union-arena'), env);
     const uaBody = await ua.text();
-    assert.match(uaBody, /<title>union-arena卡牌圖鑑｜好卡在 CardSeek<\/title>/);
+    assert.match(uaBody, /<title>UNION ARENA卡牌圖鑑｜好卡在 CardSeek<\/title>/);
     assert.match(uaBody, /<link rel="canonical" href="https:\/\/cardseektcg\.com\/\?game=union-arena">/);
 
     const collection = await handler.fetch(new Request('https://cardseektcg.com/?view=collection'), env);
