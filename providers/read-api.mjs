@@ -178,6 +178,12 @@ const SEO_CACHE_TTL_MS = 600000;
 const SEO_NEGATIVE_TTL_MS = 60000;
 const SEO_CACHE_MAX = 500;
 
+// eBay 帶 campaign 查詢時回 itemAffiliateWebUrl；只換成 eBay 網域的網址，並標 affiliate 讓前端標示「含聯盟連結」。
+export function withAffiliateUrls(items, body) {
+  const byId = new Map((Array.isArray(body?.itemSummaries) ? body.itemSummaries : []).map(row => [String(row?.itemId || ''), String(row?.itemAffiliateWebUrl || '')]));
+  return items.map(item => { const url = byId.get(item.itemId) || ''; return /^https:\/\/([a-z0-9-]+\.)*ebay\.com(?=[\/?#]|$)/i.test(url) ? { ...item, itemWebUrl: url, affiliate: true } : item; });
+}
+
 export function priceHistoryNote(series) {
   const names = [...new Set((series || []).map(x => PRICE_SOURCE_LABELS[x.provider]).filter(Boolean))];
   return `參考價為${names.length ? ` ${names.join('／')} 的` : ''}平台參考價（經 TCGdex 轉供），不是成交價或台灣行情；新台幣以今日匯率換算，歷史點位不代表當時匯率。`;
@@ -2547,9 +2553,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   }
 
   // ---- Graded Prices (/api/graded-prices) & eBay Listings (/api/ebay-listings) ----
+  // 營利開關：MONETIZATION=on 時停用限非商業的鑑定卡價格，eBay 連結改走 EPN 聯盟網址。
+  const monetized = () => String(currentEnv?.MONETIZATION || '').trim().toLowerCase() === 'on';
+  const epnCampaign = () => { const id = String(currentEnv?.EPN_CAMPAIGN_ID || '').trim(); return monetized() && /^\d{5,12}$/.test(id) ? id : ''; };
+
   async function lookupGradedPrices(input, ctx) {
     const query = gradedQuery(input);
     if (!query) return { status: 'unsupported' };
+    if (monetized()) return { status: 'not-configured' };
     const apiKey = String(currentEnv?.POKEMONPRICETRACKER_API_KEY || '').trim();
     if (!apiKey) return { status: 'not-configured' };
 
@@ -2661,12 +2672,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (!query) return { status: 'unsupported', enabled, limited: false, items: [] };
     if (!enabled) return { status: 'not-configured', enabled: false, limited: false, items: [] };
 
+    const campaign = epnCampaign(), cacheKey = campaign ? `${query.key}|epn` : query.key;
     const current = now();
-    const memHit = ebayCache.get(query.key);
+    const memHit = ebayCache.get(cacheKey);
     if (memHit && memHit.expiresAt > current) {
       return { status: memHit.items.length ? 'ok' : 'no-match', enabled: true, limited: false, items: memHit.items };
     }
-    if (ebayPending.has(query.key)) return ebayPending.get(query.key);
+    if (ebayPending.has(cacheKey)) return ebayPending.get(cacheKey);
 
     const today = new Date(current + 8 * 3600e3).toISOString().slice(0, 10);
     const rawLimit = Number(currentEnv?.EBAY_DAILY_LOOKUPS);
@@ -2698,18 +2710,20 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         headers: {
           Authorization: `Bearer ${auth}`,
           'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US',
+          ...(campaign ? { 'X-EBAY-C-ENDUSERCTX': `affiliateCampaignId=${campaign}` } : {}),
           Accept: 'application/json'
         }
       });
       if (!response.ok) throw new Error(`EBAY_SEARCH_${response.status}`);
-      const items = pickListings(await response.json(), query.number);
+      const body = await response.json();
+      const items = campaign ? withAffiliateUrls(pickListings(body, query.number), body) : pickListings(body, query.number);
       if (ebayCache.size >= 500) ebayCache.delete(ebayCache.keys().next().value);
-      ebayCache.set(query.key, { items, expiresAt: now() + EBAY_TTL_MS });
+      ebayCache.set(cacheKey, { items, expiresAt: now() + EBAY_TTL_MS });
       return { status: items.length ? 'ok' : 'no-match', enabled: true, limited: false, items };
     })().finally(() => {
-      ebayPending.delete(query.key);
+      ebayPending.delete(cacheKey);
     });
-    ebayPending.set(query.key, task);
+    ebayPending.set(cacheKey, task);
     return task;
   }
 

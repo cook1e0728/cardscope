@@ -66,6 +66,8 @@ jobs:
           SUPABASE2_URL: ${{ secrets.SUPABASE2_URL }}
           SUPABASE2_SERVICE_KEY: ${{ secrets.SUPABASE2_SERVICE_KEY }}
           TCGAPI_KEY: ${{ secrets.TCGAPI_KEY }}
+          # 營利開關（repo variable）：on 時停跑限非商業的 TCG API。
+          MONETIZATION: ${{ vars.MONETIZATION }}
           # 開關與調校改用 Repository variables（Settings → Secrets and variables → Actions → Variables），沒設就用預設值
           PRICE_SNAPSHOT_ENABLED: ${{ vars.PRICE_SNAPSHOT_ENABLED }}
           PRICE_ARCHIVE_ENABLED: ${{ vars.PRICE_ARCHIVE_ENABLED }}
