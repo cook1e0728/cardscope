@@ -7,10 +7,12 @@ import { fileURLToPath } from 'node:url';
 const SEARCH = 'https://rtapi.ruten.com.tw/api/search/v3/index.php/core/prod';
 const DETAIL = 'https://rtapi.ruten.com.tw/api/prod/v2/index.php/prod';
 const NOT_SINGLE = /卡套|卡磚|卡冊|福袋|自製|空盒|預購|收購|整盒|一套|補充包|卡包|未拆|原盒|禮盒|組合|收納|盲抽|抽卡|隨機|代購|DIY|卡墊|牌墊/;
-const GRADED = /(?<![A-Za-z])(PSA|BGS|CGC|ARS|SGC|TAG|PCG)\s*\d|評級|鑑定/i;
+const GRADED = /(?<![A-Za-z])(PSA|BGS|CGC|ARS|SGC|TAG|PCG)\s*[金銀黑白]?\s*\d|評級|鑑定/i;
 // 異圖／平行卡是另一個版本；寶可夢普卡的球閃、能量閃、鏡面閃也是。
-const ALT_ART = /異圖|異畫|平行|parallel|alt\s*art|SPC|special card|SP卡|漫畫|manga|周年異|週年異|旗閃|特殊閃/i;
+const ALT_ART = /異圖|異畫|平行|parallel|alt\s*art|SPC|special card|SP卡|漫畫|manga|周年異|週年異|旗閃|特殊閃|★|(?<=[A-Z])星/i;
 const REVERSE_HOLO = /球閃|能量閃|鏡面閃|鏡閃|屬性閃|閃卡/;
+// 七龍珠卡號（SB01-057）也會出現在別的商品；標題要有遊戲名或卡名。
+const DB_GAME = /龍珠|dragon\s*ball|融合|fusion|DBFW/i;
 const JP_ONLY = /日版|日文|日本正版/, ZH = /中文|繁中|台版/;
 // 寶可夢系列代號（S10b、SV11W、M2a、MC、SVM…），後面可接 F 等規則標記。
 const POKEMON_SET = /(?<![A-Za-z0-9])(s\d{1,2}[a-z]?|sv\d{1,2}[a-z]?|m\d{1,2}[a-z]?|mc|svm|sm\d{1,2}[a-z]?)f?(?![A-Za-z0-9])/gi;
@@ -31,6 +33,7 @@ export function classify(listing, card) {
   if (!numberRe(card).test(t)) return { kind: null, why: 'no-number' };
   // 寶可夢卡號只有數字，另需中文名（去掉 ex 等字尾也算）或系列代號才算這張卡。
   if (card.game === 'pokemon' && !(norm(t).includes(norm(card.zh).replace(/ex$/, '')) || norm(t).includes(norm(card.code)))) return { kind: null, why: 'no-name' };
+  if (card.game === 'dragonball-fw' && !DB_GAME.test(t) && !norm(t).includes(norm(card.zh))) return { kind: null, why: 'no-name' };
   if (NOT_SINGLE.test(t) || isMulti(t) || /[二三四2-4]張一組/.test(t)) return { kind: null, why: 'not-single' };
   if (card.game === 'pokemon') {
     // 寶可夢卡號各系列重複：標題寫了別的系列、或分母和本系列不同，就是別張卡。
