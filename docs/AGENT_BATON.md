@@ -7,6 +7,14 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 遊戲王缺圖 28 → 12（2026-12-01，Claude＋agy）
+- 官方：BETB 16 張用 Konami 官方英文資料庫卡圖（`card_images` source `yugioh-official-us`，第二庫）。對應：YGOPRODeck `misc_info.konami_id` → 官方頁卡名完全相符；agy（gemini-4-hydrogen-medium）獨立開官方頁核對卡名、BETB 卡號、圖片 16/16 通過。證據 `docs/evidence/curated/yugioh-official-us-20261201/`。
+- 匯入工具會擋：Konami 圖回 `application/octet-stream`（實為 PNG），所以用 SQL 照工具欄位格式直接寫。日版 14,058 張早就用同一個網址。
+- 剩 12：
+  - 10 張 YGOPRODeck 臨時編號（1014020xx）的重複卡，正式卡片密碼版已有圖；YGOPRODeck 已撤掉這些臨時編號。**隱藏或刪除要使用者決定**，沒動。
+  - 2 張 IMPH（Power of the Duelist、Nahar-Dex 臨時編號 101403081）：IMPH 2027-01-29 才發售，官方與 TCGplayer 都還沒有圖，等發售。
+- 已手動觸發 kv-snapshots。
+
 ## 寶可夢缺圖補到剩 4 張（2026-12-01，Claude＋agy）
 - 使用者：「一律先補官方再比照辦理」「優先確保正確度」。調查其他網站做法見 `docs/research/missing-card-images-20261201.md`。
 - 官方：台版 SV-P no0 樂園度假地 → 台灣官方 8736（G 標記 SV-P 唯一一張），批次 `batch-2026-12-01`。no1–no3「勝利之證」官方有 4 組不同聯賽版（卡面字不同），TCGdex 只收一張籠統版，**對不出是哪場，刻意不補**。
