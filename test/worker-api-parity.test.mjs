@@ -2091,7 +2091,7 @@ test('第 2 步第二批 A：Worker ↔ Node 認證（/api/auth/*）與收藏雲
     workerState.authFailStatus = 0;
 
     // 3. POST /api/sync/pull|push|delete（同步碼路線：首次寫入、正規化、409 衝突、輸入驗證、刪除）
-    const T = n => new Date(Date.UTC(2026, 10, 1, 0, 0, n)).toISOString();
+    const T0 = Math.floor(Date.now() / 1000) * 1000 - 86400000, T = n => new Date(T0 + n * 1000).toISOString(); // 相對現在，刪除紀錄 30 天後會清掉
     const liveItem = (id, quantity = 1, at = T(1), over = {}) => ({
       id,
       canonicalId: '',

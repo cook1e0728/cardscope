@@ -10,7 +10,9 @@ import { createHash } from 'node:crypto';
 const sha = code => createHash('sha256').update(code).digest('hex');
 const CODE = 'K3M9T7Q2XB4V8ZD6N1HW5RPJ0C', OTHER = 'A1B2C3D4E5F6G7H8J9K0L1M2N3', BROKEN = 'ZZZZ9999ZZZZ9999ZZZZ9999ZZ';
 const KEY = 'local-fixture-key';
-const T = n => new Date(Date.UTC(2026, 10, 1, 0, 0, n)).toISOString();
+// 相對現在：刪除紀錄 30 天後會清掉，寫死日期會過期。
+const T0 = Math.floor(Date.now() / 1000) * 1000 - 86400000;
+const T = n => new Date(T0 + n * 1000).toISOString();
 const live = (id, quantity = 1, at = T(1), over = {}) => ({ id, canonicalId: '', favorite: false, quantity, condition: '', finish: '', note: '', updatedAt: at, ...over });
 const tomb = (id, at = T(2)) => ({ id, deleted: true, updatedAt: at });
 
