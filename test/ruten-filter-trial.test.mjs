@@ -34,3 +34,11 @@ test('placeholder prices are flagged as outliers', () => {
   const r = filterListings([5, 5, 10, 1, 99999].map(price => ({ title: 'OP11-110 C 鯊星', price })), op);
   assert.deepEqual(r.raw.map(x => x.outlier), [false, false, false, true, true]);
 });
+
+test('dragon ball: star parallels, CGC gold labels and unrelated items with the same number', () => {
+  const db = { game: 'dragonball-fw', zh: '布瑪/孫悟空：少年期', num: 'SB01-057', rarity: 'SR', code: 'SB01', region: 'TW' };
+  const r = why(db, ['龍珠 融合世界 SB01-057 布林瑪少年孫悟空 SR卡', '七龍珠 SB01-057 SR★ 布林瑪', '七龍珠 SB01-057 SR星 布林瑪', '明星書籍內頁專賣SB01-057王菲報導', '七龍珠 CGC金10 SB01-057 SR']);
+  assert.equal(r.raw.length, 1);
+  assert.deepEqual(r.dropped.map(x => x.why), ['alt-art', 'alt-art', 'no-name']);
+  assert.equal(r.graded.length, 1);
+});

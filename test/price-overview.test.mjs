@@ -117,6 +117,7 @@ test('shop search links: JP shops get the Japanese name, TW shops the Chinese na
   assert.equal(links.find(l => l.label === '露天').url, 'https://www.ruten.com.tw/find/?q=%E7%9A%AE%E5%8D%A1%E4%B8%98%20025%2F165');
   assert.ok(!T.shopSearchLinks({ nameJa: 'ゾロ', officialCardNumber: 'OP01-025' }, 'onepiece').some(l => l.label === '晴れる屋2'));
   assert.equal(T.shopSearchLinks({ nameEn: 'Saint Killingham', nameZh: '奇林賈姆聖', officialCardNumber: 'OP18-064' }, 'onepiece')[0].url, 'https://jp.mercari.com/search?keyword=OP18-064', 'no English name on Japanese shops');
+  assert.equal(T.shopSearchLinks({ nameZh: '<竹蘭的>花岩怪', officialCardNumber: '050/101' }, 'pokemon').find(l => l.label === '露天').url, 'https://www.ruten.com.tw/find/?q=' + encodeURIComponent('竹蘭的花岩怪 050/101'), 'official <trainer> brackets are not search words');
   assert.equal(T.shopSearchMarkup({}, 'pokemon'), '');
   assert.doesNotMatch(T.shopSearchMarkup({ nameJa: '<b>x</b>', officialCardNumber: '1' }, 'pokemon'), /<b>x/);
 });
