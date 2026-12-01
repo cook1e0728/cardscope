@@ -198,6 +198,8 @@ test('official product parser keeps sealed products separate from cards',()=>{
   assert.equal(cards.length,1);assert.equal(cards[0].number,'OP01-001');assert.ok(!('image_kind' in cards[0]));
   const series=parseOnePieceSeries('<option value="556101">BOOSTER PACK &lt;br class=&quot;spInline&quot;&gt;-ROMANCE DAWN- [OP-01]</option>');assert.equal(series[0].code,'OP-01');assert.equal(series[0].name,'BOOSTER PACK -ROMANCE DAWN- [OP-01]');
   const twSeries=parseOnePieceSeries('<option value="554117">補充包 世界最強的戰士【OP-17】</option>');assert.equal(twSeries[0].code,'OP-17');assert.equal(twSeries[0].name,'補充包 世界最強的戰士【OP-17】');assert.equal(twSeries[0].productType,'補充包');
+  // 美版頁面另有費用下拉（數字選項），只讀 name="series" 的選單
+  assert.deepEqual(parseOnePieceSeries('<select name="series" id="series"><option value="">ALL</option><option value="569101">BOOSTER PACK [OP-01]</option></select><select name="cost[min]"><option value="0">0</option><option value="1">1</option></select>').map(row=>row.providerId),['569101']);
 });
 
 test('One Piece product boxes carry their set code, and a box without a date is kept',()=>{
