@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterListings } from '../scripts/ruten-filter-trial.mjs';
+import { filterListings, dropOutliers } from '../providers/ruten-filter.mjs';
 
 const why = (card, titles) => filterListings(titles.map((title, i) => ({ title, price: 10 + i, url: 'u' })), card);
 
@@ -41,4 +41,20 @@ test('dragon ball: star parallels, CGC gold labels and unrelated items with the 
   assert.equal(r.raw.length, 1);
   assert.deepEqual(r.dropped.map(x => x.why), ['alt-art', 'alt-art', 'no-name']);
   assert.equal(r.graded.length, 1);
+});
+
+test('onepiece: starter deck reprints (ST23/ST-26) are dropped as other-set unless the card belongs to that deck', () => {
+  const op = { game: 'onepiece', zh: '羅羅亞·索隆', num: 'OP01-025', rarity: 'SR', code: 'OP-01' };
+  const r = why(op, ['航海王 OP01-025 SR 索隆', '航海王 ST23 重印 OP01-025 SR 索隆', '航海王 ST-26 預組 OP01-025 SR 索隆']);
+  assert.equal(r.raw.length, 1);
+  assert.deepEqual(r.dropped.map(x => x.why), ['other-set', 'other-set']);
+  const st = { game: 'onepiece', zh: '紅髮傑克', num: 'ST23-001', rarity: 'SR', code: 'ST-23' };
+  assert.equal(why(st, ['航海王 ST23 ST23-001 SR 紅髮傑克']).raw.length, 1);
+});
+
+test('placeholder prices (9999/99999/999999 or <=1) are always outliers regardless of listing count', () => {
+  for (const price of [9999, 99999, 999999, 1, 0]) {
+    assert.deepEqual(dropOutliers([{ title: '單筆佔位', price }]).map(x => x.outlier), [true], `price=${price}`);
+  }
+  assert.deepEqual(dropOutliers([{ title: '正常1', price: 120 }, { title: '佔位', price: 9999 }]).map(x => x.outlier), [false, true]);
 });
