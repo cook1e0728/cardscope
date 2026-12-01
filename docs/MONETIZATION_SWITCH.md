@@ -16,8 +16,9 @@
    - `npx.cmd wrangler secret put MONETIZATION`（值填 `on`）
 3. 設 GitHub repo variable：`gh variable set MONETIZATION --body on`
 4. 刪掉已存的 TCG API 價格（`price_snapshots` 裡 `variant like 'tcgapi-%'` 的列，連同價格封存檔裡的同類資料）。**刪除不能復原，先跟使用者確認並記下筆數。**
-5. 驗證正式站：寶可夢卡片頁鑑定卡區顯示「目前沒有成交資料來源」；eBay 掛牌連結帶聯盟參數、有「含聯盟連結」字樣；隔天確認 `tcgapi-pricing` 的 Actions 紀錄是 `disabled`。
-6. 更新 `docs/PRODUCT_PLAN.md`、`docs/AGENT_BATON.md`，記錄切換日期。
+5. 隱私頁「購買連結」那段拿掉「（目前尚未啟用）」（`index.html`、`docs/PAGE_COPY_PRIVACY_SOURCES.md`），部署 Worker。
+6. 驗證正式站：寶可夢卡片頁鑑定卡區顯示「目前沒有成交資料來源」；eBay 掛牌連結帶聯盟參數、有「含聯盟連結」字樣；隔天確認 `tcgapi-pricing` 的 Actions 紀錄是 `disabled`。
+7. 更新 `docs/PRODUCT_PLAN.md`、`docs/AGENT_BATON.md`，記錄切換日期。
 
 ## 要關回去時
 - `npx.cmd wrangler secret delete MONETIZATION`、`gh variable delete MONETIZATION`。刪掉的 TCG API 資料不會回來。
