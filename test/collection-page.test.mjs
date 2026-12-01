@@ -121,3 +121,19 @@ test('export + CSV: the backup file name carries the date, the status line says 
   assert.deepEqual(parsed.items, items);
   assert.equal(parsed.problems.length, 0);
 });
+
+test('another tab changed the collection: this tab reloads it in memory, so its next save does not overwrite the other tab', () => {
+  const store = { 'cardscope-watchlist': '{"a":1,"b":2}', 'cardscope-watchlist-meta': '{"b":{"id":"b"}}' };
+  const sandbox = vm.createContext({ watchlist: { a: 1 }, watchlistMeta: {}, refreshed: 0, localStorage: { getItem: key => store[key] ?? null } });
+  sandbox.refreshGrid = () => { sandbox.refreshed++; };
+  const at = ui.indexOf('function readUiObject');
+  vm.runInContext(ui.slice(at, ui.indexOf('\n', at)) + '\n' + between('function reloadCollectionFromStorage', "window.addEventListener?.('storage'"), sandbox);
+  sandbox.reloadCollectionFromStorage({ key: 'cardscope-favorites-only' });
+  assert.deepEqual({ ...sandbox.watchlist }, { a: 1 }, 'unrelated keys are ignored');
+  assert.equal(sandbox.refreshed, 0);
+  sandbox.reloadCollectionFromStorage({ key: 'cardscope-watchlist' });
+  assert.deepEqual({ ...sandbox.watchlist }, { a: 1, b: 2 });
+  assert.equal(JSON.stringify(sandbox.watchlistMeta), '{"b":{"id":"b"}}');
+  assert.equal(sandbox.refreshed, 1);
+  assert.match(ui, /window\.addEventListener\?\.\('storage',reloadCollectionFromStorage\)/);
+});

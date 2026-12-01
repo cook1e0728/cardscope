@@ -1,11 +1,19 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-01 03:30（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-02 02:30（台灣）｜更新者：Claude Code
 
 ## 角色
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
+
+## 下一波：swarm 未核對項目（2026-12-02，Claude）
+- D1 跨分頁收藏互蓋：**成立**。每個分頁載入時把收藏讀進記憶體、存檔整包覆寫，沒聽 `storage` 事件；較早開的分頁一存檔就蓋掉別的分頁剛加的卡。修：`ui-enhancements.js` 收到別的分頁改收藏時重讀並重畫（PR 待合併）。`npm test` 1283 過；本機兩分頁實測各加一張，兩張都留著，主控台無錯誤。
+- E2 營利快取鍵：**不成立**。eBay 記憶體與邊緣快取鍵都帶 `|epn`；鑑定卡在開關打開時先回 not-configured，不讀快取。
+- B4 搜尋 CTE 截斷：**目前不成立**。`cards` 的 `limit 300` 只有在前 100 組合計超過 300 張卡時才會截；正式站最寬的「Luffy」前 100 組約 250 張；「Nami」只回 40 組是因為資料庫本來就只有 38＋2 組。卡數變多時要再量。
+- 還沒核對：B2 特殊稀有度搜尋、D3 無障礙、D4 手機重疊、E3 UA 無排程同步。
+- 本機主資料夾 `main` 落後 origin 27 個 commit（停在 eacb46f），預覽工具會讀主資料夾的 `.claude/launch.json`；這次加了 `wave1` 設定指向本工作樹。
+- 待確認：遊戲王同步約 12-02 05:46（台灣）要寫進二庫、`browseKeysIp2` 成功。
 
 ## 遊戲王缺圖 28 → 2（2026-12-02，Claude＋agy）
 - 官方：BETB 16 張用 Konami 官方英文資料庫卡圖（`card_images` source `yugioh-official-us`，第二庫）。對應：YGOPRODeck `misc_info.konami_id` → 官方頁卡名完全相符；agy（gemini-4-hydrogen-medium）獨立開官方頁核對卡名、BETB 卡號、圖片 16/16 通過。證據 `docs/evidence/curated/yugioh-official-us-20261201/`。

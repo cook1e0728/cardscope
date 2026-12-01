@@ -1804,6 +1804,13 @@ document.addEventListener?.('click',onSyncClick);
 document.addEventListener?.('submit',onSyncSubmit);
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')syncIfStale()});
 window.addEventListener?.('online',()=>syncIfStale(true));
+// 別的分頁改了收藏：記憶體換成最新的，否則這個分頁下次整包存檔會蓋掉別的分頁剛加的卡（key 為 null 是 localStorage 被清空）。
+function reloadCollectionFromStorage(event){
+  if(event.key!==null&&event.key!=='cardscope-watchlist'&&event.key!=='cardscope-watchlist-meta')return;
+  [[watchlist,'cardscope-watchlist'],[watchlistMeta,'cardscope-watchlist-meta']].forEach(([target,key])=>{const fresh=readUiObject(key);Object.keys(target).forEach(id=>delete target[id]);Object.assign(target,fresh)});
+  refreshGrid();
+}
+window.addEventListener?.('storage',reloadCollectionFromStorage);
 if(typeof location!=='undefined'&&/[?&](?:code|error|login)=/.test(location.search||''))completeGoogleRedirect(); // login=failed 是 Worker 回呼驗證不過時帶的
 else if(syncState?.dirty)syncSoon();
 // ── 雲端同步結束 ──
