@@ -29,6 +29,10 @@ const TOKEN = /(?<![A-Za-z0-9])([A-Za-z]{0,3})(\d{1,4})(?:\s*\/\s*(\d{1,4}))?(?!
 // 鑑定級別（PSA 10、BGS 9.5）不是卡號。
 const GRADE = /(?<![A-Za-z0-9])(?:PSA|BGS|CGC|SGC|TAG|ACE|CSG|ARS)\s*\d+(?:\.\d)?(?![A-Za-z0-9])/gi;
 export const isGraded = title => new RegExp(GRADE.source, 'i').test(String(title ?? ''));
+// 異圖與普通版價差大，分開過濾避免掛牌混在一起。
+const ALT_ART = /(?<![A-Za-z0-9])(?:alt\s+art|alternate\s+art|parallel|manga|special\s+card)(?![A-Za-z0-9])|異圖|異畫|平行|★/i;
+export const isAltArt = title => ALT_ART.test(String(title ?? ''));
+const isAltRarity = rarity => /SP|P-|パラレル|parallel/i.test(String(rarity ?? ''));
 const normalizeToken = (prefix, digits, total) => `${prefix.toLowerCase()}${Number(digits)}${total ? `/${Number(total)}` : ''}`;
 export const normalizeCardNumber = value => { const m = /^([A-Za-z]{0,3})(\d{1,4})(?:\/(\d{1,4}))?$/.exec(String(value ?? '').trim()); return m ? normalizeToken(m[1], m[2], m[3]) : null; };
 // 全字母卡號（30th 夢幻「R/RGB」）：標題要有「R/RGB」，或同時有「#R」與「RGB」字樣（例「Mew RGB Rare #B」）。
@@ -50,11 +54,12 @@ export function titleHasNumber(title, number) {
   return false;
 }
 
-export function ebayQuery({ name, set, number } = {}) {
+export function ebayQuery({ name, set, number, rarity } = {}) {
   const n = String(name ?? '').trim(), s = String(set ?? '').trim(), c = String(number ?? '').trim();
   if (!NAME_PATTERN.test(n) || !(NUMBER_PATTERN.test(c) || HYPHEN_NUMBER.test(c)) || (s && !SET_PATTERN.test(s))) return null;
-  const q = [n, s, c].filter(Boolean).join(' ');
-  return { key: q.toLowerCase(), number: c, params: { q, category_ids: EBAY_SINGLE_CARD_CATEGORY, filter: 'buyingOptions:{FIXED_PRICE}', limit: '50' } };
+  const q = [n, s, c].filter(Boolean).join(' '), altArt = isAltRarity(rarity);
+  // 同卡號的普通版與異圖版結果不同，快取鍵需區分。
+  return { key: `${q.toLowerCase()}|${altArt ? 'alt' : 'std'}`, number: c, altArt, params: { q, category_ids: EBAY_SINGLE_CARD_CATEGORY, filter: 'buyingOptions:{FIXED_PRICE}', limit: '50' } };
 }
 
 const amount = (value, currency) => { const v = Number(value); return Number.isFinite(v) && v >= 0 && /^[A-Z]{3}$/.test(String(currency)) ? { value: String(value), currency } : null; };
@@ -70,10 +75,10 @@ export function summarizeListing(item) {
   };
 }
 
-export function pickListings(body, number) {
+export function pickListings(body, number, { altArt = false } = {}) {
   const rows = Array.isArray(body?.itemSummaries) ? body.itemSummaries : [];
-  // 鑑定卡另有成交區，掛牌區只留裸卡；只排除不重排（eBay 顯示規定）。
-  return rows.filter(item => !isGraded(item?.title) && titleHasNumber(item?.title, number)).map(summarizeListing).filter(Boolean).slice(0, EBAY_MAX_ITEMS);
+  // 鑑定卡另有成交區，掛牌區只留裸卡並分開普通版與異圖；只排除不重排（eBay 顯示規定）。
+  return rows.filter(item => !isGraded(item?.title) && titleHasNumber(item?.title, number) && isAltArt(item?.title) === Boolean(altArt)).map(summarizeListing).filter(Boolean).slice(0, EBAY_MAX_ITEMS);
 }
 
 const taipeiDay = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
@@ -107,7 +112,7 @@ export function createEbayListings({ clientId, clientSecret, fetchFn, now = () =
       signal: AbortSignal.timeout(10000), headers: { Authorization: `Bearer ${auth}`, 'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US', Accept: 'application/json' }
     });
     if (!response.ok) throw new Error(`EBAY_SEARCH_${response.status}`);
-    return pickListings(await response.json(), query.number);
+    return pickListings(await response.json(), query.number, { altArt: query.altArt });
   }
 
   return async function lookup(input) {

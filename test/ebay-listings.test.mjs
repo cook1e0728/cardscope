@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ebayQuery, titleHasNumber, normalizeCardNumber, summarizeListing, createEbayListings } from '../providers/ebay-listings.mjs';
+import { ebayQuery, titleHasNumber, normalizeCardNumber, summarizeListing, createEbayListings, isAltArt, pickListings } from '../providers/ebay-listings.mjs';
 
 const item = (over = {}) => ({
   itemId: 'v1|123|0', title: 'Pokemon Pikachu 025/165 SV2a 151 NM', price: { value: '4.50', currency: 'USD' }, condition: 'Near Mint or Better',
@@ -157,4 +157,50 @@ test('hyphenated card numbers (One Piece, Dragon Ball, Weiss, Yu-Gi-Oh) need the
   assert.ok(titleHasNumber('Weiss SFN/S108-001 RR', 'SFN/S108-001'));
   assert.ok(!titleHasNumber('Weiss SFN/S108-001S', 'SFN/S108-001'));
   assert.ok(titleHasNumber('OP01 P-045 Zoro promo', 'P-045'));
+});
+
+test('isAltArt detects English word-boundary and CJK alt-art markers', () => {
+  for (const t of [
+    'OP01-025 Roronoa Zoro Alt Art',
+    'OP01-025 Roronoa Zoro Alternate Art',
+    'OP01-025 Roronoa Zoro Parallel',
+    'OP01-025 Manga Rare',
+    'OP01-025 Special Card',
+    'OP01-025 索隆 異圖',
+    'OP01-025 索隆 異畫',
+    'OP01-025 索隆 平行',
+    'OP01-025 SR ★'
+  ]) assert.equal(isAltArt(t), true, t);
+  for (const t of [
+    'OP01-025 Roronoa Zoro SR',
+    'OP01-025 Unparalleled Zoro',
+    'OP01-025 Mangaka Edition',
+    'OP01-025 Salt Art',
+    ''
+  ]) assert.equal(isAltArt(t), false, t);
+});
+
+test('standard listings drop alt art, alt-art rarity keeps only alt art, and missing rarity defaults to standard', async () => {
+  const rows = [
+    item({ itemId: 'std1', title: 'OP01-025 Roronoa Zoro SR NM' }),
+    item({ itemId: 'alt1', title: 'OP01-025 Roronoa Zoro Alt Art' }),
+    item({ itemId: 'alt2', title: 'OP01-025 Roronoa Zoro Parallel' }),
+    item({ itemId: 'alt3', title: 'OP01-025 Roronoa Zoro ★' }),
+    item({ itemId: 'std2', title: 'OP01-025 Roronoa Zoro LP' })
+  ];
+  assert.deepEqual(pickListings({ itemSummaries: rows }, 'OP01-025').map(x => x.itemId), ['std1', 'std2']);
+  assert.deepEqual(pickListings({ itemSummaries: rows }, 'OP01-025', { altArt: true }).map(x => x.itemId), ['alt1', 'alt2', 'alt3']);
+  const { lookup, calls } = make({}, rows);
+  const noRarity = await lookup({ name: 'Roronoa Zoro', number: 'OP01-025' });
+  assert.deepEqual(noRarity.items.map(x => x.itemId), ['std1', 'std2']);
+  const stdRarity = await lookup({ name: 'Roronoa Zoro', number: 'OP01-025', rarity: 'SR' });
+  assert.deepEqual(stdRarity.items.map(x => x.itemId), ['std1', 'std2']);
+  // 沒有 rarity 與普通 rarity 共用同一個普通版快取鍵。
+  assert.equal(calls.filter(c => c.url.includes('/search')).length, 1);
+  for (const rarity of ['P-SR', 'SP', 'パラレル', 'Parallel']) {
+    const res = await lookup({ name: 'Roronoa Zoro', number: 'OP01-025', rarity });
+    assert.deepEqual(res.items.map(x => x.itemId), ['alt1', 'alt2', 'alt3']);
+  }
+  // 異圖版與普通版分開快取，因此多查一次但不重複查多次。
+  assert.equal(calls.filter(c => c.url.includes('/search')).length, 2);
 });
