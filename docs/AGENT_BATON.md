@@ -7,6 +7,15 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## 寶可夢缺圖補到剩 4 張（2026-12-01，Claude＋agy）
+- 使用者：「一律先補官方再比照辦理」「優先確保正確度」。調查其他網站做法見 `docs/research/missing-card-images-20261201.md`。
+- 官方：台版 SV-P no0 樂園度假地 → 台灣官方 8736（G 標記 SV-P 唯一一張），批次 `batch-2026-12-01`。no1–no3「勝利之證」官方有 4 組不同聯賽版（卡面字不同），TCGdex 只收一張籠統版，**對不出是哪場，刻意不補**。
+- 比照辦理：日版初代 PMCG1–6、ADV1 512 張＋SM 金卡 12 張用 TCGplayer 日版商品圖（`card_images` source `tcgplayer`，畫面標「TCGplayer 卡圖」），批次 `tcgplayer-jp-old-20261201`，證據在 `docs/evidence/curated/tcgplayer-jp-old-20261201/`。
+  - 比對：Claude 用「英文物種名＋HP＋訓練家前綴」或卡號找唯一候選；agy（gemini-4-hydrogen-high）獨立比對。411 張兩邊一致、110 張 agy 與 TCGdex 自記編號一致、4 張只有 agy（Claude 人工確認官方英文名）；無商品重複、HP 全符。TCGdex 自記的 TCGplayer 編號有 6 張是錯的（エリカのナゾノクサ兩張對調等），不可直接信。
+  - 商品資料來自 tcgcsv（要帶 User-Agent，用通用名 `card-image-audit/1.0`）。抽看 4 張圖都是正確日版卡；有的圖有賣家浮水印（例 マサキ）。
+  - 匯入工具一批 200 張會 `ENAMETOOLONG`（SQL 走命令列參數），要加 `--batch 40`。
+- 剩：SM1p 068 基本草能量（TCGplayer 也沒圖）、勝利之證 3 張。遊戲王 28 張未動。已手動觸發 kv-snapshots（資料有變）。
+
 ## 補圖缺口與「默默對不上」（2026-12-01，Claude＋agy）
 - 缺圖現況：寶可夢 533（初代 PMCG1–6／ADV1 512、較新日版 17、台版 SV-P 4）、遊戲王 28（BETB／IMPH，英文版獨有彈，約一半是 YGOPRODeck 臨時編號 1014020xx 的重複卡）；其他 5 個遊戲 100%。
 - 17 張：4 張是多片組成的卡（左右競技場、V-UNION），官方頁一次列多個卡號，解析成 null → PR #80 取第一片卡號；其餘 13 張是編號超過收錄總數的金卡，官方卡片搜尋沒有收錄。C3 的 CSV 不用使用者填了。
