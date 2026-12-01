@@ -166,13 +166,18 @@ test('七龍珠超：商品頁只取帶系列代碼的商品，補發售日與�
   assert.deepEqual(parseFwProducts(fwProducts), [{ code: 'FB11', name: '補充包 BRIGHTNESS OF HOPE [FB11]', releaseDate: '2026-09-12', image: 'https://www.dbs-cardgame.com/fw/bccard/asia-tc/news/2026/07/13/x/FB11_jp.png' }]);
 });
 
-function fwFetch({ emptyCategory = null, energy = false } = {}) {
+function fwFetch({ emptyCategory = null, energy = false, enTooMany = false } = {}) {
   const seen = [];
   const fetchText = async url => {
     seen.push(url);
     const u = new URL(url);
     if (u.pathname.endsWith('/products/')) return u.searchParams.get('page') === '1' ? fwProducts : '<ul class="prpductList"></ul>';
     if (!u.searchParams.has('category[0]') && !u.searchParams.has('rarity[0]')) return fixture('fw-cardlist-root.html');
+    if (enTooMany && u.pathname.includes('/fw/en/')) {
+      const id = u.searchParams.get('category[0]');
+      if (!id) return '<p>Too many search results. Please adjust the search items.</p>';
+      return fwPage(u.searchParams.has('rarity[0]') ? [[`FB11-${id.slice(-3)}`, '_p2', 'Son Goku']] : [[`FB11-${id.slice(-3)}`, '', 'Son Goku'], [`FB11-${id.slice(-3)}`, '_p2', 'Son Goku']]);
+    }
     if (u.searchParams.has('category[0]')) {
       const id = u.searchParams.get('category[0]'), jp = u.pathname.includes('/fw/jp/');
       return id === emptyCategory ? '<ul></ul>' : fwPage([[`FB11-${id.slice(-3)}`, '', jp ? '日文類別名' : '孫悟空'], ...(energy && id.endsWith('901') ? [['E-42', '', jp ? 'エナジーマーカー' : '能量標記']] : [])]);
@@ -217,6 +222,19 @@ test('七龍珠超：沒有稀有度的卡（能量標記）用日文收錄彈�
   assert.equal(rows.cards.find(c => c.official_card_number === 'FB11-011').name_ja, '孫悟空', '稀有度頁的日文名優先');
   assert.equal(rows.missingJa, 0);
   assert.ok(seen.some(url => url.includes('/fw/jp/cardlist/?search=true&category%5B0%5D=596901')));
+});
+
+test('七龍珠超：英文稀有度頁回「結果太多」時改用稀有度＋收錄彈查，英文獨有卡拿到官方稀有度並補到資料庫的空白', async () => {
+  const { fetchText, seen } = fwFetch({ enTooMany: true });
+  const rows = await collectDragonballFw({ fetchText, delay: 0 });
+  const enOnly = rows.en.cards.find(c => c.id === 'dragonball-fw-fb11-201-p2');
+  assert.ok(enOnly?.rarity, '英文獨有卡有稀有度');
+  assert.ok(seen.some(url => url.includes('/fw/en/cardlist/?search=true&rarity%5B0%5D=') && url.includes('&category%5B0%5D=')));
+  const { cardPatches } = fwFillPatches(rows, [], [
+    { id: 'dragonball-fw-fb11-201-p2', name_ja: 'x', name_en: 'Son Goku', rarity: null },
+    { id: 'dragonball-fw-fb11-108-p2', name_ja: 'x', name_en: 'Son Goku', rarity: 'SR' }
+  ]);
+  assert.deepEqual(cardPatches, [{ id: 'dragonball-fw-fb11-201-p2', guard: 'rarity=is.null', body: { rarity: enOnly.rarity } }]);
 });
 
 const fwStoredRows = rows => ({ series: rows.series, cards: rows.cards });

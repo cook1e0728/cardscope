@@ -306,6 +306,7 @@ async function writeNew(db, { source, series, cards, printings }) {
  */
 export function fwFillPatches({ series, cards, en }, storedSeries, storedCards) {
   const seriesById = new Map(series.map(row => [row.id, row])), cardById = new Map(cards.map(row => [row.id, row]));
+  const rarityById = new Map([...cards, ...(en?.cards || [])].filter(row => row.rarity).map(row => [row.id, row.rarity]));
   const seriesPatches = [], cardPatches = [];
   for (const stored of storedSeries) {
     const row = seriesById.get(stored.id);
@@ -317,6 +318,8 @@ export function fwFillPatches({ series, cards, en }, storedSeries, storedCards) 
     // 英文名只補欄位，不動 aliases／search_text（搜尋會另外讀 name_en）
     const nameEn = en?.enNameById?.get(stored.id);
     if (nameEn && stored.name_en == null) cardPatches.push({ id: stored.id, guard: 'name_en=is.null', body: { name_en: nameEn } });
+    // 稀有度只補資料庫裡是 null 的（英文獨有卡過去讀不到 C、UC 稀有度頁）
+    if (stored.rarity === null && rarityById.has(stored.id)) cardPatches.push({ id: stored.id, guard: 'rarity=is.null', body: { rarity: rarityById.get(stored.id) } });
     const row = cardById.get(stored.id);
     if (!row?.name_ja || stored.name_ja != null) continue;
     const plain = [row.name_zh, row.official_card_number].filter(Boolean).join(' ');
@@ -338,7 +341,7 @@ async function patchRows(db, path, patches, concurrency = 6) {
 async function fillFwBlanks(db, rows) {
   const [storedSeries, storedCards] = await Promise.all([
     storedRows(db, '/tcg_series', FW_SOURCE, 'id,release_date,image_url,image_kind', '&or=(release_date.is.null,image_url.is.null)'),
-    storedRows(db, '/tcg_cards', FW_SOURCE, 'id,name_ja,name_en,aliases,search_text', '&or=(name_ja.is.null,name_en.is.null)')
+    storedRows(db, '/tcg_cards', FW_SOURCE, 'id,name_ja,name_en,rarity,aliases,search_text', '&or=(name_ja.is.null,name_en.is.null,rarity.is.null)')
   ]);
   const { seriesPatches, cardPatches } = fwFillPatches(rows, storedSeries, storedCards);
   return { filledSeries: await patchRows(db, '/tcg_series', seriesPatches), filledNames: await patchRows(db, '/tcg_cards', cardPatches) };
@@ -458,8 +461,15 @@ export async function collectDragonballFw({ fetchText = officialText, delay = PA
   const enCategoryCards = [], enRarityByKey = new Map();
   if (only === null) {
     const enRoot = await get(`${FW_LIST_EN}?search=true`);
-    for (const category of parseFwCategories(enRoot)) enCategoryCards.push({ category, cards: parseFwCards(await get(`${FW_LIST_EN}?search=true&category%5B0%5D=${category.id}`)) });
-    for (const rarity of parseFwRarities(enRoot)) for (const item of parseFwCards(await get(`${FW_LIST_EN}?search=true&rarity%5B0%5D=${encodeURIComponent(rarity)}`))) enRarityByKey.set(`${item.cardNo}${item.variant}`, rarity);
+    const enCategories = parseFwCategories(enRoot);
+    for (const category of enCategories) enCategoryCards.push({ category, cards: parseFwCards(await get(`${FW_LIST_EN}?search=true&category%5B0%5D=${category.id}`)) });
+    for (const rarity of parseFwRarities(enRoot)) {
+      const query = `?search=true&rarity%5B0%5D=${encodeURIComponent(rarity)}`;
+      let items = parseFwCards(await get(`${FW_LIST_EN}${query}`));
+      // 英文站結果太多（C、UC）時只回「Too many search results」不列卡；改成稀有度＋各收錄彈分開查。
+      if (!items.length) for (const category of enCategories) items.push(...parseFwCards(await get(`${FW_LIST_EN}${query}&category%5B0%5D=${category.id}`)));
+      for (const item of items) enRarityByKey.set(`${item.cardNo}${item.variant}`, rarity);
+    }
   }
   const en = fwEnglishRows(enCategoryCards, new Map(rows.cards.map(card => [card.id, card])), new Set(categories.map(category => category.code)), enRarityByKey);
   const unrated = rows.printings.filter(printing => !printing.rarity).length;
