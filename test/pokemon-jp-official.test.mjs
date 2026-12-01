@@ -96,3 +96,10 @@ test('official names may drop a trailing full-width bracket note, nothing else',
   assert.equal(sameOfficialName('ボスの指令', ''), false);
   assert.equal(matchOfficialJpRarity({ code: 'SV8a', num: '103', name_ja: 'マシマシラex（注）' }, parseOfficialJpDetail(detail())).rarity, 'RR');
 });
+
+test('multi-piece cards (V-UNION, left/right stadiums) list several numbers; the first piece is the number', () => {
+  const page = sub => `<h1 class="Heading1 mt20">伝説の海溝</h1><div class="subtext Text-fjalla">${sub}</div>`;
+  assert.deepEqual([parseOfficialJpDetail(page('&nbsp;071&nbsp;/&nbsp;076 &nbsp; &nbsp;&nbsp;(左) &nbsp;072&nbsp;/&nbsp;076&nbsp; &nbsp;&nbsp;(右)')).number, parseOfficialJpDetail(page('&nbsp;071&nbsp;/&nbsp;076 &nbsp; &nbsp;&nbsp;(左) &nbsp;072&nbsp;/&nbsp;076&nbsp; &nbsp;&nbsp;(右)')).total], ['071', '076']);
+  assert.equal(parseOfficialJpDetail(page('&nbsp;056&nbsp;/&nbsp;184 &nbsp; &nbsp;&nbsp;(左上)')).number, '056');
+  assert.equal(parseOfficialJpDetail(page('&nbsp;GRA&nbsp;')).number, null, 'basic energy has no number');
+});
