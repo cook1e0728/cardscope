@@ -10,7 +10,9 @@
 ## agy Neon swarm 規劃與第 1 包（2026-12-02 凌晨，Claude＋agy）
 - 使用者指示：agy Neon swarm 主導規劃，Claude 協作，直接實作；使用者在睡覺。
 - 規劃與核對：`docs/NEXT_PLAN_20261202.md`（原文 `docs/research/swarm-plan-20261202.md`）。
-- 第 1 包（不改版面）：`gemini-4-neon-medium` 在 worktree `.claude/worktrees/wave2`（分支 `claude/wave2`）實作中：B2 特殊稀有度搜尋、eBay 引號、七龍珠覆蓋率、KV 不寫查無結果、登入回呼標頭、外連 rel、離線收藏頁。
+- 第 1 包已上線：PR #84（039d7fb），Worker 68d3927e。B2 特殊稀有度搜尋、eBay 引號、七龍珠覆蓋率、KV 不寫查無結果、登入回呼標頭、外連 rel、離線收藏頁。實作 `gemini-4-neon-medium`，Claude 審 diff。`npm test` 1291／1292（`second-db` hot cards 整套跑偶發失敗，單獨 3 次都過）。
+  - 正式站實測：`sr★` 381 筆、`R★` 736、`AP★` 54、`極P` 4、`pcsr` 20。部署前被查過的詞（`SR★`、`PcSR`…）邊緣快取約 10 分鐘內仍回舊的 0 筆。`SEC+`、`DON!!` 回 0 是資料庫本來就沒有這兩種稀有度（航海王只有 `SEC`）。
+- 第 2 包（D4 手機提示重疊、D3 無障礙，改畫面）：`gemini-4-neon-medium` 在 `.claude/worktrees/wave3`（分支 `claude/wave3-ui`）實作中；做完開 PR 附 1440／375 截圖，**等使用者看過才合併**。
 - 要截圖或使用者決定的：D4、D3、E3、WAF、第 4 批對標功能（見計畫書）。
 
 ## 下一波：swarm 未核對項目（2026-12-02，Claude）
