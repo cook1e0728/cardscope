@@ -1,6 +1,6 @@
 # 露天授權詢問信草稿（2026-12-01）
 
-**狀態：2026-12-01 經使用者同意，以使用者的 Gmail 寄出**（寄件信箱不記在 repo）。等露天回覆。
+**狀態：2026-12-01 誤用使用者個人 Gmail 寄出；2026-12-02 經使用者同意，改由網站信箱 cardseektcg@gmail.com 重寄（開頭註明以此信為準）。** 等露天回覆。
 
 - 寄到：service@ruten.com.tw（露天會員合約開頭列的公司信箱，<https://www.ruten.com.tw/help/member/4401/>）。官網沒有找到商務合作或聯盟行銷的專屬窗口；「關於露天」頁只有圖片。
 - 背景：過濾試驗見 `docs/research/ruten-filter-trial-20261201.md`；條款查證見 `docs/research/shop-scraping-terms-20261201.md`。
