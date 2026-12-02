@@ -43,6 +43,21 @@ test('collect asks for every product and every rarity, one request at a time', a
   assert.equal(raw.rarityLabelByKey['UA01BT/CGH-1-004_p1'], 'SR★★★', 'the parallel takes its starred rarity from the detail page');
 });
 
+test('incremental collect keeps only unknown cards and asks rarities per product that has new cards', async () => {
+  const asked = [];
+  const many = INDEX.replace('</select>', Array.from({ length: 100 }, (_, i) => `<option value="58${String(i).padStart(4, '0')}">X 【UA${i}BT】</option>`).join('') + '</select>');
+  const fetchText = async (url, body) => { asked.push(body ?? url); if (url.includes('detail_iframe')) return '<span class="rareData">SR★</span>'; return body?.startsWith('series=570101') ? LIST : url.endsWith('/cardlist/') ? many : ''; };
+  const known = new Set(['UA01BT/CGH-1-004', 'UA01BT/CGH-1-005']);
+  const raw = await collectUa({ fetchText, delay: 0, known });
+  assert.deepEqual(raw.cardsBySeries['570101'].map(c => c.key), ['UA01BT/CGH-1-004_p1']);
+  assert.ok(!asked.some(b => /^rare/.test(b)), 'no site-wide rarity query');
+  // index + 102 product lists + one rarity query per rarity for the one product with a new card + the new parallel's detail page + products page
+  assert.equal(asked.length, 1 + 102 + UA_RARITIES.length + 1 + 1);
+  const rows = buildUaRows(raw);
+  assert.deepEqual(rows.cards.map(c => [c.id, c.rarity]), [['union-arena-ua01bt-cgh-1-004-p1', 'SR★']]);
+  assert.deepEqual(rows.series.map(s => s.id), ['union-arena-ua01bt']);
+});
+
 test('booster release dates match the products page by name; precious boosters only match PC products', () => {
   const html = ['ブースターパック <br>コードギアス 反逆のルルーシュ Vol.2', 'プレシャスブースターパック <br>勝利の女神：NIKKE', 'ブースターパック <br>勝利の女神：NIKKE'].map((title, i) =>
     `<li class="productsDetail"><a href="./boosters/x${i}.php"><dt class="productsTit"><span class="js_productsTit">${title}</span></dt><dd class="productsDate"><span class="productsHeadTit">発売日</span><br>202${i}.03.2${i}</dd></a></li>`).join('');

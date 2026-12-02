@@ -2,6 +2,7 @@
 // docs/UA_SECOND_DB_PLAN.md 第 3 段：UNION ARENA 官方卡表 → 第二個 Supabase 專案（cardscope-ip2）。
 // 同 ADR 0034 的規則：只收文字事實與官方圖片網址（外連，不轉存）；每個請求間隔至少 1 秒。
 //   node scripts/import-union-arena.mjs plan  <plan.json>   抓官方卡表、產生計畫檔（不寫資料庫）
+//   node scripts/import-union-arena.mjs plan-new <plan.json> 增量：只收第二庫還沒有的卡（含新平行卡），要讀第二庫，不寫
 //   node scripts/import-union-arena.mjs apply <plan.json>   把計畫檔寫進第二庫（需 SUPABASE2_URL、SUPABASE2_SERVICE_KEY）
 // 寫入只新增（ignore-duplicates），既有列不改；重跑安全。抓取中斷時進度存在 <plan.json>.partial，重跑會接著做。
 import fs from 'node:fs';
@@ -94,7 +95,7 @@ async function officialText(url, body = null) {
 }
 
 /** progress：上次中斷時存下的進度（同一個物件會邊抓邊填）；save(progress) 在每個階段與每 50 張平行卡後呼叫，讓重跑接著做。 */
-export async function collectUa({ fetchText = officialText, delay = DELAY_MS, log = () => {}, progress = {}, save = () => {} } = {}) {
+export async function collectUa({ fetchText = officialText, delay = DELAY_MS, log = () => {}, progress = {}, save = () => {}, known = null } = {}) {
   const p = progress;
   p.series ??= parseUaSeries(await fetchText(`${UA_ORIGIN}/jp/cardlist/`));
   const series = p.series;
@@ -106,13 +107,15 @@ export async function collectUa({ fetchText = officialText, delay = DELAY_MS, lo
     p.cardsBySeries[entry.value] = parseUaCards(await fetchText(UA_LIST, new URLSearchParams({ series: entry.value }).toString()));
     log(`${entry.value} ${p.cardsBySeries[entry.value].length} ${entry.label}`);
   }
+  // known：第二庫已有的 card_no。增量模式只留新卡，稀有度只問有新卡的商品、平行卡詳細頁只讀新的（全量約 2,900 請求，增量多半一百多）。
+  if (known) for (const entry of series) p.cardsBySeries[entry.value] = p.cardsBySeries[entry.value].filter(card => !known.has(card.key));
   save(p);
   const ask = async form => { await pause(delay); return parseUaCards(await fetchText(UA_LIST, new URLSearchParams(form).toString())); };
   p.rarityByKey ??= {}; p.raritiesDone ??= [];
   for (const rarity of UA_RARITIES) {
     if (p.raritiesDone.includes(rarity)) continue;
     // 全站查詢結果太多時官方回 0 筆（2026-11-14 的 R、U、C）：改成逐商品查。
-    let list = await ask({ 'rare[]': rarity });
+    let list = known ? [] : await ask({ 'rare[]': rarity });
     if (!list.length) for (const entry of series) if (p.cardsBySeries[entry.value].length) list = list.concat(await ask({ series: entry.value, 'rare[]': rarity }));
     for (const card of list) p.rarityByKey[card.key] = p.rarityByKey[card.key] && p.rarityByKey[card.key] !== rarity ? `${p.rarityByKey[card.key]}|${rarity}` : rarity;
     p.raritiesDone.push(rarity); save(p);
@@ -134,12 +137,32 @@ export async function collectUa({ fetchText = officialText, delay = DELAY_MS, lo
   return { fetchedAt: new Date().toISOString(), series, cardsBySeries: p.cardsBySeries, rarityByKey: p.rarityByKey, rarityLabelByKey: p.rarityLabelByKey, boosters };
 }
 
-async function insertOnly(path, rows, onConflict) {
+function secondDb() {
   const base = process.env.SUPABASE2_URL, key = process.env.SUPABASE2_SERVICE_KEY;
   if (!base || !key) throw new Error('SUPABASE2_URL / SUPABASE2_SERVICE_KEY 沒有設定');
+  return { rest: `${base.replace(/\/$/, '')}/rest/v1`, headers: { apikey: key, Authorization: `Bearer ${key}` } };
+}
+
+/** 第二庫已有的 UNION ARENA card_no（含 _p 平行卡），給增量模式排除。 */
+async function knownUaKeys() {
+  const { rest, headers } = secondDb(), keys = new Set();
+  for (let offset = 0; ; offset += 1000) {
+    const response = await fetch(`${rest}/tcg_printings?source=eq.${UA_SOURCE}&select=provider_id&order=provider_id&offset=${offset}&limit=1000`, { headers });
+    if (!response.ok) throw new Error(`known ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    const rows = await response.json();
+    for (const row of rows) keys.add(row.provider_id);
+    if (rows.length < 1000) break;
+  }
+  // 讀到 0 筆多半是連錯庫或權限問題；照跑會把全部卡當新卡、退回全量抓取。
+  if (!keys.size) throw new Error('UA_KNOWN_EMPTY：第二庫讀不到任何 UNION ARENA 版本');
+  return keys;
+}
+
+async function insertOnly(path, rows, onConflict) {
+  const { rest, headers } = secondDb();
   for (let index = 0; index < rows.length; index += 500) {
-    const response = await fetch(`${base.replace(/\/$/, '')}/rest/v1${path}?on_conflict=${onConflict}`, { method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    const response = await fetch(`${rest}${path}?on_conflict=${onConflict}`, { method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
       body: JSON.stringify(rows.slice(index, index + 500)) });
     if (!response.ok) throw new Error(`${path} ${response.status}: ${(await response.text()).slice(0, 500)}`);
   }
@@ -150,9 +173,11 @@ export const UA_GAME_ROW = { id: 'union-arena', name_ja: 'UNION ARENA', name_en:
 export const PRODUCT_CATEGORY_ROW = { id: 'singles', name_en: 'Singles', name_zh: '單卡', sort_order: 10, description_zh: '可獨立查詢、收藏與比價的單張卡片。' };
 
 async function main([mode, file]) {
-  if (mode === 'plan' && file) {
+  if ((mode === 'plan' || mode === 'plan-new') && file) {
     const partial = `${file}.partial`, progress = fs.existsSync(partial) ? JSON.parse(fs.readFileSync(partial, 'utf8')) : {};
-    const raw = await collectUa({ log: line => console.error(line), progress, save: value => fs.writeFileSync(partial, JSON.stringify(value)) });
+    const known = mode === 'plan-new' ? await knownUaKeys() : null;
+    if (known) console.error(`known ${known.size}`);
+    const raw = await collectUa({ log: line => console.error(line), progress, save: value => fs.writeFileSync(partial, JSON.stringify(value)), known });
     const rows = buildUaRows(raw);
     fs.writeFileSync(file, JSON.stringify({ ...rows, raw }, null, 1));
     fs.rmSync(partial, { force: true });
@@ -166,7 +191,7 @@ async function main([mode, file]) {
     console.log('printings', await insertOnly('/tcg_printings', plan.printings, 'source,provider_id'));
     console.log('寫入完成；接著在第二庫執行 select public.browse_refresh_keys(); 重建瀏覽鍵。');
   } else {
-    console.error('用法：node scripts/import-union-arena.mjs plan|apply <plan.json>');
+    console.error('用法：node scripts/import-union-arena.mjs plan|plan-new|apply <plan.json>');
     process.exitCode = 2;
   }
 }
