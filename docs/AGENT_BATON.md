@@ -7,6 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 主庫 Disk IO Budget 快見底：監測改輕量（2026-12-02 晚，Claude，PR #94，Worker e6f1b238）
+- 元兇：UptimeRobot「cardseek 第二庫 (UA)」每 5 分鐘打 `/api/catalog/health`，每次跑約 19 秒的 `catalog_health_snapshot_v2`。11-30 起共 622 次、讀約 3.7 GB，佔主庫讀取約 55%。前端沒用到這個網址。
+- 修法：新增 `/api/catalog/health?storage=1`，只回 storage／secondStorage 狀態；監測網址已改成它，關鍵字不變。正式站回應 0.9 秒。
+- 第二名（約 13%）：帶 `p_game` 的分類索引 RPC（63 次）。sitemap_card_groups、價格變動等各 1–3%。等額度回升後再查，查詢量用 `extensions.pg_stat_statements`（自 11-30 02:28Z 重置）。
+- kv-snapshots 排程一天 4 次（`.github/workflows/kv-snapshots.yml`），若仍常見警告再考慮減少。
+
 ## 健檢包 C 預覽（2026-12-02 18:00，待站長看截圖，未上線）
 - 分支 `ui-pack-cd-preview`（已 push，未開 PR）：U1 搜尋後切篩選不洗掉結果、U2 遊戲頁搜尋不帶該遊戲地區且結果不再用它過濾、U3 榜單只在首頁／漲幅只在行情頁請求、手牌卡 ≥1600px 才挑、兔子主圖 fetchpriority=high、U4 目錄失敗顯示重試、U6 導覽不自動跳出且點暗幕可關、D3 篩選範例字、O1 分享此卡只給 /?game=&card=、A1 鎖背景含頂欄底欄側欄、O3 index.html 預設 canonical／og／twitter、A4 #a11yLive＋載入更多 aria-disabled。`npm test` 1319/1319。
 - 本機驗證（design-preview，前端本機、API 正式站）：遊戲頁 0 次榜單 API；寶可夢頁搜「皮卡丘」換排序仍 424 筆且不重打 /api/cards；七龍珠頁（TW）搜「芙莉蓮」100 筆（原 0）、「青眼白龍」有結果；截圖 `.claude/shots/pack-c/`（不進 git）。
