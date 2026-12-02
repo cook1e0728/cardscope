@@ -49,7 +49,7 @@ import { expandSearchAliases, loadSearchAliases } from './search-aliases.mjs';
 import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
-import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet } from './ygoprodeck.mjs';
+import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, joinInFlight } from './backend-reliability.mjs';
 import { CARD_ID_PATTERN, isBot, pageKind, taipeiDay } from './page-stats.mjs';
 import { CATALOG_REGION_IDS, createSupabaseClient, dbForGame, dbForId, getResponseByteSize } from './supabase-client.mjs';
@@ -670,6 +670,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const PRODUCT_CACHE_TTL_MS = Number(env?.PRODUCT_CACHE_TTL_MS ?? 600000);
 
   const fxCache = { data: null, expiresAt: 0 };
+  let fxPending = null;
   const catalogHealthCache = createBoundedSnapshotCache({ ttlMs: SNAPSHOT_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const catalogCoverageFallbackCache = createBoundedSnapshotCache({ ttlMs: COVERAGE_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const trendCache = { data: null, expiresAt: 0, promise: null };
@@ -708,12 +709,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const seoCache = new Map();
   const gradedCache = new Map();
   const gradedPending = new Map();
-  let gradedQuota = { day: '', used: 0, syncedFromKv: false };
+  let gradedQuota = { day: '', used: 0, syncedFromKv: false, lastWriteUsed: 0, lastWriteAt: 0 };
   const ebayCache = new Map();
   const ebayPending = new Map();
   let ebayToken = null;
   let ebayTokenPending = null;
-  let ebayQuota = { day: '', used: 0, syncedFromKv: false };
+  let ebayQuota = { day: '', used: 0, syncedFromKv: false, lastWriteUsed: 0, lastWriteAt: 0 };
   const shopCache = new Map();
   const shopPending = new Map();
   const shopLookups = new Map();
@@ -853,47 +854,54 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   async function getTwdRates() {
     const current = now();
     if (fxCache.data && fxCache.expiresAt > current) return { data: fxCache.data, cacheable: true };
-    const stored = db.supabaseConfigured() ? await loadStoredTwdRates() : null;
-    const storedAge = stored ? current - new Date(stored.fetchedAt).getTime() : Infinity;
-    if (storedAge < FX_CACHE_MS) {
-      fxCache.data = stored;
-      fxCache.expiresAt = current + Math.max(60000, FX_CACHE_MS - storedAge);
-      return { data: stored, cacheable: true };
-    }
-    const fallback = stored || {
-      rates: { TWD: 1, JPY: jpyToTwdFallback, USD: usdToTwdFallback, EUR: 35 },
-      updatedAt: null,
-      fetchedAt: new Date(current).toISOString(),
-      source: 'fallback'
-    };
-    try {
-      const response = await fetchFn('https://open.er-api.com/v6/latest/TWD', { signal: AbortSignal.timeout(12000) });
-      if (!response.ok) throw new Error(`FX_${response.status}`);
-      const body = await response.json();
-      const rates = { TWD: 1 };
-      if (body.result !== 'success') throw new Error('FX_RESULT');
-      for (const currency of ['JPY', 'USD', 'EUR', 'KRW', 'HKD']) {
-        const value = Number(body.rates?.[currency]);
-        if (Number.isFinite(value) && value > 0) rates[currency] = 1 / value;
+    if (fxPending) { const shared = fxPending; return joinInFlight(shared, () => { if (fxPending === shared) fxPending = null; }, () => getTwdRates()); }
+    const task = (async () => {
+      const stored = db.supabaseConfigured() ? await loadStoredTwdRates() : null;
+      const storedAge = stored ? current - new Date(stored.fetchedAt).getTime() : Infinity;
+      if (storedAge < FX_CACHE_MS) {
+        fxCache.data = stored;
+        fxCache.expiresAt = current + Math.max(60000, FX_CACHE_MS - storedAge);
+        return { data: stored, cacheable: true };
       }
-      if (!['JPY', 'USD', 'EUR'].every(c => rates[c])) throw new Error('FX_INCOMPLETE');
-      const jump = storedAge < FX_JUMP_WINDOW_MS && fxJump(stored.rates, rates);
-      if (jump) throw new Error(`FX_JUMP_${jump}`);
-      const data = {
-        rates,
-        updatedAt: body.time_last_update_utc ? new Date(body.time_last_update_utc).toISOString().slice(0, 10) : null,
-        fetchedAt: new Date(now()).toISOString(),
-        source: 'ExchangeRate-API'
+      const fallback = stored || {
+        rates: { TWD: 1, JPY: jpyToTwdFallback, USD: usdToTwdFallback, EUR: 35 },
+        updatedAt: null,
+        fetchedAt: new Date(current).toISOString(),
+        source: 'fallback'
       };
-      fxCache.data = data;
-      fxCache.expiresAt = now() + FX_CACHE_MS;
-      return { data, cacheable: true };
-    } catch (error) {
-      console.error('fx fetch failed', error?.message || error);
-      fxCache.data = fallback;
-      fxCache.expiresAt = now() + 60 * 60 * 1000;
-      return { data: fallback, cacheable: false };
-    }
+      try {
+        const response = await fetchFn('https://open.er-api.com/v6/latest/TWD', { signal: AbortSignal.timeout(12000) });
+        if (!response.ok) throw new Error(`FX_${response.status}`);
+        const body = await response.json();
+        const rates = { TWD: 1 };
+        if (body.result !== 'success') throw new Error('FX_RESULT');
+        for (const currency of ['JPY', 'USD', 'EUR', 'KRW', 'HKD']) {
+          const value = Number(body.rates?.[currency]);
+          if (Number.isFinite(value) && value > 0) rates[currency] = 1 / value;
+        }
+        if (!['JPY', 'USD', 'EUR'].every(c => rates[c])) throw new Error('FX_INCOMPLETE');
+        const jump = storedAge < FX_JUMP_WINDOW_MS && fxJump(stored.rates, rates);
+        if (jump) throw new Error(`FX_JUMP_${jump}`);
+        const data = {
+          rates,
+          updatedAt: body.time_last_update_utc ? new Date(body.time_last_update_utc).toISOString().slice(0, 10) : null,
+          fetchedAt: new Date(now()).toISOString(),
+          source: 'ExchangeRate-API'
+        };
+        fxCache.data = data;
+        fxCache.expiresAt = now() + FX_CACHE_MS;
+        return { data, cacheable: true };
+      } catch (error) {
+        console.error('fx fetch failed', error?.message || error);
+        fxCache.data = fallback;
+        fxCache.expiresAt = now() + 60 * 60 * 1000;
+        return { data: fallback, cacheable: false };
+      }
+    })().finally(() => {
+      if (fxPending === task) fxPending = null;
+    });
+    fxPending = task;
+    return task;
   }
 
   // ---- Storage / Health ----
@@ -2175,10 +2183,18 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const tasks = sourceDisplayDenied('yuyutei') ? [] : [['yuyutei', () => yuyuteiMarket(card, fx)]];
     if (card.game === 'yugioh') {
       tasks.push(['ygoprodeck', async () => {
+        // 優先用卡片密碼 id= 精確查，無密碼時退回 name= 精確查，避免 fname=&num=20 把短名經典卡擠出前 20 筆。
+        const passcode = yugiohPasscode(card);
         const wanted = String(card.nameEn || '').trim().toLowerCase();
-        if (!wanted) return [];
-        const found = await searchYgo(card.nameEn, { limit: 20 });
-        const match = found.find(x => String(x.name).trim().toLowerCase() === wanted);
+        let match = null;
+        if (passcode) {
+          const byId = await searchYgo(passcode, { mode: 'id' });
+          match = byId.find(x => String(x.providerCardId) === passcode) || byId[0] || null;
+        }
+        if (!match && wanted) {
+          const byName = await searchYgo(card.nameEn, { mode: 'name' });
+          match = byName.find(x => String(x.name).trim().toLowerCase() === wanted) || null;
+        }
         if (!match) return [];
         const printings = card.printings?.length
           ? card.printings.map(p => ({ number: p.localCardNumber, rarity: p.rarity, region: p.region }))
@@ -2563,8 +2579,16 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 營利開關：MONETIZATION=on 時停用限非商業的鑑定卡價格，eBay 連結改走 EPN 聯盟網址。
   const monetized = () => String(currentEnv?.MONETIZATION || '').trim().toLowerCase() === 'on';
   const epnCampaign = () => { const id = String(currentEnv?.EPN_CAMPAIGN_ID || '').trim(); return monetized() && /^\d{5,12}$/.test(id) ? id : ''; };
-  // 查無結果只留記憶體快取，不寫進 KV，避免不存在的查詢耗盡每日 1,000 次 KV 寫入額度。
-  const KV_SKIP_EMPTY_STATUSES = new Set(['no-match', 'empty', 'unsupported']);
+  // 查無結果／無成交只留記憶體與 Edge 快取，不寫進 KV，避免耗盡每日 1,000 次 KV 寫入額度。
+  const KV_SKIP_EMPTY_STATUSES = new Set(['no-match', 'no-sales', 'empty', 'unsupported']);
+  const QUOTA_WRITE_BATCH = 10;
+  const QUOTA_WRITE_INTERVAL_MS = 60_000;
+  function shouldFlushQuota(quota, dailyLimit, current) {
+    return quota.used >= dailyLimit
+      || (quota.lastWriteUsed === 0 && quota.used === 1)
+      || quota.used - quota.lastWriteUsed >= QUOTA_WRITE_BATCH
+      || (quota.used > quota.lastWriteUsed && current - quota.lastWriteAt >= QUOTA_WRITE_INTERVAL_MS);
+  }
 
   async function lookupGradedPrices(input, ctx) {
     const query = gradedQuery(input);
@@ -2590,19 +2614,26 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const rawLimit = Number(currentEnv?.GRADED_DAILY_LOOKUPS);
     const dailyLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : GRADED_DAILY_LOOKUPS;
     if (gradedQuota.day !== today) {
-      gradedQuota = { day: today, used: 0, syncedFromKv: false };
+      gradedQuota = { day: today, used: 0, syncedFromKv: false, lastWriteUsed: 0, lastWriteAt: 0 };
     }
     if (!gradedQuota.syncedFromKv) {
       const kvQuota = parseKvJson(await readKvRaw(currentEnv, KV_KEYS.gradedQuota));
       if (kvQuota && kvQuota.day === today && Number.isFinite(Number(kvQuota.used))) {
         gradedQuota.used = Math.max(gradedQuota.used, Number(kvQuota.used));
+        gradedQuota.lastWriteUsed = gradedQuota.used;
+        gradedQuota.lastWriteAt = current;
       }
       gradedQuota.syncedFromKv = true;
     }
     if (gradedQuota.used >= dailyLimit) return { status: 'daily-limit' };
     gradedQuota.used++;
-    const quotaWrite = writeKvRaw(currentEnv, KV_KEYS.gradedQuota, { day: today, used: gradedQuota.used }, 172800);
-    if (ctx?.waitUntil) ctx.waitUntil(quotaWrite);
+    // 節流 KV 配額寫入：首筆、每累計 10 次、滿 1 分鐘或達上限才同步，避免冷 isolate 每次請求寫 KV。
+    if (shouldFlushQuota(gradedQuota, dailyLimit, current)) {
+      gradedQuota.lastWriteUsed = gradedQuota.used;
+      gradedQuota.lastWriteAt = current;
+      const quotaWrite = writeKvRaw(currentEnv, KV_KEYS.gradedQuota, { day: today, used: gradedQuota.used }, 172800);
+      if (ctx?.waitUntil) ctx.waitUntil(quotaWrite);
+    }
 
     const task = (async () => {
       const [fxResult, response] = await Promise.all([
@@ -2689,32 +2720,36 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (memHit && memHit.expiresAt > current) {
       return { status: memHit.items.length ? 'ok' : 'no-match', enabled: true, limited: false, items: memHit.items };
     }
-    if (ebayPending.has(cacheKey)) return ebayPending.get(cacheKey);
-
-    const today = new Date(current + 8 * 3600e3).toISOString().slice(0, 10);
-    const rawLimit = Number(currentEnv?.EBAY_DAILY_LOOKUPS);
-    const dailyLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : EBAY_DAILY_LOOKUPS;
-    if (ebayQuota.day !== today) {
-      ebayQuota = { day: today, used: 0, syncedFromKv: false };
-    }
-    if (!ebayQuota.syncedFromKv) {
-      const kvQuota = parseKvJson(await readKvRaw(currentEnv, KV_KEYS.ebayQuota));
-      if (kvQuota && kvQuota.day === today && Number.isFinite(Number(kvQuota.used))) {
-        ebayQuota.used = Math.max(ebayQuota.used, Number(kvQuota.used));
-      }
-      ebayQuota.syncedFromKv = true;
-    }
-    if (ebayQuota.used >= dailyLimit) {
-      return { status: 'limited', enabled: true, limited: true, items: [] };
-    }
-    ebayQuota.used++;
-    // 控制 KV 寫入頻率（每日上限 1,000 次）：首筆、每 10 筆或達上限時同步至 KV。
-    if (dailyLimit <= 50 || ebayQuota.used === 1 || ebayQuota.used >= dailyLimit || ebayQuota.used % 10 === 0) {
-      const quotaWrite = writeKvRaw(currentEnv, KV_KEYS.ebayQuota, { day: today, used: ebayQuota.used }, 172800);
-      if (ctx?.waitUntil) ctx.waitUntil(quotaWrite);
-    }
+    if (ebayPending.has(cacheKey)) { const shared = ebayPending.get(cacheKey); return joinInFlight(shared, () => { if (ebayPending.get(cacheKey) === shared) ebayPending.delete(cacheKey); }, () => lookupEbayListings(input, ctx)); }
 
     const task = (async () => {
+      const today = new Date(current + 8 * 3600e3).toISOString().slice(0, 10);
+      const rawLimit = Number(currentEnv?.EBAY_DAILY_LOOKUPS);
+      const dailyLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.floor(rawLimit) : EBAY_DAILY_LOOKUPS;
+      if (ebayQuota.day !== today) {
+        ebayQuota = { day: today, used: 0, syncedFromKv: false, lastWriteUsed: 0, lastWriteAt: 0 };
+      }
+      if (!ebayQuota.syncedFromKv) {
+        const kvQuota = parseKvJson(await readKvRaw(currentEnv, KV_KEYS.ebayQuota));
+        if (kvQuota && kvQuota.day === today && Number.isFinite(Number(kvQuota.used))) {
+          ebayQuota.used = Math.max(ebayQuota.used, Number(kvQuota.used));
+          ebayQuota.lastWriteUsed = ebayQuota.used;
+          ebayQuota.lastWriteAt = current;
+        }
+        ebayQuota.syncedFromKv = true;
+      }
+      if (ebayQuota.used >= dailyLimit) {
+        return { status: 'limited', enabled: true, limited: true, items: [] };
+      }
+      ebayQuota.used++;
+      // 節流 KV 配額寫入：首筆、每累計 10 次、滿 1 分鐘或達上限才同步，避免冷 isolate 放大寫入。
+      if (shouldFlushQuota(ebayQuota, dailyLimit, current)) {
+        ebayQuota.lastWriteUsed = ebayQuota.used;
+        ebayQuota.lastWriteAt = current;
+        const quotaWrite = writeKvRaw(currentEnv, KV_KEYS.ebayQuota, { day: today, used: ebayQuota.used }, 172800);
+        if (ctx?.waitUntil) ctx.waitUntil(quotaWrite);
+      }
+
       const auth = await getEbayAccessToken(clientId, clientSecret, ctx);
       const response = await fetchFn(`${EBAY_SEARCH_URL}?${new URLSearchParams(query.params)}`, {
         signal: AbortSignal.timeout(10000),
@@ -2732,7 +2767,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       ebayCache.set(cacheKey, { items, expiresAt: now() + EBAY_TTL_MS });
       return { status: items.length ? 'ok' : 'no-match', enabled: true, limited: false, items };
     })().finally(() => {
-      ebayPending.delete(cacheKey);
+      if (ebayPending.get(cacheKey) === task) ebayPending.delete(cacheKey);
     });
     ebayPending.set(cacheKey, task);
     return task;
@@ -2773,14 +2808,6 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
 
     const task = (async () => {
-      const kvCacheKey = `${KV_KEYS.shopCachePrefix}${query.key}`;
-      const kvCached = parseKvJson(await readKvRaw(currentEnv, kvCacheKey));
-      if (kvCached && kvCached.value && Number(kvCached.expiresAt) > current) {
-        if (shopCache.size >= 500) shopCache.delete(shopCache.keys().next().value);
-        shopCache.set(memKey, { value: kvCached.value, expiresAt: Number(kvCached.expiresAt) });
-        return kvCached.value;
-      }
-
       let lookup = shopLookups.get(credKey);
       if (!lookup) {
         lookup = createShopListings({
@@ -2801,10 +2828,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const expiresAt = now() + SHOP_TTL_MS;
         if (shopCache.size >= 500) shopCache.delete(shopCache.keys().next().value);
         shopCache.set(memKey, { value, expiresAt });
-        if (!KV_SKIP_EMPTY_STATUSES.has(value.status)) {
-          const cacheWrite = writeKvRaw(currentEnv, kvCacheKey, { value, expiresAt }, Math.floor(SHOP_TTL_MS / 1000));
-          if (ctx?.waitUntil) ctx.waitUntil(cacheWrite);
-        }
+        // shop-listings 已有 6 小時 Edge Cache，不逐卡寫入 KV 以節省免費版每日 1,000 次寫入額度。
       }
       return value;
     })().finally(() => {
@@ -2873,6 +2897,17 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const key = `${target.kind}:${target.id}:${baseUrl}`;
     let entry = seoCacheGet(key);
     if (entry === undefined) {
+      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl });
+      const edgeHit = await matchEdgeCache(cacheReq);
+      if (edgeHit) {
+        try {
+          const parsed = await edgeHit.json();
+          if (parsed && parsed.seo) {
+            seoCacheSet(key, parsed, SEO_CACHE_TTL_MS);
+            return parsed;
+          }
+        } catch {}
+      }
       try {
         const seo = await withTimeout(
           target.kind === 'card'
@@ -2883,6 +2918,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         );
         entry = seo ? { seo } : { missing: true };
         seoCacheSet(key, entry, seo ? SEO_CACHE_TTL_MS : SEO_NEGATIVE_TTL_MS);
+        if (seo) {
+          writeEdgeCache(ctx, cacheReq, jsonRes(200, entry), `public, max-age=${Math.floor(SEO_CACHE_TTL_MS / 1000)}`);
+        }
       } catch (error) {
         console.error('seo lookup failed', error?.message || error);
         return { fallback: true };
@@ -3068,9 +3106,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'catalog-sync-status': {
           if (!db.supabaseConfigured()) return jsonRes(200, { data: [] });
+          const cacheReq = canonicalEdgeKeyRequest('catalog-sync-status', '/api/catalog/sync-status');
+          const cached = await matchEdgeCache(cacheReq, 'no-store');
+          if (cached) return cached;
           try {
             const data = await db.fetchJson('/catalog_sync_runs?select=provider,scope,status,rowsSeen:rows_seen,rowsWritten:rows_written,startedAt:started_at,finishedAt:finished_at&provider=not.in.(price-snapshot,price-archive)&order=started_at.desc&limit=12', { db: 'main' });
-            return jsonRes(200, { data });
+            const res = jsonRes(200, { data });
+            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=300');
+            return res;
           } catch (error) {
             console.error('sync status failed', error?.message || error);
             return jsonRes(502, { error: '資料暫時無法讀取' });
@@ -3644,16 +3687,26 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'graded-prices': {
+          const input = {
+            tcgPlayerId: url.searchParams.get('tcgPlayerId'),
+            set: url.searchParams.get('set'),
+            number: url.searchParams.get('number')
+          };
+          const query = gradedQuery(input);
+          if (!query) return jsonRes(200, { data: { status: 'unsupported' } });
+          if (monetized() || !String(currentEnv?.POKEMONPRICETRACKER_API_KEY || '').trim()) {
+            return jsonRes(200, { data: { status: 'not-configured' } });
+          }
+          const cacheReq = canonicalEdgeKeyRequest('graded-prices', '/api/graded-prices', { q: query.key });
+          const cached = await matchEdgeCache(cacheReq, 'no-store');
+          if (cached) return cached;
           try {
-            const data = await lookupGradedPrices(
-              {
-                tcgPlayerId: url.searchParams.get('tcgPlayerId'),
-                set: url.searchParams.get('set'),
-                number: url.searchParams.get('number')
-              },
-              ctx
-            );
-            return jsonRes(200, { data });
+            const data = await lookupGradedPrices(input, ctx);
+            const res = jsonRes(200, { data });
+            if (data.status === 'ok' || data.status === 'no-sales' || data.status === 'no-match') {
+              writeEdgeCache(ctx, cacheReq, res, `public, max-age=${Math.floor(GRADED_TTL_MS / 1000)}`);
+            }
+            return res;
           } catch (error) {
             console.error('graded prices failed', error?.message || error);
             return jsonRes(502, { error: '資料暫時無法讀取' });
@@ -4066,7 +4119,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 平常流量小，幾乎每次開啟都直接寫；被大量請求時寫入次數有上限。只送頁面種類或卡號與次數，不存 IP、UA、查詢字串（與 providers/page-stats.mjs 同規則）。
   // shortcut: isolate 在兩次寫入之間被回收時，那 10 秒內合併的次數會遺失；統計本來就是概數。
   const STATS_FLUSH_MS = 10_000;
-  const statsBuffers = { page_stats_add: { counts: {}, at: 0 }, card_hot_add: { counts: {}, at: 0 } };
+  // 冷 isolate 啟動時把 at 設為 now()，避免每個新 isolate 首筆請求就立刻搶寫當日單列鎖。
+  const statsInitAt = now();
+  const statsBuffers = { page_stats_add: { counts: {}, at: statsInitAt }, card_hot_add: { counts: {}, at: statsInitAt } };
   function bumpStats(rpc, counts, ctx) {
     if (!db.supabaseConfigured() || typeof ctx?.waitUntil !== 'function') return;
     const buffer = statsBuffers[rpc], day = taipeiDay(now());

@@ -2915,16 +2915,16 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     assert.equal(yahooShopCalls, 1);
     assert.equal(rakutenShopCalls, 1);
     const shopKvKeysBeforeErr = [...kvStore.keys()].filter(k => k.startsWith(KV_KEYS.shopCachePrefix));
-    assert.equal(shopKvKeysBeforeErr.length, 1, '日本網購查詢結果應寫入 KV 6 小時快取');
+    assert.equal(shopKvKeysBeforeErr.length, 0, '日本網購查詢已有 6h Edge Cache，不應逐卡寫入 KV');
 
-    const sRes2 = await marketWorker2.fetch(
+    const sRes2 = await marketWorker1.fetch(
       new Request('https://cardseektcg.com/api/shop-listings?game=pokemon&name=%E3%83%94%E3%82%AB%E3%83%81%E3%83%A5%E3%82%A6&number=025/165'),
       configuredEnv
     );
     assert.equal(sRes2.status, 200);
     assert.deepEqual(await sRes2.json(), sJson1);
-    assert.equal(yahooShopCalls, 1, '新 Isolate 應命中 KV 快取而不重複呼叫 Yahoo');
-    assert.equal(rakutenShopCalls, 1, '新 Isolate 應命中 KV 快取而不重複呼叫 Rakuten');
+    assert.equal(yahooShopCalls, 1, '同 Isolate 應命中記憶體快取而不重複呼叫 Yahoo');
+    assert.equal(rakutenShopCalls, 1, '同 Isolate 應命中記憶體快取而不重複呼叫 Rakuten');
 
     state.failShopUpstream = true;
     const sErrRes = await marketWorker1.fetch(
@@ -2940,7 +2940,7 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     assert.ok(sErrJson.data.errors);
     assert.equal(
       [...kvStore.keys()].filter(k => k.startsWith(KV_KEYS.shopCachePrefix)).length,
-      1,
+      0,
       '錯誤結果不應寫入 KV 快取'
     );
     state.failShopUpstream = false;

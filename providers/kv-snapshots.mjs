@@ -26,7 +26,7 @@ import {
   renderUrlSet,
   seriesSitemapEntries
 } from './seo.mjs';
-import { createSupabaseClient, dbForGame, dbForId } from './supabase-client.mjs';
+import { SECOND_DB_GAMES, createSupabaseClient, dbForGame, dbForId } from './supabase-client.mjs';
 import {
   BROWSE_CARD_SELECT,
   BROWSE_IMAGE_SELECT,
@@ -1093,6 +1093,13 @@ export function createSnapshotGenerator({
     const seriesRows = [];
     await collectSitemapRows(groups, seriesRows, 'main');
     if (db.secondDbConfigured()) {
+      // 第二庫啟用時濾掉主庫殘留的 SECOND_DB_GAMES（yugioh／union-arena）列，避免重複或已刪除的舊網址進 sitemap。
+      for (const [id, entry] of groups) {
+        if (SECOND_DB_GAMES.has(entry.game)) groups.delete(id);
+      }
+      for (let i = seriesRows.length - 1; i >= 0; i--) {
+        if (SECOND_DB_GAMES.has(seriesRows[i]?.game_id)) seriesRows.splice(i, 1);
+      }
       // 第二庫失敗就整份丟錯：只有主庫的 sitemap 會少掉遊戲王／UNION ARENA 的網址，不能蓋掉 KV 裡上一份好的。
       const secondGroups = new Map();
       await collectSitemapRows(secondGroups, seriesRows, 'ip2');

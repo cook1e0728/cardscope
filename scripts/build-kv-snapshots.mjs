@@ -156,11 +156,12 @@ export async function runSnapshotBuild({
           snapshots[sitemapCardsKvKey(i + 1)] = payload.cards[i];
         }
         if (push) {
-          await pushKv(KV_KEYS.sitemapIndex, indexDoc);
+          // 先寫齊 series 與所有 cards 分片，最後才寫 sitemapIndex，避免讀到尚未寫入的分片。
           await pushKv(KV_KEYS.sitemapSeries, payload.series);
           for (let i = 0; i < payload.cards.length; i++) {
             await pushKv(sitemapCardsKvKey(i + 1), payload.cards[i]);
           }
+          await pushKv(KV_KEYS.sitemapIndex, indexDoc);
         }
       } else {
         snapshots[entry.key] = payload;
