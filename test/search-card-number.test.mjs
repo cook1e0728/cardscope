@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { cardNumberTerms } from '../providers/catalog-core.mjs';
+import { isCardNumberQuery } from '../providers/search-query.mjs';
 
 // 搜尋延遲（docs/evidence/search-perf-20261015.md）：對沖請求、單飛、過期先回、不分大小寫快取鍵、卡號寫法。
 // 每個測試各起一個假 Supabase 與一個 server.mjs 子行程，環境變數只影響該子行程。
@@ -58,4 +60,16 @@ test('a card number typed with a space also searches the stored spelling (SV6a 0
     for(const plain of ['Pikachu ex','luffy','30th','三十周年','SV6a-090']){await search(plain)}
     assert.ok(bodies.slice(2).every(b=>!b.p_patterns.some(p=>/^%[a-z0-9]{1,4}-\d+%$/i.test(p)&&p.toLowerCase()!=='%sv6a-090%'&&p.toLowerCase()!=='%30th%')),'other queries get no extra card-number spelling');
   });
+});
+
+test('C2: 帶分母卡號（SV8a 217/187、217/187）剝離分母並展開 SV8a-217 與 217',()=>{
+  const terms=cardNumberTerms('SV8a 217/187');
+  assert.ok(terms.map(t=>t.toLowerCase()).includes('sv8a-217'),'含 sv8a-217');
+  assert.ok(terms.includes('SV8a 217'),'含 SV8a 217');
+  assert.ok(terms.includes('217'),'含 217');
+  assert.equal(isCardNumberQuery('SV8a 217/187'),true);
+  assert.equal(isCardNumberQuery('217/187'),true);
+  assert.deepEqual(cardNumberTerms('217/187'),['217']);
+  assert.deepEqual(cardNumberTerms('005/187'),['005','5']);
+  assert.ok(cardNumberTerms('SV8a-217/187').map(t=>t.toLowerCase()).includes('sv8a-217'));
 });

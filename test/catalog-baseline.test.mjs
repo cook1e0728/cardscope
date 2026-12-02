@@ -8,7 +8,7 @@ import {
   validateCatalogBaselineRegistry
 } from '../providers/catalog-baseline.mjs';
 
-const games = ['pokemon', 'onepiece', 'yugioh', 'weiss-schwarz', 'haikyuu', 'dragonball-fw'];
+const games = ['pokemon', 'onepiece', 'yugioh', 'weiss-schwarz', 'haikyuu', 'dragonball-fw', 'union-arena'];
 
 function clone(value) {
   return structuredClone(value);

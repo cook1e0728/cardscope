@@ -8,6 +8,7 @@ export const PACK_PRIZE_WINDOW_DAYS=90,PACK_PRIZE_LIMIT=10,SERIES_HIT_PER_GAME=6
 export const PACK_PRIZE_GAMES=Object.freeze([
   {game:'pokemon',top:'SAR'},
   {game:'onepiece',top:'SEC',code:/^(?:OP|EB|PRB)-?\d/i},
+  {game:'dragonball-fw',top:'SCR',code:/^(?:FB|SB)-?\d/i},
   {game:'weiss-schwarz',top:'SP'},
   // UNION ARENA 只看補充包（UA..BT、EX..BT）；稀有度排名見 data/rarity-rankings.json。
   {game:'union-arena',top:'SR★',code:/^(?:UA|EX)\d+BT$/i}
@@ -35,9 +36,9 @@ export function prizeSeriesCandidates(series,{game,code}={},today=new Date().toI
   return releases.sort((a,b)=>debut(b).localeCompare(debut(a))||String(a[0].id).localeCompare(String(b[0].id)));
 }
 
-// 航海王、UNION ARENA 異圖：官方卡號後面帶 _p1、_p2…（同卡號）。
+// 航海王、UNION ARENA、七龍珠超 FW 異圖：官方卡號後面帶 _p1、_p2…（同卡號）。
 // 官方編號 EB05-006_p2；單卡讀取（置頂卡）沒有 providerId 時看卡片 id 的 -p2 結尾。
-export const isAltArt=card=>/_p\d+$/i.test(String(card?.providerId||''))||/^(?:onepiece|union-arena)-.*-p\d+$/i.test(String(card?.id||''));
+export const isAltArt=card=>/_p\d+$/i.test(String(card?.providerId||''))||/^(?:onepiece|union-arena|dragonball-fw)-.*-p\d+$/i.test(String(card?.id||''));
 // 先比新台幣（歐元與美元參考價混在一起時才可比），沒有匯率時才比原幣。
 const priceOf=card=>Number(card?.referencePrice?.amountTwd)||Number(card?.referencePrice?.amount)||0;
 // 同一張卡（跨版本合併）在這一彈的版本：稀有度、卡號以它為準（重印可能比頂層稀有度低）。

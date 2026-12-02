@@ -352,7 +352,7 @@ test('worker serves static SEO pages, ETag 304, HEAD, robots.txt, security.txt a
 
     const ua = await handler.fetch(new Request('https://cardseektcg.com/?game=union-arena'), env);
     const uaBody = await ua.text();
-    assert.match(uaBody, /<title>UNION ARENA卡牌圖鑑｜好卡在 CardSeek<\/title>/);
+    assert.match(uaBody, /<title>UNION ARENA 卡牌圖鑑｜好卡在 CardSeek<\/title>/);
     assert.match(uaBody, /<link rel="canonical" href="https:\/\/cardseektcg\.com\/\?game=union-arena">/);
 
     const onepieceAll = await handler.fetch(new Request('https://cardseektcg.com/?game=onepiece&view=all'), env);

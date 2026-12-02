@@ -66,6 +66,18 @@ for (const [code, alias] of aliasPairs) {
 for (const code of spellings.keys()) {
   if (isRarityToken(code)) TOKEN_TO_CODE.set(code.toLowerCase(), code);
 }
+// 黏連在非 ASCII 卡名後的稀有度尾綴（由長到短比對，讓 SR★★★／PcSR★／SR★／R★／SEC+／SP卡／極P 都能正確切開，
+// 同時排除單純漢字稀有度「極／秘／頂」以免誤切「究極龍」「神秘」等卡名）。
+const GLUED_RARITY_TOKENS = [...TOKEN_TO_CODE.keys()]
+  .filter(token => /^[a-z]/.test(token) || /^[極頂]p$/i.test(token))
+  .sort((a, b) => b.length - a.length);
+const GLUED_RARITY_ALTS = GLUED_RARITY_TOKENS.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+export const GLUED_RARITY_SUFFIX_RE = GLUED_RARITY_ALTS
+  ? new RegExp(`([^\\x00-\\x7F])(${GLUED_RARITY_ALTS})(?=\\s|$)`, 'gi')
+  : null;
+export const GLUED_RARITY_TOKEN_RE = GLUED_RARITY_ALTS
+  ? new RegExp(`^([^\\x00-\\x7F]+?)(${GLUED_RARITY_ALTS})$`, 'i')
+  : null;
 
 // 與資料庫 tcg_search_fold 同一個折疊（小寫、NFKC、去空白／中點／連字號等），伺服器的 normalizeSearch 也是這個規則。
 export const foldSearch = value => String(value ?? '').toLocaleLowerCase().normalize('NFKC').replace(/[\s・·._:：'’"\-<>\[\]​-‍⁠﻿]/g, '');
@@ -158,13 +170,15 @@ function extractAnniversary(text) {
   return feature ? { feature, rest, matched: m[0].trim() } : null;
 }
 
-// 卡號格式檢查（與 server.mjs cardNumberTerms 同一條件：SV6a 090、SV6a-090、OP-17-118、BETB EN060）。
+// 卡號格式檢查（與 server.mjs cardNumberTerms 同一條件：SV6a 090、SV6a-090、SV8a 217/187、217/187、OP-17-118、BETB EN060）。
 export function isCardNumberQuery(term) {
   const text = String(term ?? '').normalize('NFKC').trim();
+  if (/^\d{1,4}\/\d{1,4}$/.test(text)) return true;
   const tokens = text.split(/[\s\-‐-―]+/).filter(Boolean);
   if (tokens.length < 2 || tokens.length > 3) return false;
-  const head = tokens.slice(0, -1).join(''), last = tokens.at(-1) || '';
-  return tokens.every(t => /^[a-z0-9]+$/i.test(t)) && /^[a-z]{1,5}\d{0,3}[a-z]?$/i.test(head) && /^[a-z]{0,3}\d{1,4}$/i.test(last);
+  const head = tokens.slice(0, -1).join(''), rawLast = tokens.at(-1) || '';
+  const last = rawLast.replace(/\/\d{1,4}$/, '');
+  return tokens.slice(0, -1).every(t => /^[a-z0-9]+$/i.test(t)) && /^[a-z]{1,5}\d{0,3}[a-z]?$/i.test(head) && /^[a-z]{0,3}\d{1,4}$/i.test(last);
 }
 
 // 拆出系列核心名（剝除常見商品包裝前綴與括號，供文字系列名比對）。
@@ -393,11 +407,14 @@ function extractCatalogSeries(name, seriesIndex) {
 // 拆出稀有度與版本詞的純函式（供原始字串與抽離周年後的字串共用）。
 function extractRarityAndRegion(text) {
   const rarities = [];
-  // 「阿爾宙斯UR」「ピカチュウSAR」與黏連版本詞「皮卡丘台版」「台版皮卡丘」也拆開（EX、GX、VSTAR 等卡名字尾不是代碼，不受影響）
+  // 先拆黏連版本詞（「皮卡丘台版」「台版皮卡丘」「五條悟SR★日版」），再拆黏連稀有度（「阿爾宙斯UR」「ピカチュウSAR」「五條悟SR★」「日向翔陽極P」）；
+  // EX、GX、VSTAR 等卡名字尾不在 TOKEN_TO_CODE 內，不受影響。
   let rest = String(text ?? '').normalize('NFKC')
-    .replace(/([^\x00-\x7F])([A-Za-z]{2,5})(?=\s|$)/g, (match, before, code) => CODE_WORDS.has(code.toUpperCase()) ? `${before} ${code}` : match)
     .replace(/(^|\s)(日文版|日版|台版|美版|韓版)(?=[^\s])/g, '$1$2 ')
     .replace(/([^\s])(日文版|日版|台版|美版|韓版)(?=\s|$)/g, '$1 $2');
+  if (GLUED_RARITY_SUFFIX_RE) {
+    rest = rest.replace(GLUED_RARITY_SUFFIX_RE, (match, before, code) => TOKEN_TO_CODE.has(code.toLowerCase()) ? `${before} ${code}` : match);
+  }
   for (const [pattern, code] of phraseRules) if (pattern.test(rest)) { rest = rest.replace(pattern, ' '); rarities.push(code) }
   let region = null;
   const kept = [];

@@ -27,7 +27,12 @@
     { "alias": "黑崎一護", "expandsTo": "黒崎 一護", "kind": "character", "evidence": "《BLEACH 死神》台灣東立官方譯名對應日文「黒崎 一護」。" },
     { "alias": "朽木露琪亞", "expandsTo": "朽木 ルキア", "kind": "character", "evidence": "《BLEACH 死神》台灣東立官方譯名。" },
     { "alias": "更木劍八", "expandsTo": "更木 剣八", "kind": "character", "evidence": "《BLEACH 死神》台灣東立官方譯名對應日文「剣八」。" },
-    { "alias": "綠谷出久", "expandsTo": "緑谷 出久", "kind": "character", "evidence": "《我的英雄學院》台灣官方譯名對應日文「緑谷」。" }
+    { "alias": "綠谷出久", "expandsTo": "緑谷 出久", "kind": "character", "evidence": "《我的英雄學院》台灣官方譯名對應日文「緑谷」。" },
+    { "alias": "五條", "expandsTo": "五条", "kind": "character", "evidence": "《咒術迴戰》五條悟姓氏簡稱對應日文「五条」（由既有已驗證條目「五條悟→五条 悟」衍生）。" },
+    { "alias": "伏黑", "expandsTo": "伏黒", "kind": "character", "evidence": "《咒術迴戰》伏黑惠姓氏簡稱對應日文「伏黒」（由既有已驗證條目「伏黑惠→伏黒 恵」衍生）。" },
+    { "alias": "黑崎", "expandsTo": "黒崎", "kind": "character", "evidence": "《BLEACH 死神》黑崎一護姓氏簡稱對應日文「黒崎」（由既有已驗證條目「黑崎一護→黒崎 一護」衍生）。" },
+    { "alias": "露琪亞", "expandsTo": "ルキア", "kind": "character", "evidence": "《BLEACH 死神》朽木露琪亞名字簡稱對應日文「ルキア」（由既有已驗證條目「朽木露琪亞→朽木 ルキア」衍生）。" },
+    { "alias": "綠谷", "expandsTo": "緑谷", "kind": "character", "evidence": "《我的英雄學院》綠谷出久姓氏簡稱對應日文「緑谷」（由既有已驗證條目「綠谷出久→緑谷 出久」衍生）。" }
   ],
   "uncertain": []
 }

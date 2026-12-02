@@ -599,3 +599,49 @@ test('matchSeriesIndex 命中超過 50 筆系列時，先依 region 篩選再截
   assert.equal(res.matched.length, 50);
   assert.ok(res.matched.every(entry => entry.region === 'TW'));
 });
+
+test('D6: 黏連特殊稀有度（如 五條悟SR★、黑尾鐵朗極P）可正確展開別名並拆出名稱與稀有度', async () => {
+  const { expandSearchAliases, loadSearchAliases } = await import('../providers/search-aliases.mjs');
+  const uaIndex = await loadSearchAliases('union-arena');
+  const hqIndex = await loadSearchAliases('haikyuu');
+
+  const direct = parseSearchQuery('五條悟SR★');
+  assert.equal(direct.name, '五條悟');
+  assert.deepEqual(direct.rarities, ['SR★']);
+
+  const expanded = expandSearchAliases('五條悟SR★', uaIndex);
+  assert.equal(expanded, '五条 悟SR★');
+  const parsedExpanded = parseSearchQuery(expanded);
+  assert.equal(parsedExpanded.name, '五条 悟');
+  assert.deepEqual(parsedExpanded.rarities, ['SR★']);
+
+  const multiStar = parseSearchQuery(expandSearchAliases('五條悟SR★★★日版', uaIndex));
+  assert.equal(multiStar.name, '五条 悟');
+  assert.deepEqual(multiStar.rarities, ['SR★★★']);
+  assert.equal(multiStar.region, 'JP');
+
+  const hqExpanded = parseSearchQuery(expandSearchAliases('黑尾鐵朗極P', hqIndex));
+  assert.equal(hqExpanded.name, '黒尾 鉄朗');
+  assert.deepEqual(hqExpanded.rarities, ['極P']);
+
+  assert.equal(expandSearchAliases('澤村大地', hqIndex), '沢村 大地');
+  assert.equal(expandSearchAliases('白鳥澤', hqIndex), '白鳥沢');
+  assert.equal(expandSearchAliases('稻荷崎', hqIndex), '稲荷崎');
+  assert.equal(expandSearchAliases('五條', uaIndex), '五条');
+  assert.equal(expandSearchAliases('黑崎', uaIndex), '黒崎');
+});
+
+test('S6: postgrestInList 移除雙引號與反斜線；validCardId 擋反斜線／逗號／引號且放行現有合法卡 ID', async () => {
+  const { postgrestInList, validCardId } = await import('../providers/catalog-core.mjs');
+  assert.equal(postgrestInList(['a"b', 'c\\d', 'e"\\f']), 'in.("ab","cd","ef")');
+  assert.equal(validCardId('pokemon-tcgdex-ja-sv8a-217'), true);
+  assert.equal(validCardId('union-arena-ua01bt-cgh-1-004-p1'), true);
+  assert.equal(validCardId('dragonball-fw-fb11-001-p1'), true);
+  for (const bad of ['', null, undefined, 'a\\b', 'a,b', 'a"b', 'a(b)', 'a b', 'a\u0000b', 'x'.repeat(129)]) {
+    assert.equal(validCardId(bad), false, `應拒絕非法卡 ID: ${String(bad)}`);
+  }
+  const resolved = JSON.parse(await readFile(new URL('../data/card-related-resolved.json', import.meta.url), 'utf8'));
+  const sampleIds = Object.keys(resolved.cards || {});
+  assert.ok(sampleIds.length > 0);
+  for (const id of sampleIds) assert.equal(validCardId(id), true, `合法卡 ID 應通過: ${id}`);
+});

@@ -50,12 +50,32 @@ export const regionLabel = region => REGION_LABELS[String(region || '').toUpperC
 export const seriesName = series => pickFirst(series?.nameZh, series?.nameJa, series?.nameEn, series?.nameKo, series?.officialCode);
 
 const clamp = (value, max) => { const chars = Array.from(value); return chars.length <= max ? value : `${chars.slice(0, max - 1).join('')}…`; };
+const SERIES_PAGE_SIZE = 48;
+
+// 清理台版官方卡名來源標記：<火箭隊的>超夢ex → 火箭隊的超夢ex、博士的研究 [支援者] → 博士的研究。
+// 僅清理含中日文字元的 <...>／[...] 標記，避免動到非標記或惡意 HTML 測試字串（後者仍由 escapeHtml 跳脫）。
+function cleanCardName(value) {
+  const raw = text(value)
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, '')
+    .replace(/<([^<>]*[\u3040-\u30ff\u3400-\u9fff][^<>]*)>/g, '$1')
+    .trim();
+  const match = raw.match(/^(.+?)\s*\[([^\[\]]*[\u3040-\u30ff\u3400-\u9fff][^\[\]]*)\]$/);
+  return match ? match[1].trim() : raw;
+}
+
+// 英文／數字與中日文交界補空白（如 UNION ARENA 卡牌圖鑑、日版 UNION ARENA），中日文相接維持緊貼。
+function joinZh(left, right) {
+  if (!left || !right) return `${left}${right}`;
+  const asciiEnd = /[A-Za-z0-9]$/.test(left), cjkStart = /^[\u3040-\u30ff\u3400-\u9fff]/.test(right);
+  const cjkEnd = /[\u3040-\u30ff\u3400-\u9fff]$/.test(left), asciiStart = /^[A-Za-z0-9]/.test(right);
+  return (asciiEnd && cjkStart) || (cjkEnd && asciiStart) ? `${left} ${right}` : `${left}${right}`;
+}
 
 // Chinese name first; without one, the name in the language of the reference printing, then any other.
 function cardNames(card, printing) {
   const region = String(printing?.region || card?.region || '').toUpperCase();
   const original = region === 'JP' ? card?.nameJa : region === 'KR' ? card?.nameKo : region === 'US' ? card?.nameEn : null;
-  const all = [card?.nameZh, original, card?.nameJa, card?.nameEn, card?.nameKo].map(text).filter(Boolean);
+  const all = [cleanCardName(card?.nameZh), original, card?.nameJa, card?.nameEn, card?.nameKo].map(text).filter(Boolean);
   const primary = all[0] || '';
   return { primary, alternate: all.find(name => name !== primary) || '' };
 }
@@ -95,7 +115,7 @@ export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BA
   const seriesLabel = seriesName(series), edition = [region, setCode, number].filter(Boolean).join(' ');
   // 照人實際會搜的詞：{名稱}（{原文名}）{卡號} {稀有度}｜{系列}｜CardSeek，缺的部分整段略過。
   const title = [[`${names.primary}${names.alternate ? `（${names.alternate}）` : ''}`, number, rarity].filter(Boolean).join(' '), seriesLabel, SITE_NAME].filter(Boolean).join('｜');
-  const intro = `${names.primary}${names.alternate ? `（${names.alternate}）` : ''}是${gameLabel}卡牌`;
+  const intro = `${names.primary}${names.alternate ? `（${names.alternate}）` : ''}${joinZh('是', joinZh(gameLabel, '卡牌'))}`;
   const where = seriesLabel ? `，收錄於${region}「${seriesLabel}」${setCode ? `${setCode} ` : ''}系列` : edition ? `，${edition}` : '';
   const details = [number ? `卡號 ${number}` : '', rarity ? `稀有度 ${rarity}` : '', printings.length ? `共整理 ${printings.length} 個版本` : ''].filter(Boolean).join('，');
   const description = describe(`${intro}${where}${details ? `，${details}` : ''}。`);
@@ -103,7 +123,7 @@ export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BA
   const image = absoluteImage(base, card.imageUrl), hasArt = Boolean(image);
   const crumbs = [{ name: '首頁', url: `${base}/` }];
   if (gameId2) crumbs.push({ name: gameLabel, url: canonicalUrl(base, { game: gameId2 }) });
-  if (series?.id && seriesLabel) crumbs.push({ name: seriesLabel, url: canonicalUrl(base, { game: gameId2, series: series.id }) });
+  if (series?.id && seriesLabel) crumbs.push({ name: seriesLabel, url: canonicalUrl(base, { game: gameId2, series: series.id, region: text(series.region) || undefined }) });
   crumbs.push({ name: names.primary, url: canonical });
   return {
     kind: 'card', title, description, canonical,
@@ -113,13 +133,27 @@ export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BA
   };
 }
 
-// 首頁與遊戲頁（?game=X）：標題、描述、canonical 與預設分享圖；沒有 summary，所以不產生 noscript 摘要。
+// 首頁與遊戲頁（?game=X）：標題、描述、canonical、預設分享圖與 JSON-LD（首頁 WebSite＋SearchAction、遊戲頁 BreadcrumbList）。
 const HOME_DESCRIPTION = 'CardSeek 收錄寶可夢、遊戲王、航海王等 TCG 卡牌，可用中、日、英文名稱搜尋，並依系列與稀有度瀏覽。';
 export function homeSeo({ gameId = '', baseUrl = DEFAULT_BASE_URL } = {}) {
   const base = normalizeBaseUrl(baseUrl), label = gameId ? gameName(gameId) : '';
+  const canonical = canonicalUrl(base, { game: gameId || undefined });
+  const jsonLd = label
+    ? [breadcrumbList([{ name: '首頁', url: `${base}/` }, { name: label, url: canonical }])]
+    : [{
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        url: `${base}/`,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${base}/?q={search_term_string}`,
+          'query-input': 'required name=search_term_string'
+        }
+      }];
   return {
-    kind: 'home', title: label ? `${label}卡牌圖鑑｜${SITE_NAME}` : `${SITE_NAME}｜TCG 卡牌圖鑑`, description: label ? describe(`${label}卡牌圖鑑，依系列、稀有度與版本瀏覽。`) : HOME_DESCRIPTION,
-    canonical: canonicalUrl(base, { game: gameId || undefined }), image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false, jsonLd: [], summary: null
+    kind: 'home', title: label ? `${joinZh(label, '卡牌圖鑑')}｜${SITE_NAME}` : `${SITE_NAME}｜TCG 卡牌圖鑑`, description: label ? describe(`${joinZh(label, '卡牌圖鑑')}，依系列、稀有度與版本瀏覽。`) : HOME_DESCRIPTION,
+    canonical, image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false, jsonLd, summary: null
   };
 }
 
@@ -136,8 +170,13 @@ export const LOCAL_VIEW_PAGES = {
 export function viewSeo({ view = '', baseUrl = DEFAULT_BASE_URL } = {}) {
   const page = Object.hasOwn(VIEW_PAGES, view) ? VIEW_PAGES[view] : Object.hasOwn(LOCAL_VIEW_PAGES, view) ? LOCAL_VIEW_PAGES[view] : null;
   if (!page) return null;
-  const base = normalizeBaseUrl(baseUrl);
-  return { kind: 'home', ...page, canonical: canonicalUrl(base, { view }), image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false, jsonLd: [], summary: null };
+  const base = normalizeBaseUrl(baseUrl), canonical = canonicalUrl(base, { view });
+  const pageLabel = page.title.split('｜')[0];
+  return {
+    kind: 'home', ...page, canonical, image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false,
+    jsonLd: [breadcrumbList([{ name: '首頁', url: `${base}/` }, { name: pageLabel, url: canonical }])],
+    summary: null
+  };
 }
 
 export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, printingCount = null } = {}) {
@@ -146,23 +185,26 @@ export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, pri
   if (!label) return null;
   const gameId = series.game || game?.id || '', gameLabel = gameName(gameId, game), region = regionLabel(series.region), code = text(series.officialCode);
   const release = text(series.releaseDate).slice(0, 10), count = Number(printingCount);
-  const title = [`${label} 卡表`, `${region}${gameLabel}${Number.isFinite(count) && count > 0 ? `・共 ${count} 張` : ''}`, SITE_NAME].filter(Boolean).join('｜');
-  const facts = [release ? `發售日 ${release}` : '', Number.isFinite(count) && count > 0 ? `共收錄 ${count} 個卡片版本` : ''].filter(Boolean).join('，');
-  const description = describe(`${label}${code && code !== label ? `（${code}）` : ''}是${gameLabel}${region}的卡牌系列${facts ? `，${facts}` : ''}。`);
+  const hasCount = Number.isFinite(count) && count > 0;
+  const title = [`${label} 卡表`, `${joinZh(region, gameLabel)}${hasCount ? `・共 ${count} 張` : ''}`, SITE_NAME].filter(Boolean).join('｜');
+  const facts = [release ? `發售日 ${release}` : '', hasCount ? `共收錄 ${count} 個卡片版本` : ''].filter(Boolean).join('，');
+  const description = describe(`${label}${code && code !== label ? `（${code}）` : ''}${joinZh('是', joinZh(gameLabel, region))}的卡牌系列${facts ? `，${facts}` : ''}。`);
   const canonical = canonicalUrl(base, { game: gameId || undefined, series: series.id, region: text(series.region) || undefined });
   const crumbs = [{ name: '首頁', url: `${base}/` }];
   if (gameId) crumbs.push({ name: gameLabel, url: canonicalUrl(base, { game: gameId }) });
   crumbs.push({ name: label, url: canonical });
+  const maxPages = hasCount ? Math.min(20, Math.max(1, Math.ceil(count / SERIES_PAGE_SIZE))) : 20;
   return {
-    kind: 'series', title, description, canonical, image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false,
+    kind: 'series', title, description, canonical, maxPages, image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false,
     jsonLd: [breadcrumbList(crumbs)],
-    summary: { heading: label, lines: [['遊戲', gameLabel], ['版本', region], ['系列代碼', code && code !== label ? code : ''], ['發售日', release], ['收錄版本數', Number.isFinite(count) && count > 0 ? String(count) : '']].filter(([, value]) => value) }
+    summary: { heading: label, lines: [['遊戲', gameLabel], ['版本', region], ['系列代碼', code && code !== label ? code : ''], ['發售日', release], ['收錄版本數', hasCount ? String(count) : '']].filter(([, value]) => value) }
   };
 }
 
-// 系列頁的「載入更多」連到 ?pages=N（前 N×48 張）；每一頁用自己的 canonical 與標題，搜尋引擎才會沿著它找到後面的卡。
+// 系列頁的「載入更多」連到 ?pages=N（前 N×48 張）；每一頁用自己的 canonical 與標題，並依系列總數限制最大頁數（上限 20）。
 export function withSeriesPages(seo, pages) {
-  const n = Math.min(20, Math.floor(Number(pages)));
+  const cap = Number.isInteger(seo?.maxPages) && seo.maxPages >= 1 ? Math.min(20, seo.maxPages) : 20;
+  const n = Math.min(cap, Math.floor(Number(pages)));
   if (seo?.kind !== 'series' || !(n > 1)) return seo;
   return { ...seo, canonical: `${seo.canonical}&pages=${n}`, title: seo.title.replace(/｜([^｜]+)$/, (_, site) => `｜第 ${n} 頁｜${site}`) };
 }

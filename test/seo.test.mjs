@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import {
   DEFAULT_BASE_URL, SITEMAP_MAX_URLS, applyNoindexToHtml, applySeoToHtml, canonicalUrl, cardSeo, cardSitemapEntries, chunkEntries, dateOnly, escapeHtml,
-  gameName, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo,
+  gameName, homeSeo, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo,
   withSeriesPages
 } from '../providers/seo.mjs';
 
@@ -70,7 +70,7 @@ test('JSON-LD is a BreadcrumbList home > game > series > card, with no Product o
   const [crumbs] = seo().jsonLd;
   assert.equal(crumbs['@type'], 'BreadcrumbList');
   assert.deepEqual(crumbs.itemListElement.map(item => [item.position, item.name, item.item]), [
-    [1, '首頁', `${BASE}/`], [2, '寶可夢', `${BASE}/?game=pokemon`], [3, '黑夜漫遊者', `${BASE}/?game=pokemon&series=pokemon-tcgdex-ja-sv6a`], [4, '桃歹郎ex', `${BASE}/?game=pokemon&card=pokemon-tcgdex-ja-sv6a-090`]
+    [1, '首頁', `${BASE}/`], [2, '寶可夢', `${BASE}/?game=pokemon`], [3, '黑夜漫遊者', `${BASE}/?game=pokemon&series=pokemon-tcgdex-ja-sv6a&region=JP`], [4, '桃歹郎ex', `${BASE}/?game=pokemon&card=pokemon-tcgdex-ja-sv6a-090`]
   ]);
   assert.equal(JSON.stringify(seo().jsonLd).includes('Product'), false);
   assert.equal(JSON.stringify(seo().jsonLd).includes('Offer'), false);
@@ -85,10 +85,51 @@ test('series page N (load more) has its own canonical and title; other pages are
   const page2 = withSeriesPages(base, '2');
   assert.equal(page2.canonical, `${base.canonical}&pages=2`);
   assert.equal(page2.title, '黑夜漫遊者 卡表｜日版寶可夢・共 106 張｜第 2 頁｜好卡在 CardSeek');
-  assert.equal(withSeriesPages(base, '99').canonical, `${base.canonical}&pages=20`, 'capped like the front end');
+  assert.equal(withSeriesPages(base, '99').canonical, `${base.canonical}&pages=3`, 'capped by printingCount (106 / 48 -> 3 pages)');
+  const small = seriesSeo({ series, baseUrl: BASE, printingCount: 30 });
+  assert.equal(withSeriesPages(small, '2'), small, 'single-page series stays on page 1');
+  const unknown = seriesSeo({ series, baseUrl: BASE });
+  assert.equal(withSeriesPages(unknown, '99').canonical, `${unknown.canonical}&pages=20`, 'unknown count falls back to 20-page cap');
   for (const pages of [null, '1', 'x', '0']) assert.equal(withSeriesPages(base, pages), base);
   const card = { kind: 'card', canonical: 'c', title: 't' };
   assert.equal(withSeriesPages(card, '3'), card);
+});
+
+test('O5/O6: home WebSite+SearchAction JSON-LD, game/view BreadcrumbList, English-Chinese spacing, and card markup cleanup', () => {
+  const home = homeSeo({ baseUrl: BASE });
+  assert.equal(home.jsonLd.length, 1);
+  assert.equal(home.jsonLd[0]['@type'], 'WebSite');
+  assert.equal(home.jsonLd[0].name, '好卡在 CardSeek');
+  assert.equal(home.jsonLd[0].potentialAction['@type'], 'SearchAction');
+  assert.equal(home.jsonLd[0].potentialAction.target, `${BASE}/?q={search_term_string}`);
+
+  const ua = homeSeo({ gameId: 'union-arena', baseUrl: BASE });
+  assert.equal(ua.title, 'UNION ARENA 卡牌圖鑑｜好卡在 CardSeek');
+  assert.match(ua.description, /^UNION ARENA 卡牌圖鑑/);
+  assert.equal(ua.jsonLd.length, 1);
+  assert.equal(ua.jsonLd[0]['@type'], 'BreadcrumbList');
+  assert.deepEqual(ua.jsonLd[0].itemListElement.map(i => [i.position, i.name, i.item]), [
+    [1, '首頁', `${BASE}/`],
+    [2, 'UNION ARENA', `${BASE}/?game=union-arena`]
+  ]);
+
+  const about = viewSeo({ view: 'about', baseUrl: BASE });
+  assert.equal(about.jsonLd.length, 1);
+  assert.equal(about.jsonLd[0]['@type'], 'BreadcrumbList');
+  assert.deepEqual(about.jsonLd[0].itemListElement.map(i => [i.position, i.name]), [
+    [1, '首頁'],
+    [2, '資料收錄狀態']
+  ]);
+
+  const tagged = seo(card({ nameZh: '<火箭隊的>超夢ex', nameJa: 'ロケット団のミュウツーex' }));
+  assert.equal(tagged.title.includes('<'), false);
+  assert.equal(tagged.title.includes('>'), false);
+  assert.match(tagged.title, /^火箭隊的超夢ex（ロケット団のミュウツーex）/);
+  assert.equal(tagged.summary.heading, '火箭隊的超夢ex');
+
+  const supporter = seo(card({ nameZh: '博士的研究 [支援者]', nameJa: '博士の研究' }));
+  assert.equal(supporter.title.includes('[支援者]'), false);
+  assert.match(supporter.title, /^博士的研究（博士の研究）/);
 });
 
 test('series pages get a title, description, canonical and breadcrumb of their own', () => {

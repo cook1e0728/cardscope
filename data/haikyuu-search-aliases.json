@@ -24,7 +24,11 @@
     { "alias": "黃金川貫至", "expandsTo": "黄金川 貫至", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「黄金川」。" },
     { "alias": "百澤雄大", "expandsTo": "百沢 雄大", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「百沢」。" },
     { "alias": "照島遊兒", "expandsTo": "照島 遊児", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「遊児」。" },
-    { "alias": "貓又育史", "expandsTo": "猫又 育史", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「猫又」。" }
+    { "alias": "貓又育史", "expandsTo": "猫又 育史", "kind": "character", "evidence": "《排球少年!!》台灣繁中譯名對應日文「猫又」。" },
+    { "alias": "澤村大地", "expandsTo": "沢村 大地", "kind": "character", "evidence": "《排球少年!!》烏野隊長台灣繁中譯名對應日文新字體「沢村 大地」（見 AUDIT.md D6）。" },
+    { "alias": "澤村", "expandsTo": "沢村", "kind": "character", "evidence": "《排球少年!!》澤村大地姓氏簡稱對應日文新字體「沢村」。" },
+    { "alias": "白鳥澤", "expandsTo": "白鳥沢", "kind": "school", "evidence": "《排球少年!!》白鳥澤學園台灣繁中寫法對應日文新字體「白鳥沢」（見 AUDIT.md D6）。" },
+    { "alias": "稻荷崎", "expandsTo": "稲荷崎", "kind": "school", "evidence": "《排球少年!!》HV-D03 稻荷崎高中（見 data/series-zh.json）對應日文新字體「稲荷崎」。" }
   ],
   "uncertain": []
 }
