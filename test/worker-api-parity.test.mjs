@@ -2448,7 +2448,7 @@ test('第 2 步第二批 B：KV 預產腳本（pack-prizes、series-hits、catal
   await hitWorker.fetch(new Request('https://cardseektcg.com/api/catalog/coverage'), hitEnv);
   assert.equal(kvReads, 3, 'Edge Cache 命中時不再消耗 KV 讀取額度');
 
-  // 4. 當 KV 內的 catalog/coverage 快照超過 1 小時 TTL 時，Worker 動態標示 cache.stale = true 且不寫入 Edge Cache
+  // 4. 當 KV 內的 catalog/coverage 快照超過 1 小時 TTL 時，Worker 動態標示 cache.stale = true 且仍寫入 Edge Cache（S2）
   kvNow = fixedNow + 2 * 3600 * 1000;
   const staleEdgeCache = createMockEdgeCache();
   const staleWorker = createWorkerHandler({
@@ -2461,7 +2461,7 @@ test('第 2 步第二批 B：KV 預產腳本（pack-prizes、series-hits、catal
   const staleCovJson = await staleCovRes.json();
   assert.equal(staleCovJson.data.cache.stale, true);
   assert.equal(staleCovJson.data.cache.status, 'stale');
-  assert.equal(staleEdgeCache.store.size, 0, '過期 KV 快照不可寫入 Edge Cache');
+  assert.equal(staleEdgeCache.store.size, 1, '過期 KV 快照在 maxStaleMs 內仍應寫入 Edge Cache');
 });
 
 test('KV 快照容錯與逾時修復：catalog-coverage 縮小分頁重試、單一遊戲失敗隔離、KV 舊值 stale 備援與全部失敗才 exit 1', async () => {

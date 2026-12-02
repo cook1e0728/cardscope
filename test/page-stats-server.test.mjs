@@ -79,7 +79,7 @@ test('GET / is counted by kind; bots, HEAD and non-document fetches are handled 
     await page(base,'/?card=pokemon-sv2a-201',{'user-agent':'curl/8.4'});
     await fetch(base+'/',{method:'HEAD',headers:{'user-agent':BROWSER}});
     await page(base,'/',{'sec-fetch-dest':'empty'});
-    await page(base,'/index.html');
+    assert.equal((await fetch(base+'/index.html',{redirect:'manual',headers:{'user-agent':BROWSER,'sec-fetch-dest':'document'}})).status,301);
     await page(base,'/api/catalog/health');
     const admin=await (await fetch(base+'/api/admin/page-stats',{headers:{authorization:'Bearer admin-secret'}})).json();
     assert.deepEqual(sumDays(admin.data.pending),{home:2,game:1,series:1,card:1,search:1,other:1,bot:2});

@@ -252,8 +252,8 @@ export function applySeoToHtml(html, seo) {
 }
 
 // A card or series that does not exist: the page still loads (the front end shows its own "not found"), but stays out of search results.
-export function applyNoindexToHtml(html) {
-  return String(html).replace(/<\/head>/i, () => '<meta name="robots" content="noindex"></head>');
+export function applyNoindexToHtml(html, content = 'noindex') {
+  return String(html).replace(/<\/head>/i, () => `<meta name="robots" content="${escapeHtml(content)}"></head>`);
 }
 
 export function renderRobotsTxt(baseUrl) {

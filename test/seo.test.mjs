@@ -417,7 +417,14 @@ test('HTTP: the home page and game pages get a canonical, og:image and (games) t
   const pagesSitemap = await get('/sitemaps/pages.xml');
   assert.equal(pagesSitemap.status, 200);
   assert.doesNotMatch(pagesSitemap.body, /view=all/);
-  for (const path of ['/?view=other', '/?game=pokemon&view=other', '/index.html']) assert.equal((await get(path)).body, indexHtml, path);
+  for (const path of ['/?view=other', '/?game=pokemon&view=other']) {
+    const res = await get(path);
+    assert.equal(res.status, 200, path);
+    assert.match(head(res.body), /<meta name="robots" content="noindex,follow">/, path);
+  }
+  const indexRes = await fetch(`http://127.0.0.1:${appPort}/index.html`, { redirect: 'manual' });
+  assert.equal(indexRes.status, 301);
+  assert.equal(indexRes.headers.get('location'), '/');
 });
 
 test('HTTP: ?view=about and ?view=privacy have their own title, canonical and description', async () => {

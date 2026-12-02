@@ -280,7 +280,7 @@ test('worker security headers, inline script SHA-256 hashes, and CSP match serve
         '/api/providers',
         '/api/nonexistent'
       ]) {
-        const originRes = await fetch(`${originUrl}${path}`);
+        const originRes = await fetch(`${originUrl}${path}`, { redirect: 'manual' });
         const workerRes = await handler.fetch(new Request(`https://cardseektcg.com${path}`), env);
         assert.equal(workerRes.status, originRes.status, `status mismatch on ${path}`);
         for (const h of checkHeaders) {
@@ -370,7 +370,7 @@ test('worker serves static SEO pages, ETag 304, HEAD, robots.txt, security.txt a
     assert.match(await collection.text(), /<meta name="robots" content="noindex">/);
 
     const otherView = await handler.fetch(new Request('https://cardseektcg.com/?view=other'), env);
-    assert.equal(await otherView.text(), await readFile(new URL('index.html', ROOT), 'utf8'));
+    assert.match(await otherView.text(), /<meta name="robots" content="noindex,follow">/);
 
     const robots = await handler.fetch(new Request('https://cardseektcg.com/robots.txt'), env);
     assert.equal(robots.status, 200);

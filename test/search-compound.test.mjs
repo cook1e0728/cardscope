@@ -536,14 +536,14 @@ test('HTTP 整合：雙庫（main + ip2）系列分流，30th 不打 ip2、UA �
     const pkm = await search({ q: '30th皮卡丘' });
     assert.equal(pkm.status, 200);
     assert.equal(pkm.body.data.length, 1);
-    assert.equal(main.calls.rpc.length, 1);
+    assert.equal(main.calls.rpc.filter(c => c.name.startsWith('search_')).length, 1);
     assert.equal(second.calls.rpc.length, 0, '30th 全屬主庫系列，完全跳過 ip2');
 
     const ua = await search({ q: 'UA01BTルルーシュ' });
     assert.equal(ua.status, 200);
     assert.equal(ua.body.data.length, 1);
     assert.equal(ua.body.data[0].id, UA_CARD.id);
-    assert.equal(main.calls.rpc.length, 1, 'UA01BT 全屬 ip2 系列，完全跳過 main');
+    assert.equal(main.calls.rpc.filter(c => c.name.startsWith('search_')).length, 1, 'UA01BT 全屬 ip2 系列，完全跳過 main');
     assert.equal(second.calls.rpc.length, 1);
   });
 });

@@ -573,6 +573,13 @@ async function sha1Hex(text) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+function isJsonContentType(value) {
+  const raw = String(value || '').trim().toLowerCase();
+  if (!raw) return false;
+  const mediaType = raw.split(';', 1)[0].trim();
+  return mediaType === 'application/json' || mediaType.endsWith('+json');
+}
+
 async function readJsonBodyBounded(request, maxBytes) {
   const contentLength = request.headers?.get?.('content-length');
   if (contentLength !== null && contentLength !== undefined && contentLength !== '') {
@@ -3048,7 +3055,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             storage !== null &&
             (!db.secondDbConfigured() || secondStorage !== null)
           ) {
-            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=300');
+            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=600');
           }
           return res;
         }
@@ -3403,7 +3410,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           let parsed = buildParsed();
           const slimBody = body => (suggestOnly ? suggestBody(body, region) : body);
           const seriesCacheKey = hasSeriesFeature ? `${rawSeries.label}:${seriesIds.join(',')}` : '';
-          const searchCacheKey = [regionParam, rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit].join('|');
+          const searchCacheKey = [regionParam, rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
           const cachedSearch = recallSearch(searchCacheKey);
           if (cachedSearch) {
             return jsonRes(200, slimBody(cachedSearch), { ...SHORT_CACHE, 'Server-Timing': 'cache;desc="hit", total;dur=0' });
@@ -3573,6 +3580,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               }
             }
             if (total === 0 && !suggestion && !gameHint && !otherRegion && !budget.exhausted()) suggestion = await suggestCardName(searchName, region, budget);
+
+            if (!suggestOnly && data.length) {
+              const pokemonCards = data.filter(card => card?.game === 'pokemon');
+              if (pokemonCards.length) await attachReferencePrices(pokemonCards);
+            }
 
             const searchBody = withPaging({
               ...(matchedAs ? { matchedAs } : {}),
@@ -3891,6 +3903,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'prices-reference': {
+          if (!isJsonContentType(request.headers.get('content-type'))) {
+            return jsonRes(415, { error: 'Content-Type 須為 application/json' });
+          }
           let body;
           try {
             body = await readJsonBodyBounded(request, REFERENCE_BODY_MAX_BYTES);
@@ -3959,6 +3974,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         case 'auth-refresh':
         case 'auth-logout': {
           const action = apiKey.slice(5);
+          const ct = request.headers.get('content-type');
+          if ((action !== 'logout' || ct) && !isJsonContentType(ct)) {
+            return jsonRes(415, { error: 'Content-Type 須為 application/json' });
+          }
           const result = await authSync.handleAuth({
             action,
             authorizationHeader: request.headers.get('authorization'),
@@ -3973,6 +3992,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         case 'sync-pull':
         case 'sync-push':
         case 'sync-delete': {
+          if (!isJsonContentType(request.headers.get('content-type'))) {
+            return jsonRes(415, { error: 'Content-Type 須為 application/json' });
+          }
           const action = apiKey.slice(5);
           const result = await authSync.handleSync({
             action,
@@ -4020,7 +4042,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           });
           if (kvValue) {
             const res = jsonRes(200, kvValue, SHORT_CACHE);
-            if (!kvValue.data.cache?.stale) writeEdgeCache(ctx, cacheReq, res);
+            writeEdgeCache(ctx, cacheReq, res);
             return res;
           }
           const fallback = await catalogCoverageFallbackCache.get(
