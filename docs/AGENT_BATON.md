@@ -1,7 +1,7 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-02 18:00（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-03（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
@@ -14,8 +14,11 @@
 - 第二名（約 13%）是 `browse_rarity_values`（63 次）。索引新鮮時走 `_mat`，只要 14 ms、不讀磁碟；資料一變動（觸發器寫 `browse_key_changes`），到每小時 :25 的 `browse-keys-publish` cron 之前都改走 `_live`，寶可夢一次 12 秒。facets／filtered／priced 也一樣。這 63 次主要發生在 11-30～12-02 大量匯入期間；平常索引是新鮮的，幾乎不花。已做保險（PR #95，migration `20261202150000_browse_rarity_values_stale_mat.sql`，主庫已套用）：建過索引的遊戲過期時也回 `_mat`，新稀有度最多晚 1 小時出現。第二庫沒有 MCP 權限，未套用；它是另一份額度，不急，要套時在第二庫 SQL Editor 貼上同一檔。查詢量用 `extensions.pg_stat_statements`（自 11-30 02:28Z 重置）。
 - kv-snapshots 排程一天 4 次（`.github/workflows/kv-snapshots.yml`），若仍常見警告再考慮減少。
 
-## 健檢包 D 預覽（2026-12-03 凌晨，agy gemini-4-neon-medium 實作、Claude 驗收，未上線）
-- 分支 `ui-pack-cd-preview`（已併 main），和包 C 一起等站長看截圖再合併上線。截圖在 `.claude/shots/pack-d/`（不進 git）。
+## 健檢包 C＋D 已上線（2026-12-03，PR #96，Worker a69b4050）
+- 站長看過截圖同意上線。正式站驗證：詳細頁有複製鈕與賣場入口、異圖角標 9 個、canonical 與 #a11yLive 在、console 無錯誤。純前端，沒跑 kv-snapshots。
+
+### 包 D 內容（agy gemini-4-neon-medium 實作、Claude 驗收）
+- 截圖在 `.claude/shots/pack-d/`（不進 git）。
 - 做了 C3 複製卡名、C4 異圖角標、C5／U9 賣場入口提前與 429 重試、C6／D4 卡名重複只顯一行與官方卡表連結、U5、U7、U8、U10、A1–A8。
 - 測試 1330 全過。Claude 補修官方卡表連結的雙箭頭。
 - 沒做（檔案不在包 D 範圍）：
@@ -25,7 +28,7 @@
   - `home-rails.js` 榜單縮圖 alt
 - 未實測：375 卡牆參考價溢位（預覽的系列沒有參考價可看，只有 CSS 測試）、手機帳號選單 sticky（手機版帳號鈕不在畫面上，只量到 header y=0）。
 
-## 健檢包 C 預覽（2026-12-02 18:00，待站長看截圖，未上線）
+### 包 C 內容（2026-12-02）
 - 分支 `ui-pack-cd-preview`（已 push，未開 PR）：U1 搜尋後切篩選不洗掉結果、U2 遊戲頁搜尋不帶該遊戲地區且結果不再用它過濾、U3 榜單只在首頁／漲幅只在行情頁請求、手牌卡 ≥1600px 才挑、兔子主圖 fetchpriority=high、U4 目錄失敗顯示重試、U6 導覽不自動跳出且點暗幕可關、D3 篩選範例字、O1 分享此卡只給 /?game=&card=、A1 鎖背景含頂欄底欄側欄、O3 index.html 預設 canonical／og／twitter、A4 #a11yLive＋載入更多 aria-disabled。`npm test` 1319/1319。
 - 本機驗證（design-preview，前端本機、API 正式站）：遊戲頁 0 次榜單 API；寶可夢頁搜「皮卡丘」換排序仍 424 筆且不重打 /api/cards；七龍珠頁（TW）搜「芙莉蓮」100 筆（原 0）、「青眼白龍」有結果；截圖 `.claude/shots/pack-c/`（不進 git）。
 - 未做：首屏大標初始 opacity:0（逐字動畫取捨，待站長決定）、A4 載入更多最後一頁焦點移動。
