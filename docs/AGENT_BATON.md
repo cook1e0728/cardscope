@@ -7,6 +7,12 @@
 - 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
 - 執行：Antigravity
 
+## agy Neon swarm 規劃與第 1 包（2026-12-02 凌晨，Claude＋agy）
+- 使用者指示：agy Neon swarm 主導規劃，Claude 協作，直接實作；使用者在睡覺。
+- 規劃與核對：`docs/NEXT_PLAN_20261202.md`（原文 `docs/research/swarm-plan-20261202.md`）。
+- 第 1 包（不改版面）：`gemini-4-neon-medium` 在 worktree `.claude/worktrees/wave2`（分支 `claude/wave2`）實作中：B2 特殊稀有度搜尋、eBay 引號、七龍珠覆蓋率、KV 不寫查無結果、登入回呼標頭、外連 rel、離線收藏頁。
+- 要截圖或使用者決定的：D4、D3、E3、WAF、第 4 批對標功能（見計畫書）。
+
 ## 下一波：swarm 未核對項目（2026-12-02，Claude）
 - D1 跨分頁收藏互蓋：**成立**。每個分頁載入時把收藏讀進記憶體、存檔整包覆寫，沒聽 `storage` 事件；較早開的分頁一存檔就蓋掉別的分頁剛加的卡。修：`ui-enhancements.js` 收到別的分頁改收藏時重讀並重畫（PR #83，12-02 合併上線，Worker 20f39a03，正式站 JS 已含修正）。`npm test` 1283 過；本機兩分頁實測各加一張，兩張都留著，主控台無錯誤。
 - E2 營利快取鍵：**不成立**。eBay 記憶體與邊緣快取鍵都帶 `|epn`；鑑定卡在開關打開時先回 not-configured，不讀快取。
