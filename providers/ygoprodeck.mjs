@@ -5,22 +5,37 @@ function numeric(value){
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+export function yugiohPasscode(card){
+  const fromId=/^yugioh-ygoprodeck-(\d+)$/.exec(String(card?.id||'').trim())?.[1];
+  return [card?.providerId,card?.officialCardNumber,fromId].map(v=>String(v||'').trim()).find(v=>/^\d+$/.test(v))||null;
+}
+
 /** 建立獨立的 YGOPRODeck 查詢器，支援注入 fetchFn 與 now 以便 Worker 與測試隔離快取。 */
 export function createYgoProDeckClient({fetchFn=null,now=Date.now,cacheMs=CACHE_MS,maxEntries=300}={}){
   const cache=new Map();
   const cap=Math.max(1,Math.floor(Number(maxEntries)||300));
-  return async function searchYgoProDeckWithClient(query,{limit=10,fetchFn:callFetch=null}={}){
+  return async function searchYgoProDeckWithClient(query,{limit=10,fetchFn:callFetch=null,mode='fname'}={}){
     const q=String(query||'').trim();
-    if(q.length<2) throw new Error('YGOPRODECK_QUERY_TOO_SHORT');
-    const key=`${q.toLowerCase()}:${limit}`;
+    if(mode==='id'){
+      if(!/^\d+$/.test(q)) throw new Error('YGOPRODECK_INVALID_ID');
+    }else if(q.length<2){
+      throw new Error('YGOPRODECK_QUERY_TOO_SHORT');
+    }
+    const key=mode==='id'?`id:${q}`:mode==='name'?`name:${q.toLowerCase()}`:`${q.toLowerCase()}:${limit}`;
     const hit=cache.get(key);
     if(hit&&hit.expiresAt>now()) return hit.data;
     if(hit) cache.delete(key);
 
     const url=new URL('https://db.ygoprodeck.com/api/v7/cardinfo.php');
-    url.searchParams.set('fname',q);
-    url.searchParams.set('num',String(Math.min(Math.max(Number(limit)||10,1),20)));
-    url.searchParams.set('offset','0');
+    if(mode==='id'){
+      url.searchParams.set('id',q);
+    }else if(mode==='name'){
+      url.searchParams.set('name',q);
+    }else{
+      url.searchParams.set('fname',q);
+      url.searchParams.set('num',String(Math.min(Math.max(Number(limit)||10,1),20)));
+      url.searchParams.set('offset','0');
+    }
     const impl=callFetch||fetchFn||globalThis.fetch;
     const response=await impl(url,{headers:{Accept:'application/json','User-Agent':'CardScope/1.0'},signal:AbortSignal.timeout(12000)});
     if(!response.ok){
@@ -72,8 +87,8 @@ export function createYgoProDeckClient({fetchFn=null,now=Date.now,cacheMs=CACHE_
 
 const defaultSearchYgoProDeck=createYgoProDeckClient();
 
-export async function searchYgoProDeck(query,{limit=10,fetchFn=null}={}){
-  return defaultSearchYgoProDeck(query,{limit,fetchFn});
+export async function searchYgoProDeck(query,{limit=10,fetchFn=null,mode='fname'}={}){
+  return defaultSearchYgoProDeck(query,{limit,fetchFn,mode});
 }
 
 

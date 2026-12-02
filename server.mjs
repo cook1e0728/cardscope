@@ -1229,8 +1229,8 @@ async function collectSitemapRows(groups,seriesRows){
 async function buildSitemaps(){
   const groups=new Map(),seriesRows=[];
   await withDb('main',()=>collectSitemapRows(groups,seriesRows));
-  // 第二庫失敗就整份丟錯（不快取，有上一份好的就沿用）：只有主庫的 sitemap 會少掉遊戲王／UNION ARENA 的網址。
-  if(secondDbConfigured()){const secondGroups=new Map();await withDb('ip2',()=>collectSitemapRows(secondGroups,seriesRows));for(const [id,entry] of secondGroups)groups.set(id,entry)}
+  // 第二庫啟用時濾掉主庫殘留的 SECOND_DB_GAMES 列；第二庫失敗就整份丟錯，不蓋掉上一份好的。
+  if(secondDbConfigured()){for(const [id,entry] of groups)if(SECOND_DB_GAMES.has(entry.game))groups.delete(id);for(let i=seriesRows.length-1;i>=0;i--)if(SECOND_DB_GAMES.has(seriesRows[i]?.game_id))seriesRows.splice(i,1);const secondGroups=new Map();await withDb('ip2',()=>collectSitemapRows(secondGroups,seriesRows));for(const [id,entry] of secondGroups)groups.set(id,entry)}
   const generated=new Date().toISOString().slice(0,10),cardFiles=chunkEntries(cardSitemapEntries(PUBLIC_BASE_URL,groups),SITEMAP_URLS_PER_FILE).map(renderUrlSet),index=[{loc:`${PUBLIC_BASE_URL}/sitemaps/pages.xml`,lastmod:generated},{loc:`${PUBLIC_BASE_URL}/sitemaps/series.xml`,lastmod:generated},...cardFiles.map((_,i)=>({loc:`${PUBLIC_BASE_URL}/sitemaps/cards-${i+1}.xml`,lastmod:generated}))];
   return {index:renderSitemapIndex(index),pages:renderUrlSet(pageSitemapEntries(PUBLIC_BASE_URL,[...CATALOG_GAME_IDS])),series:renderUrlSet(seriesSitemapEntries(PUBLIC_BASE_URL,[...new Map(seriesRows.map(row=>[row.id,row])).values()])),cards:cardFiles,cardCount:groups.size};
 }

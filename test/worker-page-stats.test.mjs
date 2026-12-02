@@ -24,8 +24,8 @@ test('Worker counts page opens (bots apart, fetch() and HEAD not counted) withou
   clock += 10_000;
   await open('/', { 'user-agent': 'Mozilla/5.0' });
   await Promise.all(waits);
-  // 第一次立刻寫；10 秒內的開啟合併成下一筆，fetch() 與 HEAD 不算
-  assert.deepEqual(rpcs.map(r => [r.rpc, r.body.p_counts]), [['page_stats_add', { game: 1 }], ['page_stats_add', { bot: 1, search: 1, home: 1 }]]);
+  // 冷 isolate 第一次不立刻寫，避免搶鎖；滿 10 秒後的開啟把前面累積的次數一起寫出，fetch() 與 HEAD 不算
+  assert.deepEqual(rpcs.map(r => [r.rpc, r.body.p_counts]), [['page_stats_add', { game: 1, bot: 1, search: 1, home: 1 }]]);
   assert.equal(rpcs[0].body.p_day, '2026-11-25');
   for (const r of rpcs) assert.doesNotMatch(r.raw, /203\.0\.113\.9|Mozilla|Googlebot/);
 });

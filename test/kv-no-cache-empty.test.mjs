@@ -70,14 +70,14 @@ test('lookupGradedPrices：no-match 只放記憶體不寫 KV 結果，有資料�
   assert.equal(upstreamHits, 1);
   assert.equal(puts.length, 1);
 
-  // 3) 有資料（ok）：除了額度紀錄，還會多寫一次 graded 快取鍵
+  // 3) 有資料（ok）：配額寫入已節流（第 2 次不重寫配額），只多寫一次 graded 快取鍵
   const hit = await call('/api/graded-prices?tcgPlayerId=222222');
   assert.equal(hit.status, 'ok');
-  assert.equal(puts.length, 3);
+  assert.equal(puts.length, 2);
   assert.equal(puts.filter(p => p.key.startsWith(KV_KEYS.gradedCachePrefix)).length, 1);
 });
 
-test('lookupShopListings：empty 不寫 KV，有資料才寫 KV，且 empty 仍走記憶體快取', async () => {
+test('lookupShopListings：不逐卡寫入 KV（改由記憶體與 6h Edge Cache 分擔），empty 與 ok 皆走記憶體快取', async () => {
   const { puts, kv } = makeFakeKv();
   const ctx = makeCtx();
   let upstreamHits = 0;
@@ -117,9 +117,11 @@ test('lookupShopListings：empty 不寫 KV，有資料才寫 KV，且 empty 仍�
   assert.equal(upstreamHits, 1);
   assert.equal(puts.length, 0);
 
-  // 3) 有資料（ok）：寫入 KV 1 次
+  // 3) 有資料（ok）：也不逐卡寫 KV（0 次 put），同查詢再查走記憶體快取
   const hit = await call('/api/shop-listings?game=onepiece&number=OP05-060');
   assert.equal(hit.status, 'ok');
-  assert.equal(puts.length, 1);
-  assert.ok(puts[0].key.startsWith(KV_KEYS.shopCachePrefix));
+  assert.equal(puts.length, 0);
+  const hitAgain = await call('/api/shop-listings?game=onepiece&number=OP05-060');
+  assert.equal(hitAgain.status, 'ok');
+  assert.equal(upstreamHits, 2);
 });
