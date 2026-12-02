@@ -648,7 +648,9 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
       const publicBaseUrl = normalizeBaseUrl(env?.PUBLIC_BASE_URL);
       const canonicalHost = new URL(publicBaseUrl).hostname.toLowerCase();
 
-      if (url.hostname.toLowerCase() === `www.${canonicalHost}`) {
+      // www 與正式網域的明文 http 都轉到 https 正式網址（HSTS 只在第一次走過 https 後才生效）。
+      const host = url.hostname.toLowerCase();
+      if (host === `www.${canonicalHost}` || (host === canonicalHost && url.protocol === 'http:' && publicBaseUrl.startsWith('https:'))) {
         const pageCsp = cachedIndex?.pageCsp || buildPageCsp([]);
         const headers = new Headers({
           Location: `${publicBaseUrl}${url.pathname}${url.search}`,
