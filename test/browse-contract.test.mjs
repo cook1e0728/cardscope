@@ -46,7 +46,7 @@ test('card detail viewer exposes real magnification controls and pan gestures',(
   assert.match(uiSource,/touch-action:none/);
   assert.match(uiSource,/pointerdown/);
   assert.match(uiSource,/wheel/);
-  assert.match(uiSource,/returnFocus\.focus\(\)/);
+  assert.match(uiSource,/installDialogFocus\?\.\(zoom/);
 });
 
 test('only images without an embedded SAMPLE receive one horizontal overlay',()=>{

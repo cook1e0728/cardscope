@@ -106,10 +106,20 @@
     history[method]({...history.state,scrollY:Math.max(0,Math.round(window.scrollY||0)),cardEntry},'',url);
   }
 
+  // 分享網址只放規範網址 /?game=<遊戲>&card=<卡>，不帶搜尋、排序、分頁；卡號讀網址（切換版本時只改網址的 card，activeDetailCardId 還是舊的）。
+  const GAME_PREFIXES=[['weiss-','weiss-schwarz'],['dragonball-fw-','dragonball-fw'],['union-arena-','union-arena'],['pokemon-','pokemon'],['onepiece-','onepiece'],['yugioh-','yugioh'],['haikyuu-','haikyuu']];
+  function shareUrl(){
+    const card=clean(new URLSearchParams(location.search).get('card'))||currentCardId();if(!card)return new URL(urlFor(),location.origin).href;
+    const rows=typeof currentCardRows!=='undefined'&&Array.isArray(currentCardRows)?currentCardRows:[];
+    const cardGame=rows.find(row=>row?.id===card)?.game||GAME_PREFIXES.find(([prefix])=>card.startsWith(prefix))?.[1]||(game&&game!=='all'?game:'');
+    const params=new URLSearchParams();if(cardGame)params.set('game',cardGame);params.set('card',card);
+    return `${location.origin}/?${params}`;
+  }
+  window.cardShareUrl=shareUrl;
   async function copyCurrentUrl(button){
-    const url=new URL(urlFor(),location.origin).href;
+    const url=shareUrl();
     // 先用系統分享（使用者取消不算錯），再試剪貼簿，都不行就顯示唯讀、已全選的網址欄。
-    if(navigator.share){try{await navigator.share({title:`${node('detail')?.querySelector('h2')?.textContent||'卡片'} - CardSeek`,url});return}catch(error){if(error?.name==='AbortError')return}}
+    if(navigator.share){try{await navigator.share({title:document.title||`${node('detail')?.querySelector('h2')?.textContent||'卡片'} - CardSeek`,url});return}catch(error){if(error?.name==='AbortError')return}}
     try{await navigator.clipboard.writeText(url);button.textContent='已複製分享網址';return}catch{}
     let field=button.parentElement.querySelector('.share-url');
     if(!field){field=document.createElement('input');field.type='text';field.readOnly=true;field.className='share-url';field.setAttribute('aria-label','分享網址（請複製）');field.addEventListener('focus',()=>field.select());button.after(field)}

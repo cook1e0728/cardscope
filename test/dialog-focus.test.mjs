@@ -157,3 +157,21 @@ test('full-screen modal sets inert on #main and clears it before returning focus
   assert.equal(doc.activeElement,opener);
   assert.match(ui,/function syncDetailMode\(\)\{[\s\S]*?modal\.syncDialogFocus\?\.\(\)/,'視窗寬度切換時同步呼叫 syncDialogFocus');
 });
+
+test('a locking dialog makes the top bar, bottom nav, side nav and skip link inert too, but never the landmark that holds the open dialog',()=>{
+  const mark=name=>({name,inert:false,attrs:{},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]},contains(item){return item===this.child}});
+  const main=mark('main'),top=mark('top'),bottom=mark('bottom'),side=mark('side'),skip=mark('skip');
+  const bySelector={'header.top':top,'nav.bottom':bottom,'#sideNav':side,'.skip-link':skip};
+  const doc={getElementById:id=>id==='main'?main:null,querySelector:selector=>bySelector[selector]||null};
+  const context=vm.createContext({window:{},document:doc});
+  vm.runInContext(source,context);
+  const modal={};
+  context.window.setDialogInert(modal,true,doc);
+  assert.deepEqual([main,top,bottom,side,skip].map(node=>node.inert),[true,true,true,true,true]);
+  context.window.setDialogInert(modal,false,doc);
+  assert.deepEqual([main,top,bottom,side,skip].map(node=>node.inert),[false,false,false,false,false]);
+  // 手機側欄導覽：視窗本身在 #sideNav 裡，#sideNav 不能鎖
+  const drawer={};side.child=drawer;
+  context.window.setDialogInert(drawer,true,doc);
+  assert.equal(side.inert,false);assert.equal(main.inert,true);assert.equal(top.inert,true);
+});

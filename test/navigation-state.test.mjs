@@ -170,6 +170,7 @@ test('opening a card from the list pushes one history entry; next/previous repla
   assert.equal(pushes(),1,'stepping to another card does not add history');assert.equal(card(),'b');
   await h.run("openCard('t',{keepPosition:true})");
   assert.equal(card(),'t','the version switch puts the shown version in the URL (share, reload)');assert.equal(pushes(),1,'without adding history');
+  assert.equal(h.run('window.cardShareUrl()'),'http://localhost/?game=pokemon&card=t','sharing gives the canonical URL of the shown version, without region or series');
   h.nodes.get('close').dispatchEvent({type:'click'});
   assert.equal(h.historyCalls.filter(call=>call.method==='back').length,1,'one Back returns to the list');
   const shared=navigationHarness('?game=pokemon&region=JP&card=x');

@@ -130,7 +130,7 @@
   }
 
   // ---- 系列橫幅：加上「版本」「系列」小標，目前的版本標 aria-current（版本按鈕原本只有 aria-pressed） ----
-  const heading=text=>{const h=doc.createElement('h3');h.className='side-h side-h-sub';h.textContent=text;return h};
+  const heading=text=>{const h=doc.createElement('h2');h.className='side-h side-h-sub';h.textContent=text;return h};
   function decorate(){
     const band=$('seriesBand');if(!band)return;
     const regions=band.querySelector('.series-band-head .series-band-regions');
@@ -144,6 +144,11 @@
     band.querySelectorAll('.series-band-head .series-band-regions button').forEach(button=>{
       if(button.classList.contains('on'))button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
     });
+    const rail=band.querySelector('.series-band-rail');
+    if(rail){
+      if(!rail.id)rail.id='seriesBandRail';
+      band.querySelectorAll('.series-band-tabs [role="tab"]').forEach(tab=>{if(!tab.getAttribute('aria-controls'))tab.setAttribute('aria-controls',rail.id)});
+    }
   }
 
   // ---- 焦點：重繪後放回原處 ----

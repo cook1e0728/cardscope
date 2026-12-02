@@ -328,7 +328,7 @@ test('bindPriceTrend inserts #shop-listings BEFORE #ebay-listings for eligible c
 
 test('look-v2.css defines responsive .shop-* rules safe against 375px horizontal overflow', () => {
   assert.match(cssSource, /\.shop-columns\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(cssSource, /@media \(min-width:761px\)\{\.shop-columns\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
+  assert.match(cssSource, /@media \(min-width:761px\) and \(max-width:999px\),\(min-width:1800px\)\{\.shop-columns\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}\}/);
   assert.match(cssSource, /overflow-wrap:anywhere/);
   assert.match(cssSource, /min-width:0/);
   assert.match(cssSource, /box-sizing:border-box/);

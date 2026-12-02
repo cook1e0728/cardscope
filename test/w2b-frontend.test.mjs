@@ -10,7 +10,7 @@ const html = read('index.html'), ui = read('ui-enhancements.js'), navigator = re
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 test('series-navigator renderTrends: cardUrl 只接受 https://，其餘改成 #', () => {
-  const start = navigator.indexOf('function renderTrends(){'), end = navigator.indexOf('\nfetch(', start);
+  const start = navigator.indexOf('function renderTrends(){'), end = navigator.indexOf('\n/* #trendsSection', start);
   assert.ok(start >= 0 && end > start);
   const section = { hidden: false, innerHTML: '' };
   const context = vm.createContext({ e: esc, document: { getElementById: () => section }, trendRows: [], trendMeta: {} });

@@ -45,7 +45,7 @@ test('沒有分頁：資訊與價格連續排列，價格區塊有標題可跳�
   assert.doesNotMatch(html, /detail-tabs/);
   assert.doesNotMatch(ui, /api\/reports|reportList/, '開卡不再請求 /api/reports，回報面板程式已移除');
   // 價格區塊：標題（可聚焦、跳轉的目標）＋價格內容（市場資料回來前標 aria-busy，只有這塊在忙）
-  assert.match(ui, /<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><h3 class="detail-section-title" id="detailPriceTitle" tabindex="-1">價格<\/h3><div data-price-body aria-busy="true">/);
+  assert.match(ui, /<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><h3 class="detail-section-title" id="detailPriceTitle" tabindex="-1">價格<\/h3>\$\{quickShopsHtml\}<div data-price-body aria-busy="true">/);
   assert.match(ui, /body\.removeAttribute\('aria-busy'\)/, '市場資料回來後只拿掉價格區塊的忙碌標記');
   // 頂端列：上一張、下一張、位置、跳到價格、關閉，都在 #detail 之外（換卡重畫時焦點與狀態不掉）
   for (const marker of ['data-card-step="-1"', 'data-card-step="1"', 'id="detailPos"', 'data-detail-jump', 'id="close"']) assert.ok(html.includes(marker), marker);
@@ -109,11 +109,11 @@ test('資訊分頁：系列名（含版本與代碼）、資料來源名稱、�
     assert.ok(run(`DETAIL_SOURCE_NAMES['${id}']`), `${id} 有中文顯示名稱`);
   }
   assert.match(ui, /\$\{detailInfoMeta\(c,ps,selectedPrinting\)\}\$\{cardTextBlock\(c\)\}/);
-  assert.match(ui, /return `<section class="dpanel dpanel-text"><h4 class="dpanel-title">卡片文字<\/h4><div class="text-switch">/, '有卡面文字才出現「卡片文字」標題');
+  assert.match(ui, /return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">卡片文字<\/h3><div class="text-switch">/, '有卡面文字才出現「卡片文字」標題');
 });
 
 test('詳細頁「原文／中文翻譯」切換鈕標示 aria-pressed 並在切換時同步更新', () => {
-  const blockCode = ui.slice(ui.indexOf('function cardTextBlock('), ui.indexOf('let cardZoomReturnFocus='));
+  const blockCode = ui.slice(ui.indexOf('function cardTextBlock('), ui.indexOf('function setZoomModalInert('));
   const interactCode = ui.slice(ui.indexOf('function activateDetailInteractions('), ui.indexOf('function detailRows('));
   const e = s => String(s ?? '');
   const mkBtn = (mode, pressed) => {
