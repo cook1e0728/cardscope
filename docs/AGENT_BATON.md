@@ -12,7 +12,7 @@
 - 規劃與核對：`docs/NEXT_PLAN_20261202.md`（原文 `docs/research/swarm-plan-20261202.md`）。
 - 第 1 包已上線：PR #84（039d7fb），Worker 68d3927e。B2 特殊稀有度搜尋、eBay 引號、七龍珠覆蓋率、KV 不寫查無結果、登入回呼標頭、外連 rel、離線收藏頁。實作 `gemini-4-neon-medium`，Claude 審 diff。`npm test` 1291／1292（`second-db` hot cards 整套跑偶發失敗，單獨 3 次都過）。
   - 正式站實測：`sr★` 381 筆、`R★` 736、`AP★` 54、`極P` 4、`pcsr` 20。部署前被查過的詞（`SR★`、`PcSR`…）邊緣快取約 10 分鐘內仍回舊的 0 筆。`SEC+`、`DON!!` 回 0 是資料庫本來就沒有這兩種稀有度（航海王只有 `SEC`）。
-- 第 2 包（改畫面，**等使用者看截圖再合併**）：PR #85（分支 `claude/wave3-ui`）。D4 手機收藏提示與同步提示重疊、D3 背景 inert／summary／底部導覽名稱／aria-pressed／導覽關閉焦點／index.html 尾端 style。`npm test` 1290／1290；本機 375／1440 實測與截圖在 `docs/evidence/ui-a11y-20261202/`。合併後要 `npm run worker:prepare` ＋ `npx.cmd wrangler deploy`。
+- 第 2 包已上線：使用者 12-02 看過截圖說「合併 #85」，PR #85（43cf6fe），Worker 12ae1686。D4 手機收藏提示與同步提示不再重疊、D3 背景 inert／summary／底部導覽名稱／aria-pressed／導覽關閉焦點／index.html 尾端 style。截圖 `docs/evidence/ui-a11y-20261202/`。
 - 下一步（接手照做）：
   1. E3 UNION ARENA 增量同步：只查官網新系列與新平行卡（全量約 2,900 請求、60 分鐘，不可掛排程），寫二庫；先 dry-run，做成 PR，**排程要不要開由使用者決定**。來源 `union-arena-official`（ADR 0057）、現有手動工具 `scripts/import-union-arena.mjs`。
   2. 第 4 批對標功能要使用者排順序（計畫書「對標功能」7 項）。
