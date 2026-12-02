@@ -12,6 +12,7 @@
 - 待站長決定：TCGplayer 圖 524 張要不要換掉、官方 Logo 改文字、og:image 改品牌圖、YGOPRODeck 轉存（營利前）。
 - 隱私頁已更新上線：PR #87，Worker 8e1171cf。使用者選蒐集者寫「個人經營」；加個資法告知事項、價格免責；鑑定卡成交價改「目前暫停」、補 Konami 美國官方圖、勘誤表單註明 Google 表單。
 - 隱私頁補正上線：PR #88，Worker fbef7703。Claude 與 agy（Hydrogen）各審一次後修正：Google 登入存姓名與大頭照、刪帳號要寄信、來信保存 1 年、鑑定價快取 24 小時、瀏覽器另存一次性驗證碼與收藏快照。contact@cardseektcg.com 收信已由使用者實測成功（12-02）。
+- 健檢（agy swarm 唯讀，報告 docs/research/swarm-audit-20261202.md）：包 B（#89 搜尋分母卡號、黏連稀有度、WebSite JSON-LD、標題空白、ID 白名單）與包 A 精簡版（#90 /api/health、catalog/health Edge Cache 10 分、415、搜尋附參考價、/index.html 301、搜尋頁 noindex）已上線，Worker b881840f，正式站逐條實測通過。**下一步：包 C（首頁效能、分享網址、核心互動）與包 D（詳細頁、375 排版、無障礙）都改畫面，要先給 1440/375 截圖給使用者看**；A 包未做 S3/S4/D1/O4；遊戲王中文別名未擴充。冷查搜尋仍偶有 1–8 秒。
 
 ## agy Neon swarm 規劃與第 1 包（2026-12-02 凌晨，Claude＋agy）
 - 使用者指示：agy Neon swarm 主導規劃，Claude 協作，直接實作；使用者在睡覺。
