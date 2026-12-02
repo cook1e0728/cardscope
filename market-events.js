@@ -11,9 +11,17 @@
     const section=root.document?.getElementById('eventsSection');if(!section)return;
     const view=root.document.body?.dataset||{},game=view.game&&view.game!=='all'?view.game:null;
     if(view.view!=='market'){section.hidden=true;return}
-    pending=pending||root.fetch('/api/market-events').then(r=>r.ok?r.json():null).catch(()=>null);
-    pending.then(body=>{
-      if(!body)pending=null;
+    pending=pending||root.fetch('/api/market-events').then(async r=>r.ok?{ok:true,body:await r.json()}:{ok:false,status:r.status}).catch(()=>({ok:false,status:0}));
+    pending.then(res=>{
+      if(!res?.ok){
+        pending=null;
+        const msg=res?.status===429?'查詢太頻繁，請一分鐘後再試。':'暫時讀不到卡牌時事資料';
+        section.hidden=false;
+        section.innerHTML=`<div class="title"><div><h2>卡牌時事</h2></div></div><div class="trend-empty" role="status"><b>${esc(msg)}</b><p class="meta">不影響其他資料，可稍後再試。</p><button type="button" class="rails-retry">重試</button></div>`;
+        section.querySelector('.rails-retry')?.addEventListener('click',()=>{pending=null;render()},{once:true});
+        return;
+      }
+      const body=res.body;
       const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10),rows=arrange((body?.data||[]).filter(e=>!game||e.game===game),today);
       section.hidden=!rows.length;
       section.innerHTML=rows.length?`<div class="title"><div><h2>卡牌時事</h2><span class="meta">${esc(body.meta?.note||'')}</span></div></div><ul>${rows.map(e=>item(e,today,!game)).join('')}</ul>`:'';

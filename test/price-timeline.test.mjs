@@ -313,3 +313,58 @@ test('card-detail API attaches region and cardId on referencePrice', async () =>
   assert.equal(data.referencePrice.cardId, 'pk-jp-1');
   assert.equal(data.referencePrice.region, 'JP');
 });
+
+test('timeline slider exposes human-readable aria-valuetext for day and period bars', () => {
+  assert.equal(T.rangeValueText({ time: Date.UTC(2026, 9, 20), twd: 2917 }), '2026-10-20（二），NT$ 2,917');
+  assert.equal(T.barValueText({ first: Date.UTC(2026, 9, 12), last: Date.UTC(2026, 9, 18), close: 1500 }, 'week'), '這週 10-12 到 10-18，NT$ 1,500');
+  assert.equal(T.barValueText({ first: Date.UTC(2026, 9, 1), last: Date.UTC(2026, 9, 31), close: 2000 }, 'month'), '這個月 10-01 到 10-31，NT$ 2,000');
+  assert.match(source, /setAttribute\('aria-valuetext',rangeValueText\(day\)\)/);
+  assert.match(source, /setAttribute\('aria-valuetext',barValueText\(bar,period\)\)/);
+});
+
+test('external price loaders show 429 rate-limit message with retry button and remove old tab copy', async () => {
+  assert.doesNotMatch(source, /重新開啟這個分頁/);
+  assert.match(T.ebayMarkup({ status: 'rate-limited' }), /查詢太頻繁，請一分鐘後再試。/);
+  assert.match(T.ebayMarkup({ status: 'rate-limited' }), /data-ebay-retry/);
+  assert.match(T.shopsMarkup({ status: 'rate-limited' }), /查詢太頻繁，請一分鐘後再試。/);
+  assert.match(T.shopsMarkup({ status: 'rate-limited' }), /data-shop-retry/);
+  assert.match(T.gradedMarkup({ status: 'rate-limited' }, { nameEn: 'Pikachu', officialCardNumber: '025' }), /查詢太頻繁，請一分鐘後再試。/);
+  assert.match(T.gradedMarkup({ status: 'rate-limited' }, { nameEn: 'Pikachu', officialCardNumber: '025' }), /data-graded-retry/);
+
+  let retryClicked = 0;
+  let calls = 0;
+  const makeSlot = attrs => ({
+    dataset: { ...attrs },
+    isConnected: true,
+    innerHTML: '',
+    listeners: {},
+    querySelector(sel) {
+      return {
+        addEventListener: (ev, fn) => { this.listeners[`${sel}:${ev}`] = fn; }
+      };
+    }
+  });
+  const slot = makeSlot({ priceTrend: 'card-1' });
+  const fetch429 = async () => { calls++; return { ok: false, status: 429 }; };
+  await T.load(slot, { fetchFn: fetch429 });
+  assert.equal(calls, 1);
+  assert.match(slot.innerHTML, /查詢太頻繁，請一分鐘後再試。/);
+  assert.match(slot.innerHTML, /data-ptl-retry/);
+  assert.equal(slot.dataset.ptState, '');
+  if (slot.listeners['[data-ptl-retry]:click']) {
+    retryClicked++;
+    await slot.listeners['[data-ptl-retry]:click']();
+  }
+  assert.equal(retryClicked, 1);
+  assert.equal(calls, 2);
+});
+
+test('gradedSearchUrl is surfaced in gradedSearchLink and loadSnkrdunk', () => {
+  const card = { id: 'onepiece-op05-119', nameEn: 'Monkey.D.Luffy', officialCardNumber: 'OP05-119' };
+  const linkHtml = T.gradedSearchLink(card);
+  assert.match(linkHtml, /ebay\.com\/sch\/i\.html\?_nkw=Monkey\.D\.Luffy%20OP05-119%20PSA%2010&amp;LH_Sold=1&amp;LH_Complete=1/);
+  const slot = { dataset: {}, isConnected: true, innerHTML: '' };
+  T.loadSnkrdunk(slot, { card, gameId: 'onepiece', skipShopLinks: true });
+  assert.match(slot.innerHTML, /到 eBay 查 PSA 10 已成交/);
+  assert.doesNotMatch(slot.innerHTML, /到賣場搜這張卡/);
+});

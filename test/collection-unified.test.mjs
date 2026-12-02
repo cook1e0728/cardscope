@@ -185,7 +185,7 @@ test('詳細頁收藏按鈕: 寶箱＋「加入收藏／已收藏」一鍵切換
   click('toggle');
   assert.equal(c.run('watchQuantity("k1")'), 0);
   assert.match(slot.innerHTML, />加入收藏</);
-  assert.match(ui, /<h2>\$\{e\(name\(c\)\)\}<\/h2>(?:\$\{zhPart\.name&&original\(c\)\?`<div class="detail-subname">\$\{e\(original\(c\)\)\}<\/div>`:""\})(?:\$\{priceSlot\})?<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'right under the card name (the reference price row may sit between)');
+  assert.match(ui, /<h2>\$\{e\(name\(c\)\)\}<\/h2>(?:\$\{subname\?`<div class="detail-subname">\$\{e\(subname\)\}<\/div>`:""\})(?:\$\{priceSlot\})?<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'right under the card name (the reference price row may sit between)');
   assert.match(ui, /\.detail-collect button\{min-width:44px;min-height:44px/);
 });
 

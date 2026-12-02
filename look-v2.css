@@ -33,6 +33,7 @@ html.look-clean body[data-view] header.top{border-bottom:1px solid var(--v2-line
 html.look-clean body[data-view] header.top .search{height:auto;min-height:48px;padding:2px;overflow:visible;border:0;border-radius:var(--btn-r);background:var(--v2-well);box-shadow:var(--v2-shadow-in)}
 html.look-clean body[data-view] header.top .search:focus-within{box-shadow:var(--v2-shadow-in),0 0 0 2px var(--v2-page),0 0 0 4px var(--v2-ink)}
 html.look-clean body[data-view] header.top .search input{height:44px;padding:0 16px;border:1px solid var(--v2-field);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-body);box-shadow:0 1px 1px rgba(60,45,20,.08)}
+html.look-clean body[data-view] header.top .search input::placeholder{color:var(--v2-ink-2);opacity:1}
 /* 搜尋鈕：白底紙片，放大鏡用遊戲色（landing 沒有遊戲色時用墨色） */
 html.look-clean body[data-view] header.top #go{flex:none;align-self:center;width:var(--btn-h);min-width:var(--btn-h);height:var(--btn-h);min-height:var(--btn-h);margin:0 0 0 4px;border-radius:var(--btn-r);background:var(--v2-surface);color:var(--ip-ink,var(--v2-ink));box-shadow:var(--v2-shadow)}
 html.look-clean body[data-view] header.top #go svg{width:20px;height:20px}
@@ -61,7 +62,9 @@ html.look-clean body .view-switch button.on:before,html.look-clean .series-band-
 html.look-clean body[data-view] :is(.product-category.on,.series-group.on,.series-sort button.on,.series-band-regions button.on,.cards-mode[aria-pressed="true"],.ptl-chip.on,.ptl-chip[aria-pressed="true"]){
   border-color:transparent;background:var(--v2-surface)!important;color:var(--v2-ink)!important;font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)!important;
 }
-html.look-clean body[data-view] #detail .detail-actions :is(.source-link,.detail-collect-state){padding:0 18px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);font-size:14px;font-weight:600;box-shadow:var(--v2-shadow)}
+html.look-clean body[data-view] #detail .detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html.look-clean body[data-view] #detail .detail-actions :is(.source-link,.detail-collect-state,.detail-copy-btn){display:inline-flex;align-items:center;justify-content:center;min-height:var(--btn-h);padding:0 18px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:14px;font-weight:600;box-shadow:var(--v2-shadow);cursor:pointer}
+html.look-clean body[data-view] #detail .detail-copy-btn:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
 /* 選單是輸入：凹陷底、不描邊 */
 html.look-clean body[data-view] main select{border:1px solid var(--v2-field);background-color:var(--v2-well)}
 /* 停用的次要按鈕：淡掉、不浮起 */
@@ -187,11 +190,11 @@ html.look-clean body[data-view] #homeRails .trend-card-head>b{min-height:2.7em}
 html.look-clean body[data-view] #homeRails .trend-card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin-top:2px}
 html.look-clean body[data-view] #homeRails .trend-card-meta .tc-no{min-width:0;overflow-wrap:anywhere;font-size:var(--fs-sub);font-variant-numeric:tabular-nums;color:var(--v2-ink-2)}
 html.look-clean body[data-view] #homeRails .trend-image{position:relative}
-/* 大獎稀有度：金屬箔膠囊，金／銀／銅依同一排的高低（home-rails.js prizeRail） */
+/* 大獎稀有度：金屬箔膠囊，金／銀／銅依同一排的高低（home-rails.js prizeRail）；深端提亮確保文字對比 ≥4.5:1 */
 html.look-clean body[data-view] #homeRails .trend-card .card-rarity{border:1px solid;border-radius:4px;padding:0 7px;text-shadow:0 1px 0 rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
-html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="top"]{background:linear-gradient(135deg,#9C7A1A,#E9C45A 42%,#FFF1B8 52%,#D9AE3A 64%,#8A6A12);color:#241A05;border-color:#8A6A12}
-html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="high"]{background:linear-gradient(135deg,#8E949C,#D9DDE2 42%,#F7F9FB 52%,#C3C8CE 64%,#7D838B);color:#1E2226;border-color:#7D838B}
-html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="mid"]{background:linear-gradient(135deg,#8A5A32,#D29A66 42%,#F2C9A0 52%,#C08455 64%,#7A4E2A);color:#2A1608;border-color:#7A4E2A}
+html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="top"]{background:linear-gradient(135deg,#D6B44A,#EED16E 42%,#FFF3C2 52%,#E3C156 64%,#CCA83C);color:#1C1403;border-color:#8A6A12}
+html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="high"]{background:linear-gradient(135deg,#BCC2C9,#DDE1E6 42%,#F7F9FB 52%,#CFD4DA 64%,#B0B7BF);color:#161A1E;border-color:#7D838B}
+html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="mid"]{background:linear-gradient(135deg,#D5A06E,#E6BC92 42%,#F8DDC0 52%,#DBA878 64%,#C9925F);color:#1F0F04;border-color:#7A4E2A}
 html.look-clean body[data-view] #homeRails .tc-alt{position:absolute;left:6px;top:6px;padding:1px 8px;border-radius:999px;background:rgba(31,27,22,.82);color:#fff;font-size:12px;font-weight:700;line-height:1.5}
 html.look-clean body[data-view] #homeRails .trend-card>strong.trend-price{margin-top:6px;font-size:18px;font-weight:800;line-height:1.2;color:var(--v2-ink)}
 @media (hover:hover) and (pointer:fine){html.look-clean body[data-view] #homeRails .trend-card:hover{box-shadow:var(--v2-shadow-up)}}
@@ -266,7 +269,7 @@ body[data-side="results"] #sideNav .side-sec-region{display:block}
 #sideNav .browse-regions{display:block;margin:0;padding:0 8px;border:0}
 #sideNav .browse-regions>label,#sideNav .browse-regions>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #sideNav .browse-regions .cs1-replay{display:none}
-#sideNav .browse-regions select{width:calc(100% - 44px);min-height:var(--btn-h);border:0;border-radius:var(--btn-r);background-color:var(--v2-well);color:var(--v2-ink)}
+#sideNav .browse-regions select{width:calc(100% - 44px);min-height:var(--btn-h);border:1px solid var(--v2-field);border-radius:var(--btn-r);background-color:var(--v2-well);color:var(--v2-ink)}
 #sideNav .browse-regions .info-tip{vertical-align:middle}
 /* 系列橫幅（series-band.js）：同一份資料與事件，改成直排 */
 #sideNav #seriesBand{display:block;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
@@ -365,6 +368,7 @@ html[data-cs-paused] #sideNav,html[data-cs-paused] #sideScrim{transition:none!im
 
 /* 首頁頂欄是深色底（look-clean.css），階段 1 的深色焦點框在上面只有約 1.06:1：改成淺色（smoke 的焦點框對比檢查） */
 html.look-clean body[data-view="landing"] header.top :is(.nav button,a.brand):focus-visible{outline-color:#F6F1E6}
+html.look-clean body[data-view="landing"] header.top .side-menu-btn:focus-visible{outline-color:#F6F1E6}
 html.look-clean body[data-view="landing"] header.top a.brand:focus-visible{outline-style:solid;outline-width:2px;outline-offset:2px}
 
 /* ===== 10. 卡牆與工具列（階段 3，ui-enhancements.js；docs/REDESIGN_PLAN.md 第 4 節、決定 3c／6／10／11） =====
@@ -376,7 +380,7 @@ html.look-clean body[data-view] #cardControls{order:1;flex:1 1 100%;display:flex
 html.look-clean body[data-view] #cardControls>.view-switch{flex:none;display:inline-flex;width:auto;flex-wrap:nowrap;margin:0}
 html.look-clean body[data-view] #cardControls .view-switch button{flex:none;min-width:64px;padding:0 18px;white-space:nowrap}
 html.look-clean body[data-view] #cardControls .filter-field{position:relative;flex:none;min-width:0;margin:0;display:block}
-html.look-clean body[data-view] #cardControls .filter-field select{width:auto;min-width:132px;max-width:220px;border-color:transparent;background-color:var(--v2-well)}
+html.look-clean body[data-view] #cardControls .filter-field select{width:auto;min-width:132px;max-width:220px;border:1px solid var(--v2-field);background-color:var(--v2-well)}
 /* 欄位名稱留給報讀軟體（選單的第一個選項已寫明是什麼）；「此遊戲沒有價格排序」的說明已在 ⓘ */
 html.look-clean body[data-view] #cardControls .filter-field>label,html.look-clean body[data-view] #cardControls .price-note{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* 資訊列 */
@@ -401,7 +405,9 @@ html.look-clean body[data-view] .cards .card:not(.card-list){
   align-content:start;align-items:center;gap:0 4px;padding:8px 8px 10px;border:1px solid var(--v2-line);border-radius:14px;background:var(--v2-surface);box-shadow:var(--v2-shadow);color:var(--v2-ink);
   transition:box-shadow .14s var(--ease);
 }
-html.look-clean body[data-view] .cards .card:not(.card-list) .art{grid-area:art;margin:0 0 8px;padding:0;border-radius:8px;background:var(--v2-page)}
+html.look-clean body[data-view] .cards .card:not(.card-list) .art{position:relative;grid-area:art;margin:0 0 8px;padding:0;border-radius:8px;background:var(--v2-page)}
+html.look-clean body[data-view] .cards .card.card-list .art{position:relative}
+html.look-clean body[data-view] .cards .card .card-alt-badge{position:absolute;left:6px;top:6px;z-index:4;padding:1px 7px;border-radius:999px;background:rgba(31,27,22,.85);color:#fff;font-size:12px;font-weight:700;line-height:1.5;pointer-events:none}
 html.look-clean body[data-view] .cards .card:not(.card-list) .art img{border-radius:6px}
 html.look-clean body[data-view] .cards .card:not(.card-list) h3{grid-area:name;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;min-height:2.7em;margin:0;overflow:hidden;overflow-wrap:anywhere;white-space:normal;font-size:14px;font-weight:700;line-height:1.35;letter-spacing:0;color:var(--v2-ink)}
 html.look-clean body[data-view] .cards .card:not(.card-list) .meta{grid-area:meta;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:2px 6px;min-width:0;margin:0;color:var(--v2-ink-2)}
@@ -461,8 +467,16 @@ html.look-clean body[data-view] .cards .card.card-list .card-list-facts strong{c
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-rarity{padding-inline:2px}
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-sep{display:none}
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-price{font-size:var(--fs-sub)}
+  html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference{min-height:0;width:100%;max-width:100%;flex-wrap:wrap;white-space:normal;overflow:hidden}
+  html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   html.look-clean body[data-view] .cards .card .favorite-toggle{margin:0 -4px 0 0}
   html.look-clean body[data-view] #cardControls{flex-wrap:nowrap;overflow-x:auto;padding:2px 32px 2px 0;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+  html.look-clean body[data-view] #cardControls .filter-field{order:2}
+  html.look-clean body[data-view] #cardControls .filter-field:has(#cardSort){order:1}
+  html.look-clean body[data-view] #cardControls .filter-field:has(#rarityFilter){order:2}
+  html.look-clean body[data-view] #cardControls #collectionState{order:3}
+  html.look-clean body[data-view] #cardControls #cardViewSwitch{order:4}
+  html.look-clean body[data-view] #cardControls #cardGroupSwitch{order:5}
   html.look-clean body[data-view] #cardControls::-webkit-scrollbar{display:none}
   html.look-clean body[data-view] #cardControls>*{scroll-snap-align:start}
   html.look-clean body[data-view] #watchlistSummary{margin-left:0;justify-content:flex-start}
@@ -524,7 +538,7 @@ html.look-clean .detail .detail-section-title{scroll-margin-top:calc(var(--btn-h
 .shop-listings .meta,.shop-listings .shop-lowest{margin:0 0 8px;font-size:var(--fs-sub);font-weight:400;color:var(--v2-ink-2);overflow-wrap:anywhere}
 .shop-listings .shop-lowest{font-weight:600;color:var(--v2-ink)}
 .shop-columns{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
-@media (min-width:761px){.shop-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:761px) and (max-width:999px),(min-width:1800px){.shop-columns{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .shop-col-title{margin:0 0 6px;font-size:14px;font-weight:700;color:var(--v2-ink)}
 .shop-listings .shop-col-empty,.shop-listings .shop-note{margin:0;font-size:var(--fs-sub);font-weight:400;color:var(--v2-ink-2)}
 .shop-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
@@ -1010,7 +1024,8 @@ html.look-clean body[data-view="landing"] .home-examples button:active{transform
   html.look-clean body[data-view="landing"] .home-examples button{border:1px solid rgba(246,241,230,.24);background:rgba(255,255,255,.07);color:#F6F1E6}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]{border:1px solid var(--v2-line);border-radius:14px;background:var(--v2-surface);box-shadow:var(--v2-shadow);transition:transform .14s var(--ease),box-shadow .14s var(--ease),border-color .14s var(--ease)}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]:active{transform:scale(.97)}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip].on{outline:none;border-color:transparent;box-shadow:var(--v2-shadow),inset 0 0 0 1.5px var(--v2-ink)}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip].on{border-color:transparent;box-shadow:var(--v2-shadow),inset 0 0 0 1.5px var(--v2-ink)}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
   /* 6 個連結排成 3 欄 2 列，等寬欄、文字置中 */
   html.look-clean .brand-footer .footer-links ul{display:grid;width:max-content;grid-template-columns:repeat(3,1fr);column-gap:var(--s5);row-gap:0;margin:var(--s2) 0 0;justify-items:center}
 }
@@ -1131,8 +1146,12 @@ html.look-clean body[data-view="market"] #trendsSection .trend-fall .trend-rise{
 html.look-clean body[data-view="market"] #trendsSection .trend-empty{padding:20px;border-radius:14px;background:var(--v2-surface);box-shadow:var(--v2-shadow);text-align:center}
 html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6px 0 0;text-wrap:balance}
 
-/* 頁首有 backdrop-filter，手機版又是 static，頭像選單會被後面的「管理」蓋住；選單打開時把頁首墊到上層 */
-@media (max-width:760px){html.look-clean header.top:has(.account-menu:not([hidden])){position:relative;z-index:50}}
+/* 頁首有 backdrop-filter，頭像選單打開時把頁首墊到上層，同時維持 sticky 不被捲走 */
+@media (max-width:760px){html.look-clean header.top:has(.account-menu:not([hidden])){z-index:50}}
+.detail-quick-shops{margin:0 0 12px}
+.card-text-official{margin:12px 0 0}
+.cards-filtered-empty{text-align:center}
+.cards-filtered-empty .notice-retry{margin-top:12px}
 @media (max-width:760px){
   /* 手機首頁底色改用 --v2-page，確保頁尾與吉祥物圖庫對比 ≥4.5:1 */
   html.look-clean body[data-view="landing"]{background:var(--v2-page)}

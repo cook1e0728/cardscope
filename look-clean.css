@@ -479,6 +479,7 @@ html.look-clean #detail>.crumbs{padding-right:56px}
   html.look-clean body[data-view="landing"] .hero>#channels,html.look-clean body[data-view="landing"] .hero>.browse-regions,html.look-clean body[data-view="landing"] .hero>.home-latest{margin-inline:calc(-1*var(--s7))}
   html.look-clean body[data-view="landing"] .hero>.hero-intro :focus-visible,html.look-clean body[data-view="landing"] .hero>.home-search :focus-visible,html.look-clean body[data-view="landing"] .hero>.home-examples :focus-visible,html.look-clean body[data-view="landing"] .hero>.cs1-fan :focus-visible{outline-color:#F6F1E6}
   html.look-clean body[data-view="landing"] .hero .home-search button:focus-visible{outline-color:#1B1733}
+  html.look-clean body[data-view="landing"] #heroHint{color:#FFB4AB}
   html.look-clean .home-latest{margin-top:var(--s6);padding:var(--s6) 0 0;border-top:1px solid var(--lc-hair)}
 }
 
