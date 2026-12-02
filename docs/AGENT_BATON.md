@@ -27,7 +27,7 @@
 ### 包 C 內容（2026-12-02）
 - 分支 `ui-pack-cd-preview`（已 push，未開 PR）：U1 搜尋後切篩選不洗掉結果、U2 遊戲頁搜尋不帶該遊戲地區且結果不再用它過濾、U3 榜單只在首頁／漲幅只在行情頁請求、手牌卡 ≥1600px 才挑、兔子主圖 fetchpriority=high、U4 目錄失敗顯示重試、U6 導覽不自動跳出且點暗幕可關、D3 篩選範例字、O1 分享此卡只給 /?game=&card=、A1 鎖背景含頂欄底欄側欄、O3 index.html 預設 canonical／og／twitter、A4 #a11yLive＋載入更多 aria-disabled。`npm test` 1319/1319。
 - 本機驗證（design-preview，前端本機、API 正式站）：遊戲頁 0 次榜單 API；寶可夢頁搜「皮卡丘」換排序仍 424 筆且不重打 /api/cards；七龍珠頁（TW）搜「芙莉蓮」100 筆（原 0）、「青眼白龍」有結果；截圖 `.claude/shots/pack-c/`（不進 git）。
-- 未做：首屏大標初始 opacity:0（逐字動畫取捨，待站長決定）、A4 載入更多最後一頁焦點移動。
+- 未做：首屏大標初始 opacity:0（逐字動畫取捨，待站長決定）。A4 載入更多最後一頁焦點已修（12-03，PR #98，Worker ea85931d）：焦點移到第一張新卡；本機搜 Luffy 實測落在第 97 張，瀏覽系列路徑同一段程式未另測。
 - agy（claude-sonnet-5-5-high）做到一半 Claude 群組 5 小時額度用完（429，/usage 開跑前顯示 100%，一次就用完、週額度掉一半，不可信），其餘 Claude 接手。
 - **包 D 還沒做**（詳細頁、375 排版、無障礙；檔案 ui-enhancements.js、price-timeline.js 等，見 swarm-audit 第 179 行），建議 Gemini 19:57 重置後交 swarm，在同一分支接著做。
 
