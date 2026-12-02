@@ -554,6 +554,11 @@ function createSearchBudget(limit = SEARCH_SUBREQUEST_BUDGET) {
       if (used + n > limit) return false;
       used += n;
       return true;
+    },
+    charge(n = 1) {
+      const count = Math.max(0, Math.floor(Number(n) || 0));
+      used += count;
+      return used;
     }
   };
 }
@@ -974,13 +979,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   }
 
   // ---- Catalog & Products ----
-  async function loadSecondDbCatalogRows() {
+  async function loadSecondDbCatalogRows(counter = { count: 0 }) {
     if (!db.secondDbConfigured()) return { games: [], series: [] };
     try {
       return await withTimeout((async () => {
         const [games, series] = await Promise.all([
-          db.fetchJson(CATALOG_GAMES_PATH, { db: 'ip2', timeoutMs: db.secondDbTimeoutMs }),
+          (counter.count++, db.fetchJson(CATALOG_GAMES_PATH, { db: 'ip2', timeoutMs: db.secondDbTimeoutMs })),
           db.fetchAll(CATALOG_SERIES_PATH, 1000, { db: 'ip2', maxPages: 15, timeoutMs: db.secondDbTimeoutMs })
+            .then(rows => { counter.count += Math.floor((rows?.length || 0) / 1000) + 1; return rows; }, err => { counter.count++; throw err; })
         ]);
         return { games: games || [], series: series || [] };
       })(), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
@@ -990,26 +996,28 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
-  async function loadCatalogUncached() {
-    const catalog = await loadCatalogRaw();
+  async function loadCatalogUncached(counter = { count: 0 }) {
+    const catalog = await loadCatalogRaw(counter);
     return db.secondDbConfigured() ? catalog : omitSecondDbGames(catalog);
   }
 
-  async function loadCatalogRaw() {
+  async function loadCatalogRaw(counter = { count: 0 }) {
     const fallback = getFallbackCatalogCopy();
     if (!db.supabaseConfigured()) return canonicalizeCatalog({ ...fallback, source: 'catalog.json' });
     try {
       const [games, series, cards, second] = await Promise.all([
-        db.fetchJson(CATALOG_GAMES_PATH, { db: 'main' }),
-        db.fetchAll(CATALOG_SERIES_PATH, 1000, { db: 'main', maxPages: 15 }),
-        db.fetchJson('/tcg_cards?select=id,canonicalId:canonical_id,game:game_id,seriesId:series_id,officialCardNumber:official_card_number,rarity,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,aliases&order=created_at.asc&limit=250', { db: 'main' }),
-        loadSecondDbCatalogRows()
+        (counter.count++, db.fetchJson(CATALOG_GAMES_PATH, { db: 'main' })),
+        db.fetchAll(CATALOG_SERIES_PATH, 1000, { db: 'main', maxPages: 15 })
+          .then(rows => { counter.count += Math.floor((rows?.length || 0) / 1000) + 1; return rows; }, err => { counter.count++; throw err; }),
+        (counter.count++, db.fetchJson('/tcg_cards?select=id,canonicalId:canonical_id,game:game_id,seriesId:series_id,officialCardNumber:official_card_number,rarity,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,aliases&order=created_at.asc&limit=250', { db: 'main' })),
+        loadSecondDbCatalogRows(counter)
       ]);
       const cardIds = (cards || []).map(c => `"${String(c.id).replaceAll('"', '')}"`).join(',');
       const [printings, images] = cardIds
         ? await Promise.all([
-            db.fetchAll(`/tcg_printings?${new URLSearchParams({ select: BROWSE_PRINTING_SELECT, card_id: `in.(${cardIds})` })}`, 1000, { db: 'main', maxPages: 10 }),
-            db.fetchJson(`/card_images?${new URLSearchParams({ select: BROWSE_IMAGE_SELECT, card_id: `in.(${cardIds})`, order: 'is_primary.desc,fetched_at.desc', limit: '1000' })}`, { db: 'main' }).catch(() => [])
+            db.fetchAll(`/tcg_printings?${new URLSearchParams({ select: BROWSE_PRINTING_SELECT, card_id: `in.(${cardIds})` })}`, 1000, { db: 'main', maxPages: 10 })
+              .then(rows => { counter.count += Math.floor((rows?.length || 0) / 1000) + 1; return rows; }, err => { counter.count++; throw err; }),
+            (counter.count++, db.fetchJson(`/card_images?${new URLSearchParams({ select: BROWSE_IMAGE_SELECT, card_id: `in.(${cardIds})`, order: 'is_primary.desc,fetched_at.desc', limit: '1000' })}`, { db: 'main' }).catch(() => []))
           ])
         : [[], []];
       const printingByCard = new Map();
@@ -1055,10 +1063,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
-  function loadCatalogShared(ctx = null) {
-    const refresh = () => {
+  function loadCatalogShared(ctx = null, { budget = null } = {}) {
+    const refresh = (chargeBudget = false) => {
       if (!catalogCache.pending) {
-        catalogCache.pending = loadCatalogUncached().then(value => {
+        const counter = { count: 0 };
+        const task = loadCatalogUncached(counter).then(value => {
           if (!value.fallbackReason) catalogCache = { value, at: now(), pending: null };
           else catalogCache.pending = null;
           return value;
@@ -1066,19 +1075,20 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           catalogCache.pending = null;
           throw error;
         });
-        return catalogCache.pending;
+        catalogCache.pending = task;
+        return chargeBudget && budget ? task.finally(() => { budget.charge(counter.count); }) : task;
       }
       const shared = catalogCache.pending;
-      return joinInFlight(shared, () => { if (catalogCache.pending === shared) catalogCache.pending = null; }, refresh);
+      return joinInFlight(shared, () => { if (catalogCache.pending === shared) catalogCache.pending = null; }, () => refresh(chargeBudget));
     };
     if (catalogCache.value) {
       if (now() - catalogCache.at >= CATALOG_CACHE_TTL_MS) {
-        const task = refresh().catch(() => {});
+        const task = refresh(false).catch(() => {});
         ctx?.waitUntil?.(task);
       }
       return Promise.resolve(catalogCache.value);
     }
-    return refresh();
+    return refresh(true);
   }
 
   async function loadStoredProducts() {
@@ -3065,7 +3075,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return res;
   }
 
-  async function handleRoute(apiKey, request, url, ctx, runtimeEnv = env) {
+  async function handleRoute(apiKey, request, url, ctx, runtimeEnv = env, reqState = null) {
     currentEnv = runtimeEnv || env;
     try {
       switch (apiKey) {
@@ -3386,15 +3396,17 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const edgeHit = await matchEdgeCache(cacheReq);
           if (edgeHit) return edgeHit;
 
+          const budget = reqState?.searchBudget || createSearchBudget();
+
           // 社群縮寫只當後備：先用原查詢搜，0 筆才換成 expandsTo 再搜一次（「博士」「老大」這類縮寫本身就是卡名的一部分，直接取代會讓原本搜得到的卡消失）。
-          // 兩次都走同一條路（noAlias=1 不再展開），最終回應以原查詢為鍵快取。
+          // 兩次都走同一條路（noAlias=1 不再展開），共用外層同一個 subrequest budget，最終回應以原查詢為鍵快取。
           if (!noAlias) {
             const aliasTo = expandSearchAliases(rawQ, await loadSearchAliases());
             if (aliasTo !== rawQ) {
-              const pass = q => { const u = new URL(url); u.searchParams.set('q', q); u.searchParams.set('noAlias', '1'); return handleRoute(apiKey, request, u, ctx, runtimeEnv); };
+              const pass = q => { const u = new URL(url); u.searchParams.set('q', q); u.searchParams.set('noAlias', '1'); return handleRoute(apiKey, request, u, ctx, runtimeEnv, { searchBudget: budget }); };
               const first = await pass(rawQ);
               const firstBody = first.status === 200 ? await first.clone().json() : null;
-              if (offset === 0 && firstBody && !firstBody.data?.length && !firstBody.meta?.total && !firstBody.meta?.hint) {
+              if (offset === 0 && firstBody && !firstBody.data?.length && !firstBody.meta?.total && !firstBody.meta?.hint && !budget.exhausted()) {
                 const second = await pass(aliasTo);
                 const secondBody = second.status === 200 ? await second.clone().json() : null;
                 if (secondBody?.data?.length) {
@@ -3429,7 +3441,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }
 
           const searchStarted = performance.now();
-          const catalog = await loadCatalogShared(ctx);
+          const catalog = await loadCatalogShared(ctx, { budget });
           const catalogDoneAt = performance.now();
           const seriesIndex = getSeriesSearchIndex(catalog);
           const parsedQuery = parseSearchQuery(rawQ, { seriesIndex, region: regionParam });
@@ -3458,8 +3470,6 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (cachedSearch) {
             return jsonRes(200, slimBody(cachedSearch), { ...SHORT_CACHE, 'Server-Timing': 'cache;desc="hit", total;dur=0' });
           }
-
-          const budget = createSearchBudget();
 
           // 只有稀有度（BWR、SAR 日版）沒有卡名：回該稀有度的卡（search_cards_by_rarity），不是符號查詢。
           const rarityOnly = Boolean(parsedQuery.rarityOnly);
@@ -3624,9 +3634,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             }
             if (total === 0 && !suggestion && !gameHint && !otherRegion && !budget.exhausted()) suggestion = await suggestCardName(searchName, region, budget);
 
-            if (!suggestOnly && data.length) {
+            if (!suggestOnly && data.length && !budget.exhausted()) {
               const pokemonCards = data.filter(card => card?.game === 'pokemon');
-              if (pokemonCards.length) await attachReferencePrices(pokemonCards);
+              if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards);
             }
 
             const searchBody = withPaging({

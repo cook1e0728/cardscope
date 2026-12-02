@@ -338,15 +338,13 @@ test('handles not-configured, unsupported, single-shop failure, and all-shop fai
   assert.ok(failRes.errors.yahoo && failRes.errors.rakuten);
 });
 
-test('rate limits each shop to >=1100ms interval with fake clock', async () => {
+test('rate limits each shop by lastAt without cross-request Promise queue', async () => {
   const now = clock('2026-11-17T00:00:00Z');
-  const sleeps = [];
   const calls = [];
   const lookup = createShopListings({
     yahooAppId: 'y-app',
     rakutenAppId: 'r-app',
     now,
-    sleep: async ms => { sleeps.push(ms); now.add(ms); },
     fetchFn: async url => {
       const shop = String(url).startsWith(YAHOO_SEARCH_URL) ? 'yahoo' : 'rakuten';
       calls.push({ shop, at: now() });
@@ -354,19 +352,58 @@ test('rate limits each shop to >=1100ms interval with fake clock', async () => {
     }
   });
 
-  await lookup({ game: 'pokemon', name: 'ピカチュウ1', number: '025/165' });
-  await lookup({ game: 'pokemon', name: 'ピカチュウ2', number: '025/165' });
-  await lookup({ game: 'pokemon', name: 'ピカチュウ3', number: '025/165' });
+  // 第一次呼叫正常打上游
+  const first = await lookup({ game: 'pokemon', name: 'ピカチュウ1', number: '025/165' });
+  assert.equal(first.status, 'ok');
+  assert.equal(calls.length, 2);
 
+  // 間隔內第二次呼叫不打 fetch、直接回 limited
+  now.add(SHOP_RATE_INTERVAL_MS - 1);
+  const throttled = await lookup({ game: 'pokemon', name: 'ピカチュウ2', number: '025/165' });
+  assert.equal(throttled.status, 'limited');
+  assert.equal(calls.length, 2);
+
+  // 超過間隔後會再次打上游
+  now.add(1);
+  const third = await lookup({ game: 'pokemon', name: 'ピカチュウ2', number: '025/165' });
+  assert.equal(third.status, 'ok');
+  assert.equal(calls.length, 4);
   const yTimes = calls.filter(c => c.shop === 'yahoo').map(c => c.at);
   const rTimes = calls.filter(c => c.shop === 'rakuten').map(c => c.at);
-  assert.equal(yTimes.length, 3);
-  assert.equal(rTimes.length, 3);
   assert.ok(yTimes[1] - yTimes[0] >= SHOP_RATE_INTERVAL_MS);
-  assert.ok(yTimes[2] - yTimes[1] >= SHOP_RATE_INTERVAL_MS);
   assert.ok(rTimes[1] - rTimes[0] >= SHOP_RATE_INTERVAL_MS);
-  assert.ok(rTimes[2] - rTimes[1] >= SHOP_RATE_INTERVAL_MS);
-  assert.ok(sleeps.every(ms => ms >= SHOP_RATE_INTERVAL_MS));
+});
+
+test('concurrent requests for different cards do not share a Promise chain', async () => {
+  const now = clock('2026-11-17T00:00:00Z');
+  const calls = [];
+  const pendingResolvers = [];
+  const lookup = createShopListings({
+    yahooAppId: 'y-app',
+    rakutenAppId: 'r-app',
+    now,
+    fetchFn: url => {
+      const shop = String(url).startsWith(YAHOO_SEARCH_URL) ? 'yahoo' : 'rakuten';
+      calls.push(shop);
+      return new Promise(resolve => {
+        pendingResolvers.push(() => resolve(okJson(shop === 'yahoo' ? { hits: [yahooHit()] } : { Items: [rakutenItem()] })));
+      });
+    }
+  });
+
+  // 請求 A 還在等上游回應，尚未結束
+  const reqA = lookup({ game: 'pokemon', name: 'ピカチュウA', number: '025/165' });
+  assert.equal(calls.length, 2);
+
+  // 請求 B 併發進入：不等請求 A 的 Promise、不打 fetch，立刻回 limited
+  const resB = await lookup({ game: 'pokemon', name: 'ピカチュウB', number: '025/165' });
+  assert.equal(resB.status, 'limited');
+  assert.equal(calls.length, 2);
+
+  // 釋放請求 A 的上游回應，請求 A 正常完成
+  for (const resolve of pendingResolvers) resolve();
+  const resA = await reqA;
+  assert.equal(resA.status, 'ok');
 });
 
 test('enforces daily limit per shop resetting on Taipei date and skips fetch on cache hit', async () => {

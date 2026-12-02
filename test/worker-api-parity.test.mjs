@@ -2927,7 +2927,8 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     assert.equal(rakutenShopCalls, 1, '同 Isolate 應命中記憶體快取而不重複呼叫 Rakuten');
 
     state.failShopUpstream = true;
-    const sErrRes = await marketWorker1.fetch(
+    const marketWorkerShopErr = createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache: null });
+    const sErrRes = await marketWorkerShopErr.fetch(
       new Request('https://cardseektcg.com/api/shop-listings?game=onepiece&number=OP05-060'),
       configuredEnv
     );
