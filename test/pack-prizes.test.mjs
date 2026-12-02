@@ -122,3 +122,21 @@ test('寶可夢 RGB（M6a 赤／綠／藍夢幻）排在 FUR 前面，TCGdex 的
   assert.ok(rarityRank('pokemon','MUR')<rarityRank('pokemon','RGB'));
   assert.equal(rarityCanonicalCode('pokemon','RGB Rare'),'RGB');
 });
+
+test('D5: 七龍珠超 FW 支援本彈大獎（FB/SB 補充包、SCR 最高稀有度、-p 異圖辨識）',()=>{
+  const series=[
+    S('tw-fb11','dragonball-fw','TW','FB11','2026-10-15','補充包 BRIGHTNESS OF HOPE'),
+    S('tw-sb02','dragonball-fw','TW','SB02','2026-09-20','MANGA BOOSTER 02'),
+    S('tw-fs05','dragonball-fw','TW','FS05','2026-10-01','起始牌組'),
+    S('tw-pr','dragonball-fw','TW','PR','2026-10-20','推廣卡')
+  ];
+  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('dragonball-fw'),today)),[['tw-fb11'],['tw-sb02']]);
+  const cards=[
+    {id:'dragonball-fw-fb11-139',providerId:'FB11-139',rarity:'SCR',game:'dragonball-fw'},
+    {id:'dragonball-fw-fb11-139-p1',providerId:'FB11-139_p1',rarity:'SCR',game:'dragonball-fw'},
+    {id:'dragonball-fw-fb11-001',providerId:'FB11-001',rarity:'SR',game:'dragonball-fw'}
+  ];
+  assert.deepEqual(prizeCards('dragonball-fw','SCR',cards).map(c=>c.id),['dragonball-fw-fb11-139-p1','dragonball-fw-fb11-139']);
+  assert.equal(isAltArt({id:'dragonball-fw-fb11-139-p1'}),true);
+  assert.equal(isAltArt({id:'dragonball-fw-fb11-139'}),false);
+});

@@ -6,7 +6,8 @@ export const REQUIRED_GAME_IDS = Object.freeze([
   'yugioh',
   'weiss-schwarz',
   'haikyuu',
-  'dragonball-fw'
+  'dragonball-fw',
+  'union-arena'
 ]);
 
 const BASELINE_KINDS = new Set(['official-total', 'provider-total', 'unknown']);

@@ -166,6 +166,26 @@
       "regions": [
         {"region": "TW", "baseline": {"kind": "unknown", "value": null, "status": "unknown", "confidence": "unverified", "source": {"id": "dbs-fw-official", "url": "https://www.dbs-cardgame.com/fw/asia-tc/cardlist/", "asOf": null, "status": "link-only", "confidence": "unverified"}}, "series": []}
       ]
+    },
+    {
+      "gameId": "union-arena",
+      "nameZh": "UNION ARENA",
+      "baseline": {
+        "kind": "unknown",
+        "value": null,
+        "status": "unknown",
+        "confidence": "unverified",
+        "source": {
+          "id": null,
+          "url": null,
+          "asOf": null,
+          "status": "unknown",
+          "confidence": "unverified"
+        }
+      },
+      "regions": [
+        {"region": "JP", "baseline": {"kind": "unknown", "value": null, "status": "unknown", "confidence": "unverified", "source": {"id": "union-arena-official", "url": "https://www.unionarena-tcg.com/jp/cardlist/", "asOf": null, "status": "link-only", "confidence": "unverified"}}, "series": []}
+      ]
     }
   ]
 }

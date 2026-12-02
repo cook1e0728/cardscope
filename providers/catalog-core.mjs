@@ -85,7 +85,12 @@ export const withTimeout = (promise, ms, message = 'TIMEOUT') => new Promise((re
   );
 });
 
-export const validCardId = id => Boolean(id) && String(id).length <= 128 && !/[\u0000-\u001f\u007f]/.test(String(id));
+export const postgrestInList = values => `in.(${[...(values || [])].map(value => `"${String(value ?? '').replace(/["\\]/g, '')}"`).join(',')})`;
+
+export const validCardId = id => {
+  const value = String(id ?? '');
+  return Boolean(value) && value.length <= 128 && /^[A-Za-z0-9._:@/+~-]+$/.test(value);
+};
 
 export const compareAscii = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 export const compareIsoDesc = (a, b) => {
@@ -527,8 +532,7 @@ export function referenceChange(price, prior) {
 }
 
 export function databaseRelationQuery(table, select, cardIds) {
-  const ids = cardIds.map(id => `"${String(id).replaceAll('"', '')}"`).join(',');
-  const query = new URLSearchParams({ select, card_id: `in.(${ids})`, order: 'id.asc' });
+  const query = new URLSearchParams({ select, card_id: postgrestInList(cardIds), order: 'id.asc' });
   return `/${table}?${query}`;
 }
 
@@ -1142,7 +1146,7 @@ export function buildProductSetsFromSources({ stored = [], curated = [], twSerie
 }
 
 export function productFeedMeta({ products, series }) {
-  const games = ['pokemon', 'onepiece', 'yugioh', 'haikyuu', 'weiss-schwarz', 'dragonball-fw'];
+  const games = ['pokemon', 'onepiece', 'yugioh', 'haikyuu', 'weiss-schwarz', 'dragonball-fw', 'union-arena'];
   const counts = rows => Object.fromEntries(games.map(game => [game, rows.filter(row => row.game === game).length]));
   const productSources = [...new Set(products.map(row => row.source).filter(Boolean))].sort();
   const seriesSources = [...new Set(series.map(row => row.source).filter(Boolean))].sort();
@@ -1267,14 +1271,29 @@ export function canonicalizeCatalog(catalog) {
 }
 
 export const cardNumberTerms = term => {
-  const text = String(term).trim();
+  const text = String(term ?? '').normalize('NFKC').trim();
+  const bareSlash = text.match(/^(\d{1,4})\/\d{1,4}$/);
+  if (bareSlash) {
+    const num = bareSlash[1];
+    const spellings = [num];
+    if (/^\d{1,2}$/.test(num)) spellings.push(num.padStart(3, '0'));
+    else if (/^0+\d+$/.test(num)) spellings.push(num.replace(/^0+/, ''));
+    return [...new Set(spellings)].filter(v => v.toLowerCase() !== text.toLowerCase());
+  }
   const tokens = text.split(/[\s\-‐-―]+/).filter(Boolean);
   const head = tokens.slice(0, -1).join('');
-  const last = tokens.at(-1) || '';
-  if (tokens.length < 2 || tokens.length > 3 || !tokens.every(t => /^[a-z0-9]+$/i.test(t)) || !/^[a-z]{1,5}\d{0,3}[a-z]?$/i.test(head) || !/^[a-z]{0,3}\d{1,4}$/i.test(last)) return [];
+  const rawLast = tokens.at(-1) || '';
+  const slashMatch = rawLast.match(/^([a-z]{0,3}\d{1,4})\/\d{1,4}$/i);
+  const hasDenom = Boolean(slashMatch);
+  const last = slashMatch ? slashMatch[1] : rawLast;
+  if (tokens.length < 2 || tokens.length > 3 || !tokens.slice(0, -1).every(t => /^[a-z0-9]+$/i.test(t)) || !/^[a-z]{1,5}\d{0,3}[a-z]?$/i.test(head) || !/^[a-z]{0,3}\d{1,4}$/i.test(last)) return [];
   const spellings = [`${head}-${last}`];
   if (/^\d{1,2}$/.test(last)) spellings.push(`${head}-${last.padStart(3, '0')}`);
-  return spellings.filter(v => v.toLowerCase() !== text.toLowerCase());
+  if (hasDenom) {
+    spellings.push(`${head} ${last}`, last);
+    if (/^\d{1,2}$/.test(last)) spellings.push(last.padStart(3, '0'));
+  }
+  return [...new Set(spellings)].filter(v => v.toLowerCase() !== text.toLowerCase());
 };
 
 export const sourceMarkupTerms = term => {
@@ -1446,7 +1465,7 @@ export function buildHotCardsPayload(rows, now = Date.now()) {
 // 最熱卡：card_hot_top_ids（主庫，只回排名 id）之後，卡片資料依 dbForId 到各庫補；第二庫失敗只少那幾張，主庫失敗照常丟錯。
 // shortcut: 每庫只讀一頁（1000 筆）印刷，印刷極多的卡可能漏掉版號／圖，漏掉時退回 official_card_number 與 card_images。
 export async function hotCardRowsFromIds(ids, fetchRows, { secondDbConfigured = true } = {}) {
-  const quote = list => `in.(${list.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',')})`;
+  const quote = postgrestInList;
   const groups = { main: [], ip2: [] };
   for (const id of ids) groups[dbForId(id)].push(id);
   const hydrate = async (targetDb, list) => {
