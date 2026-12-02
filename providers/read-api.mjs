@@ -3083,6 +3083,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (request.method === 'HEAD') {
             return new Response(null, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
           }
+          // 監測用 ?storage=1：只回兩庫狀態，不跑整站收錄統計（那支 RPC 每次約 19 秒，曾佔主庫磁碟讀取一半以上）
+          if (url.searchParams.get('storage') === '1') {
+            const [storage, secondStorage] = await Promise.all([loadStorageReport('main'), loadStorageReport('ip2')]);
+            return jsonRes(200, { data: {
+              storage: { status: storageStatus(storage) },
+              ...(db.secondDbConfigured() ? { secondStorage: { status: storageStatus(secondStorage) } } : {})
+            } });
+          }
           const cacheReq = canonicalEdgeKeyRequest('health', '/api/catalog/health');
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
