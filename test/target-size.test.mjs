@@ -19,11 +19,22 @@ test('the tall card filter bar does not stick over cards on phones',()=>{
 test('phone bottom bar has the same three real actions as the header (搜尋、圖鑑、我的收藏)',async()=>{
   const [html,switcher]=await Promise.all(['../index.html','../game-switcher.js'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
   const bar=html.match(/<nav class="bottom"[^]*?<\/nav>/)[0];
-  assert.match(bar,/aria-label="主要導覽"/);
+  assert.match(bar,/aria-label="底部導覽"/);
+  const navLabels=[...html.matchAll(/<nav\b[^>]*aria-label="([^"]+)"/g)].map(match=>match[1]);
+  assert.equal(new Set(navLabels).size,navLabels.length,'每個 <nav> 地標的 aria-label 都必須可區分');
   assert.deepEqual([...bar.matchAll(/data-nav="([^"]+)"/g)].map(match=>match[1]),['search','browse','collection']);
   assert.equal((bar.match(/<button/g)||[]).length,3,'every bar button has an action');
   assert.doesNotMatch(bar,/data-jump/,'no page-anchor stand-ins');
   assert.match(switcher,/querySelectorAll\('\[data-nav\]'\)/,'header and bar share one handler');
+});
+
+test('index.html has no trailing <style> after </html> and keeps the notice/cards-state styles inside <head>',async()=>{
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const htmlEnd=html.lastIndexOf('</html>');
+  assert.ok(htmlEnd>0);
+  assert.equal(html.slice(htmlEnd+'</html>'.length).trim(),'','</html> 之後不應殘留任何標籤');
+  const head=html.slice(0,html.indexOf('</head>'));
+  assert.match(head,/\.notice\[data-state="loading"\][\s\S]*\.cards-state\.error\{/);
 });
 
 test('short viewports (200% zoom, landscape phones) do not pin the header',()=>{
