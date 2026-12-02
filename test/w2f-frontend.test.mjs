@@ -151,7 +151,7 @@ test('F4: 隱私頁寫明每天只統計各類頁面開啟總次數，且前面�
   assert.match(privacy, /最後更新：2026-12-02/);
   for (const phrase of ['個人資料保護法告知事項', '個人經營的非官方網站', '個人資料保護法第 3 條', '不提供的影響']) assert.ok(privacy.includes(phrase), phrase);
   assert.match(privacy, /預設只存在你的瀏覽器/); assert.match(privacy, /雲端同步（要自己開啟才會上傳）/);
-  for (const phrase of ['日本東京區', 'Google 帳號登入', 'Supabase Auth 保存你的 Google 信箱與帳號 ID', '同步碼等於密碼', '弄丟了我們找不回來', '按「登出」或「停止同步」', '按「刪除雲端資料」', '180 天', '不強制登入']) assert.ok(privacy.includes(phrase), phrase);
+  for (const phrase of ['日本東京區', 'Google 帳號登入', 'Supabase Auth 保存你的 Google 信箱、帳號 ID、姓名與大頭照網址', '「刪除雲端資料」只刪收藏，不刪帳號紀錄', '處理完畢後保存 1 年', '同步碼等於密碼', '弄丟了我們找不回來', '按「登出」或「停止同步」', '按「刪除雲端資料」', '180 天', '不強制登入']) assert.ok(privacy.includes(phrase), phrase);
   assert.doesNotMatch(privacy, /這些資料不會上傳到 CardSeek 的伺服器/, 'the old blanket promise is gone');
   assert.doesNotMatch(privacy, /\son\w+=|javascript:|<script/i);
 });
