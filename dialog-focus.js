@@ -13,8 +13,14 @@
     if(!locks){locks=new Set();inertLocks.set(main,locks)}
     if(active)locks.add(owner);else locks.delete(owner);
     const on=locks.size>0;
-    main.inert=on;
-    if(on)main.setAttribute?.('inert','');else main.removeAttribute?.('inert');
+    // 背景的頂欄、底部導覽、側欄、跳到主內容連結也要鎖，否則 Tab／螢幕報讀還能跑到視窗後面；包含開著的視窗本身的地標不鎖（例如手機側欄導覽）
+    const owners=[...locks];
+    const landmarks=[main,...['header.top','nav.bottom','#sideNav','.skip-link'].map(selector=>doc.querySelector?.(selector)).filter(Boolean)];
+    for(const node of new Set(landmarks)){
+      const lock=on&&!owners.some(item=>item===node||node.contains?.(item));
+      node.inert=lock;
+      if(lock)node.setAttribute?.('inert','');else node.removeAttribute?.('inert');
+    }
   }
   function installDialogFocus(modal,{doc=document,initialFocus,returnTarget,trap=()=>true}={}){
     if(!modal||modal.dataset.dialogFocus)return;

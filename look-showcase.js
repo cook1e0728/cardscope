@@ -129,10 +129,11 @@
     if(root.classList.contains('cs1-play'))setTimeout(()=>runComet(comet),1700);
     return fan;
   }
-  // 手牌區只在首頁桌面寬度（≥1200px）才看得到：遊戲頁與手機不挑卡、不預載候選圖（省約 4 MB）；之後進到首頁或把視窗拉寬才補挑，只挑一次
+  // 手牌的卡只在首頁、視窗 ≥1600px 才看得到（1200–1599px 只留兔子卡，look-showcase.css 把卡片 display:none）：其他情況不挑卡、不預載候選圖（省約 4 MB）；之後進到首頁或把視窗拉寬才補挑，只挑一次
   // 延後 300ms 再確認：開遊戲頁網址時 render() 會短暫閃過 landing，不能因此就挑卡
+  const FAN_CARDS_QUERY='(min-width:1600px)';
   let fanLoaded=false,fanTimer=0;
-  function loadFan(){clearTimeout(fanTimer);if(!fanLoaded)fanTimer=setTimeout(()=>{if(fanLoaded||!landing()||!matchMedia('(min-width:1200px)').matches)return;fanLoaded=true;pickCards().then(addCards).catch(()=>{})},300)}
+  function loadFan(){clearTimeout(fanTimer);if(!fanLoaded)fanTimer=setTimeout(()=>{if(fanLoaded||!landing()||!matchMedia(FAN_CARDS_QUERY).matches)return;fanLoaded=true;pickCards().then(addCards).catch(()=>{})},300)}
   function addCards(cards){
     const hero=$('#hero'),intro=$('.hero-intro'),fan=$('.cs1-fan');
     if(!hero||!intro||!fan||cards.length<2||fan.querySelector('.cs1-card'))return;
@@ -157,8 +158,8 @@
   let tour=null;
   const mobile=()=>matchMedia('(max-width:760px)').matches;
   const tourDone=()=>{try{return!!localStorage.getItem(DONE)}catch{return false}};
-  // 手機按鈕：沒看過導覽時叫「看導覽」（手機第一次進站不自動跳出，改由這顆按鈕開始），看過才叫「重看導覽」
-  const syncReplayLabel=()=>{const b=$('.cs1-replay-m');if(!b)return;const done=tourDone();b.textContent=done?'✦ 重看導覽':'✦ 看導覽';b.classList.toggle('cs1-replay-new',!done)};
+  // 導覽按鈕（桌面在「版本」那一列、手機在標題小卡內）：沒看過導覽時叫「看導覽」（第一次進站不自動跳出，改由這顆按鈕開始），看過才叫「重看導覽」
+  const syncReplayLabel=()=>{const done=tourDone();for(const b of doc.querySelectorAll('.cs1-replay')){b.textContent=done?'✦ 重看導覽':'✦ 看導覽';b.classList.toggle('cs1-replay-new',!done)}};
   const firstVis=sel=>[...doc.querySelectorAll(sel)].find(vis);
   const union=sels=>{
     let r=null;
@@ -221,6 +222,8 @@
     };
     next.onclick=()=>i<steps.length-1?show(i+1):closeTour(true);
     skip.onclick=()=>closeTour(true);
+    // 點暗幕（卡片以外的地方）等同略過
+    shade.onclick=()=>closeTour(true);
     const key=e=>{
       if(e.key==='Escape'){e.preventDefault();e.stopPropagation();return closeTour(true)}
       if(e.key==='Tab'){const f=[skip,next],k=f.indexOf(doc.activeElement);e.preventDefault();f[(k+(e.shiftKey?-1:1)+f.length)%f.length].focus();return}
@@ -233,22 +236,7 @@
     show(0);next.focus({preventScroll:true});
   }
 
-  function maybeAutoStart(){
-    // 手機第一次進站不自動跳出導覽（會蓋住主視覺）；改由標題小卡內的「看導覽」鈕開始
-    if(tourDone()||!landing()||mobile())return;
-    // 使用者在導覽跳出前已經開始打字或點擊，就不自動開，免得搶走焦點（體檢 HCI-04）；之後仍可按「看導覽」
-    let busy=false;const mark=()=>{busy=true};
-    for(const ev of ['keydown','pointerdown'])addEventListener(ev,mark,{capture:true,once:true});
-    // 等四個導覽目標都出現（最多 3 秒）再開始，總步數一開始就定下來，不會從「1／3」跳成「1／4」
-    const t0=Date.now();
-    setTimeout(()=>{
-      const tick=()=>{if(mobile()||busy||doc.activeElement?.matches?.('input,textarea,select,[contenteditable]'))return;/* 手機寬度照手機規則不自動開；使用者已在操作也不開 */
-        if(tour||!landing()||$('#modal.open'))return;
-        if((!firstVis('#channels .channel')||stepDefs().length<4)&&Date.now()-t0<3000)return setTimeout(tick,150);
-        startTour();
-      };tick();
-    },1400);
-  }
+  // 導覽不再自動跳出（桌面、手機都一樣）：它會鎖住整頁、打斷捲動，也擋住使用者第一眼要找的搜尋框。想看的人按「✦ 看導覽」。
 
   /* ---------- 5. 頂欄 placeholder 縮短（我的收藏摘要已在階段 3 併進卡牆工具列，不再於手機折進「更多工具」） ---------- */
   function shortPlaceholder(){
@@ -264,12 +252,11 @@
     $('.hero-intro')?.append(mk('cs1-replay-m'));syncReplayLabel();
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
-    doc.querySelectorAll('[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav;syncNav()}));matchMedia('(min-width:1200px)').addEventListener('change',loadFan);
+    doc.querySelectorAll('[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav;syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
     buildFan();loadFan();
     // catalog-layout.css 替遊戲頁預留系列列與系列面板的高度；不會出現時（全部卡片網址、或 8 秒後仍沒出現）收回，避免留白
     if(/[?&]view=all\b/.test(location.search))root.classList.add('cs-no-hold-panel');
     setTimeout(()=>{root.classList.add('cs-tools-ready');if(!$('#seriesBand'))root.classList.add('cs-no-hold-band');if(!$('#selectedProduct')?.firstChild)root.classList.add('cs-no-hold-panel')},8000);
-    maybeAutoStart();
   }
   ready(()=>{try{init()}catch(e){}});
   window.csPreview1={startTour,closeTour};

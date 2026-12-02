@@ -9,14 +9,14 @@ const html = read('index.html'), ui = read('ui-enhancements.js'), nav = read('na
 const esc = value => String(value ?? '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
 const slice = (source, from, to) => { const start = source.indexOf(from), end = source.indexOf(to, start); assert.ok(start >= 0 && end > start, `找不到 ${from}`); return source.slice(start, end); };
 
-test('B6: 手機（≤760px）第一次進站不自動開導覽；看導覽鈕沒看過叫「看導覽」，看過叫「重看導覽」', () => {
-  assert.match(showcase, /if\(tourDone\(\)\|\|!landing\(\)\|\|mobile\(\)\)return;/, 'maybeAutoStart 在手機直接返回');
+test('B6: 第一次進站不自動開導覽（U6 起桌機也一樣）；看導覽鈕沒看過叫「看導覽」，看過叫「重看導覽」', () => {
+  assert.doesNotMatch(showcase, /maybeAutoStart()/, '不自動開導覽');
   assert.match(showcase, /const mobile=\(\)=>matchMedia\('\(max-width:760px\)'\)\.matches;/, '與其他手機判斷同一個斷點');
   assert.match(showcase, /\$\('\.hero-intro'\)\?\.append\(mk\('cs1-replay-m'\)\);syncReplayLabel\(\);/, '建立按鈕後立刻標上正確文字');
   assert.match(showcase, /if\(mark\)\{try\{localStorage\.setItem\(DONE,'1'\)\}catch\{\}syncReplayLabel\(\)\}/, '看完／略過後文字改成重看導覽');
   const run = done => {
     const button = { textContent: '', classList: { set: new Set(), toggle(name, on) { on ? this.set.add(name) : this.set.delete(name) } } };
-    const context = vm.createContext({ DONE: 'cs-tour-done', $: () => button, localStorage: { getItem: () => (done ? '1' : null) } });
+    const context = vm.createContext({ DONE: 'cs-tour-done', doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
     vm.runInContext(slice(showcase, 'const tourDone=', '\n  const firstVis') , context);
     vm.runInContext('syncReplayLabel()', context);
     return button;
@@ -26,7 +26,7 @@ test('B6: 手機（≤760px）第一次進站不自動開導覽；看導覽鈕�
   assert.equal(seen.textContent, '✦ 重看導覽'); assert.ok(!seen.classList.set.has('cs1-replay-new'));
   // localStorage 讀不到（無痕等）當成沒看過
   const blocked = vm.createContext({ DONE: 'x', $: () => null, localStorage: { getItem() { throw new Error('blocked') } } });
-  vm.runInContext(slice(showcase, 'const tourDone=', '  // 手機按鈕'), blocked);
+  vm.runInContext(slice(showcase, 'const tourDone=', '  // 導覽按鈕'), blocked);
   assert.equal(vm.runInContext('tourDone()', blocked), false);
   // 第一次的按鈕實心米白（深底上最醒目），焦點框用深色；底色不透明，冒煙測試才量得到對比
   assert.match(showcaseCss, /\.cs1-replay\.cs1-replay-new\{[^}]*background:#F6F1E6;[^}]*color:#1B1733/);

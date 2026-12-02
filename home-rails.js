@@ -80,6 +80,17 @@
     return head('卡牌時事','發售日與官方消息，不代表價格會漲跌','','h2')+`<ul class="event-list">${rows.map(e=>`<li><time datetime="${esc(e.date)}">${esc(e.date.slice(5).replace('-','/'))}${e.date>today?'<span class="soon">即將</span>':''}</time><span>${esc(gameName(e.game)||e.game||'')}｜${esc(cleanTitle(e.title))}</span></li>`).join('')}</ul>`;
   }
   const fill=(node,html)=>{node.hidden=!html;node.innerHTML=html||''};
+  // 榜單資料只有首頁（body[data-view=landing]）用得到：直開遊戲頁、行情頁、說明頁時不請求。網址看起來就是首頁時立刻開始（不等 2 秒多的目錄載完）；
+  // 其他網址等 data-view 變成 landing（再確認 300ms，避開網址帶遊戲時 render() 短暫閃過首頁）才開始，只開始一次。沒有 body／MutationObserver 的環境（測試）照舊立刻開始。
+  const looksLikeHome=()=>{try{const params=new URLSearchParams(root.location.search),view=params.get('view')||'';return(params.get('game')||'all')==='all'&&!['about','privacy','collection','market'].includes(view)&&!params.get('card')&&!params.get('series')}catch{return true}};
+  function whenLanding(doc,run){
+    const body=doc.body;
+    if(!body||!body.dataset||typeof root.MutationObserver!=='function'||looksLikeHome())return run();
+    let done=false,timer=0,observer=null;
+    const go=()=>{if(done||body.dataset.view!=='landing')return;done=true;observer?.disconnect();run()};
+    const check=()=>{clearTimeout(timer);if(!done&&body.dataset.view==='landing')timer=setTimeout(go,300)};
+    observer=new root.MutationObserver(check);observer.observe(body,{attributes:true,attributeFilter:['data-view']});check();
+  }
   function initAside(doc,rails){
     const hero=doc.getElementById('hero');if(!hero||!shared()||!doc.createElement)return;
     const make=(tag,id,label,html)=>{const node=doc.createElement(tag);node.id=id;node.className=tag==='aside'?'home-aside':'home-panel';node.setAttribute('aria-label',label);node.innerHTML=html;node.hidden=true;return node};
@@ -100,7 +111,7 @@
     // 窄螢幕不顯示這幾塊，也就不去要資料；視窗之後變寬才開始。
     const wide=root.matchMedia?root.matchMedia(WIDE):null;
     let started=false;const go=()=>{if(!started){started=true;start()}};
-    if(!wide||wide.matches)go();else wide.addEventListener('change',()=>{if(wide.matches)go()});
+    whenLanding(doc,()=>{if(!wide||wide.matches)go();else wide.addEventListener('change',()=>{if(wide.matches)go()})});
   }
   function init(doc){
     const section=doc.getElementById('homeRails');if(!section||!shared())return;
@@ -116,7 +127,7 @@
     });
     const fetchHot=()=>load('/api/hot-cards').then(body=>{state.hot={rows:cleanHot(body),meta:body?.meta||{},failed:body===FAILED};paint('hot')});
     const fetchPrizes=()=>load('/api/pack-prizes').then(body=>{state.prizes=cleanPrizes(body);paint('trending')});
-    fetchHot();fetchPrizes();
+    whenLanding(doc,()=>{fetchHot();fetchPrizes()});
     section.addEventListener('click',event=>{
       const id=event.target.closest?.('[data-rails-retry]')?.dataset.railsRetry;if(!id)return;
       const node=panel(id);if(id==='hot'){state.hot=undefined;paint('hot');fetchHot()}else{state.prizes=undefined;paint('trending');fetchPrizes()}
