@@ -11,7 +11,7 @@
 - 元兇：UptimeRobot「cardseek 第二庫 (UA)」每 5 分鐘打 `/api/catalog/health`，每次跑約 19 秒的 `catalog_health_snapshot_v2`。11-30 起共 622 次、讀約 3.7 GB，佔主庫讀取約 55%。前端沒用到這個網址。
 - 修法：新增 `/api/catalog/health?storage=1`，只回 storage／secondStorage 狀態；監測網址已改成它，關鍵字不變。正式站回應 0.9 秒。
 - 驗證：改完後 15:15Z 查 health v2 呼叫數停在 627，不再增加。
-- 第二名（約 13%）是 `browse_rarity_values`（63 次）。索引新鮮時走 `_mat`，只要 14 ms、不讀磁碟；資料一變動（觸發器寫 `browse_key_changes`），到每小時 :25 的 `browse-keys-publish` cron 之前都改走 `_live`，寶可夢一次 12 秒。facets／filtered／priced 也一樣。這 63 次主要發生在 11-30～12-02 大量匯入期間；平常索引是新鮮的，幾乎不花。可選保險：rarity 在過期時也回 `_mat`（新稀有度最多晚 1 小時出現），尚未做。查詢量用 `extensions.pg_stat_statements`（自 11-30 02:28Z 重置）。
+- 第二名（約 13%）是 `browse_rarity_values`（63 次）。索引新鮮時走 `_mat`，只要 14 ms、不讀磁碟；資料一變動（觸發器寫 `browse_key_changes`），到每小時 :25 的 `browse-keys-publish` cron 之前都改走 `_live`，寶可夢一次 12 秒。facets／filtered／priced 也一樣。這 63 次主要發生在 11-30～12-02 大量匯入期間；平常索引是新鮮的，幾乎不花。已做保險（PR #95，migration `20261202150000_browse_rarity_values_stale_mat.sql`，主庫已套用）：建過索引的遊戲過期時也回 `_mat`，新稀有度最多晚 1 小時出現。第二庫沒有 MCP 權限，未套用；它是另一份額度，不急，要套時在第二庫 SQL Editor 貼上同一檔。查詢量用 `extensions.pg_stat_statements`（自 11-30 02:28Z 重置）。
 - kv-snapshots 排程一天 4 次（`.github/workflows/kv-snapshots.yml`），若仍常見警告再考慮減少。
 
 ## 健檢包 C 預覽（2026-12-02 18:00，待站長看截圖，未上線）
