@@ -287,7 +287,7 @@ export function apiMisroute(url, method = 'GET') {
   if (matchMigratedApi(url, method)) return null;
   const allow = [];
   if (EXACT_GET_API_MAP.has(pathname) || pathname.startsWith('/api/cards/') || pathname === '/api/auth/google/callback') allow.push('GET');
-  if (pathname === '/api/catalog/health') allow.push('GET', 'HEAD');
+  if (pathname === '/api/health' || pathname === '/api/catalog/health') allow.push('GET', 'HEAD');
   if (EXACT_POST_API_MAP.has(pathname)) allow.push('POST');
   return allow.length ? { status: 405, allow: allow.join(', ') } : { status: 404 };
 }
@@ -636,6 +636,7 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
 
   return {
     async fetch(request, env, ctx) {
+      try {
       let url;
       try {
         url = new URL(request.url);
@@ -660,6 +661,13 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         return new Response(null, { status: 301, headers });
       }
 
+      // 輕量健康檢查：不查資料庫、不經限流，回 200 與版本資訊。
+      if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/api/health') {
+        const version = String(env?.APP_VERSION || env?.CF_VERSION_METADATA?.id || '1.0.0');
+        const res = respondJson(url.pathname, 200, { ok: true, status: 'ok', version }, API_CSP);
+        return request.method === 'HEAD' ? new Response(null, { status: 200, headers: res.headers }) : res;
+      }
+
       // Google 登入回呼：/api/* 其餘路徑會轉給 Render，這條要先攔下。
       if (request.method === 'GET' && url.pathname === '/api/auth/google/callback') {
         const headers = new Headers({ Location: googleCallbackLocation(url.searchParams) });
@@ -680,30 +688,31 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
       const migrated = resolveMigratedApis(env);
       const apiKey = matchMigratedApi(url, request.method);
       if (apiKey && migrated.has(apiKey)) {
-        const cfIp = String(request.headers.get('cf-connecting-ip') || '').trim();
+        const clientIp = String(request.headers.get('cf-connecting-ip') || '').trim() || 'unknown';
         const { apiLimiter, imageLimiter, authLimiter, syncLimiter, gradedLimiter, ebayLimiter, shopLimiter } = getRateLimiters(env);
-        const isAdmin = cfIp ? await adminAuthorized(request, env) : false;
-        if (cfIp && !isAdmin) {
+        const hasAdminHeader = Boolean(env?.SCRAPE_SECRET && (request.headers.get('x-scrape-token') || request.headers.get('authorization')));
+        const isAdmin = hasAdminHeader ? await adminAuthorized(request, env) : false;
+        if (!isAdmin) {
           const limiter = apiKey === 'images-onepiece' ? imageLimiter : apiLimiter;
-          if (!limiter(cfIp)) {
+          if (!limiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
           }
-          if (apiKey === 'graded-prices' && !gradedLimiter(cfIp)) {
+          if (apiKey === 'graded-prices' && !gradedLimiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
           }
-          if (apiKey === 'ebay-listings' && !ebayLimiter(cfIp)) {
+          if (apiKey === 'ebay-listings' && !ebayLimiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
           }
-          if (apiKey === 'shop-listings' && !shopLimiter(cfIp)) {
+          if (apiKey === 'shop-listings' && !shopLimiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, API_CSP, { 'Retry-After': '60' });
           }
         }
         if (AUTH_POST_APIS.has(apiKey)) {
-          if (!authLimiter(cfIp || 'unknown')) {
+          if (!authLimiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '登入太頻繁，請一分鐘後再試' }, API_CSP, { 'Retry-After': '60' });
           }
         } else if (SYNC_POST_APIS.has(apiKey)) {
-          if (!syncLimiter(cfIp || 'unknown')) {
+          if (!syncLimiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '同步太頻繁，請一分鐘後再試' }, API_CSP, { 'Retry-After': '60' });
           }
         }
@@ -725,6 +734,15 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
 
       if (proxyKind) {
         return proxyRequest(request, url, env, proxyKind, indexHtml, pageCsp);
+      }
+
+      if ((request.method === 'GET' || request.method === 'HEAD') && url.pathname === '/index.html') {
+        const headers = new Headers({
+          Location: `/${url.search}`,
+          'Cache-Control': 'public, max-age=86400'
+        });
+        applyHeaders(headers, url.pathname, pageCsp);
+        return new Response(null, { status: 301, headers });
       }
 
       if ((request.method === 'GET' || request.method === 'HEAD') && isSitemapPath(url.pathname)) {
@@ -767,10 +785,10 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         getReadApi(env).recordPageOpen(request, url, ctx);
         const seoTarget = seoRequestTarget(url);
         if (seoTarget) {
-          const cfIp = String(request.headers.get('cf-connecting-ip') || '').trim();
-          if (cfIp && !(await adminAuthorized(request, env))) {
+          const clientIp = String(request.headers.get('cf-connecting-ip') || '').trim() || 'unknown';
+          if (!(await adminAuthorized(request, env))) {
             const { seoLimiter } = getRateLimiters(env);
-            if (!seoLimiter(cfIp)) {
+            if (!seoLimiter(clientIp)) {
               return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, pageCsp, { 'Retry-After': '60' });
             }
           }
@@ -806,12 +824,20 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         if (indexHtml === null) return respondNotFound(url.pathname, pageCsp, request.method);
         const game = url.searchParams.get('game');
         const view = url.searchParams.get('view');
+        const hasQ = Boolean((url.searchParams.get('q') || '').trim());
         const gameSet = gameIdsForEnv(env);
         // view=all 為單一遊戲全部卡片頁，沿用遊戲首頁 SEO 而不列進 VIEW_PAGES 以免重複進 sitemap。
-        const seo = url.searchParams.has('view') && view !== 'all'
+        const matchedViewSeo = url.searchParams.has('view') && view !== 'all'
           ? viewSeo({ view, baseUrl: publicBaseUrl })
+          : null;
+        const hasUnknownView = url.searchParams.has('view') && view !== 'all' && !matchedViewSeo;
+        const seo = url.searchParams.has('view') && view !== 'all'
+          ? matchedViewSeo
           : homeSeo({ gameId: gameSet.has(game) ? game : '', baseUrl: publicBaseUrl });
-        const body = seo ? applySeoToHtml(indexHtml, seo) : indexHtml;
+        let body = seo ? applySeoToHtml(indexHtml, seo) : indexHtml;
+        if ((hasQ && !seo?.noindex) || hasUnknownView) {
+          body = applyNoindexToHtml(body, 'noindex,follow');
+        }
         const etag = `"${await sha1Hex(body)}"`;
         if (etagMatches(request, etag)) {
           const headers = new Headers({ 'Cache-Control': 'no-cache', ETag: etag });
@@ -860,6 +886,15 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         statusText: assetRes.statusText,
         headers
       });
+      } catch (error) {
+        console.error('worker unhandled error', error?.message || error);
+        let pathname = '/api/error';
+        try {
+          pathname = new URL(request.url).pathname || pathname;
+        } catch { /* ignore */ }
+        const csp = pathname.startsWith('/api/') ? API_CSP : (cachedIndex?.pageCsp || buildPageCsp([]));
+        return respondJson(pathname, 500, { error: '伺服器暫時發生錯誤' }, csp);
+      }
     }
   };
 }

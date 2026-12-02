@@ -727,8 +727,11 @@ const syncError=(res,status,error,extra={})=>json(res,status,{error},extra);
 const clientIp=req=>trustedCfIp(req)||req.socket?.remoteAddress||'unknown';
 const authSync=createAuthSyncController({getEnv:()=>process.env,fetchFn:fetch,supabaseFetch,now:Date.now});
 const authPublicUrl=()=>authSync.configUrl();
+const isJsonContentType=value=>{const raw=String(value||'').trim().toLowerCase();if(!raw)return false;const mediaType=raw.split(';',1)[0].trim();return mediaType==='application/json'||mediaType.endsWith('+json')};
 async function handleAuth(req,res,action){
   if(!authLimiter(clientIp(req)))return syncError(res,429,'登入太頻繁，請一分鐘後再試',{'Retry-After':'60'});
+  const ct=req.headers['content-type'];
+  if((action!=='logout'||ct)&&!isJsonContentType(ct))return syncError(res,415,'Content-Type 須為 application/json');
   const result=await authSync.handleAuth({action,authorizationHeader:req.headers.authorization,readBody:maxBytes=>readJsonBody(req,maxBytes)});
   if(result.status===204){res.writeHead(204,{'Cache-Control':'no-store'});return res.end()}
   return json(res,result.status,result.body,result.headers||{});
@@ -736,6 +739,7 @@ async function handleAuth(req,res,action){
 async function handleCollectionSync(req,res,action){
   // 同一個 IP 每分鐘幾次（pull 與 push 合計）；先計數再讀內容，亂打的也算。
   if(!syncLimiter(clientIp(req)))return syncError(res,429,'同步太頻繁，請一分鐘後再試',{'Retry-After':'60'});
+  if(!isJsonContentType(req.headers['content-type']))return syncError(res,415,'Content-Type 須為 application/json');
   const result=await authSync.handleSync({action,authorizationHeader:req.headers.authorization,contentLengthHeader:req.headers['content-length'],readBody:maxBytes=>readJsonBody(req,maxBytes)});
   return json(res,result.status,result.body,result.headers||{});
 }
@@ -1280,6 +1284,9 @@ const handleRequest=async(req,res)=>{
   if(url.pathname==='/api/admin/catalog/cache-images'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!imageCollectionAllowed('yugioh'))return json(res,409,{error:'來源尚未明確允許保存卡圖，圖片快取已暫停'});try{return json(res,200,{data:await cacheYugiohImages(supabaseFetch,{limit:Number(process.env.CARD_IMAGE_CACHE_LIMIT||15000),concurrency:Number(process.env.CARD_IMAGE_CACHE_CONCURRENCY||4)})})}catch(e){return json(res,502,{error:e.message})}}
   if(url.pathname==='/api/catalog'&&req.method==='GET'){const data=await loadCatalog();return json(res,200,{data,meta:{source:data.source,fallbackReason:data.fallbackReason||null}},data.fallbackReason?{}:SHORT_CACHE)}
   if(url.pathname==='/api/catalog/coverage'&&req.method==='GET'){return json(res,200,{data:await loadCatalogCoverage()},SHORT_CACHE)}
+  // 輕量健康檢查：不查資料庫，回 200 與版本資訊。
+  if(url.pathname==='/api/health'&&req.method==='HEAD'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});return res.end()}
+  if(url.pathname==='/api/health'&&req.method==='GET'){return json(res,200,{ok:true,status:'ok',version:String(process.env.APP_VERSION||'1.0.0')})}
   // 外部監測（UptimeRobot 預設 HEAD）只需確認服務活著並保持喚醒，不查資料庫。
   if(url.pathname==='/api/catalog/health'&&req.method==='HEAD'){res.writeHead(200,{'content-type':'application/json; charset=utf-8','cache-control':'no-store'});return res.end()}
   if(url.pathname==='/api/catalog/health'&&req.method==='GET'){const [health,storage,secondStorage]=await Promise.all([loadCatalogHealth(),loadStorageReport(),loadStorageReport('ip2')]);return json(res,200,{data:{...health,storage:{status:storageStatus(storage)},...(secondDbConfigured()?{secondStorage:{status:storageStatus(secondStorage)}}:{})}})}
@@ -1328,7 +1335,7 @@ const handleRequest=async(req,res)=>{
     let parsed=buildParsed();
     const suggestOnly=url.searchParams.get('fields')==='suggest',slimBody=body=>suggestOnly?suggestBody(body,region):body;
     const seriesCacheKey=hasSeriesFeature?`${rawSeries.label}:${seriesIds.join(',')}`:'';
-    const searchCacheKey=[regionParam,rawQ,searchName,rarities.join(','),parsed.region||'',seriesCacheKey,offset,limit].join('|'),cachedSearch=recallSearch(searchCacheKey);if(cachedSearch)return out(200,slimBody(cachedSearch),{...SHORT_CACHE,'Server-Timing':'cache;desc="hit", total;dur=0'});
+    const searchCacheKey=[regionParam,rawQ,searchName,rarities.join(','),parsed.region||'',seriesCacheKey,offset,limit,suggestOnly?'suggest':''].join('|'),cachedSearch=recallSearch(searchCacheKey);if(cachedSearch)return out(200,slimBody(cachedSearch),{...SHORT_CACHE,'Server-Timing':'cache;desc="hit", total;dur=0'});
     // 只有符號（. _ % 之類）或空查詢無從比對卡名：回空結果與提示，不拿備援樣本卡充數。
     const rarityOnly=Boolean(parsedQuery.rarityOnly);
     if(!rarityOnly&&!/[\p{L}\p{N}]/u.test(normalizeSearch(searchName)))return out(200,{data:[],meta:{source:'symbols-only',architecture:'canonical-card-with-printings',match:'symbols-only',resultLimit:limit,mayHaveMore:false,queryTerms:[],total:0,offset,limit,hasMore:false,parsed,suggestion:null,hint:{kind:'symbols-only',message:'請輸入卡名、卡號或系列名稱。'}}},SHORT_CACHE);
@@ -1373,6 +1380,7 @@ const handleRequest=async(req,res)=>{
       else if(total===0){const trimmed=searchName.replace(/\s+[A-Za-z]$/,'');if(trimmed&&trimmed!==searchName)try{const base=await searchCatalogDatabase(trimmed,regionParam,1);if(base.cards.length)suggestion={q:trimmed,reason:'去掉結尾的單一字母'}}catch(error){console.error('search suggestion failed',error.message)}}
       // Still nothing (typo?): offer the closest card name; an IP name that has no cards of its own (排球少年) is not a typo.
       if(total===0&&!suggestion&&!gameHint&&!otherRegion)suggestion=await suggestCardName(searchName,region);
+      if(!suggestOnly&&data.length){const pokemonCards=data.filter(card=>card?.game==='pokemon');if(pokemonCards.length)await attachReferencePrices(pokemonCards)}
       const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(otherRegion?{otherRegion}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
     }catch(error){
       console.error('catalog search failed',error.message);
@@ -1392,7 +1400,7 @@ const handleRequest=async(req,res)=>{
   if(url.pathname.startsWith('/api/cards/')&&req.method==='GET'){const tail=decodeURIComponent(url.pathname.slice(11)),validCardId=id=>Boolean(id)&&id.length<=128&&!/[\u0000-\u001f\u007f]/.test(id);if(tail.endsWith('/price-history')){const id=tail.slice(0,-14);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const result=await priceHistoryResponse(id);return json(res,result.status,result.body)}if(tail.endsWith('/related')){const id=tail.slice(0,-8);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const {card}=await getCard(id);if(!card)return json(res,404,{error:'找不到這張卡'});const targetDb=dbForId(card.id),related=await relatedForCard({card,seriesList:(await loadCatalogShared()).series||[],fetchJson:pathAndQuery=>supabaseFetch(pathAndQuery,{db:targetDb}),log:(...args)=>console.error(...args)});return json(res,200,related,related.meta.partial?{}:SHORT_CACHE)}if(tail.endsWith('/market')){const id=tail.slice(0,-7);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const {card}=await getCard(id);if(!card)return json(res,404,{error:'找不到這張卡'});return json(res,200,{data:await unifiedMarketCached(card)})}if(!validCardId(tail))return json(res,400,{error:'卡片 ID 格式不正確'});const {catalog,card}=await getCard(tail);if(!card)return json(res,404,{error:'找不到這張卡'});if(url.searchParams.get('open')==='1'&&!isBot(req.headers['user-agent']))cardHot.record(card.id);const series=catalog.series.find(s=>s.id===card.seriesId)||null,game=catalog.games.find(g=>g.id===card.game)||null,data={...card,series,game};const priced=card.game==='pokemon'?await attachReferencePrices([data]):null;if(priced?.referenceFailed)data.referencePriceFailed=true;if(data.referencePrice){const priceRegion=(data.printings||[]).find(p=>p.cardId===data.id)?.region||data.region||null;data.referencePrice={...data.referencePrice,cardId:data.id,...(priceRegion?{region:priceRegion}:{})}}return json(res,200,{data,meta:{source:catalog.source,imagePolicy:'優先使用已保存或來源允許的圖片；不長期 hotlink YGOPRODeck 圖片。'}},catalog.fallbackReason||priced?.referenceFailed?{}:SHORT_CACHE)}
   if(url.pathname==='/api/reports/meta')return json(res,200,{data:{platforms:ALLOWED_PLATFORMS,currencies:ALLOWED_CURRENCIES,maxPrice:MAX_PRICE}});
   // ADR 0045：免登入收藏的參考總值。最多 100 張卡、一次查詢 price_snapshots、不打外部來源。
-  if(url.pathname==='/api/prices/reference'&&req.method==='POST'){let body;try{body=await readJsonBody(req,REFERENCE_BODY_MAX_BYTES)}catch(error){return json(res,error.message==='BODY_TOO_LARGE'?413:400,{error:error.message==='BODY_TOO_LARGE'?'請求內容過大':'JSON 格式錯誤'})}const v=validateReferenceRequest(body);if(v.error)return json(res,400,{error:v.error});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});try{const [rows,fx]=await Promise.all([supabaseFetch(`/price_snapshots?${new URLSearchParams(referenceQueryParams(v.ids))}`),getTwdRates()]);return json(res,200,{data:buildReferencePrices(rows,v.ids,{fx,amountToTwd})})}catch{return json(res,502,{error:'參考價查詢失敗'})}}
+  if(url.pathname==='/api/prices/reference'&&req.method==='POST'){if(!isJsonContentType(req.headers['content-type']))return json(res,415,{error:'Content-Type 須為 application/json'});let body;try{body=await readJsonBody(req,REFERENCE_BODY_MAX_BYTES)}catch(error){return json(res,error.message==='BODY_TOO_LARGE'?413:400,{error:error.message==='BODY_TOO_LARGE'?'請求內容過大':'JSON 格式錯誤'})}const v=validateReferenceRequest(body);if(v.error)return json(res,400,{error:v.error});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});try{const [rows,fx]=await Promise.all([supabaseFetch(`/price_snapshots?${new URLSearchParams(referenceQueryParams(v.ids))}`),getTwdRates()]);return json(res,200,{data:buildReferencePrices(rows,v.ids,{fx,amountToTwd})})}catch{return json(res,502,{error:'參考價查詢失敗'})}}
   if(url.pathname==='/api/auth/config'&&req.method==='GET')return json(res,200,{data:{url:authPublicUrl(),googleClientId:authSync.googleClientId()}});
   if(url.pathname==='/api/auth/google/callback'&&req.method==='GET'){res.writeHead(302,{Location:googleCallbackLocation(url.searchParams),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});return res.end()}
   if(['/api/auth/exchange','/api/auth/refresh','/api/auth/logout'].includes(url.pathname)&&req.method==='POST')return handleAuth(req,res,url.pathname.slice(10));
@@ -1413,11 +1421,18 @@ const handleRequest=async(req,res)=>{
   if((req.method==='GET'||req.method==='HEAD')&&(url.pathname==='/sitemap.xml'||/^\/sitemaps\/(?:pages|series|cards-\d+)\.xml$/.test(url.pathname)))return serveSitemap(res,url.pathname);
   if(req.method==='GET'&&url.pathname==='/')pageStats.record(url.searchParams,req.headers['user-agent'],req.headers['sec-fetch-dest']);
   if((req.method==='GET'||req.method==='HEAD')&&url.pathname==='/'){const seoTarget=seoRequestTarget(url);if(seoTarget)return serveSeoIndex(req,res,seoTarget)}
+  if((req.method==='GET'||req.method==='HEAD')&&url.pathname==='/index.html'){res.writeHead(301,{Location:`/${url.search}`,'Cache-Control':'public, max-age=86400'});return res.end()}
   let pathname=url.pathname==='/'?'/index.html':url.pathname;if(!PUBLIC_STATIC.test(pathname))return notFound(res,url.pathname);const file=normalize(join(root,pathname));if(!file.startsWith(root))return json(res,403,{error:'Forbidden'});try{const raw=await readFile(file),ext=extname(file),game=url.searchParams.get('game'),view=url.searchParams.get('view'),
     // 首頁與遊戲頁補 canonical／og:image／遊戲專屬標題（index.html 是靜態檔）；帶 view 的子頁維持原樣。
-    // ?view=about／privacy 有自己的標題與 canonical；其他 view 值維持原樣。
+    // ?view=about／privacy 有自己的標題與 canonical；其他未知 view 值加 noindex,follow。
     // view=all 為單一遊戲全部卡片頁，沿用遊戲首頁 SEO 而不列進 VIEW_PAGES 以免重複進 sitemap。
-    seo=url.pathname!=='/'?null:url.searchParams.has('view')&&view!=='all'?viewSeo({view,baseUrl:PUBLIC_BASE_URL}):homeSeo({gameId:CATALOG_GAME_IDS.has(game)?game:'',baseUrl:PUBLIC_BASE_URL}),content=seo?applySeoToHtml(raw.toString('utf8'),seo):raw,headers={'Content-Type':types[ext]||'application/octet-stream'};
+    hasQ=url.pathname==='/'&&Boolean((url.searchParams.get('q')||'').trim()),
+    matchedViewSeo=url.pathname==='/'&&url.searchParams.has('view')&&view!=='all'?viewSeo({view,baseUrl:PUBLIC_BASE_URL}):null,
+    hasUnknownView=url.pathname==='/'&&url.searchParams.has('view')&&view!=='all'&&!matchedViewSeo,
+    seo=url.pathname!=='/'?null:url.searchParams.has('view')&&view!=='all'?matchedViewSeo:homeSeo({gameId:CATALOG_GAME_IDS.has(game)?game:'',baseUrl:PUBLIC_BASE_URL});
+    let content=seo?applySeoToHtml(raw.toString('utf8'),seo):raw;
+    if((hasQ&&!seo?.noindex)||hasUnknownView)content=applyNoindexToHtml(typeof content==='string'?content:content.toString('utf8'),'noindex,follow');
+    const headers={'Content-Type':types[ext]||'application/octet-stream'};
     // html/js/css: always revalidate (no-cache) with a content ETag, so a deploy reaches browsers at once and an unchanged file is a 304. Images keep their existing handling.
     const revalidate=REVALIDATE_EXTENSIONS.has(ext);
     if(revalidate)headers['Cache-Control']='no-cache';
