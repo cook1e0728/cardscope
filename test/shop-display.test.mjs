@@ -132,11 +132,11 @@ test('shopsMarkup includes exact verbatim Yahoo credit and Rakuten credit in foo
   ]) {
     const html = T.shopsMarkup(payload);
     assert.ok(
-      html.includes('<a href="https://developer.yahoo.co.jp/sitemap/">Webサービス by Yahoo! JAPAN</a>'),
+      html.includes('<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Webサービス by Yahoo! JAPAN</a>'),
       'Yahoo credit must appear verbatim'
     );
     assert.ok(
-      html.includes('<a href="https://developers.rakuten.com/">Supported by Rakuten Developers</a>'),
+      html.includes('<a href="https://developers.rakuten.com/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>'),
       'Rakuten credit must appear verbatim'
     );
   }
@@ -333,4 +333,10 @@ test('look-v2.css defines responsive .shop-* rules safe against 375px horizontal
   assert.match(cssSource, /min-width:0/);
   assert.match(cssSource, /box-sizing:border-box/);
   assert.match(cssSource, /#shop-listings,#ebay-listings,#graded-prices\{scroll-margin-top:64px\}/);
+});
+
+test('shopsMarkup 的 Yahoo／樂天來源外連皆帶 target="_blank" 與 rel="noopener noreferrer"', () => {
+  const html = T.shopsMarkup({ status: 'empty', shops: { rakuten: [], yahoo: [] }, lowest: null, affiliate: false });
+  assert.match(html, /<a href="https:\/\/developer\.yahoo\.co\.jp\/sitemap\/" target="_blank" rel="noopener noreferrer">/);
+  assert.match(html, /<a href="https:\/\/developers\.rakuten\.com\/" target="_blank" rel="noopener noreferrer">/);
 });

@@ -675,9 +675,10 @@ export function accumulateCoverage(acc, cards = [], printings = [], images = [])
   }
   const cardHasImageUrl = card => Boolean((imageByCard.get(card.id) || []).some(image => image?.imageUrl) || (printingByCard.get(card.id) || []).some(printing => printing?.imageUrl) || card?.imageUrl);
   const cardHasUsableImage = card => Boolean((imageByCard.get(card.id) || []).some(browseHasUsableImage) || (printingByCard.get(card.id) || []).some(browseHasUsableImage) || (card?.imageUrl && imageRightsAllowDisplay(card.imageRightsStatus, card.imageLicenseExpiresAt, imageSourceOf(card))));
+  // 與 SQL migration 20261202100000 一致：nameZh 與 nameJa 相同但來自台版卡表（zh-TW）仍算有中文名。
   const cardHasChineseName = card => {
     const zh = String(card?.nameZh || '').trim();
-    return Boolean(zh) && zh !== String(card?.nameJa || '').trim();
+    return Boolean(zh) && (zh !== String(card?.nameJa || '').trim() || card?.metadata?.displayNameLanguage === 'zh-TW');
   };
   const cardHasRarity = card => browseValues(card, printingByCard.get(card.id) || [], 'rarity').length;
   const health = summarizeImageHealth({

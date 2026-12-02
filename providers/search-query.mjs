@@ -7,8 +7,14 @@ import { RARITY_RANKINGS } from './normalize.mjs';
 
 const VERSION_WORDS = new Map([['日版', 'JP'], ['日文版', 'JP'], ['JP', 'JP'], ['台版', 'TW'], ['TW', 'TW'], ['美版', 'US'], ['US', 'US'], ['韓版', 'KR'], ['KR', 'KR']]);
 
-// 單詞代碼只收 2–5 個大寫英文字母（單字母的 S/R/U/C/K/L/P 與一般字相撞，不收）；ACE 也是常見名字（Ace），不收。
-const CODE_WORD = /^[A-Z]{2,5}$/, AMBIGUOUS_CODES = new Set(['ACE', 'NONE']);
+// 單詞代碼排除單字母（S/R/U/C/K/L/P 等與一般字相撞）與常見卡名詞（ACE、NONE、DON）；
+// 純英文字母只收 2–6 碼且含至少 2 個大寫（如 SAR、PcSR），避免把 Rare/Common/Leader/Promo 等一般字誤判成稀有度。
+const CODE_WORD = /^[A-Z]{2,5}$/, AMBIGUOUS_CODES = new Set(['ACE', 'NONE', 'DON']);
+const isRarityToken = value => {
+  if (!value || /\s/.test(value) || /^[A-Za-z]$/.test(value) || AMBIGUOUS_CODES.has(value.toUpperCase())) return false;
+  if (/^[A-Za-z]+$/.test(value)) return value.length >= 2 && value.length <= 6 && (value.match(/[A-Z]/g)?.length ?? 0) >= 2;
+  return true;
+};
 // 常見卡名後綴與非系列英數詞：絕不誤拆成系列代碼。
 const CARD_NAME_SUFFIXES = new Set([
   'EX', 'GX', 'V', 'VMAX', 'VSTAR', 'VUNION', 'LV', 'LVX', 'SP', 'TAG', 'MEGA',
@@ -52,6 +58,14 @@ const phraseRules = [...new Map([...aliasPhrases, ...codePhrases].map(([phrase, 
   .sort((a, b) => b[0].length - a[0].length)
   .map(([phrase, code]) => [new RegExp(`(?<![A-Za-z0-9])${phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')}(?![A-Za-z0-9])`, 'i'), code]);
 const CODE_WORDS = new Set([...spellings.keys()].filter(code => CODE_WORD.test(code) && !AMBIGUOUS_CODES.has(code)));
+// 小寫單詞（含 ★/+/!/大小寫混合/中日文代碼與單詞別名）→ 正式代碼；正式代碼優先於別名。
+const TOKEN_TO_CODE = new Map();
+for (const [code, alias] of aliasPairs) {
+  if (isRarityToken(alias)) TOKEN_TO_CODE.set(alias.toLowerCase(), code);
+}
+for (const code of spellings.keys()) {
+  if (isRarityToken(code)) TOKEN_TO_CODE.set(code.toLowerCase(), code);
+}
 
 // 與資料庫 tcg_search_fold 同一個折疊（小寫、NFKC、去空白／中點／連字號等），伺服器的 normalizeSearch 也是這個規則。
 export const foldSearch = value => String(value ?? '').toLocaleLowerCase().normalize('NFKC').replace(/[\s・·._:：'’"\-<>\[\]​-‍⁠﻿]/g, '');
@@ -389,7 +403,8 @@ function extractRarityAndRegion(text) {
   const kept = [];
   for (const token of rest.split(/\s+/).filter(Boolean)) {
     const upper = token.toUpperCase();
-    if (CODE_WORDS.has(upper)) rarities.push(upper);
+    const rarityCode = TOKEN_TO_CODE.get(token.toLowerCase());
+    if (rarityCode) rarities.push(rarityCode);
     else if (VERSION_WORDS.has(token) || VERSION_WORDS.has(upper)) region ||= VERSION_WORDS.get(token) || VERSION_WORDS.get(upper);
     else kept.push(token);
   }

@@ -204,9 +204,10 @@ const auditRowCardNumber = row => auditClean(row?.officialCardNumber ?? row?.off
 const auditRowImageUrl = row => auditClean(row?.imageUrl ?? row?.image_url);
 const auditRowChineseName = row => auditClean(row?.nameZh ?? row?.name_zh);
 const auditRowJapaneseName = row => auditClean(row?.nameJa ?? row?.name_ja);
+// 與 SQL migration 20261202100000 一致：台版官方卡表（zh-TW）同名（例：孫悟空）仍算有中文名。
 const auditRowHasDistinctChineseName = row => {
   const zh = auditRowChineseName(row);
-  return Boolean(zh) && zh !== auditRowJapaneseName(row);
+  return Boolean(zh) && (zh !== auditRowJapaneseName(row) || row?.metadata?.displayNameLanguage === 'zh-TW');
 };
 
 /**

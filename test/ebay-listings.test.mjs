@@ -204,3 +204,17 @@ test('standard listings drop alt art, alt-art rarity keeps only alt art, and mis
   // 異圖版與普通版分開快取，因此多查一次但不重複查多次。
   assert.equal(calls.filter(c => c.url.includes('/search')).length, 2);
 });
+
+test('卡名含雙引號或中文引號時先轉空白再組查詢，結果不含引號', () => {
+  const q1 = ebayQuery({ name: 'Frieren "The Slayer"', number: 'SFN/S108-001' });
+  assert.ok(q1);
+  assert.equal(q1.params.q, 'Frieren The Slayer SFN/S108-001');
+  assert.doesNotMatch(q1.params.q, /["“”「」]/);
+  const q2 = ebayQuery({ name: '“Fern” 「Mage」', number: 'SFN/S108-002' });
+  assert.ok(q2);
+  assert.equal(q2.params.q, 'Fern Mage SFN/S108-002');
+  assert.doesNotMatch(q2.params.q, /["“”「」]/);
+  // 只有引號或其他非法字元仍拒查
+  assert.equal(ebayQuery({ name: '""', number: 'SFN/S108-001' }), null);
+  assert.equal(ebayQuery({ name: 'Frieren "<b>"', number: 'SFN/S108-001' }), null);
+});

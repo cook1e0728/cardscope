@@ -114,3 +114,13 @@ test('bindPriceTrend puts the eBay block right above the graded block, inside th
   assert.match(ui, /graded\.before\(ebay\);window\.PriceTimeline\.loadEbay\?\.\(ebay,\{card,onState:/);
   assert.ok(ui.indexOf('graded.before(ebay)') > ui.indexOf("slot.dataset.loaded='1'") && ui.indexOf('graded.before(ebay)') < ui.indexOf('PriceTimeline.load(slot'));
 });
+
+test('ebayQueryString 清除卡名引號後產生有效查詢且不含引號', () => {
+  const q1 = T.ebayQueryString({ nameEn: 'Frieren "The Slayer"', officialCardNumber: 'SFN/S108-001' });
+  assert.equal(q1, 'name=Frieren%20The%20Slayer&number=SFN%2FS108-001');
+  assert.doesNotMatch(decodeURIComponent(q1), /["“”「」]/);
+  const q2 = T.ebayQueryString({ nameEn: '“Fern” 「Mage」', officialCardNumber: 'SFN/S108-002' });
+  assert.equal(q2, 'name=Fern%20Mage&number=SFN%2FS108-002');
+  assert.equal(T.ebayQueryString({ nameEn: '""', officialCardNumber: 'SFN/S108-001' }), null);
+  assert.equal(T.ebayQueryString({ nameEn: 'Frieren "<x>"', officialCardNumber: 'SFN/S108-001' }), null);
+});

@@ -3095,3 +3095,19 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     await stopSpawnedServer(nodeServer.child);
   }
 });
+
+test('Worker /api/auth/google/callback 302 回應套用安全標頭並保留 no-store 與 no-referrer', async () => {
+  const worker = createWorkerHandler({ edgeCache: null });
+  const res = await worker.fetch(
+    new Request('https://cardseektcg.com/api/auth/google/callback?code=abc123&state=xyz789'),
+    { PUBLIC_BASE_URL: 'https://cardseektcg.com' }
+  );
+  assert.equal(res.status, 302);
+  assert.ok(res.headers.get('location'), '應有重導向 Location');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(res.headers.get('strict-transport-security') || '', /max-age=/i);
+  assert.ok(res.headers.get('content-security-policy'), '應有 CSP 標頭');
+  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+});

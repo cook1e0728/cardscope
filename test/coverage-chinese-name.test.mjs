@@ -25,6 +25,26 @@ test('auditCatalogLinks 與 coverage 統計不將 name_zh === name_ja 計為有�
   assert.equal(summary.coverage.missingChineseNames.covered, 1);
 });
 
+test('name_zh === name_ja 但 metadata.displayNameLanguage 為 zh-TW 時（如七龍珠孫悟空）算有中文名', () => {
+  const cards = [
+    { id: 'db-1', game: 'dragonball-fw', nameZh: '孫悟空', nameJa: '孫悟空', officialCardNumber: 'FB01-001', metadata: { displayNameLanguage: 'zh-TW' } },
+    { id: 'db-empty', game: 'dragonball-fw', nameZh: '  ', nameJa: '孫悟空', officialCardNumber: 'FB01-002', metadata: { displayNameLanguage: 'zh-TW' } },
+    { id: 'hq-same', game: 'haikyuu', nameZh: '日向翔陽', nameJa: '日向翔陽', officialCardNumber: 'HV-01', metadata: { displayNameLanguage: 'ja' } }
+  ];
+
+  const audit = auditCatalogLinks({ cards });
+  assert.equal(audit.missingChineseNames.count, 2);
+  assert.deepEqual(audit.missingChineseNames.sampleIds, ['db-empty', 'hq-same']);
+
+  const acc = createCoverageAccumulator();
+  accumulateCoverage(acc, cards, [], []);
+  const summary = finishCoverage(acc, 'mixed');
+  assert.equal(summary.chineseNames, 1);
+  assert.equal(summary.coverage.chineseNames.covered, 1);
+  assert.equal(summary.coverage.missingChineseNames.missing, 2);
+  assert.equal(summary.coverage.missingChineseNames.covered, 1);
+});
+
 test('coverage SQL migration: both snapshot functions exclude name_zh = name_ja', async () => {
   const sql = await readFile(new URL('../supabase/migrations/20261201100000_coverage_exclude_same_ja_zh_name.sql', import.meta.url), 'utf8');
   assert.match(sql, /create or replace function public\.catalog_health_snapshot\(\)/i);
