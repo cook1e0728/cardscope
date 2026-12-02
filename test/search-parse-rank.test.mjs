@@ -177,3 +177,25 @@ test('a rarity code stuck to a Chinese or Japanese name is split off; name suffi
   assert.equal(parseSearchQuery('噴火龍ex').name, '噴火龍ex');
   assert.equal(parseSearchQuery('阿爾宙斯VSTAR').name, '阿爾宙斯VSTAR');
 });
+
+test('特殊稀有度代碼（含星號、符號、大小寫混合、中日文）解析成稀有度且不誤判一般卡名', () => {
+  const specialCodes = ['SR★', 'SR★★★', 'R★', 'AP★', 'SEC+', 'DON!!', 'PcSR', '極P'];
+  for (const code of specialCodes) {
+    assert.deepEqual(
+      parseSearchQuery(code),
+      { q: code, name: '', rarities: [code], region: null, rarityOnly: true },
+      `單搜 ${code} 應走稀有度搜尋`
+    );
+    assert.deepEqual(
+      parseSearchQuery(`魯夫 ${code}`),
+      { q: `魯夫 ${code}`, name: '魯夫', rarities: [code], region: null },
+      `卡名搭配 ${code} 應拆出稀有度`
+    );
+  }
+  assert.deepEqual(parseSearchQuery('pcsr'), { q: 'pcsr', name: '', rarities: ['PcSR'], region: null, rarityOnly: true }, '大小寫不分對應正式代碼');
+  assert.deepEqual(parseSearchQuery('SP卡'), { q: 'SP卡', name: '', rarities: ['SP'], region: null, rarityOnly: true }, '單詞別名對應正式代碼');
+  // 單一字母、ACE、NONE 與一般卡名不可誤判成稀有度
+  for (const plain of ['S', 'R', 'U', 'C', 'K', 'L', 'P', 'ACE', 'NONE', 'Pikachu', '皮卡丘', '孫悟空', 'Rare Candy', 'Don Krieg', '蒙其·D·魯夫']) {
+    assert.deepEqual(parseSearchQuery(plain), { q: plain, name: plain, rarities: [], region: null }, `不可誤判：${plain}`);
+  }
+});

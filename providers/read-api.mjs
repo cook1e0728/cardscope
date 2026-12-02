@@ -2556,6 +2556,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 營利開關：MONETIZATION=on 時停用限非商業的鑑定卡價格，eBay 連結改走 EPN 聯盟網址。
   const monetized = () => String(currentEnv?.MONETIZATION || '').trim().toLowerCase() === 'on';
   const epnCampaign = () => { const id = String(currentEnv?.EPN_CAMPAIGN_ID || '').trim(); return monetized() && /^\d{5,12}$/.test(id) ? id : ''; };
+  // 查無結果只留記憶體快取，不寫進 KV，避免不存在的查詢耗盡每日 1,000 次 KV 寫入額度。
+  const KV_SKIP_EMPTY_STATUSES = new Set(['no-match', 'empty', 'unsupported']);
 
   async function lookupGradedPrices(input, ctx) {
     const query = gradedQuery(input);
@@ -2619,8 +2621,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       const expiresAt = now() + GRADED_TTL_MS;
       if (gradedCache.size >= 500) gradedCache.delete(gradedCache.keys().next().value);
       gradedCache.set(query.key, { value, expiresAt });
-      const cacheWrite = writeKvRaw(currentEnv, kvCacheKey, { value, expiresAt }, Math.floor(GRADED_TTL_MS / 1000));
-      if (ctx?.waitUntil) ctx.waitUntil(cacheWrite);
+      if (!KV_SKIP_EMPTY_STATUSES.has(value.status)) {
+        const cacheWrite = writeKvRaw(currentEnv, kvCacheKey, { value, expiresAt }, Math.floor(GRADED_TTL_MS / 1000));
+        if (ctx?.waitUntil) ctx.waitUntil(cacheWrite);
+      }
       return value;
     })().finally(() => {
       gradedPending.delete(query.key);
@@ -2790,8 +2794,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const expiresAt = now() + SHOP_TTL_MS;
         if (shopCache.size >= 500) shopCache.delete(shopCache.keys().next().value);
         shopCache.set(memKey, { value, expiresAt });
-        const cacheWrite = writeKvRaw(currentEnv, kvCacheKey, { value, expiresAt }, Math.floor(SHOP_TTL_MS / 1000));
-        if (ctx?.waitUntil) ctx.waitUntil(cacheWrite);
+        if (!KV_SKIP_EMPTY_STATUSES.has(value.status)) {
+          const cacheWrite = writeKvRaw(currentEnv, kvCacheKey, { value, expiresAt }, Math.floor(SHOP_TTL_MS / 1000));
+          if (ctx?.waitUntil) ctx.waitUntil(cacheWrite);
+        }
       }
       return value;
     })().finally(() => {

@@ -54,8 +54,11 @@ export function titleHasNumber(title, number) {
   return false;
 }
 
+// 黑白雙翼美版等卡名常含引號，組查詢前先轉空白並合併多餘空白再驗證。
+const cleanName = value => String(value ?? '').replace(/["“”「」]/g, ' ').replace(/\s+/g, ' ').trim();
+
 export function ebayQuery({ name, set, number, rarity, altArt: alt = false } = {}) {
-  const n = String(name ?? '').trim(), s = String(set ?? '').trim(), c = String(number ?? '').trim();
+  const n = cleanName(name), s = String(set ?? '').trim(), c = String(number ?? '').trim();
   if (!NAME_PATTERN.test(n) || !(NUMBER_PATTERN.test(c) || HYPHEN_NUMBER.test(c)) || (s && !SET_PATTERN.test(s))) return null;
   const q = [n, s, c].filter(Boolean).join(' '), altArt = alt === true || isAltRarity(rarity);
   // 同卡號的普通版與異圖版結果不同，快取鍵需區分。

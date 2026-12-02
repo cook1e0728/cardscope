@@ -158,7 +158,8 @@
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
     const earlyCard=state.card&&typeof originalOpenCard==='function'&&!node('modal')?.classList.contains('open')?originalOpenCard(state.card).then(installDetailShare).catch(()=>{}):null;
     try{
-      await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
+      // 收藏頁只用本機資料，離線直開不需等目錄載入（否則會卡 10 秒）。
+      if(state.view!=='collection')await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
       if(node('browseRegion'))node('browseRegion').value=state.region!=='all'?state.region:(state.series&&(C.series||[]).find(row=>row.id===state.series)?.region)||'all';
       cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort;

@@ -9,7 +9,7 @@ const [navigation,ui,html]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8')
 ]);
 
-function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[]){
+function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}]){
   const location={origin:'http://localhost',pathname:'/',search:initialSearch,hash:'',get href(){return this.origin+this.pathname+this.search+this.hash}},historyCalls=[],documentListeners=new Map(),windowListeners=new Map(),nodes=new Map();
   const initialParams=new URLSearchParams(initialSearch);
   const classList=()=>{
@@ -38,7 +38,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
   const applyUrl=url=>{const parsed=new URL(url,location.origin);location.pathname=parsed.pathname;location.search=parsed.search;location.hash=parsed.hash};
   const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
-    C:{games:[{id:'pokemon',nameZh:'寶可夢'}],series:catalogSeries},game:initialParams.get('game')||'all',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
+    C:{games,series:catalogSeries},game:initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
     openCalls:[],chooseCalls:[]});
   context.window=context;
@@ -291,4 +291,20 @@ test('「載入更多」的下一頁網址照目前狀態組：不帶卡、頁�
   h.run('browse.offset=48*30');assert.match(h.run('nextPageHref()'),/&pages=20$/,'和 pages 解析上限一致');
   h.run("var activeSearch={hasMore:true};document.getElementById('q').value='皮卡丘'");
   assert.doesNotMatch(h.run('nextPageHref()'),/pages=/,'搜尋不還原分頁');
+});
+
+test('離線直開 ?view=collection 不等待目錄載入，其他 view 仍會等待 C.games', async () => {
+  const collection = navigationHarness('?view=collection', [], []);
+  await collection.flush();
+  assert.equal(collection.context.siteView, 'collection');
+  assert.deepEqual(collection.context.chooseCalls, ['all']);
+
+  // 非 collection 的 view 仍需等目錄載入（C.games 有資料後才呼叫 choose）
+  const market = navigationHarness('?view=market', [], []);
+  await market.flush();
+  assert.deepEqual(market.context.chooseCalls, [], '目錄未載入前不應提前執行');
+  market.context.C.games.push({ id: 'pokemon', nameZh: '寶可夢' });
+  await new Promise(resolve => setTimeout(resolve, 100));
+  assert.equal(market.context.siteView, 'market');
+  assert.deepEqual(market.context.chooseCalls, ['all']);
 });

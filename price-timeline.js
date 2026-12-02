@@ -329,7 +329,8 @@
   }
   // 英文名＋卡號；沒有英文名、或字元不合伺服器的白名單就不查（省一次 400）。
   function ebayQueryString(card){
-    const name=String(card?.nameEn||'').trim(),printed=printedNumber(card,['US','EU']);
+    // 與後端一致：黑白雙翼美版等卡名常含引號，先轉空白再驗證。
+    const name=String(card?.nameEn||'').replace(/["“”「」]/g,' ').replace(/\s+/g,' ').trim(),printed=printedNumber(card,['US','EU']);
     // 卡片 id 結尾 -p1 是異圖（平行）版：alt=1 讓 eBay 只留異圖掛牌，普通版則排除異圖。
     // 全字母卡號（30th 夢幻 R／G／B）卡面印「R/RGB」：補上稀有度才查得準
     const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
@@ -382,7 +383,7 @@
     const lowestLine=lowestValid?`<p class="shop-lowest">目前最低：${esc(shopMoney(lowestValid.price))}（${esc(SHOP_LABELS[lowestValid.shop])}）</p>`:'';
     const note=total?'':SHOP_NOTES[ok?'empty':data?.status]||'暫時讀不到';
     const cols=total?`<div class="shop-columns">${[['rakuten','樂天市場',rakuten],['yahoo','Yahoo!ショッピング',yahoo]].map(([key,label,items])=>`<div class="shop-col" data-shop="${key}"><h5 class="shop-col-title">${label}</h5>${items.length?`<ol class="shop-list">${items.map(renderItem).join('')}</ol>`:`<p class="shop-col-empty">${hasErr(key)?'暫時讀不到':'沒有對得上的商品'}</p>`}</div>`).join('')}</div>`:`<p class="shop-note" role="status">${esc(note)}</p>`;
-    const foot=`<p class="shop-foot">資料來源：<a href="https://developer.yahoo.co.jp/sitemap/">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/">Supported by Rakuten Developers</a>${data?.affiliate===true?'・<span>含聯盟連結</span>':''}</p>`;
+    const foot=`<p class="shop-foot">資料來源：<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>${data?.affiliate===true?'・<span>含聯盟連結</span>':''}</p>`;
     return `<section class="ptl-now shop-listings"><h4>日本網購現售價（樂天・Yahoo!ショッピング）</h4><p class="meta">網購現售價（含稅日圓，不含運費）；依商品標題比對卡號，不保證就是這張卡</p>${lowestLine}${cols}${foot}</section>`;
   }
   const shopState=data=>data?.status==='ok'?(shopItems(data?.shops?.rakuten).length||shopItems(data?.shops?.yahoo).length)?'yes':'no':data?.status==='empty'||data?.status==='not-configured'?'no':'error';

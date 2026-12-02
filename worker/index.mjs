@@ -660,7 +660,12 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
 
       // Google 登入回呼：/api/* 其餘路徑會轉給 Render，這條要先攔下。
       if (request.method === 'GET' && url.pathname === '/api/auth/google/callback') {
-        return new Response(null, { status: 302, headers: { Location: googleCallbackLocation(url.searchParams), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+        const headers = new Headers({ Location: googleCallbackLocation(url.searchParams) });
+        applyHeaders(headers, url.pathname, API_CSP);
+        // 登入回呼含授權參數，保留不快取與不送 Referer。
+        headers.set('Cache-Control', 'no-store');
+        headers.set('Referrer-Policy', 'no-referrer');
+        return new Response(null, { status: 302, headers });
       }
 
       const misroute = apiMisroute(url, request.method);
