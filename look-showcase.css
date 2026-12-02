@@ -158,6 +158,8 @@ html.look-clean nav.bottom button[aria-current="page"]::after{content:"";positio
   html.look-clean .cs1-strip .cs1-card:nth-child(2){width:100px;z-index:2}
   html.look-clean .cs1-strip .cs1-card:nth-child(2) .cs1-float{box-shadow:0 0 0 1.5px rgba(231,186,76,.75),0 14px 24px -10px rgba(0,0,0,.8)}
   html.look-clean .cs1-strip .cs1-card:nth-child(3){rotate:10deg;translate:-14px 10px;z-index:1}
+  html.look-clean .cs1-strip .cs1-card:only-child{width:100px;rotate:none;translate:none;z-index:2}
+  html.look-clean .cs1-strip .cs1-card:only-child .cs1-float{box-shadow:0 0 0 1.5px rgba(231,186,76,.75),0 14px 24px -10px rgba(0,0,0,.8)}
   html.look-clean .cs1-strip .cs1-cap{display:none}
   html.look-clean .cs1-strip-rabbit{cursor:default}
   html.look-clean .cs1-strip-rabbit img{object-position:50% 36%}
