@@ -173,16 +173,25 @@
     {t:['nav.bottom [data-nav="collection"]','header.top .nav [data-nav="collection"]'],h:'我的收藏',p:'卡片上加入收藏的卡，都會集中在這裡。'}
   ].filter(s=>union(s.t));
 
+  const setTourInert=(owner,on)=>{
+    if(typeof window.setDialogInert==='function'){window.setDialogInert(owner,on,doc);return}
+    const main=$('#main');if(!main)return;
+    main.inert=on;if(on)main.setAttribute?.('inert','');else main.removeAttribute?.('inert');
+  };
   function closeTour(mark){
     if(!tour)return;
     const t=tour;tour=null;
     doc.removeEventListener('keydown',t.key,true);removeEventListener('resize',t.place);removeEventListener('scroll',t.place,true);t.mo.disconnect();t.ov.remove();
+    setTourInert(t.ov,false);
     if(mark){try{localStorage.setItem(DONE,'1')}catch{}syncReplayLabel()}
-    (t.back&&t.back.isConnected&&t.back!==doc.body?t.back:$('#main'))?.focus({preventScroll:true});
+    // 只在有開啟鈕時還原焦點；自動跳出的導覽關掉後不移到 #main，免得下一次 Tab 跳過「跳到主要內容」
+    if(t.back&&t.back.isConnected&&t.back!==doc.body)t.back.focus({preventScroll:true});
   }
-  function startTour(){
+  function startTour(opener){
     if(tour||!landing())return;
     const steps=stepDefs();if(steps.length<3)return;
+    // 在背景設成 inert 前記住開啟來源，避免瀏覽器先把焦點清掉
+    const back=opener&&opener.isConnected!==false?opener:(doc.activeElement&&doc.activeElement!==doc.body?doc.activeElement:null);
     let i=0,raf=0;
     const ov=el('div','cs1-tour'),spot=el('div','cs1-tour-spot'),card=el('div','cs1-tour-card'),head=el('div','cs1-tour-head'),av=el('img'),stepEl=el('p','cs1-tour-step');
     const body=el('div'),title=el('h2','cs1-tour-title'),text=el('p','cs1-tour-text'),foot=el('div','cs1-tour-foot'),dots=el('div','cs1-dots'),btns=el('div','cs1-tour-btns'),skip=el('button','cs1-skip','略過'),next=el('button','cs1-next');
@@ -191,6 +200,7 @@
     body.setAttribute('aria-live','polite');body.append(title,text);dots.setAttribute('aria-hidden','true');steps.forEach(()=>dots.append(el('i')));
     skip.type=next.type='button';btns.append(skip,next);head.append(av,stepEl);foot.append(dots,btns);card.append(head,body,foot);
     const shade=el('div','cs1-tour-shade');ov.append(shade,spot,card);doc.body.append(ov);
+    setTourInert(ov,true);
     const place=()=>{
       cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
         const r=union(steps[i].t);if(!r)return;
@@ -218,7 +228,7 @@
     };
     // 使用者離開首頁（點進遊戲、搜尋）就自動收起
     const mo=new MutationObserver(()=>{if(!landing())closeTour(true)});mo.observe(doc.body,{attributes:true,attributeFilter:['data-view']});
-    tour={ov,key,place,mo,back:doc.activeElement};
+    tour={ov,key,place,mo,back};
     doc.addEventListener('keydown',key,true);addEventListener('resize',place);addEventListener('scroll',place,true);
     show(0);next.focus({preventScroll:true});
   }
@@ -249,7 +259,7 @@
   function init(){
     splitTitle();syncNav();shortPlaceholder();
     // 重看導覽：桌面在「版本」那一列，手機在標題小卡內
-    const mk=(cls)=>{const b=el('button',cls,'✦ 重看導覽');b.type='button';b.classList.add('cs1-replay');b.onclick=()=>startTour();return b};
+    const mk=(cls)=>{const b=el('button',cls,'✦ 重看導覽');b.type='button';b.classList.add('cs1-replay');b.onclick=()=>startTour(b);return b};
     $('.browse-regions')?.append(mk(''));
     $('.hero-intro')?.append(mk('cs1-replay-m'));syncReplayLabel();
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});

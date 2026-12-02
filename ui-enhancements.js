@@ -402,6 +402,8 @@ function syncHintDue(){
   return uiLocal.set(SYNC_HINT_ADDS,String(count))&&count===3;
 }
 function showSyncHint(){
+  // 兩者在手機位置相同，顯示同步提示前先把還在畫面上的收藏小卡收起，避免重疊
+  const toast=$('brandCollectionToast');if(toast){clearTimeout(showCollectionToast.timer);toast.classList.remove('show')}
   uiLocal.set(SYNC_HINT_SEEN,'1');
   let hint=$('syncHint');
   if(!hint){
@@ -525,8 +527,8 @@ function installCardUtilities(){
 function cardTextBlock(card){
   const metadata=card.metadata||{},originalText=metadata.effectText||metadata.cardText||metadata.ability||metadata.text||metadata.effect||null,translatedText=metadata.effectTextZh||metadata.cardTextZh||metadata.abilityZh||metadata.textZh||null;
   if(!originalText)return '<p class="meta card-text-empty">這個資料來源沒有提供卡面技能文字。</p>';
-  if(!translatedText)return `<section class="dpanel dpanel-text"><h4 class="dpanel-title">卡片文字</h4><div class="text-switch"><button class="on" data-text-mode="original">原文</button><button data-text-mode="translated">中文翻譯</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>中文翻譯尚未收錄；不以未驗證翻譯冒充官方內容。</div></section>`;
-  return `<section class="dpanel dpanel-text"><h4 class="dpanel-title">卡片文字</h4><div class="text-switch"><button class="on" data-text-mode="original">原文</button><button data-text-mode="translated">中文翻譯</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>${e(translatedText)}<small>機器翻譯僅供參考，請以卡面原文與官方規則為準。</small></div></section>`;
+  if(!translatedText)return `<section class="dpanel dpanel-text"><h4 class="dpanel-title">卡片文字</h4><div class="text-switch"><button class="on" data-text-mode="original" aria-pressed="true">原文</button><button data-text-mode="translated" aria-pressed="false">中文翻譯</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>中文翻譯尚未收錄；不以未驗證翻譯冒充官方內容。</div></section>`;
+  return `<section class="dpanel dpanel-text"><h4 class="dpanel-title">卡片文字</h4><div class="text-switch"><button class="on" data-text-mode="original" aria-pressed="true">原文</button><button data-text-mode="translated" aria-pressed="false">中文翻譯</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>${e(translatedText)}<small>機器翻譯僅供參考，請以卡面原文與官方規則為準。</small></div></section>`;
 }
 
 let cardZoomReturnFocus=null;
@@ -696,7 +698,7 @@ function openCardZoom(source,alt,options={}){
 }
 
 function activateDetailInteractions(){
-  document.querySelectorAll('[data-text-mode]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-text-mode]').forEach(x=>x.classList.toggle('on',x===button));document.querySelectorAll('[data-text-panel]').forEach(panel=>panel.hidden=panel.dataset.textPanel!==button.dataset.textMode)});
+  document.querySelectorAll('[data-text-mode]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-text-mode]').forEach(x=>{const active=x===button;x.classList.toggle('on',active);x.setAttribute('aria-pressed',String(active))});document.querySelectorAll('[data-text-panel]').forEach(panel=>panel.hidden=panel.dataset.textPanel!==button.dataset.textMode)});
   document.querySelectorAll('.tilt-card').forEach(tilt=>{
     const surface=tilt.querySelector('.tilt-card-surface');
     const reset=()=>{surface.style.setProperty('--tilt-x','0deg');surface.style.setProperty('--tilt-y','0deg');surface.style.setProperty('--shine-opacity','0')};
@@ -788,6 +790,8 @@ function syncDetailMode(){
   const dialog=modal.querySelector('.dialog');if(!dialog)return;
   dialog.setAttribute('role',panel?'complementary':'dialog');
   if(panel)dialog.removeAttribute('aria-modal');else dialog.setAttribute('aria-modal','true');
+  // 視窗跨過 1000px 時同步更新背景主內容的 inert 狀態
+  modal.syncDialogFocus?.();
 }
 panelQuery?.addEventListener?.('change',syncDetailMode);
 const detailTile=id=>{const hit=[...document.querySelectorAll('#cards .card-open-hit')].find(item=>item.dataset.cardOpen===String(id));return hit?.closest('.card')||hit||null};

@@ -112,6 +112,47 @@ test('資訊分頁：系列名（含版本與代碼）、資料來源名稱、�
   assert.match(ui, /return `<section class="dpanel dpanel-text"><h4 class="dpanel-title">卡片文字<\/h4><div class="text-switch">/, '有卡面文字才出現「卡片文字」標題');
 });
 
+test('詳細頁「原文／中文翻譯」切換鈕標示 aria-pressed 並在切換時同步更新', () => {
+  const blockCode = ui.slice(ui.indexOf('function cardTextBlock('), ui.indexOf('let cardZoomReturnFocus='));
+  const interactCode = ui.slice(ui.indexOf('function activateDetailInteractions('), ui.indexOf('function detailRows('));
+  const e = s => String(s ?? '');
+  const mkBtn = (mode, pressed) => {
+    const classes = new Set(pressed ? ['on'] : []), attrs = {'aria-pressed': String(pressed)};
+    return {
+      dataset: {textMode: mode},
+      classList: {toggle: (c, on) => on ? classes.add(c) : classes.delete(c), contains: c => classes.has(c)},
+      setAttribute: (k, v) => { attrs[k] = v; },
+      getAttribute: k => attrs[k]
+    };
+  };
+  const origBtn = mkBtn('original', true), zhBtn = mkBtn('translated', false);
+  const origPanel = {dataset: {textPanel: 'original'}, hidden: false}, zhPanel = {dataset: {textPanel: 'translated'}, hidden: true};
+  const sandbox = vm.createContext({
+    e,
+    document: {
+      querySelectorAll: sel => sel === '[data-text-mode]' ? [origBtn, zhBtn] : sel === '[data-text-panel]' ? [origPanel, zhPanel] : []
+    }
+  });
+  vm.runInContext(blockCode + '\n' + interactCode, sandbox);
+  const noZh = vm.runInContext('cardTextBlock({metadata:{effectText:"Draw 2 cards."}})', sandbox);
+  const withZh = vm.runInContext('cardTextBlock({metadata:{effectText:"Draw 2 cards.",effectTextZh:"抽 2 張牌。"}})', sandbox);
+  for (const markup of [noZh, withZh]) {
+    assert.match(markup, /data-text-mode="original" aria-pressed="true"/);
+    assert.match(markup, /data-text-mode="translated" aria-pressed="false"/);
+  }
+  vm.runInContext('activateDetailInteractions()', sandbox);
+  zhBtn.onclick();
+  assert.equal(origBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(zhBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(origPanel.hidden, true);
+  assert.equal(zhPanel.hidden, false);
+  origBtn.onclick();
+  assert.equal(origBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(zhBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(origPanel.hidden, false);
+  assert.equal(zhPanel.hidden, true);
+});
+
 test('SAMPLE 浮水印只有一套：角落預覽已移除，卡圖自帶 SAMPLE 的照舊不疊', () => {
   assert.doesNotMatch(ui, /sample-corner|SAMPLE_CORNER_DEFAULT|cardscope-preview-sample/);
   assert.match(ui, /const sample=options\.embeddedSample\|\|options\.suppressOverlay\?'':`<span class="card-sample-watermark"/);

@@ -75,3 +75,32 @@ test('樣式：按鈕至少 44px、固定在角落（不蓋整頁、不用遮罩
   assert.match(v2,/body:has\(#modal\.open\) \.sync-hint\{top:calc/);
   assert.match(ui,/hint\.addEventListener\('click'/);
 });
+
+test('連續收藏第 3 次顯示 syncHint 時，立即收起還在畫面上的 brandCollectionToast',()=>{
+  const storage=new Map(),nodes={},cleared=[];
+  let nextTimer=1;
+  const mk=()=>{
+    const classes=new Set(),handlers={};
+    return {
+      hidden:false,className:'',attrs:{},innerHTML:'',
+      classList:{add:c=>classes.add(c),remove:c=>classes.delete(c),contains:c=>classes.has(c)},
+      setAttribute(k,v){this.attrs[k]=v},addEventListener(t,fn){handlers[t]=fn},contains:()=>false
+    };
+  };
+  const body={append(node){nodes[node.id]=node}};
+  const sandbox=vm.createContext({
+    syncState:null,
+    uiLocal:{get:(k,f)=>storage.get(k)||f,set:(k,v)=>{storage.set(k,v);return true}},
+    $:id=>nodes[id]||null,document:{body,activeElement:null,createElement:()=>mk()},
+    openSyncDialog(){},setTimeout:()=>nextTimer++,clearTimeout:id=>cleared.push(id)
+  });
+  vm.runInContext(cut,sandbox);
+  vm.runInContext('showCollectionToast();showCollectionToast();',sandbox);
+  const toast=nodes.brandCollectionToast;
+  assert.equal(toast.classList.contains('show'),true,'第 2 次收藏後小卡還在顯示中');
+  const toastTimer=sandbox.showCollectionToast.timer;
+  vm.runInContext('showCollectionToast();',sandbox);
+  assert.equal(nodes.syncHint.hidden,false,'第 3 次顯示同步提示');
+  assert.equal(toast.classList.contains('show'),false,'顯示同步提示時立即收起收藏小卡，避免重疊');
+  assert.ok(cleared.includes(toastTimer),'同時清掉舊的小卡計時器');
+});

@@ -98,3 +98,62 @@ test('crossing the breakpoint while open switches between free Tab and the full-
 test('the card detail installs the focus helper with trap = full-screen mode only',()=>{
   assert.match(ui,/installDialogFocus\?\.\(\$\('modal'\),\{initialFocus:\(\)=>\$\('close'\),trap:\(\)=>window\.detailMode\(\)!=='panel'/);
 });
+
+test('FOCUSABLE includes summary so details disclosures inside dialogs are keyboard-reachable',()=>{
+  assert.match(source,/const FOCUSABLE='[^']*,summary,/);
+  const h=harness();
+  let queried='';
+  h.modal.querySelectorAll=sel=>{queried=sel;return [h.close,h.last]};
+  h.context.window.installDialogFocus(h.modal,{doc:h.doc,initialFocus:()=>h.close});
+  h.setOpen(true);
+  h.last.focus();
+  h.tab();
+  assert.ok(queried.split(',').includes('summary'));
+});
+
+test('full-screen modal sets inert on #main and clears it before returning focus; side panel mode never sets inert',()=>{
+  const listeners=[],main={inert:false,attrs:{},setAttribute(k,v){this.attrs[k]=v},removeAttribute(k){delete this.attrs[k]}};
+  const doc={activeElement:null,getElementById:id=>id==='main'?main:null,addEventListener(type,fn){if(type==='keydown')listeners.push(fn)}};
+  let inertWhenFocused=null;
+  const node=(name,onFocus)=>({name,hidden:false,isConnected:true,dataset:{},getClientRects:()=>[1],focus(){onFocus?.();doc.activeElement=this}});
+  doc.body=node('body');doc.activeElement=doc.body;
+  const close=node('close'),opener=node('opener',()=>{inertWhenFocused=main.inert});
+  const makeModal=()=>{const cls=new Set();return {dataset:{},classList:{add:n=>cls.add(n),remove:n=>cls.delete(n),contains:n=>cls.has(n)},contains:item=>item===close,querySelectorAll:()=>[close]}};
+  const modal=makeModal(),sideNav=makeModal();
+  const context=vm.createContext({window:{},document:doc});
+  vm.runInContext(source,context);
+
+  let panel=true;
+  context.window.installDialogFocus(modal,{doc,initialFocus:()=>close,trap:()=>!panel});
+  context.window.installDialogFocus(sideNav,{doc,initialFocus:()=>close});
+
+  // 桌機側板模式開啟：不設 inert
+  opener.focus();
+  modal.classList.add('open');modal.syncDialogFocus();
+  assert.equal(main.inert,false,'側板模式不應把 #main 設成 inert');
+  assert.equal('inert' in main.attrs,false);
+
+  // 視窗縮窄跨過 1000px 變全螢幕模式：即時補上 inert
+  panel=false;
+  modal.syncDialogFocus();
+  assert.equal(main.inert,true,'切換成全螢幕模式後 #main 應設為 inert');
+  assert.equal(main.attrs.inert,'');
+
+  // 同時開啟第二個鎖焦點選單（sideNav）：關閉 modal 後仍維持 inert，直到兩者都關閉
+  sideNav.classList.add('open');sideNav.syncDialogFocus();
+  modal.classList.remove('open');modal.syncDialogFocus();
+  assert.equal(main.inert,true,'還有其他鎖焦點選單開著時維持 inert');
+  sideNav.classList.remove('open');sideNav.syncDialogFocus();
+  assert.equal(main.inert,false,'全部關閉後移除 #main 的 inert');
+  assert.equal('inert' in main.attrs,false);
+
+  // 關閉前先移除 inert 再還原焦點
+  inertWhenFocused=null;
+  opener.focus();
+  modal.classList.add('open');modal.syncDialogFocus();
+  assert.equal(main.inert,true);
+  modal.classList.remove('open');modal.syncDialogFocus();
+  assert.equal(inertWhenFocused,false,'歸還焦點給開啟按鈕時 #main 必須已解除 inert');
+  assert.equal(doc.activeElement,opener);
+  assert.match(ui,/function syncDetailMode\(\)\{[\s\S]*?modal\.syncDialogFocus\?\.\(\)/,'視窗寬度切換時同步呼叫 syncDialogFocus');
+});
