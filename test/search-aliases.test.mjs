@@ -129,6 +129,49 @@ test('縮寫後備：兩次都 0 筆時回原查詢的空結果，不標 aliasEx
   });
 });
 
+test('搜尋 subrequest 預算共用：冷啟動目錄＋別名展開總 fetch 次數不超過預算上限（30）', async () => {
+  let fetchCount = 0;
+  const fetchFn = async input => {
+    fetchCount++;
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    // 模擬冷啟動載入目錄有回傳卡片（觸發 tcg_printings 與 card_images 查詢，加上第二庫共 7 次）
+    if (url.pathname.endsWith('/tcg_cards') && url.searchParams.get('order') === 'created_at.asc') {
+      return Response.json([{ id: 'pokemon-s1-001', canonicalId: 'pokemon-s1-001', game: 'pokemon', seriesId: 's1', officialCardNumber: '001', rarity: 'C', nameZh: '其他卡', nameJa: null, nameEn: null, nameKo: null, aliases: [] }]);
+    }
+    // 模擬 RPC 失敗逼出多輪 fallback 查詢，測試兩層遞迴共用同一個 budget
+    if (url.pathname.includes('/rpc/search_cards_ranked') || url.pathname.includes('/rpc/search_cards_with_siblings')) {
+      return new Response('rpc error', { status: 500 });
+    }
+    if (url.pathname.endsWith('/tcg_series')) {
+      return Response.json([{ id: 's1' }]);
+    }
+    if (url.pathname.endsWith('/tcg_printings') && url.searchParams.has('series_id')) {
+      return Response.json([{ cardId: 'c-miss' }]);
+    }
+    return Response.json([]);
+  };
+
+  const handler = createWorkerHandler({ fetchFn, edgeCache: null });
+  const env = {
+    SUPABASE_URL: 'http://mock-main.invalid',
+    SUPABASE_SERVICE_KEY: 'k1',
+    SUPABASE2_URL: 'http://mock-ip2.invalid',
+    SUPABASE2_SERVICE_KEY: 'k2',
+    PUBLIC_BASE_URL: 'https://cardseektcg.com'
+  };
+  setSearchAliasesForTests(fixture);
+  try {
+    const res = await handler.fetch(new Request('https://cardseektcg.com/api/search?q=%E7%9A%AE%E6%8D%B7'), env);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.ok(Array.isArray(body.data));
+    assert.ok(fetchCount > 7, `應確實執行冷啟動目錄與搜尋查詢，實際 ${fetchCount}`);
+    assert.ok(fetchCount <= 30, `冷啟動＋別名展開總 fetch 次數不應超過 30，實際 ${fetchCount}`);
+  } finally {
+    setSearchAliasesForTests(undefined);
+  }
+});
+
 test('多遊戲搜尋別名：依遊戲載入與合併載入皆可用，不保留空目標或重複別名', async () => {
   setSearchAliasesForTests(undefined);
   try {

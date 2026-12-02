@@ -196,7 +196,6 @@ export function createShopListings({
   rakutenAffiliateId,
   fetchFn = globalThis.fetch,
   now = () => Date.now(),
-  sleep = ms => new Promise(r => setTimeout(r, ms)),
   dailyLimit = SHOP_DAILY_LIMIT,
   maxEntries = SHOP_CACHE_MAX,
   ttlMs = SHOP_TTL_MS,
@@ -213,9 +212,10 @@ export function createShopListings({
 
   const memCache = new Map();
   const pending = new Map();
+  // 不再用跨請求 Promise queue 排隊（Workers 上等待他請求 I/O 會丟錯），改以 lastAt 判斷間隔內直接回 limited。
   const shopState = {
-    yahoo: { day: '', used: 0, lastAt: -Infinity, queue: Promise.resolve() },
-    rakuten: { day: '', used: 0, lastAt: -Infinity, queue: Promise.resolve() }
+    yahoo: { day: '', used: 0, lastAt: -Infinity },
+    rakuten: { day: '', used: 0, lastAt: -Infinity }
   };
 
   const shopConfigs = {
@@ -262,52 +262,42 @@ export function createShopListings({
     }
   };
 
-  function runShop(shopName, query) {
+  async function runShop(shopName, query) {
     const state = shopState[shopName];
     const config = shopConfigs[shopName];
-    if (!config.enabled) return Promise.resolve({ status: 'disabled', items: [] });
+    if (!config.enabled) return { status: 'disabled', items: [] };
 
-    const task = state.queue.then(async () => {
-      const checkQuota = () => {
-        const today = taipeiDay(now());
-        if (state.day !== today) {
-          state.day = today;
-          state.used = 0;
-        }
-        return state.used < dailyLimit;
-      };
+    const current = now();
+    const today = taipeiDay(current);
+    if (state.day !== today) {
+      state.day = today;
+      state.used = 0;
+    }
+    if (state.used >= dailyLimit) return { status: 'limited', items: [], reason: 'DAILY_LIMIT' };
 
-      if (!checkQuota()) return { status: 'limited', items: [] };
+    if (current - state.lastAt < minIntervalMs) {
+      return { status: 'limited', items: [], reason: 'RATE_LIMIT' };
+    }
 
-      const waitMs = state.lastAt + minIntervalMs - now();
-      if (waitMs > 0) {
-        await sleep(waitMs);
-        if (!checkQuota()) return { status: 'limited', items: [] };
+    state.used++;
+    state.lastAt = current;
+
+    try {
+      const response = await fetchFn(config.buildUrl(query.queryText), {
+        signal: AbortSignal.timeout(10000),
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) {
+        return { status: 'error', code: `${shopName.toUpperCase()}_SEARCH_${response.status}`, items: [] };
       }
-
-      state.used++;
-      state.lastAt = now();
-
-      try {
-        const response = await fetchFn(config.buildUrl(query.queryText), {
-          signal: AbortSignal.timeout(10000),
-          headers: { Accept: 'application/json' }
-        });
-        if (!response.ok) {
-          return { status: 'error', code: `${shopName.toUpperCase()}_SEARCH_${response.status}`, items: [] };
-        }
-        const body = await response.json();
-        return { status: 'ok', items: config.extract(body, query) };
-      } catch (err) {
-        const code = err?.name === 'AbortError' || err?.name === 'TimeoutError'
-          ? `${shopName.toUpperCase()}_TIMEOUT`
-          : `${shopName.toUpperCase()}_FETCH_ERROR`;
-        return { status: 'error', code, items: [] };
-      }
-    });
-
-    state.queue = task.catch(() => {});
-    return task;
+      const body = await response.json();
+      return { status: 'ok', items: config.extract(body, query) };
+    } catch (err) {
+      const code = err?.name === 'AbortError' || err?.name === 'TimeoutError'
+        ? `${shopName.toUpperCase()}_TIMEOUT`
+        : `${shopName.toUpperCase()}_FETCH_ERROR`;
+      return { status: 'error', code, items: [] };
+    }
   }
 
   async function executeLookup(query) {
@@ -331,7 +321,7 @@ export function createShopListings({
     const errors = {};
     for (const [shopName, r] of results) {
       if (r.status === 'error') errors[shopName] = r.code;
-      else if (r.status === 'limited') errors[shopName] = 'DAILY_LIMIT';
+      else if (r.status === 'limited') errors[shopName] = r.reason || 'DAILY_LIMIT';
     }
     const hasErrors = Object.keys(errors).length > 0;
 

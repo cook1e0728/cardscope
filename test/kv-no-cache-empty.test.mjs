@@ -98,8 +98,9 @@ test('lookupShopListings：不逐卡寫入 KV（改由記憶體與 6h Edge Cache
       }]
     }), { status: 200 });
   };
+  let clock = Date.UTC(2026, 11, 2, 8, 0, 0);
   const env = { SNAPSHOT_KV: kv, YAHOO_SHOPPING_APPID: 'test-yahoo-id' };
-  const api = createReadApi({ env, fetchFn, edgeCache: null });
+  const api = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
   const call = async path => {
     const res = await api.handle('shop-listings', new Request(`https://cardseektcg.com${path}`), new URL(`https://cardseektcg.com${path}`), ctx, env);
     await ctx.flush();
@@ -117,7 +118,8 @@ test('lookupShopListings：不逐卡寫入 KV（改由記憶體與 6h Edge Cache
   assert.equal(upstreamHits, 1);
   assert.equal(puts.length, 0);
 
-  // 3) 有資料（ok）：也不逐卡寫 KV（0 次 put），同查詢再查走記憶體快取
+  // 3) 有資料（ok）：超過間隔後查另一張卡，也不逐卡寫 KV（0 次 put），同查詢再查走記憶體快取
+  clock += 1100;
   const hit = await call('/api/shop-listings?game=onepiece&number=OP05-060');
   assert.equal(hit.status, 'ok');
   assert.equal(puts.length, 0);
