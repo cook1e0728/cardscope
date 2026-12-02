@@ -21,11 +21,7 @@
 - 截圖在 `.claude/shots/pack-d/`（不進 git）。
 - 做了 C3 複製卡名、C4 異圖角標、C5／U9 賣場入口提前與 429 重試、C6／D4 卡名重複只顯一行與官方卡表連結、U5、U7、U8、U10、A1–A8。
 - 測試 1330 全過。Claude 補修官方卡表連結的雙箭頭。
-- 沒做（檔案不在包 D 範圍）：
-  - `look-showcase.js` 導覽文案
-  - `look-showcase.css` 手機 hero 傾斜
-  - `index.html` 字集
-  - `home-rails.js` 榜單縮圖 alt
+- 包 D 範圍外四項（導覽文案、手機單張兔子卡置中、標題字集、榜單縮圖 alt）已在 2026-12-03 由 agy 補做上線（PR #97，Worker cdadcfc5）；字集有測試 `test/pack-d-rest.test.mjs` 自動比對。
 - 未實測：375 卡牆參考價溢位（預覽的系列沒有參考價可看，只有 CSS 測試）、手機帳號選單 sticky（手機版帳號鈕不在畫面上，只量到 header y=0）。
 
 ### 包 C 內容（2026-12-02）
