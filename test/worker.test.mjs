@@ -325,6 +325,10 @@ test('worker serves static SEO pages, ETag 304, HEAD, robots.txt, security.txt a
     assert.equal(www.headers.get('location'), 'https://cardseektcg.com/?game=pokemon');
     assert.equal(www.headers.get('cache-control'), 'public, max-age=86400');
 
+    const plain = await handler.fetch(new Request('http://cardseektcg.com/?game=onepiece&card=x'), env);
+    assert.equal(plain.status, 301, '明文 http 轉 https');
+    assert.equal(plain.headers.get('location'), 'https://cardseektcg.com/?game=onepiece&card=x');
+
     const home = await handler.fetch(new Request('https://cardseektcg.com/'), env);
     assert.equal(home.status, 200);
     assert.equal(home.headers.get('cache-control'), 'no-cache');
