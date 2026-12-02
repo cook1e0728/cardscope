@@ -1,17 +1,23 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-02 16:30（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-02 17:20（台灣）｜更新者：Claude Code
 
 ## 角色
-- 規劃／驗收：Claude Code（Opus 帶領，Sonnet worker 分頭執行）
-- 執行：Antigravity
+- 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
+- 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## 健檢 A 包剩餘上線（2026-12-02 17:20，agy 實作、Claude 驗收）
+- PR #92 合併，Worker 31495990（`npx wrangler deploy`）。實作 agy `gemini-4-neon-medium`（Gemini 5 小時額度 24% 跑不起 swarm，使用者選單跑）。`npm test` 1316/1316。
+- S3 shop-listings 不逐卡寫 KV、graded-prices 補 Edge Cache 且 no-sales 不寫 KV、graded／eBay 配額寫入節流；S4 eBay 與匯率單飛、bumpStats 冷 isolate 首筆延後、sync-status 與 SEO Edge Cache；D1 遊戲王市價用 `id=<密碼>`→`name=`；O4 sitemap 最後寫 index、二庫遊戲過濾主庫殘留列。
+- 正式站實測：sync-status 第二次 HIT；Dark Magician 市價 45 筆、Trap Hole 24 筆（審核說會漏的短名卡）；health、SEO 頁、eBay 200。
+- **未做（成立、另排）**：搜尋別名遞迴各建 budget 可能超過 50 subrequest；shop-listings 跨請求 Promise queue（開日本網購金鑰前一定要拿掉）。
+- 下一步候選：上面兩項（後端，可交 agy）；包 C／D 改畫面要先截圖給使用者看。
 
 ## E3 UNION ARENA 增量同步（2026-12-02 16:30，Claude）
 - PR #91 合併：`node --env-file=.env.local scripts/import-union-arena.mjs plan-new <plan.json>` 只收第二庫沒有的卡（含新平行卡），12-02 實跑 134 個請求（全量約 2,900）。第二庫讀不到既有版本就停（`UA_KNOWN_EMPTY`）。
 - 已寫入第二庫（只新增）：EX18BT〈物語〉Vol.2、UA58BT D.Gray-man（都是 11-27 發售）＋推廣卡 6 張，共 265 張、缺稀有度 0；UA 版本 11,170 → 11,435。瀏覽鍵 gen 5 已重建發布，kv-snapshots 已觸發（Actions 46837707488）。正式站搜 `EX18BT/MGS-2-001`、`UA58BT` 有結果，官方圖 200。計畫檔 `docs/evidence/ua-incremental-20261202/plan.json`。
 - **沒有排程**；要不要每週跑由使用者決定（做法：Actions 加 workflow 跑 plan-new＋apply＋重建瀏覽鍵，約 3 分鐘）。
-- 分工改變（使用者 12-02）：agy swarm 當主力實作、Opus 驗收。下一包：健檢 A 包剩餘 S3／S4／D1／O4（後端，不改畫面，見 `docs/research/swarm-audit-20261202.md`）。12-02 16:00 Gemini 5 小時額度 24%，swarm 要等 19:57 重置。
 
 ## 法律與網站健檢（2026-12-02，Claude＋agy）
 - 報告：`docs/research/legal-check-20261202.md`（agy 原文 `legal-review-agy-20261202.md`）。不設 cookie、不需同意視窗；明文 http 原本回 200 → PR #86 改 301，Worker 9520f4d0，已實測。
