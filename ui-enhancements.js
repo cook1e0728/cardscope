@@ -273,10 +273,14 @@ function cardGameLine(card,gameLabel,versionMarkup){
   const regions=cardRegions(card),text=[gameLabel,(regions.length?regions:[card.region||card.printings?.[0]?.region]).map(r=>rn(r,card.game)).join('、')].join('・');
   return `<div class="card-game" title="${e(text)}"><span class="badge ip-badge">${e(gameLabel)}</span><span class="card-dot" aria-hidden="true"> · </span>${versionMarkup}</div>`;
 }
-function cardParallelBadge(card){
+function cardParallelLabel(card){
   const gid=cardGameId(card),openId=String(cardOpenId(card)||card?.id||'');
   const printing=(card?.printings||[]).find(p=>String(p?.cardId||'')===openId)||card?.printings?.[0]||null;
   const label=(printing&&parallelLabel(printing,gid))||parallelLabel({cardId:openId,imageUrl:card?.imageUrl||image(card)},gid)||(/-([pr])(\d+)$/i.test(openId)?`異圖 ${Number(openId.match(/-([pr])(\d+)$/i)[2])}`:'');
+  return label;
+}
+function cardParallelBadge(card){
+  const label=cardParallelLabel(card);
   return label?`<span class="card-alt-badge">${e(label)}</span>`:'';
 }
 function cardMarkup(card){
@@ -560,7 +564,7 @@ function renderSeriesProgress(){
   if(!host)return;
   if(!p){host.hidden=true;host.innerHTML='';return}
   host.hidden=false;
-  host.innerHTML=`<span class="series-progress-text">已收藏 ${p.owned}／共 ${p.total} 張</span>${progressBar(p,'本系列集卡進度')}${missingOnlyActive()&&p.hasMore?'<small class="meta">只篩選已載入的卡；還有卡沒載入，按「載入更多卡片」才會看到其餘缺的卡。</small>':''}`;
+  host.innerHTML=`<div class="series-progress-row"><span class="series-progress-text">已收藏 ${p.owned}／共 ${p.total} 張</span>${p.missing>0?'<button type="button" id="copyMissing">複製缺卡清單</button>':''}</div>${progressBar(p,'本系列集卡進度')}${missingOnlyActive()&&p.hasMore?'<small class="meta">只篩選已載入的卡；還有卡沒載入，按「載入更多卡片」才會看到其餘缺的卡。</small>':''}`;
 }
 function renderWatchlistSummary(){
   const host=$('watchlistSummary');if(!host)return;
@@ -1217,7 +1221,7 @@ const detailTabsStyle=document.createElement('style');
 detailTabsStyle.textContent=`.rarity-code{text-decoration:none;cursor:help}.rarity-full{font-size:12px}.detail-meta{margin:0 0 14px}`;
 document.head.append(detailTabsStyle);
 const seriesProgressStyle=document.createElement('style');
-seriesProgressStyle.textContent=`.series-progress{display:grid;gap:8px;flex:1 1 100%;width:100%;margin-top:8px;padding:10px 12px;border:1px solid #D9D1C0;border-radius:10px;background:#FBF9F4;color:#1F1B16;box-sizing:border-box}.series-progress[hidden]{display:none}.series-progress-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.series-progress-row span{font-variant-numeric:tabular-nums}.series-progress #missingOnly{min-height:44px;margin-left:auto}.series-progress-bar{height:10px;border-radius:999px;background:#E6DFCE;overflow:hidden}.series-progress-bar i{display:block;height:100%;border-radius:999px;background:#1F1B16}.coll-series-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.coll-series-list li{display:grid;gap:4px}.coll-series-name{font-weight:700;overflow-wrap:anywhere}.coll-series-count{font-size:13px;color:#5A5348;font-variant-numeric:tabular-nums}.coll-import{display:grid;gap:8px;padding:12px;border:2px solid #D49B1B;border-radius:10px;background:#FFF8E7;color:#1F1B16}.coll-import h3,.coll-import p{margin:0}.coll-import ul{margin:6px 0 0;padding-left:20px}.coll-import summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.coll-replace{display:flex;align-items:center;gap:8px;min-height:44px}.coll-replace input{width:20px;height:20px;flex:none}.coll-import-actions{display:flex;flex-wrap:wrap;gap:8px}.coll-import-actions button{min-height:44px}`;
+seriesProgressStyle.textContent=`.series-progress{display:grid;gap:8px;flex:1 1 100%;width:100%;margin-top:8px;padding:10px 12px;border:1px solid #D9D1C0;border-radius:10px;background:#FBF9F4;color:#1F1B16;box-sizing:border-box}.series-progress[hidden]{display:none}.series-progress-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.series-progress-row span{font-variant-numeric:tabular-nums}.series-progress #missingOnly{min-height:44px;margin-left:auto}.series-progress #copyMissing{min-height:44px;margin-left:auto;padding:8px 14px;border:1px solid #1F1B16;border-radius:8px;background:#fff;color:#1F1B16;font:600 14px/1.2 inherit;cursor:pointer;max-width:100%;box-sizing:border-box}.series-progress #copyMissing:hover:not(:disabled){background:#F3ECE0}.series-progress #copyMissing:disabled{opacity:.65;cursor:wait}.series-progress #copyMissing:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:2px}.copy-list-dialog{width:min(520px,calc(100vw - 24px));max-width:100%;padding:16px;border:1px solid #D9D1C0;border-radius:12px;background:#fff;color:#1F1B16;box-sizing:border-box}.copy-list-dialog::backdrop{background:rgba(23,23,23,.55)}.copy-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.copy-list-head h2{margin:0;font-size:16px}.copy-list-close{min-width:44px;min-height:44px;border:1px solid #D9D1C0;border-radius:8px;background:#fff;color:#1F1B16;font-size:20px;line-height:1;cursor:pointer}.copy-list-note{margin:0 0 8px;font-size:13px;color:#5A5348}.copy-list-text{width:100%;min-height:220px;padding:10px;border:1px solid #D9D1C0;border-radius:8px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;box-sizing:border-box;resize:vertical}.series-progress-bar{height:10px;border-radius:999px;background:#E6DFCE;overflow:hidden}.series-progress-bar i{display:block;height:100%;border-radius:999px;background:#1F1B16}.coll-series-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.coll-series-list li{display:grid;gap:4px}.coll-series-name{font-weight:700;overflow-wrap:anywhere}.coll-series-count{font-size:13px;color:#5A5348;font-variant-numeric:tabular-nums}.coll-import{display:grid;gap:8px;padding:12px;border:2px solid #D49B1B;border-radius:10px;background:#FFF8E7;color:#1F1B16}.coll-import h3,.coll-import p{margin:0}.coll-import ul{margin:6px 0 0;padding-left:20px}.coll-import summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.coll-replace{display:flex;align-items:center;gap:8px;min-height:44px}.coll-replace input{width:20px;height:20px;flex:none}.coll-import-actions{display:flex;flex-wrap:wrap;gap:8px}.coll-import-actions button{min-height:44px}`;
 document.head.append(seriesProgressStyle);
 
 // 「我的收藏」是獨立一頁（?view=collection；window.openCollection 走 navigation-state.js 的 window.openView，網址與上一頁由它管）。免登入（ADR 0045），資料只在這台裝置。
@@ -1413,7 +1417,7 @@ function ensureCollectionHosts(){
   }
   if(!$('collManage')){
     const box=document.createElement('div');box.id='collManage';box.className='coll-manage';
-    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 JSON 備份或 CSV 清單">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
+    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 JSON 備份或 CSV 清單">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
     $('cardTools').append(box);
   }
 }
@@ -1426,7 +1430,7 @@ function renderCollectionSeries(){
 function renderCollectionExtras(){
   ensureCollectionHosts();
   const empty=!collectionItems().length,summary=$('collSummary'),importHost=$('collImportHost'),html=importPreviewHtml(),status=$('collStatus');
-  document.querySelectorAll('#collMenu [data-coll-export],#collectionCsv').forEach(button=>{button.disabled=empty});
+  document.querySelectorAll('#collMenu [data-coll-export],#collectionCsv,#collMenu [data-coll-copy-text]').forEach(button=>{button.disabled=empty});
   if(status&&status.textContent!==collectionUi.progress)status.textContent=collectionUi.progress;
   summary.hidden=empty;if(!empty&&!summary.firstChild)summary.innerHTML=collectionSummaryHtml();
   if(importHost.__html!==html){importHost.innerHTML=html;importHost.__html=html}
@@ -1972,6 +1976,103 @@ function exportCollection(){
   const items=collectionItems(),filename=`cardscope-collection-${window.taipeiDate()}.json`;downloadFile(filename,'application/json;charset=utf-8',JSON.stringify(CS.exportBackup(items)));
   collectionStatus(`已匯出 ${items.length} 張，備份檔 ${filename}（在瀏覽器的下載資料夾）。`);
 }
+// ── 收換卡清單複製（系列缺卡／收藏清單共用）：Clipboard API → 隱藏 textarea execCommand → 原生 <dialog> 手動複製 ──
+let copyListDialogOpener=null,copyMissingResetTimer=0;
+function openCopyListDialog(text,title,opener){
+  let dialog=$('copyListDialog');
+  copyListDialogOpener=opener||document.activeElement;
+  if(!dialog){
+    dialog=document.createElement('dialog');dialog.id='copyListDialog';dialog.className='copy-list-dialog';dialog.setAttribute('aria-labelledby','copyListTitle');
+    dialog.innerHTML='<div class="copy-list-head"><h2 id="copyListTitle" tabindex="-1"></h2><button type="button" class="copy-list-close" data-copy-list-close aria-label="關閉">×</button></div><p class="copy-list-note">無法自動複製，請全選後按 Ctrl＋C（或長按複製）：</p><textarea class="copy-list-text" id="copyListTextarea" readonly></textarea>';
+    document.body.append(dialog);
+    dialog.addEventListener('close',()=>{const back=copyListDialogOpener;copyListDialogOpener=null;if(back?.isConnected)back.focus()});
+    dialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation()});
+    dialog.addEventListener('click',event=>{if(event.target===dialog||event.target.closest?.('[data-copy-list-close]')){if(typeof dialog.close==='function')dialog.close();else{dialog.removeAttribute('open');const back=copyListDialogOpener;copyListDialogOpener=null;back?.focus?.()}}});
+  }
+  const heading=$('copyListTitle'),area=$('copyListTextarea');
+  if(heading)heading.textContent=title||'複製清單';
+  if(area)area.value=text;
+  if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','')}
+  area?.focus();area?.select?.();
+}
+async function copyListText(text,title,opener){
+  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);return{ok:true,method:'clipboard'}}}catch{}
+  try{
+    const area=document.createElement('textarea');
+    area.value=text;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.append(area);area.select();area.setSelectionRange?.(0,text.length);
+    const ok=Boolean(document.execCommand?.('copy'));area.remove();
+    if(ok)return{ok:true,method:'exec'};
+  }catch{}
+  openCopyListDialog(text,title,opener);
+  return{ok:false,method:'dialog'};
+}
+const cleanListNumber=value=>{const s=String(value||'').trim();return s==='卡號待補'||s==='未印卡號'?'':s};
+const cleanListRarity=value=>{const s=String(value||'').trim();return s===RARITY_PENDING?'':s};
+async function copyMissingCards(){
+  const button=$('copyMissing');
+  if(!button||button.disabled||!seriesWall())return;
+  const targetGame=game,targetSeries=browse.seriesId,targetRegion=$('browseRegion')?.value||'all',pageSize=typeof CARDS_PAGE_SIZE==='number'?CARDS_PAGE_SIZE:48;
+  clearTimeout(copyMissingResetTimer);
+  button.disabled=true;button.textContent='整理中…';
+  try{
+    const reuse=cardFilters.rarity==='all'&&cardFilters.sort==='number-asc'&&browse.rows.length>0;
+    const allRows=reuse?[...browse.rows]:[];
+    let offset=reuse?browse.offset:0,hasMore=reuse?Boolean(browse.hasMore):true,pages=0,total=Number(browse.total)||seriesTotals.get(targetSeries)||0;
+    while(hasMore&&pages<30){
+      pages++;
+      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset)});
+      const response=await fetch('/api/cards?'+params),body=await response.json();
+      if(!response.ok)throw Error(body.error||'載入失敗');
+      const batch=(body.data||[]).filter(c=>c.game===targetGame);
+      allRows.push(...batch);
+      offset+=Number(body.meta?.limit)||pageSize;hasMore=Boolean(body.meta?.hasMore);
+      if(Number(body.meta?.total)>0)total=Number(body.meta.total);
+      if(!batch.length)break;
+    }
+    const seen=new Set(),missing=[];
+    for(const card of allRows){
+      const key=entryKey(card);if(seen.has(key))continue;seen.add(key);
+      if(watchQuantity(key)===0)missing.push({number:cleanListNumber(cardNumberLabel(card)),name:name(card),rarity:[cleanListRarity(cardRarityLabel(card)),cardParallelLabel(card)].filter(Boolean).join(' ')});
+    }
+    const seriesRow=(typeof C!=='undefined'&&C.series||[]).find(item=>item.id===targetSeries);
+    const seriesName=seriesRow?(typeof titleName==='function'?titleName(seriesRow):seriesRow.nameZh||seriesRow.nameJa||seriesRow.nameEn||''):'';
+    const url=(typeof location!=='undefined'&&location.origin?location.origin:'')+`/?game=${encodeURIComponent(targetGame)}&series=${encodeURIComponent(targetSeries)}`;
+    const text=CS.missingListText({gameName:collectionGameName(targetGame),seriesName,total:total||seen.size,cards:missing,url});
+    const result=await copyListText(text,'缺卡清單',button);
+    const current=$('copyMissing')||button;
+    current.disabled=false;
+    if(result.ok){
+      const msg=`已複製 ${missing.length} 張`;
+      current.textContent=msg;announceLive(msg);
+      copyMissingResetTimer=setTimeout(()=>{const btn=$('copyMissing');if(btn&&btn.textContent===msg)btn.textContent='複製缺卡清單'},3000);
+    }else{
+      current.textContent='複製缺卡清單';announceLive('請手動複製缺卡清單');
+    }
+  }catch{
+    const current=$('copyMissing')||button;
+    current.disabled=false;current.textContent='複製失敗，請再試一次';announceLive('複製失敗，請再試一次');
+  }
+}
+async function copyCollectionList(back){
+  const list=collectionItems();if(!list.length){back?.();return}
+  const seriesMap=new Map((typeof C!=='undefined'&&C.series||[]).map(row=>[row.id,row]));
+  const rows=list.map(item=>{
+    const card=cardForWatch(item.id),known=card&&(!card.__watchlistSnapshot||card.v);
+    const gameId=item.game||card?.game||(typeof cardGameId==='function'&&card?cardGameId(card):'')||'';
+    const seriesId=item.seriesId||card?.seriesId||card?.printings?.find?.(p=>p.seriesId)?.seriesId||'';
+    const sRow=seriesId?seriesMap.get(seriesId):null;
+    const seriesName=sRow?(typeof titleName==='function'?titleName(sRow):sRow.nameZh||sRow.nameJa||sRow.nameEn||''):'';
+    const rawNum=known?(card.__watchlistSnapshot?card.officialCardNumber:cardNumberLabel(card)):'';
+    const rawRarity=known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'';
+    return{gameName:gameId?collectionGameName(gameId):'',seriesName,number:cleanListNumber(rawNum),name:known?name(card):item.id,rarity:[cleanListRarity(rawRarity),card?cardParallelLabel(card):''].filter(Boolean).join(' '),quantity:item.quantity||1,condition:item.condition||''};
+  });
+  const url=typeof location!=='undefined'&&location.origin?location.origin:'';
+  const text=CS.collectionListText({items:rows,url});
+  const result=await copyListText(text,'收藏清單',$('collManageBtn'));
+  if(result.ok){collectionStatus(`已複製 ${list.length} 款收藏清單，可以直接貼到 PTT 或 LINE。`);back?.()}
+}
+
 function onManageItem(item){
   setManageMenu(false);
   const back=()=>$('collManageBtn')?.focus();
@@ -1979,10 +2080,12 @@ function onManageItem(item){
   else if('collImport' in item.dataset)$('collFile')?.click();
   else if('collSync' in item.dataset)openSyncDialog();
   else if(item.id==='collectionCsv'){downloadWatchlistCsv();collectionStatus(`已下載清單 CSV（${collectionItems().length} 款）。`);back()}
+  else if('collCopyText' in item.dataset){copyCollectionList(back)}
   else if('collSeriesToggle' in item.dataset){collectionUi.showSeries=!collectionUi.showSeries;renderCollectionExtras();if(collectionUi.showSeries){loadSeriesTotals();$('collSeriesTitle')?.focus()}else back()}
 }
 function onCollectionClick(event){
   const target=event.target;if(!target?.closest)return;
+  if(target.closest('#copyMissing'))return copyMissingCards();
   const menu=$('collMenu'),toggle=target.closest('#collManageBtn'),item=target.closest('#collMenu [role^="menuitem"]');
   if(toggle&&menu){const open=menu.hidden;setManageMenu(open,open&&event.detail===0);return}
   if(item&&!item.disabled)return onManageItem(item);

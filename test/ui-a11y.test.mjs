@@ -32,6 +32,7 @@ function makeUiSandbox() {
     'cardMetadataRows',
     'cardTextBlock',
     'parallelLabel',
+    'cardParallelLabel',
     'cardParallelBadge'
   ].map(name => extractFn(uiSource, name)).join('\n') +
     '\nconst setCodeText = value => /^unspecified$/i.test(String(value || \'\').trim()) ? \'\' : String(value || \'\');' +
