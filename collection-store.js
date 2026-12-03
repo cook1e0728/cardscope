@@ -1,5 +1,5 @@
 // 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
-// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note}；價格不存，只在看總值時向 /api/prices/reference 查。
+// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?}；價格不存，只在看總值時向 /api/prices/reference 查。
 (root=>{
   const CONDITIONS=[['','未指定'],['NM','近全新 NM'],['LP','輕微使用痕跡 LP'],['MP','中度使用痕跡 MP'],['HP','明顯使用痕跡 HP'],['DMG','損傷 DMG'],['SLAB','鑑定卡（不計入參考總值）']];
   const LIMITS={itemsMax:10000,fileMaxChars:2097152,idMax:128,finishMax:60,noteMax:200,quantityMax:999};
@@ -13,10 +13,12 @@
   function problem(raw){
     if(!plain(raw))return'不是物件';
     if(!idOf(raw.id))return'卡 id 缺少或不合理';
-    const canonicalId=raw.canonicalId==null||raw.canonicalId===''?'':raw.canonicalId,condition=raw.condition==null?'':raw.condition,finish=raw.finish==null?'':raw.finish,note=raw.note==null?'':raw.note,quantity=raw.quantity==null?0:raw.quantity,favorite=raw.favorite==null?false:raw.favorite;
+    const canonicalId=raw.canonicalId==null||raw.canonicalId===''?'':raw.canonicalId,condition=raw.condition==null?'':raw.condition,finish=raw.finish==null?'':raw.finish,note=raw.note==null?'':raw.note,quantity=raw.quantity==null?0:raw.quantity,favorite=raw.favorite==null?false:raw.favorite,wish=raw.wish==null?false:raw.wish,trade=raw.trade==null?0:raw.trade;
     if(canonicalId!==''&&!idOf(canonicalId))return'作品層 id 不合理';
     if(typeof favorite!=='boolean')return'favorite 必須是 true 或 false';
-    if(!Number.isInteger(quantity)||quantity<0||quantity>LIMITS.quantityMax||(!favorite&&quantity===0))return`數量必須是 1–${LIMITS.quantityMax} 的整數`;
+    if(typeof wish!=='boolean')return'wish 必須是 true 或 false';
+    if(!Number.isInteger(quantity)||quantity<0||quantity>LIMITS.quantityMax||(!(favorite||wish)&&quantity===0))return`數量必須是 1–${LIMITS.quantityMax} 的整數`;
+    if(!Number.isInteger(trade)||trade<0||trade>quantity)return'可換張數必須是 0 到擁有數量的整數';
     if(!CONDITIONS.some(([key])=>key===condition))return'品況不認得';
     if(typeof finish!=='string'||finish.length>LIMITS.finishMax||!FINISH.test(finish))return'版本格式不合理';
     if(typeof note!=='string'||note.length>LIMITS.noteMax)return`備註超過 ${LIMITS.noteMax} 字`;
@@ -28,12 +30,15 @@
   // Strict per-item check for untrusted input (backup files). Returns a clean item or null; never throws.
   function normalizeItem(raw){
     if(problem(raw))return null;
-    const {id}=raw,canonicalId=raw.canonicalId||'',condition=raw.condition||'',finish=raw.finish||'',note=raw.note||'',quantity=raw.quantity||0,favorite=raw.favorite||false;
-    return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...hintsOf(raw)};
+    const {id}=raw,canonicalId=raw.canonicalId||'',condition=raw.condition||'',finish=raw.finish||'',note=raw.note||'',quantity=raw.quantity||0,favorite=raw.favorite||false,wish=raw.wish===true,trade=raw.trade||0;
+    return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...hintsOf(raw)};
   }
 
   // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty.
-  function mergeItem(a,b){return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity:Math.max(a.quantity,b.quantity),condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region:a.region||b.region})}}
+  function mergeItem(a,b){
+    const quantity=Math.max(a.quantity,b.quantity),wish=Boolean(a.wish||b.wish),trade=Math.min(quantity,Math.max(a.trade||0,b.trade||0));
+    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region:a.region||b.region})};
+  }
   function mergeItems(existing,incoming){
     const map=new Map(existing.map(item=>[item.id,item]));let added=0,merged=0;
     for(const item of incoming){const hit=map.get(item.id);if(hit){const next=mergeItem(hit,item);if(JSON.stringify(next)!==JSON.stringify(hit))merged++;map.set(item.id,next)}else{map.set(item.id,item);added++}}
@@ -41,7 +46,7 @@
   }
 
   // Compact on purpose (empty fields left out): 10,000 cards must still fit under the 2 MB import limit.
-  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,seriesId,game,region})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,seriesId,game,region}).filter(([,value])=>value!==''&&value!=null));
+  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,seriesId,game,region})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',seriesId,game,region}).filter(([,value])=>value!==''&&value!=null));
   function exportBackup(items,now=new Date()){return{app:BACKUP_APP,version:BACKUP_VERSION,exportedAt:now.toISOString(),items:items.map(exportItem)}}
 
   // The one validator behind both the old parseBackup and the import preview. Whole-file problems reject the file; single bad items are skipped with a reason.
@@ -88,7 +93,7 @@
     if(cell!==''||row.length){row.push(cell);rows.push(row)}
     return rows.filter(cells=>cells.some(value=>value!==''));
   }
-  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region'};
+  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','願望單':'wish','可換張數':'trade'};
   function readBackupCsv(text){
     const table=parseCsv(text),header=table[0]||[],cols=header.map(name=>CSV_COLUMNS[name.trim()]);
     if(!cols.includes('id')||!cols.includes('quantity'))return{error:'不是 CardSeek 匯出的 CSV（缺少「卡片 ID」或「數量」欄）'};
@@ -99,6 +104,8 @@
       // quantity is text in a CSV: digits only; anything else stays a string so the shared check rejects it
       if(/^\d+$/.test(raw.quantity))raw.quantity=Number(raw.quantity);
       const label=raw.condition;if(label)raw.condition=CONDITIONS.find(([key,name])=>key===label||name===label)?.[0]??label;else raw.condition='';
+      if('wish' in raw){const w=String(raw.wish).trim();if(w===''||/^(否|false|0|no|n)$/i.test(w))delete raw.wish;else if(/^(是|true|1|yes|y)$/i.test(w))raw.wish=true}
+      if('trade' in raw){const t=String(raw.trade).trim();if(t==='')delete raw.trade;else if(/^\d+$/.test(t))raw.trade=Number(t)}
       return raw;
     })};
   }
@@ -133,10 +140,12 @@
   // Legacy storage (cardscope-favorites array, cardscope-watchlist {id:quantity}, cardscope-watchlist-meta {id:snapshot}) <-> items.
   function itemsFromLegacy(favoriteIds,watchlist,meta){
     const has=id=>favoriteIds.has?favoriteIds.has(id):favoriteIds.includes(id);
-    return[...new Set([...favoriteIds,...Object.keys(watchlist||{})])].map(id=>{
-      const m=meta?.[id]||{},count=Number(watchlist?.[id]),quantity=Number.isInteger(count)&&count>0?Math.min(count,LIMITS.quantityMax):0,item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,seriesId:m.seriesId,game:m.game,region:m.region};
+    const wishIds=Object.keys(meta||{}).filter(id=>meta[id]?.wish===true);
+    return[...new Set([...favoriteIds,...Object.keys(watchlist||{}),...wishIds])].map(id=>{
+      const m=meta?.[id]||{},count=Number(watchlist?.[id]),quantity=Number.isInteger(count)&&count>0?Math.min(count,LIMITS.quantityMax):0,wish=m.wish===true,rawTrade=Number(m.trade),trade=Number.isInteger(rawTrade)&&rawTrade>0?Math.min(rawTrade,quantity):0;
+      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),seriesId:m.seriesId,game:m.game,region:m.region};
       // An old stored entry that fails the strict check must not disappear: keep it with only what is certain.
-      return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:''};
+      return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:'',...(wish?{wish:true}:{}),...(trade>0?{trade}:{})};
     });
   }
 
@@ -160,8 +169,9 @@
   // Reference total. Per provider and entry: a chosen finish must match a snapshot variant (same finish key); with no finish chosen, one variant is used
   // and several variants mean "choose a version" (never picked for the user). Slabs and cards without snapshots are not counted. Sources are never added together.
   function valuate(entries,pricesById){
+    const owned=entries.filter(entry=>collectedQuantity(entry)>0);
     const byProvider={},perEntry={},uncounted=[],dates=[];
-    for(const {id,condition,finish} of entries){
+    for(const {id,condition,finish} of owned){
       const qty=1/* 收藏不計張數（2026-11-27）：舊資料的多張也只算一張 */,prices=pricesById[id]||[],counted=[];let needsFinish=false,reason='';
       if(condition==='SLAB')reason='slab';
       else if(!prices.length)reason='none';
@@ -177,7 +187,7 @@
       else uncounted.push({id,reason});
     }
     dates.sort();
-    return{byProvider,perEntry,uncounted,counted:entries.length-uncounted.length,total:entries.length,dateFrom:dates[0]||'',dateTo:dates.at(-1)||''};
+    return{byProvider,perEntry,uncounted,counted:owned.length-uncounted.length,total:owned.length,dateFrom:dates[0]||'',dateTo:dates.at(-1)||''};
   }
 
   // Series progress. Owned = cards (not copies) in the collection that belong to the series: stored seriesId, or (older entries without one) an id on the wall now showing.
@@ -232,7 +242,8 @@
     const {updatedAt,...rest}=raw,item=normalizeItem(rest);
     if(!item)return null;
     const quantity=collectedQuantity(item);
-    return quantity>=1?{...item,quantity,...(item.quantity===0?{favorite:false}:{}),updatedAt}:null;
+    if(quantity>=1)return{...item,quantity,...(item.quantity===0?{favorite:false}:{}),updatedAt};
+    return item.wish?{...item,quantity:0,updatedAt}:null;
   }
   // The sync code is a password: at least 26 characters of 0-9 A-Z (130 bits when random). Spaces and hyphens (grouped display) and case are ignored. '' when unusable.
   const SYNC_CODE=/^[0-9A-Z]{26,64}$/,SYNC_ALPHABET='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -275,5 +286,37 @@
     return lines.join('\n');
   }
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText};
+  function tradeListText({wants,trades,url}={}){
+    const wantList=Array.isArray(wants)?wants:[],tradeList=Array.isArray(trades)?trades:[];
+    const lines=['【CardSeek 收換清單】'];
+    if(!wantList.length&&!tradeList.length){lines.push('（目前沒有徵或可換的卡）');return lines.join('\n')}
+    if(wantList.length){
+      const groups=new Map();
+      for(const item of wantList){
+        const key=listGroupTitle(item?.gameName,item?.seriesName);
+        if(!groups.has(key))groups.set(key,[]);
+        const line=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
+        if(line)groups.get(key).push(line);
+      }
+      lines.push(`【徵】${wantList.length} 張`);
+      for(const [label,rows] of groups){if(label)lines.push(`■ ${label}`);lines.push(...rows)}
+    }
+    if(tradeList.length){
+      const groups=new Map();let totalTrades=0;
+      for(const item of tradeList){
+        const qty=listQty(item?.quantity??item?.trade);totalTrades+=qty;
+        const key=listGroupTitle(item?.gameName,item?.seriesName);
+        if(!groups.has(key))groups.set(key,[]);
+        const base=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
+        const cond=cleanPart(item?.condition),suffix=`×${qty}${cond?`（${cond}）`:''}`;
+        groups.get(key).push(base?`${base} ${suffix}`:suffix);
+      }
+      lines.push(`【可換】${totalTrades} 張`);
+      for(const [label,rows] of groups){if(label)lines.push(`■ ${label}`);lines.push(...rows)}
+    }
+    const link=cleanPart(url);if(link)lines.push(`清單來源：${link}`);
+    return lines.join('\n');
+  }
+
+  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText};
 })(typeof window!=='undefined'?window:globalThis);
