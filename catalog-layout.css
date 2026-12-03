@@ -194,7 +194,7 @@ body[data-view="game"]:not([data-game="pokemon"]) #trendsSection.price-movers{di
 .skip-link{position:absolute;left:12px;top:-64px;z-index:100;padding:12px 16px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}
 .skip-link:focus,.skip-link:focus-visible{top:12px;outline:3px solid var(--y);outline-offset:2px}
 body[data-view="landing"] .skip-link{background:#F6F1E6;color:#1F1B16;box-shadow:0 2px 10px rgba(0,0,0,.35)}
-body[data-view="landing"] .skip-link:focus,body[data-view="landing"] .skip-link:focus-visible{outline:3px solid #E7BA4C;outline-offset:2px}
+body[data-view="landing"] .skip-link:focus,body[data-view="landing"] .skip-link:focus-visible{outline:3px solid #1F1B16;outline-offset:2px;box-shadow:0 0 0 7px #E7BA4C,0 2px 10px rgba(0,0,0,.35)}/* 深色外框在淺底達 3:1，外圈金色讓深色首圖上也看得到 */
 main:focus{outline:none}
 .channel:active,.card:active,.series-card-rail .series-card:active,#trendsSection .trend-card:active{transform:scale(.98)}
 .series-sort button:active,.series-group:active{transform:translateY(1px)}

@@ -573,14 +573,19 @@ async function runPhaseTwoChecks(browser){
     assert.deepEqual(running,[],'reduced motion: animations still running');
   }finally{await calm.close()}
 
-  // First visit: the guided tour opens on its own, Escape closes it and it stays closed.
+  // First visit: the guided tour no longer opens on its own (#96); the「✦ 看導覽」button opens it, Escape closes it and it is remembered.
   const visitor=await browser.newPage({viewport:{width:1440,height:1000}});
   try{
     // 首頁「最新系列」只列有發售日的系列；桌機沒有它時導覽只剩兩個目標（底部導覽列只在手機），不會自動開啟。只在這一頁給日期：其他頁的「首次瀏覽失敗」計數不能被最新系列的請求先用掉。
     const visitorCatalog=fixtureCatalog();visitorCatalog.series.forEach(row=>{row.releaseDate='2026-09-01'});
     await installFixtures(visitor,makeFixtureState(visitorCatalog),{returning:false});
     await visitor.goto(baseUrl,{waitUntil:'domcontentloaded'});
-    await waitForVisible(visitor.locator('.cs1-tour'),'first visit: the guided tour did not open');
+    const replay=visitor.locator('.cs1-replay').filter({visible:true}).first();
+    await waitForVisible(replay,'first visit: the tour button is missing');
+    assert.equal((await replay.textContent()).trim(),'✦ 看導覽','first visit: the button should invite a first tour');
+    assert.equal(await visitor.locator('.cs1-tour').count(),0,'first visit: the tour should not open on its own');
+    await replay.click();
+    await waitForVisible(visitor.locator('.cs1-tour'),'first visit: the tour button did not open the tour');
     await visitor.keyboard.press('Escape');
     await visitor.locator('.cs1-tour').waitFor({state:'detached',timeout:5000});
     assert.equal(await visitor.evaluate(()=>localStorage.getItem('cs-tour-done')),'1','closing the tour should remember it');
@@ -648,7 +653,7 @@ async function runCollectionChecks(browser,viewport){
     await page.locator('#collManageBtn').click();
     await waitForVisible(page.locator('#collMenu'),`${label}: the 管理 menu did not open`);
     assert.equal(await page.locator('#collManageBtn').getAttribute('aria-expanded'),'true');
-    assert.deepEqual((await page.locator('#collMenu [role^="menuitem"]').allInnerTexts()).map(text=>text.trim()),['匯出備份','匯入備份','下載 CSV','雲端同步','各系列進度']);
+    assert.deepEqual((await page.locator('#collMenu [role^="menuitem"]').allInnerTexts()).map(text=>text.trim()),['匯出備份','匯入備份','下載 CSV','複製收藏清單','複製收換清單','雲端同步','各系列進度']);
     assert.deepEqual(await page.locator('#collMenu [role^="menuitem"]').evaluateAll(items=>items.filter(item=>item.getBoundingClientRect().height<44).map(item=>item.textContent)),[],`${label}: menu items are 44px targets`);
     await page.keyboard.press('Escape');
     await page.locator('#collMenu').waitFor({state:'hidden',timeout:3000});
