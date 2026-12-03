@@ -11,7 +11,9 @@
 - 核對：#4 寶可夢參考價排序**已存在**（寶可夢系列頁排序選單會出現「參考價從高到低／低到高」），跳過。#2 原有「還缺 N」只篩已載入的 48 張。
 - 建議順序：E1 缺卡清單＋複製 PTT／LINE 文字（#2＋#3）→ E2 願望單／可換（收藏加狀態欄位，同步格式要改）→ E3 購入成本＋總值曲線 → E4 匯入 Collectr／PriceCharting CSV（要先拿樣本）→ E5 面交計算機。#2 的「批次勾選」先不做（卡牆已有一鍵加減）。
 - **E1 已上線**（12-03 站長看截圖同意；PR #99，Worker 6607bd6f，純前端沒跑 kv-snapshots）。截圖 `.claude/shots/pack-e1/`（不進 git）。agy gemini-4-neon-medium 實作，Claude 補異圖標示。正式站 OP-18 複製缺卡清單 152 張完整、來源網址正確；`npm test` 1339。未測：真手機剪貼簿權限、超過 30 頁（約 1,440 張）的系列會被截斷。主控台仍有卡圖 NotSameSite 錯誤（既有問題，見 P1-A）。
-- **E2 願望單＋可換：預覽待站長看截圖**（PR #100，分支 `pack-e2-wish-trade`，截圖 `.claude/shots/pack-e2/`）。收藏加選用 `wish`（可數量 0）／`trade`；伺服器存 jsonb 不用改資料庫，但 `normalizeSyncEntry` 原本會把數量 0 整包 400，已改。Claude 修 `syncSig`：只在用到新欄位時才變（否則上線後所有舊收藏會重新蓋時間）。agy gemini-4-neon-high 實作；`npm test` 1352；本機實測同步驗證、寫回、收換文字都對。已知：快取舊版 JS 的裝置會在本機略過數量 0 的願望單直到重新整理。同意後合併＋`npx wrangler deploy`（純前端＋同步驗證，Worker 一起部署）。
+- **E2 願望單＋可換：已上線**（12-03；PR #100，Worker 86981e66，純前端沒跑 kv-snapshots）。站長從 5 版預覽（`.claude/shots/ux5/`）選 V2：分類改標題下方底線頁籤、「徵／可換 ×N」為卡圖左下角標（左上留給異圖）、摘要跟著分頁、可換張數改 − ＋ 加減鈕（走 `setTrade`）。正式站實測頁籤、摘要、角標、加減鈕、同步項目驗證都對，測試卡已清。未做：願望單／可換分頁的參考總值仍是整個收藏。截圖 `.claude/shots/pack-e2/`。收藏加選用 `wish`（可數量 0）／`trade`；伺服器存 jsonb 不用改資料庫，但 `normalizeSyncEntry` 原本會把數量 0 整包 400，已改。Claude 修 `syncSig`：只在用到新欄位時才變（否則上線後所有舊收藏會重新蓋時間）。agy gemini-4-neon-high 實作；`npm test` 1352；本機實測同步驗證、寫回、收換文字都對。已知：快取舊版 JS 的裝置會在本機略過數量 0 的願望單直到重新整理。
+- **CI 紅燈（既有，非 E2）**：main 自 #96 起每次 `test` 都失敗在 Browser reliability smoke「mobile-390 landing keyboard focus is hard to see：A.skip-link focus ring 1.67:1」（`catalog-layout.css` 首頁 skip-link 用 #E7BA4C 外框，對比不足）。待修。
+- **下一步：E3 購入成本＋總值曲線**（或先修上面 CI）。
 
 ## 主庫 Disk IO Budget 快見底：監測改輕量（2026-12-02 晚，Claude，PR #94，Worker e6f1b238）
 - 元兇：UptimeRobot「cardseek 第二庫 (UA)」每 5 分鐘打 `/api/catalog/health`，每次跑約 19 秒的 `catalog_health_snapshot_v2`。11-30 起共 622 次、讀約 3.7 GB，佔主庫讀取約 55%。前端沒用到這個網址。
