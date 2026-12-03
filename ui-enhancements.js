@@ -296,7 +296,7 @@ function cardMarkup(card){
   if(cardViewMode==='list')return `<article class="card card-list${owned}">${openControl}<div class="art">${picture}${altBadge}</div><div class="card-list-main">${mixed?`<span class="badge ip-badge">${e(gameLabel)}</span>`:''}<h3>${e(name(card))}</h3>${collTags}${seriesMarkup}${original(card)?(original(card)!==name(card)?`<div class="meta">${e(original(card))}</div>`:''):'<div class="meta">原名待補</div>'}</div><div class="card-list-facts"><b>${e(number)}</b><span>${rarityHtml}</span>${versionMarkup}${flags}${priceMarkup?`<strong>${priceMarkup}</strong>`:''}${referenceMarkup||(priceMarkup?'':'<span class="meta">參考價待補</span>')}</div>${cardActionsMarkup(card)}</article>`;
   // 卡片三行：卡名（旁邊是收藏）、卡號＋稀有度、價格（有才顯示）。遊戲、系列、版本只在混合牆出現。
   const pricing=priceMarkup||referenceMarkup?`<div class="card-pricing">${priceMarkup?`<div class="card-price">${priceMarkup}</div>`:''}${referenceMarkup}</div>`:'';
-  return `<article class="card${mixed?' card-mixed':''}${owned}">${openControl}<div class="art">${picture}${altBadge}</div>${mixed?`<div class="card-ctx">${cardGameLine(card,gameLabel,versionMarkup)}${seriesMarkup}</div>`:''}<h3>${e(name(card))}</h3>${collTags}<div class="meta"><span class="card-no">${e(number)}</span><span class="card-sep"> · </span><span class="card-rarity" data-tier="${rarityTier(rarity,card.game)}"${rarityHtml===RARITY_PENDING?` title="${RARITY_PENDING}"`:''}>${rarityHtml===RARITY_PENDING?'待補':rarityHtml}</span></div>${pricing}${flags?`<div class="card-flags">${flags}</div>`:''}${cardActionsMarkup(card)}</article>`;
+  return `<article class="card${mixed?' card-mixed':''}${owned}">${openControl}<div class="art">${picture}${altBadge}${collTags}</div>${mixed?`<div class="card-ctx">${cardGameLine(card,gameLabel,versionMarkup)}${seriesMarkup}</div>`:''}<h3>${e(name(card))}</h3><div class="meta"><span class="card-no">${e(number)}</span><span class="card-sep"> · </span><span class="card-rarity" data-tier="${rarityTier(rarity,card.game)}"${rarityHtml===RARITY_PENDING?` title="${RARITY_PENDING}"`:''}>${rarityHtml===RARITY_PENDING?'待補':rarityHtml}</span></div>${pricing}${flags?`<div class="card-flags">${flags}</div>`:''}${cardActionsMarkup(card)}</article>`;
 }
 
 function activeLocalFilterLabels(){
@@ -885,7 +885,7 @@ function renderDetailCollect(){
   if(quantity)slot.innerHTML+=collectionEditorHtml(key);
   slot.oninput=event=>{if(event.target.dataset?.collField)onCollectionField(event.target,key)};
   slot.onchange=event=>{const pick=event.target.dataset?.collPick;if(pick&&event.target.value)chooseCollectionVersion(pick,event.target.value)};
-  slot.onclick=event=>{const act=event.target.closest('[data-collect-act]')?.dataset.collectAct;if(act==='toggle')toggleFavorite(key);else if(act==='wish')toggleWish(key)};
+  slot.onclick=event=>{const act=event.target.closest('[data-collect-act]')?.dataset.collectAct;if(act==='toggle')toggleFavorite(key);else if(act==='wish')toggleWish(key);else if(act==='trade-inc'||act==='trade-dec'){setTrade(key,tradeQuantity(key)+(act==='trade-inc'?1:-1));if(!inCollectionView())renderDetailCollect()}};
   if(focused)(slot.querySelector(`[data-collect-act="${focused}"]`)||slot.querySelector('[data-collect-act="toggle"]'))?.focus();
 }
 
@@ -1098,14 +1098,26 @@ nextStageStyle.textContent=`
   .detail-collect .detail-wish[aria-pressed=true],html.look-clean body[data-view] .detail-collect .detail-wish[aria-pressed=true]{background:#FDECEC;border-color:#B42318;color:#7A1811}
   .detail-collect button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
   .coll-list-switch,html.look-clean body:not([data-view="collection"]) .coll-list-switch{display:none}
-  body[data-view="collection"] .coll-list-switch,html.look-clean body[data-view="collection"] .coll-list-switch{display:inline-flex;flex-wrap:wrap;gap:2px;max-width:100%;margin-right:auto;box-sizing:border-box}
-  body[data-view="collection"] .coll-list-switch button,html.look-clean body[data-view="collection"] .coll-list-switch button{min-height:44px;padding:0 14px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  body[data-view="collection"] .coll-list-switch button:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:2px}
+  body[data-view="collection"] .coll-list-switch,html.look-clean body[data-view="collection"] .coll-list-switch{display:flex;gap:4px;max-width:100%;margin:14px 0 12px;border-bottom:2px solid #e6e0d4;box-sizing:border-box}
+  body[data-view="collection"] .coll-list-switch button,html.look-clean body[data-view="collection"] .coll-list-switch button{position:relative;min-height:48px;padding:0 18px;border:0;border-radius:0;background:none;box-shadow:none;color:#6b6b6b;font:inherit;font-size:16px;font-weight:700;white-space:nowrap;cursor:pointer}
+  html body[data-view="collection"] .coll-list-switch .coll-tab-n{margin-left:2px;color:#8a8a8a;font-weight:600;font-variant-numeric:tabular-nums}
+  html body[data-view="collection"] .coll-list-switch button[aria-pressed=true],html body[data-view="collection"] .coll-list-switch button[aria-pressed=true] .coll-tab-n{color:#1f1f1f}
+  html body[data-view="collection"] .coll-list-switch button[aria-pressed=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:-2px;height:3px;border-radius:3px;background:#1f1f1f}
+  body[data-view="collection"] .coll-list-switch button:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:-3px}
   body[data-view="collection"] .coll-is-empty #cardTools{justify-content:space-between;flex-wrap:wrap;gap:8px}
   .coll-card-tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
-  .coll-wish-tag,.coll-trade-tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3;max-width:100%}
-  .coll-wish-tag{background:#FDECEC;color:#8A1C14;border:1px solid #F3B8B2}
-  .coll-trade-tag{background:#E8F4EE;color:#145A32;border:1px solid #A9D6BE}
+  .card .art .coll-card-tags{position:absolute;left:6px;bottom:6px;z-index:4;margin:0;flex-direction:column;align-items:flex-start;pointer-events:none}
+  .coll-wish-tag,.coll-trade-tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700;line-height:1.3;max-width:100%;color:#fff}
+  .card .art .coll-wish-tag,.card .art .coll-trade-tag{box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .coll-wish-tag{background:#B42318}
+  .coll-trade-tag{background:#146C43}
+  .coll-trade{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .coll-trade-label{font-weight:800}
+  .coll-step{display:inline-flex;align-items:center;border:1px solid #d4d4d4;border-radius:10px;overflow:hidden;background:#fff}
+  .detail-collect .coll-step button,html.look-clean body[data-view] .detail-collect .coll-step button{min-width:44px;min-height:44px;padding:0;border:0;border-radius:0;background:#f6f3ec;box-shadow:none;color:#222;font-size:20px;line-height:1}
+  .detail-collect .coll-step button[aria-disabled=true],html.look-clean body[data-view] .detail-collect .coll-step button[aria-disabled=true]{color:#b0aca4;cursor:default}
+  .coll-step output{min-width:44px;text-align:center;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+  .coll-trade small{color:#6b6b6b}
   .modal.open{place-items:start center}
   .modal .dialog{max-height:calc(100dvh - 32px);overflow:auto}
   .card-zoom-viewport{min-height:clamp(260px,calc(100dvh - 142px),900px)}
@@ -1115,8 +1127,8 @@ nextStageStyle.textContent=`
     .modal.open{place-items:stretch}
     .modal .dialog{max-height:none;overflow:auto}
     .card-zoom-viewport{min-height:clamp(220px,calc(100dvh - 132px),760px)}
-    body[data-view="collection"] .coll-list-switch,html.look-clean body[data-view="collection"] .coll-list-switch{display:flex;width:100%;max-width:100%}
-    body[data-view="collection"] .coll-list-switch button,html.look-clean body[data-view="collection"] .coll-list-switch button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 8px;font-size:13px}
+    body[data-view="collection"] .coll-list-switch,html.look-clean body[data-view="collection"] .coll-list-switch{gap:0;width:100%}
+    body[data-view="collection"] .coll-list-switch button,html.look-clean body[data-view="collection"] .coll-list-switch button{flex:1 1 0;min-width:0;padding:0 4px;font-size:15px}
   }
 `;
 document.head.append(nextStageStyle);
@@ -1317,7 +1329,8 @@ function collectionValueLine(valuation){
 function panelPriceHtml(key){const item=collectionItems().find(row=>row.id===key);return item&&collectionUi.pricesState==='ready'&&collectionUi.prices[key]?rowPriceHtml(item,collectionValuation()):''}
 function refreshCollectionValue(){
   const valuation=collectionValuation(),count=$('collSumCount');
-  if(count)count.textContent=`共 ${collectionTotal()} 張`;
+  const list=collectionUi.filter.list||'';/* 摘要跟著目前分頁：願望單數「徵」幾張，可換數可換的總張數 */
+  if(count)count.textContent=list==='wish'?`徵 ${collectionEntries().filter(item=>item.wish).length} 張`:list==='trade'?`可換 ${collectionItems().reduce((sum,item)=>sum+(item.trade>0?item.trade:0),0)} 張`:`共 ${collectionTotal()} 張`;
   const line=$('collValue');if(line)line.textContent=collectionValueLine(valuation);
   const detail=$('collValueDetail');if(detail)detail.innerHTML=valueHtml(valuation);
   const price=document.querySelector('#detail [data-detail-collect] .coll-price');if(price)price.innerHTML=panelPriceHtml(price.closest('[data-detail-collect]').dataset.detailCollect);
@@ -1349,8 +1362,8 @@ window.collectionFilterLabel=()=>{const filter=collectionUi.filter;return filter
 function collectionEditorHtml(key){
   const item=collectionItems().find(row=>row.id===key);if(!item)return '';
   const meta=watchlistMeta[key]||{},id=e(key),pick=meta.ambiguous?`<label class="coll-pick">選擇你持有的版本<select data-coll-pick="${id}"><option value="">請選擇…</option>${choiceLabels(meta.choices||[],meta.game).map(([cardId,label])=>`<option value="${e(cardId)}">${e(label)}</option>`).join('')}</select></label>`:'';
-  const maxTrade=item.quantity||1,curTrade=Math.min(item.trade||0,maxTrade),tradeOptions=Array.from({length:maxTrade+1},(_,n)=>`<option value="${n}"${n===curTrade?' selected':''}>${n===0?'0（不換）':n}</option>`).join('');
-  return `<div class="coll-edit" role="group" aria-label="這張卡的收藏資料">${pick}<label>品況<select data-coll-field="condition">${CS.CONDITIONS.map(([k,label])=>`<option value="${e(k)}"${k===item.condition?' selected':''}>${e(label)}</option>`).join('')}</select></label><label>閃卡版本<select data-coll-field="finish">${finishChoices(item).map(k=>`<option value="${e(k)}"${CS.finishKey(k)===CS.finishKey(shownFinish(item))?' selected':''}>${e(finishLabel(k))}</option>`).join('')}</select></label><label>可換張數<select data-coll-field="trade">${tradeOptions}</select></label><label class="coll-note-field">備註<input type="text" maxlength="${CS.LIMITS.noteMax}" value="${e(item.note)}" data-coll-field="note" autocomplete="off"></label><div class="coll-price">${panelPriceHtml(key)}</div></div>`;
+  const maxTrade=item.quantity||1,curTrade=Math.min(item.trade||0,maxTrade),tradeStep=`<div class="coll-trade" role="group" aria-label="可換張數"><span class="coll-trade-label">可換</span><span class="coll-step"><button type="button" data-collect-act="trade-dec" aria-label="可換少一張"${curTrade<=0?' aria-disabled="true"':''}>−</button><output aria-live="polite">${curTrade}</output><button type="button" data-collect-act="trade-inc" aria-label="可換多一張"${curTrade>=maxTrade?' aria-disabled="true"':''}>＋</button></span><small>持有 ${maxTrade} 張</small></div>`;
+  return `<div class="coll-edit" role="group" aria-label="這張卡的收藏資料">${pick}${tradeStep}<label>品況<select data-coll-field="condition">${CS.CONDITIONS.map(([k,label])=>`<option value="${e(k)}"${k===item.condition?' selected':''}>${e(label)}</option>`).join('')}</select></label><label>閃卡版本<select data-coll-field="finish">${finishChoices(item).map(k=>`<option value="${e(k)}"${CS.finishKey(k)===CS.finishKey(shownFinish(item))?' selected':''}>${e(finishLabel(k))}</option>`).join('')}</select></label><label class="coll-note-field">備註<input type="text" maxlength="${CS.LIMITS.noteMax}" value="${e(item.note)}" data-coll-field="note" autocomplete="off"></label><div class="coll-price">${panelPriceHtml(key)}</div></div>`;
 }
 function seriesLabel(seriesId){const row=(typeof C!=='undefined'&&C.series||[]).find(item=>item.id===seriesId);return row?`${titleName(row)||seriesId}${row.region?`（${rn(row.region,row.game)}）`:''}`:seriesId}
 function collectionSeriesHtml(){
@@ -1454,15 +1467,6 @@ async function confirmCollectionImport(){
 // 側板的欄位（品況／閃卡版本／備註）：每次輸入就存。數量用卡牆與側板上的 − ＋，不在這裡改。
 function onCollectionField(input,id){
   const field=input.dataset.collField;if(!id||!field)return;
-  if(field==='trade'){
-    const qty=typeof watchQuantity==='function'?watchQuantity(id):0,raw=Math.floor(Number(input.value)||0),next=qty>0?Math.max(0,Math.min(qty,raw)):0;
-    if(next>0)watchlistMeta[id]={...watchlistMeta[id],id,trade:next};
-    else if(watchlistMeta[id]){const copy={...watchlistMeta[id]};delete copy.trade;watchlistMeta[id]=copy}
-    if(!persistCollection())collectionStatus('無法寫入瀏覽器儲存空間，這次的變更關掉頁面後會消失；請先匯出備份。');
-    if(typeof inCollectionView==='function'&&inCollectionView()&&typeof renderCollectionPage==='function')renderCollectionPage();
-    else refreshCollectionValue();
-    return;
-  }
   watchlistMeta[id]={...watchlistMeta[id],id,[field]:field==='note'?input.value.slice(0,CS.LIMITS.noteMax):input.value};
   if(!persistCollection())collectionStatus('無法寫入瀏覽器儲存空間，這次的變更關掉頁面後會消失；請先匯出備份。');
   refreshCollectionValue();
@@ -1485,9 +1489,9 @@ function ensureCollectionHosts(){
     $('cards').before(extras);
   }
   if(!$('collListSwitch')){
-    const sw=document.createElement('div');sw.id='collListSwitch';sw.className='view-switch coll-list-switch';sw.setAttribute('role','group');sw.setAttribute('aria-label','清單分類');
-    sw.innerHTML='<button type="button" data-coll-list="" aria-pressed="true">全部收藏 0</button><button type="button" data-coll-list="wish" aria-pressed="false">願望單 0</button><button type="button" data-coll-list="trade" aria-pressed="false">可換 0</button>';
-    $('cardTools')?.prepend(sw);
+    const sw=document.createElement('div');sw.id='collListSwitch';sw.className='coll-list-switch';sw.setAttribute('role','group');sw.setAttribute('aria-label','清單分類');
+    sw.innerHTML='<button type="button" data-coll-list="" aria-pressed="true"></button><button type="button" data-coll-list="wish" aria-pressed="false"></button><button type="button" data-coll-list="trade" aria-pressed="false"></button>';
+    $('cardTools')?.before(sw);
   }
   if(!$('collManage')){
     const box=document.createElement('div');box.id='collManage';box.className='coll-manage';
@@ -1501,8 +1505,8 @@ const wishEmptyHtml=()=>'<div class="coll-empty"><p>在卡片詳細資料按「�
 const tradeEmptyHtml=()=>'<div class="coll-empty"><p>還沒有可換的卡。在已收藏卡片的詳細資料設定「可換張數」，就會列在這裡。</p></div>';
 function renderCollectionListSwitch(ownedCount,wishCount,tradeCount){
   const sw=$('collListSwitch');if(!sw)return;
-  const cur=collectionUi.filter.list||'',labels={'':`全部收藏 ${ownedCount}`,wish:`願望單 ${wishCount}`,trade:`可換 ${tradeCount}`};
-  sw.querySelectorAll('[data-coll-list]').forEach(btn=>{const val=btn.dataset.collList||'',on=val===cur;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));btn.textContent=labels[val]??btn.textContent});
+  const cur=collectionUi.filter.list||'',labels={'':['全部收藏',ownedCount],wish:['願望單',wishCount],trade:['可換',tradeCount]};
+  sw.querySelectorAll('[data-coll-list]').forEach(btn=>{const val=btn.dataset.collList||'',on=val===cur;btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));const[label,n]=labels[val]||[];if(label)btn.innerHTML=`${label} <span class="coll-tab-n">${Number(n)||0}</span>`});
 }
 function renderCollectionSeries(){
   const host=$('collSeries');if(!host)return;
@@ -1515,7 +1519,7 @@ function renderCollectionExtras(){
   document.querySelectorAll('#collMenu [data-coll-copy-text]').forEach(button=>{button.disabled=ownedEmpty});
   document.querySelectorAll('#collMenu [data-coll-copy-trade]').forEach(button=>{button.disabled=tradeEmpty});
   if(status&&status.textContent!==collectionUi.progress)status.textContent=collectionUi.progress;
-  summary.hidden=ownedEmpty;if(!ownedEmpty&&!summary.firstChild)summary.innerHTML=collectionSummaryHtml();
+  summary.hidden=entriesEmpty;if(!entriesEmpty&&!summary.firstChild)summary.innerHTML=collectionSummaryHtml();
   if(importHost.__html!==html){importHost.innerHTML=html;importHost.__html=html}
   document.querySelector('#collMenu [data-coll-series-toggle]')?.setAttribute('aria-checked',String(collectionUi.showSeries));
   renderCollectionSeries();refreshCollectionValue();

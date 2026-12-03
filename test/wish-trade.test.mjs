@@ -345,16 +345,23 @@ test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP 
   // Detail panel button and trade field
   assert.match(ui, /<button type="button" class="detail-wish" data-collect-act="wish" aria-pressed="\$\{wished\?'true':'false'\}"/);
   assert.match(ui, /wished\?'在願望單':'加入願望單'/);
-  assert.match(ui, /<label>可換張數<select data-coll-field="trade">/);
+  // 可換張數用 − ＋ 加減鈕，按了走 setTrade（會夾在 0..持有數）
+  assert.match(ui, /data-collect-act="trade-dec" aria-label="可換少一張"/);
+  assert.match(ui, /data-collect-act="trade-inc" aria-label="可換多一張"/);
+  assert.match(ui, /act==='trade-inc'\|\|act==='trade-dec'\)\{setTrade\(key,tradeQuantity\(key\)\+\(act==='trade-inc'\?1:-1\)\)/);
+  assert.doesNotMatch(ui, /data-coll-field="trade"/);
 
   // Collection page 3-button switch, tags, empty copy, manage menu item
-  assert.match(ui, /id='collListSwitch'.*role','group'|sw\.id='collListSwitch';sw\.className='view-switch coll-list-switch';sw\.setAttribute\('role','group'\)/);
-  assert.match(ui, /全部收藏 \$\{ownedCount\}[\s\S]*願望單 \$\{wishCount\}[\s\S]*可換 \$\{tradeCount\}/);
+  assert.match(ui, /sw\.id='collListSwitch';sw\.className='coll-list-switch';sw\.setAttribute\('role','group'\)/);
+  assert.match(ui, /\$\('cardTools'\)\?\.before\(sw\)/, 'tabs sit above the toolbar, apart from the view toggles');
+  assert.match(ui, /'':\['全部收藏',ownedCount\],wish:\['願望單',wishCount\],trade:\['可換',tradeCount\]/);
+  assert.match(ui, /<div class="art">\$\{picture\}\$\{altBadge\}\$\{collTags\}<\/div>/, 'grid tags overlay the card art');
+  assert.match(ui, /list==='wish'\?`徵 \$\{/, 'summary count follows the current tab');
   assert.match(ui, /在卡片詳細資料按「加入願望單」，想收的卡會列在這裡。/);
   assert.match(ui, /class="coll-wish-tag">徵</);
   assert.match(ui, /class="coll-trade-tag">可換 ×\$\{tr\}</);
   assert.match(ui, /data-coll-copy-trade[^>]*>複製收換清單</);
-  assert.match(ui, /body\[data-view="collection"\] \.coll-list-switch button[^{]*\{min-height:44px/);
+  assert.match(ui, /body\[data-view="collection"\] \.coll-list-switch button[^{]*\{[^}]*min-height:4[4-8]px/);
 
   // No inline event handlers introduced in ui-enhancements.js or collection-store.js
   assert.doesNotMatch(ui, /[\s"'`]on[a-z]+\s*=\s*\\?["']/);
@@ -467,7 +474,7 @@ test('server auth-sync controller accepts quantity-0 wish push (200) and rejects
   assert.equal(badRes.status, 400);
 });
 
-test('import preserves wish-only items on merge and counts them in replace; onCollectionField writes trade', () => {
+test('import preserves wish-only items on merge and counts them in replace', () => {
   const existing = [
     item({ id: 'o1', quantity: 1 }),
     item({ id: 'w1', quantity: 0, wish: true })
@@ -478,19 +485,6 @@ test('import preserves wish-only items on merge and counts them in replace; onCo
   const replaced = CS.planImport(existing, incoming, true);
   assert.equal(replaced.removed, 2, 'replace counts both owned and wish-only items as removed');
 
-  // onCollectionField handles data-coll-field="trade"
-  const meta = { a: { id: 'a', game: 'pokemon' } };
-  const sandbox = vm.createContext({
-    CS, watchlistMeta: meta, watchQuantity: id => (id === 'a' ? 3 : 0),
-    persistCollection: () => true, collectionStatus() {}, refreshCollectionValue() {}, inCollectionView: () => false
-  });
-  vm.runInContext(between('function onCollectionField', '// 舊資料的作品層 ID'), sandbox);
-  sandbox.onCollectionField({ dataset: { collField: 'trade' }, value: '2' }, 'a');
-  assert.equal(meta.a.trade, 2);
-  sandbox.onCollectionField({ dataset: { collField: 'trade' }, value: '9' }, 'a');
-  assert.equal(meta.a.trade, 3, 'clamped to owned quantity');
-  sandbox.onCollectionField({ dataset: { collField: 'trade' }, value: '0' }, 'a');
-  assert.equal('trade' in meta.a, false, '0 clears trade');
 });
 
 test('copyTradeList uses cardParallelLabel, tradeListText and reports via collectionStatus', async () => {
