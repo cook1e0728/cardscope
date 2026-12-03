@@ -1147,7 +1147,7 @@ nextStageStyle.textContent=`
   .tc-search input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #B9AF9B;border-radius:8px;background:#F8F5EE;color:#1F1B16;font:inherit;font-size:14px;box-sizing:border-box}
   .tc-note{margin:0;font-size:13px;color:#7A4F01}
   .tc-note[hidden]{display:none}
-  .tc-results{display:grid;gap:4px;max-height:260px;overflow-y:auto}
+  .tc-results{display:grid;grid-auto-rows:max-content;gap:4px;max-height:260px;overflow-y:auto}
   .tc-results:empty{display:none}
   .tc-res-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;border:1px solid #E7E1D4;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
   .tc-res-btn:hover{background:#F3EEE3}
@@ -1798,7 +1798,7 @@ function scheduleTradeCalcSearch(side,rawQ){
       if(!rows.length){box.innerHTML='<p class="meta">找不到符合的卡</p>';return}
       box.innerHTML=rows.map((card,idx)=>{
         const rawImg=card.printings?.[0]?.imageUrl||card.imageUrl||'',imgSrc=typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg,safeImg=/^https?:\/\/|^\//i.test(String(imgSrc||''))?imgSrc:'';
-        const title=card.nameZh||card.nameEn||card.nameJa||card.id,sub=tradeCalcCardSub(card);
+        const title=card.nameZh||card.nameEn||card.nameJa||card.id,ref=usableReference(card),sub=[tradeCalcCardSub(card),card.printings?.[0]?.rarity||card.rarity,ref?.amountTwd>0?`NT$ ${Number(ref.amountTwd).toLocaleString()}`:''].filter(Boolean).join('・');
         const imgHtml=safeImg?`<img src="${e(safeImg)}" alt="" width="40" height="56" loading="lazy" data-img-error="swap-hidden"><span class="tc-res-noimg" aria-hidden="true" hidden></span>`:'<span class="tc-res-noimg" aria-hidden="true"></span>';
         return `<button type="button" class="tc-res-btn" data-tc-add="${side}" data-tc-idx="${idx}">${imgHtml}<span class="tc-res-text"><span class="tc-res-name">${e(title)}</span>${sub?`<span class="tc-res-sub">${e(sub)}</span>`:''}</span></button>`;
       }).join('');
@@ -2360,6 +2360,7 @@ const manageItems=()=>[...document.querySelectorAll('#collMenu [role^="menuitem"
 function setManageMenu(open,focusFirst){
   const menu=$('collMenu'),button=$('collManageBtn');if(!menu||!button)return;
   menu.hidden=!open;button.setAttribute('aria-expanded',String(open));
+  if(open)menu.scrollIntoView({block:'nearest'});// 小螢幕選單下半段會落在底部導覽列後面
   if(open&&focusFirst)manageItems()[0]?.focus();
 }
 function exportCollection(){
@@ -2523,7 +2524,7 @@ function onCollectionClick(event){
   if(target.closest('[data-coll-import-cancel]')){collectionUi.pending=null;renderCollectionExtras();collectionStatus('已取消匯入，收藏沒有變動。');$('collManageBtn')?.focus()}
   if(target.closest('[data-tc-close]')){tradeCalc.open=false;renderTradeCalc();$('collManageBtn')?.focus();return}
   const tcFill=target.closest('[data-tc-fill]');if(tcFill&&!tcFill.disabled){fillTradeCalc(tcFill.dataset.tcFill);return}
-  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card)addTradeCalcCard(side,card);return}
+  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card){addTradeCalcCard(side,card);const q=$('collTradeCalc')?.querySelector(`[data-tc-q="${side}"]`);if(q){q.value='';q.focus()}scheduleTradeCalcSearch(side,'')}return}
   const tcRem=target.closest('[data-tc-remove]');if(tcRem){const side=tcRem.dataset.tcRemove,uid=Number(tcRem.dataset.tcUid);tradeCalc[side]=tradeCalc[side].filter(x=>x.uid!==uid);tradeCalc.notice[side]='';renderTradeCalcLists();return}
 }
 function onCollectionKey(event){

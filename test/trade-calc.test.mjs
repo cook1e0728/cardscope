@@ -150,3 +150,13 @@ test('trade calculator: a source missing on one side says it cannot compare inst
   const ui = readFileSync(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
   assert.match(ui, /const diffText=!row\.giveCounted\|\|!row\.getCounted\?'無法比較（有一邊沒有這個來源的參考價）'/);
 });
+
+test('mobile tester fixes: menu stays above bottom bar, search shows rarity and price, search clears after add', () => {
+  const ui = readFileSync(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8');
+  assert.match(ui, /if\(open\)menu\.scrollIntoView\(\{block:'nearest'\}\)/);
+  assert.match(css, /\.coll-menu\{scroll-margin-bottom:88px\}/);
+  assert.match(ui, /\.tc-results\{display:grid;grid-auto-rows:max-content;/);
+  assert.match(ui, /ref=usableReference\(card\),sub=\[tradeCalcCardSub\(card\),card\.printings\?\.\[0\]\?\.rarity\|\|card\.rarity/);
+  assert.match(ui, /addTradeCalcCard\(side,card\);const q=.*q\.value='';q\.focus\(\)\}scheduleTradeCalcSearch\(side,''\)/);
+});
