@@ -265,11 +265,11 @@ test('寬螢幕右側面板：資料缺了那一塊就藏起來；三塊都缺�
   assert.equal(ctx.listeners.length,1,'視窗之後變寬才開始');
 });
 
-test('樣式：≥1200px 首頁多欄（搜尋左／漲幅右、榜單左／跌幅與時事右）、缺一塊另一塊佔滿、<1200px 面板不顯示、.wrap 放寬',async()=>{
+test('樣式：≥1024px 首頁多欄（搜尋左／漲幅右、榜單左／跌幅與時事右）、缺一塊另一塊佔滿、<1024px 面板不顯示、.wrap 放寬',async()=>{
   const showcase=await read('look-showcase.css');
   const block=showcase.slice(showcase.indexOf('首頁電腦版多欄'));
   assert.match(block,/\.home-panel,\.home-aside\{display:none\}/,'預設不顯示（窄螢幕單欄）');
-  assert.match(block,/@media \(min-width:1200px\)\{[^]*grid-template-columns:minmax\(0,1fr\) var\(--home-aside\)/);
+  assert.match(block,/@media \(min-width:1024px\)\{[^]*grid-template-columns:minmax\(0,1fr\) var\(--home-aside\)/);
   assert.match(block,/\.wrap\{max-width:1640px\}/);
   assert.match(block,/#hero:has\(~ #homeAside\[hidden\]\)[^{]*\{grid-column:1\/-1\}/);
   assert.match(block,/#homeRails:has\(~ #homeAside\[hidden\]\)[^{]*\{grid-column:1\/-1\}/);

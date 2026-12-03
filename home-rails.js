@@ -4,10 +4,10 @@
 // 最熱＝/api/hot-cards 近 7 天被開最多次的卡前 12 張；沒有這支 API（404）或還沒有資料時顯示安靜的空白狀態。
 // 榜上有 1–5 張卡（不到一排）時那一排整個不顯示；0 張沿用安靜的空白狀態。
 // 大獎與最熱的每張卡右上角有 ☆（和搜尋結果同一套收藏），卡片本身與 ☆ 是兩顆並排的按鈕，不巢狀。
-// 寬螢幕（≥1200px）多欄（NEXT_PHASE_PLAN L1）：搜尋區右邊放「漲最多」，榜單右邊放「跌最多」與「卡牌時事」，資料缺了那一塊就退場、另一塊佔滿；手機與窄螢幕不顯示也不請求。
+// 寬螢幕（≥1024px）多欄（NEXT_PHASE_PLAN L1）：搜尋區右邊放「漲最多」，榜單右邊放「跌最多」與「卡牌時事」，資料缺了那一塊就退場、另一塊佔滿；手機與窄螢幕不顯示也不請求。
 (root=>{
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const HOT_LIMIT=12,MIN_CARDS=6,WIDE='(min-width:1200px)',MOVERS_N=5,EVENTS_N=6;
+  const HOT_LIMIT=12,MIN_CARDS=6,WIDE='(min-width:1024px)',MOVERS_N=5,EVENTS_N=6;
   const shared=()=>root.priceMoversShared;
   const gameName=id=>(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';
   const cleanHot=body=>(Array.isArray(body?.data)?body.data:[]).filter(row=>row&&typeof row==='object'&&row.cardId).slice(0,HOT_LIMIT);
