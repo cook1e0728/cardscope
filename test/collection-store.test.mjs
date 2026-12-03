@@ -104,7 +104,7 @@ test('reference total: per source, finish must match, several variants need a ch
   assert.deepEqual(['holofoil', 'reverse-holofoil', 'reverseHolofoil', 'Holo', 'normal', ''].map(CS.finishKey), ['holo', 'reverse', 'reverse', 'holo', 'normal', '']);
   const noFx = CS.valuate([{ id: 'x', quantity: 1, condition: '', finish: '' }], { x: [price('cardmarket', '', 5, null)] });
   assert.deepEqual(noFx.byProvider.cardmarket, { twd: 0, entries: 1, missingFx: 1 }, 'a price without a TWD rate is flagged, not counted as 0 silently');
-  assert.deepEqual(CS.valuate([], {}), { byProvider: {}, perEntry: {}, uncounted: [], counted: 0, total: 0, dateFrom: '', dateTo: '' });
+  assert.deepEqual(CS.valuate([], {}), { byProvider: {}, perEntry: {}, uncounted: [], counted: 0, total: 0, dateFrom: '', dateTo: '', cost: { total: 0, entries: 0, byProvider: {} } });
 });
 
 test('wiring: store loads before the UI, keys are the physical card id, the dialog says 只存在這台裝置, reference prices come only from our endpoint', () => {

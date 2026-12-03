@@ -14,9 +14,12 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
-    if (req.method !== 'GET') { res.writeHead(405).end('preview proxy is read-only'); return; }
+    // 收藏頁的參考價查詢是唯讀的 POST（body 只有卡 id），放行；其餘寫入一律擋下
+    const readOnlyPost = req.method === 'POST' && url.pathname === '/api/prices/reference';
+    if (req.method !== 'GET' && !readOnlyPost) { res.writeHead(405).end('preview proxy is read-only'); return; }
     try {
-      const response = await fetch(upstream + url.pathname + url.search, { headers: { accept: req.headers.accept || '*/*' } });
+      const body = readOnlyPost ? Buffer.concat(await Array.fromAsync(req)) : undefined;
+      const response = await fetch(upstream + url.pathname + url.search, { method: req.method, body, headers: { accept: req.headers.accept || '*/*', ...(body ? { 'content-type': 'application/json' } : {}) } });
       res.writeHead(response.status, { 'content-type': response.headers.get('content-type') || 'application/json' });
       res.end(Buffer.from(await response.arrayBuffer()));
     } catch (error) { res.writeHead(502).end(String(error)); }

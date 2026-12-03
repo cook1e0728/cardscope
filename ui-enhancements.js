@@ -156,6 +156,7 @@ function touchMeta(key){
   const qty=watchQuantity(key),meta=watchlistMeta[key];
   if(!qty&&!meta?.wish){delete watchlistMeta[key];return}
   if(meta&&meta.trade>0){if(!qty)delete meta.trade;else if(meta.trade>qty)meta.trade=qty}
+  if(meta&&!qty&&meta.cost)delete meta.cost;
   const card=renderedCards.get(key)||allKnownCards().find(item=>String(item.id)===key);
   if(card&&!card.__collection)watchlistMeta[key]={...watchlistMeta[key],...cardSnapshot(card,key),v:1};
 }
@@ -444,7 +445,7 @@ function setCollectionState(state){
 }
 
 // ☆ 與詳細頁的按鈕共用：未收藏 → 收藏；已收藏 → 直接取消。只有填過品況、版本或備註時先問，因為取消會一併刪掉（避免資料遺失）。回傳是否有變動。
-const hasCollectionNotes=key=>{const meta=watchlistMeta[String(key)];return Boolean(meta&&(meta.condition||meta.finish||meta.note))};
+const hasCollectionNotes=key=>{const meta=watchlistMeta[String(key)];return Boolean(meta&&(meta.condition||meta.finish||meta.note||meta.cost>0))};
 function toggleFavorite(id){
   const key=String(id),quantity=watchQuantity(key);
   if(!quantity){setWatchQuantity(key,1);return true}
@@ -610,8 +611,8 @@ function renderWatchlistSummary(){
 function csvCell(value){let text=String(value??'');if(/^[\s]*[=+@-]/.test(text))text="'"+text;return `"${text.replace(/"/g,'""')}"`}
 function downloadWatchlistCsv(){
   const items=typeof collectionEntries==='function'?collectionEntries():collectionItems();if(!items.length)return;
-  const header=['卡片 ID','名稱','原名','官方卡號','稀有度','數量','已驗證價格幣別','已驗證單價','已驗證小計','品況','版本','備註','作品層 ID','系列 ID','遊戲','地區','願望單','可換張數'];
-  const rows=items.map(item=>{const id=item.id,quantity=item.quantity||0,card=cardForWatch(id),price=card&&!card.__watchlistSnapshot&&priceFor(card),amount=price&&Number(price.price),valid=Number.isFinite(amount)&&price.currency,known=card&&(!card.__watchlistSnapshot||card.v);return[id,known?name(card):'卡片資料待載入',known?original(card):'',known?(card.__watchlistSnapshot?card.officialCardNumber:cardNumberLabel(card)):'',known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'',quantity,valid?price.currency:'',valid?amount:'',valid?amount*quantity:'',CS.CONDITIONS.find(([key])=>key===item.condition)?.[1]||'',item.finish,item.note,item.canonicalId,item.seriesId||'',item.game||'',item.region||'',item.wish?'是':'',item.trade||''].map(csvCell).join(',')});
+  const header=['卡片 ID','名稱','原名','官方卡號','稀有度','數量','已驗證價格幣別','已驗證單價','已驗證小計','品況','版本','備註','作品層 ID','系列 ID','遊戲','地區','願望單','可換張數','購入成本'];
+  const rows=items.map(item=>{const id=item.id,quantity=item.quantity||0,card=cardForWatch(id),price=card&&!card.__watchlistSnapshot&&priceFor(card),amount=price&&Number(price.price),valid=Number.isFinite(amount)&&price.currency,known=card&&(!card.__watchlistSnapshot||card.v);return[id,known?name(card):'卡片資料待載入',known?original(card):'',known?(card.__watchlistSnapshot?card.officialCardNumber:cardNumberLabel(card)):'',known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'',quantity,valid?price.currency:'',valid?amount:'',valid?amount*quantity:'',CS.CONDITIONS.find(([key])=>key===item.condition)?.[1]||'',item.finish,item.note,item.canonicalId,item.seriesId||'',item.game||'',item.region||'',item.wish?'是':'',item.trade||'',item.cost||''].map(csvCell).join(',')});
   downloadFile('cardscope-watchlist.csv','text/csv;charset=utf-8',`\uFEFF${[header.map(csvCell).join(','),...rows].join('\r\n')}`);
 }
 
@@ -1122,6 +1123,13 @@ nextStageStyle.textContent=`
   .detail-collect .coll-step button[aria-disabled=true],html.look-clean body[data-view] .detail-collect .coll-step button[aria-disabled=true]{color:#b0aca4;cursor:default}
   .coll-step output{min-width:44px;text-align:center;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
   .coll-trade small{color:#6b6b6b}
+  .coll-cost-list{display:grid;gap:4px;margin:4px 0 6px;padding:0;list-style:none}
+  .coll-history-svg{display:block;width:100%;height:120px;margin:4px 0}
+  .coll-history-legend{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 4px;font-size:12px;color:#5A5348}
+  .coll-history-legend span{display:inline-flex;align-items:center;gap:4px}
+  .coll-history-legend i{display:inline-block;width:12px;height:3px;border-radius:2px}
+  .coll-hist-cardmarket{background:var(--v2-ink,#211C17)}
+  .coll-hist-tcgplayer{background:#B8860B}
   .modal.open{place-items:start center}
   .modal .dialog{max-height:calc(100dvh - 32px);overflow:auto}
   .card-zoom-viewport{min-height:clamp(260px,calc(100dvh - 142px),900px)}
@@ -1319,15 +1327,72 @@ function valueHtml(valuation){
   if(state==='loading'||state==='idle')return '<h3>參考總值</h3><p class="meta">正在查詢參考價…</p>';
   if(state==='error')return '<h3>參考總值</h3><p class="meta">參考價暫時無法取得，不影響收藏本身。</p>';
   const fx=collectionUi.priceMeta?.exchangeRates,sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>{const row=valuation.byProvider[key];return `<li><span>${e(label)} 參考價小計</span><b>約 NT$ ${Math.round(row.twd).toLocaleString()}</b><small>${row.entries} 款${row.missingFx?`；${row.missingFx} 款缺匯率未換算`:''}</small></li>`}).join('');
-  return `<h3>參考總值</h3>${sums?`<ul class="coll-sums">${sums}</ul>`:'<p>目前沒有可計入的參考價。</p>'}<p class="meta">${valuation.counted}／${valuation.total} 款有參考價${valuation.uncounted.length?`；其餘 ${valuation.uncounted.length} 款未計入（原因標在各卡）`:''}。${valuation.dateFrom?`快照日期 ${e(valuation.dateFrom)}${valuation.dateTo!==valuation.dateFrom?` 至 ${e(valuation.dateTo)}`:''}。`:''}不同來源不相加；品況不調整價格。${fx?.source==='fallback'?'匯率為備用值，僅供概略。':fx?.updatedAt?`匯率日期 ${e(fx.updatedAt)}。`:''}</p><p class="meta">${e(collectionUi.priceMeta?.note||'參考價不是成交價或台灣行情。')}</p>`;
+  const cost=valuation?.cost,costRows=cost?.entries>0?Object.entries(CS.PROVIDER_LABELS).filter(([key])=>cost.byProvider?.[key]).map(([key,label])=>{const row=cost.byProvider[key],a=Math.round(row.twd),b=Math.round(row.cost),diff=a-b,pct=b>0?Math.round(diff/b*100):0,sign=diff<0?'−':'+';return `<li>${e(label)} 參考價 NT$ ${a.toLocaleString()}，成本 NT$ ${b.toLocaleString()}，帳面 ${sign}NT$ ${Math.abs(diff).toLocaleString()}（${sign}${Math.abs(pct)}%）</li>`}).join(''):'';
+  const costBlock=cost?.entries>0?`<h3>購入成本</h3><p>已填 ${cost.entries} 款，合計 <b>NT$ ${Math.round(cost.total).toLocaleString()}</b></p>${costRows?`<ul class="coll-cost-list">${costRows}</ul>`:''}<p class="meta">只比較同時有成本與參考價的卡；參考價不是成交價。</p>`:'';
+  const historyBlock=valueHistoryHtml(readValueHistory());
+  return `<h3>參考總值</h3>${sums?`<ul class="coll-sums">${sums}</ul>`:'<p>目前沒有可計入的參考價。</p>'}<p class="meta">${valuation.counted}／${valuation.total} 款有參考價${valuation.uncounted.length?`；其餘 ${valuation.uncounted.length} 款未計入（原因標在各卡）`:''}。${valuation.dateFrom?`快照日期 ${e(valuation.dateFrom)}${valuation.dateTo!==valuation.dateFrom?` 至 ${e(valuation.dateTo)}`:''}。`:''}不同來源不相加；品況不調整價格。${fx?.source==='fallback'?'匯率為備用值，僅供概略。':fx?.updatedAt?`匯率日期 ${e(fx.updatedAt)}。`:''}</p><p class="meta">${e(collectionUi.priceMeta?.note||'參考價不是成交價或台灣行情。')}</p>${costBlock}${historyBlock}`;
+}
+// 總值歷史（只存在這台裝置）：每天開收藏頁查價成功時記一筆，最多保留 400 天。
+const VALUE_HISTORY_KEY='cardscope-value-history',VALUE_HISTORY_MAX=400,VALUE_HISTORY_DAY=/^\d{4}-\d{2}-\d{2}$/,VALUE_HISTORY_COLORS={cardmarket:'var(--v2-ink,#211C17)',tcgplayer:'#B8860B'};
+function localDateKey(now=new Date()){
+  const d=now instanceof Date?now:new Date(now);if(Number.isNaN(d.getTime()))return'';
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function readValueHistory(){
+  try{
+    const raw=JSON.parse(uiLocal.get(VALUE_HISTORY_KEY,'[]'));if(!Array.isArray(raw))return[];
+    const out=[];
+    for(const row of raw){
+      if(!row||typeof row!=='object'||Array.isArray(row)||typeof row.d!=='string'||!VALUE_HISTORY_DAY.test(row.d)||!row.p||typeof row.p!=='object'||Array.isArray(row.p))return[];
+      const p={};
+      for(const [k,v] of Object.entries(row.p)){if(typeof v!=='number'||!Number.isFinite(v)||v<0)return[];p[k]=Math.round(v)}
+      if(typeof row.n!=='number'||!Number.isFinite(row.n)||row.n<0||typeof row.t!=='number'||!Number.isFinite(row.t)||row.t<0||typeof row.c!=='number'||!Number.isFinite(row.c)||row.c<0)return[];
+      out.push({d:row.d,p,n:Math.round(row.n),t:Math.round(row.t),c:Math.round(row.c)});
+    }
+    return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(-VALUE_HISTORY_MAX);
+  }catch{return[]}
+}
+function recordValueHistory(valuation,now=new Date()){
+  if(!valuation||!(valuation.total>0))return[];
+  const d=localDateKey(now);if(!d)return[];
+  const p={};
+  for(const key of Object.keys(CS.PROVIDER_LABELS)){const row=valuation.byProvider?.[key];if(row&&Number.isFinite(row.twd)&&row.entries>(row.missingFx||0))p[key]=Math.round(row.twd)}
+  const entry={d,p,n:Math.round(valuation.counted||0),t:Math.round(valuation.total||0),c:Math.round(valuation.cost?.total||0)};
+  const list=readValueHistory().filter(row=>row.d!==d);list.push(entry);list.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  const trimmed=list.length>VALUE_HISTORY_MAX?list.slice(list.length-VALUE_HISTORY_MAX):list;
+  try{uiLocal.set(VALUE_HISTORY_KEY,JSON.stringify(trimmed))}catch{}
+  return trimmed;
+}
+function valueHistoryHtml(history){
+  if(!Array.isArray(history)||!history.length)return '';
+  if(history.length===1)return '<h3>總值走勢（這台裝置）</h3><p class="meta">明天起會開始畫走勢（每天開收藏頁記一次）</p>';
+  const series=Object.entries(CS.PROVIDER_LABELS).map(([key,label])=>({key,label,color:VALUE_HISTORY_COLORS[key]||'#5A5348',pts:history.map((row,i)=>typeof row.p?.[key]==='number'&&Number.isFinite(row.p[key])?{i,d:row.d,v:row.p[key]}:null).filter(Boolean)})).filter(s=>s.pts.length>0);
+  if(!series.length)return '';
+  const allVals=series.flatMap(s=>s.pts.map(pt=>pt.v)),minVal=Math.min(...allVals),maxVal=Math.max(...allVals);
+  const W=320,H=120,padL=48,padR=66,padT=14,padB=22,pw=W-padL-padR,ph=H-padT-padB;
+  const xOf=i=>padL+(history.length>1?i/(history.length-1)*pw:pw/2),yOf=v=>maxVal===minVal?padT+ph/2:padT+ph-(v-minVal)/(maxVal-minVal)*ph;
+  const usedY=[];
+  const lines=series.map(s=>{
+    const poly=s.pts.length>=2?`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${s.pts.map(pt=>`${xOf(pt.i).toFixed(1)},${yOf(pt.v).toFixed(1)}`).join(' ')}"/>`:'';
+    const last=s.pts.at(-1),lx=xOf(last.i),ly=yOf(last.v);
+    let ty=ly+3.5;if(usedY.some(y=>Math.abs(y-ty)<11))ty=ty+11<=H-padB+2?ty+11:Math.max(10,ty-11);usedY.push(ty);
+    return `${poly}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3" fill="${s.color}"/><text x="${(lx+5).toFixed(1)}" y="${ty.toFixed(1)}" font-size="10" font-weight="700" fill="${s.color}">NT$ ${e(Math.round(last.v).toLocaleString())}</text>`;
+  }).join('');
+  const grid=`<line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="var(--v2-line,#E6E0D4)" stroke-width="1"/><line x1="${padL}" y1="${padT+ph}" x2="${W-padR}" y2="${padT+ph}" stroke="var(--v2-line,#E6E0D4)" stroke-width="1"/>`;
+  const yLabels=`<text x="${padL-4}" y="${padT+4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(Math.round(maxVal).toLocaleString())}</text>${maxVal!==minVal?`<text x="${padL-4}" y="${padT+ph+3}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(Math.round(minVal).toLocaleString())}</text>`:''}`;
+  const xLabels=`<text x="${padL}" y="${H-4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="start">${e(history[0].d)}</text><text x="${W-padR}" y="${H-4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(history.at(-1).d)}</text>`;
+  const primary=series[0].pts,ariaLabel=`總值走勢：從 ${primary[0].d} 的 NT$ ${Math.round(primary[0].v).toLocaleString()} 到 ${primary.at(-1).d} 的 NT$ ${Math.round(primary.at(-1).v).toLocaleString()}`;
+  const legend=series.length>1?`<div class="coll-history-legend" aria-hidden="true">${series.map(s=>`<span><i class="coll-hist-${e(s.key)}"></i>${e(s.label)}</span>`).join('')}</div>`:'';
+  return `<h3>總值走勢（這台裝置）</h3>${legend}<svg role="img" aria-label="${e(ariaLabel)}" class="coll-history-svg" viewBox="0 0 ${W} ${H}" width="100%" height="120">${grid}${yLabels}${xLabels}${lines}</svg>`;
 }
 // 收藏頁摘要裡的一行參考總值（詳細的小計、來源、日期、匯率收在旁邊的 ⓘ，內容是上面的 valueHtml）。
 function collectionValueLine(valuation){
   const state=collectionUi.pricesState;
-  if(state==='loading'||state==='idle')return '參考總值查詢中…';
-  if(state==='error')return '參考價暫時無法取得';
+  const cost=valuation?.cost?.entries>0?`；已填成本 ${valuation.cost.entries} 款 NT$ ${Math.round(valuation.cost.total).toLocaleString()}`:'';
+  if(state==='loading'||state==='idle')return '參考總值查詢中…'+cost;
+  if(state==='error')return '參考價暫時無法取得'+cost;
   const sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>`${label} 參考價約 NT$ ${Math.round(valuation.byProvider[key].twd).toLocaleString()}`);
-  return sums.length?`參考總值：${sums.join('；')}`:'目前沒有可計入的參考價';
+  return (sums.length?`參考總值：${sums.join('；')}`:'目前沒有可計入的參考價')+cost;
 }
 // 側板裡這張卡的參考價列（只有收藏頁查過價格才有）。
 function panelPriceHtml(key){const item=collectionItems().find(row=>row.id===key);return item&&collectionUi.pricesState==='ready'&&collectionUi.prices[key]?rowPriceHtml(item,collectionValuation()):''}
@@ -1367,7 +1432,8 @@ function collectionEditorHtml(key){
   const item=collectionItems().find(row=>row.id===key);if(!item)return '';
   const meta=watchlistMeta[key]||{},id=e(key),pick=meta.ambiguous?`<label class="coll-pick">選擇你持有的版本<select data-coll-pick="${id}"><option value="">請選擇…</option>${choiceLabels(meta.choices||[],meta.game).map(([cardId,label])=>`<option value="${e(cardId)}">${e(label)}</option>`).join('')}</select></label>`:'';
   const maxTrade=item.quantity||1,curTrade=Math.min(item.trade||0,maxTrade),tradeStep=`<div class="coll-trade" role="group" aria-label="可換張數"><span class="coll-trade-label">可換</span><span class="coll-step"><button type="button" data-collect-act="trade-dec" aria-label="可換少一張"${curTrade<=0?' aria-disabled="true"':''}>−</button><output aria-live="polite">${curTrade}</output><button type="button" data-collect-act="trade-inc" aria-label="可換多一張"${curTrade>=maxTrade?' aria-disabled="true"':''}>＋</button></span><small>持有 ${maxTrade} 張</small></div>`;
-  return `<div class="coll-edit" role="group" aria-label="這張卡的收藏資料">${pick}${tradeStep}<label>品況<select data-coll-field="condition">${CS.CONDITIONS.map(([k,label])=>`<option value="${e(k)}"${k===item.condition?' selected':''}>${e(label)}</option>`).join('')}</select></label><label>閃卡版本<select data-coll-field="finish">${finishChoices(item).map(k=>`<option value="${e(k)}"${CS.finishKey(k)===CS.finishKey(shownFinish(item))?' selected':''}>${e(finishLabel(k))}</option>`).join('')}</select></label><label class="coll-note-field">備註<input type="text" maxlength="${CS.LIMITS.noteMax}" value="${e(item.note)}" data-coll-field="note" autocomplete="off"></label><div class="coll-price">${panelPriceHtml(key)}</div></div>`;
+  const costField=`<label>購入成本（NT$，這張卡總共）<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="8" value="${item.cost>0?e(item.cost):''}" data-coll-field="cost" autocomplete="off"></label>`;
+  return `<div class="coll-edit" role="group" aria-label="這張卡的收藏資料">${pick}${tradeStep}${costField}<label>品況<select data-coll-field="condition">${CS.CONDITIONS.map(([k,label])=>`<option value="${e(k)}"${k===item.condition?' selected':''}>${e(label)}</option>`).join('')}</select></label><label>閃卡版本<select data-coll-field="finish">${finishChoices(item).map(k=>`<option value="${e(k)}"${CS.finishKey(k)===CS.finishKey(shownFinish(item))?' selected':''}>${e(finishLabel(k))}</option>`).join('')}</select></label><label class="coll-note-field">備註<input type="text" maxlength="${CS.LIMITS.noteMax}" value="${e(item.note)}" data-coll-field="note" autocomplete="off"></label><div class="coll-price">${panelPriceHtml(key)}</div></div>`;
 }
 function seriesLabel(seriesId){const row=(typeof C!=='undefined'&&C.series||[]).find(item=>item.id===seriesId);return row?`${titleName(row)||seriesId}${row.region?`（${rn(row.region,row.game)}）`:''}`:seriesId}
 function collectionSeriesHtml(){
@@ -1403,8 +1469,10 @@ function applyItems(items){
     if(quantity===0&&!item.wish)return;
     const nextMeta={...old[item.id],id:item.id,canonicalId:item.canonicalId||old[item.id]?.canonicalId||'',condition:item.condition,finish:item.finish,note:item.note,...Object.fromEntries(['seriesId','game','region'].filter(key=>item[key]).map(key=>[key,item[key]]))};
     const trade=Number.isInteger(Number(item.trade))&&Number(item.trade)>0?Math.min(Number(item.trade),quantity):0;
+    const cost=quantity>0&&Number.isInteger(Number(item.cost))&&Number(item.cost)>0?Math.min(Number(item.cost),CS.LIMITS.costMax):0;
     if(item.wish)nextMeta.wish=true;else delete nextMeta.wish;
     if(trade>0)nextMeta.trade=trade;else delete nextMeta.trade;
+    if(cost>0)nextMeta.cost=cost;else delete nextMeta.cost;
     watchlistMeta[item.id]=nextMeta;
   });
   const saved=persistCollection();
@@ -1442,9 +1510,9 @@ async function resolveCollection(){
 }
 async function loadCollectionPrices(){
   const ids=collectionItems().map(item=>item.id).filter(id=>!watchlistMeta[id]?.ambiguous&&!(id in collectionUi.prices));
-  if(!ids.length){collectionUi.pricesState='ready';refreshCollectionValue();return}
+  if(!ids.length){collectionUi.pricesState='ready';recordValueHistory(collectionValuation());refreshCollectionValue();return}
   collectionUi.pricesState='loading';
-  try{for(let index=0;index<ids.length;index+=100){const response=await fetch('/api/prices/reference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cardIds:ids.slice(index,index+100)})});if(!response.ok)throw Error(`HTTP ${response.status}`);const body=(await response.json()).data;body.cards.forEach(row=>{collectionUi.prices[row.cardId]=row.prices});collectionUi.priceMeta=body.meta}collectionUi.pricesState='ready'}catch{collectionUi.pricesState='error'}
+  try{for(let index=0;index<ids.length;index+=100){const response=await fetch('/api/prices/reference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cardIds:ids.slice(index,index+100)})});if(!response.ok)throw Error(`HTTP ${response.status}`);const body=(await response.json()).data;body.cards.forEach(row=>{collectionUi.prices[row.cardId]=row.prices});collectionUi.priceMeta=body.meta}collectionUi.pricesState='ready';recordValueHistory(collectionValuation())}catch{collectionUi.pricesState='error'}
   refreshCollectionValue();
 }
 
@@ -1471,7 +1539,14 @@ async function confirmCollectionImport(){
 // 側板的欄位（品況／閃卡版本／備註）：每次輸入就存。數量用卡牆與側板上的 − ＋，不在這裡改。
 function onCollectionField(input,id){
   const field=input.dataset.collField;if(!id||!field)return;
-  watchlistMeta[id]={...watchlistMeta[id],id,[field]:field==='note'?input.value.slice(0,CS.LIMITS.noteMax):input.value};
+  if(field==='cost'){
+    const digits=String(input.value??'').replace(/\D/g,''),cost=digits?Math.min(CS.LIMITS.costMax,Number.parseInt(digits,10)||0):0,clean=cost>0?String(cost):'';
+    if(input.value!==clean)input.value=clean;
+    if(cost>0){watchlistMeta[id]={...watchlistMeta[id],id,cost};if(typeof touchMeta==='function')touchMeta(id)}
+    else if(watchlistMeta[id])delete watchlistMeta[id].cost;
+  }else{
+    watchlistMeta[id]={...watchlistMeta[id],id,[field]:field==='note'?input.value.slice(0,CS.LIMITS.noteMax):input.value};
+  }
   if(!persistCollection())collectionStatus('無法寫入瀏覽器儲存空間，這次的變更關掉頁面後會消失；請先匯出備份。');
   refreshCollectionValue();
 }
@@ -1806,7 +1881,7 @@ function refreshSyncTitleMeta(){
 const syncAllItems=()=>typeof collectionEntries==='function'?collectionEntries():CS.itemsFromLegacy([],watchlist,watchlistMeta).filter(item=>item.quantity>0||item.wish);
 // 只看使用者會改的欄位；seriesId／game／region 這類補存的提示不算改動。
 function syncSig(item){
-  const text=JSON.stringify([item.canonicalId,item.favorite,item.quantity,item.condition,item.finish,item.note,...(item.wish||item.trade>0?[Boolean(item.wish),Number(item.trade)||0]:[])])/* 沒用到願望單／可換的舊項目簽章不變，上線時才不會全部重新蓋時間 */;
+  const text=JSON.stringify([item.canonicalId,item.favorite,item.quantity,item.condition,item.finish,item.note,...(item.wish||item.trade>0?[Boolean(item.wish),Number(item.trade)||0]:[]),...(item.cost>0?[Number(item.cost)]:[])])/* 沒用到願望單／可換／成本的舊項目簽章不變，上線時才不會全部重新蓋時間 */;
   let a=0x811c9dc5,b=5381;for(let at=0;at<text.length;at++){const code=text.charCodeAt(at);a=Math.imul(a^code,16777619);b=Math.imul(b,33)^code}
   return (a>>>0).toString(36)+(b>>>0).toString(36);
 }
