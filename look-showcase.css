@@ -219,13 +219,13 @@ html.look-clean .cs1-comet{position:absolute;left:0;top:0;width:9px;height:9px;b
 }
 
 /* ===== 首頁電腦版多欄（NEXT_PHASE_PLAN L1；ADR 0056 紙感風格不變）=====
-   ≥1200px：搜尋區（#hero）與「最新｜最夯｜最熱」在左；右欄 #homeAside 是單一欄，「漲最多」「跌最多」「卡牌時事」疊在裡面，欄內用同一個間距（面板由 home-rails.js 插入）。
-   ≤1199px 維持單欄，這些面板不顯示（home-rails.js 也不去要資料）。某一塊沒資料時 home-rails.js 設 hidden；三塊都沒資料才把右欄藏起來，搜尋區與榜單佔滿整列。
+   ≥1024px：搜尋區（#hero）與「最新｜最夯｜最熱」在左；右欄 #homeAside 是單一欄，「漲最多」「跌最多」「卡牌時事」疊在裡面，欄內用同一個間距（面板由 home-rails.js 插入）。
+   ≤1023px 維持單欄，這些面板不顯示（home-rails.js 也不去要資料）。某一塊沒資料時 home-rails.js 設 hidden；三塊都沒資料才把右欄藏起來，搜尋區與榜單佔滿整列。
    榜上只有 1–5 張卡時 home-rails.js 把那一排藏起來。 */
 .home-panel,.home-aside{display:none}
 .home-panel[hidden],.home-aside[hidden]{display:none!important}
 html.look-clean #homeRails .rails-block[hidden]{display:none!important}
-@media (min-width:1200px){
+@media (min-width:1024px){
   html.look-clean body[data-view="landing"]{--home-aside:340px}
   /* 上限和即將放寬的卡牆一致；頂欄與內容同寬才對得齊 */
   html.look-clean body[data-view="landing"] .wrap{max-width:1640px}
@@ -269,6 +269,11 @@ html.look-clean #homeRails .rails-block[hidden]{display:none!important}
   .panel-more a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--v2-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
   .panel-more a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:4px}
   @media (hover:hover) and (pointer:fine){.mover-row:hover{background:var(--v2-page)}}
+}
+/* 1024–1199px：右欄放漲跌榜後搜尋區只剩約 650px，兔子卡讓位給搜尋框（右欄三塊都沒資料時兔子卡照常顯示） */
+@media (min-width:1024px) and (max-width:1199px){
+  html.look-clean body[data-view="landing"]:not([data-side]) #main:has(>#homeAside:not([hidden]))>.hero>:is(.hero-art,.cs1-fan){display:none}
+  html.look-clean body[data-view="landing"]:not([data-side]) #main:has(>#homeAside:not([hidden]))>.hero{grid-template-columns:minmax(0,1fr)}
 }
 /* ≥1440px：右欄加寬；搜尋欄與範例標籤放寬至 552px，placeholder 不截斷且 5 顆範例標籤排同一行 */
 @media (min-width:1440px){
