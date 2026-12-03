@@ -151,11 +151,12 @@ test('trade calculator: a source missing on one side says it cannot compare inst
   assert.match(ui, /const diffText=!row\.giveCounted\|\|!row\.getCounted\?'無法比較（有一邊沒有這個來源的參考價）'/);
 });
 
-test('mobile tester fixes: menu scrolls above bottom bar, search shows rarity and price, focus stays on added card', () => {
+test('mobile tester fixes: menu is a bottom sheet on phones, search shows rarity and price, focus stays on added card', () => {
   const ui = readFileSync(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8');
-  assert.match(ui, /if\(open\)menu\.scrollIntoView\(\{block:'nearest'\}\)/);
-  assert.match(css, /\.coll-menu\{scroll-margin-bottom:calc\(88px \+ env\(safe-area-inset-bottom,0px\)\)\}/);
+  assert.match(ui, /if\(open&&!matchMedia\('\(max-width:760px\)'\)\.matches\)menu\.scrollIntoView/);
+  assert.match(ui, /if\(target\.closest\('\[data-coll-menu-scrim\]'\)\)\{setManageMenu\(false\)/);
+  assert.match(css, /\.coll-menu\{position:fixed;z-index:31;left:0;right:0;top:auto;bottom:0;/);
   assert.match(ui, /\.tc-results\{display:grid;grid-auto-rows:max-content;/);
   assert.match(ui, /price=ref\?\.amountTwd>0\?`\$\{old\?'已過期・':'參考價 '\}NT\$ /);
   assert.match(ui, /some\(p=>p\.stale&&\(!item\.finish\|\|CS\.finishKey\(p\.variant\)===CS\.finishKey\(item\.finish\)\)\)\?'參考價已過期（超過 7 天），未計入'/);

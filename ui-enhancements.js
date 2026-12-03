@@ -1652,7 +1652,7 @@ function ensureCollectionHosts(){
   }
   if(!$('collManage')){
     const box=document.createElement('div');box.id='collManage';box.className='coll-manage';
-    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
+    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><div class="coll-menu-scrim" data-coll-menu-scrim hidden></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
     $('cardTools').append(box);
   }
 }
@@ -2362,7 +2362,9 @@ const manageItems=()=>[...document.querySelectorAll('#collMenu [role^="menuitem"
 function setManageMenu(open,focusFirst){
   const menu=$('collMenu'),button=$('collManageBtn');if(!menu||!button)return;
   menu.hidden=!open;button.setAttribute('aria-expanded',String(open));
-  if(open)menu.scrollIntoView({block:'nearest'});// 選單 364px 高、按鈕在頁面上方，往上開放不下；只捲到底部導覽列上方為止
+  const scrim=document.querySelector('[data-coll-menu-scrim]');if(scrim)scrim.hidden=!open;
+  // ≤760px 是底部抽屜（look-v2.css），不用捲；桌機下拉若超出視窗才捲到可見
+  if(open&&!matchMedia('(max-width:760px)').matches)menu.scrollIntoView({block:'nearest'});
   if(open&&focusFirst)manageItems()[0]?.focus();
 }
 function exportCollection(){
@@ -2511,6 +2513,7 @@ function onCollectionClick(event){
   }
   const menu=$('collMenu'),toggle=target.closest('#collManageBtn'),item=target.closest('#collMenu [role^="menuitem"]');
   if(toggle&&menu){const open=menu.hidden;setManageMenu(open,open&&event.detail===0);return}
+  if(target.closest('[data-coll-menu-scrim]')){setManageMenu(false);$('collManageBtn')?.focus();return}
   if(item&&!item.disabled)return onManageItem(item);
   if(menu&&!menu.hidden&&!target.closest('#collManage'))setManageMenu(false);
   const side=target.closest('#sideColl .coll-side-btn');
