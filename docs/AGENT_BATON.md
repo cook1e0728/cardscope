@@ -12,8 +12,9 @@
 - 建議順序：E1 缺卡清單＋複製 PTT／LINE 文字（#2＋#3）→ E2 願望單／可換（收藏加狀態欄位，同步格式要改）→ E3 購入成本＋總值曲線 → E4 匯入 Collectr／PriceCharting CSV（要先拿樣本）→ E5 面交計算機。#2 的「批次勾選」先不做（卡牆已有一鍵加減）。
 - **E1 已上線**（12-03 站長看截圖同意；PR #99，Worker 6607bd6f，純前端沒跑 kv-snapshots）。截圖 `.claude/shots/pack-e1/`（不進 git）。agy gemini-4-neon-medium 實作，Claude 補異圖標示。正式站 OP-18 複製缺卡清單 152 張完整、來源網址正確；`npm test` 1339。未測：真手機剪貼簿權限、超過 30 頁（約 1,440 張）的系列會被截斷。主控台仍有卡圖 NotSameSite 錯誤（既有問題，見 P1-A）。
 - **E2 願望單＋可換：已上線**（12-03；PR #100，Worker 86981e66，純前端沒跑 kv-snapshots）。站長從 5 版預覽（`.claude/shots/ux5/`）選 V2：分類改標題下方底線頁籤、「徵／可換 ×N」為卡圖左下角標（左上留給異圖）、摘要跟著分頁、可換張數改 − ＋ 加減鈕（走 `setTrade`）。正式站實測頁籤、摘要、角標、加減鈕、同步項目驗證都對，測試卡已清。未做：願望單／可換分頁的參考總值仍是整個收藏。截圖 `.claude/shots/pack-e2/`。收藏加選用 `wish`（可數量 0）／`trade`；伺服器存 jsonb 不用改資料庫，但 `normalizeSyncEntry` 原本會把數量 0 整包 400，已改。Claude 修 `syncSig`：只在用到新欄位時才變（否則上線後所有舊收藏會重新蓋時間）。agy gemini-4-neon-high 實作；`npm test` 1352；本機實測同步驗證、寫回、收換文字都對。已知：快取舊版 JS 的裝置會在本機略過數量 0 的願望單直到重新整理。
-- **CI 紅燈（既有，非 E2）**：main 自 #96 起每次 `test` 都失敗在 Browser reliability smoke「mobile-390 landing keyboard focus is hard to see：A.skip-link focus ring 1.67:1」（`catalog-layout.css` 首頁 skip-link 用 #E7BA4C 外框，對比不足）。待修。
-- **下一步：E3 購入成本＋總值曲線**（或先修上面 CI）。
+- **CI 已轉綠**（PR #101，Worker bfd9b1f4）：skip-link 焦點框改深色＋金外圈；煙霧測試跟上 #96 的「導覽不自動跳出」與 E1／E2 管理選單。`npm test` 偶發一項 hot-cards 失敗，重跑即過。
+- **E3 購入成本＋總值走勢：預覽待站長看截圖**（PR #102，分支 `pack-e3-cost-history`，截圖 `.claude/shots/pack-e3/`）。選用欄位 `cost`（一款總成本，整數 ≤1,000 萬），syncSig 只在有成本時才變；ⓘ 顯示成本、各來源帳面損益、總值走勢（localStorage `cardscope-value-history`，只存這台裝置，最多 400 天，不進備份不同步）。預覽代理放行唯讀 POST `/api/prices/reference`。agy gemini-4-neon-high 實作；`npm test` 1362。同意後合併＋`npx wrangler deploy`（純前端，不跑 kv-snapshots）。
+- **待查（站長回報 12-03）**：首頁漲幅榜點「基拉祈 V」說失效，Claude 未重現（詳細資料能開）。找到兩個可疑處：①漲幅榜「NT$ 443→1,654 +273%」與詳細資料頂部「NT$ 1,406 ▼17.8% 近 7 天」矛盾（詳細資料下方 Cardmarket 快照 11-28 是 NT$ 1,655，頂部用 12-03 另一個價）；②`/?game=pokemon&card=pokemon-pokemontcg-swsh10-170` 會把網址改成日版最新系列 m6a 當背景，關掉後找不到這張卡。等站長說看到哪一種。
 
 ## 主庫 Disk IO Budget 快見底：監測改輕量（2026-12-02 晚，Claude，PR #94，Worker e6f1b238）
 - 元兇：UptimeRobot「cardseek 第二庫 (UA)」每 5 分鐘打 `/api/catalog/health`，每次跑約 19 秒的 `catalog_health_snapshot_v2`。11-30 起共 622 次、讀約 3.7 GB，佔主庫讀取約 55%。前端沒用到這個網址。
