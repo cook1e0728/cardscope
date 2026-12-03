@@ -72,7 +72,7 @@ test('primary catalog content is moved ahead of secondary coverage content',()=>
 });
 
 test('card detail waits only for core card data',()=>{
-  const coreFetch=ui.indexOf("const cr=await fetch('/api/cards/'");
+  const coreFetch=ui.indexOf("const getCard=()=>fetch('/api/cards/'");
   const optionalFetch=ui.indexOf('Promise.allSettled',coreFetch);
   const coreCheck=ui.indexOf('if(!cr.ok)throw Error',coreFetch);
   assert.ok(coreFetch>=0&&coreCheck>coreFetch&&optionalFetch>coreCheck,'optional market/report requests must start after the core card response succeeds');
