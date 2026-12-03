@@ -1,0 +1,152 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
+const storeSource = read('collection-store.js');
+const ui = read('ui-enhancements.js');
+const win = {};
+new Function('window', storeSource)(win);
+const CS = win.CollectionStore;
+
+const between = (from, to) => {
+  const start = ui.indexOf(from), end = ui.indexOf(to, start);
+  assert.ok(start >= 0 && end > start, `${from} … ${to}`);
+  return ui.slice(start, end);
+};
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const price = (provider, variant, amount, amountTwd, snapshotDate = '2026-12-03', currency = provider === 'cardmarket' ? 'EUR' : 'USD') => ({
+  provider, variant, currency, amount, amountTwd, snapshotDate
+});
+
+test('tradeBalance: compares per provider without mixing, tracks counts, missing prices, and diff signs', () => {
+  const prices = {
+    a: [price('cardmarket', 'holo', 15, 500), price('tcgplayer', 'holofoil', 20, 650)],
+    b: [price('cardmarket', 'holo', 20, 700)],
+    c: [], // no price at all
+    d: [price('cardmarket', 'holo', 50, 1650), price('tcgplayer', 'holofoil', 10, 300)],
+    e: [price('cardmarket', 'holo', 5, 100), price('cardmarket', 'reverse', 2, 50)] // multiple finishes
+  };
+
+  // Positive diff on Cardmarket (+450), negative diff on TCGplayer (-350), card c missing price
+  const out = CS.tradeBalance(
+    [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    [{ id: 'd' }, { id: 'e', finish: 'reverse' }],
+    prices
+  );
+  assert.deepEqual(out.byProvider.cardmarket, {
+    give: 1200,
+    get: 1700,
+    diff: 500,
+    giveCounted: 2,
+    getCounted: 2
+  });
+  assert.deepEqual(out.byProvider.tcgplayer, {
+    give: 650,
+    get: 300,
+    diff: -350,
+    giveCounted: 1,
+    getCounted: 1
+  });
+  assert.equal(out.give.total, 3);
+  assert.equal(out.get.total, 2);
+
+  // Even trade (diff === 0) and provider omitted when neither side has a price from it
+  const even = CS.tradeBalance([{ id: 'b' }], [{ id: 'b' }], prices);
+  assert.deepEqual(Object.keys(even.byProvider), ['cardmarket']);
+  assert.equal(even.byProvider.cardmarket.diff, 0);
+
+  // Empty sides
+  const empty = CS.tradeBalance([], [], prices);
+  assert.deepEqual(empty.byProvider, {});
+});
+
+test('trade calculator UI wiring: menu item, quick-fill labels, aria-live, 44px targets, <640px stack, CSP clean', () => {
+  assert.match(ui, /data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</);
+  assert.ok(ui.indexOf('data-coll-copy-trade') < ui.indexOf('data-coll-trade-calc'), '面交計算機 appears after 複製收換清單');
+  assert.match(ui, /加入我的可換卡/);
+  assert.match(ui, /加入我的願望單/);
+  assert.match(ui, /id="collTradeCalcTitle" tabindex="-1">面交計算機/);
+  assert.match(ui, /id="tcSummary" aria-live="polite"/);
+  assert.match(ui, /有卡沒有該來源參考價時，差額只供參考。/);
+  assert.match(ui, /參考價是歐美平台行情換算，不是台灣成交價；面交請以雙方議定為準。/);
+  assert.match(ui, /@media\(max-width:639px\)\{\.tc-cols\{grid-template-columns:1fr\}\}/);
+  assert.match(ui, /\.tc-close,\.tc-fill,\.tc-remove\{min-width:44px;min-height:44px/);
+  assert.doesNotMatch(ui, /[\s"'`]on[a-z]+\s*=\s*\\?["']/);
+});
+
+test('trade calculator runtime: quick-fill, price Map cache, 50-card cap, and summary text (你多拿／你少拿／打平)', async () => {
+  const nodes = new Map();
+  const mkNode = (id = '') => {
+    const el = {
+      id, hidden: false, disabled: false, innerHTML: '', textContent: '', children: [],
+      firstChild: null,
+      setAttribute(k, v) { this[k] = v; },
+      append(...items) { this.children.push(...items); if (!this.firstChild) this.firstChild = this.children[0] || null; },
+      querySelector(sel) {
+        if (!el._subs) el._subs = new Map();
+        if (!el._subs.has(sel)) el._subs.set(sel, mkNode());
+        return el._subs.get(sel);
+      }
+    };
+    if (id) nodes.set(id, el);
+    return el;
+  };
+  const host = mkNode('collTradeCalc');
+  host.firstChild = mkNode(); // pretend skeleton is already mounted
+  const summary = mkNode('tcSummary');
+  const fetchCalls = [];
+  const pricesDb = {
+    t1: [price('cardmarket', 'holo', 30, 1200), price('tcgplayer', 'holofoil', 30, 900)],
+    w1: [price('cardmarket', 'holo', 40, 1650), price('tcgplayer', 'holofoil', 20, 600)],
+    w2: [] // missing price
+  };
+  const sandbox = vm.createContext({
+    CS, e: esc, $: id => nodes.get(id) || null,
+    C: { series: [] },
+    setCodeText: v => String(v || ''),
+    cardOpenId: c => c.id,
+    cardForWatch: id => ({ id, nameZh: `卡 ${id}`, officialCardNumber: id, v: 1 }),
+    collectionItems: () => [{ id: 't1', quantity: 2, trade: 1, finish: '' }],
+    collectionEntries: () => [{ id: 't1', quantity: 2, trade: 1, finish: '' }, { id: 'w1', quantity: 0, wish: true }, { id: 'w2', quantity: 0, wish: true }],
+    fetch: async (_url, opts) => {
+      const req = JSON.parse(opts.body);
+      fetchCalls.push(req.cardIds);
+      return { ok: true, json: async () => ({ data: { cards: req.cardIds.map(id => ({ cardId: id, prices: pricesDb[id] || [] })) } }) };
+    },
+    setTimeout, clearTimeout
+  });
+  vm.runInContext(between('// ── 面交計算機', 'function renderCollectionExtras'), sandbox);
+
+  vm.runInContext('tradeCalc.open = true', sandbox);
+  sandbox.fillTradeCalc('give');
+  sandbox.fillTradeCalc('get');
+  await new Promise(r => setImmediate(r));
+  await new Promise(r => setImmediate(r));
+
+  assert.equal(fetchCalls.length, 2, 'fetches give and get newly added ids');
+  assert.match(summary.innerHTML, /Cardmarket<\/b>：給出 NT\$ 1,200（1\/1 張有價）・換到 NT\$ 1,650（1\/2）・差額 \+NT\$ 450（你多拿）/);
+  assert.match(summary.innerHTML, /TCGplayer<\/b>：給出 NT\$ 900（1\/1 張有價）・換到 NT\$ 600（1\/2）・差額 −NT\$ 300（你少拿）/);
+  assert.match(summary.innerHTML, /有卡沒有該來源參考價時，差額只供參考。/);
+
+  // Adding an already-cached id does NOT trigger a new fetch
+  const beforeCalls = fetchCalls.length;
+  sandbox.addTradeCalcCard('give', { id: 't1', nameZh: '卡 t1' });
+  await new Promise(r => setImmediate(r));
+  assert.equal(fetchCalls.length, beforeCalls, 'cached card id is not refetched');
+
+  // Even trade shows 打平
+  vm.runInContext('tradeCalc.give = [{uid:1,id:"t1",name:"卡 t1",sub:"",finish:""}]; tradeCalc.get = [{uid:2,id:"t1",name:"卡 t1",sub:"",finish:""}]; renderTradeCalcLists();', sandbox);
+  assert.match(summary.innerHTML, /差額 NT\$ 0（打平）/);
+
+  // 50-card limit per side
+  for (let i = 0; i < 60; i++) sandbox.addTradeCalcCard('give', { id: `extra-${i}`, nameZh: `額外 ${i}` });
+  assert.equal(vm.runInContext('tradeCalc.give.length', sandbox), 50);
+  assert.match(vm.runInContext('tradeCalc.notice.give', sandbox), /每邊最多 50 張卡/);
+});
+
+test('trade calculator: a source missing on one side says it cannot compare instead of a fake difference', () => {
+  const ui = readFileSync(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  assert.match(ui, /const diffText=!row\.giveCounted\|\|!row\.getCounted\?'無法比較（有一邊沒有這個來源的參考價）'/);
+});

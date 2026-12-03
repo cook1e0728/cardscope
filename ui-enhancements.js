@@ -1130,6 +1130,42 @@ nextStageStyle.textContent=`
   .coll-history-legend i{display:inline-block;width:12px;height:3px;border-radius:2px}
   .coll-hist-cardmarket{background:var(--v2-ink,#211C17)}
   .coll-hist-tcgplayer{background:#B8860B}
+  .coll-trade-calc{display:grid;gap:12px;margin:10px 0 14px;padding:14px;border:1px solid #D9D1C0;border-radius:12px;background:#FBF9F4;color:#1F1B16;box-sizing:border-box;max-width:100%}
+  .coll-trade-calc[hidden]{display:none}
+  .tc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tc-head h3{margin:0;font-size:18px}
+  .tc-head h3:focus-visible,.coll-trade-calc button:focus-visible,.coll-trade-calc input:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:2px}
+  .tc-close,.tc-fill,.tc-remove{min-width:44px;min-height:44px;padding:0 12px;border:1px solid #D9D1C0;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-sizing:border-box}
+  .tc-close:hover:not(:disabled),.tc-fill:hover:not(:disabled),.tc-remove:hover:not(:disabled){background:#F3ECE0}
+  .tc-fill:disabled{opacity:.5;cursor:not-allowed}
+  .tc-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tc-col{display:grid;gap:8px;align-content:start;min-width:0;padding:10px;border:1px solid #E7E1D4;border-radius:10px;background:#fff;box-sizing:border-box}
+  .tc-col-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+  .tc-col-head h4{margin:0;font-size:16px}
+  .tc-count{font-weight:600;color:#5A5348;font-variant-numeric:tabular-nums}
+  .tc-search{display:block}
+  .tc-search input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #B9AF9B;border-radius:8px;background:#F8F5EE;color:#1F1B16;font:inherit;font-size:14px;box-sizing:border-box}
+  .tc-note{margin:0;font-size:13px;color:#7A4F01}
+  .tc-note[hidden]{display:none}
+  .tc-results{display:grid;gap:4px;max-height:260px;overflow-y:auto}
+  .tc-results:empty{display:none}
+  .tc-res-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;border:1px solid #E7E1D4;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+  .tc-res-btn:hover{background:#F3EEE3}
+  .tc-res-btn img,.tc-res-noimg{flex:none;width:40px;height:56px;object-fit:contain;border-radius:4px;background:#EFEAE0}
+  .tc-res-text{min-width:0;display:grid;gap:2px}
+  .tc-res-name{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+  .tc-res-sub{font-size:12px;color:#5A5348;overflow-wrap:anywhere}
+  .tc-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+  .tc-list:empty{display:none}
+  .tc-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;border:1px solid #EFEAE0;border-radius:8px;background:#FBF9F4;min-width:0}
+  .tc-item-info{min-width:0;display:grid;gap:2px}
+  .tc-item-name{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+  .tc-item-sub,.tc-item-price{font-size:12px;color:#5A5348;overflow-wrap:anywhere}
+  .tc-summary{display:grid;gap:6px;padding:10px 12px;border:1px solid #E7E1D4;border-radius:10px;background:#fff;font-variant-numeric:tabular-nums}
+  .tc-summary p{margin:0;font-size:14px;overflow-wrap:anywhere}
+  .tc-warn{color:#7A4F01;font-size:13px}
+  .tc-footnote{margin:0;font-size:12px;color:#5A5348}
+  @media(max-width:639px){.tc-cols{grid-template-columns:1fr}}
   .modal.open{place-items:start center}
   .modal .dialog{max-height:calc(100dvh - 32px);overflow:auto}
   .card-zoom-viewport{min-height:clamp(260px,calc(100dvh - 142px),900px)}
@@ -1455,8 +1491,11 @@ async function loadSeriesTotals(){
 // 匯入預覽：確認前不動既有收藏。
 function importPreviewHtml(){
   const pending=collectionUi.pending;if(!pending)return '';
-  const {parsed,replace}=pending,existing=typeof collectionEntries==='function'?collectionEntries():collectionItems(),plan=CS.planImport(existing,parsed.items,replace),bad=parsed.problems,empty=!parsed.items.length,nothing=!plan.added&&!plan.updated&&!plan.removed;
-  return `<section class="coll-import" id="collImport" aria-label="匯入預覽"><h3 id="collImportTitle" tabindex="-1">匯入預覽</h3><p class="meta">${e(pending.fileName)}（${parsed.format==='csv'?'CSV':'JSON 備份'}，共 ${parsed.rows} 筆資料）。按下確認前不會改動你的收藏；同一張卡取較大的數量，不會相加，重複匯入不會翻倍。</p><p class="coll-import-counts" role="status"><b>將新增 ${plan.added} 筆、更新 ${plan.updated} 筆、略過 ${bad.length} 筆格式錯誤</b>${replace?`；移除目前有、檔案裡沒有的 ${plan.removed} 筆`:''}${plan.unchanged?`（另有 ${plan.unchanged} 筆內容相同，不變）`:''}</p>${bad.length?`<details><summary>看略過的原因（${bad.length>20?'前 20 筆':`${bad.length} 筆`}）</summary><ul>${bad.slice(0,20).map(({index,reason})=>`<li>第 ${index} 筆：${e(reason)}</li>`).join('')}</ul></details>`:''}${empty?'<p class="coll-skip">檔案裡沒有可匯入的資料。</p>':''}<label class="coll-replace"><input type="checkbox" data-coll-replace${replace?' checked':''}${empty?' disabled':''}> 以匯入檔取代全部（目前的收藏會被刪除，會再問一次）</label><div class="coll-import-actions"><button type="button" data-coll-import-confirm${empty||nothing?' disabled':''}>${replace?'取代全部收藏':'確認匯入'}</button><button type="button" data-coll-import-cancel>取消</button></div></section>`;
+  const {parsed,replace}=pending,existing=typeof collectionEntries==='function'?collectionEntries():collectionItems(),plan=CS.planImport(existing,parsed.items,replace),bad=parsed.problems,empty=!parsed.items.length,nothing=!plan.added&&!plan.updated&&!plan.removed,isExt=parsed.format==='external';
+  const extTitles={collectr:'從 Collectr 匯入',pricecharting:'從 PriceCharting 匯入',generic:'從 CSV 匯入'},extFormats={collectr:'Collectr CSV',pricecharting:'PriceCharting CSV',generic:'外部 CSV'};
+  const heading=isExt?extTitles[parsed.source]||'從 CSV 匯入':'匯入預覽',kind=isExt?extFormats[parsed.source]||'外部 CSV':parsed.format==='csv'?'CSV':'JSON 備份';
+  const badList=bad.slice(0,20).map(p=>`<li>${p.line!=null?`第 ${p.line} 列：${e(p.reason)}`:`第 ${p.index} 筆：${e(p.reason)}`}</li>`).join('');
+  return `<section class="coll-import" id="collImport" aria-label="匯入預覽"><h3 id="collImportTitle" tabindex="-1">${e(heading)}</h3><p class="meta">${e(pending.fileName)}（${e(kind)}，共 ${parsed.rows} 筆資料）。按下確認前不會改動你的收藏；同一張卡取較大的數量，不會相加，重複匯入不會翻倍。</p>${isExt?'<p class="meta">外部檔案的購入價幣別不明，沒有匯入成本，可在卡片上自行填寫。</p>':''}<p class="coll-import-counts" role="status"><b>將新增 ${plan.added} 筆、更新 ${plan.updated} 筆、略過 ${bad.length} 筆格式錯誤</b>${replace?`；移除目前有、檔案裡沒有的 ${plan.removed} 筆`:''}${plan.unchanged?`（另有 ${plan.unchanged} 筆內容相同，不變）`:''}</p>${bad.length?`<details><summary>看略過的原因（${bad.length>20?'前 20 筆':`${bad.length} 筆`}）</summary><ul>${badList}</ul></details>`:''}${empty?'<p class="coll-skip">檔案裡沒有可匯入的資料。</p>':''}<label class="coll-replace"><input type="checkbox" data-coll-replace${replace?' checked':''}${empty?' disabled':''}> 以匯入檔取代全部（目前的收藏會被刪除，會再問一次）</label><div class="coll-import-actions"><button type="button" data-coll-import-confirm${empty||nothing?' disabled':''}>${replace?'取代全部收藏':'確認匯入'}</button><button type="button" data-coll-import-cancel>取消</button></div></section>`;
 }
 function refreshGrid(){window.homeRails?.refreshCollect?.();if(inCollectionView()){renderCollectionPage();renderDetailCollect();return}renderWatchlistSummary();if($('cards')&&typeof currentCardRows!=='undefined')cards(currentCardRows,true);renderDetailCollect()}
 
@@ -1523,6 +1562,45 @@ async function importCollectionFile(file){
   let text='';try{text=await file.text()}catch{collectionStatus('讀不到這個檔案。既有收藏沒有變動。');return}
   const parsed=CS.parseImport(text);
   if(parsed.error){collectionUi.pending=null;renderCollectionExtras();collectionStatus(`沒有匯入：${parsed.error}。既有收藏沒有變動。`);return}
+  if(parsed.format==='external'){
+    const ext=parsed.external,srcLabel={collectr:'Collectr',pricecharting:'PriceCharting',generic:'CSV'}[ext.source]||'CSV';
+    collectionUi.pending=null;renderCollectionExtras();
+    collectionStatus(`正在比對 ${ext.rows.length} 列（${srcLabel}）…`);
+    // 相同卡名只查一次，且最多同時 2 個請求，避免打爆搜尋端點。
+    const queries=new Map();
+    for(const row of ext.rows){const key=row.name.trim().toLowerCase();if(!queries.has(key))queries.set(key,row.name)}
+    const queue=[...queries.entries()],cache=new Map();
+    const worker=async()=>{
+      while(queue.length){
+        const [key,q]=queue.shift();
+        try{
+          const res=await fetch('/api/search?q='+encodeURIComponent(q)+'&limit=10');
+          if(!res.ok)cache.set(key,{ok:false});
+          else{const body=await res.json().catch(()=>null);cache.set(key,body&&Array.isArray(body.data)?{ok:true,data:body.data}:{ok:false})}
+        }catch{cache.set(key,{ok:false})}
+      }
+    };
+    await Promise.all(Array.from({length:Math.min(2,queue.length)},worker));
+    const seriesMap=new Map((typeof C!=='undefined'&&Array.isArray(C?.series)?C.series:[]).map(s=>[s.id,s]));
+    const seriesNameOf=id=>{const row=seriesMap.get(id);return row?[row.nameEn,row.nameZh,row.nameJa,row.officialCode].filter(Boolean).join(' '):''};
+    const matched=[],problems=[...(parsed.problems||[])];
+    for(const row of ext.rows){
+      const key=row.name.trim().toLowerCase(),res=cache.get(key),label=[row.name,row.number].filter(Boolean).join(' ');
+      if(!res?.ok){problems.push({line:row.line,reason:`${label}：暫時查不到，請稍後再匯入一次`});continue}
+      const hit=CS.pickExternalMatch(row,res.data,seriesNameOf);
+      if(hit.id)matched.push({row,raw:{id:hit.id,quantity:row.quantity,condition:row.graded?'SLAB':''}});
+      else problems.push({line:row.line,reason:`${label}：${hit.reason}`});
+    }
+    const checked=CS.collect(matched.map(m=>m.raw),{strict:true});
+    for(const p of checked.problems){
+      const src=matched[p.index-1]?.row,label=src?[src.name,src.number].filter(Boolean).join(' '):'';
+      problems.push({line:src?.line??p.index,reason:label?`${label}：${p.reason}`:p.reason});
+    }
+    problems.sort((a,b)=>(a.line??0)-(b.line??0));
+    collectionUi.pending={parsed:{format:'external',source:ext.source,items:checked.items,problems,rows:ext.rows.length+(parsed.problems||[]).length},fileName:file.name,replace:false};
+    collectionStatus('');renderCollectionExtras();$('collImportTitle')?.focus();$('collImport')?.scrollIntoView({block:'nearest'});
+    return;
+  }
   collectionUi.pending={parsed,fileName:file.name,replace:false};collectionStatus('');renderCollectionExtras();$('collImportTitle')?.focus();$('collImport')?.scrollIntoView({block:'nearest'});
 }
 async function confirmCollectionImport(){
@@ -1564,7 +1642,7 @@ window.openCollection=openCollection;
 function ensureCollectionHosts(){
   if(!$('collExtras')){
     const extras=document.createElement('div');extras.id='collExtras';extras.className='coll-extras';
-    extras.innerHTML='<p class="coll-status" id="collStatus" role="status" aria-live="polite"></p><div class="coll-summary" id="collSummary" hidden></div><div id="collImportHost"></div><section class="coll-series" id="collSeries" aria-label="各系列集卡進度" hidden></section>';
+    extras.innerHTML='<p class="coll-status" id="collStatus" role="status" aria-live="polite"></p><div class="coll-summary" id="collSummary" hidden></div><div id="collImportHost"></div><section class="coll-trade-calc" id="collTradeCalc" aria-labelledby="collTradeCalcTitle" hidden></section><section class="coll-series" id="collSeries" aria-label="各系列集卡進度" hidden></section>';
     $('cards').before(extras);
   }
   if(!$('collListSwitch')){
@@ -1574,7 +1652,7 @@ function ensureCollectionHosts(){
   }
   if(!$('collManage')){
     const box=document.createElement('div');box.id='collManage';box.className='coll-manage';
-    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 JSON 備份或 CSV 清單">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
+    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
     $('cardTools').append(box);
   }
 }
@@ -1591,6 +1669,146 @@ function renderCollectionSeries(){
   const host=$('collSeries');if(!host)return;
   host.hidden=!collectionUi.showSeries||!collectionItems().length;if(!host.hidden)host.innerHTML=collectionSeriesHtml();
 }
+// ── 面交計算機（純記憶體狀態，不寫入 localStorage）：左右兩邊搜尋或快速帶入，只在同一價格來源內比較參考總值 ──
+const TRADE_CALC_MAX=50;
+const tradeCalc={open:false,give:[],get:[],prices:new Map(),loading:new Set(),priceError:false,seq:0,timers:{give:0,get:0},reqs:{give:0,get:0},results:{give:[],get:[]},notice:{give:'',get:''}};
+function ensureTradeCalcHost(){
+  let host=$('collTradeCalc');
+  if(!host&&$('collExtras')){host=document.createElement('section');host.id='collTradeCalc';host.className='coll-trade-calc';host.setAttribute('aria-labelledby','collTradeCalcTitle');host.hidden=true;$('collExtras').append(host)}
+  return host;
+}
+function tradeCalcFreshPrices(){
+  const fresh={};
+  for(const [id,rows] of tradeCalc.prices)fresh[id]=(rows||[]).filter(p=>!p.stale);
+  return fresh;
+}
+function tradeCalcCardSub(card){
+  const p=card?.printings?.[0]||{},sid=p.seriesId||card?.seriesId;
+  const sRow=sid?(typeof C!=='undefined'&&C.series||[]).find(s=>s.id===sid):null;
+  const code=setCodeText(p.localSetCode||sRow?.officialCode||''),num=p.localCardNumber||card?.officialCardNumber||'';
+  return [code,num].filter(Boolean).join(' ');
+}
+function tradeCalcItemPriceText(item,fresh){
+  if(tradeCalc.loading.has(item.id))return '查詢參考價中…';
+  if(!tradeCalc.prices.has(item.id))return tradeCalc.priceError?'參考價暫時無法取得':'查詢參考價中…';
+  const v=CS.valuate([{id:item.id,quantity:1,condition:'',finish:item.finish||''}],fresh),entry=v.perEntry[item.id];
+  if(!entry||!entry.counted.length)return entry?.reason==='choose'?'有多個閃卡版本，未計入':'尚無參考價';
+  const parts=entry.counted.filter(({price})=>Number.isFinite(price.amountTwd)).map(({provider,price})=>`${CS.PROVIDER_LABELS[provider]} NT$ ${Math.round(price.amountTwd).toLocaleString()}`);
+  return parts.length?parts.join('・'):'尚無新台幣換算價';
+}
+function renderTradeCalcLists(){
+  const host=$('collTradeCalc');if(!host||host.hidden)return;
+  const fresh=tradeCalcFreshPrices();
+  const tradeableCount=collectionItems().filter(item=>item.trade>0).length;
+  const wishCount=collectionEntries().filter(item=>item.wish).length;
+  for(const side of ['give','get']){
+    const items=tradeCalc[side];
+    const countEl=host.querySelector(`[data-tc-count="${side}"]`);if(countEl)countEl.textContent=`(${items.length})`;
+    const fillBtn=host.querySelector(`[data-tc-fill="${side}"]`);if(fillBtn)fillBtn.disabled=(side==='give'?tradeableCount===0:wishCount===0)||items.length>=TRADE_CALC_MAX;
+    const noteEl=host.querySelector(`[data-tc-note="${side}"]`);
+    if(noteEl){noteEl.textContent=tradeCalc.notice[side]||'';noteEl.hidden=!tradeCalc.notice[side]}
+    const listEl=host.querySelector(`[data-tc-list="${side}"]`);
+    if(listEl){
+      const sideLabel=side==='give'?'我給出':'我換到';
+      listEl.innerHTML=items.map(item=>`<li class="tc-item"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="從${sideLabel}移除 ${e(item.name)}">移除</button></li>`).join('');
+    }
+  }
+  const sumEl=$('tcSummary');if(!sumEl)return;
+  const giveTotal=tradeCalc.give.length,getTotal=tradeCalc.get.length;
+  if(!giveTotal&&!getTotal){sumEl.innerHTML='<p class="meta">在兩邊加入卡片後，會依來源分別比較參考總值。</p>';return}
+  const bal=CS.tradeBalance(tradeCalc.give,tradeCalc.get,fresh);
+  const providers=Object.entries(CS.PROVIDER_LABELS).filter(([k])=>bal.byProvider[k]);
+  if(!providers.length){
+    sumEl.innerHTML=tradeCalc.loading.size?'<p class="meta">正在查詢參考價…</p>':tradeCalc.priceError?'<p class="meta">參考價暫時無法取得，請稍後再試。</p>':'<p class="meta">目前的卡片都沒有可計入的參考價。</p>';
+    return;
+  }
+  let hasMissing=false;
+  const rowsHtml=providers.map(([key,label])=>{
+    const row=bal.byProvider[key],gSum=Math.round(row.give),rSum=Math.round(row.get),diff=rSum-gSum;
+    if(row.giveCounted<giveTotal||row.getCounted<getTotal)hasMissing=true;
+    const diffText=!row.giveCounted||!row.getCounted?'無法比較（有一邊沒有這個來源的參考價）':diff>0?`+NT$ ${diff.toLocaleString()}（你多拿）`:diff<0?`−NT$ ${Math.abs(diff).toLocaleString()}（你少拿）`:'NT$ 0（打平）';
+    return `<p class="tc-row"><b>${e(label)}</b>：給出 NT$ ${gSum.toLocaleString()}（${row.giveCounted}/${giveTotal} 張有價）・換到 NT$ ${rSum.toLocaleString()}（${row.getCounted}/${getTotal}）・差額 ${diffText}</p>`;
+  }).join('');
+  sumEl.innerHTML=rowsHtml+(hasMissing?'<p class="tc-warn">有卡沒有該來源參考價時，差額只供參考。</p>':'')+(tradeCalc.loading.size?'<p class="meta">部分卡片仍在查詢參考價…</p>':'');
+}
+function renderTradeCalc(){
+  const host=ensureTradeCalcHost();if(!host)return;
+  host.hidden=!tradeCalc.open;
+  if(!tradeCalc.open)return;
+  if(!host.firstChild){
+    const col=(side,title,fillLabel)=>`<div class="tc-col" data-tc-col="${side}"><div class="tc-col-head"><h4>${title} <span class="tc-count" data-tc-count="${side}">(0)</span></h4><button type="button" class="tc-fill" data-tc-fill="${side}">${fillLabel}</button></div><label class="tc-search"><span class="sr-only">搜尋加入「${title}」的卡片</span><input type="search" data-tc-q="${side}" placeholder="搜尋卡名或卡號" autocomplete="off"></label><p class="tc-note" data-tc-note="${side}" role="status" hidden></p><div class="tc-results" data-tc-results="${side}"></div><ul class="tc-list" data-tc-list="${side}"></ul></div>`;
+    host.innerHTML=`<div class="tc-head"><h3 id="collTradeCalcTitle" tabindex="-1">面交計算機</h3><button type="button" class="tc-close" data-tc-close>關閉</button></div><div class="tc-cols">${col('give','我給出','加入我的可換卡')}${col('get','我換到','加入我的願望單')}</div><div class="tc-summary" id="tcSummary" aria-live="polite"></div><p class="tc-footnote">參考價是歐美平台行情換算，不是台灣成交價；面交請以雙方議定為準。</p>`;
+  }
+  renderTradeCalcLists();
+}
+async function loadTradeCalcPrices(ids){
+  const todo=[...new Set((ids||[]).filter(id=>id&&!tradeCalc.prices.has(id)&&!tradeCalc.loading.has(id)))];
+  if(!todo.length){renderTradeCalcLists();return}
+  todo.forEach(id=>tradeCalc.loading.add(id));tradeCalc.priceError=false;renderTradeCalcLists();
+  try{
+    for(let i=0;i<todo.length;i+=100){
+      const batch=todo.slice(i,i+100);
+      const res=await fetch('/api/prices/reference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cardIds:batch})});
+      if(!res.ok)throw Error(`HTTP ${res.status}`);
+      const body=(await res.json()).data,returned=new Set();
+      (body?.cards||[]).forEach(row=>{tradeCalc.prices.set(row.cardId,row.prices||[]);returned.add(row.cardId)});
+      batch.forEach(id=>{if(!returned.has(id))tradeCalc.prices.set(id,[])});
+    }
+  }catch{tradeCalc.priceError=true}
+  finally{todo.forEach(id=>tradeCalc.loading.delete(id));renderTradeCalcLists()}
+}
+function addTradeCalcCard(side,card){
+  if(tradeCalc[side].length>=TRADE_CALC_MAX){tradeCalc.notice[side]=`每邊最多 ${TRADE_CALC_MAX} 張卡。`;renderTradeCalcLists();return}
+  const id=String(cardOpenId(card)||card?.printings?.[0]?.cardId||card?.id||'');if(!id)return;
+  const label=card.nameZh||card.nameEn||card.nameJa||id,sub=tradeCalcCardSub(card);
+  tradeCalc[side].push({uid:++tradeCalc.seq,id,name:label,sub,finish:''});
+  tradeCalc.notice[side]='';renderTradeCalcLists();loadTradeCalcPrices([id]);
+}
+function fillTradeCalc(side){
+  const source=side==='give'?collectionItems().filter(item=>item.trade>0):collectionEntries().filter(item=>item.wish);
+  if(!source.length)return;
+  const existingIds=new Set(tradeCalc[side].map(x=>x.id)),addedIds=[];let capped=false;
+  for(const item of source){
+    if(existingIds.has(item.id))continue;
+    if(tradeCalc[side].length>=TRADE_CALC_MAX){capped=true;break}
+    const card=cardForWatch(item.id),known=card&&(!card.__watchlistSnapshot||card.v);
+    const label=known?(card.nameZh||card.nameEn||card.nameJa||item.id):item.id;
+    const sub=known?tradeCalcCardSub(card):'';
+    tradeCalc[side].push({uid:++tradeCalc.seq,id:item.id,name:label,sub,finish:item.finish||''});
+    existingIds.add(item.id);addedIds.push(item.id);
+  }
+  tradeCalc.notice[side]=capped?`已達每邊 ${TRADE_CALC_MAX} 張上限，其餘卡片未加入。`:'';
+  renderTradeCalcLists();if(addedIds.length)loadTradeCalcPrices(addedIds);
+}
+function scheduleTradeCalcSearch(side,rawQ){
+  clearTimeout(tradeCalc.timers[side]);
+  const q=String(rawQ||'').trim(),box=$('collTradeCalc')?.querySelector(`[data-tc-results="${side}"]`);
+  if(!q){tradeCalc.reqs[side]++;tradeCalc.results[side]=[];if(box)box.innerHTML='';return}
+  tradeCalc.timers[side]=setTimeout(async()=>{
+    const reqId=++tradeCalc.reqs[side];
+    if(box)box.innerHTML='<p class="meta">搜尋中…</p>';
+    try{
+      const res=await fetch('/api/search?q='+encodeURIComponent(q)+'&limit=8');
+      if(reqId!==tradeCalc.reqs[side])return;
+      if(!res.ok)throw Error(`HTTP ${res.status}`);
+      const body=await res.json(),rows=Array.isArray(body?.data)?body.data:[];
+      if(reqId!==tradeCalc.reqs[side])return;
+      tradeCalc.results[side]=rows;
+      if(!box)return;
+      if(!rows.length){box.innerHTML='<p class="meta">找不到符合的卡</p>';return}
+      box.innerHTML=rows.map((card,idx)=>{
+        const rawImg=card.printings?.[0]?.imageUrl||card.imageUrl||'',imgSrc=typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg,safeImg=/^https?:\/\/|^\//i.test(String(imgSrc||''))?imgSrc:'';
+        const title=card.nameZh||card.nameEn||card.nameJa||card.id,sub=tradeCalcCardSub(card);
+        const imgHtml=safeImg?`<img src="${e(safeImg)}" alt="" width="40" height="56" loading="lazy" data-img-error="swap-hidden"><span class="tc-res-noimg" aria-hidden="true" hidden></span>`:'<span class="tc-res-noimg" aria-hidden="true"></span>';
+        return `<button type="button" class="tc-res-btn" data-tc-add="${side}" data-tc-idx="${idx}">${imgHtml}<span class="tc-res-text"><span class="tc-res-name">${e(title)}</span>${sub?`<span class="tc-res-sub">${e(sub)}</span>`:''}</span></button>`;
+      }).join('');
+    }catch{
+      if(reqId!==tradeCalc.reqs[side])return;
+      tradeCalc.results[side]=[];
+      if(box)box.innerHTML='<p class="meta">搜尋暫時失敗，請稍後再試。</p>';
+    }
+  },300);
+}
 function renderCollectionExtras(){
   ensureCollectionHosts();
   const entries=collectionEntries(),ownedEmpty=!collectionItems().length,entriesEmpty=!entries.length,tradeEmpty=!entries.some(item=>item.wish||(item.quantity>0&&item.trade>0)),summary=$('collSummary'),importHost=$('collImportHost'),html=importPreviewHtml(),status=$('collStatus');
@@ -1601,7 +1819,7 @@ function renderCollectionExtras(){
   summary.hidden=entriesEmpty;if(!entriesEmpty&&!summary.firstChild)summary.innerHTML=collectionSummaryHtml();
   if(importHost.__html!==html){importHost.innerHTML=html;importHost.__html=html}
   document.querySelector('#collMenu [data-coll-series-toggle]')?.setAttribute('aria-checked',String(collectionUi.showSeries));
-  renderCollectionSeries();refreshCollectionValue();
+  renderTradeCalc();renderCollectionSeries();refreshCollectionValue();
 }
 function renderCollectionPage(){
   if(!inCollectionView()||!$('cards'))return;
@@ -1630,6 +1848,7 @@ function renderCollectionPage(){
 const rerenderCollection=()=>{if(inCollectionView())renderCollectionPage()};
 // 進入收藏頁（不是每次重畫）：價格與篩選從頭來，補齊快照後再查參考價。
 function enterCollectionPage(){
+  tradeCalc.open=false;
   Object.assign(collectionUi,{active:true,prices:{},priceMeta:null,pricesState:'idle',progress:'',pending:null,showSeries:false,filter:{game:'',series:'',list:''}});
   if(collectionEntries().length)resolveCollection().then(changed=>{if(changed)rerenderCollection();if(collectionItems().length)return loadCollectionPrices()});
   syncIfStale();
@@ -2271,6 +2490,7 @@ function onManageItem(item){
   else if(item.id==='collectionCsv'){downloadWatchlistCsv();collectionStatus(`已下載清單 CSV（${collectionItems().length} 款）。`);back()}
   else if('collCopyText' in item.dataset){copyCollectionList(back)}
   else if('collCopyTrade' in item.dataset){copyTradeList(back)}
+  else if('collTradeCalc' in item.dataset){tradeCalc.open=true;renderTradeCalc();$('collTradeCalcTitle')?.focus();$('collTradeCalc')?.scrollIntoView({block:'nearest'})}
   else if('collSeriesToggle' in item.dataset){collectionUi.showSeries=!collectionUi.showSeries;renderCollectionExtras();if(collectionUi.showSeries){loadSeriesTotals();$('collSeriesTitle')?.focus()}else back()}
 }
 function onCollectionClick(event){
@@ -2301,6 +2521,10 @@ function onCollectionClick(event){
   if(target.closest('[data-coll-explore]'))return Promise.resolve(window.openView?.('')).then(()=>{const tabs=$('channels');if(!tabs)return;window.scrollBelowHeader?.(tabs,8);(tabs.querySelector('.channel.on')||tabs.querySelector('.channel'))?.focus({preventScroll:true})});
   if(target.closest('[data-coll-import-confirm]'))return confirmCollectionImport();
   if(target.closest('[data-coll-import-cancel]')){collectionUi.pending=null;renderCollectionExtras();collectionStatus('已取消匯入，收藏沒有變動。');$('collManageBtn')?.focus()}
+  if(target.closest('[data-tc-close]')){tradeCalc.open=false;renderTradeCalc();$('collManageBtn')?.focus();return}
+  const tcFill=target.closest('[data-tc-fill]');if(tcFill&&!tcFill.disabled){fillTradeCalc(tcFill.dataset.tcFill);return}
+  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card)addTradeCalcCard(side,card);return}
+  const tcRem=target.closest('[data-tc-remove]');if(tcRem){const side=tcRem.dataset.tcRemove,uid=Number(tcRem.dataset.tcUid);tradeCalc[side]=tradeCalc[side].filter(x=>x.uid!==uid);tradeCalc.notice[side]='';renderTradeCalcLists();return}
 }
 function onCollectionKey(event){
   const button=$('collManageBtn'),menu=$('collMenu');if(!button||!menu)return;
@@ -2319,9 +2543,16 @@ function onCollectionChange(event){
   if(target.dataset?.collReplace!==undefined&&collectionUi.pending){collectionUi.pending.replace=target.checked;renderCollectionExtras();document.querySelector('#collImport [data-coll-replace]')?.focus();return}
   if(target.id==='collFile'){const file=target.files?.[0];target.value='';importCollectionFile(file)}
 }
+function onCollectionInput(event){
+  const input=event.target?.closest?.('[data-tc-q]');
+  if(!input||event.isComposing)return;
+  scheduleTradeCalcSearch(input.dataset.tcQ,input.value);
+}
 document.addEventListener('click',onCollectionClick);
 document.addEventListener('keydown',onCollectionKey);
 document.addEventListener('change',onCollectionChange);
+document.addEventListener('input',onCollectionInput);
+document.addEventListener('compositionend',event=>{const input=event.target?.closest?.('[data-tc-q]');if(input)scheduleTradeCalcSearch(input.dataset.tcQ,input.value)});
 // 收藏頁沒有遊戲的 renderGameLanding：render() 走到「全部遊戲」時改畫收藏牆；離開收藏頁就把 active 清掉，下次進來再重新補快照與查價。
 if(typeof renderGameLanding==='function'){
   const baseLanding=renderGameLanding;
