@@ -13,7 +13,7 @@
   - 11-22 到 11-25：Render 免費額度用完被暫停，背景工作還沒搬到 GitHub Actions。
   - 11-26 到 11-30：DB_SIZE_BRAKE 讓好幾輪暫停。
   - 12-01 起：Render `cardscope`（srv-da8eanrtqb8s739vcosg）因月額度重置自動恢復，每次 commit 到 main 都會自動部署。每次重啟，`server.mjs:1468` 都會再開一輪快照，跑幾百張就被下次部署中斷（`catalog_sync_runs` 裡一堆 `INTERRUPTED 0:8xxxxx`），蓋掉 GitHub Actions 的續跑位置。
-- 處理：使用者到 Render 後台停用服務（正式站全走 Cloudflare，Render 沒在用）。
+- 處理：使用者 12-03 20:43 已在 Render 後台暫停服務（suspenders: user，已確認）。正式站全走 Cloudflare。當時 GitHub Actions 那輪已從 `2:56353` 續跑進入舊系列段。
 - 停用後要做：觀察 1–2 天，看 `catalog_sync_runs` 是否出現 `completed`，舊系列（例：ex1）的 `max(snapshot_date)` 是否往前推。仍跑不完時，再改成最久沒更新的卡先查。
 
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
