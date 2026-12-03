@@ -1011,6 +1011,8 @@ async function mountRelatedCards(box,id,stale){
 }
 
 // 三段畫：①點下去立刻畫卡牆已有的資料；②卡片 API 回來後補上版本、系列、卡面文字（價格區塊標 aria-busy）；③市場資料回來後只填價格區塊。每一段回來都先確認還是現在要看的那張卡（stale），不是就丟掉。
+// 只有真的讀不到資料才說「連線失敗」；畫面程式出錯（也常是 TypeError）照實寫出來，回報時才分得出是哪一種
+function detailFailText(error){return error?.network||error?.name==='AbortError'?'連線失敗，請稍後再試':`卡片資料載入失敗：${error?.message||error?.name||'未知錯誤'}`}
 openCard=async function(id,options={}){
   // A slower earlier answer must not paint over the card clicked last (and leave the URL, position and shown card disagreeing).
   const version=++detailRequestVersion,stale=()=>version!==detailRequestVersion,box=$('detail'),refocusTop=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail .detail-ver-switch')),refocus=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail [data-version-card]'));
@@ -1020,7 +1022,9 @@ openCard=async function(id,options={}){
   if(options.keepPosition&&box.querySelector('.detail'))box.setAttribute('aria-busy','true');
   else{box.removeAttribute('aria-busy');const row=detailPreviewRow(id);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():'正在載入…';detailPainted('preview')}
   try{
-    const cr=await fetch('/api/cards/'+encodeURIComponent(id)+'?open=1'),cb=await cr.json();
+    // 手機網路偶爾斷一下：卡片資料讀不到（連不上或回應不是 JSON）就隔一下再試一次；兩次都失敗才算連線失敗
+    const getCard=()=>fetch('/api/cards/'+encodeURIComponent(id)+'?open=1').then(response=>response.json().then(body=>[response,body]));
+    const [cr,cb]=await getCard().catch(()=>stale()?[]:new Promise(resolve=>setTimeout(resolve,800)).then(getCard)).catch(error=>{error.network=true;throw error});
     if(stale())return;
     if(!cr.ok)throw Error(cb.error);
     const c=cb.data;
@@ -1060,7 +1064,7 @@ openCard=async function(id,options={}){
     activeDetailViewingRegion=viewingRegion;const slot=box.querySelector('[data-price-slot]');if(slot)slot.outerHTML=detailPriceMarkup(c,m.records);
     bindPriceTrend(c.game,m,c);
     const bindDetailPrice=()=>{const box=$('detail');box.querySelector('[data-detail-price]')?.addEventListener('click',jumpToPrice);const retry=box.querySelector('[data-detail-price-retry]');if(retry)retry.onclick=async()=>{retry.disabled=true;retry.querySelector('.dp-note').textContent='正在重新讀取…';let fresh=null;try{const r=await fetch('/api/cards/'+encodeURIComponent(id),{cache:'no-store'});fresh=r.ok?(await r.json()).data:null}catch{}if(stale())return;activeDetailViewingRegion=viewingRegion;retry.outerHTML=detailPriceMarkup(fresh||c,m.records);bindDetailPrice()}};bindDetailPrice();detailPainted('price')
-  }catch(error){if(stale())return;box.removeAttribute('aria-busy');box.innerHTML=`<div class="state">${e(failText('卡片資料載入失敗：',error))} <button type="button" class="notice-retry" data-detail-retry>重試</button></div>`;const retry=box.querySelector('[data-detail-retry]');if(retry){retry.onclick=()=>openCard(id,options);if(refocus)retry.focus()}detailPainted('error')}
+  }catch(error){if(stale())return;box.removeAttribute('aria-busy');if(!error?.network)console.error('openCard',error);box.innerHTML=`<div class="state">${e(detailFailText(error))} <button type="button" class="notice-retry" data-detail-retry>重試</button></div>`;const retry=box.querySelector('[data-detail-retry]');if(retry){retry.onclick=()=>openCard(id,options);if(refocus)retry.focus()}detailPainted('error')}
 };
 window.openCard=openCard;
 // 首頁大獎／最熱（home-rails.js）的 ☆：列上只有 cardId（實體卡 ID，ADR 0045 的收藏鍵）與少數欄位，組成最小的卡片物件給收藏快照用，其餘照搜尋結果的 ☆。
