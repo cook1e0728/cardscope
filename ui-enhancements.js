@@ -1134,8 +1134,8 @@ nextStageStyle.textContent=`
   .coll-trade-calc[hidden]{display:none}
   .tc-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .tc-head h3{margin:0;font-size:18px}
-  .tc-head h3:focus-visible,.coll-trade-calc button:focus-visible,.coll-trade-calc input:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:2px}
-  .tc-close,.tc-fill,.tc-remove{min-width:44px;min-height:44px;padding:0 12px;border:1px solid #D9D1C0;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-sizing:border-box}
+  .tc-head h3:focus-visible,.coll-trade-calc button:focus-visible,.coll-trade-calc input:focus-visible,.coll-trade-calc .tc-item:focus{outline:3px solid var(--y,#ffe500);outline-offset:2px}
+  .tc-close,.tc-fill,.tc-remove{min-width:44px;min-height:44px;padding:0 12px;border:1px solid #D9D1C0;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;flex:none;cursor:pointer;box-sizing:border-box}
   .tc-close:hover:not(:disabled),.tc-fill:hover:not(:disabled),.tc-remove:hover:not(:disabled){background:#F3ECE0}
   .tc-fill:disabled{opacity:.5;cursor:not-allowed}
   .tc-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -1147,7 +1147,7 @@ nextStageStyle.textContent=`
   .tc-search input{width:100%;min-height:44px;padding:8px 10px;border:1px solid #B9AF9B;border-radius:8px;background:#F8F5EE;color:#1F1B16;font:inherit;font-size:14px;box-sizing:border-box}
   .tc-note{margin:0;font-size:13px;color:#7A4F01}
   .tc-note[hidden]{display:none}
-  .tc-results{display:grid;gap:4px;max-height:260px;overflow-y:auto}
+  .tc-results{display:grid;grid-auto-rows:max-content;gap:4px;max-height:260px;overflow-y:auto}
   .tc-results:empty{display:none}
   .tc-res-btn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;border:1px solid #E7E1D4;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
   .tc-res-btn:hover{background:#F3EEE3}
@@ -1652,7 +1652,7 @@ function ensureCollectionHosts(){
   }
   if(!$('collManage')){
     const box=document.createElement('div');box.id='collManage';box.className='coll-manage';
-    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
+    box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><div class="coll-menu-scrim" data-coll-menu-scrim hidden></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
     $('cardTools').append(box);
   }
 }
@@ -1692,7 +1692,7 @@ function tradeCalcItemPriceText(item,fresh){
   if(tradeCalc.loading.has(item.id))return '查詢參考價中…';
   if(!tradeCalc.prices.has(item.id))return tradeCalc.priceError?'參考價暫時無法取得':'查詢參考價中…';
   const v=CS.valuate([{id:item.id,quantity:1,condition:'',finish:item.finish||''}],fresh),entry=v.perEntry[item.id];
-  if(!entry||!entry.counted.length)return entry?.reason==='choose'?'有多個閃卡版本，未計入':'尚無參考價';
+  if(!entry||!entry.counted.length)return entry?.reason==='choose'?'有多個閃卡版本，未計入':(tradeCalc.prices.get(item.id)||[]).some(p=>p.stale&&(!item.finish||CS.finishKey(p.variant)===CS.finishKey(item.finish)))?'參考價已過期（超過 7 天），未計入':'尚無參考價';
   const parts=entry.counted.filter(({price})=>Number.isFinite(price.amountTwd)).map(({provider,price})=>`${CS.PROVIDER_LABELS[provider]} NT$ ${Math.round(price.amountTwd).toLocaleString()}`);
   return parts.length?parts.join('・'):'尚無新台幣換算價';
 }
@@ -1710,7 +1710,9 @@ function renderTradeCalcLists(){
     const listEl=host.querySelector(`[data-tc-list="${side}"]`);
     if(listEl){
       const sideLabel=side==='give'?'我給出':'我換到';
-      listEl.innerHTML=items.map(item=>`<li class="tc-item"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="從${sideLabel}移除 ${e(item.name)}">移除</button></li>`).join('');
+      const act=listEl.ownerDocument?.activeElement,keep=act&&listEl.contains(act)&&act.matches?.('li.tc-item')?act.dataset.tcItem:'';// 價格回來重畫時焦點不掉
+      listEl.innerHTML=items.map(item=>`<li class="tc-item" tabindex="-1" data-tc-item="${item.uid}"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="從${sideLabel}移除 ${e(item.name)}">移除</button></li>`).join('');
+      if(keep)listEl.querySelector(`[data-tc-item="${keep}"]`)?.focus({preventScroll:true});
     }
   }
   const sumEl=$('tcSummary');if(!sumEl)return;
@@ -1798,9 +1800,9 @@ function scheduleTradeCalcSearch(side,rawQ){
       if(!rows.length){box.innerHTML='<p class="meta">找不到符合的卡</p>';return}
       box.innerHTML=rows.map((card,idx)=>{
         const rawImg=card.printings?.[0]?.imageUrl||card.imageUrl||'',imgSrc=typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg,safeImg=/^https?:\/\/|^\//i.test(String(imgSrc||''))?imgSrc:'';
-        const title=card.nameZh||card.nameEn||card.nameJa||card.id,sub=tradeCalcCardSub(card);
+        const title=card.nameZh||card.nameEn||card.nameJa||card.id,ref=usableReference(card),sub=[tradeCalcCardSub(card),card.printings?.[0]?.rarity||card.rarity].filter(Boolean).join('・'),old=ref?.snapshotDate&&Date.now()-Date.parse(ref.snapshotDate+'T00:00:00+08:00')>7*864e5,price=ref?.amountTwd>0?`${old?'已過期・':'參考價 '}NT$ ${Number(ref.amountTwd).toLocaleString()}`:'';
         const imgHtml=safeImg?`<img src="${e(safeImg)}" alt="" width="40" height="56" loading="lazy" data-img-error="swap-hidden"><span class="tc-res-noimg" aria-hidden="true" hidden></span>`:'<span class="tc-res-noimg" aria-hidden="true"></span>';
-        return `<button type="button" class="tc-res-btn" data-tc-add="${side}" data-tc-idx="${idx}">${imgHtml}<span class="tc-res-text"><span class="tc-res-name">${e(title)}</span>${sub?`<span class="tc-res-sub">${e(sub)}</span>`:''}</span></button>`;
+        return `<button type="button" class="tc-res-btn" data-tc-add="${side}" data-tc-idx="${idx}">${imgHtml}<span class="tc-res-text"><span class="tc-res-name">${e(title)}</span>${sub?`<span class="tc-res-sub">${e(sub)}</span>`:''}${price?`<span class="tc-res-sub tc-res-price">${e(price)}</span>`:''}</span></button>`;
       }).join('');
     }catch{
       if(reqId!==tradeCalc.reqs[side])return;
@@ -2360,6 +2362,9 @@ const manageItems=()=>[...document.querySelectorAll('#collMenu [role^="menuitem"
 function setManageMenu(open,focusFirst){
   const menu=$('collMenu'),button=$('collManageBtn');if(!menu||!button)return;
   menu.hidden=!open;button.setAttribute('aria-expanded',String(open));
+  const scrim=document.querySelector('[data-coll-menu-scrim]');if(scrim)scrim.hidden=!open;
+  // ≤760px 是底部抽屜（look-v2.css），不用捲；桌機下拉若超出視窗才捲到可見
+  if(open&&!matchMedia('(max-width:760px)').matches)menu.scrollIntoView({block:'nearest'});
   if(open&&focusFirst)manageItems()[0]?.focus();
 }
 function exportCollection(){
@@ -2508,6 +2513,7 @@ function onCollectionClick(event){
   }
   const menu=$('collMenu'),toggle=target.closest('#collManageBtn'),item=target.closest('#collMenu [role^="menuitem"]');
   if(toggle&&menu){const open=menu.hidden;setManageMenu(open,open&&event.detail===0);return}
+  if(target.closest('[data-coll-menu-scrim]')){setManageMenu(false);$('collManageBtn')?.focus();return}
   if(item&&!item.disabled)return onManageItem(item);
   if(menu&&!menu.hidden&&!target.closest('#collManage'))setManageMenu(false);
   const side=target.closest('#sideColl .coll-side-btn');
@@ -2523,7 +2529,7 @@ function onCollectionClick(event){
   if(target.closest('[data-coll-import-cancel]')){collectionUi.pending=null;renderCollectionExtras();collectionStatus('已取消匯入，收藏沒有變動。');$('collManageBtn')?.focus()}
   if(target.closest('[data-tc-close]')){tradeCalc.open=false;renderTradeCalc();$('collManageBtn')?.focus();return}
   const tcFill=target.closest('[data-tc-fill]');if(tcFill&&!tcFill.disabled){fillTradeCalc(tcFill.dataset.tcFill);return}
-  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card)addTradeCalcCard(side,card);return}
+  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card){const before=tradeCalc[side].length;addTradeCalcCard(side,card);if(tradeCalc[side].length===before)return;const q=$('collTradeCalc')?.querySelector(`[data-tc-q="${side}"]`);if(q)q.value='';scheduleTradeCalcSearch(side,'');$('collTradeCalc')?.querySelector(`[data-tc-list="${side}"] li:last-child`)?.focus()}/* 焦點留在剛加入的卡，手機不會再跳鍵盤 */return}
   const tcRem=target.closest('[data-tc-remove]');if(tcRem){const side=tcRem.dataset.tcRemove,uid=Number(tcRem.dataset.tcUid);tradeCalc[side]=tradeCalc[side].filter(x=>x.uid!==uid);tradeCalc.notice[side]='';renderTradeCalcLists();return}
 }
 function onCollectionKey(event){

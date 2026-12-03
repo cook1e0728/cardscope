@@ -288,7 +288,7 @@
   async function load(slot,options={}){
     if(!slot||slot.dataset.ptState==='loading'||slot.dataset.ptState==='done')return;
     const cardId=slot.dataset.priceTrend,fetchFn=options.fetchFn||root.fetch.bind(root),alive=()=>slot.isConnected&&slot.dataset.priceTrend===cardId,details=options.details;
-    slot.dataset.ptState='loading';slot.innerHTML='<div class="state" role="status">正在讀取價格紀錄…</div>';
+    slot.dataset.ptState='loading';slot.innerHTML='<div class="state" role="status">正在讀取價格紀錄…通常幾秒內完成</div>';
     let history=null,status=0;
     try{const response=await fetchFn(`/api/cards/${encodeURIComponent(cardId)}/price-history`);status=response.status;if(response.ok)history=await response.json()}catch{history=null}
     if(!alive())return;
@@ -447,7 +447,7 @@
   const OV_NATURE={cardmarket:'參考價',tcgplayer:'市價'},OV_STATE={loading:['讀取中…','wait'],yes:['有','yes'],no:['沒有','no'],error:['查不到','no'],na:['不查詢','no']};
   const OV_EBAY_ID='ebay-listings',OV_GRADED_ID='graded-prices';
   function platformsBlock(platforms,searchName){
-    if(platforms===undefined)return '<p class="meta" role="status">正在讀取價格紀錄…</p>';
+    if(platforms===undefined)return '<p class="meta" role="status">正在讀取價格紀錄…通常幾秒內完成</p>';
     if(!platforms)return '<p class="meta" role="status">暫時讀不到價格紀錄，不影響其他資料。</p>';
     const {text,recent=[],stale=[]}=platforms,link=row=>row.url?`<a href="${esc(row.url)}" target="_blank" rel="noopener noreferrer">到 ${esc(row.market)} 看這張</a>`:searchName?`<a href="${esc(searchUrl(row.provider,searchName))}" target="_blank" rel="noopener noreferrer">到 ${esc(row.market)} 搜尋這張</a>`:'';
     const table=recent.length?`<p class="meta">${esc(text)}</p><div class="ptl-table" role="region" aria-label="Cardmarket 與 TCGplayer 參考價，可捲動" tabindex="0"><table><thead><tr><th scope="col">價格性質與版本</th><th scope="col">新台幣<span class="pov-th-sub">（原幣・更新日）</span></th></tr></thead><tbody>${recent.map(row=>`<tr><td><b>${esc(row.market)} ${esc(OV_NATURE[row.provider]||'參考價')}</b> ${esc(row.label)}${link(row)?`<br>${link(row)}`:''}</td><td><b>${esc(row.twd)}</b><br><small>${row.original?`${esc(row.original)}・`:''}${esc(md(row.time))} 更新</small></td></tr>`).join('')}</tbody></table></div>`:`<p class="meta" role="status">${stale.length?'沒有近期參考價。':'沒有參考價：這張卡沒有 Cardmarket 或 TCGplayer 的價格紀錄。'}</p>`;
