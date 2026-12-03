@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
+- 核對：#4 寶可夢參考價排序**已存在**（寶可夢系列頁排序選單會出現「參考價從高到低／低到高」），跳過。#2 原有「還缺 N」只篩已載入的 48 張。
+- 建議順序：E1 缺卡清單＋複製 PTT／LINE 文字（#2＋#3）→ E2 願望單／可換（收藏加狀態欄位，同步格式要改）→ E3 購入成本＋總值曲線 → E4 匯入 Collectr／PriceCharting CSV（要先拿樣本）→ E5 面交計算機。#2 的「批次勾選」先不做（卡牆已有一鍵加減）。
+- **E1 預覽待站長看截圖**：PR #99（分支 `pack-e1-copy-lists`），截圖 `.claude/shots/pack-e1/`（不進 git）。agy gemini-4-neon-medium 實作，Claude 補異圖標示。本機 OP-18 152 張完整、375 無溢出、手動複製視窗焦點正確；`npm test` 1339。同意後合併＋`npx wrangler deploy`（純前端，不跑 kv-snapshots）。
+
 ## 主庫 Disk IO Budget 快見底：監測改輕量（2026-12-02 晚，Claude，PR #94，Worker e6f1b238）
 - 元兇：UptimeRobot「cardseek 第二庫 (UA)」每 5 分鐘打 `/api/catalog/health`，每次跑約 19 秒的 `catalog_health_snapshot_v2`。11-30 起共 622 次、讀約 3.7 GB，佔主庫讀取約 55%。前端沒用到這個網址。
 - 修法：新增 `/api/catalog/health?storage=1`，只回 storage／secondStorage 狀態；監測網址已改成它，關鍵字不變。正式站回應 0.9 秒。
