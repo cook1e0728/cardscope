@@ -470,7 +470,7 @@ html.look-clean body[data-view] .cards .card.card-list .card-list-facts strong{c
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference{min-height:0;width:100%;max-width:100%;flex-wrap:wrap;white-space:normal;overflow:hidden}
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   html.look-clean body[data-view] .cards .card .favorite-toggle{margin:0 -4px 0 0}
-  html.look-clean body[data-view] #cardControls{flex-wrap:nowrap;overflow-x:auto;padding:2px 32px 2px 0;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+  html.look-clean body[data-view] #cardControls{flex-wrap:nowrap;overflow-x:auto;padding:2px 32px 2px 0;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
   html.look-clean body[data-view] #cardControls .filter-field{order:2}
   html.look-clean body[data-view] #cardControls .filter-field:has(#cardSort){order:1}
   html.look-clean body[data-view] #cardControls .filter-field:has(#rarityFilter){order:2}

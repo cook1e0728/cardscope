@@ -1692,7 +1692,7 @@ function tradeCalcItemPriceText(item,fresh){
   if(tradeCalc.loading.has(item.id))return '查詢參考價中…';
   if(!tradeCalc.prices.has(item.id))return tradeCalc.priceError?'參考價暫時無法取得':'查詢參考價中…';
   const v=CS.valuate([{id:item.id,quantity:1,condition:'',finish:item.finish||''}],fresh),entry=v.perEntry[item.id];
-  if(!entry||!entry.counted.length)return entry?.reason==='choose'?'有多個閃卡版本，未計入':'尚無參考價';
+  if(!entry||!entry.counted.length)return entry?.reason==='choose'?'有多個閃卡版本，未計入':(tradeCalc.prices.get(item.id)||[]).some(p=>p.stale)?'參考價已過期（超過 7 天），未計入':'尚無參考價';
   const parts=entry.counted.filter(({price})=>Number.isFinite(price.amountTwd)).map(({provider,price})=>`${CS.PROVIDER_LABELS[provider]} NT$ ${Math.round(price.amountTwd).toLocaleString()}`);
   return parts.length?parts.join('・'):'尚無新台幣換算價';
 }
@@ -1710,7 +1710,9 @@ function renderTradeCalcLists(){
     const listEl=host.querySelector(`[data-tc-list="${side}"]`);
     if(listEl){
       const sideLabel=side==='give'?'我給出':'我換到';
-      listEl.innerHTML=items.map(item=>`<li class="tc-item"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="從${sideLabel}移除 ${e(item.name)}">移除</button></li>`).join('');
+      const act=listEl.ownerDocument?.activeElement,keep=act&&listEl.contains(act)&&act.matches?.('li.tc-item')?act.dataset.tcItem:'';// 價格回來重畫時焦點不掉
+      listEl.innerHTML=items.map(item=>`<li class="tc-item" tabindex="-1" data-tc-item="${item.uid}"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="從${sideLabel}移除 ${e(item.name)}">移除</button></li>`).join('');
+      if(keep)listEl.querySelector(`[data-tc-item="${keep}"]`)?.focus();
     }
   }
   const sumEl=$('tcSummary');if(!sumEl)return;
@@ -1798,9 +1800,9 @@ function scheduleTradeCalcSearch(side,rawQ){
       if(!rows.length){box.innerHTML='<p class="meta">找不到符合的卡</p>';return}
       box.innerHTML=rows.map((card,idx)=>{
         const rawImg=card.printings?.[0]?.imageUrl||card.imageUrl||'',imgSrc=typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg,safeImg=/^https?:\/\/|^\//i.test(String(imgSrc||''))?imgSrc:'';
-        const title=card.nameZh||card.nameEn||card.nameJa||card.id,ref=usableReference(card),sub=[tradeCalcCardSub(card),card.printings?.[0]?.rarity||card.rarity,ref?.amountTwd>0?`NT$ ${Number(ref.amountTwd).toLocaleString()}`:''].filter(Boolean).join('・');
+        const title=card.nameZh||card.nameEn||card.nameJa||card.id,ref=usableReference(card),sub=[tradeCalcCardSub(card),card.printings?.[0]?.rarity||card.rarity].filter(Boolean).join('・'),old=ref?.snapshotDate&&Date.now()-Date.parse(ref.snapshotDate)>7*864e5,price=ref?.amountTwd>0?`${old?'已過期・':'參考價 '}NT$ ${Number(ref.amountTwd).toLocaleString()}`:'';
         const imgHtml=safeImg?`<img src="${e(safeImg)}" alt="" width="40" height="56" loading="lazy" data-img-error="swap-hidden"><span class="tc-res-noimg" aria-hidden="true" hidden></span>`:'<span class="tc-res-noimg" aria-hidden="true"></span>';
-        return `<button type="button" class="tc-res-btn" data-tc-add="${side}" data-tc-idx="${idx}">${imgHtml}<span class="tc-res-text"><span class="tc-res-name">${e(title)}</span>${sub?`<span class="tc-res-sub">${e(sub)}</span>`:''}</span></button>`;
+        return `<button type="button" class="tc-res-btn" data-tc-add="${side}" data-tc-idx="${idx}">${imgHtml}<span class="tc-res-text"><span class="tc-res-name">${e(title)}</span>${sub?`<span class="tc-res-sub">${e(sub)}</span>`:''}${price?`<span class="tc-res-sub tc-res-price">${e(price)}</span>`:''}</span></button>`;
       }).join('');
     }catch{
       if(reqId!==tradeCalc.reqs[side])return;
@@ -2360,7 +2362,7 @@ const manageItems=()=>[...document.querySelectorAll('#collMenu [role^="menuitem"
 function setManageMenu(open,focusFirst){
   const menu=$('collMenu'),button=$('collManageBtn');if(!menu||!button)return;
   menu.hidden=!open;button.setAttribute('aria-expanded',String(open));
-  if(open)menu.scrollIntoView({block:'nearest'});// 小螢幕選單下半段會落在底部導覽列後面
+  if(open)menu.scrollIntoView({block:'nearest'});// 選單 364px 高、按鈕在頁面上方，往上開放不下；只捲到底部導覽列上方為止
   if(open&&focusFirst)manageItems()[0]?.focus();
 }
 function exportCollection(){
@@ -2524,7 +2526,7 @@ function onCollectionClick(event){
   if(target.closest('[data-coll-import-cancel]')){collectionUi.pending=null;renderCollectionExtras();collectionStatus('已取消匯入，收藏沒有變動。');$('collManageBtn')?.focus()}
   if(target.closest('[data-tc-close]')){tradeCalc.open=false;renderTradeCalc();$('collManageBtn')?.focus();return}
   const tcFill=target.closest('[data-tc-fill]');if(tcFill&&!tcFill.disabled){fillTradeCalc(tcFill.dataset.tcFill);return}
-  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card){addTradeCalcCard(side,card);const q=$('collTradeCalc')?.querySelector(`[data-tc-q="${side}"]`);if(q){q.value='';q.focus()}scheduleTradeCalcSearch(side,'')}return}
+  const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card){addTradeCalcCard(side,card);const q=$('collTradeCalc')?.querySelector(`[data-tc-q="${side}"]`);if(q)q.value='';scheduleTradeCalcSearch(side,'');$('collTradeCalc')?.querySelector(`[data-tc-list="${side}"] li:last-child`)?.focus()}/* 焦點留在剛加入的卡，手機不會再跳鍵盤 */return}
   const tcRem=target.closest('[data-tc-remove]');if(tcRem){const side=tcRem.dataset.tcRemove,uid=Number(tcRem.dataset.tcUid);tradeCalc[side]=tradeCalc[side].filter(x=>x.uid!==uid);tradeCalc.notice[side]='';renderTradeCalcLists();return}
 }
 function onCollectionKey(event){

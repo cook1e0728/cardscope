@@ -151,12 +151,15 @@ test('trade calculator: a source missing on one side says it cannot compare inst
   assert.match(ui, /const diffText=!row\.giveCounted\|\|!row\.getCounted\?'無法比較（有一邊沒有這個來源的參考價）'/);
 });
 
-test('mobile tester fixes: menu stays above bottom bar, search shows rarity and price, search clears after add', () => {
+test('mobile tester fixes: menu opens upward above bottom bar, search shows rarity and price, focus stays on added card', () => {
   const ui = readFileSync(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
   const css = readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8');
   assert.match(ui, /if\(open\)menu\.scrollIntoView\(\{block:'nearest'\}\)/);
   assert.match(css, /\.coll-menu\{scroll-margin-bottom:88px\}/);
   assert.match(ui, /\.tc-results\{display:grid;grid-auto-rows:max-content;/);
-  assert.match(ui, /ref=usableReference\(card\),sub=\[tradeCalcCardSub\(card\),card\.printings\?\.\[0\]\?\.rarity\|\|card\.rarity/);
-  assert.match(ui, /addTradeCalcCard\(side,card\);const q=.*q\.value='';q\.focus\(\)\}scheduleTradeCalcSearch\(side,''\)/);
+  assert.match(ui, /price=ref\?\.amountTwd>0\?`\$\{old\?'已過期・':'參考價 '\}NT\$ /);
+  assert.match(ui, /some\(p=>p\.stale\)\?'參考價已過期（超過 7 天），未計入'/);
+  assert.match(ui, /if\(q\)q\.value='';scheduleTradeCalcSearch\(side,''\);.*li:last-child`\)\?\.focus\(\)/);
+  assert.match(ui, /<li class="tc-item" tabindex="-1" data-tc-item="\$\{item\.uid\}">/);
+  assert.match(ui, /if\(keep\)listEl\.querySelector\(`\[data-tc-item="\$\{keep\}"\]`\)\?\.focus\(\)/);
 });
