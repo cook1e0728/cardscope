@@ -248,5 +248,32 @@
   }
   const formatSyncCode=text=>(normalizeSyncCode(text)||'').replace(/(.{4})(?=.)/g,'$1-');
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS};
+  // ---- 收換卡文字清單（PTT／LINE 一鍵複製）----
+  const cleanPart=value=>String(value??'').trim();
+  const listGroupTitle=(gameName,seriesName)=>[cleanPart(gameName),cleanPart(seriesName)].filter(Boolean).join('｜');
+  const listQty=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):1};
+  function missingListText({gameName,seriesName,total,cards,url}={}){
+    const list=Array.isArray(cards)?cards:[],title=listGroupTitle(gameName,seriesName),all=Number.isFinite(Number(total))&&Number(total)>0?Number(total):list.length;
+    const lines=[`【CardSeek 缺卡清單】${title}（缺 ${list.length}／共 ${all}）`];
+    for(const card of list){const line=[cleanPart(card?.number),cleanPart(card?.name),cleanPart(card?.rarity)].filter(Boolean).join(' ');if(line)lines.push(line)}
+    const link=cleanPart(url);if(link)lines.push(`清單來源：${link}`);
+    return lines.join('\n');
+  }
+  function collectionListText({items,url}={}){
+    const list=Array.isArray(items)?items:[],groups=new Map();let totalCards=0;
+    for(const item of list){
+      const qty=listQty(item?.quantity);totalCards+=qty;
+      const key=listGroupTitle(item?.gameName,item?.seriesName);
+      if(!groups.has(key))groups.set(key,[]);
+      const base=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
+      const cond=cleanPart(item?.condition),suffix=`×${qty}${cond?`（${cond}）`:''}`;
+      groups.get(key).push(base?`${base} ${suffix}`:suffix);
+    }
+    const lines=[`【CardSeek 收藏清單】共 ${totalCards} 張`];
+    for(const [label,rows] of groups){if(label)lines.push(`■ ${label}`);lines.push(...rows)}
+    const link=cleanPart(url);if(link)lines.push(`清單來源：${link}`);
+    return lines.join('\n');
+  }
+
+  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText};
 })(typeof window!=='undefined'?window:globalThis);
