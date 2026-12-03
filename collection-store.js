@@ -112,13 +112,99 @@
     })};
   }
 
-  // Import preview input: a CardSeek JSON backup or CSV. Every check runs here, before anything is written; bad rows are skipped with the reason.
+  // ---- 外部 CSV 匯入（Collectr／PriceCharting／一般 CSV）----
+  // 欄名不分大小寫、去頭尾空白，將連字號／底線／空白視為相同。
+  const EXT_LIMIT=300,EXT_GRADED=/PSA|BGS|CGC|SGC|ARS|TAG|\b(10|9\.5|9)\b/i,EXT_UNGRADED=/\b(ungraded|raw)\b/i;
+  const normHeader=s=>String(s??'').trim().toLowerCase().replace(/[-_\s]+/g,' ');
+  const EXT_COLS={name:new Set(['product name','name','card name','card']),set:new Set(['set','set name','console name','console','expansion']),number:new Set(['card number','number','no','collector number']),quantity:new Set(['quantity','qty','count']),grade:new Set(['grade','condition','card condition'])};
+  function splitTrailingNumber(rawName){
+    const text=String(rawName??'').trim();
+    const hash=text.match(/^(.+?)\s+#([A-Za-z0-9][A-Za-z0-9/_-]*)$/);
+    if(hash)return{name:hash[1].trim(),number:hash[2].trim()};
+    const slash=text.match(/^(.+?)\s+([A-Za-z0-9_-]*\d[A-Za-z0-9_-]*\/[A-Za-z0-9_-]+)$/);
+    if(slash)return{name:slash[1].trim(),number:slash[2].trim()};
+    return{name:text,number:''};
+  }
+  function readExternalCsv(text){
+    const table=parseCsv(text),header=table[0]||[],rawLower=new Set(header.map(h=>String(h??'').trim().toLowerCase())),norms=header.map(normHeader),normSet=new Set(norms);
+    const findCol=set=>norms.findIndex(h=>set.has(h));
+    const nameCol=findCol(EXT_COLS.name);
+    if(nameCol<0)return{error:'認不出這個 CSV 的欄位（需要卡名欄，例如 Product Name）'};
+    const setCol=findCol(EXT_COLS.set),numCol=findCol(EXT_COLS.number),qtyCol=findCol(EXT_COLS.quantity);
+    const gradeCols=norms.reduce((acc,h,i)=>{if(EXT_COLS.grade.has(h))acc.push(i);return acc},[]);
+    const source=normSet.has('portfolio name')||(normSet.has('product name')&&normSet.has('card number'))?'collectr':rawLower.has('product-name')||rawLower.has('console-name')?'pricecharting':'generic';
+    const dataRows=table.slice(1).map((cells,i)=>({cells,line:i+2})).filter(({cells})=>cells.some(v=>String(v??'').trim()!==''));
+    if(dataRows.length>EXT_LIMIT)return{error:`外部 CSV 一次最多 ${EXT_LIMIT} 列，請分批匯入`};
+    const rows=[],problems=[];
+    for(const {cells,line} of dataRows){
+      const cell=at=>at>=0?String(cells[at]??'').trim():'';
+      let name=cell(nameCol),number=cell(numCol);
+      const set=cell(setCol),qtyRaw=cell(qtyCol);
+      if(!number&&name){const pulled=splitTrailingNumber(name);name=pulled.name;number=pulled.number}
+      if(!name){problems.push({line,reason:'缺少卡名'});continue}
+      let quantity=1;
+      if(qtyRaw!==''){
+        if(!/^\d+$/.test(qtyRaw)){problems.push({line,reason:`數量必須是 1–${LIMITS.quantityMax} 的整數`});continue}
+        const n=Number(qtyRaw);
+        if(n<1||n>LIMITS.quantityMax){problems.push({line,reason:`數量必須是 1–${LIMITS.quantityMax} 的整數`});continue}
+        quantity=n;
+      }
+      const graded=gradeCols.some(at=>{const v=cell(at);return Boolean(v)&&!EXT_UNGRADED.test(v)&&EXT_GRADED.test(v)});
+      rows.push({line,name,set,number,quantity,graded});
+    }
+    return{source,rows,problems};
+  }
+  // 卡號正規化：去開頭 #、取 / 前半、去空白大寫；純數字去掉前導 0，含字母的保留原字樣。
+  function cardNumberKey(text){
+    const s=String(text??'').trim().replace(/^#+\s*/,'').split('/')[0].trim().toUpperCase().replace(/\s+/g,' ');
+    return /^\d+$/.test(s)?String(Number(s)):s;
+  }
+  const setMatchKey=text=>String(text??'').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu,'');
+  function pickExternalMatch(row,results,seriesNameOf){
+    const list=Array.isArray(results)?results:[],getSeries=typeof seriesNameOf==='function'?seriesNameOf:()=>'';
+    const wantNum=cardNumberKey(row?.number),wantName=String(row?.name??'').trim().toLowerCase();
+    const seen=new Map();
+    for(const card of list){
+      if(!card||typeof card!=='object')continue;
+      const ps=Array.isArray(card.printings)&&card.printings.length?card.printings:[{cardId:card.id,localCardNumber:card.officialCardNumber,seriesId:card.seriesId,nameEn:card.nameEn}];
+      for(const p of ps){
+        if(!p||typeof p!=='object')continue;
+        const cid=String(p.cardId||card.id||'');if(!cid)continue;
+        let hit=false;
+        if(wantNum){
+          const pNum=p.localCardNumber??(ps.length===1?card.officialCardNumber:'');
+          hit=Boolean(pNum)&&cardNumberKey(pNum)===wantNum;
+        }else if(wantName){
+          hit=String(card.nameEn||'').trim().toLowerCase()===wantName||String(p.nameEn||'').trim().toLowerCase()===wantName;
+        }
+        if(hit&&!seen.has(cid))seen.set(cid,{id:cid,seriesId:p.seriesId||card.seriesId||''});
+      }
+    }
+    const candidates=[...seen.values()];
+    if(!candidates.length)return{reason:'找不到相符的卡'};
+    if(candidates.length===1)return{id:candidates[0].id};
+    const setKey=setMatchKey(row?.set);
+    if(setKey){
+      const narrowed=candidates.filter(c=>setMatchKey(getSeries(c.seriesId)).includes(setKey));
+      if(narrowed.length===1)return{id:narrowed[0].id};
+    }
+    return{reason:'有多張同名同號，無法判斷系列'};
+  }
+
+  // Import preview input: a CardSeek JSON backup or CSV, or an external Collectr/PriceCharting/generic CSV. Every check runs here, before anything is written; bad rows are skipped with the reason.
   function parseImport(text){
     if(typeof text!=='string'||!text.trim())return{error:'檔案是空的'};
     text=text.replace(/^﻿/,''); // 記事本／Excel 存的 UTF-8 檔開頭有 BOM，JSON.parse 會失敗
     if(text.length>LIMITS.fileMaxChars)return{error:'檔案過大（上限 2 MB）'};
     const format=text.trimStart()[0]==='{'?'json':'csv',file=format==='json'?readBackupJson(text):readBackupCsv(text);
-    if(file.error)return file;
+    if(file.error){
+      if(format==='csv'){
+        const ext=readExternalCsv(text);
+        if(!ext.error)return{format:'external',external:{source:ext.source,rows:ext.rows},problems:ext.problems};
+        if(ext.error.includes('300 列'))return ext;
+      }
+      return file;
+    }
     const {items,problems}=collect(file.rows,{strict:true});
     return{format,items,problems,rows:file.rows.length};
   }
@@ -192,6 +278,21 @@
     }
     dates.sort();
     return{byProvider,perEntry,uncounted,counted:owned.length-uncounted.length,total:owned.length,dateFrom:dates[0]||'',dateTo:dates.at(-1)||'',cost};
+  }
+
+  // 面交計算機：雙方各自以 valuate 計算，只在同一來源內比較（絕不把 Cardmarket 與 TCGplayer 混加）。
+  function tradeBalance(give,get,pricesById){
+    const toEntries=list=>(Array.isArray(list)?list:[]).filter(x=>x&&idOf(x.id)).map(x=>({id:x.id,quantity:1,condition:'',finish:typeof x.finish==='string'?x.finish:''}));
+    const prices=pricesById&&typeof pricesById==='object'?pricesById:{};
+    const giveVal=valuate(toEntries(give),prices),getVal=valuate(toEntries(get),prices),byProvider={};
+    for(const provider of Object.keys(PROVIDER_LABELS)){
+      const gv=giveVal.byProvider[provider],gt=getVal.byProvider[provider];
+      const giveCounted=gv?gv.entries-(gv.missingFx||0):0,getCounted=gt?gt.entries-(gt.missingFx||0):0;
+      if(!giveCounted&&!getCounted)continue;
+      const giveSum=gv?gv.twd:0,getSum=gt?gt.twd:0;
+      byProvider[provider]={give:giveSum,get:getSum,diff:getSum-giveSum,giveCounted,getCounted};
+    }
+    return{give:giveVal,get:getVal,byProvider};
   }
 
   // Series progress. Owned = cards (not copies) in the collection that belong to the series: stored seriesId, or (older entries without one) an id on the wall now showing.
@@ -322,5 +423,5 @@
     return lines.join('\n');
   }
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText};
+  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText};
 })(typeof window!=='undefined'?window:globalThis);
