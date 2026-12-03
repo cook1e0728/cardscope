@@ -7,6 +7,15 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 價格快照 11-21 後沒跑完過一輪（2026-12-03 晚，Claude 查明，使用者去停 Render）
+- 症狀：寶可夢美版舊系列參考價停在 11 月中。美版 printing id ≥ 56400 的 16,779 張有 9,098 張最新快照超過 7 天；id < 56400 只有 61 張。
+- 原因：一輪約 31k 張、每秒 1 張，要將近 9 小時；GitHub Actions 每次 5 小時，從頭開始的那輪都停在 `2:56xxx`，必須靠下一次續跑。
+  - 11-22 到 11-25：Render 免費額度用完被暫停，背景工作還沒搬到 GitHub Actions。
+  - 11-26 到 11-30：DB_SIZE_BRAKE 讓好幾輪暫停。
+  - 12-01 起：Render `cardscope`（srv-da8eanrtqb8s739vcosg）因月額度重置自動恢復，每次 commit 到 main 都會自動部署。每次重啟，`server.mjs:1468` 都會再開一輪快照，跑幾百張就被下次部署中斷（`catalog_sync_runs` 裡一堆 `INTERRUPTED 0:8xxxxx`），蓋掉 GitHub Actions 的續跑位置。
+- 處理：使用者到 Render 後台停用服務（正式站全走 Cloudflare，Render 沒在用）。
+- 停用後要做：觀察 1–2 天，看 `catalog_sync_runs` 是否出現 `completed`，舊系列（例：ex1）的 `max(snapshot_date)` 是否往前推。仍跑不完時，再改成最久沒更新的卡先查。
+
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
 - 核對：#4 寶可夢參考價排序**已存在**（寶可夢系列頁排序選單會出現「參考價從高到低／低到高」），跳過。#2 原有「還缺 N」只篩已載入的 48 張。
 - 建議順序：E1 缺卡清單＋複製 PTT／LINE 文字（#2＋#3）→ E2 願望單／可換（收藏加狀態欄位，同步格式要改）→ E3 購入成本＋總值曲線 → E4 匯入 Collectr／PriceCharting CSV（要先拿樣本）→ E5 面交計算機。#2 的「批次勾選」先不做（卡牆已有一鍵加減）。
