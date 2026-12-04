@@ -7,6 +7,7 @@
 //   node scripts/background-job.mjs yugioh-images    只跑遊戲王卡圖快取（取代 /api/admin/catalog/cache-images）
 //   node scripts/background-job.mjs official-jp-images 寶可夢日版缺圖卡補日本官方外連卡圖（每週）
 // 需要的環境變數：SUPABASE_URL、SUPABASE_SERVICE_KEY（tcgapi-pricing 另需 TCGAPI_KEY）。工作本身失敗時結束碼為 1。
+import { appendFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { MAIN_ONLY_PATH } from '../providers/supabase-client.mjs';
 import { catalogProvidersNeedingSync, closeInterruptedCatalogRuns, refreshBrowseKeys, syncCatalog, withoutSecondDbProviders } from '../providers/catalog-sync.mjs';
@@ -77,6 +78,9 @@ export async function runSnapshotJob({ db, env = process.env, budgetMinutes = 30
   return run({ db, env, log, now, cursor: plan.cursor ?? null, resumedFrom: plan.resumedFrom ?? null, deadline: now() + budgetMinutes * 60000 });
 }
 
+// 快照被 5 小時上限切斷時，workflow 立刻自己再排一次（GitHub 常略過排程，靠排程要一天才續跑一次，一輪永遠跑不完）。
+export const snapshotShouldContinue = result => result?.status === 'failed' && result?.error === 'TIME_BUDGET';
+
 const FAILED = new Set(['failed']);
 async function main(argv = process.argv.slice(2), env = process.env) {
   const [job] = argv, budgetArg = argv.find(arg => arg.startsWith('--budget-minutes='));
@@ -93,6 +97,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   else if (job === 'official-jp-images') result = await runOfficialJpImages({ db });
   else throw new Error(`未知的工作：${job || '(空白)'}；可用 catalog-sync、price-snapshot、price-archive、tcgapi-pricing、yugioh-images、official-jp-images`);
   console.log(job, JSON.stringify(result));
+  if (job === 'price-snapshot' && snapshotShouldContinue(result) && env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, 'continue=true\n');
   // 快照時間到（TIME_BUDGET）是正常的分段，不算失敗；其他 failed 讓 Actions 顯示紅燈。
   if (FAILED.has(result?.status) && result?.error !== 'TIME_BUDGET') process.exitCode = 1;
 }
