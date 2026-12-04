@@ -15,6 +15,7 @@
   - 12-01 起：Render `cardscope`（srv-da8eanrtqb8s739vcosg）因月額度重置自動恢復，每次 commit 到 main 都會自動部署。每次重啟，`server.mjs:1468` 都會再開一輪快照，跑幾百張就被下次部署中斷（`catalog_sync_runs` 裡一堆 `INTERRUPTED 0:8xxxxx`），蓋掉 GitHub Actions 的續跑位置。
 - 處理：使用者 12-03 20:43 已在 Render 後台暫停服務（suspenders: user，已確認）。正式站全走 Cloudflare。當時 GitHub Actions 那輪已從 `2:56353` 續跑進入舊系列段。
 - 停用後要做：觀察 1–2 天，看 `catalog_sync_runs` 是否出現 `completed`，舊系列（例：ex1）的 `max(snapshot_date)` 是否往前推。仍跑不完時，再改成最久沒更新的卡先查。
+- 2026-12-04 10:00 複查：**沒恢復**。暫停後沒有任何新的 price-snapshot 紀錄；最後一筆是 12-03 20:02 Render 開的那輪（cursor `2:57869`，Render 停掉時卡在 running，最後快照寫入 20:42，心跳已過期不擋下輪）。GitHub Actions 的 `5 */6`（UTC）排程在台北 12-04 01:05、07:05 都沒觸發（之後只跑過 catalog-sync、tcgapi-pricing），沒有 completed。舊系列 last 仍 11-21（xy3 11-25、sm4／swsh5 11-28）；id≥56400 過期 9,033 張（原 9,098），id<56400 71 張。20:43 後無 `0:8` INTERRUPTED，Render 仍 suspended。下一步：手動跑一次 workflow_dispatch price-snapshot 確認能續跑，或改最久沒更新的先查。
 
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
 - 核對：#4 寶可夢參考價排序**已存在**（寶可夢系列頁排序選單會出現「參考價從高到低／低到高」），跳過。#2 原有「還缺 N」只篩已載入的 48 張。
