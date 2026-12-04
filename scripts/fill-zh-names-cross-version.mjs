@@ -1,7 +1,7 @@
 // Cards without a Chinese name borrow it from another version of the same card (e.g. JP 30th-anniversary Pikachu -> 皮卡丘);
 // the original-language names stay untouched. A key only donates when every donor under it agrees on one name.
 // Donor priority: same canonical card > same official card number (not Pokemon: its numbers repeat across sets) > same name_ja > same name_en.
-// Donors exclude name_zh = name_ja (untranslated) and community-sourced names (basis derived-community).
+// Donors exclude name_zh = name_ja (untranslated) unless the TW card list printed it that way (displayNameLanguage zh-TW, e.g. 孫悟空) and community-sourced names (basis derived-community).
 // Donor names drop the One Piece alt-art suffix "(異圖卡)" and use ・ for ‧, so alt arts agree with the base card.
 // Dry-run by default; --apply writes only where name_zh is still empty, in batches of <= 500 rows (one transaction each).
 // Usage: node scripts/fill-zh-names-cross-version.mjs [--games onepiece,dragonball-fw,pokemon] [--out plan.json] [--apply]
@@ -29,7 +29,7 @@ export const planSql = games => {
   return `with base as (
   select c.id, c.game_id, c.canonical_id, upper(c.official_card_number) num, c.name_ja, lower(c.name_en) en,
          btrim(regexp_replace(replace(nullif(btrim(c.name_zh), ''), '‧', '・'), '\\(?異圖卡\\)$', '')) zh,
-         coalesce(c.name_zh = c.name_ja, false) samejz, coalesce(c.metadata->>'nameZhBasis', '') basis
+         coalesce(c.name_zh = c.name_ja and c.metadata->>'displayNameLanguage' is distinct from 'zh-TW', false) samejz, coalesce(c.metadata->>'nameZhBasis', '') basis
   from tcg_cards c where c.game_id in (${list})
 ), donor as (select * from base where zh is not null and not samejz and basis <> 'derived-community'),
    canon as (select canonical_id k, min(zh) zh from donor group by 1 having count(distinct zh) = 1),

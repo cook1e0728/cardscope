@@ -1,0 +1,260 @@
+[
+  {
+    "side": "en",
+    "key": "Bill's Transfer",
+    "candidates": [
+      {
+        "zh": "正輝的輸送",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-sv3pt5-156",
+            "donor": "pokemon-official-ja-svm-173",
+            "d1": 7,
+            "d2": 90
+          }
+        ]
+      },
+      {
+        "zh": "正輝的輸送[支援者]",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-sv3pt5-194",
+            "donor": "pokemon-tcgdex-ja-sv2a-199",
+            "d1": 38,
+            "d2": 94
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "side": "en",
+    "key": "Giovanni's Charisma",
+    "candidates": [
+      {
+        "zh": "坂木的領導力",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-sv3pt5-161",
+            "donor": "pokemon-tcgdex-ja-sv2a-162",
+            "d1": 15,
+            "d2": 82
+          }
+        ]
+      },
+      {
+        "zh": "坂木的領導力[支援者]",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-sv3pt5-204",
+            "donor": "pokemon-tcgdex-ja-sv2a-207",
+            "d1": 33,
+            "d2": 95
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "side": "en",
+    "key": "Pokégear 3.0",
+    "candidates": [
+      {
+        "zh": "寶可裝置3.0",
+        "count": 4,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-hgss1-96",
+            "donor": "pokemon-official-ja-l1-bss-064",
+            "d1": 9,
+            "d2": 89
+          },
+          {
+            "target": "pokemon-pokemontcg-sm10-182b",
+            "donor": "pokemon-tcgdex-ja-sm12a-130",
+            "d1": 11,
+            "d2": 90
+          },
+          {
+            "target": "pokemon-pokemontcg-sv1-186",
+            "donor": "pokemon-tcgdex-ja-svln-016",
+            "d1": 17,
+            "d2": 85
+          },
+          {
+            "target": "pokemon-pokemontcg-zsv10pt5-84",
+            "donor": "pokemon-official-ja-sval-015",
+            "d1": 18,
+            "d2": 83
+          }
+        ]
+      },
+      {
+        "zh": "寶可齒輪3.0",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-sm10-182a",
+            "donor": "pokemon-official-tw-as6b-190",
+            "d1": 28,
+            "d2": 65
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "side": "en",
+    "key": "Pokémon Center Lady",
+    "candidates": [
+      {
+        "zh": "‌寶可夢中心的姐姐",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-me1-123",
+            "donor": "pokemon-official-tw-sv-p-214",
+            "d1": 22,
+            "d2": 94
+          }
+        ]
+      },
+      {
+        "zh": "寶可夢中心的姐姐",
+        "count": 4,
+        "matches": [
+          {
+            "target": "pokemon-pokemontcg-swsh1-176",
+            "donor": "pokemon-tcgdex-tw-sc1d-160",
+            "d1": 13,
+            "d2": 88
+          },
+          {
+            "target": "pokemon-pokemontcg-swsh35-60",
+            "donor": "pokemon-tcgdex-tw-sc1d-160",
+            "d1": 18,
+            "d2": 87
+          },
+          {
+            "target": "pokemon-pokemontcg-sm115-64",
+            "donor": "pokemon-official-tw-as5b-169",
+            "d1": 22,
+            "d2": 96
+          },
+          {
+            "target": "pokemon-pokemontcg-swsh4-185",
+            "donor": "pokemon-tcgdex-tw-sc1a-170",
+            "d1": 30,
+            "d2": 87
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "side": "ja",
+    "key": "ポケモンセンターのお姉さん",
+    "candidates": [
+      {
+        "zh": "‌寶可夢中心的姐姐",
+        "count": 2,
+        "matches": [
+          {
+            "target": "pokemon-official-ja-sv-p-239",
+            "donor": "pokemon-official-tw-sv-p-214",
+            "d1": 14,
+            "d2": 94
+          },
+          {
+            "target": "pokemon-official-ja-sv-p-250",
+            "donor": "pokemon-official-tw-sv-p-214",
+            "d1": 16,
+            "d2": 94
+          }
+        ]
+      },
+      {
+        "zh": "寶可夢中心的姐姐",
+        "count": 5,
+        "matches": [
+          {
+            "target": "pokemon-official-ja-sa-021",
+            "donor": "pokemon-tcgdex-tw-sc1d-160",
+            "d1": 17,
+            "d2": 90
+          },
+          {
+            "target": "pokemon-official-ja-sa-5-022",
+            "donor": "pokemon-tcgdex-tw-sc1d-160",
+            "d1": 17,
+            "d2": 90
+          },
+          {
+            "target": "pokemon-official-ja-sd-116",
+            "donor": "pokemon-tcgdex-tw-sc1d-160",
+            "d1": 17,
+            "d2": 90
+          },
+          {
+            "target": "pokemon-official-ja-smk-027",
+            "donor": "pokemon-official-tw-as5b-169",
+            "d1": 23,
+            "d2": 98
+          },
+          {
+            "target": "pokemon-official-ja-sml-050",
+            "donor": "pokemon-official-tw-as5b-169",
+            "d1": 23,
+            "d2": 98
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "side": "ja",
+    "key": "ルザミーネ",
+    "candidates": [
+      {
+        "zh": "露莎米奈",
+        "count": 3,
+        "matches": [
+          {
+            "target": "pokemon-tcgdex-ja-sm4p-109",
+            "donor": "pokemon-official-tw-ac1a-152",
+            "d1": 11,
+            "d2": 94
+          },
+          {
+            "target": "pokemon-tcgdex-ja-sm8b-136",
+            "donor": "pokemon-official-tw-ac1a-152",
+            "d1": 11,
+            "d2": 95
+          },
+          {
+            "target": "pokemon-tcgdex-ja-sm4a-047",
+            "donor": "pokemon-official-tw-ac1a-152",
+            "d1": 12,
+            "d2": 95
+          }
+        ]
+      },
+      {
+        "zh": "露莎米奈◇",
+        "count": 1,
+        "matches": [
+          {
+            "target": "pokemon-tcgdex-ja-sm8-092",
+            "donor": "pokemon-official-tw-ac2a-188",
+            "d1": 11,
+            "d2": 89
+          }
+        ]
+      }
+    ]
+  }
+]

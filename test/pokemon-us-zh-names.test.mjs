@@ -59,3 +59,18 @@ test('owners map only on a mutual best match of shared species', () => {
   assert.deepEqual(owners, { "Team Rocket's ": '<火箭隊的>' }); // Misty ties with Team Rocket on two species, Brock shares only one
   assert.equal(composeZh(card('x', "Team Rocket's Pikachu V", null, [25]), sp, owners).zh, '<火箭隊的>皮卡丘 V');
 });
+
+test('TW named forms, Radiant, XY Mega and spelling differences', () => {
+  const sp = buildSpecies([...rows, card('k', 'Kyurem', '酋雷姆', [646]), card('n', 'Necrozma', '奈克洛茲瑪', [800]), card('u', 'Ursaluna', '月月熊', [901]),
+    card('f', 'Farfetch’d', '大蔥鴨', [83]), card('m', 'Nidoran♀', '尼多蘭', [29])]), z = (en, dex) => composeZh(card('x', en, null, dex), sp);
+  assert.equal(z('White Kyurem-GX', [646]).zh, '焰白酋雷姆 GX');
+  assert.equal(z('Black Kyurem', [646]).zh, '闇黑酋雷姆');
+  assert.equal(z('Ultra Necrozma-GX', [800]).zh, '究極奈克洛茲瑪 GX');
+  assert.equal(z('Dusk Mane Necrozma', [800]).zh, '奈克洛茲瑪 黃昏之鬃');
+  assert.equal(z('Bloodmoon Ursaluna ex', [901]).zh, '月月熊 赫月 ex');
+  assert.equal(z('Radiant Charizard', [6]).zh, '光輝噴火龍');
+  assert.equal(z('M Charizard-EX', [6]).zh, '超級噴火龍 EX');
+  assert.equal(z("Farfetch'd", [83]).zh, '大蔥鴨');
+  assert.equal(z('Nidoran ♀', [29]).zh, '尼多蘭');
+  assert.equal(z('White Vulpix', [37]).reason, 'prefix:White');
+});

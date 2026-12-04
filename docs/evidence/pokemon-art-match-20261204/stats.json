@@ -1,0 +1,112 @@
+{
+  "limit": null,
+  "thresholds": {
+    "max_d1": 40,
+    "min_margin": 30
+  },
+  "counts": {
+    "jp_targets_db": 1900,
+    "jp_targets_after_dict_filter": 1900,
+    "jp_targets_selected": 1900,
+    "us_targets_db": 2252,
+    "us_targets_after_dict_filter": 2252,
+    "us_targets_selected": 2252,
+    "tw_donors_db": 581,
+    "jp_donors_db": 3193,
+    "donors_selected": 3774,
+    "targets_hashed": 4045,
+    "donors_hashed": 3774
+  },
+  "download": {
+    "unique_urls": 7926,
+    "cache_hits": 7818,
+    "downloaded": 1,
+    "failed": 107,
+    "decode_errors": 0,
+    "elapsed_sec": 153.77,
+    "sample_failures": [
+      {
+        "url": "https://images.pokemontcg.io/cel25c/15_A2.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/hsp/HGSS18.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/187.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/183.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/193.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/189.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/188.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/196.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/199.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      },
+      {
+        "url": "https://images.pokemontcg.io/me2pt5/198.png",
+        "error": "HTTPError: HTTP Error 404: Not Found"
+      }
+    ]
+  },
+  "matching": {
+    "accepted_card_matches": 1394,
+    "accepted_ja_cards": 598,
+    "accepted_en_cards": 796,
+    "plan_keys": 822,
+    "plan_ja_keys": 262,
+    "plan_en_keys": 560,
+    "conflict_keys": 6
+  },
+  "calibration": {
+    "requested_pairs": 200,
+    "hashed_pairs": 200,
+    "download": {
+      "unique_urls": 400,
+      "cache_hits": 0,
+      "downloaded": 400,
+      "failed": 0,
+      "decode_errors": 0,
+      "elapsed_sec": 105.27
+    },
+    "same_card": {
+      "count": 200,
+      "min": 1,
+      "p50": 12.0,
+      "p95": 32.0,
+      "p99": 46.06,
+      "max": 55
+    },
+    "different_card": {
+      "count": 2000,
+      "min": 86,
+      "p50": 126.0,
+      "p95": 141.0,
+      "p99": 149.0,
+      "max": 153
+    }
+  },
+  "write_dict": {
+    "en": 560,
+    "ja": 262,
+    "skipped_existing": 0
+  }
+}
