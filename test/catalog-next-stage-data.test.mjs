@@ -5,42 +5,25 @@ import rankings from '../data/rarity-rankings.json' with { type: 'json' };
 import { auditCatalogLinks } from '../providers/catalog-sync.mjs';
 import { normalizeRarityRecord, rarityCanonicalCode, rarityDisplayLabel } from '../providers/normalize.mjs';
 
-process.env.PORT = '0';
-process.env.CATALOG_SYNC_ON_START = 'false';
-// These tests count and hold the mock database requests; the start-up warm-up would add its own.
-process.env.CATALOG_WARM_ON_START = 'false';
-const { accumulateCoverage, adjustCoverageGame, buildCoverageGame, coverageMetric, createCoverageAccumulator, finishCoverage, server } = await import('../server.mjs?catalog-next-stage-data');
-test.after(async () => {
-  if (!server.listening) return;
-  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-});
+import { closeHttpServer, importTestServer, listenOnUsablePort } from './helpers/test-server.mjs';
+
+const imported = await importTestServer('catalog-next-stage-data');
+const { accumulateCoverage, adjustCoverageGame, buildCoverageGame, coverageMetric, createCoverageAccumulator, finishCoverage, server } = imported.mod;
+test.after(() => imported.stop());
 
 const games = ['pokemon', 'onepiece', 'yugioh', 'weiss-schwarz', 'haikyuu', 'dragonball-fw'];
 const token = value => String(value ?? '').normalize('NFKC').toLocaleUpperCase().replace(/[\s・·._:：'’"\-]/g, '').replace(/[^\p{L}\p{N}+★]/gu, '');
 
-// fetch refuses the Fetch standard's "bad ports" (6000, 6665-6669, 10080, ...), which the OS may hand out.
-const FETCH_BAD_PORTS=new Set([1,7,9,11,13,15,17,19,20,21,22,23,25,37,42,43,53,69,77,79,87,95,101,102,103,104,109,110,111,113,115,117,119,123,135,137,139,143,161,179,389,427,465,512,513,514,515,526,530,531,532,540,548,554,556,563,587,601,636,989,990,993,995,1719,1720,1723,2049,3659,4045,4190,5060,5061,6000,6566,6665,6666,6667,6668,6669,6679,6697,10080]);
-async function listenOnUsablePort(httpServer){
-  for(;;){
-    await new Promise((resolve,reject)=>{httpServer.once('error',reject);httpServer.listen(0,'127.0.0.1',resolve)});
-    const {port}=httpServer.address();if(!FETCH_BAD_PORTS.has(port))return port;
-    await new Promise((resolve,reject)=>httpServer.close(error=>error?reject(error):resolve()));
-  }
-}
 async function withCoverageDatabase(name,handleDatabaseRequest,run){
   const mockDatabase=createServer(handleDatabaseRequest);
   await listenOnUsablePort(mockDatabase);
-  const envKeys=['PORT','CATALOG_SYNC_ON_START','SUPABASE_URL','SUPABASE_SERVICE_KEY'],previousEnv=Object.fromEntries(envKeys.map(key=>[key,process.env[key]]));
-  let coverageServer;
+  let started;
   try{
-    const probe=createServer();process.env.PORT=String(await listenOnUsablePort(probe));await new Promise(resolve=>probe.close(resolve));process.env.CATALOG_SYNC_ON_START='false';process.env.SUPABASE_URL=`http://127.0.0.1:${mockDatabase.address().port}`;process.env.SUPABASE_SERVICE_KEY='test-key';
-    ({server:coverageServer}=await import(`../server.mjs?coverage-${name}`));
-    if(!coverageServer.listening)await new Promise(resolve=>coverageServer.once('listening',resolve));
-    return await run(`http://127.0.0.1:${coverageServer.address().port}`);
+    started=await importTestServer(`coverage-${name}`,{env:{SUPABASE_URL:`http://127.0.0.1:${mockDatabase.address().port}`,SUPABASE_SERVICE_KEY:'test-key'}});
+    return await run(started.baseUrl);
   }finally{
-    for(const key of envKeys){if(previousEnv[key]===undefined)delete process.env[key];else process.env[key]=previousEnv[key]}
-    if(coverageServer?.listening)await new Promise((resolve,reject)=>coverageServer.close(error=>error?reject(error):resolve()));
-    await new Promise((resolve,reject)=>mockDatabase.close(error=>error?reject(error):resolve()));
+    await started?.stop();
+    await closeHttpServer(mockDatabase);
   }
 }
 

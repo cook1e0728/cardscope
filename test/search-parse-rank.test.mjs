@@ -32,10 +32,7 @@ test('稀有度拼法展開與 printing 比對',()=>{
   assert.equal(printingMatchesRarity({rarityCode:'AR'},[]),true,'沒有稀有度條件就不篩');
 });
 
-const BAD_PORTS=new Set([6000,6665,6666,6667,6668,6669,10080]);
-async function listen(httpServer){for(;;){await new Promise((resolve,reject)=>{httpServer.once('error',reject);httpServer.listen(0,'127.0.0.1',resolve)});const {port}=httpServer.address();if(!BAD_PORTS.has(port))return port;await close(httpServer)}}
-async function close(httpServer){if(httpServer?.listening){httpServer.closeAllConnections?.();await new Promise((resolve,reject)=>httpServer.close(error=>error?reject(error):resolve()))}}
-
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 const printing=(cardId,over={})=>({id:`p-${cardId}-${over.rarityCode||'x'}`,cardId,seriesId:'s1',region:'JP',language:'ja-JP',localSetCode:'SV6a',localCardNumber:'090',rarity:'SAR',rarityCode:'SAR',imageUrl:null,imageRehostRequired:false,...over});
 const card=(id,over={})=>({id,canonicalId:id,game:'pokemon',seriesId:'s1',officialCardNumber:'090',rarity:'SAR',nameZh:'測試獸ex',nameJa:null,nameEn:'Testmon ex',nameKo:null,aliases:[],metadata:{},printings:[printing(id)],matchRank:1,...over});
 const answer=(cards,groupCount=cards.length)=>({matchedBy:'name',matchedSeries:0,matchCount:groupCount,groupCount,cards});
@@ -52,20 +49,15 @@ async function withApp(handler,run){
       respond([]);
     });
   });
-  const supabasePort=await listen(mock),probe=createServer(),appPort=await listen(probe);await close(probe);
-  let app;
+  const supabasePort=await listenOnUsablePort(mock);
+  let started;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`server start timeout: ${output}`)),8000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`server exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
-    const search=async params=>{const response=await fetch(`http://127.0.0.1:${appPort}/api/search?${new URLSearchParams(params)}`);return {status:response.status,body:await response.json()}};
+    started=await spawnTestServer({env:{SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key'}});
+    const search=async params=>{const response=await fetch(`${started.baseUrl}/api/search?${new URLSearchParams(params)}`);return {status:response.status,body:await response.json()}};
     return await run({search,calls});
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
-    await close(mock);
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 

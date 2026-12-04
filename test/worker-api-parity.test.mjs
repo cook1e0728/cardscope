@@ -20,36 +20,11 @@ import {
 import { encodeShard, shardOf, shortDigest } from '../providers/price-archive.mjs';
 import { createSupabaseClient } from '../providers/supabase-client.mjs';
 import { DEFAULT_MIGRATED_APIS, createWorkerHandler } from '../worker/index.mjs';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer as spawnCardScopeServer } from './helpers/test-server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const FETCH_BAD_PORTS = new Set([
-  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95,
-  101, 102, 103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179,
-  389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601,
-  636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000,
-  6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080
-]);
-
-async function listenEphemeral(httpServer) {
-  for (;;) {
-    await new Promise((resolveListen, rejectListen) => {
-      httpServer.once('error', rejectListen);
-      httpServer.listen(0, '127.0.0.1', resolveListen);
-    });
-    const { port } = httpServer.address();
-    if (!FETCH_BAD_PORTS.has(port)) return port;
-    await new Promise(resolveClose => httpServer.close(resolveClose));
-  }
-}
-
-async function freePort() {
-  const probe = createServer();
-  const port = await listenEphemeral(probe);
-  await new Promise(resolveClose => probe.close(resolveClose));
-  return port;
-}
-
-const closeServer = httpServer => (httpServer?.listening ? new Promise(resolveClose => httpServer.close(resolveClose)) : Promise.resolve());
+const listenEphemeral = listenOnUsablePort;
+const closeServer = closeHttpServer;
 
 const VOLATILE_TIMESTAMP_KEYS = new Set([
   'generatedAt',
@@ -734,30 +709,19 @@ function createMockUpstream(state) {
 }
 
 async function spawnTestServer({ mockPort, preloadPath, supabase = true, supabase2 = true, scrapeSecret = '', supabaseKey = 'test-main-key', supabase2Key = 'test-ip2-key', extraEnv = {} }) {
-  const port = await freePort();
-  const env = {
-    ...process.env,
-    PORT: String(port),
-    CATALOG_WARM_ON_START: 'false',
-    CATALOG_SYNC_ON_START: 'false',
-    CARD_IMAGE_CACHE_ON_START: 'false',
-    SUPABASE_URL: supabase ? `http://127.0.0.1:${mockPort}/main` : '',
-    SUPABASE_SERVICE_KEY: supabase ? supabaseKey : '',
-    SUPABASE2_URL: supabase2 ? `http://127.0.0.1:${mockPort}/ip2` : '',
-    SUPABASE2_SERVICE_KEY: supabase2 ? supabase2Key : '',
-    SCRAPE_SECRET: scrapeSecret,
-    ...extraEnv
-  };
-  const args = preloadPath ? ['--import', new URL(`file:///${preloadPath.replace(/\\/g, '/')}`).href, 'server.mjs'] : ['server.mjs'];
-  const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  await new Promise((resolveReady, rejectReady) => {
-    let out = '';
-    const timer = setTimeout(() => rejectReady(new Error(`server start timeout: ${out}`)), 8000);
-    child.once('exit', code => { clearTimeout(timer); rejectReady(new Error(`server exited ${code}: ${out}`)); });
-    child.stdout.on('data', d => { out += d; if (out.includes('CardScope is running')) { clearTimeout(timer); resolveReady(); } });
-    child.stderr.on('data', d => { out += d; });
+  const started = await spawnCardScopeServer({
+    cwd: ROOT,
+    preload: preloadPath || null,
+    env: {
+      SUPABASE_URL: supabase ? `http://127.0.0.1:${mockPort}/main` : '',
+      SUPABASE_SERVICE_KEY: supabase ? supabaseKey : '',
+      SUPABASE2_URL: supabase2 ? `http://127.0.0.1:${mockPort}/ip2` : '',
+      SUPABASE2_SERVICE_KEY: supabase2 ? supabase2Key : '',
+      SCRAPE_SECRET: scrapeSecret,
+      ...extraEnv
+    }
   });
-  return { baseUrl: `http://127.0.0.1:${port}`, child };
+  return { baseUrl: started.baseUrl, child: started.child };
 }
 
 function createWorkerEnv(mockPort, { supabase = true, supabase2 = true, scrapeSecret = '', migratedApi, supabaseKey = 'test-main-key', supabase2Key = 'test-ip2-key' } = {}) {
@@ -1919,15 +1883,10 @@ test('第 2 步第二批 A：Worker ↔ Node 認證（/api/auth/*）與收藏雲
   const workerIp2Port = await listenEphemeral(workerIp2Srv);
   openServers.push(nodeIp2Srv, workerIp2Srv);
 
-  const nodePort = await freePort();
-  const nodeChild = spawn(process.execPath, ['server.mjs'], {
+  const nodeStarted = await spawnCardScopeServer({
+    label: 'node sync server',
     cwd: ROOT,
     env: {
-      ...process.env,
-      PORT: String(nodePort),
-      CATALOG_WARM_ON_START: 'false',
-      CATALOG_SYNC_ON_START: 'false',
-      CARD_IMAGE_CACHE_ON_START: 'false',
       PRICE_SNAPSHOT_ENABLED: 'false',
       SUPABASE_URL: '',
       SUPABASE_SERVICE_KEY: '',
@@ -1936,18 +1895,11 @@ test('第 2 步第二批 A：Worker ↔ Node 認證（/api/auth/*）與收藏雲
       SUPABASE2_ANON_KEY: ANON_KEY,
       AUTH_RATE_LIMIT_PER_MINUTE: '1000',
       SYNC_RATE_LIMIT_PER_MINUTE: '1000'
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
+    }
   });
+  const nodeChild = nodeStarted.child;
   spawnedChildren.push(nodeChild);
-  await new Promise((resolveReady, rejectReady) => {
-    let out = '';
-    const timer = setTimeout(() => rejectReady(new Error(`node sync server start timeout: ${out}`)), 8000);
-    nodeChild.once('exit', code => { clearTimeout(timer); rejectReady(new Error(`node sync server exited ${code}: ${out}`)); });
-    nodeChild.stdout.on('data', d => { out += d; if (out.includes('CardScope is running')) { clearTimeout(timer); resolveReady(); } });
-    nodeChild.stderr.on('data', d => { out += d; });
-  });
-  const nodeBaseUrl = `http://127.0.0.1:${nodePort}`;
+  const nodeBaseUrl = nodeStarted.baseUrl;
 
   const workerHandler = createWorkerHandler({ edgeCache: null });
   const workerEnv = {

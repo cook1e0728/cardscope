@@ -234,21 +234,7 @@ test('前端 index.html：已套用系列 chip 可取消並保留其餘條件；
 });
 
 // ================= HTTP 整合測試（Mock Supabase / 本地備援 / 雙庫分流） =================
-const BAD_PORTS = new Set([6000, 6665, 6666, 6667, 6668, 6669, 10080]);
-async function listen(httpServer) {
-  for (;;) {
-    await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-    const { port } = httpServer.address();
-    if (!BAD_PORTS.has(port)) return port;
-    await close(httpServer);
-  }
-}
-async function close(httpServer) {
-  if (httpServer?.listening) {
-    httpServer.closeAllConnections?.();
-    await new Promise((resolve, reject) => httpServer.close(err => (err ? reject(err) : resolve())));
-  }
-}
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 function mockSupabase(routes = {}) {
   const calls = { rpc: [], tables: [] };
@@ -278,59 +264,28 @@ function mockSupabase(routes = {}) {
 }
 
 async function withServer({ main = null, second = null, env = {} }, run) {
-  const mainPort = main ? await listen(main.server) : null;
-  const secondPort = second ? await listen(second.server) : null;
-  const probe = createServer();
-  const appPort = await listen(probe);
-  await close(probe);
-  let app;
+  const mainPort = main ? await listenOnUsablePort(main.server) : null;
+  const secondPort = second ? await listenOnUsablePort(second.server) : null;
+  let started;
   const childEnv = {
-    ...process.env,
-    PORT: String(appPort),
-    CATALOG_SYNC_ON_START: 'false',
-    CATALOG_WARM_ON_START: 'false',
-    CARD_IMAGE_CACHE_ON_START: 'false',
-    ...env
+    ...env,
+    SUPABASE_URL: mainPort ? `http://127.0.0.1:${mainPort}` : undefined,
+    SUPABASE_SERVICE_KEY: mainPort ? 'local-fixture-key' : undefined,
+    SUPABASE2_URL: secondPort ? `http://127.0.0.1:${secondPort}` : undefined,
+    SUPABASE2_SERVICE_KEY: secondPort ? 'local-fixture-key-2' : undefined,
   };
-  if (mainPort) {
-    childEnv.SUPABASE_URL = `http://127.0.0.1:${mainPort}`;
-    childEnv.SUPABASE_SERVICE_KEY = 'local-fixture-key';
-  } else {
-    delete childEnv.SUPABASE_URL;
-    delete childEnv.SUPABASE_SERVICE_KEY;
-  }
-  if (secondPort) {
-    childEnv.SUPABASE2_URL = `http://127.0.0.1:${secondPort}`;
-    childEnv.SUPABASE2_SERVICE_KEY = 'local-fixture-key-2';
-  } else {
-    delete childEnv.SUPABASE2_URL;
-    delete childEnv.SUPABASE2_SERVICE_KEY;
-  }
   try {
-    app = spawn(process.execPath, ['server.mjs'], {
-      cwd: new URL('..', import.meta.url),
-      env: childEnv,
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
-    await new Promise((resolve, reject) => {
-      let out = '';
-      const timer = setTimeout(() => reject(new Error(`server start timeout: ${out}`)), 8000);
-      app.once('exit', (code, sig) => { clearTimeout(timer); reject(new Error(`server exited (${code ?? sig}): ${out}`)); });
-      app.stdout.on('data', chunk => { out += String(chunk); if (out.includes('CardScope is running')) { clearTimeout(timer); resolve(); } });
-      app.stderr.on('data', chunk => { out += String(chunk); });
-    });
+    started = await spawnTestServer({ env: childEnv });
     const search = async params => {
       const qs = new URLSearchParams(typeof params === 'string' ? { q: params } : params);
-      const res = await fetch(`http://127.0.0.1:${appPort}/api/search?${qs}`);
+      const res = await fetch(`${started.baseUrl}/api/search?${qs}`);
       return { status: res.status, body: await res.json() };
     };
     return await run({ search, main, second });
   } finally {
-    if (app && app.exitCode === null && app.signalCode === null) {
-      await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-    }
-    if (main) await close(main.server);
-    if (second) await close(second.server);
+    await started?.stop();
+    await closeHttpServer(main?.server);
+    await closeHttpServer(second?.server);
   }
 }
 

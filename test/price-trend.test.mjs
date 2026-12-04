@@ -1,22 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { encodeShard, shardOf, shortDigest } from '../providers/price-archive.mjs';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 // ADR 0042: reference-price trend. GET /api/cards/:id/price-history over HTTP with a fake Supabase.
 
 // --- GET /api/cards/:id/price-history over HTTP, with a fake Supabase and a stubbed exchange-rate host ---
 
-async function listenOnFreePort(httpServer) {
-  await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-  return httpServer.address().port;
-}
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
 const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
 
@@ -75,22 +69,14 @@ test('price-history endpoint: groups per card, source and variant, keeps 180 day
       res.end(JSON.stringify(body));
     });
   });
-  const supabasePort = await listenOnFreePort(mockSupabase), probe = createServer(), appPort = await listenOnFreePort(probe);
-  await close(probe);
+  const supabasePort = await listenOnUsablePort(mockSupabase);
   const dir = await mkdtemp(join(tmpdir(), 'cardscope-price-trend-')), preload = join(dir, 'stub-fetch.mjs');
   const fixtures = [['open.er-api.com', 200, { result: 'success', time_last_update_utc: 'Fri, 09 Oct 2026 00:02:31 +0000', rates: { TWD: 1, JPY: 4.8, USD: 0.03125, EUR: 0.025 } }]];
   await writeFile(preload, `const real=globalThis.fetch,fixtures=${JSON.stringify(fixtures)};globalThis.fetch=async(input,options)=>{const url=String(input?.url||input);for(const [key,status,body] of fixtures)if(url.includes(key))return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});if(/^https?:\\/\\/(?!127\\.0\\.0\\.1)/.test(url))return new Response('{}',{status:599});return real(input,options)};`);
-  let app;
+  let started;
   try {
-    app = spawn(process.execPath, ['--import', pathToFileURL(preload).href, 'server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false', PRICE_SNAPSHOT_ENABLED: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-    await new Promise((resolve, reject) => {
-      let output = '';
-      const timer = setTimeout(() => reject(new Error(`price-history fixture start timeout: ${output}`)), 8000);
-      app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`price-history fixture exited (${code ?? signal}): ${output}`)); });
-      const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-      app.stdout.on('data', onData); app.stderr.on('data', onData);
-    });
-    const get = async id => { const response = await fetch(`http://127.0.0.1:${appPort}/api/cards/${id}/price-history`); return { status: response.status, body: await response.json() }; };
+    started = await spawnTestServer({ label: 'price-history fixture', preload, env: { SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', PRICE_SNAPSHOT_ENABLED: 'false' } });
+    const get = async id => { const response = await fetch(`${started.baseUrl}/api/cards/${id}/price-history`); return { status: response.status, body: await response.json() }; };
 
     // The archive being unreachable degrades to the database rows (the last 30 days), says so, and is not cached for the full hour.
     storageDown = true;
@@ -144,8 +130,8 @@ test('price-history endpoint: groups per card, source and variant, keeps 180 day
 
     assert.equal((await get('card-missing')).status, 404);
   } finally {
-    if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-    await close(mockSupabase);
+    await started?.stop();
+    await closeHttpServer(mockSupabase);
     await rm(dir, { recursive: true, force: true });
   }
 });

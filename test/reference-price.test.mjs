@@ -1,20 +1,14 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import vm from 'node:vm';
+import { closeHttpServer, importTestServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 // 卡牆參考價（寶可夢）、價格排序、價格分頁的跨版本對照表（migration 20261024090000）。
-// The imported server module listens at once: give it a free port, and shut it down at the end.
-const freePortProbe = createServer();
-await new Promise(resolve => freePortProbe.listen(0, '127.0.0.1', resolve));
-process.env.PORT = String(freePortProbe.address().port);
-await new Promise(resolve => freePortProbe.close(resolve));
-process.env.CATALOG_WARM_ON_START = 'false';
-process.env.CATALOG_SYNC_ON_START = 'false';
-const { referenceChange, fxJump, buildBrowsePage, buildPrintingIndex, buildVersionPrices, normalizeBrowseSort, referencePriceFromRow, server: importedServer } = await import('../server.mjs');
-after(() => new Promise(resolve => importedServer.listening ? importedServer.close(resolve) : resolve()));
+const imported = await importTestServer('reference-price');
+const { referenceChange, fxJump, buildBrowsePage, buildPrintingIndex, buildVersionPrices, normalizeBrowseSort, referencePriceFromRow } = imported.mod;
+after(() => imported.stop());
 
 const [migration, html, ui, server] = await Promise.all(['../supabase/migrations/20261024090000_price_reference_browse.sql', '../index.html', '../ui-enhancements.js', '../server.mjs'].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -114,16 +108,6 @@ test('version price table: a card with no printing list still gets one row from 
 
 // ---------------------------------------------------------------- the server, with a mock database
 
-const BAD_PORTS = new Set([1719, 1720, 1723, 2049, 3659, 4045, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6697, 10080]);
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
-async function listenEphemeral(httpServer) {
-  for (;;) {
-    await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-    const { port } = httpServer.address();
-    if (!BAD_PORTS.has(port)) return port;
-    await close(httpServer);
-  }
-}
 const cardRow = (id, number, game = 'pokemon') => ({ id, canonicalId: id, game, seriesId: `${game}-s1`, officialCardNumber: number, rarity: 'C', nameZh: `卡${number}`, nameJa: null, nameEn: `Card ${number}`, nameKo: null, aliases: [], metadata: {}, printings: [{ id: `p-${id}`, cardId: id, seriesId: `${game}-s1`, region: 'JP', language: 'ja-JP', localSetCode: 'S1', localCardNumber: number, rarity: 'C', imageUrl: null, imageRehostRequired: false }], images: [] });
 
 async function withServer(handlers, run) {
@@ -140,21 +124,14 @@ async function withServer(handlers, run) {
       res.end(JSON.stringify(answer.body ?? answer));
     });
   });
-  const mockPort = await listenEphemeral(mock), probe = createServer(), appPort = await listenEphemeral(probe);
-  await close(probe);
-  const app = spawn(process.execPath, ['server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${mockPort}`, SUPABASE_SERVICE_KEY: 'fixture-key', CATALOG_WARM_ON_START: 'false', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const mockPort = await listenOnUsablePort(mock);
+  let started;
   try {
-    await new Promise((resolve, reject) => {
-      let output = '';
-      const timer = setTimeout(() => reject(new Error(`server start timeout: ${output}`)), 8000);
-      app.once('exit', code => { clearTimeout(timer); reject(new Error(`server exited (${code}): ${output}`)); });
-      app.stdout.on('data', chunk => { output += chunk; if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } });
-      app.stderr.on('data', chunk => { output += chunk; });
-    });
-    return await run({ get: async path => { const response = await fetch(`http://127.0.0.1:${appPort}${path}`); return { status: response.status, json: await response.json() }; }, calls });
+    started = await spawnTestServer({ env: { SUPABASE_URL: `http://127.0.0.1:${mockPort}`, SUPABASE_SERVICE_KEY: 'fixture-key' } });
+    return await run({ get: async path => { const response = await fetch(`${started.baseUrl}${path}`); return { status: response.status, json: await response.json() }; }, calls });
   } finally {
-    app.kill();
-    await close(mock);
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 

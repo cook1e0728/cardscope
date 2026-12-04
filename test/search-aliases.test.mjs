@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildAliasIndex, expandSearchAliases, loadSearchAliases, setSearchAliasesForTests } from '../providers/search-aliases.mjs';
 import { parseSearchQuery } from '../providers/search-query.mjs';
+import { closeHttpServer, importTestServer, listenOnUsablePort } from './helpers/test-server.mjs';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/pokemon-search-aliases.json', import.meta.url), 'utf8'));
 const index = buildAliasIndex(fixture);
@@ -98,15 +99,12 @@ test('縮寫後備：舊伺服器（server.mjs）同一規則', async () => {
       res.end(JSON.stringify(cards ? { matchedBy: cards.length ? 'name' : null, matchedSeries: 0, matchCount: cards.length, groupCount: cards.length, cards } : []));
     });
   });
-  await new Promise(resolve => mock.listen(0, '127.0.0.1', resolve));
-  const keys = ['PORT', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'CATALOG_SYNC_ON_START', 'CATALOG_WARM_ON_START'], previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
-  let app;
+  const mockPort = await listenOnUsablePort(mock);
+  let started;
   setSearchAliasesForTests(fixture);
   try {
-    Object.assign(process.env, { PORT: '0', SUPABASE_URL: `http://127.0.0.1:${mock.address().port}`, SUPABASE_SERVICE_KEY: 'k', CATALOG_SYNC_ON_START: 'false', CATALOG_WARM_ON_START: 'false' });
-    ({ server: app } = await import('../server.mjs?alias-fallback'));
-    if (!app.listening) await new Promise(resolve => app.once('listening', resolve));
-    const search = async q => (await fetch(`http://127.0.0.1:${app.address().port}/api/search?q=${encodeURIComponent(q)}`)).json();
+    started = await importTestServer('alias-fallback', { env: { SUPABASE_URL: `http://127.0.0.1:${mockPort}`, SUPABASE_SERVICE_KEY: 'k' } });
+    const search = async q => (await fetch(`${started.baseUrl}/api/search?q=${encodeURIComponent(q)}`)).json();
     const body = await search('皮捷');
     assert.deepEqual(body.data.map(card => card.id), ['c-expanded']);
     assert.deepEqual(body.meta.aliasExpanded, { from: '皮捷', to: '皮卡丘&捷克羅姆' });
@@ -115,9 +113,8 @@ test('縮寫後備：舊伺服器（server.mjs）同一規則', async () => {
     assert.equal(none.meta.aliasExpanded, undefined);
   } finally {
     setSearchAliasesForTests(undefined);
-    for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; }
-    if (app?.listening) await new Promise(resolve => app.close(resolve));
-    await new Promise(resolve => mock.close(resolve));
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 });
 
