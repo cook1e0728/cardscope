@@ -16,6 +16,8 @@
 - 處理：使用者 12-03 20:43 已在 Render 後台暫停服務（suspenders: user，已確認）。正式站全走 Cloudflare。當時 GitHub Actions 那輪已從 `2:56353` 續跑進入舊系列段。
 - 停用後要做：觀察 1–2 天，看 `catalog_sync_runs` 是否出現 `completed`，舊系列（例：ex1）的 `max(snapshot_date)` 是否往前推。仍跑不完時，再改成最久沒更新的卡先查。
 - 2026-12-04 10:00 複查：**沒恢復**。暫停後沒有任何新的 price-snapshot 紀錄；最後一筆是 12-03 20:02 Render 開的那輪（cursor `2:57869`，Render 停掉時卡在 running，最後快照寫入 20:42，心跳已過期不擋下輪）。GitHub Actions 的 `5 */6`（UTC）排程在台北 12-04 01:05、07:05 都沒觸發（之後只跑過 catalog-sync、tcgapi-pricing），沒有 completed。舊系列 last 仍 11-21（xy3 11-25、sm4／swsh5 11-28）；id≥56400 過期 9,033 張（原 9,098），id<56400 71 張。20:43 後無 `0:8` INTERRUPTED，Render 仍 suspended。下一步：手動跑一次 workflow_dispatch price-snapshot 確認能續跑，或改最久沒更新的先查。
+- 真正主因：GitHub 大量略過排程（background-jobs 每天只觸發 4–11 次），price-snapshot 一天約只跑一次 5 小時；續跑窗口又只有 12h，所以每天從頭開始。**PR #107 已合併（9d36861）**：TIME_BUDGET 時 workflow 自己 `gh workflow run ... -f job=price-snapshot` 接力；續跑窗口改 48h。12-04 10:20 手動觸發 run 47250793810（catalog_sync_runs id 446），前一筆 445 已被標 INTERRUPTED 接手。
+- 待確認：約 15:20 這輪 TIME_BUDGET 後，是否自動出現下一個 workflow_dispatch run（第一次實測接力）；之後 `completed` 出現、ex1 等舊系列 last 推到 12-04。
 
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
 - 核對：#4 寶可夢參考價排序**已存在**（寶可夢系列頁排序選單會出現「參考價從高到低／低到高」），跳過。#2 原有「還缺 N」只篩已載入的 48 張。
