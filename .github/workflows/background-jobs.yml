@@ -1,18 +1,19 @@
 name: Background jobs
 
 # 原本在 Render 長駐伺服器裡用計時器跑的背景工作，2026-11-25 Render 因帳務停用後搬到這裡（scripts/background-job.mjs）。
-# - catalog-sync：每小時看一次，只有超過 72 小時沒同步的來源才真的同步，其餘只重建瀏覽排序鍵（約 1 分鐘）。
+# - catalog-sync：每 6 小時看一次（原本每小時，多半只重建排序鍵、白吃 Disk IO），只有超過 72 小時沒同步的來源才真的同步，其餘只重建瀏覽排序鍵（約 1 分鐘）。
 # - price-snapshot：每 6 小時看一次；當天已完成就立刻結束，沒完成就最多跑 5 小時（上游退避最長 30 分鐘，仍在 Actions 350 分鐘上限內），時間到就自己再排一次，從 cursor 接著跑。
-# - price-archive：每 6 小時看一次，把 30 天前的快照封存到 Storage（Render 時期碰上忙碌會 30 分鐘後重試，這裡改成下一輪再試）。
+# - price-archive：每天看兩次，把 30 天前的快照封存到 Storage（Render 時期碰上忙碌會 30 分鐘後重試，這裡改成下一輪再試）。
 # - tcgapi-pricing：每天一次（沒設定 TCGAPI_KEY 時略過）。
 # - official-jp-images：每週三一次，寶可夢日版缺圖卡補日本官方外連卡圖（新彈由目錄同步先進來，圖在這裡補）。
-# 價格快照與封存共用一個 concurrency 群組，不會同時跑（原本在 Render 也是互相避開）。
+# 排程避開整點（GitHub 整點最擠、最常略過排程），2026-12-04 從每天約 33 次減到約 11 次。
+# 每種工作各自一個 concurrency 群組（遊戲王卡圖跟目錄同步共用），同一種不會同時跑兩個。
 # 需要的 Secrets（只列名稱）：SUPABASE_URL、SUPABASE_SERVICE_KEY、SUPABASE2_URL、SUPABASE2_SERVICE_KEY；選用 TCGAPI_KEY。
 on:
   schedule:
-    - cron: '40 * * * *'      # catalog-sync
-    - cron: '5 */6 * * *'     # price-snapshot
-    - cron: '20 1,7,13,19 * * *'  # price-archive（每 6 小時看一次；沒有可封存的日子就立刻結束，碰上目錄同步或快照時下一輪再試）
+    - cron: '23 2,8,14,20 * * *'      # catalog-sync
+    - cron: '11 */6 * * *'     # price-snapshot
+    - cron: '37 3,15 * * *'  # price-archive（每天兩次；沒有可封存的日子就立刻結束，碰上快照時下一輪再試）
     - cron: '50 18 * * *'     # tcgapi-pricing（台灣時間 02:50）
     - cron: '30 20 * * 2'     # official-jp-images（台灣時間週三 04:30）
   workflow_dispatch:
@@ -38,9 +39,9 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$SCHEDULE" in
-            '40 * * * *') job=catalog-sync ;;
-            '5 */6 * * *') job=price-snapshot ;;
-            '20 1,7,13,19 * * *') job=price-archive ;;
+            '23 2,8,14,20 * * *') job=catalog-sync ;;
+            '11 */6 * * *') job=price-snapshot ;;
+            '37 3,15 * * *') job=price-archive ;;
             '50 18 * * *') job=tcgapi-pricing ;;
             '30 20 * * 2') job=official-jp-images ;;
             *) job="$INPUT_JOB" ;;
@@ -55,7 +56,8 @@ jobs:
       contents: read
       actions: write  # 快照被切斷時再排下一次
     concurrency:
-      group: background-${{ startsWith(needs.pick.outputs.job, 'price-') && 'price' || (needs.pick.outputs.job == 'yugioh-images' && 'catalog-sync' || needs.pick.outputs.job) }}
+      # 快照與封存各自排隊：快照會自己接力（一天約 10 小時），共用群組時等待中的封存會被新排入的快照取消（GitHub 一個群組只留一個等待中）。封存只刪 16 天前的列，快照只寫今天、讀 7 天內，兩者不衝突。
+      group: background-${{ needs.pick.outputs.job == 'yugioh-images' && 'catalog-sync' || needs.pick.outputs.job }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
