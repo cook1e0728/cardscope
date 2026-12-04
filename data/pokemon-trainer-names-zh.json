@@ -1,5 +1,5 @@
 {
- "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; effect-illustrator = same trainer type, same numbers in the effect text and a shared illustrator, required on both the direct zh-TW and the JA route; pokeapi-item = PokeAPI item_names agrees. forms: Pokemon cards with a form in the English name; card-fingerprint = TCGdex EN and zh-TW cards share dex number, HP, attack costs and damages and an illustrator, unique both ways.",
+ "note": "Chinese names for Pokemon Trainer/Energy cards. Every zh appears on a TW official card. basis: illustrator-mutual / illustrator-elimination = TCGdex EN and zh-TW versions share era, type and illustrator; illustrator-via-ja:<name> = matched through the JA version; effect-illustrator = same trainer type, same numbers in the effect text and a shared illustrator, required on both the direct zh-TW and the JA route; pokeapi-item = PokeAPI item_names agrees. forms: Pokemon cards with a form in the English name; card-fingerprint = TCGdex EN and zh-TW cards share dex number, HP, attack costs and damages and an illustrator, unique both ways. art-match:<target>~<donor>:<d1> = 256-bit artwork dHash match against an official Chinese-named card within distance and margin thresholds.",
  "en": [
   {
    "en": "Aarune",
@@ -1715,6 +1715,4100 @@
    "basis": [
     "illustrator-via-ja:ヒガナの信頼"
    ]
+  },
+  {
+   "en": "Academy at Night",
+   "zh": "夜間學院",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-54~pokemon-tcgdex-ja-sv6a-064:32"
+   ]
+  },
+  {
+   "en": "Acerola",
+   "zh": "阿塞蘿拉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-112~pokemon-official-tw-ac1b-146:6"
+   ]
+  },
+  {
+   "en": "Adventure Bag",
+   "zh": "冒險包包",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-167~pokemon-official-tw-ac2b-161:14"
+   ]
+  },
+  {
+   "en": "Adventurer's Discovery",
+   "zh": "冒險家的發現",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-224~pokemon-official-ja-spd-019:14",
+    "art-match:pokemon-pokemontcg-swsh11tg-tg23~pokemon-tcgdex-ja-s8b-267:30"
+   ]
+  },
+  {
+   "en": "Aether Foundation Employee",
+   "zh": "以太基金會職員",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-168~pokemon-official-tw-ac2a-177:23"
+   ]
+  },
+  {
+   "en": "Aether Paradise Conservation Area",
+   "zh": "以太樂園保護區",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-116~pokemon-official-tw-ac1a-153:10"
+   ]
+  },
+  {
+   "en": "Allister",
+   "zh": "歐尼奧",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-146~pokemon-tcgdex-tw-sca-108:11"
+   ]
+  },
+  {
+   "en": "Altar of the Moone",
+   "zh": "月輪祭壇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-117~pokemon-official-tw-ac1b-154:11"
+   ]
+  },
+  {
+   "en": "Altar of the Sunne",
+   "zh": "日輪祭壇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-118~pokemon-official-tw-ac1a-155:10"
+   ]
+  },
+  {
+   "en": "Amulet of Hope",
+   "zh": "希望護身符",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-162~pokemon-tcgdex-ja-sv8-098:27"
+   ]
+  },
+  {
+   "en": "Ancient Crystal",
+   "zh": "古代水晶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-118~pokemon-official-tw-ac1b-141:10"
+   ]
+  },
+  {
+   "en": "Antique Cover Fossil",
+   "zh": "陳舊的背蓋化石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv7-129~pokemon-tcgdex-ja-sv11b-080:13",
+    "art-match:pokemon-pokemontcg-zsv10pt5-80~pokemon-tcgdex-ja-sv11b-080:14"
+   ]
+  },
+  {
+   "en": "Antique Dome Fossil",
+   "zh": "陳舊的甲殼化石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-152~pokemon-tcgdex-ja-sv2a-155:16"
+   ]
+  },
+  {
+   "en": "Antique Helix Fossil",
+   "zh": "陳舊的貝殼化石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-153~pokemon-tcgdex-ja-sv2a-154:9"
+   ]
+  },
+  {
+   "en": "Antique Old Amber",
+   "zh": "陳舊的秘密琥珀",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-154~pokemon-tcgdex-ja-sv2a-156:18"
+   ]
+  },
+  {
+   "en": "Antique Plume Fossil",
+   "zh": "陳舊的羽毛化石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-rsv10pt5-79~pokemon-tcgdex-ja-sv11w-081:18"
+   ]
+  },
+  {
+   "en": "Antique Root Fossil",
+   "zh": "陳舊的根狀化石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv7-130~pokemon-tcgdex-ja-sv7-090:13"
+   ]
+  },
+  {
+   "en": "Apricorn Maker",
+   "zh": "球果職人",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-124~pokemon-official-tw-ac2a-185:13"
+   ]
+  },
+  {
+   "en": "Aqua Patch",
+   "zh": "水補丁",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-119~pokemon-official-tw-ac1a-127:2"
+   ]
+  },
+  {
+   "en": "Arc Phone",
+   "zh": "阿爾宙斯手機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-152~pokemon-tcgdex-ja-s10a-063:12"
+   ]
+  },
+  {
+   "en": "Area Zero Underdepths",
+   "zh": "零之大空洞",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-94~pokemon-tcgdex-ja-m2a-184:14",
+    "art-match:pokemon-pokemontcg-sv7-131~pokemon-tcgdex-ja-m2a-184:21",
+    "art-match:pokemon-pokemontcg-sv7-174~pokemon-tcgdex-ja-sv7-135:26"
+   ]
+  },
+  {
+   "en": "Aroma Lady",
+   "zh": "香氛姐姐",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-141~pokemon-official-ja-s6a-066:13"
+   ]
+  },
+  {
+   "en": "Aromatic Grass Energy",
+   "zh": "芳香草能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-162~pokemon-official-ja-s3a-074:12"
+   ]
+  },
+  {
+   "en": "Artazon",
+   "zh": "深缽鎮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4pt5-76~pokemon-tcgdex-ja-sv1a-070:13",
+    "art-match:pokemon-pokemontcg-sv2-171~pokemon-tcgdex-ja-sv1a-070:17",
+    "art-match:pokemon-pokemontcg-sv3-229~pokemon-tcgdex-ja-sv3-140:30"
+   ]
+  },
+  {
+   "en": "Atticus",
+   "zh": "秋明",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4pt5-77~pokemon-official-ja-sv-p-056:12",
+    "art-match:pokemon-pokemontcg-sv8pt5-133~pokemon-tcgdex-ja-sv8a-191:29",
+    "art-match:pokemon-pokemontcg-sv8pt5-134~pokemon-tcgdex-ja-sv8a-192:39"
+   ]
+  },
+  {
+   "en": "Aurora Energy",
+   "zh": "極光能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-186~pokemon-official-ja-s7r-067:9"
+   ]
+  },
+  {
+   "en": "Avery",
+   "zh": "賽寶利",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-130~pokemon-official-ja-svf-027:8",
+    "art-match:pokemon-pokemontcg-swsh6-187~pokemon-official-ja-s5a-083:35"
+   ]
+  },
+  {
+   "en": "Awakening Drum",
+   "zh": "覺醒戰鼓",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-141~pokemon-tcgdex-ja-mc-642:17"
+   ]
+  },
+  {
+   "en": "Ball Guy",
+   "zh": "阿球",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh45-57~pokemon-official-ja-s4a-175:5",
+    "art-match:pokemon-pokemontcg-swsh45-65~pokemon-official-ja-s4a-196:35"
+   ]
+  },
+  {
+   "en": "Barry",
+   "zh": "阿馴",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-130~pokemon-official-tw-so-025:9"
+   ]
+  },
+  {
+   "en": "Battle Cage",
+   "zh": "對戰圓形競技場",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-85~pokemon-tcgdex-ja-m2-079:14",
+    "art-match:pokemon-pokemontcg-me2-116~pokemon-tcgdex-ja-m2-108:33"
+   ]
+  },
+  {
+   "en": "Battle VIP Pass",
+   "zh": "對戰VIP參加證",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-225~pokemon-official-ja-svf-018:22"
+   ]
+  },
+  {
+   "en": "Bea",
+   "zh": "彩豆",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-147~pokemon-official-ja-s4-093:9",
+    "art-match:pokemon-pokemontcg-swsh10tg-tg25~pokemon-tcgdex-ja-s8b-261:27",
+    "art-match:pokemon-pokemontcg-swsh12pt5-123~pokemon-official-ja-s-p-229:31"
+   ]
+  },
+  {
+   "en": "Beach Court",
+   "zh": "海灘場地",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-167~pokemon-tcgdex-ja-sv1s-078:17",
+    "art-match:pokemon-pokemontcg-sv4-263~pokemon-tcgdex-ja-sv3a-091:21"
+   ]
+  },
+  {
+   "en": "Beast Bringer",
+   "zh": "異獸法寶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-164~pokemon-official-tw-as5a-157:19"
+   ]
+  },
+  {
+   "en": "Beast Energy ◇",
+   "zh": "異獸能量◇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-117~pokemon-official-tw-ac2a-18:34"
+   ]
+  },
+  {
+   "en": "Beast Ring",
+   "zh": "異獸之環",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-102~pokemon-official-tw-ac2b-159:20"
+   ]
+  },
+  {
+   "en": "Beastite",
+   "zh": "異獸秘石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-185~pokemon-official-tw-as6a-172:7"
+   ]
+  },
+  {
+   "en": "Beauty",
+   "zh": "大姐姐",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-148~pokemon-tcgdex-tw-scb-131:9"
+   ]
+  },
+  {
+   "en": "Bede",
+   "zh": "彼特",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-157~pokemon-tcgdex-tw-sj-025:5",
+    "art-match:pokemon-pokemontcg-swsh35-50~pokemon-tcgdex-tw-sj-025:8",
+    "art-match:pokemon-pokemontcg-swsh12pt5-124~pokemon-official-tw-s-p-206:22"
+   ]
+  },
+  {
+   "en": "Bellelba & Brycen-Man",
+   "zh": "麗棗&哈奇酷俠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-186~pokemon-official-tw-as6a-179:21"
+   ]
+  },
+  {
+   "en": "Big Air Balloon",
+   "zh": "大氣球",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-155~pokemon-official-ja-sv4a-165:14"
+   ]
+  },
+  {
+   "en": "Big Charm",
+   "zh": "大護符",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-158~pokemon-tcgdex-tw-sc1b-141:11"
+   ]
+  },
+  {
+   "en": "Big Parasol",
+   "zh": "大陽傘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-157~pokemon-tcgdex-tw-sc2a-136:16"
+   ]
+  },
+  {
+   "en": "Bill's Analysis",
+   "zh": "正輝的解析",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-51~pokemon-official-tw-as5d-166:12",
+    "art-match:pokemon-pokemontcg-sm9-133~pokemon-official-tw-as5d-166:12"
+   ]
+  },
+  {
+   "en": "Billowing Smoke",
+   "zh": "滾滾濃煙",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-158~pokemon-tcgdex-tw-sc2a-137:16"
+   ]
+  },
+  {
+   "en": "Billy & O'Nare",
+   "zh": "毅萬與馥好",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-142~pokemon-official-tw-sv-p-115:15"
+   ]
+  },
+  {
+   "en": "Bird Keeper",
+   "zh": "養鳥人",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-159~pokemon-official-ja-s4a-172:5",
+    "art-match:pokemon-pokemontcg-swsh45-66~pokemon-official-ja-s4a-193:40"
+   ]
+  },
+  {
+   "en": "Black Belt's Training",
+   "zh": "空手道王的演練",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-97~pokemon-official-ja-svm-144:14",
+    "art-match:pokemon-pokemontcg-sv8pt5-99~pokemon-official-ja-svm-148:14",
+    "art-match:pokemon-pokemontcg-sv9-145~pokemon-tcgdex-ja-mc-704:15"
+   ]
+  },
+  {
+   "en": "Blaine's Quiz Show",
+   "zh": "夏伯的猜謎秀",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-186~pokemon-official-tw-as5b-163:12"
+   ]
+  },
+  {
+   "en": "Blizzard Town",
+   "zh": "暴雪鎮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-187~pokemon-official-tw-as6b-184:9"
+   ]
+  },
+  {
+   "en": "Blowtorch",
+   "zh": "高溫燃燒器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-86~pokemon-tcgdex-ja-m2-074:14"
+   ]
+  },
+  {
+   "en": "Blue's Tactics",
+   "zh": "青綠的戰略",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-188~pokemon-official-tw-as6a-178:34"
+   ]
+  },
+  {
+   "en": "Bodybuilding Dumbbells",
+   "zh": "肌力啞鈴",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-113~pokemon-official-tw-ac1b-145:12"
+   ]
+  },
+  {
+   "en": "Bonnie",
+   "zh": "柚麗嘉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-103~pokemon-official-tw-ac2d-172:5"
+   ]
+  },
+  {
+   "en": "Boomerang Energy",
+   "zh": "回力鏢能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-166~pokemon-tcgdex-ja-mc-738:18"
+   ]
+  },
+  {
+   "en": "Boost Shake",
+   "zh": "搖搖奶昔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-142~pokemon-official-ja-s6a-060:7"
+   ]
+  },
+  {
+   "en": "Boss's Orders",
+   "zh": "老大的指令",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swshp-swsh251~pokemon-tcgdex-ja-s12a-250:27"
+   ]
+  },
+  {
+   "en": "Boss's Orders (Ghetsis)",
+   "zh": "老大的指令",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-265~pokemon-tcgdex-ja-sv1a-100:27",
+    "art-match:pokemon-pokemontcg-sv2-248~pokemon-tcgdex-ja-sv1a-095:39"
+   ]
+  },
+  {
+   "en": "Box of Disaster",
+   "zh": "災禍箱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-154~pokemon-tcgdex-ja-s10a-066:16",
+    "art-match:pokemon-pokemontcg-swsh11-214~pokemon-tcgdex-ja-s10a-099:32"
+   ]
+  },
+  {
+   "en": "Boxed Order",
+   "zh": "訂購盒",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-143~pokemon-official-ja-sv5k-061:5"
+   ]
+  },
+  {
+   "en": "Brandon",
+   "zh": "神代",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-151~pokemon-tcgdex-ja-s12-094:8",
+    "art-match:pokemon-pokemontcg-swsh12-203~pokemon-tcgdex-ja-s12-120:28",
+    "art-match:pokemon-pokemontcg-swsh12-188~pokemon-tcgdex-ja-s12-112:35"
+   ]
+  },
+  {
+   "en": "Brassius",
+   "zh": "寇沙",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-187~pokemon-official-ja-sv-p-029:11"
+   ]
+  },
+  {
+   "en": "Brave Bangle",
+   "zh": "猛攻手鐲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-rsv10pt5-80~pokemon-tcgdex-ja-m2a-166:9"
+   ]
+  },
+  {
+   "en": "Bravery Charm",
+   "zh": "勇氣護符",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-173~pokemon-official-ja-ma-032:13",
+    "art-match:pokemon-pokemontcg-sv7-175~pokemon-tcgdex-ja-sv7-134:29"
+   ]
+  },
+  {
+   "en": "Brawly",
+   "zh": "藤樹",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-131~pokemon-official-ja-s5a-069:11",
+    "art-match:pokemon-pokemontcg-swsh6-188~pokemon-official-ja-s5a-084:37"
+   ]
+  },
+  {
+   "en": "Brilliant Blender",
+   "zh": "完全體攪拌器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-164~pokemon-official-tw-svk-017:32"
+   ]
+  },
+  {
+   "en": "Brock's Grit",
+   "zh": "小剛的根性",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-135~pokemon-official-tw-as5b-166:22"
+   ]
+  },
+  {
+   "en": "Brock's Pewter City Gym",
+   "zh": "小剛的深灰市道館",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-54~pokemon-official-tw-as5b-176:14"
+   ]
+  },
+  {
+   "en": "Brock's Scouting",
+   "zh": "小剛的發掘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-146~pokemon-tcgdex-ja-sv9-096:16",
+    "art-match:pokemon-pokemontcg-sv9-179~pokemon-tcgdex-ja-sv9-123:39"
+   ]
+  },
+  {
+   "en": "Brock's Training",
+   "zh": "小剛的訓練",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-55~pokemon-official-tw-as5d-164:15"
+   ]
+  },
+  {
+   "en": "Brooklet Hill",
+   "zh": "潺潺之丘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-120~pokemon-official-tw-ac1b-155:23"
+   ]
+  },
+  {
+   "en": "Bruno",
+   "zh": "希巴",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-121~pokemon-official-ja-si-396:6",
+    "art-match:pokemon-pokemontcg-swsh5-158~pokemon-tcgdex-ja-s5i-079:30"
+   ]
+  },
+  {
+   "en": "Buff Padding",
+   "zh": "肌力護膝",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-136~pokemon-official-tw-as5a-159:10"
+   ]
+  },
+  {
+   "en": "Bug Catcher",
+   "zh": "捕蟲少年",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-226~pokemon-tcgdex-tw-sh-053:11"
+   ]
+  },
+  {
+   "en": "Burning Scarf",
+   "zh": "燃燒圍巾",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-155~pokemon-tcgdex-tw-sc1b-143:13"
+   ]
+  },
+  {
+   "en": "Calamitous Snowy Mountain",
+   "zh": "災禍雪山",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-174~pokemon-tcgdex-ja-sv2p-070:20"
+   ]
+  },
+  {
+   "en": "Calamitous Wasteland",
+   "zh": "災禍荒野",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-175~pokemon-tcgdex-ja-sv2d-070:20"
+   ]
+  },
+  {
+   "en": "Call Bell",
+   "zh": "幫忙鈴",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-165~pokemon-tcgdex-ja-sv7a-053:9"
+   ]
+  },
+  {
+   "en": "Canceling Cologne",
+   "zh": "消除香水",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-136~pokemon-official-ja-svf-011:13"
+   ]
+  },
+  {
+   "en": "Candela",
+   "zh": "坎迪拉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-pgo-65~pokemon-official-ja-s10b-068:7"
+   ]
+  },
+  {
+   "en": "Candice",
+   "zh": "小菘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-152~pokemon-tcgdex-ja-s12-095:8",
+    "art-match:pokemon-pokemontcg-swsh12-204~pokemon-tcgdex-ja-s12-121:31",
+    "art-match:pokemon-pokemontcg-swsh12-189~pokemon-tcgdex-ja-s12-113:36"
+   ]
+  },
+  {
+   "en": "Capacious Bucket",
+   "zh": "足量水桶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-156~pokemon-official-ja-s1a-063:12"
+   ]
+  },
+  {
+   "en": "Cape of Toughness",
+   "zh": "堅韌斗篷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-160~pokemon-official-ja-s3-092:15"
+   ]
+  },
+  {
+   "en": "Capture Energy",
+   "zh": "捕獲能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-171~pokemon-official-ja-s2-096:13"
+   ]
+  },
+  {
+   "en": "Capturing Aroma",
+   "zh": "捕獲香氛",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-153~pokemon-tcgdex-ja-s11a-060:16"
+   ]
+  },
+  {
+   "en": "Caretaker",
+   "zh": "管理員",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-144~pokemon-tcgdex-ja-sv5a-061:17"
+   ]
+  },
+  {
+   "en": "Channeler",
+   "zh": "祈禱師",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-190~pokemon-official-tw-as6a-176:11"
+   ]
+  },
+  {
+   "en": "Chaotic Swell",
+   "zh": "混沌之潮漩",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-187~pokemon-official-tw-as6a-184:12"
+   ]
+  },
+  {
+   "en": "Cheryl",
+   "zh": "芽米",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-123~pokemon-official-ja-s5r-068:12",
+    "art-match:pokemon-pokemontcg-swsh5-159~pokemon-official-ja-s5r-081:35"
+   ]
+  },
+  {
+   "en": "Chill Teaser Toy",
+   "zh": "悠哉尾草棒",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-166~pokemon-tcgdex-ja-mc-649:16"
+   ]
+  },
+  {
+   "en": "Chip-Chip Ice Axe",
+   "zh": "鑿鑿冰鎬",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-165~pokemon-official-tw-as5b-153:13"
+   ]
+  },
+  {
+   "en": "Choice Helmet",
+   "zh": "講究頭盔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-169~pokemon-official-tw-ac2a-171:15"
+   ]
+  },
+  {
+   "en": "Choy",
+   "zh": "曉白",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-137~pokemon-tcgdex-ja-s10p-066:7"
+   ]
+  },
+  {
+   "en": "Ciphermaniac's Codebreaking",
+   "zh": "暗碼迷的解讀",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-145~pokemon-tcgdex-ja-mc-698:19",
+    "art-match:pokemon-pokemontcg-sv8pt5-104~pokemon-official-ja-svn-031:20"
+   ]
+  },
+  {
+   "en": "Circhester Bath",
+   "zh": "戰競溫泉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-150~pokemon-official-ja-s4-097:10"
+   ]
+  },
+  {
+   "en": "Clay",
+   "zh": "菊老大",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-188~pokemon-official-tw-as6b-182:11"
+   ]
+  },
+  {
+   "en": "Cleansing Gloves",
+   "zh": "消災手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-136~pokemon-tcgdex-ja-s8b-142:8"
+   ]
+  },
+  {
+   "en": "Coach Trainer",
+   "zh": "教練訓練家",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-192~pokemon-official-tw-as5b-164:8"
+   ]
+  },
+  {
+   "en": "Coating Metal Energy",
+   "zh": "塗層鋼能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-163~pokemon-official-ja-s4-100:9"
+   ]
+  },
+  {
+   "en": "Colress's Tenacity",
+   "zh": "阿克羅瑪的執著",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-57~pokemon-tcgdex-ja-sv8a-164:18"
+   ]
+  },
+  {
+   "en": "Community Center",
+   "zh": "居民會館",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-146~pokemon-tcgdex-ja-sv5a-065:19"
+   ]
+  },
+  {
+   "en": "Counter Catcher",
+   "zh": "反擊捕捉器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-91~pokemon-tcgdex-ja-sm8b-114:3",
+    "art-match:pokemon-pokemontcg-sv4-160~pokemon-official-ja-ma-014:17",
+    "art-match:pokemon-pokemontcg-sv4-264~pokemon-tcgdex-ja-sv4m-094:27"
+   ]
+  },
+  {
+   "en": "Counter Energy",
+   "zh": "反擊能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-100~pokemon-official-tw-ac1b-157:10"
+   ]
+  },
+  {
+   "en": "Cram-o-matic",
+   "zh": "機器鶘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-229~pokemon-official-tw-s-p-099:8"
+   ]
+  },
+  {
+   "en": "Crasher Wake",
+   "zh": "吉憲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-104~pokemon-official-tw-ac2d-170:11"
+   ]
+  },
+  {
+   "en": "Crispin",
+   "zh": "赤松",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-105~pokemon-tcgdex-ja-sv7-097:6",
+    "art-match:pokemon-pokemontcg-sv7-133~pokemon-tcgdex-ja-sv7-097:8",
+    "art-match:pokemon-pokemontcg-sv8pt5-171~pokemon-tcgdex-ja-sv8a-227:24"
+   ]
+  },
+  {
+   "en": "Crossceiver",
+   "zh": "交錯收發機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-231~pokemon-tcgdex-ja-s8-089:8"
+   ]
+  },
+  {
+   "en": "Crushing Gloves",
+   "zh": "破壞手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-133~pokemon-tcgdex-ja-s6h-064:13"
+   ]
+  },
+  {
+   "en": "Crushing Hammer",
+   "zh": "粉碎之錘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-159~pokemon-official-ja-sa-2-012:7",
+    "art-match:pokemon-pokemontcg-sm1-115~pokemon-official-ja-sma-040:9",
+    "art-match:pokemon-pokemontcg-swsh12pt5-125~pokemon-official-ja-sa-2-012:13"
+   ]
+  },
+  {
+   "en": "Crystal Cave",
+   "zh": "結晶洞窟",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-144~pokemon-tcgdex-ja-s7d-066:6"
+   ]
+  },
+  {
+   "en": "Cursed Duster",
+   "zh": "詛咒撢子",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-161~pokemon-tcgdex-ja-sv4m-061:17"
+   ]
+  },
+  {
+   "en": "Cursed Shovel",
+   "zh": "詛咒之鏟",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-157~pokemon-tcgdex-tw-sc1a-145:22"
+   ]
+  },
+  {
+   "en": "Custom Catcher",
+   "zh": "特製捕捉器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-171~pokemon-official-tw-ac2a-159:26"
+   ]
+  },
+  {
+   "en": "Cycling Road",
+   "zh": "自行車道",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-157~pokemon-tcgdex-ja-sv2a-165:21"
+   ]
+  },
+  {
+   "en": "Cyllene",
+   "zh": "星月",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-138~pokemon-tcgdex-ja-s9a-064:10",
+    "art-match:pokemon-pokemontcg-swsh10-183~pokemon-tcgdex-ja-s9a-080:29",
+    "art-match:pokemon-pokemontcg-swsh10-201~pokemon-tcgdex-ja-s9a-088:37"
+   ]
+  },
+  {
+   "en": "Cynthia",
+   "zh": "竹蘭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-119~pokemon-official-tw-s-p-089:13",
+    "art-match:pokemon-pokemontcg-sm5-148~pokemon-official-tw-s-p-092:25"
+   ]
+  },
+  {
+   "en": "Cynthia & Caitlin",
+   "zh": "竹蘭&嘉德麗雅",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-189~pokemon-official-tw-as6b-178:14"
+   ]
+  },
+  {
+   "en": "Cynthia's Power Weight",
+   "zh": "竹蘭的力量負重",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-162~pokemon-tcgdex-ja-m2a-162:13"
+   ]
+  },
+  {
+   "en": "Daisy's Help",
+   "zh": "奈奈美的幫助",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-158~pokemon-tcgdex-ja-sv2a-163:10"
+   ]
+  },
+  {
+   "en": "Damage Mover",
+   "zh": "傷害轉移器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm35-58~pokemon-official-tw-ac1a-131:18"
+   ]
+  },
+  {
+   "en": "Damage Pump",
+   "zh": "傷害水泵",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-156~pokemon-tcgdex-ja-s12a-136:8"
+   ]
+  },
+  {
+   "en": "Dan",
+   "zh": "鄧培",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-158~pokemon-tcgdex-tw-sca-112:10"
+   ]
+  },
+  {
+   "en": "Dana",
+   "zh": "晝珠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-137~pokemon-official-tw-ac2a-191:11"
+   ]
+  },
+  {
+   "en": "Dangerous Drill",
+   "zh": "危險鑽頭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-138~pokemon-official-tw-ac2d-144:16"
+   ]
+  },
+  {
+   "en": "Dangerous Laser",
+   "zh": "危險光線",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-58~pokemon-tcgdex-ja-mc-647:13"
+   ]
+  },
+  {
+   "en": "Dark City",
+   "zh": "暗夜市",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-193~pokemon-official-tw-as6a-185:12"
+   ]
+  },
+  {
+   "en": "Dark Patch",
+   "zh": "暗黑修正檔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-139~pokemon-official-ja-svhk-024:5",
+    "art-match:pokemon-pokemontcg-bw5-93~pokemon-official-ja-bw4-b-064:17",
+    "art-match:pokemon-pokemontcg-swsh11-216~pokemon-tcgdex-ja-s10a-098:25"
+   ]
+  },
+  {
+   "en": "Dashing Pouch",
+   "zh": "飛奔腰包",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-92~pokemon-official-tw-ac1b-143:9"
+   ]
+  },
+  {
+   "en": "Deduction Kit",
+   "zh": "推理組合",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-171~pokemon-tcgdex-ja-sv8-094:9"
+   ]
+  },
+  {
+   "en": "Defiance Band",
+   "zh": "不服輸頭帶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-169~pokemon-official-ja-sv4a-168:5"
+   ]
+  },
+  {
+   "en": "Delivery Drone",
+   "zh": "親送無人機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-178~pokemon-official-ja-svd-114:17"
+   ]
+  },
+  {
+   "en": "Devolution Spray Z",
+   "zh": "退化噴霧Z",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-166~pokemon-official-tw-as5a-151:20"
+   ]
+  },
+  {
+   "en": "Devoured Field",
+   "zh": "被破壞殆盡的原野",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-93~pokemon-official-tw-ac1a-154:5"
+   ]
+  },
+  {
+   "en": "Digging Duo",
+   "zh": "挖洞兄弟",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12pt5-126~pokemon-official-tw-s-p-193:17"
+   ]
+  },
+  {
+   "en": "Digging Gloves",
+   "zh": "挖洞手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-145~pokemon-tcgdex-ja-s7d-060:12"
+   ]
+  },
+  {
+   "en": "Dizzying Valley",
+   "zh": "暈眩山谷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-88~pokemon-tcgdex-ja-m2-080:12"
+   ]
+  },
+  {
+   "en": "Doctor",
+   "zh": "醫生",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-134~pokemon-tcgdex-ja-s6h-066:13",
+    "art-match:pokemon-pokemontcg-swsh6-190~pokemon-tcgdex-ja-s6h-081:32"
+   ]
+  },
+  {
+   "en": "Double Turbo Energy",
+   "zh": "雙重渦輪能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-151~pokemon-official-ja-s-p-328:11",
+    "art-match:pokemon-pokemontcg-swsh10-216~pokemon-tcgdex-ja-s10p-088:28"
+   ]
+  },
+  {
+   "en": "Dragon Elixir",
+   "zh": "龍之秘藥",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-172~pokemon-tcgdex-ja-mc-672:15"
+   ]
+  },
+  {
+   "en": "Dragon Talon",
+   "zh": "龍之鉤爪",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm75-59~pokemon-official-tw-ac2a-174:13"
+   ]
+  },
+  {
+   "en": "Dragonium Z: Dragon Claw",
+   "zh": "龍Z 龍爪",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-190~pokemon-official-tw-as6b-171:17"
+   ]
+  },
+  {
+   "en": "Drasna",
+   "zh": "朵拉塞娜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-173~pokemon-tcgdex-ja-mc-719:8",
+    "art-match:pokemon-pokemontcg-sv8-231~pokemon-tcgdex-ja-sv7a-085:37"
+   ]
+  },
+  {
+   "en": "Draw Energy",
+   "zh": "抽出能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-209~pokemon-official-tw-as6a-188:14"
+   ]
+  },
+  {
+   "en": "Drone Rotom",
+   "zh": "空拍洛托姆",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-151~pokemon-official-ja-s4-090:10"
+   ]
+  },
+  {
+   "en": "Dust Island",
+   "zh": "垃圾島",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-168~pokemon-official-tw-as5a-171:36"
+   ]
+  },
+  {
+   "en": "Dyna Tree Hill",
+   "zh": "巨樹丘陵",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-135~pokemon-official-ja-s5a-070:10"
+   ]
+  },
+  {
+   "en": "Ear-Ringing Bell",
+   "zh": "耳鳴鈴鐺",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-194~pokemon-official-tw-as5a-158:16"
+   ]
+  },
+  {
+   "en": "Earthen Seal Stone",
+   "zh": "大地封印石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-154~pokemon-tcgdex-ja-s12-091:36"
+   ]
+  },
+  {
+   "en": "Earthen Vessel",
+   "zh": "大地之容器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-163~pokemon-official-ja-svhk-025:7",
+    "art-match:pokemon-pokemontcg-sv8pt5-106~pokemon-official-ja-svhk-025:7",
+    "art-match:pokemon-pokemontcg-sv6pt5-96~pokemon-tcgdex-ja-sv6a-093:40"
+   ]
+  },
+  {
+   "en": "Echoing Horn",
+   "zh": "山谷回音喇叭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-136~pokemon-official-ja-s5a-064:9"
+   ]
+  },
+  {
+   "en": "Egg Incubator",
+   "zh": "孵化器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-pgo-66~pokemon-official-ja-s10b-065:11",
+    "art-match:pokemon-pokemontcg-pgo-87~pokemon-official-ja-s10b-092:29"
+   ]
+  },
+  {
+   "en": "Electric Generator",
+   "zh": "電氣發生器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-170~pokemon-official-ja-svd-113:10",
+    "art-match:pokemon-pokemontcg-sv4pt5-79~pokemon-official-ja-svd-113:12"
+   ]
+  },
+  {
+   "en": "Electrocharger",
+   "zh": "電氣充電器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-139~pokemon-official-tw-ac2b-154:20"
+   ]
+  },
+  {
+   "en": "Electromagnetic Radar",
+   "zh": "電磁雷達",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-169~pokemon-official-tw-as5a-152:20"
+   ]
+  },
+  {
+   "en": "Electropower",
+   "zh": "電氣力量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-172~pokemon-official-tw-ac2d-140:19",
+    "art-match:pokemon-pokemontcg-sm8-172a~pokemon-official-tw-as5a-176:31"
+   ]
+  },
+  {
+   "en": "Elemental Badge",
+   "zh": "元素徽章",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-147~pokemon-official-ja-s6a-062:7"
+   ]
+  },
+  {
+   "en": "Emergency Jelly",
+   "zh": "緊急果凍",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-155~pokemon-tcgdex-ja-s11a-062:10"
+   ]
+  },
+  {
+   "en": "Eneporter",
+   "zh": "能量搬運",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-106~pokemon-official-tw-ac2a-157:17"
+   ]
+  },
+  {
+   "en": "Energy Coin",
+   "zh": "能量硬幣",
+   "basis": [
+    "art-match:pokemon-pokemontcg-zsv10pt5-81~pokemon-tcgdex-ja-mc-637:16"
+   ]
+  },
+  {
+   "en": "Energy Recycle System",
+   "zh": "能量循環裝置",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-128~pokemon-official-tw-ac2d-138:27"
+   ]
+  },
+  {
+   "en": "Energy Recycler",
+   "zh": "能量回收器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-124~pokemon-official-ja-s5r-062:7",
+    "art-match:pokemon-pokemontcg-sv10-164~pokemon-tcgdex-ja-m2a-147:15"
+   ]
+  },
+  {
+   "en": "Energy Retrieval",
+   "zh": "能量回收",
+   "basis": [
+    "art-match:pokemon-pokemontcg-bw1-92~pokemon-official-ja-bw1-bb-048:7",
+    "art-match:pokemon-pokemontcg-bw10-80~pokemon-official-ja-bw1-bb-048:7",
+    "art-match:pokemon-pokemontcg-sm35-59~pokemon-official-ja-sma-036:8"
+   ]
+  },
+  {
+   "en": "Energy Search Pro",
+   "zh": "能量輸送PRO",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-176~pokemon-tcgdex-ja-sv7a-052:17"
+   ]
+  },
+  {
+   "en": "Energy Spinner",
+   "zh": "能量指尖陀螺",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-170~pokemon-official-tw-ac2a-158:26"
+   ]
+  },
+  {
+   "en": "Energy Sticker",
+   "zh": "能量貼紙",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-159~pokemon-official-ja-svg-030:6"
+   ]
+  },
+  {
+   "en": "Energy Switch",
+   "zh": "能量轉移",
+   "basis": [
+    "art-match:pokemon-pokemontcg-xy3-89~pokemon-official-ja-20th-049:9",
+    "art-match:pokemon-pokemontcg-g1-61~pokemon-official-ja-20th-049:10",
+    "art-match:pokemon-pokemontcg-sm7-129~pokemon-tcgdex-ja-sm6b-053:10"
+   ]
+  },
+  {
+   "en": "Enriching Energy",
+   "zh": "富裕能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-191~pokemon-tcgdex-ja-mc-740:11"
+   ]
+  },
+  {
+   "en": "Erika's Hospitality",
+   "zh": "莉佳的款待",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-56~pokemon-official-tw-as5d-158:15",
+    "art-match:pokemon-pokemontcg-sm9-140~pokemon-official-tw-as5d-158:18"
+   ]
+  },
+  {
+   "en": "Escape Board",
+   "zh": "逃脫滑板",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-122~pokemon-official-tw-ac2a-169:19",
+    "art-match:pokemon-pokemontcg-sm5-122a~pokemon-official-tw-as6a-192:28"
+   ]
+  },
+  {
+   "en": "Evelyn",
+   "zh": "夕絲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-141~pokemon-official-tw-ac2a-192:24"
+   ]
+  },
+  {
+   "en": "Evolution Incense",
+   "zh": "進化薰香",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-163~pokemon-tcgdex-ja-s7d-057:10"
+   ]
+  },
+  {
+   "en": "Expedition Uniform",
+   "zh": "生存組合",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-137~pokemon-tcgdex-ja-s6h-060:9"
+   ]
+  },
+  {
+   "en": "Faba",
+   "zh": "扎奧博",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-173~pokemon-official-tw-ac2b-179:21"
+   ]
+  },
+  {
+   "en": "Falkner",
+   "zh": "阿速",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-180~pokemon-tcgdex-ja-sv1a-068:9"
+   ]
+  },
+  {
+   "en": "Familiar Bell",
+   "zh": "相仿鈴鐺",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-161~pokemon-tcgdex-tw-sc2b-131:14"
+   ]
+  },
+  {
+   "en": "Fan of Waves",
+   "zh": "潮漩之扇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-127~pokemon-official-ja-s5r-061:12"
+   ]
+  },
+  {
+   "en": "Farewell Bell",
+   "zh": "餘音大鈴鐺",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-234~pokemon-tcgdex-ja-s8-094:6"
+   ]
+  },
+  {
+   "en": "Festival Grounds",
+   "zh": "祭典會場",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-108~pokemon-tcgdex-ja-sv6-099:10",
+    "art-match:pokemon-pokemontcg-sv6-149~pokemon-tcgdex-ja-sv8a-180:15"
+   ]
+  },
+  {
+   "en": "Field Blower",
+   "zh": "場地吹風機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-125~pokemon-official-tw-ac1b-137:11"
+   ]
+  },
+  {
+   "en": "Fiery Flint",
+   "zh": "打火石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm75-60~pokemon-official-tw-ac2b-158:13"
+   ]
+  },
+  {
+   "en": "Fighting Gong",
+   "zh": "戰鬥鑼",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-116~pokemon-tcgdex-ja-m2a-155:14",
+    "art-match:pokemon-pokemontcg-me1-168~pokemon-tcgdex-ja-m1l-082:38"
+   ]
+  },
+  {
+   "en": "Fire Crystal",
+   "zh": "火之結晶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-173~pokemon-official-tw-as5b-157:16"
+   ]
+  },
+  {
+   "en": "Fire-Resistant Gloves",
+   "zh": "防火手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-138~pokemon-tcgdex-ja-s6h-063:9"
+   ]
+  },
+  {
+   "en": "Firebreather",
+   "zh": "吹火人",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-89~pokemon-tcgdex-ja-m2-078:8",
+    "art-match:pokemon-pokemontcg-me2-119~pokemon-tcgdex-ja-m2-107:31"
+   ]
+  },
+  {
+   "en": "Fisherman",
+   "zh": "釣魚者",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-130~pokemon-official-tw-ac2b-182:19"
+   ]
+  },
+  {
+   "en": "Flannery",
+   "zh": "亞莎",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-139~pokemon-tcgdex-ja-s6h-065:9"
+   ]
+  },
+  {
+   "en": "Fog Crystal",
+   "zh": "霧之水晶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-140~pokemon-official-ja-svb-013:12"
+   ]
+  },
+  {
+   "en": "Forest Seal Stone",
+   "zh": "森林封印石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-156~pokemon-official-ja-svf-024:5"
+   ]
+  },
+  {
+   "en": "Forest of Vitality",
+   "zh": "活力森林",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-117~pokemon-tcgdex-ja-m2a-182:12"
+   ]
+  },
+  {
+   "en": "Fossil Excavation Map",
+   "zh": "化石發掘地圖",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-107~pokemon-official-tw-ac2a-160:23"
+   ]
+  },
+  {
+   "en": "Friends in Galar",
+   "zh": "伽勒爾的夥伴",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-140~pokemon-tcgdex-ja-s8b-149:11",
+    "art-match:pokemon-pokemontcg-swsh12tg-tg23~pokemon-tcgdex-ja-s8b-258:25"
+   ]
+  },
+  {
+   "en": "Friends in Sinnoh",
+   "zh": "神奧的夥伴",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12pt5-131~pokemon-tcgdex-ja-s12a-154:12",
+    "art-match:pokemon-pokemontcg-swsh12pt5-149~pokemon-tcgdex-ja-s12a-247:36"
+   ]
+  },
+  {
+   "en": "Full Face Guard",
+   "zh": "全罩防守",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-148~pokemon-official-ja-si-385:8"
+   ]
+  },
+  {
+   "en": "Full Metal Lab",
+   "zh": "全金屬實驗室",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-148~pokemon-official-ja-sv5m-070:11"
+   ]
+  },
+  {
+   "en": "Fusion Strike Energy",
+   "zh": "匯流能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-244~pokemon-tcgdex-ja-s12a-172:15"
+   ]
+  },
+  {
+   "en": "Future Booster Energy Capsule",
+   "zh": "驅勁能量 未來",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-149~pokemon-official-ja-svhm-035:19",
+    "art-match:pokemon-pokemontcg-sv4-164~pokemon-official-ja-svhm-035:20"
+   ]
+  },
+  {
+   "en": "Galar Mine",
+   "zh": "伽勒爾礦山",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-160~pokemon-tcgdex-tw-sc1b-150:15"
+   ]
+  },
+  {
+   "en": "Galarian Chestplate",
+   "zh": "伽勒爾的胸甲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-141~pokemon-official-ja-s5a-065:7"
+   ]
+  },
+  {
+   "en": "Gapejaw Bog",
+   "zh": "大嘴沼澤",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-142~pokemon-official-ja-s10d-067:11"
+   ]
+  },
+  {
+   "en": "Gardenia",
+   "zh": "菜種",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-124~pokemon-official-tw-ac2a-181:13"
+   ]
+  },
+  {
+   "en": "Giant Bomb",
+   "zh": "巨型炸彈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-196~pokemon-official-tw-as6a-169:13"
+   ]
+  },
+  {
+   "en": "Giant Hearth",
+   "zh": "巨大爐竈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-197~pokemon-official-tw-as5b-174:18"
+   ]
+  },
+  {
+   "en": "Gift Energy",
+   "zh": "禮品能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-171~pokemon-tcgdex-ja-s11-100:7"
+   ]
+  },
+  {
+   "en": "Giovanni's Exile",
+   "zh": "坂木的驅逐",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-174~pokemon-official-tw-as5b-165:20",
+    "art-match:pokemon-pokemontcg-sm115-57~pokemon-official-tw-as5b-165:20"
+   ]
+  },
+  {
+   "en": "Gladion",
+   "zh": "格拉吉歐",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-95~pokemon-official-tw-ac1b-147:13"
+   ]
+  },
+  {
+   "en": "Glass Trumpet",
+   "zh": "玻璃喇叭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv7-135~pokemon-tcgdex-ja-m2a-149:13",
+    "art-match:pokemon-pokemontcg-sv8pt5-110~pokemon-tcgdex-ja-m2a-149:17"
+   ]
+  },
+  {
+   "en": "Glimwood Tangle",
+   "zh": "迷光森林",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-162~pokemon-official-ja-s4a-181:5"
+   ]
+  },
+  {
+   "en": "Gloria",
+   "zh": "小優",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-141~pokemon-tcgdex-ja-s8b-163:5",
+    "art-match:pokemon-pokemontcg-swsh9tg-tg26~pokemon-tcgdex-ja-s8b-276:27"
+   ]
+  },
+  {
+   "en": "Grabber",
+   "zh": "抓換臂",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-162~pokemon-tcgdex-ja-sv2a-153:21"
+   ]
+  },
+  {
+   "en": "Grand Tree",
+   "zh": "壯偉碩木",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv7-136~pokemon-tcgdex-ja-sv7-101:26"
+   ]
+  },
+  {
+   "en": "Granite Cave",
+   "zh": "石之洞窟",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-166~pokemon-official-tw-svod-020:13"
+   ]
+  },
+  {
+   "en": "Gravity Gemstone",
+   "zh": "重力之玉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv7-137~pokemon-tcgdex-ja-sv7-095:18"
+   ]
+  },
+  {
+   "en": "Great Catcher",
+   "zh": "偉大捕捉器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-192~pokemon-official-tw-as6a-165:10"
+   ]
+  },
+  {
+   "en": "Great Potion",
+   "zh": "偉大藥水",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-198~pokemon-official-tw-as6b-166:8"
+   ]
+  },
+  {
+   "en": "Green's Exploration",
+   "zh": "碧藍的探索",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-175~pokemon-official-tw-as5a-167:24"
+   ]
+  },
+  {
+   "en": "Grimsley",
+   "zh": "越橘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-199~pokemon-official-tw-as5a-165:25"
+   ]
+  },
+  {
+   "en": "Grimsley's Move",
+   "zh": "越橘的一步棋",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-90~pokemon-tcgdex-ja-m2-076:21"
+   ]
+  },
+  {
+   "en": "Grusha",
+   "zh": "古魯夏",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-184~pokemon-tcgdex-ja-sv2p-068:15",
+    "art-match:pokemon-pokemontcg-sv2-268~pokemon-tcgdex-ja-sv2p-095:26"
+   ]
+  },
+  {
+   "en": "Guzma",
+   "zh": "古茲馬",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-115~pokemon-official-tw-ac1a-146:8",
+    "art-match:pokemon-pokemontcg-sm3-143~pokemon-official-tw-s-p-091:28"
+   ]
+  },
+  {
+   "en": "Guzma & Hala",
+   "zh": "古茲馬&哈拉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-193~pokemon-official-tw-as6a-177:26"
+   ]
+  },
+  {
+   "en": "Hala",
+   "zh": "哈拉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-126~pokemon-official-tw-ac1b-148:8"
+   ]
+  },
+  {
+   "en": "Handheld Fan",
+   "zh": "手持循環扇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-150~pokemon-tcgdex-ja-sv6-095:20"
+   ]
+  },
+  {
+   "en": "Hapu",
+   "zh": "哈普烏",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-200~pokemon-official-tw-as6b-179:11"
+   ]
+  },
+  {
+   "en": "Harlequin",
+   "zh": "滑稽演員",
+   "basis": [
+    "art-match:pokemon-pokemontcg-rsv10pt5-83~pokemon-tcgdex-ja-sv11w-083:8"
+   ]
+  },
+  {
+   "en": "Hau",
+   "zh": "哈烏",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm1-120~pokemon-official-tw-ac1d-148:6",
+    "art-match:pokemon-pokemontcg-sm35-61~pokemon-official-tw-as5d-165:11",
+    "art-match:pokemon-pokemontcg-sm7-132~pokemon-official-tw-ac1a-148:14"
+   ]
+  },
+  {
+   "en": "Heat Fire Energy",
+   "zh": "高溫火能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-174~pokemon-official-ja-sk-030:15"
+   ]
+  },
+  {
+   "en": "Hero's Medal",
+   "zh": "英雄獎牌",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-152~pokemon-tcgdex-tw-sc2b-135:24"
+   ]
+  },
+  {
+   "en": "Hiding Darkness Energy",
+   "zh": "潛行惡能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-175~pokemon-official-ja-s3-099:17"
+   ]
+  },
+  {
+   "en": "Hiker",
+   "zh": "登山男",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-133~pokemon-official-tw-ac1a-149:12"
+   ]
+  },
+  {
+   "en": "Hisuian Heavy Ball",
+   "zh": "洗翠的沉重球",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-146~pokemon-official-ja-svhk-029:11"
+   ]
+  },
+  {
+   "en": "Hop",
+   "zh": "赫普",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-165~pokemon-tcgdex-tw-sca-119:7",
+    "art-match:pokemon-pokemontcg-swsh35-73~pokemon-tcgdex-tw-sc1a-171:26",
+    "art-match:pokemon-pokemontcg-swsh12pt5-133~pokemon-official-tw-s-p-207:38"
+   ]
+  },
+  {
+   "en": "Hop's Bag",
+   "zh": "赫普的包包",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-147~pokemon-tcgdex-ja-m2a-156:13"
+   ]
+  },
+  {
+   "en": "Hop's Choice Band",
+   "zh": "赫普的講究頭帶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-148~pokemon-tcgdex-ja-m2a-167:19"
+   ]
+  },
+  {
+   "en": "Horror Psychic Energy",
+   "zh": "恐怖超能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-172~pokemon-official-ja-s2-095:15"
+   ]
+  },
+  {
+   "en": "Hunting Gloves",
+   "zh": "獵人手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-142~pokemon-tcgdex-ja-s8b-144:7"
+   ]
+  },
+  {
+   "en": "Hustle Belt",
+   "zh": "幹勁腰帶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-134~pokemon-official-tw-ac2a-173:14"
+   ]
+  },
+  {
+   "en": "Hyper Aroma",
+   "zh": "高級香氛",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-152~pokemon-tcgdex-ja-mc-650:13"
+   ]
+  },
+  {
+   "en": "Ignition Energy",
+   "zh": "燃火能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-rsv10pt5-86~pokemon-tcgdex-ja-m2a-191:16",
+    "art-match:pokemon-pokemontcg-me2-124~pokemon-tcgdex-ja-m2-109:31"
+   ]
+  },
+  {
+   "en": "Ilima",
+   "zh": "伊利馬",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm1-121~pokemon-official-tw-ac1d-145:5"
+   ]
+  },
+  {
+   "en": "Impact Energy",
+   "zh": "衝擊能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-157~pokemon-tcgdex-ja-s6h-070:16"
+   ]
+  },
+  {
+   "en": "Ingo & Emmet",
+   "zh": "北尚與南廈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-144~pokemon-official-tw-ac2b-185:25"
+   ]
+  },
+  {
+   "en": "Irida",
+   "zh": "珠貝",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-147~pokemon-official-ja-svb-017:7",
+    "art-match:pokemon-pokemontcg-swsh10-186~pokemon-tcgdex-ja-s10p-077:22",
+    "art-match:pokemon-pokemontcg-swsh12pt5gg-gg63~pokemon-tcgdex-ja-s12a-236:23"
+   ]
+  },
+  {
+   "en": "Iron Defender",
+   "zh": "鐵之防禦強化",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-118~pokemon-tcgdex-ja-m1l-057:14"
+   ]
+  },
+  {
+   "en": "Island Challenge Amulet",
+   "zh": "諸島巡禮之證",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-194~pokemon-official-tw-as6b-170:36"
+   ]
+  },
+  {
+   "en": "Jamming Tower",
+   "zh": "阻礙之塔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-153~pokemon-official-ja-svn-039:16",
+    "art-match:pokemon-pokemontcg-sv10-243~pokemon-tcgdex-ja-sv10-132:21"
+   ]
+  },
+  {
+   "en": "Janine",
+   "zh": "阿杏",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-176~pokemon-official-tw-as5d-157:12"
+   ]
+  },
+  {
+   "en": "Jasmine",
+   "zh": "阿蜜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-145~pokemon-official-tw-ac2b-189:16"
+   ]
+  },
+  {
+   "en": "Jessie & James",
+   "zh": "武藏與小次郎",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-58~pokemon-official-tw-as6a-181:14"
+   ]
+  },
+  {
+   "en": "Jet Energy",
+   "zh": "噴射能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-190~pokemon-tcgdex-ja-sv1a-072:16",
+    "art-match:pokemon-pokemontcg-sv8-252~pokemon-tcgdex-ja-sv7a-094:36"
+   ]
+  },
+  {
+   "en": "Jubilife Village",
+   "zh": "祝慶村",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-148~pokemon-tcgdex-ja-s12a-168:8",
+    "art-match:pokemon-pokemontcg-swsh10-212~pokemon-tcgdex-ja-s9a-093:20"
+   ]
+  },
+  {
+   "en": "Judge Whistle",
+   "zh": "裁判口哨",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-146~pokemon-official-tw-as5b-154:16"
+   ]
+  },
+  {
+   "en": "Jumbo Ice Cream",
+   "zh": "超大冰淇淋",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-91~pokemon-tcgdex-ja-m2-073:13"
+   ]
+  },
+  {
+   "en": "Justified Gloves",
+   "zh": "正義手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-143~pokemon-tcgdex-ja-s6k-062:14"
+   ]
+  },
+  {
+   "en": "Kabu",
+   "zh": "卡蕪",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-163~pokemon-tcgdex-tw-sca-109:16",
+    "art-match:pokemon-pokemontcg-swsh35-55~pokemon-tcgdex-tw-sca-109:18"
+   ]
+  },
+  {
+   "en": "Kahili",
+   "zh": "卡希麗",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-179~pokemon-official-tw-ac2d-160:16"
+   ]
+  },
+  {
+   "en": "Kamado",
+   "zh": "馬加木",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-149~pokemon-tcgdex-ja-s9a-066:7"
+   ]
+  },
+  {
+   "en": "Karate Belt",
+   "zh": "黑帶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-201~pokemon-tcgdex-ja-sm10a-047:12"
+   ]
+  },
+  {
+   "en": "Karen's Conviction",
+   "zh": "梨花的信念",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-144~pokemon-official-ja-s5a-066:15",
+    "art-match:pokemon-pokemontcg-swsh6-193~pokemon-official-ja-s5a-081:35"
+   ]
+  },
+  {
+   "en": "Kindler",
+   "zh": "營火專家",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-143~pokemon-official-ja-so-023:5"
+   ]
+  },
+  {
+   "en": "Klara",
+   "zh": "克拉拉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-145~pokemon-official-ja-s5a-067:7",
+    "art-match:pokemon-pokemontcg-swsh6-194~pokemon-official-ja-s5a-082:36"
+   ]
+  },
+  {
+   "en": "Kofu",
+   "zh": "海岱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv7-138~pokemon-tcgdex-ja-sv7-099:9",
+    "art-match:pokemon-pokemontcg-sv7-165~pokemon-tcgdex-ja-sv7-125:33"
+   ]
+  },
+  {
+   "en": "Koga's Trap",
+   "zh": "阿桔的陷阱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-177~pokemon-official-tw-as5d-159:13",
+    "art-match:pokemon-pokemontcg-sm115-59~pokemon-official-tw-as5d-159:13"
+   ]
+  },
+  {
+   "en": "Lana's Fishing Rod",
+   "zh": "水蓮的釣竿",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-195~pokemon-official-tw-as6b-167:14"
+   ]
+  },
+  {
+   "en": "Lance",
+   "zh": "阿渡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-159~pokemon-tcgdex-ja-s12-096:16",
+    "art-match:pokemon-pokemontcg-swsh12-206~pokemon-tcgdex-ja-s12-122:30"
+   ]
+  },
+  {
+   "en": "Lance ◇",
+   "zh": "渡◇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm75-61~pokemon-official-tw-ac2a-189:34"
+   ]
+  },
+  {
+   "en": "Larry",
+   "zh": "青木",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-165~pokemon-tcgdex-ja-sv3a-058:10"
+   ]
+  },
+  {
+   "en": "Larry's Skill",
+   "zh": "青木的手法",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-115~pokemon-tcgdex-ja-mc-695:8"
+   ]
+  },
+  {
+   "en": "Last Chance Potion",
+   "zh": "妙手回春藥水",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-135~pokemon-official-tw-ac2b-156:14"
+   ]
+  },
+  {
+   "en": "Lavender Town",
+   "zh": "紫苑鎮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-147~pokemon-official-tw-as5b-175:16"
+   ]
+  },
+  {
+   "en": "Leafy Camo Poncho",
+   "zh": "葉隱披風",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-160~pokemon-official-ja-spd-013:11",
+    "art-match:pokemon-pokemontcg-swsh12-214~pokemon-tcgdex-ja-s12-124:34"
+   ]
+  },
+  {
+   "en": "Legacy Energy",
+   "zh": "古舊能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-167~pokemon-tcgdex-ja-mc-741:11"
+   ]
+  },
+  {
+   "en": "Leon",
+   "zh": "丹帝",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-154~pokemon-official-ja-sh-049:2",
+    "art-match:pokemon-pokemontcg-swsh12pt5-134~pokemon-official-ja-s-p-230:18"
+   ]
+  },
+  {
+   "en": "Letter of Encouragement",
+   "zh": "勉勵的信",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-189~pokemon-tcgdex-ja-sv3-100:12"
+   ]
+  },
+  {
+   "en": "Levincia",
+   "zh": "釀光市",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-150~pokemon-tcgdex-ja-sv9-098:11",
+    "art-match:pokemon-pokemontcg-sv10-244~pokemon-tcgdex-ja-sv9a-092:24"
+   ]
+  },
+  {
+   "en": "Life Forest ◇",
+   "zh": "生命之森◇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-180~pokemon-official-tw-ac2a-197:16"
+   ]
+  },
+  {
+   "en": "Life Herb",
+   "zh": "復活草",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-136~pokemon-tcgdex-ja-sm6b-056:14",
+    "art-match:pokemon-pokemontcg-hgss2-79~pokemon-official-ja-bd-008:17",
+    "art-match:pokemon-pokemontcg-pl1-108~pokemon-official-ja-dpt-epg-009:29"
+   ]
+  },
+  {
+   "en": "Lillie",
+   "zh": "莉莉艾",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm35-62~pokemon-official-tw-ac1a-151:3",
+    "art-match:pokemon-pokemontcg-sm1-122~pokemon-official-tw-ac1a-151:5",
+    "art-match:pokemon-pokemontcg-sm5-125~pokemon-official-tw-as5d-167:11"
+   ]
+  },
+  {
+   "en": "Lillie's Full Force",
+   "zh": "莉莉艾的全力",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-196~pokemon-official-tw-as6a-182:15"
+   ]
+  },
+  {
+   "en": "Lillie's Pearl",
+   "zh": "莉莉艾的珍珠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-151~pokemon-tcgdex-ja-mc-692:12"
+   ]
+  },
+  {
+   "en": "Lillie's Poké Doll",
+   "zh": "莉莉艾的皮皮玩偶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-197~pokemon-official-tw-as6a-168:13"
+   ]
+  },
+  {
+   "en": "Lisia",
+   "zh": "琉琪亞",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-137~pokemon-official-tw-ac2b-191:14"
+   ]
+  },
+  {
+   "en": "Looker",
+   "zh": "帥哥",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-126~pokemon-official-tw-ac2d-167:11"
+   ]
+  },
+  {
+   "en": "Looker Whistle",
+   "zh": "帥哥口哨",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-127~pokemon-official-tw-ac2a-164:19"
+   ]
+  },
+  {
+   "en": "Lost Blender",
+   "zh": "放逐攪拌器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-181~pokemon-official-tw-ac2a-168:19"
+   ]
+  },
+  {
+   "en": "Lost City",
+   "zh": "放逐市",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-161~pokemon-tcgdex-ja-s11-099:12"
+   ]
+  },
+  {
+   "en": "Lost Vacuum",
+   "zh": "放逐吸塵器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12pt5-135~pokemon-tcgdex-ja-s12a-144:5",
+    "art-match:pokemon-pokemontcg-swsh11-162~pokemon-official-ja-svhk-033:8",
+    "art-match:pokemon-pokemontcg-swsh11-217~pokemon-tcgdex-ja-s11-126:23"
+   ]
+  },
+  {
+   "en": "Lt. Surge's Strategy",
+   "zh": "馬志士的作戰",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-178~pokemon-official-tw-as5a-168:24",
+    "art-match:pokemon-pokemontcg-sm115-60~pokemon-official-tw-as5a-168:24"
+   ]
+  },
+  {
+   "en": "Lucian",
+   "zh": "悟松",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-157~pokemon-tcgdex-ja-mc-707:10",
+    "art-match:pokemon-pokemontcg-sv6-208~pokemon-tcgdex-ja-sv5a-086:33"
+   ]
+  },
+  {
+   "en": "Lucky Energy",
+   "zh": "幸運能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-158~pokemon-official-ja-si-413:10"
+   ]
+  },
+  {
+   "en": "Lucky Helmet",
+   "zh": "幸運頭盔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-xy7-77~pokemon-official-ja-xy7-b-072:7",
+    "art-match:pokemon-pokemontcg-sv6-158~pokemon-tcgdex-ja-sv5a-060:15"
+   ]
+  },
+  {
+   "en": "Lucky Ice Pop",
+   "zh": "可抽獎的冰棒",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-150~pokemon-official-ja-s7r-056:6"
+   ]
+  },
+  {
+   "en": "Luminous Energy",
+   "zh": "夜光能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-191~pokemon-official-ja-svn-044:8",
+    "art-match:pokemon-pokemontcg-sv6-226~pokemon-tcgdex-ja-sv5a-096:28"
+   ]
+  },
+  {
+   "en": "Lure Module",
+   "zh": "誘餌模組",
+   "basis": [
+    "art-match:pokemon-pokemontcg-pgo-67~pokemon-official-ja-s10b-067:8",
+    "art-match:pokemon-pokemontcg-pgo-88~pokemon-official-ja-s10b-093:19"
+   ]
+  },
+  {
+   "en": "Lusamine",
+   "zh": "露莎米奈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-96~pokemon-official-tw-ac1a-152:11",
+    "art-match:pokemon-pokemontcg-sm5-153a~pokemon-official-tw-as6a-196:18"
+   ]
+  },
+  {
+   "en": "Lusamine ◇",
+   "zh": "露莎米奈◇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-182~pokemon-official-tw-ac2a-188:33"
+   ]
+  },
+  {
+   "en": "Lysandre Labs",
+   "zh": "弗拉達利實驗室",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-111~pokemon-official-tw-ac2b-196:34"
+   ]
+  },
+  {
+   "en": "Mallow",
+   "zh": "瑪奧",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-127~pokemon-official-tw-ac1b-150:14"
+   ]
+  },
+  {
+   "en": "Mallow & Lana",
+   "zh": "瑪奧&水蓮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-198~pokemon-official-tw-as6b-180:13"
+   ]
+  },
+  {
+   "en": "Marnie's Pride",
+   "zh": "瑪俐的驕傲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-145~pokemon-tcgdex-tw-si-408:14"
+   ]
+  },
+  {
+   "en": "Mars",
+   "zh": "夥星",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-128~pokemon-official-tw-ac2d-169:14"
+   ]
+  },
+  {
+   "en": "Martial Arts Dojo",
+   "zh": "格鬥道場",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-179~pokemon-official-tw-as5b-173:13"
+   ]
+  },
+  {
+   "en": "Maximum Belt",
+   "zh": "極限腰帶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-154~pokemon-tcgdex-ja-mc-691:6",
+    "art-match:pokemon-pokemontcg-sv8pt5-117~pokemon-tcgdex-ja-mc-691:8"
+   ]
+  },
+  {
+   "en": "Meddling Memo",
+   "zh": "妨害信函",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-181~pokemon-tcgdex-ja-sv7a-055:13"
+   ]
+  },
+  {
+   "en": "Medical Energy",
+   "zh": "醫療能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-182~pokemon-tcgdex-ja-sv3a-062:14"
+   ]
+  },
+  {
+   "en": "Mega Signal",
+   "zh": "超級信號",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-121~pokemon-official-ja-m-p-008:6",
+    "art-match:pokemon-pokemontcg-me1-171~pokemon-tcgdex-ja-m1s-083:31"
+   ]
+  },
+  {
+   "en": "Megaton Blower",
+   "zh": "百萬噸吹風機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-182~pokemon-tcgdex-ja-sv7a-056:29"
+   ]
+  },
+  {
+   "en": "Memory Capsule",
+   "zh": "回憶膠囊",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-155~pokemon-official-ja-s4-092:9"
+   ]
+  },
+  {
+   "en": "Memory Energy",
+   "zh": "記憶能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-194~pokemon-official-tw-ac2a-199:17"
+   ]
+  },
+  {
+   "en": "Mesagoza",
+   "zh": "桌台市",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-178~pokemon-official-ja-svg-047:7"
+   ]
+  },
+  {
+   "en": "Metal Core Barrier",
+   "zh": "金屬核心屏障",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-180~pokemon-official-tw-as5d-156:8"
+   ]
+  },
+  {
+   "en": "Metal Frying Pan",
+   "zh": "鋼鐵平底鍋",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-112~pokemon-official-tw-ac2b-166:24"
+   ]
+  },
+  {
+   "en": "Metal Goggles",
+   "zh": "金屬護目鏡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-148~pokemon-official-tw-ac2d-157:20"
+   ]
+  },
+  {
+   "en": "Metal Saucer",
+   "zh": "金屬碟",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-170~pokemon-official-ja-sp1-005:12"
+   ]
+  },
+  {
+   "en": "Milo",
+   "zh": "亞洛",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-161~pokemon-tcgdex-tw-scb-144:5",
+    "art-match:pokemon-pokemontcg-swsh35-57~pokemon-tcgdex-tw-scb-144:5",
+    "art-match:pokemon-pokemontcg-swsh2-190~pokemon-tcgdex-tw-sc1a-172:39"
+   ]
+  },
+  {
+   "en": "Mina",
+   "zh": "茉莉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-183~pokemon-official-tw-ac2d-171:20"
+   ]
+  },
+  {
+   "en": "Miracle Headset",
+   "zh": "奇跡耳麥",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-183~pokemon-tcgdex-ja-sv8-097:32"
+   ]
+  },
+  {
+   "en": "Miss Fortune Sisters",
+   "zh": "野賊三姐妹",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-164~pokemon-tcgdex-ja-s10a-070:12",
+    "art-match:pokemon-pokemontcg-swsh11-194~pokemon-tcgdex-ja-s10a-087:39"
+   ]
+  },
+  {
+   "en": "Missing Clover",
+   "zh": "遺失的四葉草",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-129~pokemon-official-tw-ac2b-164:18"
+   ]
+  },
+  {
+   "en": "Mist Energy",
+   "zh": "薄霧能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-161~pokemon-official-ja-sv5m-071:11"
+   ]
+  },
+  {
+   "en": "Misty & Lorelei",
+   "zh": "小霞&科拿",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-199~pokemon-official-tw-as6b-176:17"
+   ]
+  },
+  {
+   "en": "Misty's Cerulean City Gym",
+   "zh": "小霞的華藍市道館",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-61~pokemon-official-tw-as5a-170:22"
+   ]
+  },
+  {
+   "en": "Misty's Determination",
+   "zh": "小霞的幹勁",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-62~pokemon-official-tw-as5a-164:19"
+   ]
+  },
+  {
+   "en": "Misty's Favor",
+   "zh": "小霞的請求",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-202~pokemon-official-tw-as6b-177:16"
+   ]
+  },
+  {
+   "en": "Misty's Water Command",
+   "zh": "小霞的御水技",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-63~pokemon-official-tw-as5a-163:23"
+   ]
+  },
+  {
+   "en": "Mixed Herbs",
+   "zh": "混和藥草",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-184~pokemon-official-tw-ac2b-163:22"
+   ]
+  },
+  {
+   "en": "Molayne",
+   "zh": "馬睿因",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-181~pokemon-official-tw-as5b-170:15"
+   ]
+  },
+  {
+   "en": "Moon & Sun Badge",
+   "zh": "月亮與太陽徽章",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-151~pokemon-official-ja-s6a-064:10"
+   ]
+  },
+  {
+   "en": "Moonlit Hill",
+   "zh": "月光丘陵",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4pt5-81~pokemon-tcgdex-ja-sv8a-183:12"
+   ]
+  },
+  {
+   "en": "Morgan",
+   "zh": "朝蜜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-149~pokemon-official-tw-ac2a-190:20"
+   ]
+  },
+  {
+   "en": "Morty",
+   "zh": "松葉",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-186~pokemon-official-tw-ac2a-186:13"
+   ]
+  },
+  {
+   "en": "Mount Lanakila",
+   "zh": "拉納基拉山",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-118~pokemon-official-tw-ac1b-156:14"
+   ]
+  },
+  {
+   "en": "Mt. Coronet",
+   "zh": "天冠山",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-130~pokemon-official-tw-ac2b-194:28"
+   ]
+  },
+  {
+   "en": "Multi Switch",
+   "zh": "多重置換",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-129~pokemon-official-tw-ac1a-133:7"
+   ]
+  },
+  {
+   "en": "Mysterious Treasure",
+   "zh": "神祕珍寶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-113~pokemon-official-tw-ac2b-162:16",
+    "art-match:pokemon-pokemontcg-sm6-113a~pokemon-official-tw-as6a-191:28"
+   ]
+  },
+  {
+   "en": "Mystery Garden",
+   "zh": "神秘花園",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-122~pokemon-official-ja-mbd-021:6"
+   ]
+  },
+  {
+   "en": "N's Castle",
+   "zh": "N的城堡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-152~pokemon-tcgdex-ja-m2a-181:5"
+   ]
+  },
+  {
+   "en": "N's PP Up",
+   "zh": "N的ＰＰ提升劑",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-153~pokemon-tcgdex-ja-sv9-089:13"
+   ]
+  },
+  {
+   "en": "N's Resolve",
+   "zh": "N的覺悟",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-200~pokemon-official-tw-as6b-174:14"
+   ]
+  },
+  {
+   "en": "Nanu",
+   "zh": "默丹",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-150~pokemon-official-tw-ac2a-178:16"
+   ]
+  },
+  {
+   "en": "Nemona's Backpack",
+   "zh": "妮莫的背包",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4pt5-83~pokemon-official-ja-sv4a-160:12"
+   ]
+  },
+  {
+   "en": "Nessa",
+   "zh": "露璃娜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-157~pokemon-official-ja-s4-096:3",
+    "art-match:pokemon-pokemontcg-swsh12pt5-136~pokemon-official-ja-s-p-231:24",
+    "art-match:pokemon-pokemontcg-swsh11tg-tg27~pokemon-tcgdex-ja-s8b-277:29"
+   ]
+  },
+  {
+   "en": "Neutralization Zone",
+   "zh": "中立中心",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-60~pokemon-tcgdex-ja-sv6a-063:31"
+   ]
+  },
+  {
+   "en": "Night Stretcher",
+   "zh": "夜間擔架",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-61~pokemon-official-ja-ma-026:18",
+    "art-match:pokemon-pokemontcg-sv8-251~pokemon-tcgdex-ja-sv8-137:31"
+   ]
+  },
+  {
+   "en": "Nita",
+   "zh": "夜妮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-151~pokemon-official-tw-ac2a-193:16"
+   ]
+  },
+  {
+   "en": "Normalium Z: Tackle",
+   "zh": "一般Ｚ 撞擊",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-203~pokemon-official-tw-as6a-171:27"
+   ]
+  },
+  {
+   "en": "Norman",
+   "zh": "千里",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-168~pokemon-official-ja-svm-156:7",
+    "art-match:pokemon-pokemontcg-sv4-237~pokemon-tcgdex-ja-sv4k-086:38"
+   ]
+  },
+  {
+   "en": "Ogre's Mask",
+   "zh": "鬼之假面",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-118~pokemon-tcgdex-ja-sv8a-137:16",
+    "art-match:pokemon-pokemontcg-sv6-159~pokemon-tcgdex-ja-sv8a-137:19"
+   ]
+  },
+  {
+   "en": "Old Cemetery",
+   "zh": "遠古墓地",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-147~pokemon-tcgdex-ja-s6k-068:9"
+   ]
+  },
+  {
+   "en": "Old PC",
+   "zh": "破舊電腦",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-164~pokemon-tcgdex-tw-sc2b-133:10"
+   ]
+  },
+  {
+   "en": "Oleana",
+   "zh": "奧利薇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-163~pokemon-tcgdex-tw-sc1a-146:8",
+    "art-match:pokemon-pokemontcg-swsh2-191~pokemon-tcgdex-tw-sc1a-167:36"
+   ]
+  },
+  {
+   "en": "Olivia",
+   "zh": "麗姿",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-119~pokemon-official-tw-ac1a-150:14"
+   ]
+  },
+  {
+   "en": "Opal",
+   "zh": "波普菈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-158~pokemon-tcgdex-tw-scb-142:8"
+   ]
+  },
+  {
+   "en": "Order Pad",
+   "zh": "訂購平板",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-131~pokemon-official-tw-ac2d-141:13"
+   ]
+  },
+  {
+   "en": "Ordinary Rod",
+   "zh": "普通釣竿",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-171~pokemon-official-ja-sk-017:10"
+   ]
+  },
+  {
+   "en": "Panic Mask",
+   "zh": "恐慌面具",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-165~pokemon-tcgdex-ja-s11-094:12"
+   ]
+  },
+  {
+   "en": "Path to the Peak",
+   "zh": "通頂雪道",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-148~pokemon-tcgdex-ja-s12a-165:13",
+    "art-match:pokemon-pokemontcg-swsh10-213~pokemon-official-ja-s10d-088:33"
+   ]
+  },
+  {
+   "en": "Patrol Cap",
+   "zh": "巡邏帽子",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-191~pokemon-tcgdex-ja-sv3-101:11"
+   ]
+  },
+  {
+   "en": "Peeking Red Card",
+   "zh": "窺視紅牌",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-97~pokemon-official-tw-ac1b-136:14"
+   ]
+  },
+  {
+   "en": "Peonia",
+   "zh": "夏科婭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-149~pokemon-official-ja-si-397:6",
+    "art-match:pokemon-pokemontcg-swsh6-196~pokemon-tcgdex-ja-s6k-082:26"
+   ]
+  },
+  {
+   "en": "Perilous Jungle",
+   "zh": "危險密林",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-156~pokemon-official-ja-sv5k-070:20"
+   ]
+  },
+  {
+   "en": "Perrin",
+   "zh": "沙儷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-160~pokemon-tcgdex-ja-mc-709:12",
+    "art-match:pokemon-pokemontcg-sv6-220~pokemon-tcgdex-ja-sv5a-092:24",
+    "art-match:pokemon-pokemontcg-sv6-209~pokemon-tcgdex-ja-sv5a-087:33"
+   ]
+  },
+  {
+   "en": "Picnicker",
+   "zh": "野餐女孩",
+   "basis": [
+    "art-match:pokemon-pokemontcg-svp-114~pokemon-official-ja-svi-065:14"
+   ]
+  },
+  {
+   "en": "Piers",
+   "zh": "聶梓",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh35-58~pokemon-official-ja-s3-095:10",
+    "art-match:pokemon-pokemontcg-swsh3-165~pokemon-official-ja-s3-095:12",
+    "art-match:pokemon-pokemontcg-swsh3-187~pokemon-official-ja-s3-109:24"
+   ]
+  },
+  {
+   "en": "Plumeria",
+   "zh": "布爾美麗",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-120~pokemon-official-tw-ac1b-149:12"
+   ]
+  },
+  {
+   "en": "Po Town",
+   "zh": "魄鎮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-121~pokemon-official-tw-ac1a-156:8"
+   ]
+  },
+  {
+   "en": "Poké Kid",
+   "zh": "寶可夢小朋友",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-173~pokemon-tcgdex-tw-sca-116:14"
+   ]
+  },
+  {
+   "en": "Poké Maniac",
+   "zh": "怪獸狂",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-204~pokemon-official-tw-as6b-175:16"
+   ]
+  },
+  {
+   "en": "Pokémon Breeder",
+   "zh": "寶可夢培育家",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm35-63~pokemon-official-tw-ac1d-150:16"
+   ]
+  },
+  {
+   "en": "Pokémon Breeder's Nurturing",
+   "zh": "寶可夢培育家的育成",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-166~pokemon-tcgdex-tw-sca-117:11"
+   ]
+  },
+  {
+   "en": "Pokémon Catcher",
+   "zh": "寶可夢捕捉器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-175~pokemon-official-ja-sc2-015:5",
+    "art-match:pokemon-pokemontcg-swsh12pt5-138~pokemon-official-ja-sc2-015:5",
+    "art-match:pokemon-pokemontcg-sm35-64~pokemon-tcgdex-ja-sm3p-066:9"
+   ]
+  },
+  {
+   "en": "Pokémon Communication",
+   "zh": "寶可夢通信",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-152~pokemon-official-tw-as5d-152:21",
+    "art-match:pokemon-pokemontcg-sm9-152a~pokemon-official-tw-as6b-191:40"
+   ]
+  },
+  {
+   "en": "Pokémon Fan Club",
+   "zh": "寶可夢發燒友俱樂部",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-133~pokemon-official-tw-ac2a-184:21"
+   ]
+  },
+  {
+   "en": "Pokémon League Headquarters",
+   "zh": "寶可夢聯盟總部",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-192~pokemon-official-ja-sv4a-186:14"
+   ]
+  },
+  {
+   "en": "Pokémon Research Lab",
+   "zh": "寶可夢研究所",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-205~pokemon-official-tw-as6b-185:17"
+   ]
+  },
+  {
+   "en": "Postwick",
+   "zh": "化朗鎮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-154~pokemon-tcgdex-ja-sv9-099:8"
+   ]
+  },
+  {
+   "en": "Pot Helmet",
+   "zh": "鍋型頭盔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-146~pokemon-tcgdex-ja-s9-091:11"
+   ]
+  },
+  {
+   "en": "Power Plant",
+   "zh": "無人發電廠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-183~pokemon-official-tw-as5a-173:23"
+   ]
+  },
+  {
+   "en": "Power Tablet",
+   "zh": "強力糖錠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-236~pokemon-tcgdex-ja-s12a-139:6"
+   ]
+  },
+  {
+   "en": "Powerful Colorless Energy",
+   "zh": "強力無能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-176~pokemon-official-ja-s4a-190:11"
+   ]
+  },
+  {
+   "en": "Powerglass",
+   "zh": "力之沙漏",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-63~pokemon-tcgdex-ja-mc-683:20",
+    "art-match:pokemon-pokemontcg-sv6pt5-97~pokemon-tcgdex-ja-sv6a-094:28"
+   ]
+  },
+  {
+   "en": "Precious Trolley",
+   "zh": "貴重手推車",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-185~pokemon-tcgdex-ja-mc-658:14"
+   ]
+  },
+  {
+   "en": "Premium Power Pro",
+   "zh": "力量蛋白飲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-124~pokemon-official-ja-m-p-069:8",
+    "art-match:pokemon-pokemontcg-me1-174~pokemon-tcgdex-ja-m1l-081:39"
+   ]
+  },
+  {
+   "en": "Prime Catcher",
+   "zh": "頂尖捕捉器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-119~pokemon-tcgdex-ja-mc-656:10",
+    "art-match:pokemon-pokemontcg-sv5-157~pokemon-tcgdex-ja-mc-656:13"
+   ]
+  },
+  {
+   "en": "Primordial Altar",
+   "zh": "原始祭壇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-161~pokemon-tcgdex-ja-s12-097:9"
+   ]
+  },
+  {
+   "en": "Prism Energy",
+   "zh": "稜鏡能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-bw4-93~pokemon-official-ja-bw3-bp-052:4",
+    "art-match:pokemon-pokemontcg-zsv10pt5-86~pokemon-official-ja-ma-043:15"
+   ]
+  },
+  {
+   "en": "Professor Elm's Lecture",
+   "zh": "空木博士的指導",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-188~pokemon-official-tw-ac2b-174:22",
+    "art-match:pokemon-pokemontcg-sm8-188a~pokemon-official-tw-as6a-193:30"
+   ]
+  },
+  {
+   "en": "Professor Kukui",
+   "zh": "庫庫伊博士",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm1-128~pokemon-official-tw-as5d-160:10"
+   ]
+  },
+  {
+   "en": "Professor Laventon",
+   "zh": "拉苯博士",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-162~pokemon-official-tw-s-p-172:25"
+   ]
+  },
+  {
+   "en": "Professor Oak's Setup",
+   "zh": "大木博士的準備",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-201~pokemon-official-tw-as6a-175:18"
+   ]
+  },
+  {
+   "en": "Professor's Research",
+   "zh": "博士的研究",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-147~pokemon-official-ja-so-026:11",
+    "art-match:pokemon-pokemontcg-sv9-155~pokemon-official-ja-ma-037:14",
+    "art-match:pokemon-pokemontcg-swsh45-60~pokemon-official-ja-sc2-017:15"
+   ]
+  },
+  {
+   "en": "Professor's Research (Professor Magnolia)",
+   "zh": "博士的研究",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-178~pokemon-official-ja-sa-019:14"
+   ]
+  },
+  {
+   "en": "Professor's Research (Professor Turo)",
+   "zh": "博士的研究（弗圖博士）",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-241~pokemon-tcgdex-ja-sv1v-098:36"
+   ]
+  },
+  {
+   "en": "Protective Goggles",
+   "zh": "安全護目鏡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-164~pokemon-tcgdex-ja-sv2a-157:26"
+   ]
+  },
+  {
+   "en": "Punk Helmet",
+   "zh": "龐克頭盔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-92~pokemon-official-ja-mbg-017:12",
+    "art-match:pokemon-pokemontcg-me2-121~pokemon-tcgdex-ja-m2-104:36"
+   ]
+  },
+  {
+   "en": "Quad Stone",
+   "zh": "四尖石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-163~pokemon-tcgdex-ja-s12-089:6"
+   ]
+  },
+  {
+   "en": "Rainbow Brush",
+   "zh": "彩虹筆刷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-141~pokemon-official-tw-ac2a-167:14"
+   ]
+  },
+  {
+   "en": "Rapid Strike Energy",
+   "zh": "連擊能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-140~pokemon-official-ja-s5r-070:16"
+   ]
+  },
+  {
+   "en": "Rapid Strike Scroll of Swirls",
+   "zh": "連擊的卷軸 旋渦之卷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-131~pokemon-official-ja-s5r-065:13"
+   ]
+  },
+  {
+   "en": "Rapid Strike Scroll of the Flying Dragon",
+   "zh": "連擊的卷軸 飛龍之卷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-153~pokemon-official-ja-s7r-062:14"
+   ]
+  },
+  {
+   "en": "Rapid Strike Scroll of the Skies",
+   "zh": "連擊的卷軸 天之卷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-151~pokemon-tcgdex-ja-s6k-063:15"
+   ]
+  },
+  {
+   "en": "Rare Fossil",
+   "zh": "稀有化石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-167~pokemon-official-ja-s3-091:11"
+   ]
+  },
+  {
+   "en": "Reboot Pod",
+   "zh": "重新啟動箱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-158~pokemon-tcgdex-ja-mc-671:12"
+   ]
+  },
+  {
+   "en": "Recycle Energy",
+   "zh": "回收利用能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-212~pokemon-official-tw-as6b-186:19"
+   ]
+  },
+  {
+   "en": "Red & Blue",
+   "zh": "赤紅&青綠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-202~pokemon-official-tw-as6a-183:16"
+   ]
+  },
+  {
+   "en": "Red's Challenge",
+   "zh": "赤紅的挑戰",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-184~pokemon-official-tw-as5d-168:18"
+   ]
+  },
+  {
+   "en": "Redeemable Ticket",
+   "zh": "調換票",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-156~pokemon-tcgdex-ja-sv9-090:19"
+   ]
+  },
+  {
+   "en": "Regenerative Energy",
+   "zh": "回血能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-168~pokemon-tcgdex-ja-s12-098:12"
+   ]
+  },
+  {
+   "en": "Rescue Board",
+   "zh": "緊急滑板",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv5-159~pokemon-official-ja-sv5k-064:17",
+    "art-match:pokemon-pokemontcg-sv8pt5-126~pokemon-official-ja-sv5k-064:18",
+    "art-match:pokemon-pokemontcg-sv6-225~pokemon-tcgdex-ja-sv5a-095:27"
+   ]
+  },
+  {
+   "en": "Rescue Stretcher",
+   "zh": "救援擔架",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm2-130~pokemon-official-tw-ac1a-135:8"
+   ]
+  },
+  {
+   "en": "Reset Stamp",
+   "zh": "重置印章",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-206~pokemon-official-tw-as5d-154:24"
+   ]
+  },
+  {
+   "en": "Return Label",
+   "zh": "退貨標籤",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-153~pokemon-official-tw-ac2a-165:19"
+   ]
+  },
+  {
+   "en": "Reversal Energy",
+   "zh": "反轉能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-192~pokemon-official-ja-sv4a-189:22",
+    "art-match:pokemon-pokemontcg-sv4-266~pokemon-tcgdex-ja-sv3a-092:28"
+   ]
+  },
+  {
+   "en": "Ribbon Badge",
+   "zh": "蝴蝶結徽章",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-155~pokemon-official-ja-s6a-065:10"
+   ]
+  },
+  {
+   "en": "Rigid Band",
+   "zh": "硬硬束帶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3pt5-165~pokemon-official-ja-ma-028:18"
+   ]
+  },
+  {
+   "en": "Riley",
+   "zh": "亞玄",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-166~pokemon-official-tw-s-p-156:14"
+   ]
+  },
+  {
+   "en": "Roark",
+   "zh": "瓢太",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-173~pokemon-tcgdex-ja-sv4m-064:5",
+    "art-match:pokemon-pokemontcg-sv4-242~pokemon-tcgdex-ja-sv4m-085:40"
+   ]
+  },
+  {
+   "en": "Rock Chestplate",
+   "zh": "岩石胸甲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-192~pokemon-official-ja-sv4a-164:11"
+   ]
+  },
+  {
+   "en": "Roller Skater",
+   "zh": "溜冰手",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-203~pokemon-official-tw-as6b-183:12"
+   ]
+  },
+  {
+   "en": "Rosa",
+   "zh": "鳴依",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-204~pokemon-official-tw-as6b-181:17"
+   ]
+  },
+  {
+   "en": "Rose",
+   "zh": "洛茲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-168~pokemon-official-ja-s4a-178:8",
+    "art-match:pokemon-pokemontcg-swsh45-71~pokemon-official-ja-s4a-199:27",
+    "art-match:pokemon-pokemontcg-swsh3-189~pokemon-official-ja-s3-110:35"
+   ]
+  },
+  {
+   "en": "Rose Tower",
+   "zh": "洛茲大廈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-169~pokemon-official-ja-s3-098:9"
+   ]
+  },
+  {
+   "en": "Rotom Dex",
+   "zh": "洛托姆圖鑑",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm1-131~pokemon-official-tw-ac1b-139:13"
+   ]
+  },
+  {
+   "en": "Rotom Dex Poké Finder Mode",
+   "zh": "洛托姆圖鑑 寶可搜尋鏡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-122~pokemon-official-tw-ac1a-136:12"
+   ]
+  },
+  {
+   "en": "Roxie",
+   "zh": "霍米加",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-205~pokemon-official-tw-as6a-180:10"
+   ]
+  },
+  {
+   "en": "Rubber Gloves",
+   "zh": "橡膠手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-156~pokemon-official-ja-s7r-060:8"
+   ]
+  },
+  {
+   "en": "Ruffian",
+   "zh": "可怕的哥哥",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-157~pokemon-tcgdex-ja-sv9-095:6",
+    "art-match:pokemon-pokemontcg-sv9-181~pokemon-tcgdex-ja-sv9-122:38"
+   ]
+  },
+  {
+   "en": "Rugged Helmet",
+   "zh": "粗硬頭盔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-152~pokemon-official-ja-si-382:13"
+   ]
+  },
+  {
+   "en": "Ryme",
+   "zh": "萊姆",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-194~pokemon-tcgdex-ja-sv3-106:10",
+    "art-match:pokemon-pokemontcg-sv3-221~pokemon-tcgdex-ja-sv3-132:37"
+   ]
+  },
+  {
+   "en": "Sabrina's Suggestion",
+   "zh": "娜姿的暗示",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm115-65~pokemon-official-tw-as5b-168:14",
+    "art-match:pokemon-pokemontcg-sm9-154~pokemon-official-tw-as5b-168:14"
+   ]
+  },
+  {
+   "en": "Sacred Charm",
+   "zh": "神聖護符",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-93~pokemon-tcgdex-ja-m2-075:10"
+   ]
+  },
+  {
+   "en": "Samson Oak",
+   "zh": "成也・大木",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-185~pokemon-official-tw-ac2b-184:14"
+   ]
+  },
+  {
+   "en": "Schoolboy",
+   "zh": "男學生",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-238~pokemon-official-ja-s7r-064:11",
+    "art-match:pokemon-pokemontcg-swsh8-261~pokemon-official-ja-s7r-078:37"
+   ]
+  },
+  {
+   "en": "Scoop Up Cyclone",
+   "zh": "寶可夢旋風回收機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-128~pokemon-tcgdex-ja-mc-664:13",
+    "art-match:pokemon-pokemontcg-sv6-162~pokemon-tcgdex-ja-mc-664:20",
+    "art-match:pokemon-pokemontcg-bw10-95~pokemon-official-ja-bw9-b-073:35"
+   ]
+  },
+  {
+   "en": "Scoop Up Net",
+   "zh": "回收網",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-165~pokemon-official-ja-s4a-157:10"
+   ]
+  },
+  {
+   "en": "Scramble Switch",
+   "zh": "急進開關",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-186~pokemon-tcgdex-ja-mc-646:7",
+    "art-match:pokemon-pokemontcg-bw8-129~pokemon-official-ja-bw7-b-068:29"
+   ]
+  },
+  {
+   "en": "Sea of Nothingness",
+   "zh": "虛無之海",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm4-99~pokemon-official-tw-ac1b-153:17"
+   ]
+  },
+  {
+   "en": "Secret Box",
+   "zh": "秘密箱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-163~pokemon-tcgdex-ja-sv6-092:23"
+   ]
+  },
+  {
+   "en": "Shauna",
+   "zh": "莎娜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-xy1-127~pokemon-official-ja-x30-012:2",
+    "art-match:pokemon-pokemontcg-xy10-111~pokemon-official-ja-x30-012:2",
+    "art-match:pokemon-pokemontcg-xy4-104~pokemon-official-ja-x30-012:2"
+   ]
+  },
+  {
+   "en": "Shopping Center",
+   "zh": "時尚廣場",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-157~pokemon-official-ja-s6a-068:7"
+   ]
+  },
+  {
+   "en": "Shrine of Punishment",
+   "zh": "懲戒祠堂",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-143~pokemon-official-tw-ac2a-194:14"
+   ]
+  },
+  {
+   "en": "Sidney",
+   "zh": "花月",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-241~pokemon-tcgdex-ja-s8-095:10",
+    "art-match:pokemon-pokemontcg-swsh8-264~pokemon-tcgdex-ja-s8-112:34"
+   ]
+  },
+  {
+   "en": "Sightseer",
+   "zh": "觀光客",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-189~pokemon-official-tw-ac2b-178:19",
+    "art-match:pokemon-pokemontcg-sm8-189a~pokemon-official-tw-as6a-194:22"
+   ]
+  },
+  {
+   "en": "Single Strike Energy",
+   "zh": "一擊能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-141~pokemon-official-ja-sf-030:12"
+   ]
+  },
+  {
+   "en": "Single Strike Scroll of Piercing",
+   "zh": "一擊的卷軸 貫通之卷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-154~pokemon-tcgdex-ja-s6h-062:19"
+   ]
+  },
+  {
+   "en": "Single Strike Scroll of Scorn",
+   "zh": "一擊的卷軸 憤怒之卷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-133~pokemon-tcgdex-ja-s5i-064:13"
+   ]
+  },
+  {
+   "en": "Single Strike Scroll of the Fanged Dragon",
+   "zh": "一擊的卷軸 牙龍之卷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-158~pokemon-tcgdex-ja-s7d-061:9"
+   ]
+  },
+  {
+   "en": "Skaters' Park",
+   "zh": "滑板選手的公園",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-242~pokemon-tcgdex-ja-s8-099:17"
+   ]
+  },
+  {
+   "en": "Sky Pillar",
+   "zh": "天空之柱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-144~pokemon-official-tw-ac2a-195:9"
+   ]
+  },
+  {
+   "en": "Skyla",
+   "zh": "風露",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-166~pokemon-tcgdex-tw-sc1a-149:8"
+   ]
+  },
+  {
+   "en": "Slumbering Forest",
+   "zh": "微寐森林",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-207~pokemon-official-tw-as6a-186:18"
+   ]
+  },
+  {
+   "en": "Snow Leaf Badge",
+   "zh": "雪葉徽章",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-159~pokemon-official-ja-s6a-063:15"
+   ]
+  },
+  {
+   "en": "Sonia",
+   "zh": "索妮亞",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-167~pokemon-tcgdex-tw-sca-111:6",
+    "art-match:pokemon-pokemontcg-swsh35-65~pokemon-tcgdex-tw-sca-111:6",
+    "art-match:pokemon-pokemontcg-swsh2-192~pokemon-tcgdex-tw-sc1b-169:31"
+   ]
+  },
+  {
+   "en": "Sophocles",
+   "zh": "馬瑪內",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-123~pokemon-official-tw-ac1d-151:8",
+    "art-match:pokemon-pokemontcg-sm35-65~pokemon-official-tw-ac1d-151:11"
+   ]
+  },
+  {
+   "en": "Spark",
+   "zh": "史帕克",
+   "basis": [
+    "art-match:pokemon-pokemontcg-pgo-70~pokemon-official-ja-s10b-069:19",
+    "art-match:pokemon-pokemontcg-swshp-swsh226~pokemon-official-ja-s10b-081:30"
+   ]
+  },
+  {
+   "en": "Sparkling Crystal",
+   "zh": "璀璨結晶",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8pt5-129~pokemon-tcgdex-ja-mc-680:10",
+    "art-match:pokemon-pokemontcg-sv7-142~pokemon-tcgdex-ja-mc-680:16"
+   ]
+  },
+  {
+   "en": "Speed Lightning Energy",
+   "zh": "高速雷能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-173~pokemon-official-ja-s-p-049:11"
+   ]
+  },
+  {
+   "en": "Spicy Seasoned Curry",
+   "zh": "辣味香料咖哩",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-151~pokemon-official-tw-s-p-122:9"
+   ]
+  },
+  {
+   "en": "Spikemuth",
+   "zh": "尖釘鎮",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-170~pokemon-tcgdex-tw-sc2a-142:13"
+   ]
+  },
+  {
+   "en": "Spikemuth Gym",
+   "zh": "尖釘鎮道館",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-169~pokemon-official-tw-svom-021:20"
+   ]
+  },
+  {
+   "en": "Spiky Energy",
+   "zh": "扣殺能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv9-159~pokemon-tcgdex-ja-mc-737:10",
+    "art-match:pokemon-pokemontcg-sv9-190~pokemon-tcgdex-ja-sv9-132:31"
+   ]
+  },
+  {
+   "en": "Spiral Energy",
+   "zh": "螺旋能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-159~pokemon-tcgdex-ja-s6k-069:13"
+   ]
+  },
+  {
+   "en": "Spirit Mask",
+   "zh": "靈界面具",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-160~pokemon-official-ja-s7r-061:8"
+   ]
+  },
+  {
+   "en": "Spongy Gloves",
+   "zh": "海綿手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh8-243~pokemon-tcgdex-ja-s8-093:9"
+   ]
+  },
+  {
+   "en": "Stadium Nav",
+   "zh": "競技場導航",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-208~pokemon-official-tw-as6a-166:16"
+   ]
+  },
+  {
+   "en": "Stealthy Hood",
+   "zh": "隱密風帽",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-186~pokemon-official-tw-as5a-156:18"
+   ]
+  },
+  {
+   "en": "Steven's Resolve",
+   "zh": "大吾的決斷",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-145~pokemon-official-tw-ac2d-164:15"
+   ]
+  },
+  {
+   "en": "Stone Fighting Energy",
+   "zh": "岩石鬥能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-164~pokemon-official-ja-s3a-075:7"
+   ]
+  },
+  {
+   "en": "Stormy Mountains",
+   "zh": "暴風雨山脈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-161~pokemon-tcgdex-ja-s12a-164:12"
+   ]
+  },
+  {
+   "en": "Strange Timepiece",
+   "zh": "奇異時鐘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-128~pokemon-tcgdex-ja-m1s-057:18"
+   ]
+  },
+  {
+   "en": "Struggle Gloves",
+   "zh": "逆境手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-171~pokemon-tcgdex-tw-sc1a-142:13"
+   ]
+  },
+  {
+   "en": "Super Boost Energy ◇",
+   "zh": "超提昇能量◇",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-136~pokemon-official-tw-ac2b-198:21"
+   ]
+  },
+  {
+   "en": "Super Scoop Up",
+   "zh": "寶可夢超級回收",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-124~pokemon-official-tw-ac1b-133:14",
+    "art-match:pokemon-pokemontcg-sm35-66~pokemon-official-tw-ac1b-133:14"
+   ]
+  },
+  {
+   "en": "Supereffective Glasses",
+   "zh": "超群眼鏡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-152~pokemon-tcgdex-ja-s10p-063:16"
+   ]
+  },
+  {
+   "en": "Surfing Beach",
+   "zh": "衝浪海灘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me1-129~pokemon-tcgdex-ja-m1s-062:10"
+   ]
+  },
+  {
+   "en": "Surprise Box",
+   "zh": "驚嚇箱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-187~pokemon-official-tw-as5d-146:11"
+   ]
+  },
+  {
+   "en": "Survival Brace",
+   "zh": "倖存鍛鍊器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-164~pokemon-tcgdex-ja-sv5a-059:32"
+   ]
+  },
+  {
+   "en": "Suspicious Food Tin",
+   "zh": "奇異罐頭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh35-66~pokemon-tcgdex-tw-scc-121:7"
+   ]
+  },
+  {
+   "en": "Switch Cart",
+   "zh": "交替推車",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-154~pokemon-official-ja-s10d-060:11"
+   ]
+  },
+  {
+   "en": "Switch Raft",
+   "zh": "交替泳圈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm75-62~pokemon-official-tw-ac2b-152:18"
+   ]
+  },
+  {
+   "en": "Switching Cups",
+   "zh": "掉包杯",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-162~pokemon-official-ja-si-374:9"
+   ]
+  },
+  {
+   "en": "TM Machine",
+   "zh": "招式學習器機",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-181~pokemon-official-tw-sv-p-179:12"
+   ]
+  },
+  {
+   "en": "TV Reporter",
+   "zh": "電視記者",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-149~pokemon-official-tw-ac2d-165:10"
+   ]
+  },
+  {
+   "en": "Tag Call",
+   "zh": "聯手呼喚",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-206~pokemon-official-tw-as6b-168:16"
+   ]
+  },
+  {
+   "en": "Tag Switch",
+   "zh": "聯手切換",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-209~pokemon-official-tw-as5b-155:15"
+   ]
+  },
+  {
+   "en": "Tate & Liza",
+   "zh": "楓與南",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-148~pokemon-official-tw-ac2a-183:25",
+    "art-match:pokemon-pokemontcg-sm7-148a~pokemon-official-tw-as5b-186:31"
+   ]
+  },
+  {
+   "en": "Team Rocket's Bother-Bot",
+   "zh": "火箭隊的妨礙機器人",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-172~pokemon-tcgdex-ja-sv10-087:17"
+   ]
+  },
+  {
+   "en": "Team Rocket's Energy",
+   "zh": "火箭隊能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-182~pokemon-tcgdex-ja-m2a-193:26"
+   ]
+  },
+  {
+   "en": "Team Rocket's Great Ball",
+   "zh": "火箭隊的超級球",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-175~pokemon-tcgdex-ja-mc-673:18"
+   ]
+  },
+  {
+   "en": "Team Rocket's Petrel",
+   "zh": "火箭隊的拉姆達",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-176~pokemon-tcgdex-ja-m2a-179:15",
+    "art-match:pokemon-pokemontcg-sv10-226~pokemon-tcgdex-ja-sv10-122:38"
+   ]
+  },
+  {
+   "en": "Team Rocket's Proton",
+   "zh": "火箭隊的蘭斯",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-177~pokemon-tcgdex-ja-m2a-180:14",
+    "art-match:pokemon-pokemontcg-sv10-227~pokemon-tcgdex-ja-sv10-123:36"
+   ]
+  },
+  {
+   "en": "Team Rocket's Transceiver",
+   "zh": "火箭隊的接收器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-178~pokemon-tcgdex-ja-m2a-160:13"
+   ]
+  },
+  {
+   "en": "Team Rocket's Venture Bomb",
+   "zh": "火箭隊的驚嚇炸彈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-179~pokemon-tcgdex-ja-mc-674:19"
+   ]
+  },
+  {
+   "en": "Team Rocket's Watchtower",
+   "zh": "火箭隊的監視塔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv10-180~pokemon-tcgdex-ja-m2a-189:18"
+   ]
+  },
+  {
+   "en": "Team Skull Grunt",
+   "zh": "骷髏隊手下",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm1-133~pokemon-official-tw-ac1a-147:8"
+   ]
+  },
+  {
+   "en": "Team Star Grunt",
+   "zh": "天星隊手下",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-195~pokemon-official-ja-svd-131:12",
+    "art-match:pokemon-pokemontcg-sv3-195~pokemon-official-ja-svd-131:14",
+    "art-match:pokemon-pokemontcg-sv1-242~pokemon-tcgdex-ja-sv1s-098:34"
+   ]
+  },
+  {
+   "en": "Team Yell Grunt",
+   "zh": "呐喊隊手下",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh1-184~pokemon-tcgdex-tw-sc1b-145:10",
+    "art-match:pokemon-pokemontcg-swsh35-67~pokemon-tcgdex-tw-sc1b-145:11",
+    "art-match:pokemon-pokemontcg-swsh1-202~pokemon-tcgdex-tw-sc1b-168:27"
+   ]
+  },
+  {
+   "en": "Team Yell Towel",
+   "zh": "呐喊隊加油毛巾",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh45-63~pokemon-official-ja-s4a-156:10"
+   ]
+  },
+  {
+   "en": "Team Yell's Cheer",
+   "zh": "呐喊隊的加油",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh9-149~pokemon-tcgdex-tw-si-388:13"
+   ]
+  },
+  {
+   "en": "Technical Machine: Blindside",
+   "zh": "招式學習器 暗中奇襲",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-176~pokemon-tcgdex-ja-sv3a-057:11"
+   ]
+  },
+  {
+   "en": "Technical Machine: Crisis Punch",
+   "zh": "招式學習器 火場一爆",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4pt5-90~pokemon-official-ja-sv4a-170:16"
+   ]
+  },
+  {
+   "en": "Technical Machine: Evolution",
+   "zh": "招式學習器 演進",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-178~pokemon-official-ja-ma-033:18"
+   ]
+  },
+  {
+   "en": "Technical Machine: Fluorite",
+   "zh": "招式學習器 螢石",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv8-188~pokemon-tcgdex-ja-sv8-101:15"
+   ]
+  },
+  {
+   "en": "Technical Machine: Turbo Energize",
+   "zh": "招式學習器 能量渦輪",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-179~pokemon-tcgdex-ja-sv3a-056:18"
+   ]
+  },
+  {
+   "en": "Techno Radar",
+   "zh": "高科技雷達",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv4-180~pokemon-tcgdex-ja-sv8a-144:12",
+    "art-match:pokemon-pokemontcg-sv8pt5-130~pokemon-tcgdex-ja-sv8a-144:12"
+   ]
+  },
+  {
+   "en": "Telescopic Sight",
+   "zh": "望遠鏡",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-160~pokemon-official-ja-s4-091:10"
+   ]
+  },
+  {
+   "en": "Temple of Sinnoh",
+   "zh": "神奧神殿",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-155~pokemon-official-ja-svhk-047:6",
+    "art-match:pokemon-pokemontcg-swsh10-214~pokemon-tcgdex-ja-s10p-087:36"
+   ]
+  },
+  {
+   "en": "The Masked Royal",
+   "zh": "皇家蒙面人",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-139~pokemon-official-tw-ac1b-152:11"
+   ]
+  },
+  {
+   "en": "Therapeutic Energy",
+   "zh": "治療能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv2-193~pokemon-official-ja-svm-175:23"
+   ]
+  },
+  {
+   "en": "Thorton",
+   "zh": "捩木",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-167~pokemon-official-ja-s-p-317:14",
+    "art-match:pokemon-pokemontcg-swsh11-195~pokemon-tcgdex-ja-s11-115:33"
+   ]
+  },
+  {
+   "en": "Tool Jammer",
+   "zh": "道具妨礙器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-136~pokemon-official-ja-s5r-064:12"
+   ]
+  },
+  {
+   "en": "Tool Scrapper",
+   "zh": "道具拆除器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-168~pokemon-official-ja-s2-088:10",
+    "art-match:pokemon-pokemontcg-rsv10pt5-85~pokemon-official-ja-ma-017:12",
+    "art-match:pokemon-pokemontcg-bw6-116~pokemon-official-ja-bw5-brn-048:21"
+   ]
+  },
+  {
+   "en": "Tormenting Spray",
+   "zh": "無理取鬧噴霧",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-125~pokemon-official-tw-ac1d-130:9"
+   ]
+  },
+  {
+   "en": "Tower of Darkness",
+   "zh": "惡之塔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-137~pokemon-tcgdex-ja-s5i-069:13"
+   ]
+  },
+  {
+   "en": "Tower of Waters",
+   "zh": "水之塔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-138~pokemon-official-ja-s5r-069:8"
+   ]
+  },
+  {
+   "en": "Town Store",
+   "zh": "城鎮百貨公司",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-196~pokemon-official-ja-sv4a-183:15"
+   ]
+  },
+  {
+   "en": "Toy Catcher",
+   "zh": "玩具捕捉器",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-163~pokemon-official-ja-s7r-058:6"
+   ]
+  },
+  {
+   "en": "Training Court",
+   "zh": "訓練場地",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-169~pokemon-official-ja-sk-028:8"
+   ]
+  },
+  {
+   "en": "Treasure Energy",
+   "zh": "寶藏能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-165~pokemon-official-ja-s6a-069:12"
+   ]
+  },
+  {
+   "en": "Trekking Shoes",
+   "zh": "健行鞋",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12pt5-145~pokemon-tcgdex-ja-s12a-137:10",
+    "art-match:pokemon-pokemontcg-swsh10-156~pokemon-official-ja-s10d-061:13",
+    "art-match:pokemon-pokemontcg-swsh10-215~pokemon-official-ja-s10d-087:26"
+   ]
+  },
+  {
+   "en": "Triple Acceleration Energy",
+   "zh": "三重加速能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-190~pokemon-official-tw-as5a-174:15"
+   ]
+  },
+  {
+   "en": "Turbo Patch",
+   "zh": "渦輪修正檔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-172~pokemon-official-ja-s4a-161:9"
+   ]
+  },
+  {
+   "en": "Turffield Stadium",
+   "zh": "草路競技場",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-170~pokemon-official-ja-s1a-068:14",
+    "art-match:pokemon-pokemontcg-swsh35-68~pokemon-official-ja-s1a-068:14"
+   ]
+  },
+  {
+   "en": "Twin Energy",
+   "zh": "雙子能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh2-174~pokemon-official-ja-s4a-189:8"
+   ]
+  },
+  {
+   "en": "U-Turn Board",
+   "zh": "U迴轉滑板",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-211~pokemon-official-tw-as6b-173:22"
+   ]
+  },
+  {
+   "en": "Ultra Forest Kartenvoy",
+   "zh": "究極森林的神紙使",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-188~pokemon-official-tw-as5a-161:18"
+   ]
+  },
+  {
+   "en": "Ultra Recon Squad",
+   "zh": "究極調查隊",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-114~pokemon-official-tw-ac2a-176:28"
+   ]
+  },
+  {
+   "en": "Ultra Space",
+   "zh": "究極空間",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm6-115~pokemon-official-tw-ac2d-174:14"
+   ]
+  },
+  {
+   "en": "Underground Expedition",
+   "zh": "地底探險隊",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm7-150~pokemon-official-tw-ac2a-180:14"
+   ]
+  },
+  {
+   "en": "Unfair Stamp",
+   "zh": "不公印章",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6-165~pokemon-tcgdex-ja-mc-633:14"
+   ]
+  },
+  {
+   "en": "Unit Energy LightningPsychicMetal",
+   "zh": "單位能量【雷】【超】【鋼】",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-138~pokemon-official-tw-ac2a-200:16"
+   ]
+  },
+  {
+   "en": "Urn of Vitality",
+   "zh": "活力之壺",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh5-139~pokemon-official-ja-si-369:10"
+   ]
+  },
+  {
+   "en": "V Guard Energy",
+   "zh": "V防守能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-169~pokemon-tcgdex-ja-s11a-068:7",
+    "art-match:pokemon-pokemontcg-swsh12-215~pokemon-tcgdex-ja-s11a-094:30"
+   ]
+  },
+  {
+   "en": "Vengeful Punch",
+   "zh": "復仇拳箱",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv3-197~pokemon-tcgdex-ja-sv3-102:10"
+   ]
+  },
+  {
+   "en": "Viridian Forest",
+   "zh": "常青森林",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm9-156~pokemon-official-tw-as5a-172:26"
+   ]
+  },
+  {
+   "en": "Volkner",
+   "zh": "電次",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm5-135~pokemon-official-tw-ac2d-166:8"
+   ]
+  },
+  {
+   "en": "Wait and See Hammer",
+   "zh": "慢出錘",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-192~pokemon-official-tw-ac2a-156:12"
+   ]
+  },
+  {
+   "en": "Wait and See Turbo",
+   "zh": "慢出渦輪",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-158~pokemon-tcgdex-ja-s9a-061:8"
+   ]
+  },
+  {
+   "en": "Wallace",
+   "zh": "米可利",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-166~pokemon-tcgdex-ja-s11a-066:9",
+    "art-match:pokemon-pokemontcg-swsh12-194~pokemon-tcgdex-ja-s11a-083:27",
+    "art-match:pokemon-pokemontcg-swsh12-208~pokemon-tcgdex-ja-s11a-091:31"
+   ]
+  },
+  {
+   "en": "Warp Energy",
+   "zh": "扭曲能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm35-70~pokemon-official-tw-ac1a-158:17"
+   ]
+  },
+  {
+   "en": "Wash Water Energy",
+   "zh": "清洗水能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-165~pokemon-official-ja-s4-099:19"
+   ]
+  },
+  {
+   "en": "Weakness Guard Energy",
+   "zh": "弱點防守能量",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm11-213~pokemon-official-tw-as6a-187:22"
+   ]
+  },
+  {
+   "en": "Weeding Gloves",
+   "zh": "除草手套",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-155~pokemon-tcgdex-ja-s6k-061:11"
+   ]
+  },
+  {
+   "en": "Wela Volcano Park",
+   "zh": "維拉火山公園",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm75-63~pokemon-official-tw-ac2b-192:21"
+   ]
+  },
+  {
+   "en": "Welcoming Lantern",
+   "zh": "渡魂燈籠",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh6-156~pokemon-official-ja-s5a-063:10"
+   ]
+  },
+  {
+   "en": "Welder",
+   "zh": "熔接工",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm10-189~pokemon-official-tw-as5b-172:12",
+    "art-match:pokemon-pokemontcg-sm10-189a~pokemon-official-tw-as6b-194:21"
+   ]
+  },
+  {
+   "en": "Whitney",
+   "zh": "小茜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm8-193~pokemon-official-tw-ac2a-175:17"
+   ]
+  },
+  {
+   "en": "Wicke",
+   "zh": "碧珂",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-127~pokemon-official-tw-ac1d-149:10"
+   ]
+  },
+  {
+   "en": "Will",
+   "zh": "一樹",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm12-208~pokemon-official-tw-as6a-173:21"
+   ]
+  },
+  {
+   "en": "Windup Arm",
+   "zh": "機關臂",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh11-170~pokemon-tcgdex-ja-s10a-065:8"
+   ]
+  },
+  {
+   "en": "Wishful Baton",
+   "zh": "祈願接力棒",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm3-128~pokemon-official-tw-ac1b-144:13"
+   ]
+  },
+  {
+   "en": "Wondrous Patch",
+   "zh": "奇跡修正檔",
+   "basis": [
+    "art-match:pokemon-pokemontcg-me2-94~pokemon-official-ja-mbd-015:19"
+   ]
+  },
+  {
+   "en": "Worker",
+   "zh": "工人",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh12-167~pokemon-tcgdex-ja-s12-093:4",
+    "art-match:pokemon-pokemontcg-swsh12-195~pokemon-tcgdex-ja-s12-111:40"
+   ]
+  },
+  {
+   "en": "Wyndon Stadium",
+   "zh": "宮門競技場",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh4-161~pokemon-official-ja-s4-098:13"
+   ]
+  },
+  {
+   "en": "Xerosic's Machinations",
+   "zh": "庫瑟洛斯奇的企圖",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv6pt5-64~pokemon-tcgdex-ja-sv6a-062:29"
+   ]
+  },
+  {
+   "en": "Yell Horn",
+   "zh": "加油Y型喇叭",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh3-173~pokemon-tcgdex-tw-sc2b-130:19"
+   ]
+  },
+  {
+   "en": "Youngster",
+   "zh": "短褲小子",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sv1-198~pokemon-official-ja-sval-019:11"
+   ]
+  },
+  {
+   "en": "Zinnia",
+   "zh": "希嘉娜",
+   "basis": [
+    "art-match:pokemon-pokemontcg-sm75-64~pokemon-official-tw-ac2a-182:16"
+   ]
+  },
+  {
+   "en": "Zinnia's Resolve",
+   "zh": "希嘉娜的決心",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh7-164~pokemon-official-ja-s7r-065:9"
+   ]
+  },
+  {
+   "en": "Zisu",
+   "zh": "貝里菈",
+   "basis": [
+    "art-match:pokemon-pokemontcg-swsh10-159~pokemon-official-ja-s10d-066:7",
+    "art-match:pokemon-pokemontcg-swsh10-189~pokemon-official-ja-s10d-079:35"
+   ]
   }
  ],
  "ja": [
@@ -1933,6 +6027,2001 @@
    "zh": "洛拍棒",
    "basis": [
     "pokeapi-item"
+   ]
+  },
+  {
+   "ja": "Nの覚悟",
+   "zh": "N的覺悟",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-045~pokemon-official-tw-as6b-174:10"
+   ]
+  },
+  {
+   "ja": "TVレポーター",
+   "zh": "電視記者",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6b-062~pokemon-official-tw-ac2d-165:10"
+   ]
+  },
+  {
+   "ja": "Uターンボード",
+   "zh": "U迴轉滑板",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10b-046~pokemon-official-tw-as6b-173:21",
+    "art-match:pokemon-tcgdex-ja-sm12a-143~pokemon-official-tw-as6b-173:21"
+   ]
+  },
+  {
+   "ja": "あとだしハンマー",
+   "zh": "慢出錘",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8-077~pokemon-official-tw-ac2a-156:14"
+   ]
+  },
+  {
+   "ja": "あなあけスコップ",
+   "zh": "開洞之鏟",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-005~pokemon-official-tw-m-p-016:7"
+   ]
+  },
+  {
+   "ja": "いしのどうくつ",
+   "zh": "石之洞窟",
+   "basis": [
+    "art-match:pokemon-official-ja-svod-018~pokemon-official-tw-svod-020:13"
+   ]
+  },
+  {
+   "ja": "いちゃもんスプレー",
+   "zh": "無理取鬧噴霧",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3n-047~pokemon-official-tw-ac1d-130:17"
+   ]
+  },
+  {
+   "ja": "いれかえフロート",
+   "zh": "交替泳圈",
+   "basis": [
+    "art-match:pokemon-official-ja-smi-022~pokemon-official-tw-ac2b-152:15",
+    "art-match:pokemon-tcgdex-ja-sm6a-044~pokemon-official-tw-ac2b-152:15",
+    "art-match:pokemon-official-ja-sb-012~pokemon-official-tw-ac2b-152:16"
+   ]
+  },
+  {
+   "ja": "おいわいファンファーレ",
+   "zh": "慶祝開場樂",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-147~pokemon-official-tw-m-p-218:10",
+    "art-match:pokemon-official-ja-sv-p-110~pokemon-official-tw-sv-p-058:11",
+    "art-match:pokemon-official-ja-sv-p-174~pokemon-official-tw-sv-p-181:11"
+   ]
+  },
+  {
+   "ja": "おうえんYホーン",
+   "zh": "加油Y型喇叭",
+   "basis": [
+    "art-match:pokemon-official-ja-s3-089~pokemon-tcgdex-tw-sc2b-130:22"
+   ]
+  },
+  {
+   "ja": "おとなのおねえさん",
+   "zh": "大姐姐",
+   "basis": [
+    "art-match:pokemon-official-ja-s3a-070~pokemon-tcgdex-tw-scb-131:14"
+   ]
+  },
+  {
+   "ja": "おとりよせパッド",
+   "zh": "訂購平板",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5m-053~pokemon-official-tw-ac2d-141:10"
+   ]
+  },
+  {
+   "ja": "かいじゅうマニア",
+   "zh": "怪獸狂",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10b-047~pokemon-official-tw-as6b-175:17"
+   ]
+  },
+  {
+   "ja": "からくちスパイシーカレー",
+   "zh": "辣味香料咖哩",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-240~pokemon-official-tw-s-p-122:16"
+   ]
+  },
+  {
+   "ja": "かんこうきゃく",
+   "zh": "觀光客",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-149~pokemon-official-tw-ac2b-178:20",
+    "art-match:pokemon-official-ja-smn-021~pokemon-official-tw-ac2b-178:22",
+    "art-match:pokemon-tcgdex-ja-sm7a-056~pokemon-official-tw-ac2b-178:22"
+   ]
+  },
+  {
+   "ja": "きとうし",
+   "zh": "祈禱師",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-086~pokemon-official-tw-as6a-176:10"
+   ]
+  },
+  {
+   "ja": "こだわりメット",
+   "zh": "講究頭盔",
+   "basis": [
+    "art-match:pokemon-official-ja-smi-029~pokemon-official-tw-ac2a-171:14",
+    "art-match:pokemon-tcgdex-ja-sm8-085~pokemon-official-tw-ac2a-171:15"
+   ]
+  },
+  {
+   "ja": "せせらぎの丘",
+   "zh": "潺潺之丘",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm2l-050~pokemon-official-tw-ac2d-175:17",
+    "art-match:pokemon-official-ja-smh-129~pokemon-official-tw-ac2d-175:20",
+    "art-match:pokemon-official-ja-smf-011~pokemon-official-tw-ac2d-175:21"
+   ]
+  },
+  {
+   "ja": "そっくりベル",
+   "zh": "相仿鈴鐺",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-064~pokemon-tcgdex-tw-sc2b-131:10"
+   ]
+  },
+  {
+   "ja": "そらのはしら",
+   "zh": "天空之柱",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7-095~pokemon-official-tw-ac2a-195:10"
+   ]
+  },
+  {
+   "ja": "ねがいのバトン",
+   "zh": "祈願接力棒",
+   "basis": [
+    "art-match:pokemon-official-ja-smn-017~pokemon-official-tw-ac1b-144:13",
+    "art-match:pokemon-tcgdex-ja-sm2p-046~pokemon-official-tw-ac1b-144:13",
+    "art-match:pokemon-tcgdex-ja-sm8b-125~pokemon-official-tw-ac1b-144:13"
+   ]
+  },
+  {
+   "ja": "のぞきみレッドカード",
+   "zh": "窺視紅牌",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm4s-047~pokemon-official-tw-ac1b-136:14"
+   ]
+  },
+  {
+   "ja": "のろいのスコップ",
+   "zh": "詛咒之鏟",
+   "basis": [
+    "art-match:pokemon-official-ja-s2-089~pokemon-tcgdex-tw-sc1a-145:24"
+   ]
+  },
+  {
+   "ja": "びっくりボックス",
+   "zh": "驚嚇箱",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9a-044~pokemon-official-tw-as5d-146:14"
+   ]
+  },
+  {
+   "ja": "ぼうけんのカバン",
+   "zh": "冒險包包",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7b-043~pokemon-official-tw-ac2b-161:13",
+    "art-match:pokemon-tcgdex-ja-sm12a-128~pokemon-official-tw-ac2b-161:14"
+   ]
+  },
+  {
+   "ja": "ぼんぐり職人",
+   "zh": "球果職人",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6b-063~pokemon-official-tw-ac2a-185:17"
+   ]
+  },
+  {
+   "ja": "まどろみの森",
+   "zh": "微寐森林",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-088~pokemon-official-tw-as6a-186:25"
+   ]
+  },
+  {
+   "ja": "むしとりしょうねん",
+   "zh": "捕蟲少年",
+   "basis": [
+    "art-match:pokemon-official-ja-sh-053~pokemon-tcgdex-tw-sh-053:10",
+    "art-match:pokemon-official-ja-sh-053-v2~pokemon-tcgdex-tw-sh-053:10",
+    "art-match:pokemon-official-ja-sh-053-v3~pokemon-tcgdex-tw-sh-053:10"
+   ]
+  },
+  {
+   "ja": "もくもくスモーク",
+   "zh": "滾滾濃煙",
+   "basis": [
+    "art-match:pokemon-official-ja-s3-093~pokemon-tcgdex-tw-sc2a-137:18"
+   ]
+  },
+  {
+   "ja": "やすらぎの公園",
+   "zh": "平和公園",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-316~pokemon-official-tw-s-p-227:20"
+   ]
+  },
+  {
+   "ja": "わざマシンマシン",
+   "zh": "招式學習器機",
+   "basis": [
+    "art-match:pokemon-official-ja-sv-p-189~pokemon-official-tw-sv-p-179:15"
+   ]
+  },
+  {
+   "ja": "アカギ",
+   "zh": "赤日◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5s-059~pokemon-official-tw-ac2b-173:17"
+   ]
+  },
+  {
+   "ja": "アカネ",
+   "zh": "小茜",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8-087~pokemon-official-tw-ac2a-175:9"
+   ]
+  },
+  {
+   "ja": "アクアパッチ",
+   "zh": "水補丁",
+   "basis": [
+    "art-match:pokemon-official-ja-smf-001~pokemon-official-tw-ac2d-137:6",
+    "art-match:pokemon-tcgdex-ja-sm2l-047~pokemon-official-tw-ac1a-127:6",
+    "art-match:pokemon-tcgdex-ja-sm4p-088~pokemon-official-tw-ac2d-137:6"
+   ]
+  },
+  {
+   "ja": "アセロラ",
+   "zh": "阿塞蘿拉",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-054~pokemon-official-tw-as5b-184:5",
+    "art-match:pokemon-official-ja-smg-008~pokemon-official-tw-ac2d-158:6",
+    "art-match:pokemon-official-ja-smn-018~pokemon-official-tw-ac2d-158:6"
+   ]
+  },
+  {
+   "ja": "アンズ",
+   "zh": "阿杏",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11a-055~pokemon-official-tw-as5d-157:13",
+    "art-match:pokemon-tcgdex-ja-sm9a-049~pokemon-official-tw-as5a-160:14"
+   ]
+  },
+  {
+   "ja": "イツキ",
+   "zh": "一樹",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-044~pokemon-official-tw-as6a-173:19"
+   ]
+  },
+  {
+   "ja": "イリマ",
+   "zh": "伊利馬",
+   "basis": [
+    "art-match:pokemon-official-ja-sma-053~pokemon-official-tw-ac1d-145:5",
+    "art-match:pokemon-official-ja-smh-115~pokemon-official-tw-ac1d-145:5",
+    "art-match:pokemon-official-ja-sml-045~pokemon-official-tw-ac1d-145:5"
+   ]
+  },
+  {
+   "ja": "ウィークガードエネルギー",
+   "zh": "弱點防守能量",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-090~pokemon-official-tw-as6a-187:20",
+    "art-match:pokemon-tcgdex-ja-sm11a-059~pokemon-official-tw-as6a-187:20"
+   ]
+  },
+  {
+   "ja": "ウッウロボ",
+   "zh": "機器鶘",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-182~pokemon-official-tw-s-p-099:10"
+   ]
+  },
+  {
+   "ja": "ウツギ博士のレクチャー",
+   "zh": "空木博士的指導",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-145~pokemon-official-tw-ac2b-174:17",
+    "art-match:pokemon-official-ja-smn-019~pokemon-official-tw-ac2b-174:20",
+    "art-match:pokemon-tcgdex-ja-sm8-088~pokemon-official-tw-ac2b-174:20"
+   ]
+  },
+  {
+   "ja": "ウルトラスペース",
+   "zh": "究極空間",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-143~pokemon-official-tw-ac2d-174:18",
+    "art-match:pokemon-tcgdex-ja-sm5p-047~pokemon-official-tw-ac2d-174:19"
+   ]
+  },
+  {
+   "ja": "ウルトラネクロズマGX",
+   "zh": "究極奈克洛茲瑪GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-104~pokemon-official-tw-ac2a-142:7"
+   ]
+  },
+  {
+   "ja": "ウルトラフォレストのかみつかい",
+   "zh": "究極森林的神紙使",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-047~pokemon-official-tw-as5a-161:19"
+   ]
+  },
+  {
+   "ja": "ウルトラ調査隊",
+   "zh": "究極調查隊",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5p-044~pokemon-official-tw-ac2a-176:22"
+   ]
+  },
+  {
+   "ja": "エスケープボード",
+   "zh": "逃脫滑板",
+   "basis": [
+    "art-match:pokemon-official-ja-smn-014~pokemon-official-tw-ac2a-169:17",
+    "art-match:pokemon-tcgdex-ja-sm5m-060~pokemon-official-tw-ac2a-169:17",
+    "art-match:pokemon-tcgdex-ja-sm8b-122~pokemon-official-tw-ac2a-169:17"
+   ]
+  },
+  {
+   "ja": "エネポーター",
+   "zh": "能量搬運",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6-076~pokemon-official-tw-ac2a-157:19"
+   ]
+  },
+  {
+   "ja": "エネルギー循環装置",
+   "zh": "能量循環裝置",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6b-052~pokemon-official-tw-ac2d-138:14",
+    "art-match:pokemon-official-ja-smj-014~pokemon-official-tw-ac2d-138:15"
+   ]
+  },
+  {
+   "ja": "エリカのおもてなし",
+   "zh": "莉佳的款待",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-084~pokemon-official-tw-as5a-162:10",
+    "art-match:pokemon-official-ja-sb-018~pokemon-official-tw-as5d-158:13",
+    "art-match:pokemon-official-ja-sd-108~pokemon-official-tw-as5d-158:13"
+   ]
+  },
+  {
+   "ja": "エレキチャージャー",
+   "zh": "電氣充電器",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8a-046~pokemon-official-tw-ac2b-154:20"
+   ]
+  },
+  {
+   "ja": "エレキパワー",
+   "zh": "電氣力量",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9a-052~pokemon-official-tw-as5a-176:10",
+    "art-match:pokemon-official-ja-smi-023~pokemon-official-tw-ac2d-140:16",
+    "art-match:pokemon-tcgdex-ja-sm7a-046~pokemon-official-tw-ac2d-140:17"
+   ]
+  },
+  {
+   "ja": "エーテルパラダイス保護区",
+   "zh": "以太樂園保護區",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm2k-050~pokemon-official-tw-ac1a-153:7",
+    "art-match:pokemon-official-ja-smj-033~pokemon-official-tw-ac1a-153:8",
+    "art-match:pokemon-official-ja-smf-009~pokemon-official-tw-ac1a-153:9"
+   ]
+  },
+  {
+   "ja": "エール団のしたっぱ",
+   "zh": "呐喊隊手下",
+   "basis": [
+    "art-match:pokemon-official-ja-s1h-067~pokemon-tcgdex-tw-sc1b-168:8",
+    "art-match:pokemon-official-ja-s-p-085~pokemon-tcgdex-tw-sc1b-145:16",
+    "art-match:pokemon-official-ja-s1h-058~pokemon-tcgdex-tw-sc1b-145:16"
+   ]
+  },
+  {
+   "ja": "エール団の応援",
+   "zh": "呐喊隊的加油",
+   "basis": [
+    "art-match:pokemon-official-ja-si-388~pokemon-tcgdex-tw-si-388:16",
+    "art-match:pokemon-official-ja-si-388-v2~pokemon-tcgdex-tw-si-388:17"
+   ]
+  },
+  {
+   "ja": "オニオン",
+   "zh": "歐尼奧",
+   "basis": [
+    "art-match:pokemon-official-ja-s3a-071~pokemon-tcgdex-tw-sca-108:6"
+   ]
+  },
+  {
+   "ja": "オリーヴ",
+   "zh": "奧利薇",
+   "basis": [
+    "art-match:pokemon-official-ja-s2-105~pokemon-tcgdex-tw-sc1a-167:1",
+    "art-match:pokemon-official-ja-s2-090~pokemon-tcgdex-tw-sc1a-146:8",
+    "art-match:pokemon-official-ja-sd-109~pokemon-tcgdex-tw-sc1a-146:8"
+   ]
+  },
+  {
+   "ja": "オーキド博士のセッティング",
+   "zh": "大木博士的準備",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11a-056~pokemon-official-tw-as6a-175:14"
+   ]
+  },
+  {
+   "ja": "カウンターエネルギー",
+   "zh": "反擊能量",
+   "basis": [
+    "art-match:pokemon-official-ja-smn-027~pokemon-official-tw-ac1b-157:11",
+    "art-match:pokemon-tcgdex-ja-sm4a-050~pokemon-official-tw-ac1b-157:13",
+    "art-match:pokemon-tcgdex-ja-sm8b-146~pokemon-official-tw-ac1b-157:13"
+   ]
+  },
+  {
+   "ja": "カキ",
+   "zh": "卡奇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-094~pokemon-official-tw-as5b-185:7"
+   ]
+  },
+  {
+   "ja": "カスタムキャッチャー",
+   "zh": "特製捕捉器",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-120~pokemon-official-tw-ac2a-159:25",
+    "art-match:pokemon-tcgdex-ja-sm7a-047~pokemon-official-tw-ac2a-159:25"
+   ]
+  },
+  {
+   "ja": "カスミ&カンナ",
+   "zh": "小霞&科拿",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-147~pokemon-official-tw-as6b-176:15"
+   ]
+  },
+  {
+   "ja": "カスミのおねがい",
+   "zh": "小霞的請求",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-085~pokemon-official-tw-as6b-177:16"
+   ]
+  },
+  {
+   "ja": "カスミのやる気",
+   "zh": "小霞的幹勁",
+   "basis": [
+    "art-match:pokemon-official-ja-smk-022~pokemon-official-tw-as5a-164:17",
+    "art-match:pokemon-official-ja-sd-110~pokemon-official-tw-as5a-164:19"
+   ]
+  },
+  {
+   "ja": "カスミのハナダシティジム",
+   "zh": "小霞的華藍市道館",
+   "basis": [
+    "art-match:pokemon-official-ja-smk-029~pokemon-official-tw-as5a-170:28"
+   ]
+  },
+  {
+   "ja": "カスミの水さばき",
+   "zh": "小霞的御水技",
+   "basis": [
+    "art-match:pokemon-official-ja-smk-021~pokemon-official-tw-as5a-163:30"
+   ]
+  },
+  {
+   "ja": "カツラの一発勝負",
+   "zh": "夏伯的一決勝負",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6a-048~pokemon-official-tw-ac2b-176:9"
+   ]
+  },
+  {
+   "ja": "カヒリ",
+   "zh": "卡希麗",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7a-055~pokemon-official-tw-ac2d-160:11"
+   ]
+  },
+  {
+   "ja": "カブ",
+   "zh": "卡蕪",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-067~pokemon-tcgdex-tw-sca-109:14"
+   ]
+  },
+  {
+   "ja": "カルネ",
+   "zh": "卡露妮",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6-086~pokemon-official-tw-ac2b-177:6",
+    "art-match:pokemon-tcgdex-ja-sm12a-148~pokemon-official-tw-ac2b-177:39",
+    "art-match:pokemon-official-ja-smh-117~pokemon-official-tw-ac2b-177:40"
+   ]
+  },
+  {
+   "ja": "ガラル鉱山",
+   "zh": "伽勒爾礦山",
+   "basis": [
+    "art-match:pokemon-official-ja-s2-093~pokemon-tcgdex-tw-sc1b-150:16"
+   ]
+  },
+  {
+   "ja": "キョウの罠",
+   "zh": "阿桔的陷阱",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9a-050~pokemon-official-tw-as5d-159:8"
+   ]
+  },
+  {
+   "ja": "ギリギリポーション",
+   "zh": "妙手回春藥水",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7-079~pokemon-official-tw-ac2b-156:18"
+   ]
+  },
+  {
+   "ja": "ギーマ",
+   "zh": "越橘",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-048~pokemon-official-tw-as5a-165:23"
+   ]
+  },
+  {
+   "ja": "ククイ博士",
+   "zh": "庫庫伊博士",
+   "basis": [
+    "art-match:pokemon-official-ja-sma-054~pokemon-official-tw-as5d-160:7",
+    "art-match:pokemon-official-ja-smb-004~pokemon-official-tw-as5d-160:7",
+    "art-match:pokemon-tcgdex-ja-sm1s-059~pokemon-official-tw-as5d-160:7"
+   ]
+  },
+  {
+   "ja": "クチナシ",
+   "zh": "默丹",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8a-050~pokemon-official-tw-ac2a-178:19"
+   ]
+  },
+  {
+   "ja": "グズマ",
+   "zh": "古茲馬",
+   "basis": [
+    "art-match:pokemon-official-ja-smi-031~pokemon-official-tw-as5d-161:6",
+    "art-match:pokemon-tcgdex-ja-sm4p-105~pokemon-official-tw-as5d-161:6",
+    "art-match:pokemon-official-ja-smg-009~pokemon-official-tw-as5d-161:7"
+   ]
+  },
+  {
+   "ja": "グズマ&ハラ",
+   "zh": "古茲馬&哈拉",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-087~pokemon-official-tw-as6a-177:27",
+    "art-match:pokemon-official-ja-s-p-087~pokemon-official-tw-as6a-177:28"
+   ]
+  },
+  {
+   "ja": "グラジオ",
+   "zh": "格拉吉歐",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-131~pokemon-official-tw-ac1b-147:13",
+    "art-match:pokemon-tcgdex-ja-sm4s-050~pokemon-official-tw-ac1b-147:15"
+   ]
+  },
+  {
+   "ja": "グリ",
+   "zh": "古歷",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-099~pokemon-official-tw-m-p-107:2"
+   ]
+  },
+  {
+   "ja": "グリーンの戦略",
+   "zh": "青綠的戰略",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-087~pokemon-official-tw-as6a-178:33"
+   ]
+  },
+  {
+   "ja": "グレートキャッチャー",
+   "zh": "偉大捕捉器",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11a-052~pokemon-official-tw-as6a-165:14"
+   ]
+  },
+  {
+   "ja": "グレートポーション",
+   "zh": "偉大藥水",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-081~pokemon-official-tw-as6b-166:11"
+   ]
+  },
+  {
+   "ja": "ゲン",
+   "zh": "亞玄",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-263~pokemon-official-tw-s-p-156:9"
+   ]
+  },
+  {
+   "ja": "ココ",
+   "zh": "可可",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-106~pokemon-official-tw-s-p-126:21"
+   ]
+  },
+  {
+   "ja": "コーチトレーナー",
+   "zh": "教練訓練家",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-049~pokemon-official-tw-as5b-164:11"
+   ]
+  },
+  {
+   "ja": "サカキの追放",
+   "zh": "坂木的驅逐",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-085~pokemon-official-tw-as5b-165:23",
+    "art-match:pokemon-tcgdex-ja-sm12a-151~pokemon-official-tw-as5b-165:25"
+   ]
+  },
+  {
+   "ja": "サンダーマウンテン",
+   "zh": "雷霆山◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-163~pokemon-official-tw-ac2b-193:14"
+   ]
+  },
+  {
+   "ja": "サーナイト&ニンフィアGX",
+   "zh": "沙奈朵&仙子伊布GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9a-031~pokemon-official-tw-as5b-125:6"
+   ]
+  },
+  {
+   "ja": "サーナイトGX",
+   "zh": "沙奈朵GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-092~pokemon-official-tw-ac1b-088:23",
+    "art-match:pokemon-tcgdex-ja-sm3n-038~pokemon-official-tw-ac1b-088:28"
+   ]
+  },
+  {
+   "ja": "サーナイトV",
+   "zh": "沙奈朵V",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-030~pokemon-tcgdex-tw-sc2a-064:36"
+   ]
+  },
+  {
+   "ja": "サーナイトVMAX",
+   "zh": "沙奈朵VMAX",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-031~pokemon-tcgdex-tw-sc2a-065:40"
+   ]
+  },
+  {
+   "ja": "ザオボー",
+   "zh": "扎奧博",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8-089~pokemon-official-tw-ac2b-179:18",
+    "art-match:pokemon-tcgdex-ja-sm12a-150~pokemon-official-tw-ac2b-179:19"
+   ]
+  },
+  {
+   "ja": "ザクザクピッケル",
+   "zh": "鑿鑿冰鎬",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-080~pokemon-official-tw-as5b-153:17"
+   ]
+  },
+  {
+   "ja": "シオンタウン",
+   "zh": "紫苑鎮",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-090~pokemon-official-tw-as5b-175:16"
+   ]
+  },
+  {
+   "ja": "シロナ",
+   "zh": "竹蘭",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-095~pokemon-official-tw-as5a-183:8",
+    "art-match:pokemon-official-ja-smk-023~pokemon-official-tw-ac2d-163:9",
+    "art-match:pokemon-official-ja-sml-048~pokemon-official-tw-ac2d-163:9"
+   ]
+  },
+  {
+   "ja": "シロナ&カトレア",
+   "zh": "竹蘭&嘉德麗雅",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-088~pokemon-official-tw-as6b-178:10",
+    "art-match:pokemon-official-ja-s-p-088~pokemon-official-tw-as6b-178:19"
+   ]
+  },
+  {
+   "ja": "ジェット",
+   "zh": "捷朵",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-075~pokemon-official-tw-m-p-081:8"
+   ]
+  },
+  {
+   "ja": "ジャイアントボム",
+   "zh": "巨型炸彈",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-084~pokemon-official-tw-as6a-169:15"
+   ]
+  },
+  {
+   "ja": "ジャッジマンホイッスル",
+   "zh": "裁判口哨",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-078~pokemon-official-tw-as5b-154:16"
+   ]
+  },
+  {
+   "ja": "ジュジュベ&ハチクマン",
+   "zh": "麗棗&哈奇酷俠",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-152~pokemon-official-tw-as6a-179:19"
+   ]
+  },
+  {
+   "ja": "ジュン",
+   "zh": "阿馴",
+   "basis": [
+    "art-match:pokemon-official-ja-si-399~pokemon-official-tw-so-025:2",
+    "art-match:pokemon-official-ja-si-399-v2~pokemon-official-tw-so-025:2",
+    "art-match:pokemon-official-ja-sld-017~pokemon-official-tw-so-025:2"
+   ]
+  },
+  {
+   "ja": "スイレンのつりざお",
+   "zh": "水蓮的釣竿",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-042~pokemon-official-tw-as6b-167:19"
+   ]
+  },
+  {
+   "ja": "スカル団のしたっぱ",
+   "zh": "骷髏隊手下",
+   "basis": [
+    "art-match:pokemon-official-ja-sma-055~pokemon-official-tw-ac1a-147:13",
+    "art-match:pokemon-tcgdex-ja-sm1m-058~pokemon-official-tw-ac1a-147:13"
+   ]
+  },
+  {
+   "ja": "スタジアムナビ",
+   "zh": "競技場導航",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-082~pokemon-official-tw-as6a-166:12"
+   ]
+  },
+  {
+   "ja": "スパイクタウン",
+   "zh": "尖釘鎮",
+   "basis": [
+    "art-match:pokemon-official-ja-s3-097~pokemon-tcgdex-tw-sc2a-142:11"
+   ]
+  },
+  {
+   "ja": "スパイクタウンジム",
+   "zh": "尖釘鎮道館",
+   "basis": [
+    "art-match:pokemon-official-ja-svom-019~pokemon-official-tw-svom-021:9"
+   ]
+  },
+  {
+   "ja": "スーパーポケモン回収",
+   "zh": "寶可夢超級回收",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3n-048~pokemon-official-tw-ac1b-133:6",
+    "art-match:pokemon-tcgdex-ja-sm7a-048~pokemon-official-tw-ac1b-133:6",
+    "art-match:pokemon-tcgdex-ja-sm3p-062~pokemon-official-tw-ac1b-133:7"
+   ]
+  },
+  {
+   "ja": "ソニア",
+   "zh": "索妮亞",
+   "basis": [
+    "art-match:pokemon-official-ja-s1a-077~pokemon-tcgdex-tw-sc1b-169:0",
+    "art-match:pokemon-official-ja-s1a-065~pokemon-tcgdex-tw-sca-111:7",
+    "art-match:pokemon-official-ja-scs-2-018~pokemon-tcgdex-tw-sca-111:7"
+   ]
+  },
+  {
+   "ja": "タケシのガッツ",
+   "zh": "小剛的根性",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-087~pokemon-official-tw-as5b-166:19"
+   ]
+  },
+  {
+   "ja": "タケシのトレーニング",
+   "zh": "小剛的訓練",
+   "basis": [
+    "art-match:pokemon-official-ja-smk-025~pokemon-official-tw-as5d-164:34"
+   ]
+  },
+  {
+   "ja": "タケシのニビシティジム",
+   "zh": "小剛的深灰市道館",
+   "basis": [
+    "art-match:pokemon-official-ja-smk-030~pokemon-official-tw-as5b-176:15"
+   ]
+  },
+  {
+   "ja": "タッグコール",
+   "zh": "聯手呼喚",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-083~pokemon-official-tw-as6b-168:16"
+   ]
+  },
+  {
+   "ja": "タッグスイッチ",
+   "zh": "聯手切換",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-045~pokemon-official-tw-as5b-155:15"
+   ]
+  },
+  {
+   "ja": "ダイゴの決断",
+   "zh": "大吾的決斷",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7-088~pokemon-official-tw-ac2b-181:13"
+   ]
+  },
+  {
+   "ja": "ダストアイランド",
+   "zh": "垃圾島",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-090~pokemon-official-tw-as5a-171:37"
+   ]
+  },
+  {
+   "ja": "ダッシュポーチ",
+   "zh": "飛奔腰包",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm4a-046~pokemon-official-tw-ac1b-143:14"
+   ]
+  },
+  {
+   "ja": "ダメージムーバー",
+   "zh": "傷害轉移器",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3p-063~pokemon-official-tw-ac1a-131:20"
+   ]
+  },
+  {
+   "ja": "ダンペイ",
+   "zh": "鄧培",
+   "basis": [
+    "art-match:pokemon-official-ja-s2-091~pokemon-tcgdex-tw-sca-112:13",
+    "art-match:pokemon-official-ja-sd-111~pokemon-tcgdex-tw-sca-112:13"
+   ]
+  },
+  {
+   "ja": "テンガン山",
+   "zh": "天冠山",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5s-064~pokemon-official-tw-ac2b-194:25",
+    "art-match:pokemon-tcgdex-ja-sm8b-144~pokemon-official-tw-ac2b-194:25",
+    "art-match:pokemon-official-ja-smh-130~pokemon-official-tw-ac2b-194:26"
+   ]
+  },
+  {
+   "ja": "デウロ",
+   "zh": "玳蘿",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-143~pokemon-official-tw-m-p-214:7"
+   ]
+  },
+  {
+   "ja": "デンジ",
+   "zh": "電次",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-095~pokemon-official-tw-as5a-184:8",
+    "art-match:pokemon-official-ja-smh-120~pokemon-official-tw-ac2d-166:10",
+    "art-match:pokemon-official-ja-smj-029~pokemon-official-tw-ac2d-166:10"
+   ]
+  },
+  {
+   "ja": "デンジャラスドリル",
+   "zh": "危險鑽頭",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8a-048~pokemon-official-tw-ac2d-144:17"
+   ]
+  },
+  {
+   "ja": "トキワの森",
+   "zh": "常青森林",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-165~pokemon-official-tw-as5a-172:20",
+    "art-match:pokemon-tcgdex-ja-sm9-091~pokemon-official-tw-as5a-172:20"
+   ]
+  },
+  {
+   "ja": "トリプル加速エネルギー",
+   "zh": "三重加速能量",
+   "basis": [
+    "art-match:pokemon-official-ja-sb-024~pokemon-official-tw-as5a-174:14",
+    "art-match:pokemon-tcgdex-ja-sm10-091~pokemon-official-tw-as5a-174:14",
+    "art-match:pokemon-tcgdex-ja-sm12a-171~pokemon-official-tw-as5a-174:14"
+   ]
+  },
+  {
+   "ja": "ドローエネルギー",
+   "zh": "抽出能量",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11a-060~pokemon-official-tw-as6a-188:12"
+   ]
+  },
+  {
+   "ja": "ナイトシティ",
+   "zh": "暗夜市",
+   "basis": [
+    "art-match:pokemon-official-ja-smm-030~pokemon-official-tw-as6a-185:10"
+   ]
+  },
+  {
+   "ja": "ナタネ",
+   "zh": "菜種",
+   "basis": [
+    "art-match:pokemon-official-ja-smh-121~pokemon-official-tw-ac2a-181:12",
+    "art-match:pokemon-tcgdex-ja-sm5s-060~pokemon-official-tw-ac2a-181:12"
+   ]
+  },
+  {
+   "ja": "ナツメの暗示",
+   "zh": "娜姿的暗示",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-088~pokemon-official-tw-as5b-168:12",
+    "art-match:pokemon-official-ja-sd-112~pokemon-official-tw-as5b-168:13"
+   ]
+  },
+  {
+   "ja": "ネクロズマ あかつきのつばさGX",
+   "zh": "奈克洛茲瑪 拂曉之翼GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-049~pokemon-official-tw-ac2a-072:28"
+   ]
+  },
+  {
+   "ja": "ネクロズマ たそがれのたてがみGX",
+   "zh": "奈克洛茲瑪 黃昏之鬃GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-086~pokemon-official-tw-ac2b-119:6"
+   ]
+  },
+  {
+   "ja": "ノボリとクダリ",
+   "zh": "北尚與南廈",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-134~pokemon-official-tw-ac2b-185:21"
+   ]
+  },
+  {
+   "ja": "ノーマルZたいあたり",
+   "zh": "一般Ｚ 撞擊",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10b-044~pokemon-official-tw-as6a-171:28"
+   ]
+  },
+  {
+   "ja": "ハウ",
+   "zh": "哈烏",
+   "basis": [
+    "art-match:pokemon-official-ja-smc-018~pokemon-official-tw-as5d-165:4",
+    "art-match:pokemon-official-ja-sma-056~pokemon-official-tw-as5d-165:5",
+    "art-match:pokemon-official-ja-sme-018~pokemon-official-tw-as5d-165:7"
+   ]
+  },
+  {
+   "ja": "ハッスルベルト",
+   "zh": "幹勁腰帶",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7-087~pokemon-official-tw-ac2a-173:14"
+   ]
+  },
+  {
+   "ja": "ハプウ",
+   "zh": "哈普烏",
+   "basis": [
+    "art-match:pokemon-official-ja-smm-027~pokemon-official-tw-as6b-179:7"
+   ]
+  },
+  {
+   "ja": "ハラ",
+   "zh": "哈拉",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm2k-049~pokemon-official-tw-ac1b-148:6",
+    "art-match:pokemon-official-ja-smc-019~pokemon-official-tw-ac1b-148:7"
+   ]
+  },
+  {
+   "ja": "ハンサム",
+   "zh": "帥哥",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5m-063~pokemon-official-tw-ac2d-167:11",
+    "art-match:pokemon-tcgdex-ja-sm5p-045~pokemon-official-tw-ac2d-167:11"
+   ]
+  },
+  {
+   "ja": "ハンサムホイッスル",
+   "zh": "帥哥口哨",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5m-057~pokemon-official-tw-ac2a-164:18"
+   ]
+  },
+  {
+   "ja": "パーフェクトミキサー",
+   "zh": "完全體攪拌器",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-svls-014~pokemon-official-tw-svk-017:7"
+   ]
+  },
+  {
+   "ja": "ヒガナ",
+   "zh": "希嘉娜",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6a-049~pokemon-official-tw-ac2a-182:16"
+   ]
+  },
+  {
+   "ja": "ヒートファクトリー",
+   "zh": "火力工廠◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-166~pokemon-official-tw-ac2b-195:16"
+   ]
+  },
+  {
+   "ja": "ビッグパラソル",
+   "zh": "大陽傘",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-066~pokemon-tcgdex-tw-sc2a-136:14"
+   ]
+  },
+  {
+   "ja": "ビッケ",
+   "zh": "碧珂",
+   "basis": [
+    "art-match:pokemon-official-ja-smh-123~pokemon-official-tw-ac1d-149:11",
+    "art-match:pokemon-tcgdex-ja-sm3n-050~pokemon-official-tw-ac1d-149:12"
+   ]
+  },
+  {
+   "ja": "ビリオとネア",
+   "zh": "毅萬與馥好",
+   "basis": [
+    "art-match:pokemon-official-ja-sv-p-170~pokemon-official-tw-sv-p-115:8"
+   ]
+  },
+  {
+   "ja": "ビーストエネルギー",
+   "zh": "異獸能量◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-172~pokemon-official-tw-ac2a-18:13",
+    "art-match:pokemon-tcgdex-ja-sm5p-048~pokemon-official-tw-ac2a-18:37",
+    "art-match:pokemon-tcgdex-ja-sm8b-147~pokemon-official-tw-ac2a-18:37"
+   ]
+  },
+  {
+   "ja": "ビーストナイト",
+   "zh": "異獸秘石",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-086~pokemon-official-tw-as6a-172:13"
+   ]
+  },
+  {
+   "ja": "ビーストブリンガー",
+   "zh": "異獸法寶",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-045~pokemon-official-tw-as5a-157:28"
+   ]
+  },
+  {
+   "ja": "ビーストリング",
+   "zh": "異獸之環",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-052~pokemon-official-tw-as5a-179:14",
+    "art-match:pokemon-tcgdex-ja-sm5p-041~pokemon-official-tw-ac2b-159:26",
+    "art-match:pokemon-official-ja-smj-019~pokemon-official-tw-ac2b-159:27"
+   ]
+  },
+  {
+   "ja": "ビート",
+   "zh": "彼特",
+   "basis": [
+    "art-match:pokemon-official-ja-s1w-068~pokemon-tcgdex-tw-sc1a-169:0",
+    "art-match:pokemon-official-ja-sef-017~pokemon-tcgdex-tw-sj-025:9",
+    "art-match:pokemon-official-ja-sj-025~pokemon-tcgdex-tw-sj-025:10"
+   ]
+  },
+  {
+   "ja": "フィールドブロアー",
+   "zh": "場地吹風機",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-093~pokemon-official-tw-as5b-180:8",
+    "art-match:pokemon-tcgdex-ja-sm2k-048~pokemon-official-tw-ac1b-137:10",
+    "art-match:pokemon-tcgdex-ja-sm4p-093~pokemon-official-tw-as5d-147:10"
+   ]
+  },
+  {
+   "ja": "フウとラン",
+   "zh": "楓與南",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-054~pokemon-official-tw-as5b-186:8",
+    "art-match:pokemon-official-ja-smj-030~pokemon-official-tw-ac2a-183:26",
+    "art-match:pokemon-tcgdex-ja-sm7-091~pokemon-official-tw-ac2a-183:26"
+   ]
+  },
+  {
+   "ja": "フウロ",
+   "zh": "風露",
+   "basis": [
+    "art-match:pokemon-official-ja-s1a-066~pokemon-tcgdex-tw-sc1a-149:11"
+   ]
+  },
+  {
+   "ja": "フラダリ",
+   "zh": "弗拉達利◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6-089~pokemon-official-tw-ac2b-186:20"
+   ]
+  },
+  {
+   "ja": "フラダリラボ",
+   "zh": "弗拉達利實驗室",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6-092~pokemon-official-tw-ac2b-196:36"
+   ]
+  },
+  {
+   "ja": "フロストロトム",
+   "zh": "結冰洛托姆",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5m-013~pokemon-official-tw-ac2b-050:24",
+    "art-match:pokemon-tcgdex-ja-sm8b-029~pokemon-official-tw-ac2b-050:24"
+   ]
+  },
+  {
+   "ja": "ブラックマーケット",
+   "zh": "黑市◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8a-052~pokemon-official-tw-ac2a-196:15"
+   ]
+  },
+  {
+   "ja": "ブリザードタウン",
+   "zh": "暴雪鎮",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10b-049~pokemon-official-tw-as6b-184:12"
+   ]
+  },
+  {
+   "ja": "ブルーの探索",
+   "zh": "碧藍的探索",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-048~pokemon-official-tw-as5a-167:23",
+    "art-match:pokemon-official-ja-sb-020~pokemon-official-tw-as5a-167:24",
+    "art-match:pokemon-tcgdex-ja-sm12a-154~pokemon-official-tw-as5a-167:24"
+   ]
+  },
+  {
+   "ja": "プルメリ",
+   "zh": "布爾美麗",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3h-050~pokemon-official-tw-ac1b-149:11",
+    "art-match:pokemon-official-ja-m-p-063~pokemon-official-tw-ac1b-149:14"
+   ]
+  },
+  {
+   "ja": "ベトベトン&アローラベトベトンGX",
+   "zh": "臭臭泥&阿羅拉 臭臭泥GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-029~pokemon-official-tw-as5b-034:12"
+   ]
+  },
+  {
+   "ja": "ホップ",
+   "zh": "赫普",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-005~pokemon-tcgdex-tw-sc1a-171:0",
+    "art-match:pokemon-official-ja-sef-019~pokemon-tcgdex-tw-sca-119:4",
+    "art-match:pokemon-official-ja-sek-018~pokemon-tcgdex-tw-sca-119:4"
+   ]
+  },
+  {
+   "ja": "ホミカ",
+   "zh": "霍米加",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-046~pokemon-official-tw-as6a-180:12"
+   ]
+  },
+  {
+   "ja": "ホワイトキュレムGX",
+   "zh": "焰白酋雷姆GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6a-035~pokemon-official-tw-ac2a-139:7"
+   ]
+  },
+  {
+   "ja": "ボロのパソコン",
+   "zh": "破舊電腦",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-065~pokemon-tcgdex-tw-sc2b-133:18"
+   ]
+  },
+  {
+   "ja": "ポケモンけんきゅうじょ",
+   "zh": "寶可夢研究所",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-089~pokemon-official-tw-as6b-185:18"
+   ]
+  },
+  {
+   "ja": "ポケモンごっこ",
+   "zh": "寶可夢小朋友",
+   "basis": [
+    "art-match:pokemon-official-ja-sa-020~pokemon-tcgdex-tw-sca-116:9",
+    "art-match:pokemon-official-ja-sa-2-021~pokemon-tcgdex-tw-sca-116:9",
+    "art-match:pokemon-official-ja-sa-3-021~pokemon-tcgdex-tw-sca-116:9"
+   ]
+  },
+  {
+   "ja": "ポケモンだいすきクラブ",
+   "zh": "寶可夢發燒友俱樂部",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5s-061~pokemon-official-tw-ac2a-184:20",
+    "art-match:pokemon-tcgdex-ja-sm10-086~pokemon-official-tw-ac2a-184:22"
+   ]
+  },
+  {
+   "ja": "ポケモンブリーダー",
+   "zh": "寶可夢培育家",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3p-068~pokemon-official-tw-ac1d-150:17",
+    "art-match:pokemon-official-ja-smh-124~pokemon-official-tw-ac1d-150:18"
+   ]
+  },
+  {
+   "ja": "ポケモンブリーダーの育成",
+   "zh": "寶可夢培育家的育成",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-068~pokemon-tcgdex-tw-sca-117:7"
+   ]
+  },
+  {
+   "ja": "ポケモン通信",
+   "zh": "寶可夢通信",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-082~pokemon-official-tw-as5d-152:10",
+    "art-match:pokemon-official-ja-sf-015~pokemon-official-tw-as5d-152:12",
+    "art-match:pokemon-tcgdex-ja-sm11a-054~pokemon-official-tw-as5d-152:12"
+   ]
+  },
+  {
+   "ja": "ポプラ",
+   "zh": "波普菈",
+   "basis": [
+    "art-match:pokemon-official-ja-s3a-072~pokemon-tcgdex-tw-scb-142:7"
+   ]
+  },
+  {
+   "ja": "ポータウン",
+   "zh": "魄鎮",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3n-051~pokemon-official-tw-ac1a-156:14"
+   ]
+  },
+  {
+   "ja": "マオ",
+   "zh": "瑪奧",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm4p-107~pokemon-official-tw-ac1b-150:8",
+    "art-match:pokemon-tcgdex-ja-sm2l-049~pokemon-official-tw-ac1b-150:9"
+   ]
+  },
+  {
+   "ja": "マオ&スイレン",
+   "zh": "瑪奧&水蓮",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-089~pokemon-official-tw-as6b-180:17",
+    "art-match:pokemon-official-ja-s-p-089~pokemon-official-tw-as6b-180:24"
+   ]
+  },
+  {
+   "ja": "マキシ",
+   "zh": "吉憲",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5p-046~pokemon-official-tw-ac2d-170:8",
+    "art-match:pokemon-official-ja-smi-036~pokemon-official-tw-ac2d-170:10"
+   ]
+  },
+  {
+   "ja": "マサキの解析",
+   "zh": "正輝的解析",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-089~pokemon-official-tw-as5b-171:9",
+    "art-match:pokemon-official-ja-sd-118~pokemon-official-tw-as5d-166:12",
+    "art-match:pokemon-official-ja-smi-037~pokemon-official-tw-as5d-166:12"
+   ]
+  },
+  {
+   "ja": "マチスの作戦",
+   "zh": "馬志士的作戰",
+   "basis": [
+    "art-match:pokemon-official-ja-sd-119~pokemon-official-tw-as5a-168:16",
+    "art-match:pokemon-tcgdex-ja-sm9a-051~pokemon-official-tw-as5a-168:17"
+   ]
+  },
+  {
+   "ja": "マツバ",
+   "zh": "松葉",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7b-048~pokemon-official-tw-ac2a-186:10",
+    "art-match:pokemon-tcgdex-ja-sm12a-155~pokemon-official-tw-ac2a-186:12"
+   ]
+  },
+  {
+   "ja": "マツリカ",
+   "zh": "茉莉",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7b-049~pokemon-official-tw-ac2b-188:22",
+    "art-match:pokemon-tcgdex-ja-sm12a-156~pokemon-official-tw-ac2b-188:25"
+   ]
+  },
+  {
+   "ja": "マリィのプライド",
+   "zh": "瑪俐的驕傲",
+   "basis": [
+    "art-match:pokemon-official-ja-si-408~pokemon-tcgdex-tw-si-408:14",
+    "art-match:pokemon-official-ja-si-408-v2~pokemon-tcgdex-tw-si-408:14"
+   ]
+  },
+  {
+   "ja": "マルチつけかえ",
+   "zh": "多重置換",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm1p-047~pokemon-official-tw-ac1a-133:12",
+    "art-match:pokemon-tcgdex-ja-sm4p-095~pokemon-official-tw-ac1a-133:13"
+   ]
+  },
+  {
+   "ja": "マーズ",
+   "zh": "夥星",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5s-062~pokemon-official-tw-ac2d-169:15"
+   ]
+  },
+  {
+   "ja": "マーマネ",
+   "zh": "馬瑪內",
+   "basis": [
+    "art-match:pokemon-official-ja-smc-020~pokemon-official-tw-ac1d-151:7",
+    "art-match:pokemon-official-ja-sme-019~pokemon-official-tw-ac1d-151:10",
+    "art-match:pokemon-official-ja-smh-125~pokemon-official-tw-ac1d-151:10"
+   ]
+  },
+  {
+   "ja": "マーレイン",
+   "zh": "馬睿因",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-049~pokemon-official-tw-as5b-170:18"
+   ]
+  },
+  {
+   "ja": "ミカン",
+   "zh": "阿蜜",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8a-051~pokemon-official-tw-ac2b-189:18"
+   ]
+  },
+  {
+   "ja": "ミステリートレジャー",
+   "zh": "神祕珍寶",
+   "basis": [
+    "art-match:pokemon-official-ja-smj-024~pokemon-official-tw-ac2b-162:16",
+    "art-match:pokemon-official-ja-smm-022~pokemon-official-tw-ac2b-162:16",
+    "art-match:pokemon-tcgdex-ja-sm12a-134~pokemon-official-tw-ac2b-162:17"
+   ]
+  },
+  {
+   "ja": "ミックスハーブ",
+   "zh": "混和藥草",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7a-052~pokemon-official-tw-ac2b-163:18"
+   ]
+  },
+  {
+   "ja": "ミッシングクローバー",
+   "zh": "遺失的四葉草",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5s-058~pokemon-official-tw-ac2b-164:12"
+   ]
+  },
+  {
+   "ja": "ミツバ",
+   "zh": "蜜葉",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-164~pokemon-official-tw-s-p-073:13"
+   ]
+  },
+  {
+   "ja": "ムキムキダンベル",
+   "zh": "肌力啞鈴",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-127~pokemon-official-tw-ac1b-145:9",
+    "art-match:pokemon-tcgdex-ja-sm3h-048~pokemon-official-tw-ac1b-145:11"
+   ]
+  },
+  {
+   "ja": "ムキムキパッド",
+   "zh": "肌力護膝",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9-083~pokemon-official-tw-as5a-159:11"
+   ]
+  },
+  {
+   "ja": "メイ",
+   "zh": "鳴依",
+   "basis": [
+    "art-match:pokemon-official-ja-sd-121~pokemon-official-tw-as6b-181:15"
+   ]
+  },
+  {
+   "ja": "メガエルレイドex",
+   "zh": "超級艾路雷朵ex",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-137~pokemon-official-tw-m-p-208:5",
+    "art-match:pokemon-official-ja-m-p-068~pokemon-official-tw-m-p-059:15"
+   ]
+  },
+  {
+   "ja": "メガシャリタツex",
+   "zh": "超級米立龍ex",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-139~pokemon-official-tw-m-p-210:9"
+   ]
+  },
+  {
+   "ja": "メガマフォクシーex",
+   "zh": "超級妖火紅狐ex",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-096~pokemon-official-tw-m-p-103:4"
+   ]
+  },
+  {
+   "ja": "メガミミロップ&プリンGX",
+   "zh": "超級長耳兔&胖丁GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-073~pokemon-official-tw-as6b-144:27"
+   ]
+  },
+  {
+   "ja": "メガヤドランex",
+   "zh": "超級呆殼獸ex",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-071~pokemon-official-tw-m-p-077:6"
+   ]
+  },
+  {
+   "ja": "メガヤミラミ&バンギラスGX",
+   "zh": "超級勾魂眼&班基拉斯GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11-054~pokemon-official-tw-as6a-101:32"
+   ]
+  },
+  {
+   "ja": "メタルコアバリア",
+   "zh": "金屬核心屏障",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-142~pokemon-official-tw-as5d-156:5",
+    "art-match:pokemon-tcgdex-ja-sm9b-046~pokemon-official-tw-as5d-156:7"
+   ]
+  },
+  {
+   "ja": "メタルゴーグル",
+   "zh": "金屬護目鏡",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8a-049~pokemon-official-tw-ac2d-157:11"
+   ]
+  },
+  {
+   "ja": "メモリーエネルギー",
+   "zh": "記憶能量",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8-095~pokemon-official-tw-ac2a-199:19"
+   ]
+  },
+  {
+   "ja": "モクロー&アローラナッシーGX",
+   "zh": "木木梟&阿羅拉 椰蛋樹GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10b-001~pokemon-official-tw-as6a-002:26"
+   ]
+  },
+  {
+   "ja": "ヤロー",
+   "zh": "亞洛",
+   "basis": [
+    "art-match:pokemon-official-ja-s1a-078~pokemon-tcgdex-tw-sc1a-172:1",
+    "art-match:pokemon-official-ja-s1a-067~pokemon-tcgdex-tw-scb-144:4",
+    "art-match:pokemon-official-ja-sc2-021~pokemon-tcgdex-tw-scb-144:4"
+   ]
+  },
+  {
+   "ja": "ヤーコン",
+   "zh": "菊老大",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-048~pokemon-official-tw-as6b-182:15"
+   ]
+  },
+  {
+   "ja": "ユニットエネルギー雷超鋼",
+   "zh": "單位能量【雷】【超】【鋼】",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm5m-066~pokemon-official-tw-ac2a-200:19",
+    "art-match:pokemon-tcgdex-ja-sm5p-050~pokemon-official-tw-ac2a-200:19",
+    "art-match:pokemon-tcgdex-ja-sm8b-149~pokemon-official-tw-ac2a-200:19"
+   ]
+  },
+  {
+   "ja": "ユリーカ",
+   "zh": "柚麗嘉",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6-090~pokemon-official-tw-ac2d-172:6"
+   ]
+  },
+  {
+   "ja": "ライチ",
+   "zh": "麗姿",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm2p-049~pokemon-official-tw-ac1a-150:18"
+   ]
+  },
+  {
+   "ja": "ライチュウ&アローラライチュウGX",
+   "zh": "雷丘&阿羅拉 雷丘GX",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-008~pokemon-official-tw-as5a-067:14"
+   ]
+  },
+  {
+   "ja": "ラジュルネ",
+   "zh": "晝珠",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-138~pokemon-official-tw-ac2a-191:16"
+   ]
+  },
+  {
+   "ja": "ラナキラマウンテン",
+   "zh": "拉納基拉山",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3h-051~pokemon-official-tw-ac1b-156:15"
+   ]
+  },
+  {
+   "ja": "ラニュイ",
+   "zh": "夜妮",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-140~pokemon-official-tw-ac2a-193:21"
+   ]
+  },
+  {
+   "ja": "ラベン博士",
+   "zh": "拉苯博士",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-284~pokemon-official-tw-s-p-172:21"
+   ]
+  },
+  {
+   "ja": "リサイクルエネルギー",
+   "zh": "回收利用能量",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10b-050~pokemon-official-tw-as6b-186:19",
+    "art-match:pokemon-tcgdex-ja-sm12a-173~pokemon-official-tw-as6b-186:20"
+   ]
+  },
+  {
+   "ja": "リセットスタンプ",
+   "zh": "重置印章",
+   "basis": [
+    "art-match:pokemon-official-ja-sc2-016~pokemon-official-tw-as5d-154:24",
+    "art-match:pokemon-official-ja-scs-016~pokemon-official-tw-as5d-154:24",
+    "art-match:pokemon-official-ja-scs-2-016~pokemon-official-tw-as5d-154:24"
+   ]
+  },
+  {
+   "ja": "リーリエ",
+   "zh": "莉莉艾",
+   "basis": [
+    "art-match:pokemon-official-ja-smc-021~pokemon-official-tw-ac1a-151:5",
+    "art-match:pokemon-tcgdex-ja-sm5s-063~pokemon-official-tw-ac1a-151:5",
+    "art-match:pokemon-official-ja-sma-057~pokemon-official-tw-ac1a-151:6"
+   ]
+  },
+  {
+   "ja": "リーリエのピッピ人形",
+   "zh": "莉莉艾的皮皮玩偶",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-043~pokemon-official-tw-as6a-168:12"
+   ]
+  },
+  {
+   "ja": "リーリエの全力",
+   "zh": "莉莉艾的全力",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm11b-049~pokemon-official-tw-as6a-182:15"
+   ]
+  },
+  {
+   "ja": "ルスワール",
+   "zh": "夕絲",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-139~pokemon-official-tw-ac2a-192:25"
+   ]
+  },
+  {
+   "ja": "ルチア",
+   "zh": "琉琪亞",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-158~pokemon-official-tw-ac2b-191:15",
+    "art-match:pokemon-tcgdex-ja-sm7-093~pokemon-official-tw-ac2b-191:15"
+   ]
+  },
+  {
+   "ja": "ルミタン",
+   "zh": "朝蜜",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-137~pokemon-official-tw-ac2a-190:19"
+   ]
+  },
+  {
+   "ja": "レインボーブラシ",
+   "zh": "彩虹筆刷",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7-085~pokemon-official-tw-ac2a-167:14"
+   ]
+  },
+  {
+   "ja": "レスキュータンカ",
+   "zh": "救援擔架",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm2l-048~pokemon-official-tw-ac1a-135:3",
+    "art-match:pokemon-official-ja-sme-016~pokemon-official-tw-ac1a-135:9",
+    "art-match:pokemon-official-ja-smj-025~pokemon-official-tw-ac1a-135:9"
+   ]
+  },
+  {
+   "ja": "レッド&グリーン",
+   "zh": "赤紅&青綠",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-090~pokemon-official-tw-as6a-183:17"
+   ]
+  },
+  {
+   "ja": "レッドの挑戦",
+   "zh": "赤紅的挑戰",
+   "basis": [
+    "art-match:pokemon-official-ja-smm-029~pokemon-official-tw-as5d-168:12",
+    "art-match:pokemon-tcgdex-ja-sm10-088~pokemon-official-tw-as5a-169:12",
+    "art-match:pokemon-official-ja-sb-022~pokemon-official-tw-as5d-168:13"
+   ]
+  },
+  {
+   "ja": "ロケット団のさいみん装置",
+   "zh": "火箭隊的催眠裝置",
+   "basis": [
+    "art-match:pokemon-official-ja-sv-p-267~pokemon-official-tw-sv-p-228:13"
+   ]
+  },
+  {
+   "ja": "ロストミキサー",
+   "zh": "放逐攪拌器",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8-083~pokemon-official-tw-ac2a-168:21",
+    "art-match:pokemon-tcgdex-ja-sm12a-138~pokemon-official-tw-ac2a-168:22"
+   ]
+  },
+  {
+   "ja": "ロトム図鑑",
+   "zh": "洛托姆圖鑑",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-053~pokemon-official-tw-as5b-182:8",
+    "art-match:pokemon-tcgdex-ja-sm4p-098~pokemon-official-tw-ac1b-139:9",
+    "art-match:pokemon-official-ja-sma-050~pokemon-official-tw-ac1b-139:10"
+   ]
+  },
+  {
+   "ja": "ロトム図鑑 ポケファインダーモード",
+   "zh": "洛托姆圖鑑 寶可搜尋鏡",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3h-047~pokemon-official-tw-ac1a-136:16"
+   ]
+  },
+  {
+   "ja": "ローラースケーター",
+   "zh": "溜冰手",
+   "basis": [
+    "art-match:pokemon-official-ja-sd-124~pokemon-official-tw-as6b-183:17",
+    "art-match:pokemon-tcgdex-ja-sm11a-058~pokemon-official-tw-as6b-183:19"
+   ]
+  },
+  {
+   "ja": "ワタル♢",
+   "zh": "渡◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6a-050~pokemon-official-tw-ac2a-189:21"
+   ]
+  },
+  {
+   "ja": "ワンダーラビリンス",
+   "zh": "奇蹟迷宮◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-145~pokemon-official-tw-ac2b-197:19"
+   ]
+  },
+  {
+   "ja": "ワープエネルギー",
+   "zh": "扭曲能量",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm3p-072~pokemon-official-tw-ac1a-158:11"
+   ]
+  },
+  {
+   "ja": "ヴェラ火山公園",
+   "zh": "維拉火山公園",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm8b-142~pokemon-official-tw-ac2b-192:18",
+    "art-match:pokemon-tcgdex-ja-sm6a-051~pokemon-official-tw-ac2b-192:19"
+   ]
+  },
+  {
+   "ja": "化石発掘マップ",
+   "zh": "化石發掘地圖",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6-077~pokemon-official-tw-ac2a-160:16"
+   ]
+  },
+  {
+   "ja": "古代のクリスタル",
+   "zh": "古代水晶",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm4p-100~pokemon-official-tw-ac1b-141:9"
+   ]
+  },
+  {
+   "ja": "喰いつくされた原野",
+   "zh": "被破壞殆盡的原野",
+   "basis": [
+    "art-match:pokemon-official-ja-smh-128~pokemon-official-tw-ac1a-154:8",
+    "art-match:pokemon-tcgdex-ja-sm4a-049~pokemon-official-tw-ac1a-154:8",
+    "art-match:pokemon-tcgdex-ja-sm6a-052~pokemon-official-tw-ac1a-154:8"
+   ]
+  },
+  {
+   "ja": "地底探険隊",
+   "zh": "地底探險隊",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6b-061~pokemon-official-tw-ac2a-180:12"
+   ]
+  },
+  {
+   "ja": "大きなおまもり",
+   "zh": "大護符",
+   "basis": [
+    "art-match:pokemon-official-ja-s1w-056~pokemon-tcgdex-tw-sc1b-141:17",
+    "art-match:pokemon-official-ja-sa-018~pokemon-tcgdex-tw-sc1b-141:17",
+    "art-match:pokemon-official-ja-sd-102~pokemon-tcgdex-tw-sc1b-141:17"
+   ]
+  },
+  {
+   "ja": "妖しいカンヅメ",
+   "zh": "奇異罐頭",
+   "basis": [
+    "art-match:pokemon-official-ja-s2a-063~pokemon-tcgdex-tw-scc-121:5",
+    "art-match:pokemon-official-ja-sp3-003~pokemon-tcgdex-tw-scc-121:6"
+   ]
+  },
+  {
+   "ja": "巨大なカマド",
+   "zh": "巨大爐竈",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10a-050~pokemon-official-tw-as5b-174:14",
+    "art-match:pokemon-tcgdex-ja-sm12a-162~pokemon-official-tw-as5b-174:15"
+   ]
+  },
+  {
+   "ja": "戒めの祠",
+   "zh": "懲戒祠堂",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-160~pokemon-official-tw-ac2a-194:10",
+    "art-match:pokemon-tcgdex-ja-sm7-094~pokemon-official-tw-ac2a-194:11",
+    "art-match:pokemon-tcgdex-ja-sm8b-141~pokemon-official-tw-ac2a-194:11"
+   ]
+  },
+  {
+   "ja": "日輪の祭壇",
+   "zh": "日輪祭壇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm4p-113~pokemon-official-tw-ac1a-155:9",
+    "art-match:pokemon-tcgdex-ja-sm1p-051~pokemon-official-tw-ac1a-155:10"
+   ]
+  },
+  {
+   "ja": "月輪の祭壇",
+   "zh": "月輪祭壇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm1p-050~pokemon-official-tw-ac1b-154:17",
+    "art-match:pokemon-official-ja-smf-010~pokemon-official-tw-ac1b-154:19",
+    "art-match:pokemon-official-ja-smh-127~pokemon-official-tw-ac1b-154:19"
+   ]
+  },
+  {
+   "ja": "格闘道場",
+   "zh": "格鬥道場",
+   "basis": [
+    "art-match:pokemon-official-ja-sb-023~pokemon-official-tw-as6d-166:9",
+    "art-match:pokemon-official-ja-sd-125~pokemon-official-tw-as6d-166:9",
+    "art-match:pokemon-official-ja-sf-024~pokemon-official-tw-as5b-173:9"
+   ]
+  },
+  {
+   "ja": "混沌のうねり",
+   "zh": "混沌之潮漩",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12-091~pokemon-official-tw-as6a-184:13"
+   ]
+  },
+  {
+   "ja": "溶接工",
+   "zh": "熔接工",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-087~pokemon-official-tw-as5b-172:7",
+    "art-match:pokemon-official-ja-sb-021~pokemon-official-tw-as5b-172:10",
+    "art-match:pokemon-official-ja-sd-122~pokemon-official-tw-as5b-172:10"
+   ]
+  },
+  {
+   "ja": "火打石",
+   "zh": "打火石",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm10-092~pokemon-official-tw-as5b-179:2",
+    "art-match:pokemon-official-ja-smi-026~pokemon-official-tw-ac2b-158:16",
+    "art-match:pokemon-official-ja-smn-009~pokemon-official-tw-ac2b-158:16"
+   ]
+  },
+  {
+   "ja": "炎の結晶",
+   "zh": "火之結晶",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-133~pokemon-official-tw-as5b-157:10",
+    "art-match:pokemon-tcgdex-ja-sm10-083~pokemon-official-tw-as5b-157:12"
+   ]
+  },
+  {
+   "ja": "無人発電所",
+   "zh": "無人發電廠",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-050~pokemon-official-tw-as5a-173:22"
+   ]
+  },
+  {
+   "ja": "燃えるスカーフ",
+   "zh": "燃燒圍巾",
+   "basis": [
+    "art-match:pokemon-official-ja-s1a-064~pokemon-tcgdex-tw-sca-107:11",
+    "art-match:pokemon-official-ja-sd-106~pokemon-tcgdex-tw-sca-107:11"
+   ]
+  },
+  {
+   "ja": "穴掘り兄弟",
+   "zh": "挖洞兄弟",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-300~pokemon-official-tw-s-p-193:10"
+   ]
+  },
+  {
+   "ja": "竜の鉤爪",
+   "zh": "龍之鉤爪",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm6a-046~pokemon-official-tw-ac2a-174:12"
+   ]
+  },
+  {
+   "ja": "英雄のメダル",
+   "zh": "英雄獎牌",
+   "basis": [
+    "art-match:pokemon-official-ja-s3a-068~pokemon-tcgdex-tw-sc2b-135:24"
+   ]
+  },
+  {
+   "ja": "虚ろの海",
+   "zh": "虛無之海",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm4a-048~pokemon-official-tw-ac1b-153:16"
+   ]
+  },
+  {
+   "ja": "超ブーストエネルギー",
+   "zh": "超提昇能量◇",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-170~pokemon-official-tw-ac2b-198:15",
+    "art-match:pokemon-tcgdex-ja-sm5m-065~pokemon-official-tw-ac2b-198:25"
+   ]
+  },
+  {
+   "ja": "退化スプレーZ",
+   "zh": "退化噴霧Z",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-044~pokemon-official-tw-as5a-151:26"
+   ]
+  },
+  {
+   "ja": "逆境ほけん",
+   "zh": "逆境保險",
+   "basis": [
+    "art-match:pokemon-official-ja-m-p-049~pokemon-official-tw-m-p-046:8"
+   ]
+  },
+  {
+   "ja": "逆境グローブ",
+   "zh": "逆境手套",
+   "basis": [
+    "art-match:pokemon-official-ja-s-p-045~pokemon-tcgdex-tw-sc1a-142:16"
+   ]
+  },
+  {
+   "ja": "釣り人",
+   "zh": "釣魚者",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm7-089~pokemon-official-tw-ac2b-182:13"
+   ]
+  },
+  {
+   "ja": "鋼鉄のフライパン",
+   "zh": "鋼鐵平底鍋",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9b-053~pokemon-official-tw-as5b-183:7",
+    "art-match:pokemon-tcgdex-ja-sm8b-124~pokemon-official-tw-ac2b-166:19",
+    "art-match:pokemon-tcgdex-ja-sm5p-042~pokemon-official-tw-ac2b-166:20"
+   ]
+  },
+  {
+   "ja": "隠密フード",
+   "zh": "隱密風帽",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm9a-046~pokemon-official-tw-as5a-156:17"
+   ]
+  },
+  {
+   "ja": "電磁レーダー",
+   "zh": "電磁雷達",
+   "basis": [
+    "art-match:pokemon-tcgdex-ja-sm12a-123~pokemon-official-tw-as5a-152:16",
+    "art-match:pokemon-tcgdex-ja-sm9a-043~pokemon-official-tw-as5a-152:16"
    ]
   }
  ],
