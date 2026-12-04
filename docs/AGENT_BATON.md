@@ -18,6 +18,8 @@
 - 2026-12-04 10:00 複查：**沒恢復**。暫停後沒有任何新的 price-snapshot 紀錄；最後一筆是 12-03 20:02 Render 開的那輪（cursor `2:57869`，Render 停掉時卡在 running，最後快照寫入 20:42，心跳已過期不擋下輪）。GitHub Actions 的 `5 */6`（UTC）排程在台北 12-04 01:05、07:05 都沒觸發（之後只跑過 catalog-sync、tcgapi-pricing），沒有 completed。舊系列 last 仍 11-21（xy3 11-25、sm4／swsh5 11-28）；id≥56400 過期 9,033 張（原 9,098），id<56400 71 張。20:43 後無 `0:8` INTERRUPTED，Render 仍 suspended。下一步：手動跑一次 workflow_dispatch price-snapshot 確認能續跑，或改最久沒更新的先查。
 - 真正主因：GitHub 大量略過排程（background-jobs 每天只觸發 4–11 次），price-snapshot 一天約只跑一次 5 小時；續跑窗口又只有 12h，所以每天從頭開始。**PR #107 已合併（9d36861）**：TIME_BUDGET 時 workflow 自己 `gh workflow run ... -f job=price-snapshot` 接力；續跑窗口改 48h。12-04 10:20 手動觸發 run 47250793810（catalog_sync_runs id 446），前一筆 445 已被標 INTERRUPTED 接手。
 - **PR #108 已合併（8878cec），migration `20261204100000_price_snapshot_stale_cards` 已套用正式庫**：每次 run 先查最新快照超過 7 天的卡（最舊優先，RPC 每頁 1000 列），不推進 cursor；排程每天約 33 → 11 次、避開整點（catalog-sync `23 2,8,14,20`、price-snapshot `11 */6`、price-archive `37 3,15`）；快照與封存各自 concurrency 群組。套用當下符合 9,060 張。run 446 仍是舊程式，下一次（接力或排程）才用新程式。
+- **PR #109 已合併（ee7d5b2，agy 實作）**：伺服器測試改用 `test/helpers/test-server.mjs`（PORT=0），`npm test` 不再偶發失敗。
+- **PR #110 已合併（05c8e0e，agy 實作、Claude 驗收），Worker baa55fe0**：`/api/catalog/health` 存 KV `snapshot:catalog-health:v1`，24h 內直接回、過期先回舊的再背景重算。原本重查詢 `catalog_health_snapshot_v2`（19 秒）佔主庫硬碟讀取 51.6%。部署後 12:06 打一次寫入 KV，pg_stat_statements calls 647 → 648；之後應約每天 +1。
 - 待確認：約 15:20 這輪 TIME_BUDGET 後，是否自動出現下一個 workflow_dispatch run（第一次實測接力）；之後 `completed` 出現、ex1 等舊系列 last 推到 12-04。
 
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
