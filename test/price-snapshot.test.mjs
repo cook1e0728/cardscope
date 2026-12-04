@@ -329,7 +329,8 @@ test('the scheduler waits after a recent round, resumes an interrupted one, and 
   assert.deepEqual(await plan([run({ status: 'running', cursor: '0:500', metadata: { heartbeatAt: at(HOUR) } })]), { action: 'run', cursor: '0:500', resumedFrom: 7 });
   assert.deepEqual(await plan([run({ status: 'failed', error: 'CONSECUTIVE_FAILURES', cursor: '1:20' })]), { action: 'run', cursor: '1:20', resumedFrom: 7 });
   assert.deepEqual(await plan([run({ status: 'failed', error: 'ABORTED', cursor: '1:20' })]), { action: 'run' }, 'an admin stop is not resumed');
-  assert.deepEqual(await plan([run({ status: 'running', cursor: '0:500', started_at: at(20 * HOUR), metadata: {} })]), { action: 'run' }, 'too old to resume');
+  assert.deepEqual(await plan([run({ status: 'running', cursor: '0:500', started_at: at(50 * HOUR), metadata: {} })]), { action: 'run' }, 'too old to resume');
+  assert.deepEqual(await plan([run({ status: 'failed', error: 'TIME_BUDGET', cursor: '2:57869', started_at: at(20 * HOUR) })]), { action: 'run', cursor: '2:57869', resumedFrom: 7 }, 'a run cut a day ago still resumes');
 });
 
 test('resuming continues after the stored cursor and closes the interrupted run', async () => {

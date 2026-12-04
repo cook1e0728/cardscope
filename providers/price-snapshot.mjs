@@ -283,8 +283,9 @@ export async function runPriceSnapshot(options = {}) {
   return final;
 }
 
+// Resume window is 48 h: GitHub drops many scheduled runs, so the next one can come a day later and must still continue the round.
 // Decide what the scheduler does next from the latest price-snapshot run: wait (done within the interval), busy (another instance is alive), or run (fresh, or resume an interrupted run).
-export async function planNextSnapshotRun(db, { now = Date.now, intervalMs = SNAPSHOT_INTERVAL_MS, resumeWindowMs = 12 * 60 * 60 * 1000, heartbeatStaleMs = 10 * 60 * 1000 } = {}) {
+export async function planNextSnapshotRun(db, { now = Date.now, intervalMs = SNAPSHOT_INTERVAL_MS, resumeWindowMs = 48 * 60 * 60 * 1000, heartbeatStaleMs = 10 * 60 * 1000 } = {}) {
   const params = new URLSearchParams({ select: 'id,status,cursor,error,started_at,metadata', provider: `eq.${PRICE_SNAPSHOT_PROVIDER}`, order: 'started_at.desc', limit: '1' });
   const latest = ((await db(`/catalog_sync_runs?${params}`)) || [])[0];
   if (!latest) return { action: 'run' };

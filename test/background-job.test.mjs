@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogSyncStatus, createDb, runCatalogSync, runSnapshotJob } from '../scripts/background-job.mjs';
+import { catalogSyncStatus, createDb, runCatalogSync, runSnapshotJob, snapshotShouldContinue } from '../scripts/background-job.mjs';
 
 // scripts/background-job.mjs：Render 停用後，原本的計時器工作改由 GitHub Actions 一次跑一輪。
 const env = { SUPABASE_URL: 'https://main.example', SUPABASE_SERVICE_KEY: 'k1', SUPABASE2_URL: 'https://ip2.example', SUPABASE2_SERVICE_KEY: 'k2' };
@@ -111,4 +111,14 @@ test('runCatalogSync: attaches status from sync results including null sync and 
   assert.equal(failed.status, 'failed');
   assert.ok(failed.error.includes(failed.providers[0]));
   assert.match(failed.error, /SYNC_FAILED/);
+});
+
+test('price-snapshot chains itself only when the 5-hour budget cut it', async () => {
+  assert.equal(snapshotShouldContinue({ status: 'failed', error: 'TIME_BUDGET' }), true);
+  for (const result of [{ status: 'completed' }, { status: 'wait' }, { status: 'busy' }, { status: 'paused', error: 'DB_SIZE_BRAKE' }, { status: 'failed', error: 'CONSECUTIVE_FAILURES' }, null]) assert.equal(snapshotShouldContinue(result), false, JSON.stringify(result));
+  const { readFile } = await import('node:fs/promises');
+  const wf = await readFile(new URL('../.github/workflows/background-jobs.yml', import.meta.url), 'utf8');
+  assert.match(wf, /if: steps\.job\.outputs\.continue == 'true'/);
+  assert.match(wf, /gh workflow run background-jobs\.yml --ref "\$GITHUB_REF_NAME" -f job=price-snapshot/);
+  assert.match(wf, /actions: write/);
 });

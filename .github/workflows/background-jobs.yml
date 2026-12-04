@@ -2,7 +2,7 @@ name: Background jobs
 
 # 原本在 Render 長駐伺服器裡用計時器跑的背景工作，2026-11-25 Render 因帳務停用後搬到這裡（scripts/background-job.mjs）。
 # - catalog-sync：每小時看一次，只有超過 72 小時沒同步的來源才真的同步，其餘只重建瀏覽排序鍵（約 1 分鐘）。
-# - price-snapshot：每 6 小時看一次；當天已完成就立刻結束，沒完成就最多跑 5 小時（上游退避最長 30 分鐘，仍在 Actions 350 分鐘上限內），下一輪從 cursor 接著跑。
+# - price-snapshot：每 6 小時看一次；當天已完成就立刻結束，沒完成就最多跑 5 小時（上游退避最長 30 分鐘，仍在 Actions 350 分鐘上限內），時間到就自己再排一次，從 cursor 接著跑。
 # - price-archive：每 6 小時看一次，把 30 天前的快照封存到 Storage（Render 時期碰上忙碌會 30 分鐘後重試，這裡改成下一輪再試）。
 # - tcgapi-pricing：每天一次（沒設定 TCGAPI_KEY 時略過）。
 # - official-jp-images：每週三一次，寶可夢日版缺圖卡補日本官方外連卡圖（新彈由目錄同步先進來，圖在這裡補）。
@@ -51,6 +51,9 @@ jobs:
     needs: pick
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: write  # 快照被切斷時再排下一次
     concurrency:
       group: background-${{ startsWith(needs.pick.outputs.job, 'price-') && 'price' || (needs.pick.outputs.job == 'yugioh-images' && 'catalog-sync' || needs.pick.outputs.job) }}
       cancel-in-progress: false
@@ -60,6 +63,7 @@ jobs:
         with:
           node-version: 22
       - name: Run ${{ needs.pick.outputs.job }}
+        id: job
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -79,3 +83,9 @@ jobs:
           CARD_IMAGE_CACHE_CONCURRENCY: ${{ vars.CARD_IMAGE_CACHE_CONCURRENCY }}
           JOB: ${{ needs.pick.outputs.job }}
         run: node scripts/background-job.mjs "$JOB" --budget-minutes=300
+      # GitHub 常略過排程（每天只觸發 4–11 次），快照被 5 小時上限切斷時自己排下一次接著跑；新的一次會等這次結束（同一 concurrency 群組）。
+      - name: Continue price-snapshot
+        if: steps.job.outputs.continue == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run background-jobs.yml --ref "$GITHUB_REF_NAME" -f job=price-snapshot
