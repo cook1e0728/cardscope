@@ -677,6 +677,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const fxCache = { data: null, expiresAt: 0 };
   let fxPending = null;
   const catalogHealthCache = createBoundedSnapshotCache({ ttlMs: SNAPSHOT_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
+  const CATALOG_HEALTH_KV_KEY = 'snapshot:catalog-health:v1';
+  const CATALOG_HEALTH_KV_TTL_MS = 24 * 60 * 60 * 1000;
+  let catalogHealthKvRefreshPending = null;
   const catalogCoverageFallbackCache = createBoundedSnapshotCache({ ttlMs: COVERAGE_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const trendCache = { data: null, expiresAt: 0, promise: null };
   const TREND_CACHE_MS = 5 * 60 * 1000;
@@ -3075,6 +3078,27 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return res;
   }
 
+  async function computeCatalogHealth(ctx) {
+    const [healthRaw, storage, secondStorage] = await Promise.all([loadCatalogHealth(ctx), loadStorageReport('main'), loadStorageReport('ip2')]);
+    const { _fallback, ...health } = healthRaw;
+    const body = JSON.stringify({
+      data: {
+        ...health,
+        storage: { status: storageStatus(storage) },
+        ...(db.secondDbConfigured() ? { secondStorage: { status: storageStatus(secondStorage) } } : {})
+      }
+    });
+    const cacheable = (
+      !_fallback &&
+      db.supabaseConfigured() &&
+      !healthRaw.cache?.stale &&
+      healthRaw.cache?.status !== 'partial' &&
+      storage !== null &&
+      (!db.secondDbConfigured() || secondStorage !== null)
+    );
+    return { body, cacheable };
+  }
+
   async function handleRoute(apiKey, request, url, ctx, runtimeEnv = env, reqState = null) {
     currentEnv = runtimeEnv || env;
     try {
@@ -3094,24 +3118,52 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const cacheReq = canonicalEdgeKeyRequest('health', '/api/catalog/health');
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
-          const [healthRaw, storage, secondStorage] = await Promise.all([loadCatalogHealth(ctx), loadStorageReport('main'), loadStorageReport('ip2')]);
-          const { _fallback, ...health } = healthRaw;
-          const res = jsonRes(200, {
-            data: {
-              ...health,
-              storage: { status: storageStatus(storage) },
-              ...(db.secondDbConfigured() ? { secondStorage: { status: storageStatus(secondStorage) } } : {})
+          const activeEnv = runtimeEnv || env;
+          const kvStored = parseKvJson(await readKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY));
+          const kvSavedAtMs = Date.parse(kvStored?.savedAt || '');
+          if (typeof kvStored?.body === 'string' && kvStored.body.length > 0 && Number.isFinite(kvSavedAtMs)) {
+            const res = new Response(kvStored.body, {
+              status: 200,
+              headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+            });
+            if (now() - kvSavedAtMs < CATALOG_HEALTH_KV_TTL_MS) {
+              writeEdgeCache(ctx, cacheReq, res, 'public, max-age=600');
+              return res;
             }
+            if (!catalogHealthKvRefreshPending) {
+              const refreshTask = (async () => {
+                try {
+                  const { body, cacheable } = await computeCatalogHealth(ctx);
+                  if (cacheable) {
+                    await writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
+                      savedAt: new Date(now()).toISOString(),
+                      body
+                    });
+                  }
+                } catch (error) {
+                  console.error('catalog health kv refresh failed', error?.message || error);
+                } finally {
+                  catalogHealthKvRefreshPending = null;
+                }
+              })();
+              catalogHealthKvRefreshPending = refreshTask;
+              if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(refreshTask);
+            }
+            return res;
+          }
+          const { body, cacheable } = await computeCatalogHealth(ctx);
+          const res = new Response(body, {
+            status: 200,
+            headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
           });
-          if (
-            !_fallback &&
-            db.supabaseConfigured() &&
-            !healthRaw.cache?.stale &&
-            healthRaw.cache?.status !== 'partial' &&
-            storage !== null &&
-            (!db.secondDbConfigured() || secondStorage !== null)
-          ) {
+          if (cacheable) {
             writeEdgeCache(ctx, cacheReq, res, 'public, max-age=600');
+            const kvWrite = writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
+              savedAt: new Date(now()).toISOString(),
+              body
+            });
+            if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(kvWrite);
+            else await kvWrite;
           }
           return res;
         }
