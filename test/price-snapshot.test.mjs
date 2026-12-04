@@ -16,7 +16,7 @@ const settle = async condition => { for (let i = 0; i < 2000 && !condition(); i+
 const makeClock = (start = NOW) => { const clock = { t: start, now: () => clock.t, sleep: async ms => { clock.t += ms; } }; return clock; };
 
 // In-memory stand-in for the PostgREST calls the snapshot makes (printings, price_snapshots, catalog_sync_runs).
-function fakeDb({ printings = [], snapshots = [], runs = [], clock = makeClock(), probeError = null, dbSizes = [380 * MIB], sizeError = null } = {}) {
+function fakeDb({ printings = [], snapshots = [], runs = [], clock = makeClock(), probeError = null, dbSizes = [380 * MIB], sizeError = null, stale = null } = {}) {
   const state = { calls: [], snapshots: [...snapshots], runs: [...runs], batches: [], sizeReads: 0 };
   const codesOf = text => [...String(text).matchAll(/"([^"]*)"/g)].map(match => match[1]);
   const matches = (row, q) => {
@@ -36,6 +36,11 @@ function fakeDb({ printings = [], snapshots = [], runs = [], clock = makeClock()
       if (sizeError) throw new Error(sizeError);
       return dbSizes[Math.min(state.sizeReads++, dbSizes.length - 1)];
     }
+    if (route === '/rpc/price_snapshot_stale_cards') {
+      if (!stale) throw new Error('PGRST202 not found');
+      return stale.slice(Number(q.get('offset') || 0), Number(q.get('offset') || 0) + Number(q.get('limit') || 1e9)).map(card_id => ({ card_id, last_date: '2026-10-01' }));
+    }
+    if (route === '/tcg_printings' && q.get('card_id')) return printings.filter(row => codesOf(q.get('card_id')).includes(row.card_id)).sort((a, b) => a.id - b.id);
     if (route === '/tcg_printings') {
       const after = Number(q.get('id').replace('gt.', ''));
       return printings.filter(row => row.id > after && matches(row, q)).sort((a, b) => a.id - b.id).slice(0, Number(q.get('limit')));
@@ -515,4 +520,34 @@ test('a database statement timeout (57014) waits and retries instead of failing 
   state.db = async (path, options) => { if (path.startsWith('/tcg_printings')) { reads++; throw new Error('SUPABASE_400 bad'); } return inner(path, options); };
   assert.equal((await runPriceSnapshot(baseOptions(clock, state, fakeTcgdex(clock, {})))).status, 'failed');
   assert.equal(reads, 1, 'no retry for other errors');
+});
+
+test('stale-first: the longest-unpriced cards go first, are not priced twice, and never move the round cursor', async () => {
+  const clock = makeClock();
+  const printings = Array.from({ length: 6 }, (_, i) => printing(i + 1));
+  const cards = Object.fromEntries(printings.map(p => [p.provider_id, { name: p.card.name_ja, trend: 3 }]));
+  const snapshots = [{ card_id: 'card-5', provider: 'cardmarket', variant: 'holo', snapshot_date: '2026-10-01', amount: 3 }];
+  const state = fakeDb({ printings, snapshots, clock, stale: ['card-5', ...Array.from({ length: 1000 }, (_, i) => `gone-${i}`)] }), tcgdex = fakeTcgdex(clock, cards);
+  const result = await runPriceSnapshot(baseOptions(clock, state, tcgdex));
+  const ids = tcgdex.requests.map(r => decodeURIComponent(r.url.split('/cards/')[1]));
+  assert.equal(ids[0], 'SV6a-005', 'stale card first');
+  assert.equal(ids.filter(id => id === 'SV6a-005').length, 1, 'not priced again in the round');
+  assert.equal(ids.length, 6);
+  assert.equal(result.status, 'completed');
+  assert.equal(result.staleFirst, 1);
+  assert.equal(state.calls.find(c => c.path.startsWith('/rpc/price_snapshot_stale_cards')).body, JSON.stringify({ p_before: '2026-10-08', p_limit: 20000 }));
+  assert.deepEqual(state.calls.filter(c => c.path.startsWith('/rpc/price_snapshot_stale_cards')).map(c => c.path.split('?')[1]), ['limit=1000&offset=0', 'limit=1000&offset=1000'], 'pages past the 1000-row cap');
+  const source = (await import('node:fs')).readFileSync(new URL('../providers/price-snapshot.mjs', import.meta.url), 'utf8');
+  assert.ok(source.includes('if (done && chunk[done - 1].cursor) stats.cursor = chunk[done - 1].cursor;'), 'stale items carry no cursor and leave it alone');
+});
+
+test('stale-first: a missing function (migration not applied) just skips the pass', async () => {
+  const clock = makeClock();
+  const printings = Array.from({ length: 3 }, (_, i) => printing(i + 1));
+  const cards = Object.fromEntries(printings.map(p => [p.provider_id, { name: p.card.name_ja, trend: 3 }]));
+  const state = fakeDb({ printings, clock }), tcgdex = fakeTcgdex(clock, cards);
+  const result = await runPriceSnapshot(baseOptions(clock, state, tcgdex));
+  assert.equal(result.status, 'completed');
+  assert.equal(result.staleFirst, 0);
+  assert.equal(tcgdex.requests.length, 3);
 });

@@ -55,6 +55,49 @@ export function parseSnapshotCursor(cursor) {
   return match ? { branch: Number(match[1]), id: Number(match[2]) } : { branch: 0, id: 0 };
 }
 
+// One printing row (PRINTING_SELECT) → the card to price, or null when TCGdex cannot price it.
+function snapshotItem(row, { enSetMap, officialJpSeries }) {
+  const card = Array.isArray(row.card) ? row.card[0] : row.card;
+  if (card?.game_id !== 'pokemon') return null;
+  const lookup = tcgdexLookupForPrinting({ cardId: row.card_id, source: row.source, providerId: row.provider_id, region: row.region, localSetCode: row.local_set_code, localCardNumber: row.local_card_number, nameJa: card.name_ja, nameEn: card.name_en }, { nameEn: card.name_en }, { enSetMap, officialJpSeries });
+  return lookup ? { cardId: row.card_id, ...lookup, printingId: row.id } : null;
+}
+
+// The same three families as snapshotBranches, as a test on one printing row.
+const inSnapshotBranch = (row, { enSetMap, officialJpSeries }) => row.source === 'tcgdex-ja'
+  || (row.region === 'JP' && officialJpSeries.has(row.local_set_code))
+  || (row.source === 'pokemontcg' && row.region === 'US' && Object.hasOwn(enSetMap, row.local_set_code));
+
+// Stale-first pass: the cards whose latest snapshot is older than `before`, oldest first (migration 20261204100000), as pages like
+// listSnapshotCandidates but without a cursor: a run cut here leaves the round cursor alone, and the next run's list no longer has the cards
+// priced meanwhile (they now have a row dated today). Yields nothing while the function is missing.
+export async function* listStaleCandidates(db, { enSetMap, officialJpSeries = TCGDEX_OFFICIAL_JP_SERIES, before, limit = 20000, batchSize = 100, signal, log = console } = {}) {
+  const stale = [], page = 1000; // PostgREST returns at most 1000 rows per request (max-rows), RPCs included
+  try {
+    for (let offset = 0; offset < limit; offset += page) {
+      const rows = (await db(`/rpc/price_snapshot_stale_cards?limit=${page}&offset=${offset}`, { method: 'POST', body: JSON.stringify({ p_before: before, p_limit: limit }) })) || [];
+      stale.push(...rows);
+      if (rows.length < page) break;
+    }
+  } catch (error) {
+    log.warn?.('price snapshot stale-first pass skipped', error.message);
+    if (!stale.length) return;
+  }
+  for (let i = 0; i < stale.length; i += batchSize) {
+    if (signal?.aborted) return;
+    const ids = stale.slice(i, i + batchSize).map(row => row.card_id);
+    const params = new URLSearchParams({ select: PRINTING_SELECT, card_id: quoteList(ids), order: 'id.asc' });
+    const byCard = new Map();
+    for (const row of (await db(`/tcg_printings?${params}`)) || []) {
+      if (byCard.has(row.card_id) || !inSnapshotBranch(row, { enSetMap, officialJpSeries })) continue;
+      const item = snapshotItem(row, { enSetMap, officialJpSeries });
+      if (item) byCard.set(row.card_id, item);
+    }
+    const items = ids.map(id => byCard.get(id)).filter(Boolean);
+    if (items.length) yield { items, rowsScanned: 0, branch: 'stale' };
+  }
+}
+
 // Pages of { items: [{ cardId, id, expectedName, language, printingId, cursor }] }; every item is one card to price. Read-only, keyset on the printing id, <= 1000 rows per request.
 export async function* listSnapshotCandidates(db, { enSetMap, officialJpSeries = TCGDEX_OFFICIAL_JP_SERIES, pageSize = SNAPSHOT_PAGE_SIZE, cursor = null, signal } = {}) {
   const branches = snapshotBranches({ enSetMap, officialJpSeries }), start = parseSnapshotCursor(cursor);
@@ -65,10 +108,8 @@ export async function* listSnapshotCandidates(db, { enSetMap, officialJpSeries =
       const params = new URLSearchParams({ select: PRINTING_SELECT, ...branches[branch].filter, id: `gt.${after}`, order: 'id.asc', limit: String(pageSize) });
       const rows = (await db(`/tcg_printings?${params}`)) || [], items = [];
       for (const row of rows) {
-        const card = Array.isArray(row.card) ? row.card[0] : row.card;
-        if (card?.game_id !== 'pokemon') continue;
-        const lookup = tcgdexLookupForPrinting({ cardId: row.card_id, source: row.source, providerId: row.provider_id, region: row.region, localSetCode: row.local_set_code, localCardNumber: row.local_card_number, nameJa: card.name_ja, nameEn: card.name_en }, { nameEn: card.name_en }, { enSetMap, officialJpSeries });
-        if (lookup) items.push({ cardId: row.card_id, ...lookup, printingId: row.id, cursor: `${branch}:${row.id}` });
+        const item = snapshotItem(row, { enSetMap, officialJpSeries });
+        if (item) items.push({ ...item, cursor: `${branch}:${row.id}` });
       }
       if (rows.length) yield { items, rowsScanned: rows.length, branch: branches[branch].name, cursor: `${branch}:${rows.at(-1).id}` };
       if (rows.length < pageSize) break;
@@ -140,7 +181,7 @@ export async function runPriceSnapshot(options = {}) {
     cursor: resumeCursor = null, resumedFrom = null, deadline = null, intervalMs = SNAPSHOT_REQUEST_INTERVAL_MS, timeoutMs = TCGDEX_REQUEST_TIMEOUT_MS, maxConsecutiveFailures = SNAPSHOT_MAX_CONSECUTIVE_FAILURES, backoffMs = 60 * 1000, maxConsecutiveBackoffs = 30,
     pageSize = SNAPSHOT_PAGE_SIZE, chunkSize = SNAPSHOT_CHUNK_SIZE, writeBatchSize = SNAPSHOT_WRITE_BATCH_SIZE, onProgress, log = console, officialJpSeries = TCGDEX_OFFICIAL_JP_SERIES, dbBrakeBytes = SNAPSHOT_DB_BRAKE_BYTES, brakeCheckChunks = SNAPSHOT_BRAKE_CHECK_CHUNKS, dbRetries = 3, dbRetryMs = 30 * 1000 } = options;
   const today = new Date(now()).toISOString().slice(0, 10), startedAt = now();
-  const stats = { status: 'running', date: today, candidates: 0, rowsScanned: 0, requests: 0, written: 0, dbSizeBytes: null, droppedBelow: 0, belowThreshold: 0, skipped: emptySkipped(), errorCodes: {}, errorSamples: [], cursor: resumeCursor, resumedFrom, error: null, startedAt: new Date(startedAt).toISOString(), finishedAt: null, durationMs: 0 };
+  const stats = { status: 'running', date: today, candidates: 0, staleFirst: 0, rowsScanned: 0, requests: 0, written: 0, dbSizeBytes: null, droppedBelow: 0, belowThreshold: 0, skipped: emptySkipped(), errorCodes: {}, errorSamples: [], cursor: resumeCursor, resumedFrom, error: null, startedAt: new Date(startedAt).toISOString(), finishedAt: null, durationMs: 0 };
   const skippedTotal = () => Object.values(stats.skipped).reduce((sum, n) => sum + n, 0);
   const snapshot = () => ({ ...stats, skipped: { ...stats.skipped }, skippedTotal: skippedTotal() });
   if (!priceSnapshotEnabled({ env, collectionAllowed })) return { ...snapshot(), status: 'disabled' };
@@ -192,7 +233,17 @@ export async function runPriceSnapshot(options = {}) {
     let chunksDone = 0;
 
     const since = new Date(Date.parse(`${today}T00:00:00Z`) - SNAPSHOT_MAX_AGE_DAYS * DAY_MS).toISOString().slice(0, 10);
-    if (!stopReason) for await (const page of listSnapshotCandidates(db, { enSetMap, officialJpSeries, pageSize, cursor: resumeCursor, signal })) {
+    // 最久沒更新的卡先查（GitHub 一次只跑 5 小時，排在一輪尾端的卡曾經兩週輪不到），再照原本順序從 cursor 跑完一輪；先查過的卡這輪不再查。
+    const pricedFirst = new Set();
+    async function* pages() {
+      for await (const page of listStaleCandidates(db, { enSetMap, officialJpSeries, before: since, signal, log })) { stats.staleFirst += page.items.length; page.items.forEach(item => pricedFirst.add(item.cardId)); yield page; }
+      for await (const page of listSnapshotCandidates(db, { enSetMap, officialJpSeries, pageSize, cursor: resumeCursor, signal })) {
+        const items = page.items.filter(item => !pricedFirst.has(item.cardId));
+        if (items.length < page.items.length) { stats.skipped.sameDay += page.items.length - items.length; if (!items.length) { stats.rowsScanned += page.rowsScanned; stats.cursor = page.cursor; continue; } }
+        yield { ...page, items };
+      }
+    }
+    if (!stopReason) for await (const page of pages()) {
       stats.rowsScanned += page.rowsScanned;
       for (let i = 0; i < page.items.length && !stopReason; i += chunkSize) {
         // GitHub Actions 單一工作最多 6 小時：時間到就在兩批之間停，留下 cursor，下一輪排程從這裡接著跑（planNextSnapshotRun 會續跑非 ABORTED 的失敗）。
@@ -259,7 +310,7 @@ export async function runPriceSnapshot(options = {}) {
         }
         // 共用商品的判斷資料（price_products_shared）；寫失敗不影響價格快照本身。
         if (productLinks.size) { try { await db('/price_product_links?on_conflict=card_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([...productLinks.values()]) }); } catch (error) { log.warn?.('price product links failed', error.message); } }
-        if (done) stats.cursor = chunk[done - 1].cursor;
+        if (done && chunk[done - 1].cursor) stats.cursor = chunk[done - 1].cursor;
         await heartbeat();
         if (++chunksDone % brakeCheckChunks === 0) await brakeCheck();
         onProgress?.(snapshot());
@@ -278,7 +329,7 @@ export async function runPriceSnapshot(options = {}) {
   stats.durationMs = now() - startedAt;
   const final = snapshot();
   try {
-    await finishRun(db, runId, stats.status === 'completed' ? 'completed' : stats.status === 'paused' ? 'skipped' : 'failed', { seen: stats.candidates, written: stats.written, cursor: stats.status === 'completed' ? null : stats.cursor, metadata: { date: today, requests: stats.requests, rowsScanned: stats.rowsScanned, skipped: stats.skipped, errorCodes: stats.errorCodes, errorSamples: stats.errorSamples, skippedTotal: final.skippedTotal, belowThreshold: stats.belowThreshold, dbSizeBytes: stats.dbSizeBytes, resumedFrom, durationMs: stats.durationMs } }, stats.error);
+    await finishRun(db, runId, stats.status === 'completed' ? 'completed' : stats.status === 'paused' ? 'skipped' : 'failed', { seen: stats.candidates, written: stats.written, cursor: stats.status === 'completed' ? null : stats.cursor, metadata: { date: today, requests: stats.requests, staleFirst: stats.staleFirst, rowsScanned: stats.rowsScanned, skipped: stats.skipped, errorCodes: stats.errorCodes, errorSamples: stats.errorSamples, skippedTotal: final.skippedTotal, belowThreshold: stats.belowThreshold, dbSizeBytes: stats.dbSizeBytes, resumedFrom, durationMs: stats.durationMs } }, stats.error);
   } catch (error) { log.error?.('price snapshot run record failed', error.message); }
   return final;
 }
