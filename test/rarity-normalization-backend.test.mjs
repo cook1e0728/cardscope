@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-process.env.PORT = '0';
-process.env.CATALOG_SYNC_ON_START = 'false';
-const { buildBrowsePage, rarityCanonicalCode, rarityDisplayLabel, server } = await import('../server.mjs?rarity-normalization-contract');
+import { importTestServer } from './helpers/test-server.mjs';
 
-test.after(async () => {
-  if (!server.listening) return;
-  await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
-});
+const imported = await importTestServer('rarity-normalization-contract');
+const { buildBrowsePage, rarityCanonicalCode, rarityDisplayLabel } = imported.mod;
+
+test.after(() => imported.stop());
 
 const printingByCard = new Map();
 const rows = [

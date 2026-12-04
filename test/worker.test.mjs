@@ -29,52 +29,24 @@ import {
   shouldProxyToOrigin
 } from '../worker/index.mjs';
 
-const ROOT = new URL('..', import.meta.url);
-const FETCH_BAD_PORTS = new Set([
-  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95,
-  101, 102, 103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179,
-  389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601,
-  636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000,
-  6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080
-]);
+import { importTestServer } from './helpers/test-server.mjs';
 
-async function freePort() {
-  for (;;) {
-    const probe = createServer();
-    await new Promise((resolve, reject) => {
-      probe.once('error', reject);
-      probe.listen(0, '127.0.0.1', resolve);
-    });
-    const { port } = probe.address();
-    await new Promise(resolve => probe.close(resolve));
-    if (!FETCH_BAD_PORTS.has(port)) return port;
-  }
-}
+const ROOT = new URL('..', import.meta.url);
 
 async function withOriginServer(name, env, run) {
-  const keys = ['PORT', 'CATALOG_SYNC_ON_START', 'CATALOG_WARM_ON_START', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY', 'PUBLIC_BASE_URL', 'CANONICAL_REDIRECT', ...Object.keys(env)];
-  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
-  let app;
-  try {
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_KEY;
-    delete process.env.CANONICAL_REDIRECT;
-    Object.assign(process.env, {
-      PORT: String(await freePort()),
-      CATALOG_SYNC_ON_START: 'false',
-      CATALOG_WARM_ON_START: 'false',
+  const started = await importTestServer(`worker-parity-${name}`, {
+    env: {
+      SUPABASE_URL: undefined,
+      SUPABASE_SERVICE_KEY: undefined,
+      CANONICAL_REDIRECT: undefined,
       PUBLIC_BASE_URL: 'https://cardseektcg.com',
-      ...env
-    });
-    ({ server: app } = await import(`../server.mjs?worker-parity-${name}`));
-    if (!app.listening) await new Promise(resolve => app.once('listening', resolve));
-    return await run(`http://127.0.0.1:${app.address().port}`);
+      ...env,
+    },
+  });
+  try {
+    return await run(started.baseUrl);
   } finally {
-    for (const key of keys) {
-      if (previous[key] === undefined) delete process.env[key];
-      else process.env[key] = previous[key];
-    }
-    if (app?.listening) await new Promise(resolve => app.close(resolve));
+    await started.stop();
   }
 }
 

@@ -1,43 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { spawnTestServer } from './helpers/test-server.mjs';
 
 const root = new URL('../', import.meta.url);
-const FETCH_BAD_PORTS = new Set([1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6697, 10080]);
-
-async function freePort() {
-  for (;;) {
-    const probe = createServer();
-    await new Promise((resolve, reject) => { probe.once('error', reject); probe.listen(0, '127.0.0.1', resolve); });
-    const { port } = probe.address();
-    await new Promise(resolve => probe.close(resolve));
-    if (!FETCH_BAD_PORTS.has(port)) return port;
-  }
-}
 
 async function withServer(run) {
-  const port = await freePort();
-  const child = spawn(process.execPath, ['server.mjs'], {
-    cwd: root,
-    env: { ...process.env, PORT: String(port), SUPABASE_URL: '', SUPABASE_SERVICE_KEY: '', CATALOG_SYNC_ON_START: 'false', CATALOG_WARM_ON_START: 'false' },
-    stdio: ['ignore', 'pipe', 'pipe']
-  });
+  const started = await spawnTestServer({ env: { SUPABASE_URL: '', SUPABASE_SERVICE_KEY: '' } });
   try {
-    await new Promise((resolve, reject) => {
-      let out = '';
-      const timer = setTimeout(() => reject(new Error(`server start timeout: ${out}`)), 8000);
-      child.once('exit', (code, sig) => { clearTimeout(timer); reject(new Error(`server exited (${code ?? sig}): ${out}`)); });
-      child.stdout.on('data', chunk => { out += String(chunk); if (out.includes('CardScope is running')) { clearTimeout(timer); resolve(); } });
-      child.stderr.on('data', chunk => { out += String(chunk); });
-    });
-    return await run(`http://127.0.0.1:${port}`);
+    return await run(started.baseUrl);
   } finally {
-    if (child.exitCode === null && child.signalCode === null) {
-      await new Promise(resolve => { child.once('exit', resolve); child.kill(); });
-    }
+    await started.stop();
   }
 }
 

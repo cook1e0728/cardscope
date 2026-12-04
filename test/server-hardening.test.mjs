@@ -2,33 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
+import { closeHttpServer, importTestServer, listenOnUsablePort } from './helpers/test-server.mjs';
+
 // 2026-10-28 audit, server side: removed third-party proxy routes, bounded query parameters, and a coverage report that never caches a failed scan as zero.
-const FETCH_BAD_PORTS=new Set([1,7,9,11,13,15,17,19,20,21,22,23,25,37,42,43,53,69,77,79,87,95,101,102,103,104,109,110,111,113,115,117,119,123,135,137,139,143,161,179,389,427,465,512,513,514,515,526,530,531,532,540,548,554,556,563,587,601,636,989,990,993,995,1719,1720,1723,2049,3659,4045,4190,5060,5061,6000,6566,6665,6666,6667,6668,6669,6679,6697,10080]);
-async function freePort(){
-  for(;;){
-    const probe=createServer();
-    await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve)});
-    const {port}=probe.address();
-    await new Promise(resolve=>probe.close(resolve));
-    if(!FETCH_BAD_PORTS.has(port))return port;
-  }
-}
 // A fresh server module per test (the caches are module state); the database, when given, is an in-process mock.
 async function withServer(name,{database=null,env={}}={},run){
   const mock=database?createServer(database):null;
-  if(mock)await new Promise(resolve=>mock.listen(0,'127.0.0.1',resolve));
-  const keys=['PORT','CATALOG_SYNC_ON_START','CATALOG_WARM_ON_START','SUPABASE_URL','SUPABASE_SERVICE_KEY',...Object.keys(env)],previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
-  let app;
+  if(mock)await listenOnUsablePort(mock);
+  let started;
   try{
-    Object.assign(process.env,{PORT:String(await freePort()),CATALOG_SYNC_ON_START:'false',CATALOG_WARM_ON_START:'false',...env});
-    if(mock){process.env.SUPABASE_URL='http://127.0.0.1:'+mock.address().port;process.env.SUPABASE_SERVICE_KEY='test-key'}else{delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SERVICE_KEY}
-    ({server:app}=await import('../server.mjs?hardening-'+name));
-    if(!app.listening)await new Promise(resolve=>app.once('listening',resolve));
-    return await run('http://127.0.0.1:'+app.address().port);
+    started=await importTestServer('hardening-'+name,{env:{SUPABASE_URL:mock?'http://127.0.0.1:'+mock.address().port:undefined,SUPABASE_SERVICE_KEY:mock?'test-key':undefined,...env}});
+    return await run(started.baseUrl,started.mod);
   }finally{
-    for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
-    if(app?.listening)await new Promise(resolve=>app.close(resolve));
-    if(mock)await new Promise(resolve=>mock.close(resolve));
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -337,8 +324,7 @@ test('SEO card/series routes validate IDs against whitelist and enforce per-IP r
     res.writeHead(200,{'Content-Type':'application/json'});
     res.end(url.pathname.endsWith('get_card_detail')?JSON.stringify({cards:[],series:[],games:[]}):'[]');
   };
-  await withServer('seo-guard',{database,env:{SEO_RATE_LIMIT_PER_MINUTE:'2'}},async base=>{
-    const mod=await import('../server.mjs?hardening-seo-guard');
+  await withServer('seo-guard',{database,env:{SEO_RATE_LIMIT_PER_MINUTE:'2'}},async(base,mod)=>{
     assert.deepEqual(mod.seoRequestTarget(new URL('https://x/?card=weiss-sfn/s108-001:sp.1_a')),{kind:'card',id:'weiss-sfn/s108-001:sp.1_a'});
     for(const bad of ['bad id','a"b','a<script>','a;drop','x'.repeat(129)])assert.equal(mod.seoRequestTarget(new URL('https://x/?card='+encodeURIComponent(bad))),null,bad);
     // Invalid SEO ID never queries Supabase.
@@ -373,8 +359,8 @@ test('/api/sync pull/delete cap body at 1024 B and Google push verifies token be
     if(url.pathname==='/auth/v1/user'){authCalls++;res.writeHead(401,{'Content-Type':'application/json'});return res.end('{"msg":"invalid"}')}
     dbCalls++;res.writeHead(200,{'Content-Type':'application/json'});res.end('[]');
   });
-  await new Promise(resolve=>mockIp2.listen(0,'127.0.0.1',resolve));
-  const ip2Url='http://127.0.0.1:'+mockIp2.address().port;
+  const ip2Port=await listenOnUsablePort(mockIp2);
+  const ip2Url='http://127.0.0.1:'+ip2Port;
   try{
     await withServer('sync-hardening',{env:{SUPABASE2_URL:ip2Url,SUPABASE2_SERVICE_KEY:'svc',SUPABASE2_ANON_KEY:'anon',SYNC_RATE_LIMIT_PER_MINUTE:'50'}},async base=>{
       const over1k=JSON.stringify({code:'K3M9T7Q2XB4V8ZD6N1HW5RPJ0C',pad:'x'.repeat(1100)});
@@ -389,7 +375,7 @@ test('/api/sync pull/delete cap body at 1024 B and Google push verifies token be
       assert.equal(authCalls,1);
       assert.equal(dbCalls,0);
     });
-  }finally{await new Promise(resolve=>mockIp2.close(resolve))}
+  }finally{await closeHttpServer(mockIp2)}
 });
 
 test('query parameter boundaries: /api/search region, /api/reports limits, /api/cards/:id length and PostgREST escaping',async()=>{
@@ -436,8 +422,7 @@ test('One Piece image proxy rejects port/credentials, blocks SVG MIME, and abort
     return realFetch(input,init);
   };
   try{
-    await withServer('op-image',{},async base=>{
-      const mod=await import('../server.mjs?hardening-op-image');
+    await withServer('op-image',{},async(base,mod)=>{
       assert.equal(mod.onePieceImageTarget('https://asia-tc.onepiece-cardgame.com:8443/images/cardlist/card/OP01-001.png'),null);
       assert.equal(mod.onePieceImageTarget('https://user@asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png'),null);
       assert.equal(mod.onePieceImageTarget('https://user:pass@asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png'),null);
@@ -459,8 +444,7 @@ test('One Piece image proxy rejects port/credentials, blocks SVG MIME, and abort
 });
 
 test('redactInflightSearch masks OAuth code parameters without mangling other query params',async()=>{
-  await withServer('redact',{},async()=>{
-    const mod=await import('../server.mjs?hardening-redact');
+  await withServer('redact',{},async(_base,mod)=>{
     assert.equal(mod.redactInflightSearch('?view=collection&code=secret-oauth-123&state=ok'),'?view=collection&code=[REDACTED]&state=ok');
     assert.equal(mod.redactInflightSearch('?CODE=topsecret'),'?CODE=[REDACTED]');
     assert.equal(mod.redactInflightSearch('?view=collection&decode=keepme'),'?view=collection&decode=keepme');

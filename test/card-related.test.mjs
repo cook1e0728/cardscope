@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 import { isHighRarity, pickAutoRelatedIds, relatedForCard, relatedSeriesIds, topRarityCode } from '../providers/card-related.mjs';
 import { resolveGroups } from '../scripts/resolve-card-related-groups.mjs';
 
@@ -125,10 +125,6 @@ test('resolveGroups：成員依 地區＋系列代碼＋卡號＋稀有度 對�
   assert.ok(requests.every(r => !/^\/tcg_printings\?(?!.*series_id=)/.test(r)), '每次 printing 查詢都帶 series_id（走索引）');
 });
 
-const BAD_PORTS = new Set([6000, 6665, 6666, 6667, 6668, 6669, 10080]);
-async function listen(httpServer) { for (;;) { await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); }); const { port } = httpServer.address(); if (!BAD_PORTS.has(port)) return port; await close(httpServer); } }
-async function close(httpServer) { if (httpServer?.listening) { httpServer.closeAllConnections?.(); await new Promise((resolve, reject) => httpServer.close(error => (error ? reject(error) : resolve()))); } }
-
 test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑選的卡、帶快取標頭；找不到的卡 404', async () => {
   const self = card('pokemon-b-174'), other = card('pokemon-b-175');
   const mock = createServer((req, res) => {
@@ -148,17 +144,11 @@ test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑�
       res.end(JSON.stringify(payload));
     });
   });
-  const supabasePort = await listen(mock), probe = createServer(), appPort = await listen(probe);
-  await close(probe);
-  let app;
+  const supabasePort = await listenOnUsablePort(mock);
+  let started;
   try {
-    app = spawn(process.execPath, ['server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-    await new Promise((resolve, reject) => {
-      let output = ''; const timer = setTimeout(() => reject(new Error(`server start timeout: ${output}`)), 8000);
-      app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`server exited (${code ?? signal})`)); });
-      app.stdout.on('data', chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } });
-    });
-    const ask = async id => { const response = await fetch(`http://127.0.0.1:${appPort}/api/cards/${id}/related`); return { status: response.status, cache: response.headers.get('cache-control'), body: await response.json() }; };
+    started = await spawnTestServer({ env: { SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key' } });
+    const ask = async id => { const response = await fetch(`${started.baseUrl}/api/cards/${id}/related`); return { status: response.status, cache: response.headers.get('cache-control'), body: await response.json() }; };
     const ok = await ask(self.id);
     assert.equal(ok.status, 200);
     assert.deepEqual(ok.body.data.map(c => [c.id, c.reason, c.rarity]), [[other.id, 'auto', 'BWR']]);
@@ -166,7 +156,7 @@ test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑�
     assert.equal((await ask('pokemon-missing')).status, 404);
     assert.equal((await ask('a'.repeat(200))).status, 400);
   } finally {
-    if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-    await close(mock);
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 });

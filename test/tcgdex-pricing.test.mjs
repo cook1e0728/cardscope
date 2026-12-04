@@ -167,11 +167,7 @@ test('the source registry lists tcgdex-pricing as an enabled, risk-accepted mark
 
 // --- /api/cards/:id/market over HTTP, with Supabase and every outside host replaced by fixtures ---
 
-async function listenOnFreePort(httpServer) {
-  await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-  return httpServer.address().port;
-}
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 function ygoprodeckBody(names) {
   return { data: names.map((name, index) => ({ id: 1000 + index, name, type: 'Normal Monster', card_images: [{ image_url_small: 'https://example.invalid/x.jpg' }], card_prices: [{ cardmarket_price: '1.50', tcgplayer_price: '2.00', ebay_price: '3', amazon_price: '4', coolstuffinc_price: '5' }],
@@ -213,8 +209,7 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
       res.end(JSON.stringify(body));
     });
   });
-  const supabasePort = await listenOnFreePort(mockSupabase), appPortProbe = createServer(), appPort = await listenOnFreePort(appPortProbe);
-  await close(appPortProbe);
+  const supabasePort = await listenOnUsablePort(mockSupabase);
   const dir = await mkdtemp(join(tmpdir(), 'cardscope-tcgdex-'));
   const preload = join(dir, 'stub-fetch.mjs');
   const fixtures = [
@@ -227,17 +222,10 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     ['open.er-api.com', 200, { result: 'success', time_last_update_utc: 'Fri, 09 Oct 2026 00:02:31 +0000', rates: { TWD: 1, JPY: 4.8, USD: 0.031, EUR: 0.0275 } }]
   ];
   await writeFile(preload, `const real=globalThis.fetch,fixtures=${JSON.stringify(fixtures)};globalThis.fetch=async(input,options)=>{const url=String(input?.url||input);for(const [key,status,body] of fixtures)if(url.includes(key))return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});if(/^https?:\\/\\/(?!127\\.0\\.0\\.1)/.test(url))return new Response('{}',{status:599});return real(input,options)};`);
-  let app;
+  let started;
   try {
-    app = spawn(process.execPath, ['--import', pathToFileURL(preload).href, 'server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', SUPABASE2_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE2_SERVICE_KEY: 'local-fixture-key', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-    await new Promise((resolve, reject) => {
-      let output = '';
-      const timer = setTimeout(() => reject(new Error(`market fixture start timeout: ${output}`)), 8000);
-      app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`market fixture exited (${code ?? signal}): ${output}`)); });
-      const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-      app.stdout.on('data', onData); app.stderr.on('data', onData);
-    });
-    const market = async id => { const response = await fetch(`http://127.0.0.1:${appPort}/api/cards/${id}/market`); assert.equal(response.status, 200); return (await response.json()).data; };
+    started = await spawnTestServer({ label: 'market fixture', preload, env: { SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', SUPABASE2_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE2_SERVICE_KEY: 'local-fixture-key' } });
+    const market = async id => { const response = await fetch(`${started.baseUrl}/api/cards/${id}/market`); assert.equal(response.status, 200); return (await response.json()).data; };
 
     const pokemon = await market('pokemon-tcgdex-ja-sv6a-039');
     const requestsAfterFirst = supabaseRequests;
@@ -281,8 +269,8 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     assert.deepEqual((await market('yugioh-bewd-jp')).records, [], 'JP only: the global lowest is not an OCG price, so none shown');
     for (const id of ['yugioh-bewd-rarity', 'yugioh-bewd-zero']) assert.deepEqual((await market(id)).records.map(r => [r.market, r.amount, r.currency, r.scope, r.region ?? null]), [['TCGplayer', 2, 'USD', 'cross-version-lowest', null], ['Cardmarket', 1.5, 'EUR', 'cross-version-lowest', null]], `${id}: no per-printing price, so the labelled cross-version lowest`);
   } finally {
-    if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-    await close(mockSupabase);
+    await started?.stop();
+    await closeHttpServer(mockSupabase);
     await rm(dir, { recursive: true, force: true });
   }
 });

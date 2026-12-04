@@ -207,8 +207,8 @@ test('sitemap helpers: index and url set format, escaped URLs, 40,000-URL files,
 
 // --- Over HTTP, with Supabase replaced by a fixture server ---
 
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 const root = new URL('..', import.meta.url);
-const listen = httpServer => new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', () => resolve(httpServer.address().port)); });
 const SITEMAP_CARD_SELECT = 'id,canonical_id,game_id,updated_at,name_zh,name_ja,name_en,name_ko';
 const named = { name_zh: '卡', name_ja: null, name_en: null, name_ko: null };
 const cardRows = Array.from({ length: 2100 }, (_, i) => ({ id: `c${String(i).padStart(4, '0')}`, canonical_id: `c${String(i).padStart(4, '0')}`, game_id: i % 2 ? 'yugioh' : 'pokemon', updated_at: '2026-10-01T00:00:00+00:00', ...named }));
@@ -260,23 +260,14 @@ before(async () => {
       reply(200, []);
     });
   });
-  mock.port = await listen(mock.server);
-  const probe = createServer();
-  appPort = await listen(probe);
-  await new Promise(resolve => probe.close(resolve));
-  app = spawn(process.execPath, ['server.mjs'], { cwd: root, env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${mock.port}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', PUBLIC_BASE_URL: 'https://seo.example.test', SITEMAP_URLS_PER_FILE: '1000', CATALOG_WARM_ON_START: 'false', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-  await new Promise((resolve, reject) => {
-    let output = '';
-    const timer = setTimeout(() => reject(new Error(`seo fixture start timeout: ${output}`)), 8000);
-    app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`seo fixture exited (${code ?? signal}): ${output}`)); });
-    const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-    app.stdout.on('data', onData); app.stderr.on('data', onData);
-  });
+  mock.port = await listenOnUsablePort(mock.server);
+  app = await spawnTestServer({ label: 'seo fixture', cwd: root, env: { SUPABASE_URL: `http://127.0.0.1:${mock.port}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', PUBLIC_BASE_URL: 'https://seo.example.test', SITEMAP_URLS_PER_FILE: '1000' } });
+  appPort = app.port;
 });
 
 after(async () => {
-  if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-  if (mock.server) { mock.server.closeAllConnections(); await new Promise(resolve => mock.server.close(resolve)); }
+  await app?.stop();
+  await closeHttpServer(mock.server);
 });
 
 const get = async path => { const response = await fetch(`http://127.0.0.1:${appPort}${path}`); return { status: response.status, type: response.headers.get('content-type'), headers: response.headers, body: await response.text() }; };

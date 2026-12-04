@@ -1,36 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { catalogProvidersNeedingSync, syncCatalog, localizePokemonName, localizeProductName, onePieceSetKey, parseOnePieceCards, parseOnePieceProducts, parseOnePieceSeries, parsePokemonSpeciesNames } from '../providers/catalog-sync.mjs';
 import { classifyProduct, normalizeProduct, PRODUCT_CATEGORIES } from '../providers/products.mjs';
 import { catalogCollectionAllowed, imageCollectionAllowed, imageRightsAllowDisplay, sourceDisplayDenied, sourcePolicySummary } from '../providers/source-policy.mjs';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
-let port,server;
+let port,startedServer;
 
 test.before(async()=>{
-  port=await freePort();
-  server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(port),SUPABASE_URL:'',SUPABASE_SERVICE_KEY:''},stdio:['ignore','pipe','pipe']});
-  let stderr='';server.stderr.on('data',chunk=>{stderr+=String(chunk)});
-  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(`server start timeout: ${stderr}`)),5000);server.once('error',reject);server.stdout.on('data',chunk=>{if(String(chunk).includes('CardScope is running')){clearTimeout(timer);resolve()}})});
+  startedServer=await spawnTestServer({env:{SUPABASE_URL:'',SUPABASE_SERVICE_KEY:''}});
+  port=startedServer.port;
 });
 
-test.after(()=>server?.kill());
+test.after(()=>startedServer?.stop());
 
 async function api(path){const response=await fetch(`http://127.0.0.1:${port}${path}`);assert.equal(response.status,200);return response.json()}
 
-// fetch refuses the Fetch standard's "bad ports" (6000, 6665-6669, 10080, ...), which the OS may hand out; listen again until the port is usable.
-const FETCH_BAD_PORTS=new Set([1,7,9,11,13,15,17,19,20,21,22,23,25,37,42,43,53,69,77,79,87,95,101,102,103,104,109,110,111,113,115,117,119,123,135,137,139,143,161,179,389,427,465,512,513,514,515,526,530,531,532,540,548,554,556,563,587,601,636,989,990,993,995,1719,1720,1723,2049,3659,4045,4190,5060,5061,6000,6566,6665,6666,6667,6668,6669,6679,6697,10080]);
-async function listenOnEphemeralPort(httpServer){
-  for(;;){
-    await new Promise((resolve,reject)=>{httpServer.once('error',reject);httpServer.listen(0,'127.0.0.1',resolve)});
-    const {port}=httpServer.address();if(!FETCH_BAD_PORTS.has(port))return port;
-    await closeHttpServer(httpServer);
-  }
-}
-async function closeHttpServer(httpServer){if(httpServer?.listening)await new Promise((resolve,reject)=>httpServer.close(error=>error?reject(error):resolve()))}
-async function freePort(){const probe=createServer();const free=await listenOnEphemeralPort(probe);await closeHttpServer(probe);return free}
+const listenOnEphemeralPort=listenOnUsablePort;
+const startFixtureApp=(supabasePort,extraEnv={},label='fixture')=>spawnTestServer({label,env:{SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',...extraEnv}});
 
 test('catalog exposes canonical cards and risk-accepted source images without marking them licensed',async()=>{
   const {data}=await api('/api/catalog');
@@ -338,16 +327,11 @@ test('configured search merges local exact cards with bounded database matches a
     if(table==='tcg_printings')return respond(200,printings);
     return respond(200,[]);
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`search fixture server start timeout: ${output}`)),5000);
-      app.once('error',error=>{clearTimeout(timer);reject(error)});
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`search fixture server exited before start (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'search fixture server');
+    appPort=app.port;
     const call=async(region='')=>{
       const suffix=region?`&region=${encodeURIComponent(region)}`:'';
       const response=await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent('魯夫')}${suffix}`);
@@ -388,7 +372,7 @@ test('configured search merges local exact cards with bounded database matches a
     assert.equal(fallback.meta.searchScope,'loaded-catalog-only');
     assert.equal(fallback.meta.match,'exact-name');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -406,22 +390,18 @@ test('cards sharing a canonical merge into one result that keeps both printings 
     if(table==='tcg_printings')return respond([printing(cards[0],'TW','zh-TW',null),printing(cards[1],'JP','ja-JP','RR')]);
     return respond([]);
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`canonical merge fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`canonical merge fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'canonical merge fixture');
+    appPort=app.port;
     const body=await (await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent('桃歹郎')}`)).json();
     const merged=body.data.filter(card=>card.id===canonical);
     assert.equal(merged.length,1);
     assert.equal(merged[0].rarity,'RR');
     assert.deepEqual(merged[0].printings.map(p=>p.region).sort(),['JP','TW']);
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -441,22 +421,18 @@ test('series search results also carry the printings of linked cards in the same
     if(table==='tcg_printings')return respond([jp,tw].map(card=>({id:`${card.id}-p`,cardId:card.id,seriesId:card.seriesId,region:card===jp?'JP':'TW',language:card===jp?'ja-JP':'zh-TW',localSetCode:'SV6a',localCardNumber:'039',rarity:card.rarity,imageUrl:null,imageRehostRequired:false})));
     return respond([]);
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`sibling fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`sibling fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'sibling fixture');
+    appPort=app.port;
     const body=await (await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent('ナイトワンダラー')}`)).json();
     assert.equal(body.meta.match,'database-series');
     assert.equal(body.meta.candidateCount,1,'siblings must not inflate the candidate count');
     assert.deepEqual(body.data.map(card=>[card.id,card.rarity,card.printings.map(p=>p.region).sort().join('/')]),[[tw.id,'RR','JP/TW']]);
     assert.match(requests.find(([table,params])=>table==='tcg_cards'&&params.has('canonical_id'))[1].get('canonical_id'),/pokemon-tcgdex-tw-sv6a-039/);
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -475,15 +451,11 @@ test('database search falls back to series names and lists that series in card-n
     if(table==='tcg_printings')return respond(cards.map(card=>({id:card.id,cardId:card.id,seriesId,region:'JP',language:'ja-JP',localSetCode:'SV6a',localCardNumber:card.officialCardNumber,rarity:null,imageUrl:null,imageRehostRequired:false})));
     return respond([]);
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`series search fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`series search fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'series search fixture');
+    appPort=app.port;
     const response=await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent('ナイトワンダラー')}`),body=await response.json();
     assert.equal(response.status,200);
     assert.deepEqual(body.data.map(card=>card.officialCardNumber),['001','002']);
@@ -494,7 +466,7 @@ test('database search falls back to series names and lists that series in card-n
     assert.equal(seriesQuery.get('limit'),'5');
     assert.equal(requests.find(([table,params])=>table==='tcg_printings'&&params.has('series_id'))[1].get('limit'),'100');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -510,20 +482,16 @@ test('search typed as printed matches TW names whose owner prefix carries source
     if(table==='tcg_printings')return respond([{id:`${card.id}-p`,cardId:card.id,seriesId:card.seriesId,region:'TW',language:'zh-TW',localSetCode:'SV10',localCardNumber:'039',rarity:'RR',imageUrl:null,imageRehostRequired:false}]);
     return respond([]);
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`markup search fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`markup search fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'markup search fixture');
+    appPort=app.port;
     const body=await (await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent('火箭隊的超夢')}`)).json();
     assert.deepEqual(body.data.map(c=>c.id),[card.id]);
     assert.doesNotMatch(requests.find(([table,params])=>table==='tcg_cards'&&params.has('or'))[1].get('or'),/<<|>>/);
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -535,20 +503,16 @@ test('repeated searches reuse the loaded catalog instead of re-paging every seri
     requests.push([table,url.searchParams]);
     res.writeHead(200,{'content-type':'application/json'});res.end('[]');
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`catalog cache fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`catalog cache fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'catalog cache fixture');
+    appPort=app.port;
     const seriesPages=()=>requests.filter(([table,params])=>table==='tcg_series'&&!params.has('or')&&!params.has('id')&&!params.has('region')).length;
     for(const q of ['噴火龍','皮卡丘'])assert.equal((await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent(q)}`)).status,200);
     assert.equal(seriesPages(),1);
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -561,22 +525,18 @@ test('a stale catalog is served at once while one background load refreshes it',
     if(table==='tcg_series'&&!url.searchParams.has('or')&&!url.searchParams.has('region')){seriesLoads++;if(seriesLoads>1)return setTimeout(send,2000)}
     send();
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false',CATALOG_CACHE_TTL_MS:'0'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`stale catalog fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`stale catalog fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{CATALOG_CACHE_TTL_MS:'0'},'stale catalog fixture');
+    appPort=app.port;
     assert.equal((await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent('噴火龍')}`)).status,200);
     const started=performance.now();
     for(const q of ['皮卡丘','超夢'])assert.equal((await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent(q)}`)).status,200);
     assert.ok(performance.now()-started<1500,'the slow refresh is not awaited');
     assert.equal(seriesLoads,2,'one background refresh is shared');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -592,15 +552,11 @@ test('card detail and its market tab share one get_card_detail call',async()=>{
     const body=table==='get_card_detail'?{cards:[card,twin],series:[{id:'pokemon-tcgdex-ja-sv6a',game:'pokemon',officialCode:'SV6a',nameJa:'ナイトワンダラー',region:'JP'}],games:[{id:'pokemon',nameZh:'寶可夢'}]}:[];
     setTimeout(()=>{res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(body))},table==='get_card_detail'?200:0);
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`card detail fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`card detail fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'card detail fixture');
+    appPort=app.port;
     const [detail,market]=await Promise.all([fetch(`http://127.0.0.1:${appPort}/api/cards/${card.id}`),fetch(`http://127.0.0.1:${appPort}/api/cards/${card.id}/market`)]);
     assert.equal(detail.status,200);assert.equal(market.status,200);
     const body=await detail.json();
@@ -610,7 +566,7 @@ test('card detail and its market tab share one get_card_detail call',async()=>{
     assert.equal(requests.filter(table=>table==='get_card_detail').length,1);
     assert.equal(requests.filter(table=>table==='tcg_printings').length,0,'no PostgREST printing query');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -622,19 +578,15 @@ test('the product feed is kept between requests, but not when stored products fa
     if(table==='tcg_products'){productReads++;if(fail){fail=false;res.writeHead(500,{'content-type':'application/json'});return res.end('{}')}}
     res.writeHead(200,{'content-type':'application/json'});res.end('[]');
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`product fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`product fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'product fixture');
+    appPort=app.port;
     for(let index=0;index<3;index++)assert.equal((await fetch(`http://127.0.0.1:${appPort}/api/products`)).status,200);
     assert.equal(productReads,2,'the failed read is retried once, then the feed is cached');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -648,20 +600,16 @@ test('同代碼的多件卡盒商品與同名重發商品都保留，系列列�
     const table=new URL(req.url,'http://mock-supabase').pathname.split('/').at(-1);
     res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(table==='tcg_products'?rows:[]));
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false',CATALOG_WARM_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`product fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`product fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'product fixture');
+    appPort=app.port;
     const body=await (await fetch(`http://127.0.0.1:${appPort}/api/products`)).json(),ids=new Set(body.data.map(row=>row.id));
     for(const id of ['svd-1','svd-2','svd-3','hajime-2010','hajime-2013','tw-svb-box'])assert.ok(ids.has(id),`${id} 應出現在商品清單`);
     assert.ok(body.series.some(row=>row.id==='tw-svb-series'),'同代碼的系列列仍在系列清單');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -676,15 +624,11 @@ test('the default browse page comes from browse_cards_page in one call',async()=
       res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(table==='browse_cards_page'?{total:5,cards:[card(1),card(2),card(3)]}:[]));
     });
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false',CATALOG_WARM_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`browse fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`browse fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'browse fixture');
+    appPort=app.port;
     const body=await (await fetch(`http://127.0.0.1:${appPort}/api/cards?game=pokemon&limit=2&offset=0&region=all&rarity=all&sort=number-desc`)).json();
     assert.deepEqual(body.data.map(c=>[c.id,c.printings.length,c.region]),[['pokemon-x-1',1,'JP'],['pokemon-x-2',1,'JP']]);
     assert.equal(body.meta.total,5);assert.equal(body.meta.hasMore,true);
@@ -701,7 +645,7 @@ test('the default browse page comes from browse_cards_page in one call',async()=
     assert.deepEqual(bodies[2],{p_game:'haikyuu',p_limit:2,p_offset:0,p_desc:false,p_region:'TW'});
     assert.equal(wholeGame()-before,0,'a price sort loads no whole-game rows');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -717,18 +661,14 @@ async function withBrowseDatabase(handler,run){
       Promise.resolve(handler(table,body)).then(result=>{const status=result?.__status||200;res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(status===200?result:{message:'database error'}))});
     });
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false',CATALOG_WARM_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`browse fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`browse fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'browse fixture');
+    appPort=app.port;
     return await run(`http://127.0.0.1:${appPort}`,requests);
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 }
@@ -825,22 +765,18 @@ test('a series page comes from browse_series_cards in one call',async()=>{
     const table=new URL(req.url,'http://mock-supabase').pathname.split('/').at(-1);requests.push(table);
     res.writeHead(200,{'content-type':'application/json'});res.end(JSON.stringify(table==='browse_series_cards'?{printings:[printing(1),printing(2),printing(3)],cards:[card(1),card(2),card(3)],images:[],siblingImages:[sibling(2,'jp-2'),sibling(2,'jp-2'),sibling(3,'jp-3')]}:[]));
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`series fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`series fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'series fixture');
+    appPort=app.port;
     const body=await (await fetch(`http://127.0.0.1:${appPort}/api/cards?game=pokemon&series=pokemon-tcgdex-ja-sv8a&limit=100&offset=0&region=all&rarity=RR&sort=number-asc`)).json();
     assert.deepEqual(body.data.map(c=>c.id),['pokemon-s-2']);
     assert.deepEqual(body.data[0].fallbackImageUrls,['https://www.pokemon-card.com/jp-2.jpg'],'same canonical group only, de-duplicated');
     assert.equal(body.meta.total,1);
     assert.equal(requests.filter(table=>table==='tcg_printings'||table==='card_images').length,0,'no PostgREST relation queries');
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 });
@@ -852,19 +788,15 @@ async function searchWithMock(handler,q,repeat=1){
     requests.push([table,url.searchParams]);
     const chunks=[];req.on('data',chunk=>chunks.push(chunk));req.on('end',()=>handler(table,url.searchParams,respond,Buffer.concat(chunks).toString('utf8')));
   });
-  const supabasePort=await listenOnEphemeralPort(mockSupabase),appPort=await freePort();
-  let app;
+  const supabasePort=await listenOnEphemeralPort(mockSupabase);
+  let app,appPort;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`embed fixture start timeout: ${output}`)),5000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`embed fixture exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
+    app=await startFixtureApp(supabasePort,{},'embed fixture');
+    appPort=app.port;
     const responses=[];for(let index=0;index<repeat;index++){const response=await fetch(`http://127.0.0.1:${appPort}/api/search?q=${encodeURIComponent(q)}`);responses.push({body:await response.json(),headers:response.headers})}
     return {...responses[0],requests,responses};
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
+    await app?.stop();
     await closeHttpServer(mockSupabase);
   }
 }

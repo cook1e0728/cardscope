@@ -2,33 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
+import { closeHttpServer, importTestServer, listenOnUsablePort } from './helpers/test-server.mjs';
+
 // F4 page-open counts and C3 database size, through the real server module with an in-process mock database.
-const FETCH_BAD_PORTS=new Set([1,7,9,11,13,15,17,19,20,21,22,23,25,37,42,43,53,69,77,79,87,95,101,102,103,104,109,110,111,113,115,117,119,123,135,137,139,143,161,179,389,427,465,512,513,514,515,526,530,531,532,540,548,554,556,563,587,601,636,989,990,993,995,1719,1720,1723,2049,3659,4045,4190,5060,5061,6000,6566,6665,6666,6667,6668,6669,6679,6697,10080]);
-async function freePort(){
-  for(;;){
-    const probe=createServer();
-    await new Promise((resolve,reject)=>{probe.once('error',reject);probe.listen(0,'127.0.0.1',resolve)});
-    const {port}=probe.address();
-    await new Promise(resolve=>probe.close(resolve));
-    if(!FETCH_BAD_PORTS.has(port))return port;
-  }
-}
 async function withServer(name,{database=null,env={}}={},run){
   const mock=database?createServer(database):null;
-  if(mock)await new Promise(resolve=>mock.listen(0,'127.0.0.1',resolve));
-  const keys=['PORT','CATALOG_SYNC_ON_START','CATALOG_WARM_ON_START','SUPABASE_URL','SUPABASE_SERVICE_KEY','SCRAPE_SECRET','PAGE_STATS_FLUSH_MS',...Object.keys(env)],previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
-  let app;
+  if(mock)await listenOnUsablePort(mock);
+  let started;
   try{
-    for(const key of ['SCRAPE_SECRET','PAGE_STATS_FLUSH_MS'])delete process.env[key];
-    Object.assign(process.env,{PORT:String(await freePort()),CATALOG_SYNC_ON_START:'false',CATALOG_WARM_ON_START:'false',...env});
-    if(mock){process.env.SUPABASE_URL='http://127.0.0.1:'+mock.address().port;process.env.SUPABASE_SERVICE_KEY='test-key'}else{delete process.env.SUPABASE_URL;delete process.env.SUPABASE_SERVICE_KEY}
-    ({server:app}=await import('../server.mjs?page-stats-'+name));
-    if(!app.listening)await new Promise(resolve=>app.once('listening',resolve));
-    return await run('http://127.0.0.1:'+app.address().port);
+    started=await importTestServer('page-stats-'+name,{env:{SCRAPE_SECRET:undefined,PAGE_STATS_FLUSH_MS:undefined,SUPABASE_URL:mock?'http://127.0.0.1:'+mock.address().port:undefined,SUPABASE_SERVICE_KEY:mock?'test-key':undefined,...env}});
+    return await run(started.baseUrl);
   }finally{
-    for(const key of keys){if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key]}
-    if(app?.listening)await new Promise(resolve=>app.close(resolve));
-    if(mock)await new Promise(resolve=>mock.close(resolve));
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
