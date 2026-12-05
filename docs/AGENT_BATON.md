@@ -20,6 +20,7 @@
 - **PR #108 已合併（8878cec），migration `20261204100000_price_snapshot_stale_cards` 已套用正式庫**：每次 run 先查最新快照超過 7 天的卡（最舊優先，RPC 每頁 1000 列），不推進 cursor；排程每天約 33 → 11 次、避開整點（catalog-sync `23 2,8,14,20`、price-snapshot `11 */6`、price-archive `37 3,15`）；快照與封存各自 concurrency 群組。套用當下符合 9,060 張。run 446 仍是舊程式，下一次（接力或排程）才用新程式。
 - **PR #109 已合併（ee7d5b2，agy 實作）**：伺服器測試改用 `test/helpers/test-server.mjs`（PORT=0），`npm test` 不再偶發失敗。
 - **PR #110 已合併（05c8e0e，agy 實作、Claude 驗收），Worker baa55fe0**：`/api/catalog/health` 存 KV `snapshot:catalog-health:v1`，24h 內直接回、過期先回舊的再背景重算。原本重查詢 `catalog_health_snapshot_v2`（19 秒）佔主庫硬碟讀取 51.6%。部署後 12:06 打一次寫入 KV，pg_stat_statements calls 647 → 648；之後應約每天 +1。
+- **PR #112 已合併，Worker 76c5a8dc**：`wrangler.toml` 開 `[observability]`（Workers Logs）。起因是首頁本彈大獎／熱門排行偶發同時讀取失敗，當時 Supabase 無 5xx、Worker 無記錄可查。之後再發生就到 Cloudflare 儀表板 Workers → cardseek → Logs 查。
 - **PR #111（12-04 下午，主庫已寫入）卡片中文名再補 2,602 張**：①卡圖 dHash 比對（新 `scripts/match-pokemon-names-by-art.py`，門檻 d1≤40、差距≥30；同卡 p95 32、不同卡最小 86）→ 字典 en +560、ja +262，寫入 2,017 張 ②美版台版有譯名的形態／光輝／XY 超級 180 張 ③七龍珠跨版本（TW 名單與日文漢字相同者可當供名）205 張。寶可夢 54,243／56,924（剩 JP 1,048、US 1,633，多為 Dark／Light、Team X's、道館主人卡等台版沒出的），七龍珠 4,570／4,627。Weiss 5、航海王 2 張是英文限定宣傳卡，不處理。證據 `docs/evidence/*-20261204/`。
 - 待確認：約 15:20 這輪 TIME_BUDGET 後，是否自動出現下一個 workflow_dispatch run（第一次實測接力）；之後 `completed` 出現、ex1 等舊系列 last 推到 12-04。
 
