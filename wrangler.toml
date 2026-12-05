@@ -60,3 +60,8 @@ id = "56b61bcf705c4090a8a006146cc0a1e6"
 # - POKEMONPRICETRACKER_API_KEY（選用：設定後啟用 /api/graded-prices；未設定時直接回傳 status: 'not-configured'，不打 Render）
 # - EBAY_CLIENT_ID（選用：設定後啟用 /api/ebay-listings；未設定時直接回傳 status: 'not-configured'，不打 Render）
 # - EBAY_CLIENT_SECRET（選用：同上，與 EBAY_CLIENT_ID 搭配使用）
+
+# Workers Logs：保留 console 輸出與錯誤，方便事後查首頁 API 偶發失敗（免費額度每天 20 萬筆，流量遠低於此）
+[observability]
+enabled = true
+head_sampling_rate = 1
