@@ -9,7 +9,7 @@ const [navigation,ui,html]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8')
 ]);
 
-function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}]){
+function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}],cards={}){
   const location={origin:'http://localhost',pathname:'/',search:initialSearch,hash:'',get href(){return this.origin+this.pathname+this.search+this.hash}},historyCalls=[],documentListeners=new Map(),windowListeners=new Map(),nodes=new Map();
   const initialParams=new URLSearchParams(initialSearch);
   const classList=()=>{
@@ -40,7 +40,9 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
     C:{games,series:catalogSeries},game:initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
-    openCalls:[],chooseCalls:[]});
+    openCalls:[],chooseCalls:[],fetchCalls:[],
+    // 分享連結只帶卡片時，restore() 讀卡片 API 拿系列
+    fetch:async url=>{context.fetchCalls.push(url);const card=cards[decodeURIComponent(String(url).split('/api/cards/')[1]||'')];return{ok:Boolean(card),json:async()=>({data:card})}}});
   context.window=context;
   context.scrollTo=()=>{};
   context.addEventListener=(type,handler)=>{const handlers=windowListeners.get(type)||[];handlers.push(handler);windowListeners.set(type,handlers)};
@@ -180,6 +182,18 @@ test('opening a card from the list pushes one history entry; next/previous repla
   shared.nodes.get('close').dispatchEvent({type:'click'});
   assert.equal(shared.historyCalls.filter(call=>call.method==='back').length,0);
   assert.equal(new URL(shared.context.location.href).searchParams.has('card'),false,'closing drops the card from the URL');
+});
+
+test('a shared link with only a card opens the card series behind the detail, not the newest default',async()=>{
+  const series=[{id:'pokemon-us-151',game:'pokemon',region:'US'},{id:'pokemon-jp-m6a',game:'pokemon',region:'JP'}];
+  const h=navigationHarness('?game=pokemon&card=pk-66',series,undefined,{'pk-66':{id:'pk-66',seriesId:'pokemon-us-151',series:{id:'pokemon-us-151',game:'pokemon',region:'US'}}});
+  await h.flush();await h.flush();
+  assert.deepEqual(h.context.fetchCalls,['/api/cards/pk-66']);
+  assert.equal(h.run('JSON.stringify(window.cardscopeEntry)'),JSON.stringify({series:'pokemon-us-151',all:false}),'the game page opens on the series of the card');
+  assert.equal(h.nodes.get('browseRegion').value,'US','the region follows the series of the card');
+  const missing=navigationHarness('?game=pokemon&card=gone',series);
+  await missing.flush();await missing.flush();
+  assert.equal(missing.nodes.get('browseRegion').value,'all','an unknown card keeps the default series');
 });
 
 test('openCard ignores an answer that arrives after a newer card was requested',()=>{

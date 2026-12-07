@@ -166,8 +166,12 @@
     // 系列／稀有度網址同理：沒有存過位置時，載入完成後捲到卡牆（固定頂欄下方），不要停在首屏頂端。
     const landOnSeries=!state.query&&!state.card&&state.game!=='all'&&Boolean(state.series||state.rarity!=='all')&&!state.scrollY&&history.state?.scrollY==null;
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
+    // 只帶卡片、沒帶系列的分享連結：背景卡牆改開這張卡的系列（原本會開預設的最新系列，例如日版 M6a）。
+    // 讀卡片 API 拿系列；讀不到就照舊開預設系列。
+    const cardSeries=state.card&&state.game!=='all'&&!state.series&&state.view!=='all'?fetch('/api/cards/'+encodeURIComponent(state.card)).then(response=>response.ok?response.json():null).then(body=>body?.data?.series?.game===state.game?body.data.seriesId||'':'').catch(()=>''):null;
     const earlyCard=state.card&&typeof originalOpenCard==='function'&&!node('modal')?.classList.contains('open')?originalOpenCard(state.card).then(installDetailShare).catch(()=>{}):null;
     try{
+      if(cardSeries)state.series=await cardSeries;
       // 收藏頁只用本機資料，離線直開不需等目錄載入（否則會卡 10 秒）。
       if(state.view!=='collection')await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
