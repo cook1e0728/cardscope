@@ -1,4 +1,4 @@
-﻿# Agent 接力棒（Claude Code ↔ Antigravity）
+# Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
 > 上次更新：2026-12-03（台灣）｜更新者：Claude Code
