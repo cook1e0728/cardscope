@@ -55,6 +55,21 @@ test('排球少年同步只新增資料庫沒有的卡，既有卡不寫入，�
   assert.equal(runs.at(-1).body.status, 'completed');
 });
 
+test('排球少年：官方重編 ID（新 ID 的卡號＋稀有度已在庫裡）不當新卡寫入，只回報', async () => {
+  // 2026-11 官方把 HV-P04-005 從 ID 1074 改成 1231：舊同步把 1231 當新卡寫入，網站出現兩張
+  const items = [haikyuuItem(1231, 'HV-P04-005', '西谷 夕', { vobarity: 'R' }), haikyuuItem(1300, 'HV-P05-001', '新卡', { vobarity: 'R' })];
+  const fetchJson = async url => url.includes('master.php') ? { series: [] } : { items, count: 2 };
+  const { db, posts, runs } = mockDb({
+    '/tcg_cards': [{ id: 'haikyuu-1074', official_card_number: 'HV-P04-005', name_ja: '西谷 夕', rarity: 'R' }],
+    '/tcg_printings': [{ id: 9, provider_id: '1074' }]
+  });
+  const stats = await syncHaikyuu(db, { fetchJson, delay: 0 });
+  assert.deepEqual(posts.map(p => [p.path.split('?')[0], p.rows.map(r => r.id || r.provider_id)]), [['/tcg_cards', ['haikyuu-1300']], ['/tcg_printings', ['1300']]]);
+  assert.deepEqual(stats.metadata.renumbered, [{ id: 'haikyuu-1231', storedId: 'haikyuu-1074', number: 'HV-P04-005', rarity: 'R' }]);
+  assert.equal(stats.metadata.renumberedCount, 1);
+  assert.equal(runs.at(-1).body.status, 'completed');
+});
+
 test('官方總數與實際取得張數不同時停止，不寫入', async () => {
   const fetchJson = async url => url.includes('master.php') ? { series: [] } : { items: [haikyuuItem(1, 'HV-P01-001', 'A')], count: 21 };
   const { db, posts, runs } = mockDb({});

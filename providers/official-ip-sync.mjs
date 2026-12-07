@@ -283,21 +283,34 @@ async function storedRows(db, path, source, select, filter = '') {
   }
 }
 
-async function writeNew(db, { source, series, cards, printings }) {
+/**
+ * 官方重編 ID：新 ID 的卡號＋稀有度已在庫裡（舊 ID）時，不當新卡寫入，只回報。
+ * 只給「卡號＋稀有度唯一」的來源用（排球少年、芙莉蓮）；七龍珠同卡號同稀有度有多張，不能用。
+ */
+export function splitRenumbered(newCards, storedCards) {
+  const key = row => `${row.official_card_number}|${row.rarity ?? ''}`;
+  const storedByKey = new Map(storedCards.filter(row => row.official_card_number).map(row => [key(row), row.id]));
+  const renumbered = newCards.filter(row => row.official_card_number && storedByKey.has(key(row))).map(row => ({ id: row.id, storedId: storedByKey.get(key(row)), number: row.official_card_number, rarity: row.rarity ?? null }));
+  const skip = new Set(renumbered.map(row => row.id));
+  return { cards: newCards.filter(row => !skip.has(row.id)), renumbered, skip };
+}
+
+async function writeNew(db, { source, series, cards, printings, guardRenumber = false }) {
   const [storedSeries, storedCards, storedPrintings] = await Promise.all([
     storedRows(db, '/tcg_series', source, 'id,official_code,name_ja,name_zh'),
     storedRows(db, '/tcg_cards', source, 'id,official_card_number,name_ja,rarity'),
     storedRows(db, '/tcg_printings', source, 'id,provider_id')
   ]);
   const newSeries = onlyNew(series, new Set(storedSeries.map(row => row.id)), row => row.id);
-  const newCards = onlyNew(cards, new Set(storedCards.map(row => row.id)), row => row.id);
-  const newPrintings = onlyNew(printings, new Set(storedPrintings.map(row => row.provider_id)), row => row.provider_id);
+  const fresh = onlyNew(cards, new Set(storedCards.map(row => row.id)), row => row.id);
+  const { cards: newCards, renumbered, skip } = guardRenumber ? splitRenumbered(fresh, storedCards) : { cards: fresh, renumbered: [], skip: new Set() };
+  const newPrintings = onlyNew(printings, new Set(storedPrintings.map(row => row.provider_id)), row => row.provider_id).filter(row => !skip.has(row.card_id));
   let written = 0;
   written += await insertOnly(db, '/tcg_series', newSeries, 'id');
   written += await insertOnly(db, '/tcg_cards', newCards, 'id');
   written += await insertOnly(db, '/tcg_printings', newPrintings, 'source,provider_id');
   return { written, newSeries: newSeries.map(row => row.id), newCards: newCards.map(row => row.id), newPrintings: newPrintings.length,
-    differences: officialDifferences(cards, storedCards).slice(0, 50), storedSeries };
+    differences: officialDifferences(cards, storedCards).slice(0, 50), renumbered: renumbered.slice(0, 50), renumberedCount: renumbered.length, storedSeries };
 }
 
 /**
@@ -373,10 +386,10 @@ export async function syncHaikyuu(db, { fetchJson = officialJson, delay = PAGE_D
     const storedSeries = await storedRows(db, '/tcg_series', HAIKYUU_SOURCE, 'id,name_zh');
     const seriesZh = new Map(storedSeries.map(row => [row.id, row.name_zh]));
     const rows = items.map(item => haikyuuCardRows(item, seriesZh.get(`haikyuu-${lower(item.product_type)}`) || null));
-    const result = await writeNew(db, { source: HAIKYUU_SOURCE, series: (master.series || []).map(haikyuuSeriesRow), cards: rows.map(r => r.card), printings: rows.map(r => r.printing) });
+    const result = await writeNew(db, { source: HAIKYUU_SOURCE, series: (master.series || []).map(haikyuuSeriesRow), cards: rows.map(r => r.card), printings: rows.map(r => r.printing), guardRenumber: true });
     stats.seen = items.length;
     stats.written = result.written;
-    stats.metadata = { ...stats.metadata, cards: items.length, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, basis: 'ADR 0034' };
+    stats.metadata = { ...stats.metadata, cards: items.length, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }
@@ -410,13 +423,13 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     if (items.length !== expected) throw new Error(`FRIEREN_COUNT_MISMATCH:${items.length}/${expected}`);
     const rows = items.map(weissCardRows), jpCards = rows.map(r => r.card);
     const en = weissEnglishRows(await collectWeissFrierenEn({ fetchText, delay }), jpCards);
-    const result = await writeNew(db, { source: WEISS_SOURCE, series: [...series.values()], cards: [...jpCards, ...en.cards], printings: [...rows.map(r => r.printing), ...en.printings] });
+    const result = await writeNew(db, { source: WEISS_SOURCE, series: [...series.values()], cards: [...jpCards, ...en.cards], printings: [...rows.map(r => r.printing), ...en.printings], guardRenumber: true });
     // 英文名只補空欄位，不覆蓋
     const blankEn = await storedRows(db, '/tcg_cards', WEISS_SOURCE, 'id', '&name_en=is.null');
     const filledNames = await patchRows(db, '/tcg_cards', blankEn.filter(row => en.enNameById.has(row.id)).map(row => ({ id: row.id, guard: 'name_en=is.null', body: { name_en: en.enNameById.get(row.id) } })));
     stats.seen = items.length + en.printings.length;
     stats.written = result.written + filledNames;
-    stats.metadata = { officialCount: expected, perExpansion, cards: items.length, enPrintings: en.printings.length, enOnlyCards: en.cards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, basis: 'ADR 0034' };
+    stats.metadata = { officialCount: expected, perExpansion, cards: items.length, enPrintings: en.printings.length, enOnlyCards: en.cards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }
