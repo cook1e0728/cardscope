@@ -27,6 +27,10 @@
   - Weiss（只收芙莉蓮，ADR 0034）：同步每 72h 正常，751 張＝官方總數，沒新卡，沒問題。
   - 排球少年：同步正常但**官方 11 月底重編卡片 ID**，同步用官方 ID 當主鍵，11-28 把 362 張當新卡寫入 → 1,075 列中 337 列是舊 ID 重複（卡號＋稀有度與官方新 ID 完全相同，每張卡在網站出現兩次）；另 6 個 ID（haikyuu-1225～1230）官方改指 HV-P04-001～004，庫裡仍是 HV-D04-008～013。計畫 `docs/evidence/haikyuu-id-renumber-20261207/plan.json`：刪 337、改 6（含 printings），完成後 738＝官方。收藏有存卡名快照，刪舊 ID 後清單仍顯示，點開會讀不到（第二庫 collection_sync 沒權限查，不知道有沒有人收）。**12-07 使用者同意，已完成**：備份 `backup-before-delete.json`（343 卡＋343 printings）→ 刪 343（cascade printings）→ 用同步轉換函式產生官方 6 列（1225～1230 = HV-P04-001～004）SQL 寫回（系列中文名手動加進 aliases／search_text）。現在 738 張＝官方、0 重複、0 不符、738 printings 都有圖；正式站 HV-P04 290 → 148 張。程式修正 **PR #113 已合併（fa8643f，只影響 GitHub Actions 的同步，Worker 不用部署）**（`splitRenumbered`：新 ID 的卡號＋稀有度已在庫就只回報 `metadata.renumbered`；只套排球少年、芙莉蓮，七龍珠同號同稀有度有 2,345 組不能套）。
   - Union Arena：**沒有自動同步**，只能手動 `scripts/import-union-arena.mjs plan-new／apply`（上次 12-02）。12-07 plan-new 試算：官方多 3 個系列 217 張（ウマ娘 UA59BT 178、UA59ST 27、NEW CARD SELECTION ヒロアカ 12），計畫 `docs/evidence/union-arena-plan-new-20261207/plan.json`。**12-07 已 apply** 217 張；`browse_refresh_keys('union-arena')` 經 PostgREST 一次跑會逾時，改分開呼叫 `browse_refresh_keys_build` → `_publish`（gen 8，11,652 張）。正式站三個新系列可瀏覽、官方圖 200。之後新彈仍要手動 plan-new／apply（沒有自動同步）。kv-snapshots 已手動觸發 catalog-coverage、sitemaps（run 47760671372，成功；關於頁總數 94,534 → 94,414）。
+- **12-07「解決現有問題」**：
+  - catalog health KV：**不是 bug**。過期後第一個請求先回舊資料、背景重算（12-07 05:17 UTC 已重算）；前面寫的「KV 過期也不會重算」是錯的。
+  - 深連結 `/?game=…&card=…` 背景開預設最新系列（日版 M6a）、網址被改寫成 m6a：**PR #114（未合併，等使用者看截圖）**。`restore()` 先讀 `/api/cards/<id>`（不帶 open=1）拿 seriesId 當進入系列。本機 1440／375 確認過背景變美版 151、網址 `region=US&series=…sv3pt5`；`npm test` 1387。合併後要 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。註：先試過讓詳細頁發事件，但正式頁面載入時詳細頁比 restore 更早開、卡片 API 在本機代理要 5 秒，時序不穩，放棄。
+  - 漲幅榜與詳細頁數字對不上：**不是 bug**。漲幅榜比兩筆快照（卡片上有標日期，例 11/21→12/06），詳細頁是即時價比「近 7 天」，區間不同。另：水伊布 Jungle 12 Cardmarket holo 11-21 €5.69 → 12-06 €33.88（+495%），可能是來源前後口徑不同（推測，未證實）。
 - 待確認：約 15:20 這輪 TIME_BUDGET 後，是否自動出現下一個 workflow_dispatch run（第一次實測接力）；之後 `completed` 出現、ex1 等舊系列 last 推到 12-04。
 
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）
