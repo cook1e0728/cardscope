@@ -22,6 +22,7 @@
 - 另修 #120 的 CI：語言選單焦點框改 2px 墨色，桌機首頁深色頂欄用 #F6F1E6（`scripts/beta-browser-smoke.mjs` 本機通過）。
 - 第二批（PR #122 已合併 bdd960d，`wrangler deploy` 版本 34a95d49，線上量過六類按鈕樣式正確）：帳號鈕、Google 同步鈕補紙影；首頁輪播箭頭由深色實心改白底次要鈕；收藏頁「全部收藏／願望單／可換」底線分頁改選擇膠囊（14px）；價格走勢分段鈕選中加 1.5px 墨框、未選字重 500（同 `.view-switch`）；放大工具列仍是深色底，只改膠囊形＋14px/600。截圖 `.claude/shots/buttons2/`。`.view-switch`（卡表分組／清單切換、詳細頁版本切換）是 14px 圓角分段控制，刻意保留不同形狀。
 - 按鈕四種角色（ADR 0061，PR #123 已合併 1372c54，`wrangler deploy` 版本 b7c107d1，線上量過價格分段鈕方角、均線開關凹陷、無 JS 錯誤）：使用者要功能一眼分得出來，放棄分段切換改膠囊；反過來把價格走勢 `.ptl-seg` 改成跟 `.view-switch` 一樣的方角凹槽。截圖 `.claude/shots/segment/`。agy 複查後補：價格走勢版本／均線／「從這天開始比較」改選擇膠囊（未選平貼凹槽底）；`.ptl-retry`、`.sync-google-btn` 改次要動作；卡片文字「原文／翻譯」`.text-switch` 改方角分段；ADR 補選中態、開關鈕歸類、狀態色、分段切換選項數四條規則。
+- 按鈕分級第三批（PR #124 已合併 45c4457，`wrangler deploy` 版本 9c52d660，線上 1440／375 量過、無 JS 錯誤）：agy 全站複查成立 10 條全修。同期時事日期 `.ptl-event-day` 改選擇膠囊；面交計算機 `.tc-*`、`.copy-list-close`、`.sync-btn` 一般鈕、`.ptl-ext-link`、側欄「顯示更多」改次要動作；同步提示按鈕改膠囊；語言選單 600 字重＋桌機滑過；補按下／滑過／焦點框。注意：`test/target-size.test.mjs` 要求 `:hover` 只能放在 `@media (hover:hover) and (pointer:fine){` 區塊內（要加寬度條件就巢狀）。截圖 `.claude/shots/buttons3/`。
 - 12-08 使用者同意後 #120、#121 依序 squash 合併，`npx wrangler deploy` 版本 9e33ee0b（純前端，未跑 kv-snapshots）；線上查過繁中／日 375／英的詳細頁：語言選單、翻譯、2×2 按鈕正常，無 JS 錯誤。
 
 ## 詳細頁「你可能有興趣」分區推薦（2026-12-08，agy swarm 實作、Claude 驗收，分支 `related-sections`）
