@@ -474,3 +474,14 @@ test('resolveCardForRelated：換成非 canonical 的實體卡時只留同地區
   assert.deepEqual(target.printings.map(p => p.seriesId), ['tw-s']);
   assert.deepEqual(relatedSeriesIds(target, []), ['tw-s']);
 });
+
+test('resolveGroups：成員直接寫 cardId 時不查資料庫（Union Arena 在第二個資料庫、異圖版和原版同卡號）', async () => {
+  const groups = [{ id: 'ua-pair', label: '拉姆／雷姆', members: [
+    { game: 'union-arena', cardId: 'ua-ram-p2', nameZh: '拉姆', region: 'JP', setCode: 'EX17BT', number: 'REZ-2-006', rarity: 'SR★★' },
+    { game: 'union-arena', cardId: 'ua-rem-p1', nameZh: '雷姆', region: 'JP', setCode: 'EX17BT', number: 'REZ-2-009', rarity: 'R★★' }
+  ] }];
+  const { cards, unresolved } = await resolveGroups({ groups, fetchJson: async () => { throw new Error('不該查資料庫'); } });
+  assert.deepEqual(unresolved, []);
+  assert.deepEqual(cards['ua-ram-p2'][0].cardIds, ['ua-rem-p1']);
+  assert.deepEqual(cards['ua-rem-p1'][0].cardIds, ['ua-ram-p2']);
+});
