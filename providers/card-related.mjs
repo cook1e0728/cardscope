@@ -92,9 +92,10 @@ const artRarityCode = card => String((card?.game ? topRarityCode(card) : null) |
 
 const cardNumberRaw = card => String(card?.officialCardNumber ?? card?.printings?.[0]?.localCardNumber ?? '').trim();
 
-const parseCardInt = card => {
-  const s = cardNumberRaw(card);
-  return /^\d+$/.test(s) ? parseInt(s, 10) : null;
+// 卡號拆成「前綴＋尾端數字」：寶可夢 201 → ('', 201)；Union Arena EX17BT/REZ-2-009 → ('EX17BT/REZ-2-', 9)。
+const splitCardNumber = raw => {
+  const m = String(raw || '').trim().match(/^(.*?)(\d+)$/);
+  return m ? { prefix: m[1], n: parseInt(m[2], 10), width: m[2].length } : null;
 };
 
 const stageRank = card => {
@@ -210,13 +211,13 @@ const publicCard = (card, extra = {}) => ({
   ...extra
 });
 
-const numberSpellings = n => [...new Set([String(n), String(n).padStart(3, '0')])];
+const numberSpellings = (prefix, n, width) => [...new Set([String(n), String(n).padStart(width, '0'), String(n).padStart(3, '0')].map(d => prefix + d))];
 
-const pickNeighbor = (rows, targetInt, preferredLen, selfId) => {
+const pickNeighbor = (rows, prefix, targetInt, preferredLen, selfId) => {
   const candidates = (rows || []).filter(r => {
     if (!r || r.id === selfId) return false;
-    const n = parseCardInt(r);
-    return n !== null && n === targetInt;
+    const num = splitCardNumber(cardNumberRaw(r));
+    return num !== null && num.prefix === prefix && num.n === targetInt;
   });
   if (!candidates.length) return null;
   candidates.sort((a, b) => {
@@ -251,7 +252,8 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   let partial = false;
   const autoCode = topRarityCode(card);
   const curNumRaw = cardNumberRaw(card);
-  const curNumInt = /^\d+$/.test(curNumRaw) ? parseInt(curNumRaw, 10) : null;
+  const curNum = splitCardNumber(curNumRaw);
+  const curNumInt = curNum ? curNum.n : null;
   const prevInt = curNumInt !== null && curNumInt > 0 ? curNumInt - 1 : null;
   const nextInt = curNumInt !== null ? curNumInt + 1 : null;
   const nameZhClean = String(card.nameZh || '').trim();
@@ -281,8 +283,8 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     if (!card.seriesId || curNumInt === null) return [];
     try {
       const spellings = [
-        ...(prevInt !== null ? numberSpellings(prevInt) : []),
-        ...(nextInt !== null ? numberSpellings(nextInt) : [])
+        ...(prevInt !== null ? numberSpellings(curNum.prefix, prevInt, curNum.width) : []),
+        ...(nextInt !== null ? numberSpellings(curNum.prefix, nextInt, curNum.width) : [])
       ];
       if (!spellings.length) return [];
       const params = new URLSearchParams({
@@ -449,8 +451,8 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     sameNameCount++;
   }
 
-  const prev = prevInt !== null ? pickNeighbor(prevNextRows, prevInt, curNumRaw.length, card.id) : null;
-  const next = nextInt !== null ? pickNeighbor(prevNextRows, nextInt, curNumRaw.length, card.id) : null;
+  const prev = prevInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, prevInt, curNumRaw.length, card.id) : null;
+  const next = nextInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, nextInt, curNumRaw.length, card.id) : null;
 
   return {
     data,

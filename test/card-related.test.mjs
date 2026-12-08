@@ -332,6 +332,21 @@ test('relatedForCard：prev/next 補零拼法與非數字卡號；name_zh 空白
   assert.equal(quiet.calls.length, 0);
 });
 
+test('relatedForCard：帶前綴卡號（Union Arena）上下張只認同前綴', async () => {
+  const ua = card('ua-009', { seriesId: 's-ua', officialCardNumber: 'EX17BT/REZ-2-009', rarity: 'R', nameZh: '', nameJa: '', metadata: {}, printings: [printing('ua-009', { seriesId: 's-ua', localCardNumber: 'EX17BT/REZ-2-009', rarity: 'R', rarityCode: 'R' })] });
+  const db = fakeDb({
+    prevNextCards: [
+      card('decoy-008', { seriesId: 's-ua', officialCardNumber: 'EX17BT/REZ-1-008', rarity: 'C' }),
+      card('ua-008', { seriesId: 's-ua', officialCardNumber: 'EX17BT/REZ-2-008', rarity: 'C' }),
+      card('ua-010', { seriesId: 's-ua', officialCardNumber: 'EX17BT/REZ-2-010', rarity: 'C' })
+    ]
+  });
+  const res = await relatedForCard({ card: ua, seriesList: [], fetchJson: db.fetchJson, resolved: { cards: {} } });
+  assert.match(decodeURIComponent(db.calls.find(c => c.includes('official_card_number'))), /"EX17BT\/REZ-2-008"/);
+  assert.equal(res.meta.prev.id, 'ua-008');
+  assert.equal(res.meta.next.id, 'ua-010');
+});
+
 test('relatedForCard：低階卡不查稀有度／art；單一查詢失敗只丟該分區並標 partial', async () => {
   const low = card('low', { rarity: 'R', nameZh: '', nameJa: '', officialCardNumber: 'SV-P', metadata: {}, printings: [printing('low', { rarity: 'R', rarityCode: 'R', localCardNumber: 'SV-P' })] });
   const quiet = fakeDb();
