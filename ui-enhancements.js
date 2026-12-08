@@ -2703,3 +2703,25 @@ renderAccountAvatar();
   for(const type of ['pointerdown','keydown','wheel'])document.addEventListener(type,hide,{passive:true,capture:true});
   window.addEventListener('scroll',hide,{passive:true,capture:true});window.addEventListener('blur',hide);
 })();
+
+// 分頁底線：每組切換只有一條底線，選中改變時從舊位置滑到新位置，看得出從哪裡換到哪裡（樣式在 look-v2.css 末尾 .tab-bar）。
+// 整組重畫（innerHTML）時沒有舊位置可滑，就直接出現在新位置。
+(()=>{
+  if(typeof document==='undefined'||typeof MutationObserver!=='function'||!document.body)return;
+  const GROUPS='.series-band-regions,.series-band-tabs,.view-switch',ON=':is(.on,[aria-pressed="true"],[aria-selected="true"])';
+  const last=new Map(); // 整組重畫時，從上一次的位置滑過來
+  const place=group=>{
+    const on=group.querySelector(`:scope>button${ON}`);let bar=group.querySelector(':scope>.tab-bar');
+    if(!on||!on.offsetWidth){if(bar)bar.style.opacity='0';return}
+    if(getComputedStyle(group).position==='static')group.style.position='relative';
+    // 位置與大小交給 CSS 決定形狀（底線或色塊）：--x／--y 是按鈕左上角，--w／--h 是按鈕寬高
+    const key=`${group.className}|${group.getAttribute('aria-label')||''}`,next={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight};
+    const put=v=>{for(const k of ['x','y','w','h'])bar.style.setProperty('--'+k,v[k]+'px')};
+    if(!bar){bar=document.createElement('span');bar.className='tab-bar';bar.setAttribute('aria-hidden','true');bar.style.transition='none';put(last.get(key)||next);group.prepend(bar);void bar.offsetWidth;bar.style.transition=''}
+    put(next);bar.style.opacity='1';last.set(key,next);
+  };
+  let queued=false;const all=()=>{queued=false;document.querySelectorAll(GROUPS).forEach(place)};
+  const soon=()=>{if(!queued){queued=true;requestAnimationFrame(all)}};
+  new MutationObserver(records=>{if(records.some(r=>!(r.target.classList?.contains('tab-bar'))&&!(r.type==='childList'&&[...r.addedNodes].every(n=>n.classList?.contains('tab-bar')))))soon()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-pressed','aria-selected','hidden']});
+  window.addEventListener('resize',soon,{passive:true});document.fonts?.ready?.then(soon);soon();
+})();
