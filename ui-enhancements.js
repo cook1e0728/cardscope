@@ -2714,9 +2714,11 @@ renderAccountAvatar();
     const on=group.querySelector(`:scope>button${ON}`);let bar=group.querySelector(':scope>.tab-bar');
     if(!on||!on.offsetWidth){if(bar)bar.style.opacity='0';return}
     if(getComputedStyle(group).position==='static')group.style.position='relative';
-    const key=`${group.className}|${group.getAttribute('aria-label')||''}`,next=`translate(${on.offsetLeft}px,${on.offsetTop+on.offsetHeight-6}px) scaleX(${on.offsetWidth/100})`;
-    if(!bar){bar=document.createElement('span');bar.className='tab-bar';bar.setAttribute('aria-hidden','true');bar.style.transition='none';bar.style.transform=last.get(key)||next;group.append(bar);void bar.offsetWidth;bar.style.transition=''}
-    bar.style.transform=next;bar.style.opacity='1';last.set(key,next);
+    // 位置與大小交給 CSS 決定形狀（底線或色塊）：--x／--y 是按鈕左上角，--w／--h 是按鈕寬高
+    const key=`${group.className}|${group.getAttribute('aria-label')||''}`,next={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight};
+    const put=v=>{for(const k of ['x','y','w','h'])bar.style.setProperty('--'+k,v[k]+'px')};
+    if(!bar){bar=document.createElement('span');bar.className='tab-bar';bar.setAttribute('aria-hidden','true');bar.style.transition='none';put(last.get(key)||next);group.prepend(bar);void bar.offsetWidth;bar.style.transition=''}
+    put(next);bar.style.opacity='1';last.set(key,next);
   };
   let queued=false;const all=()=>{queued=false;document.querySelectorAll(GROUPS).forEach(place)};
   const soon=()=>{if(!queued){queued=true;requestAnimationFrame(all)}};

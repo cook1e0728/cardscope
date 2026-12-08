@@ -1347,7 +1347,7 @@ html body:not(#_q) :is(.detail-collect .detail-wish,.detail-copy-btn,.detail-act
   html body:not(#_q) :is(.detail-collect .detail-wish,.detail-copy-btn,.detail-actions [data-share-card]):hover{text-decoration-color:currentColor}
 }
 /* 一組一條會滑動的底線（ui-enhancements.js 末尾加的 .tab-bar）；有它時按鈕自己的底線改當「滑過提示」，淡淡浮出 */
-html body:not(#_q) .tab-bar{position:absolute;left:0;top:0;width:100px;height:2px;border-radius:1px;background:var(--ip-ink,var(--ink,#1F1B16));transform-origin:0 0;pointer-events:none;transition:transform .24s var(--ease,cubic-bezier(.23,1,.32,1)),opacity .15s ease}
+html body:not(#_q) .tab-bar{position:absolute;left:0;top:0;z-index:0;width:var(--w,0);height:2px;border-radius:1px;background:var(--ip-ink,var(--ink,#1F1B16));transform:translate(var(--x,0),calc(var(--y,0) + var(--h,0) - 6px));pointer-events:none;transition:transform .24s var(--ease,cubic-bezier(.23,1,.32,1)),width .24s var(--ease,cubic-bezier(.23,1,.32,1)),opacity .15s ease}
 html body:not(#_q) :is(.series-band-regions,.series-band-tabs,.view-switch):has(>.tab-bar) button::after{opacity:0;transform:scaleX(1);background:var(--ink-2,#5A5348);transition:opacity .15s ease}
 @media (hover:hover) and (pointer:fine){
   html body:not(#_q) :is(.series-band-regions,.series-band-tabs,.view-switch):has(>.tab-bar) button:not(.on,[aria-pressed="true"],[aria-selected="true"]):hover::after{opacity:.3}
