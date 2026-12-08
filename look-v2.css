@@ -1401,3 +1401,8 @@ html[lang="zh-Hans"]{--font-cjk:'Noto Sans SC';--font-title:'Noto Sans SC'}
 html[lang="en"]{--font-title:'Space Grotesk',var(--font-cjk)}
 html.look-clean[lang="ja"],html.look-clean[lang="ko"],html.look-clean[lang="zh-Hans"]{--lc-display:var(--font-cjk),sans-serif}
 html[lang="ja"] .hero-intro h1,html[lang="ko"] .hero-intro h1{word-break:keep-all}
+/* 外語字比繁中長：遊戲卡名稱維持一行（ヴァイスシュヴァルツ會折行）；卡片資料的標籤欄依最長標籤對齊，不讓 Card number 折成兩行 */
+html:not([lang="zh-Hant"]) body[data-view="landing"] .channel b{max-width:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.look-clean:not([lang="zh-Hant"]) .card-identity{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);column-gap:var(--s3)}
+html.look-clean:not([lang="zh-Hant"]) .card-identity>div{grid-column:1/-1;grid-template-columns:subgrid}
+html.look-clean:not([lang="zh-Hant"]) .card-identity dt{white-space:nowrap}
