@@ -1,0 +1,104 @@
+// 多語介面（第一階段）：語系存在 localStorage，換語言就重新整理。第三階段改網址子路徑時，只要改 detect()。
+// 字典的鍵就是繁中原文：繁中（預設）完全不載字典、畫面不變；其他語系缺鍵時退回繁中。
+// 必須在 index.html 靜態標記之後、其他程式之前同步載入：它會立刻翻譯 data-i18n 元素，並提供全域 t()。
+(function (root) {
+  'use strict';
+  const DEFAULT = 'zh-TW';
+  const STORE_KEY = 'cardseek-lang';
+  const LANGS = {
+    'zh-TW': { label: '台灣（繁體中文）', short: '繁中', html: 'zh-Hant' },
+    ja: { label: 'Japan（日本語）', short: '日本語', html: 'ja' },
+    en: { label: 'Global（English）', short: 'EN', html: 'en' },
+    ko: { label: '한국（한국어）', short: '한국어', html: 'ko' },
+    'zh-CN': { label: '中国大陆（简体中文）', short: '简中', html: 'zh-Hans' }
+  };
+
+  function detect(storage) {
+    try {
+      const saved = storage && storage.getItem(STORE_KEY);
+      if (saved && Object.prototype.hasOwnProperty.call(LANGS, saved)) return saved;
+    } catch { /* 無痕模式等讀不到 localStorage：用預設 */ }
+    return DEFAULT;
+  }
+
+  // shortcut: 同步 XHR 會擋住頁面一下（只有非繁中才發生）；第三階段由伺服器依網址直接內嵌字典時拿掉。
+  function loadDict(lang, Xhr) {
+    if (lang === DEFAULT || !Xhr) return {};
+    try {
+      const xhr = new Xhr();
+      xhr.open('GET', `/locales/${lang}.json`, false);
+      xhr.send();
+      if (xhr.status === 200) return JSON.parse(xhr.responseText) || {};
+    } catch { /* 離線或字典壞掉：退回繁中 */ }
+    return {};
+  }
+
+  function create({ lang = DEFAULT, dict = {} } = {}) {
+    const has = Object.prototype.hasOwnProperty;
+    function t(key, vars) {
+      let text = has.call(dict, key) && typeof dict[key] === 'string' && dict[key] ? dict[key] : key;
+      if (vars) text = text.replace(/\{(\w+)\}/g, (m, name) => (has.call(vars, name) ? String(vars[name]) : m));
+      return text;
+    }
+    // data-i18n：值留空就以目前文字為鍵；data-i18n-attr 列出要翻譯的屬性（空白分隔），以屬性原值為鍵。
+    function apply(scope) {
+      if (lang === DEFAULT || !scope) return;
+      for (const el of scope.querySelectorAll('[data-i18n]')) {
+        const key = el.getAttribute('data-i18n') || el.textContent.trim();
+        if (key) el.textContent = t(key);
+      }
+      for (const el of scope.querySelectorAll('[data-i18n-attr]')) {
+        for (const name of el.getAttribute('data-i18n-attr').split(/\s+/)) {
+          const value = name && el.getAttribute(name);
+          if (value) el.setAttribute(name, t(value));
+        }
+      }
+    }
+    return { lang, t, apply, langs: LANGS, defaultLang: DEFAULT };
+  }
+
+  function setLang(lang, storage, reload) {
+    if (!Object.prototype.hasOwnProperty.call(LANGS, lang)) return;
+    try { storage.setItem(STORE_KEY, lang); } catch { /* 存不了也照樣切換這一頁 */ }
+    reload();
+  }
+
+  // 頁首 🌐 選單：<details id="langMenu"> 內的 [data-lang] 按鈕。
+  function bindMenu(doc, i18n, onPick) {
+    const menu = doc.getElementById('langMenu');
+    if (!menu) return;
+    const current = menu.querySelector('.lang-cur');
+    if (current) current.textContent = LANGS[i18n.lang].short;
+    for (const btn of menu.querySelectorAll('[data-lang]')) {
+      const on = btn.getAttribute('data-lang') === i18n.lang;
+      btn.setAttribute('aria-current', on ? 'true' : 'false');
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('data-lang') === i18n.lang) { menu.open = false; return; }
+        onPick(btn.getAttribute('data-lang'));
+      });
+    }
+    doc.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+    doc.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  }
+
+  const api = { LANGS, DEFAULT, STORE_KEY, detect, loadDict, create, setLang, bindMenu };
+  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+
+  let storage = null;
+  try { storage = root.localStorage; } catch { /* 讀不到就用預設 */ }
+  const lang = detect(storage);
+  const i18n = create({ lang, dict: loadDict(lang, root.XMLHttpRequest) });
+  root.I18N = Object.assign(i18n, { setLang: next => setLang(next, storage, () => root.location.reload()) });
+  root.t = i18n.t;
+  const doc = root.document;
+  if (doc) {
+    if (lang !== DEFAULT) {
+      doc.documentElement.lang = LANGS[lang].html;
+      doc.title = i18n.t(doc.title);
+    }
+    i18n.apply(doc);
+    bindMenu(doc, i18n, root.I18N.setLang);
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

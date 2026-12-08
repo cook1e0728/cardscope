@@ -1,6 +1,6 @@
 // HTTP 安全標頭、CSP、靜態白名單與共用回應輔助（無 node:* 依賴，Node 與 Cloudflare Workers 共用單一事實來源）。
 
-export const PUBLIC_STATIC = /^\/(?:[a-z0-9-]+\.(?:js|css)|manifest\.webmanifest|index\.html|googlefb9a9f93e94c056f\.html|assets\/(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|svg|ico|woff2?)|data\/(?:rarity-rankings|game-taxonomy)\.json)$/;
+export const PUBLIC_STATIC = /^\/(?:[a-z0-9-]+\.(?:js|css)|manifest\.webmanifest|index\.html|googlefb9a9f93e94c056f\.html|assets\/(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|svg|ico|woff2?)|data\/(?:rarity-rankings|game-taxonomy)\.json|locales\/(?:zh-TW|ja|en|ko|zh-CN)\.json)$/;
 
 export const REVALIDATE_EXTENSIONS = new Set(['.html', '.js', '.css', '.webmanifest']);
 
