@@ -138,7 +138,7 @@ test('price-history endpoint: groups per card, source and variant, keeps 180 day
 
 test('detail page wiring: no tabs; the trend slot sits in the price block and loads only when it scrolls into view', async () => {
   const [ui, html] = await Promise.all(['../ui-enhancements.js', '../index.html'].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
-  assert.match(ui, /<section class="dpanel dpanel-trend"><h4 class="dpanel-title">價格走勢<\/h4><div class="price-trend" data-price-trend="\$\{e\(id\)\}"><\/div><\/section>/);
+  assert.match(ui, /<section class="dpanel dpanel-trend"><h4 class="dpanel-title">\$\{t\('價格走勢'\)\}<\/h4><div class="price-trend" data-price-trend="\$\{e\(id\)\}"><\/div><\/section>/);
   assert.doesNotMatch(ui, /data-detail-tab|DETAIL_TABS|detailPanel\(/, '階段 4 起沒有分頁');
   const bind = ui.match(/function bindPriceTrend[^]*?\n\}/)[0];
   assert.match(bind, /new IntersectionObserver\(entries=>\{if\(entries\.some\(entry=>entry\.isIntersecting\)\)\{watch\.disconnect\(\);load\(\)\}\}/, '走勢區塊進入視窗才請求');

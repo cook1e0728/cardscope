@@ -8,7 +8,7 @@ const read=name=>readFile(new URL(`../${name}`,import.meta.url),'utf8');
 test('DES-03：收錄版本列不再每列重複「點擊查看此版本的卡圖」，讀屏說明保留',async()=>{
   const ui=await read('ui-enhancements.js');
   assert.doesNotMatch(ui,/<span class="meta">點擊查看此版本的卡圖<\/span>/);
-  assert.match(ui,/<span class="sr-only">，點擊查看此版本的卡圖<\/span>/);
+  assert.match(ui,/<span class="sr-only">\$\{t\('，點擊查看此版本的卡圖'\)\}<\/span>/);
 });
 
 test('DES-04：價格區一層白卡，卡內小項目改細線，不再盒中盒',async()=>{
@@ -36,7 +36,7 @@ test('DES-08：世代分頁超過 4 個時收起第 4 個以後，「更多世�
 
 test('DES-01／11：卡面文字包成側板白卡；隱私頁有本頁目錄',async()=>{
   const [ui,html]=await Promise.all([read('ui-enhancements.js'),read('index.html')]);
-  assert.equal((ui.match(/<section class="dpanel dpanel-text"><h3 class="dpanel-title">卡片文字<\/h3>/g)||[]).length,2);
+  assert.equal((ui.match(/<section class="dpanel dpanel-text"><h3 class="dpanel-title">\$\{t\('卡片文字'\)\}<\/h3>/g)||[]).length,2);
   assert.match(html,/<nav class="info-toc" aria-label="本頁目錄"><b>本頁目錄<\/b><a href="#privacy">隱私說明<\/a><a href="#sources">資料來源<\/a><a href="#rights">/);
 });
 

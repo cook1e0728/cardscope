@@ -39,6 +39,7 @@ function makeUiSandbox() {
     '\nconst cardOpenId = card => card?.id;';
   const sandbox = {
     window: {},
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     zhParts: v => {
       const s = String(v || '').trim();
       return { name: s, note: '' };

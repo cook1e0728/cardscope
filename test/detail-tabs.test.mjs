@@ -12,7 +12,8 @@ const rankings = JSON.parse(readFileSync(new URL('../data/rarity-rankings.json',
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const canonicalCode = html.match(/const rarityRankingToken=.*\|\|raw\};/)[0];
-const context = vm.createContext({ e: esc, rn: region => ({ JP: '日版', TW: '台版' }[region] || region), rarityRankings: rankings, cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game });
+const tStub = (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k;
+const context = vm.createContext({ e: esc, t: tStub, rn: region => ({ JP: '日版', TW: '台版' }[region] || region), rarityRankings: rankings, cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game });
 vm.runInContext(`${canonicalCode}\n${between('function rarityInfo', '// DP-era')}\n${between('const DETAIL_SOURCE_NAMES', '// ADR 0042')}`, context);
 const run = code => vm.runInContext(code, context);
 
@@ -34,9 +35,9 @@ test('稀有度：長名稱換成代碼、全名放 title，NONE 顯示無標記
 test('格子、清單、分組標題與收錄版本都經由稀有度代碼顯示', () => {
   assert.match(ui, /rarityHtml=cardRarityMarkup\(card\)/);
   assert.match(ui, /<span>\$\{rarityHtml\}<\/span>\$\{versionMarkup\}/);
-  assert.match(ui, /data-tier="\$\{rarityTier\(rarity,card\.game\)\}"[^>]*>\$\{rarityHtml===RARITY_PENDING\?'待補':rarityHtml\}<\/span>/, '卡牆的稀有度標籤：已知的走稀有度代碼；沒有稀有度時顯示「待補」，全文放 title');
+  assert.match(ui, /data-tier="\$\{rarityTier\(rarity,card\.game\)\}"[^>]*>\$\{rarityHtml===RARITY_PENDING\?t\('待補'\):rarityHtml\}<\/span>/, '卡牆的稀有度標籤：已知的走稀有度代碼；沒有稀有度時顯示「待補」，全文放 title');
   assert.match(ui, /rarityMarkup\(rarity,gameId\)\|\|e\(rarity\)/);
-  assert.match(ui, /<dt>稀有度<\/dt><dd>\$\{rarities\}/);
+  assert.match(ui, /<dt>\$\{t\('稀有度'\)\}<\/dt><dd>\$\{rarities\}/);
   assert.doesNotMatch(ui, /\$\{e\(rarity\)\}<\/span>/, '不再直接輸出原文稀有度');
 });
 
@@ -45,7 +46,7 @@ test('沒有分頁：資訊與價格連續排列，價格區塊有標題可跳�
   assert.doesNotMatch(html, /detail-tabs/);
   assert.doesNotMatch(ui, /api\/reports|reportList/, '開卡不再請求 /api/reports，回報面板程式已移除');
   // 價格區塊：標題（可聚焦、跳轉的目標）＋價格內容（市場資料回來前標 aria-busy，只有這塊在忙）
-  assert.match(ui, /<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><h3 class="detail-section-title" id="detailPriceTitle" tabindex="-1">價格<\/h3>\$\{quickShopsHtml\}<div data-price-body aria-busy="true">/);
+  assert.match(ui, /<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><h3 class="detail-section-title" id="detailPriceTitle" tabindex="-1">\$\{t\('價格'\)\}<\/h3>\$\{quickShopsHtml\}<div data-price-body aria-busy="true">/);
   assert.match(ui, /body\.removeAttribute\('aria-busy'\)/, '市場資料回來後只拿掉價格區塊的忙碌標記');
   // 頂端列：上一張、下一張、位置、跳到價格、關閉，都在 #detail 之外（換卡重畫時焦點與狀態不掉）
   for (const marker of ['data-card-step="-1"', 'data-card-step="1"', 'id="detailPos"', 'data-detail-jump', 'id="close"']) assert.ok(html.includes(marker), marker);
@@ -109,7 +110,7 @@ test('資訊分頁：系列名（含版本與代碼）、資料來源名稱、�
     assert.ok(run(`DETAIL_SOURCE_NAMES['${id}']`), `${id} 有中文顯示名稱`);
   }
   assert.match(ui, /\$\{detailInfoMeta\(c,ps,selectedPrinting\)\}\$\{cardTextBlock\(c\)\}/);
-  assert.match(ui, /return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">卡片文字<\/h3><div class="text-switch">/, '有卡面文字才出現「卡片文字」標題');
+  assert.match(ui, /return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">\$\{t\('卡片文字'\)\}<\/h3><div class="text-switch">/, '有卡面文字才出現「卡片文字」標題');
 });
 
 test('詳細頁「原文／中文翻譯」切換鈕標示 aria-pressed 並在切換時同步更新', () => {
@@ -128,7 +129,7 @@ test('詳細頁「原文／中文翻譯」切換鈕標示 aria-pressed 並在切
   const origBtn = mkBtn('original', true), zhBtn = mkBtn('translated', false);
   const origPanel = {dataset: {textPanel: 'original'}, hidden: false}, zhPanel = {dataset: {textPanel: 'translated'}, hidden: true};
   const sandbox = vm.createContext({
-    e,
+    e, t: tStub,
     document: {
       querySelectorAll: sel => sel === '[data-text-mode]' ? [origBtn, zhBtn] : sel === '[data-text-panel]' ? [origPanel, zhPanel] : []
     }
@@ -160,9 +161,9 @@ test('SAMPLE 浮水印只有一套：角落預覽已移除，卡圖自帶 SAMPLE
 
 test('我的收藏：用語統一為「我的收藏」與「張」，並提供 window.openCollection', () => {
   assert.doesNotMatch(ui, /追蹤清單|\$\{totalQuantity\} 件| 件<|件數/);
-  assert.match(ui, /<span class="wl-count"><b>我的收藏<\/b> 共 \$\{collectionTotal\(\)\} 張<\/span>/);
+  assert.match(ui, /<span class="wl-count"><b>\$\{t\('我的收藏'\)\}<\/b> \$\{t\('共 \{n\} 張',\{n:collectionTotal\(\)\}\)\}<\/span>/);
   assert.match(ui, /function collectionTotal\(\)\{return collectionIds\(\)\.length\}/, '頂部摘要與清單視窗用同一個張數（一張卡算一張，不計張數）');
-  assert.match(ui, /<b>已加入我的收藏<\/b>/);
+  assert.match(ui, /<b>\$\{t\('已加入我的收藏'\)\}<\/b>/);
   assert.doesNotMatch(ui, /watchlist-inline/, '卡片上只有收藏開關，不顯示張數');
   assert.match(ui, /window\.openCollection=openCollection;/);
   assert.match(ui, /function openCollection\(\)\{return window\.openView\?\.\('collection'\)\}/, '頂欄與底部導覽走 pushState 的收藏頁，不再開對話框');

@@ -113,7 +113,7 @@ test('wiring: store loads before the UI, keys are the physical card id, the dial
   assert.match(ui, /fetch\('\/api\/prices\/reference',\{method:'POST'/);
   assert.match(ui, /slice\(index,index\+100\)/, 'batches of 100');
   assert.match(ui, /const key=entryKey\(card\)/, 'tile buttons use the physical card id (or the legacy key already stored)');
-  assert.match(ui, /function toggleFavorite\(id\)\{[\s\S]*?confirm\(`從「我的收藏」移除/, 'removal asks first (the star, ± and the side panel all go through toggleFavorite)');
+  assert.match(ui, /function toggleFavorite\(id\)\{[\s\S]*?confirm\(t\('從「我的收藏」移除/, 'removal asks first (the star, ± and the side panel all go through toggleFavorite)');
   assert.doesNotMatch(ui, /api\.tcgdex\.net/, 'no external price call from the browser');
   for (const field of ['condition', 'finish', 'note']) assert.match(ui, new RegExp(`data-coll-field="${field}"`));
   assert.match(ui, /<label>品況<select/);

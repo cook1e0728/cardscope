@@ -9,6 +9,7 @@ const start=ui.indexOf('let seriesIndex=null'),end=ui.indexOf('function cardMark
 // The label helpers read C.series, browse, activeSearch, rn and setCodeText from the page; stub just those.
 function labels({series=[],browse={seriesId:''},activeSearch=null}={}){
   const context=vm.createContext({C:{series},browse,activeSearch,inCollectionView:()=>false,e:value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;'),
+    t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k,
     rn:(region,game)=>region==='TW'&&game==='onepiece'?'亞洲日文版':({JP:'日版',TW:'台版',US:'美版'}[region]||region||'版本待補'),
     setCodeText:value=>/^unspecified$/i.test(String(value||'').trim())?'':String(value||'')});
   vm.runInContext(ui.slice(start,end),context);
@@ -51,5 +52,5 @@ test('日版／台版寶可夢卡借用英文版圖時標「英文版卡圖」�
   assert.equal(run({ game: 'pokemon', region: 'US' }, en), false);
   assert.equal(run({ game: 'pokemon', region: 'JP' }, 'https://www.pokemon-card.com/assets/x.jpg'), false);
   assert.equal(run({ game: 'onepiece', region: 'JP' }, en), false);
-  assert.match(ui, /options\.englishStandIn\?'<span class="card-lang-note"/);
+  assert.match(ui, /options\.englishStandIn\?`<span class="card-lang-note"/);
 });

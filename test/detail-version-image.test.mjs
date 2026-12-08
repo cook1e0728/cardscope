@@ -19,8 +19,8 @@ test('收錄版本列出稀有度，其他卡的版本可點擊切換且不改�
 test('卡圖下方的版本切換：2–4 個版本、各屬一個地區、名稱不重複才顯示；沒有自己卡圖的版本標「無圖」並說明暫用哪一版的圖', () => {
   assert.match(source, /list\.length<2\|\|list\.length>4\|\|list\.some\(p=>regionsOf\(String\(p\.cardId\)\)\.size>1\)\)return''/);
   assert.match(source, /if\(new Set\(plain\)\.size<plain\.length\)return''/);
-  assert.match(source, /noOwnImage\(p\)\?' <small>· 無圖<\/small>'/);
-  assert.match(source, /卡圖還沒收錄，先顯示\$\{e\(rn\(standInFrom\.region,c\.game\)\)\}的圖。/);
+  assert.match(source, /noOwnImage\(p\)\?` <small>· \$\{t\('無圖'\)\}<\/small>`/);
+  assert.match(source, /t\('\{region\}卡圖還沒收錄，先顯示\{from\}的圖。',\{region:rn\(selectedPrinting\.region,c\.game\),from:rn\(standInFrom\.region,c\.game\)\}\)/);
   // zh-TW 與 zh-Hant-TW 視為同一語言
   const sameLang = new Function(`${source.match(/const sameLang=[^\n]*/)[0]};return sameLang`)();
   assert.equal(sameLang('zh-TW', 'zh-Hant-TW'), true);

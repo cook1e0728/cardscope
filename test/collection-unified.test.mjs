@@ -13,10 +13,12 @@ const CS = win.CollectionStore;
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+const tStub = (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k;
+
 function collection({ stored = {}, legacy = [], watchlist = {}, confirmAnswer = true, failWrites = false } = {}) {
   const storage = new Map(Object.entries(stored)), asked = [];
   const sandbox = vm.createContext({
-    CS, watchlist, watchlistMeta: {}, legacyFavoriteIds: legacy, renderedCards: new Map(), currentCardRows: [], asked, repaints: [], repaintCollected: (...args) => { sandbox.repaints.push(args); sandbox.renderDetailCollect(); },
+    CS, t: tStub, e: esc, watchlist, watchlistMeta: {}, legacyFavoriteIds: legacy, renderedCards: new Map(), currentCardRows: [], asked, repaints: [], repaintCollected: (...args) => { sandbox.repaints.push(args); sandbox.renderDetailCollect(); },
     uiLocal: { get: (key, fallback) => storage.get(key) || fallback, set: (key, value) => { if (failWrites) return false; storage.set(key, value); return true; } },
     name: card => card.nameZh, cards() {}, renderDetailCollect() {}, showCollectionToast() {}, allKnownCards: () => [], cardSnapshot: (card, key) => ({ id: key, nameZh: card.nameZh }),
     confirm: message => { asked.push(message); return confirmAnswer; }
@@ -116,7 +118,7 @@ test('collection page: wall rows keep the saved snapshot, the side list counts o
 // --- detail page: 收錄版本
 const lnSource = html.match(/ln=l=>.*?(?=,original=)/)[0];
 const detail = vm.createContext({
-  e: esc, C: { series: [
+  e: esc, t: tStub, C: { series: [
     { id: 'pokemon-official-tw-m4', nameZh: '忍者飛旋', officialCode: 'M4', region: 'TW' },
     { id: 'pokemon-tcgdex-ja-m4', nameJa: 'ニンジャスピナー', officialCode: 'M4', region: 'JP' }
   ] },
@@ -165,8 +167,8 @@ test('收錄版本: Yu-Gi-Oh! shows the printed number first with the passcode a
   assert.equal(run(`detailNumber(${JSON.stringify({ game: 'yugioh', officialCardNumber: 'QCCU-JP002' })},{localCardNumber:'QCCU-JP002'})`), 'QCCU-JP002');
   assert.equal(run(`setCodeText('unspecified')`), '');
   assert.equal(run(`setCodeText('SV6a')`), 'SV6a');
-  assert.match(ui, /setCodeText\(p\.localSetCode\)\|\|'系列未標示'/);
-  assert.match(ui, /<dt>卡號<\/dt><dd>\$\{detailNumber\(c,selectedPrinting\)\}/);
+  assert.match(ui, /setCodeText\(p\.localSetCode\)\|\|t\('系列未標示'\)/);
+  assert.match(ui, /<dt>\$\{t\('卡號'\)\}<\/dt><dd>\$\{detailNumber\(c,selectedPrinting\)\}/);
 });
 
 // --- detail page: 收藏按鈕

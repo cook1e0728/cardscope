@@ -94,7 +94,7 @@ test('D2: data-spa 連結走 pushState 站內導覽，不整頁重載', async ()
 const crumbSource = slice(ui, 'function crumbTrail(', '\n// ── 分頁標題 end');
 function crumbContext(extra = {}) {
   const context = vm.createContext({
-    e: esc, G: id => ({ pokemon: { nameZh: '寶可夢' }, onepiece: { nameZh: '航海王' } }[id] || {}), rn: (region, game) => (region === 'TW' && game === 'onepiece' ? '亞洲日文版' : { JP: '日版', TW: '台版', US: '美版' }[region] || region),
+    e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, G: id => ({ pokemon: { nameZh: '寶可夢' }, onepiece: { nameZh: '航海王' } }[id] || {}), rn: (region, game) => (region === 'TW' && game === 'onepiece' ? '亞洲日文版' : { JP: '日版', TW: '台版', US: '美版' }[region] || region),
     titleName: row => row.nameZh || row.officialCode || '', URLSearchParams, ...extra
   });
   vm.runInContext(crumbSource, context);
