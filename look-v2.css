@@ -1319,3 +1319,63 @@ a.card-open-hit{display:block}
 /* 「載入更多」是連結：按鈕會自動垂直置中，連結要靠行高 */
 a.load-more{width:fit-content;line-height:42px;text-align:center;text-decoration:none}
 html.look-clean body[data-view] a.load-more{line-height:var(--btn-h,44px)}
+
+/* ===== 11. 詳細頁「你可能有興趣」分區推薦（對齊設計預覽 docs/design-previews/redesign/card.html） ===== */
+html.look-clean .detail-related{margin:40px 0 0;padding:28px 0 0;border:0;border-top:2px solid var(--v2-ink);border-radius:0;background:transparent;box-shadow:none}
+html.look-clean .detail-related .recs-title{margin:0 0 4px;font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--v2-ink)}
+html.look-clean .detail-related .recs-lede{margin:0 0 24px;font-size:var(--fs-sub);color:var(--v2-ink-2)}
+html.look-clean .detail-related .recs-nav{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--v2-line);border-bottom:1px solid var(--v2-line)}
+html.look-clean .detail-related .recs-nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:12px 0;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
+html.look-clean .detail-related .recs-nav-next{grid-column:2;justify-content:flex-end;text-align:right}
+html.look-clean .detail-related .recs-nav-prev+.recs-nav-next{border-left:1px solid var(--v2-line);padding-left:16px}
+html.look-clean .detail-related .recs-nav img{display:block;width:40px;height:auto;flex:none}
+html.look-clean .detail-related .recs-nav small{display:block;font-size:var(--fs-note);color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+html.look-clean .detail-related .recs-nav b{font-size:var(--fs-14);font-weight:600;color:var(--v2-ink)}
+html.look-clean .detail-related .rec-block{padding:28px 0;border-bottom:1px solid var(--v2-line)}
+html.look-clean .detail-related .rec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+html.look-clean .detail-related .rec-head h3{margin:0;font-size:var(--fs-body);font-weight:700;color:var(--v2-ink)}
+html.look-clean .detail-related .rec-why{margin:0;font-size:var(--fs-sub);color:var(--v2-ink-2)}
+html.look-clean .detail-related .art-strip{display:flex;gap:0;width:max-content;max-width:100%}
+html.look-clean .detail-related .art-strip>*{display:block;position:relative;flex:0 1 220px;min-width:0;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
+html.look-clean .detail-related .art-strip img{display:block;width:100%;height:auto}
+html.look-clean .detail-related .art-strip .cap{display:block;padding-top:8px;font-size:var(--fs-note);color:var(--v2-ink-2)}
+html.look-clean .detail-related .art-strip .cap b{color:var(--v2-ink);font-weight:600;font-size:var(--fs-sub)}
+html.look-clean .detail-related .art-strip .here .cap::before{content:'這張';display:inline-block;margin-right:6px;padding:0 5px;background:var(--v2-ink);color:var(--v2-page);font-size:var(--fs-note);font-weight:700;border-radius:0}
+html.look-clean .detail-related .strip-pair{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+html.look-clean .detail-related .strip-pair .art-strip>*{flex-basis:150px}
+html.look-clean .detail-related .strip-by{margin:10px 0 0;font-size:var(--fs-note);color:var(--v2-ink-2)}
+html.look-clean .detail-related .shelf{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+html.look-clean .detail-related .shelf a{flex:0 0 140px;scroll-snap-align:start;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
+html.look-clean .detail-related .shelf img{display:block;width:100%;height:auto}
+html.look-clean .detail-related .shelf .cap{display:block;padding-top:8px;font-size:var(--fs-sub);font-weight:600;line-height:1.35;color:var(--v2-ink)}
+html.look-clean .detail-related .shelf .cap small{display:block;font-size:var(--fs-note);font-weight:400;color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+html.look-clean .detail-related .rec-art-missing{display:grid;place-items:center;width:100%;aspect-ratio:63/88;background:var(--v2-well);color:var(--v2-ink-2);font-size:var(--fs-note)}
+html.look-clean .detail-related .recs-nav .rec-art-missing{width:40px}
+html.look-clean .detail-related .rec-art-missing[hidden]{display:none}
+html.look-clean .detail-related a{transition:transform .16s var(--ease)}
+html.look-clean .detail-related a:active{transform:scale(.97)}
+html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean .detail-related .art-strip a:hover b,
+  html.look-clean .detail-related .shelf a:hover .cap,
+  html.look-clean .detail-related .recs-nav a:hover b{text-decoration:underline;text-underline-offset:3px}
+}
+@media (min-width:1000px) and (max-width:1799px){
+  html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair{grid-template-columns:1fr;gap:24px}
+  html.look-clean #modal[data-mode="panel"] .detail-related .art-strip{width:100%}
+  html.look-clean #modal[data-mode="panel"] .detail-related .art-strip>*{flex:1 1 0}
+}
+@media (max-width:767px){
+  html.look-clean .detail-related{margin-top:32px}
+  html.look-clean .detail-related .strip-pair{grid-template-columns:1fr;gap:28px}
+  html.look-clean .detail-related .art-strip{width:100%}
+  html.look-clean .detail-related .art-strip>*,html.look-clean .detail-related .strip-pair .art-strip>*{flex:1 1 0}
+  html.look-clean .detail-related .shelf a{flex-basis:112px}
+  html.look-clean .detail-related .recs-nav b{font-size:var(--fs-sub)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.look-clean .detail-related a{transition:none}
+  html.look-clean .detail-related a:active{transform:none}
+}
+html[data-cs-paused] .detail-related a{transition:none}
+html[data-cs-paused] .detail-related a:active{transform:none}

@@ -1,13 +1,89 @@
-// 「你可能也在找」：自動（同系列／孿生系列、同一高階稀有度）＋策展（解析檔）合併去重；解析腳本的對應邏輯；/api/cards/:id/related 端點（假 Supabase）。
+// 「你可能有興趣」：連圖（strip / set-strip）、策展地區過濾（group）、同系列同稀有度（same-rarity）、同系列同名（same-name）、上下張（prev/next）與去重優先序；/api/cards/:id/related 端點（假 Supabase）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
-import { isHighRarity, pickAutoRelatedIds, relatedForCard, relatedSeriesIds, topRarityCode } from '../providers/card-related.mjs';
+import {
+  artStrips,
+  isHighRarity,
+  pickAutoRelatedIds,
+  relatedForCard,
+  relatedSeriesIds,
+  resolveCardForRelated,
+  stripFor,
+  topRarityCode
+} from '../providers/card-related.mjs';
 import { resolveGroups } from '../scripts/resolve-card-related-groups.mjs';
 
-const printing = (cardId, over = {}) => ({ id: `p-${cardId}`, cardId, seriesId: 's-b', region: 'TW', language: 'zh-TW', localCardNumber: '174', rarity: 'BWR', rarityCode: 'BWR', imageUrl: `https://img.test/${cardId}.png`, imageRehostRequired: false, source: 'tcgdex', ...over });
-const card = (id, over = {}) => ({ id, canonicalId: id, game: 'pokemon', seriesId: 's-b', officialCardNumber: '174', rarity: 'BWR', nameZh: `卡${id}`, printings: [printing(id)], ...over });
+const RELATED_PREVIEW = JSON.parse(await readFile(new URL('../docs/design-previews/redesign/input/related.json', import.meta.url), 'utf8'));
+
+const printing = (cardId, over = {}) => ({
+  id: `p-${cardId}`,
+  cardId,
+  seriesId: 's-b',
+  region: 'TW',
+  language: 'zh-TW',
+  localCardNumber: '174',
+  rarity: 'BWR',
+  rarityCode: 'BWR',
+  imageUrl: `https://img.test/${cardId}.png`,
+  imageRehostRequired: false,
+  source: 'tcgdex',
+  ...over
+});
+
+const card = (id, over = {}) => ({
+  id,
+  canonicalId: id,
+  game: 'pokemon',
+  seriesId: 's-b',
+  officialCardNumber: '174',
+  rarity: 'BWR',
+  nameZh: `卡${id}`,
+  printings: [printing(id, { seriesId: over.seriesId || 's-b', localCardNumber: over.officialCardNumber || '174', rarity: over.rarity || 'BWR', rarityCode: over.rarity || 'BWR', ...(over.region ? { region: over.region } : {}) })],
+  ...over
+});
+
+// 從 docs/design-previews/redesign/input/related.json 與 TASK.md 151 進化線資料建立測試夾具。
+function build151Fixture() {
+  const artByNum = {
+    '166': { nameLocal: 'フシギダネ', stage: 'Basic', evolveFrom: null },
+    '167': { nameLocal: 'フシギソウ', stage: 'Stage1', evolveFrom: 'フシギダネ' },
+    '200': { nameLocal: 'フシギバナex', stage: 'Stage2', evolveFrom: 'フシギソウ' },
+    '168': { nameLocal: 'ヒトカゲ', stage: 'Basic', evolveFrom: null },
+    '169': { nameLocal: 'リザード', stage: 'Stage1', evolveFrom: 'ヒトカゲ' },
+    '201': { nameLocal: 'リザードンex', stage: 'Stage2', evolveFrom: 'リザード' },
+    '170': { nameLocal: 'ゼニガメ', stage: 'Basic', evolveFrom: null },
+    '171': { nameLocal: 'カメール', stage: 'Stage1', evolveFrom: 'ゼニガメ' },
+    '202': { nameLocal: 'カメックスex', stage: 'Stage2', evolveFrom: 'カメール' }
+  };
+  const allRaw = [
+    ...RELATED_PREVIEW.artStrip,
+    ...RELATED_PREVIEW.otherStrips.flat(),
+    ...RELATED_PREVIEW.sameRarity,
+    ...RELATED_PREVIEW.samePokemon
+  ];
+  const byId = new Map();
+  for (const r of allRaw) {
+    if (byId.has(r.id)) continue;
+    const artExtra = artByNum[r.num];
+    byId.set(r.id, {
+      id: r.id,
+      canonicalId: r.id,
+      game: 'pokemon',
+      seriesId: 'pokemon-ja-sv2a',
+      officialCardNumber: r.num,
+      rarity: r.rarity,
+      nameZh: r.name,
+      nameJa: artExtra?.nameLocal || r.name,
+      region: 'JP',
+      metadata: artExtra ? { art: { illustrator: r.illustrator, dexId: [Number(r.num)], ...artExtra } } : {},
+      printings: [printing(r.id, { seriesId: 'pokemon-ja-sv2a', region: 'JP', language: 'ja', localCardNumber: r.num, rarity: r.rarity, rarityCode: r.rarity, imageUrl: r.img })]
+    });
+  }
+  return [...byId.values()];
+}
 
 test('高階稀有度看 rarity-rankings 前四分之一；topRarityCode 取排名最前的拼法（含 Black White Rare）', () => {
   for (const code of ['MUR', 'BWR', 'UR', 'HR', 'SAR', 'Black White Rare', 'Special Illustration Rare']) assert.equal(isHighRarity('pokemon', code), true, code);
@@ -40,56 +116,280 @@ test('自動挑選：同一高階稀有度、排除自己與同卡的其他版�
   assert.deepEqual(pickAutoRelatedIds(card('x', { rarity: 'R', printings: [printing('x', { rarity: 'R', rarityCode: 'R' })] }), rows, ['s-b']), []);
 });
 
-// 假資料庫：tcg_printings 回系列列、tcg_cards 回請求的 id（依 byId）。
-const fakeDb = ({ printings = [], cards = {}, failCards = false } = {}) => {
+test('artStrips / stripFor：151 御三家進化連圖（166-167-200、168-169-201、170-171-202）與無進化鏡像對卡（Ram/Rem 風格）', () => {
+  const fixture = build151Fixture();
+  const strips = artStrips(fixture);
+  assert.deepEqual(
+    strips.map(s => s.map(c => c.officialCardNumber)),
+    [['166', '167', '200'], ['168', '169', '201'], ['170', '171', '202']]
+  );
+  const charizard = fixture.find(c => c.officialCardNumber === '201');
+  assert.deepEqual(stripFor(charizard, fixture).map(c => c.officialCardNumber), ['168', '169', '201']);
+
+  // Ram/Rem 風格鏡像對卡：同系列、同稀有度 SAR、卡號 008/009、同畫家、無進化 → 一組連圖
+  const pairSame = [
+    card('ua-009', { game: 'union-arena', seriesId: 'ua-s1', officialCardNumber: '009', rarity: 'SAR', metadata: { art: { illustrator: 'IllustA', dexId: [], evolveFrom: null, stage: null, nameLocal: 'Rem' } } }),
+    card('ua-008', { game: 'union-arena', seriesId: 'ua-s1', officialCardNumber: '008', rarity: 'SAR', metadata: { art: { illustrator: 'IllustA', dexId: [], evolveFrom: null, stage: null, nameLocal: 'Ram' } } })
+  ];
+  assert.deepEqual(artStrips(pairSame).map(s => s.map(c => c.officialCardNumber)), [['008', '009']]);
+
+  // 不同畫家 → 不連圖
+  const pairDiffIllust = [
+    pairSame[0],
+    { ...pairSame[1], metadata: { art: { ...pairSame[1].metadata.art, illustrator: 'IllustB' } } }
+  ];
+  assert.deepEqual(artStrips(pairDiffIllust), []);
+
+  // 拉姆／雷姆實際上是不同稀有度的對卡：相鄰卡號＋同畫家仍算一組連圖
+  const pairDiffRarity = [
+    pairSame[0],
+    card('ua-008-ar', { game: 'union-arena', seriesId: 'ua-s1', officialCardNumber: '008', rarity: 'AR', metadata: pairSame[1].metadata })
+  ];
+  assert.deepEqual(artStrips(pairDiffRarity).map(s => s.map(c => c.officialCardNumber)), [['008', '009']]);
+
+  // 卡號不相鄰、也沒有進化關係，但同系列同畫家 → 仍是同一組插畫（例：三神鳥 105／107／108、索財靈＋賽富豪ex）
+  const pairFar = [pairSame[0], { ...pairSame[1], officialCardNumber: '005' }];
+  assert.deepEqual(artStrips(pairFar).map(s => s.map(c => c.officialCardNumber)), [['005', '009']]);
+
+  // 不同系列、同畫家 → 不同組
+  const pairOtherSet = [pairSame[0], { ...pairSame[1], seriesId: 'ua-s2' }];
+  assert.deepEqual(artStrips(pairOtherSet), []);
+
+  // HR（金卡、彩卡）不算插畫類稀有度
+  const hr = pairSame.map(c => ({ ...c, rarity: 'HR', printings: (c.printings || []).map(p => ({ ...p, rarity: 'HR', rarityCode: 'HR' })) }));
+  assert.deepEqual(artStrips(hr), []);
+
+  // 沒有 art metadata 的卡不會有連圖
+  assert.deepEqual(stripFor(card('no-art', { metadata: {} }), fixture), []);
+});
+
+// 假資料庫：依請求路徑回傳對應的 mock 資料。
+const fakeDb = ({ printings = [], cards = {}, artCards = [], prevNextCards = [], sameNameCards = [], failCards = false, failArt = false, failPrevNext = false, failSameName = false } = {}) => {
   const calls = [];
   const fetchJson = async pathAndQuery => {
     calls.push(pathAndQuery);
     const params = new URLSearchParams(pathAndQuery.split('?')[1]);
     if (pathAndQuery.startsWith('/tcg_printings')) return printings;
-    if (failCards) throw new Error('boom');
-    return [...params.get('id').matchAll(/"([^"]+)"/g)].map(m => cards[m[1]]).filter(Boolean);
+    if (pathAndQuery.startsWith('/tcg_cards')) {
+      if (params.has('metadata->art')) {
+        if (failArt) throw new Error('art boom');
+        return artCards;
+      }
+      if (params.has('official_card_number')) {
+        if (failPrevNext) throw new Error('prevnext boom');
+        return prevNextCards;
+      }
+      if (params.has('name_zh') || params.has('name_ja')) {
+        if (failSameName) throw new Error('samename boom');
+        return sameNameCards;
+      }
+      if (failCards) throw new Error('boom');
+      return [...(params.get('id') || '').matchAll(/"([^"]+)"/g)].map(m => cards[m[1]]).filter(Boolean);
+    }
+    return [];
   };
   return { fetchJson, calls };
 };
+
 const series = [{ id: 's-b', game: 'pokemon', region: 'TW', releaseDate: '2025-06-20' }, { id: 's-w', game: 'pokemon', region: 'TW', releaseDate: '2025-06-20' }];
 
-test('relatedForCard：策展排前面、自動補後面，同一張卡的 TW／JP 版本只留一張，最多 8 張', async () => {
-  const self = card('tw-b-174');
-  const resolved = { cards: { 'tw-b-174': [{ groupId: 'bwr', label: '黑白雙龍 BWR', cardIds: ['tw-w-174', 'tw-b-174'] }] } };
+test('relatedForCard：策展只留同地區（有該地區時）、自動補 same-rarity、同卡 TW／JP 版本只留一張，group 上限 8', async () => {
+  const self = card('tw-b-174', { region: 'TW' });
+  const resolved = { cards: { 'tw-b-174': [{ groupId: 'bwr', label: '黑白雙龍 BWR', cardIds: ['tw-w-174', 'us-w-174', 'tw-b-174'] }] } };
   const { fetchJson, calls } = fakeDb({
     printings: [
       { cardId: 'tw-w-174', seriesId: 's-w', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '174' },
       { cardId: 'ja-w-174', seriesId: 's-w', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '174' },
       { cardId: 'tw-b-175', seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '175' }
     ],
-    cards: { 'tw-w-174': card('tw-w-174', { seriesId: 's-w' }), 'ja-w-174': card('ja-w-174', { canonicalId: 'tw-w-174', seriesId: 's-w', printings: [printing('ja-w-174', { region: 'JP' })] }), 'tw-b-175': card('tw-b-175') }
+    cards: {
+      'tw-w-174': card('tw-w-174', { seriesId: 's-w', region: 'TW' }),
+      'us-w-174': card('us-w-174', { seriesId: 's-us-w', region: 'US', printings: [printing('us-w-174', { seriesId: 's-us-w', region: 'US' })] }),
+      'ja-w-174': card('ja-w-174', { canonicalId: 'tw-w-174', seriesId: 's-w', printings: [printing('ja-w-174', { region: 'JP' })] }),
+      'tw-b-175': card('tw-b-175', { region: 'TW' })
+    }
   });
   const result = await relatedForCard({ card: self, seriesList: series, fetchJson, resolved });
-  assert.deepEqual(result.data.map(c => [c.id, c.reason, c.groupLabel]), [['tw-w-174', 'group', '黑白雙龍 BWR'], ['tw-b-175', 'auto', undefined]]);
-  assert.deepEqual(result.meta, { groups: [{ id: 'bwr', label: '黑白雙龍 BWR' }] });
+  assert.deepEqual(
+    result.data.map(c => [c.id, c.reason, c.groupLabel]),
+    [['tw-w-174', 'group', '黑白雙龍 BWR'], ['tw-b-175', 'same-rarity', undefined]]
+  );
+  assert.equal(result.data.some(c => c.id === 'us-w-174'), false, 'TW 卡片的策展對卡過濾掉 US 重複版');
+  assert.deepEqual(result.meta, { groups: [{ id: 'bwr', label: '黑白雙龍 BWR' }], prev: null, next: null });
   assert.equal(result.data[0].rarity, 'BWR');
   assert.equal(result.data[0].imageUrl, 'https://img.test/tw-w-174.png');
-  assert.ok(calls[0].includes('series_id=in.'), '自動來源只走 series_id 條件');
+  assert.ok(calls.some(c => c.includes('series_id=in.')), '自動來源只走 series_id 條件');
   assert.ok(!calls.some(c => /rarity=|lower\(/.test(c)), '不拿稀有度當資料庫條件（沒有索引）');
 
   const many = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c${i}`, card(`c${i}`)]));
-  const big = await relatedForCard({ card: self, seriesList: series, ...fakeDb({ cards: many }), resolved: { cards: { 'tw-b-174': [{ groupId: 'g', label: 'G', cardIds: Object.keys(many) }] } } });
-  assert.equal(big.data.length, 8);
+  const big = await relatedForCard({
+    card: self,
+    seriesList: series,
+    ...fakeDb({ cards: many }),
+    resolved: { cards: { 'tw-b-174': [{ groupId: 'g', label: 'G', cardIds: Object.keys(many) }] } }
+  });
+  assert.equal(big.data.filter(c => c.reason === 'group').length, 8);
 });
 
-test('relatedForCard：低階卡沒有自動來源（不查資料庫）；資料庫失敗時標 partial、不丟例外', async () => {
-  const low = card('low', { rarity: 'R', printings: [printing('low', { rarity: 'R', rarityCode: 'R' })] });
+test('relatedForCard：151 完整分區（strip 含 current:true 一次、set-strip、group、same-rarity、same-name）與去重優先序、prev/next 補零', async () => {
+  const fixture = build151Fixture();
+  const charizard = fixture.find(c => c.id === 'pokemon-tcgdex-ja-sv2a-201');
+  const prev200 = fixture.find(c => c.id === 'pokemon-tcgdex-ja-sv2a-200');
+  const next202 = fixture.find(c => c.id === 'pokemon-tcgdex-ja-sv2a-202');
+  const sameRarityCards = fixture.filter(c => c.rarity === 'SAR' && !['200', '201', '202'].includes(c.officialCardNumber));
+  const sameNameCards = fixture.filter(c => c.nameZh === '噴火龍ex'); // 含 006、185 與 201 自己
+
+  const resolved = {
+    cards: {
+      [charizard.id]: [{
+        groupId: '151-starters',
+        label: '151 御三家最終進化 SAR',
+        cardIds: [prev200.id, next202.id, 'pokemon-pokemontcg-sv3pt5-198']
+      }]
+    }
+  };
+  const usCard = card('pokemon-pokemontcg-sv3pt5-198', { seriesId: 'sv3pt5', region: 'US', officialCardNumber: '198', rarity: 'SAR', printings: [printing('pokemon-pokemontcg-sv3pt5-198', { seriesId: 'sv3pt5', region: 'US', rarity: 'SAR' })] });
+  const db = fakeDb({
+    artCards: fixture.filter(c => c.metadata?.art),
+    prevNextCards: [prev200, next202],
+    printings: [...fixture, ...sameRarityCards].filter(c => c.rarity === 'SAR').map(c => ({ cardId: c.id, seriesId: c.seriesId, rarity: 'SAR', rarityCode: 'SAR', localCardNumber: c.officialCardNumber })),
+    cards: Object.fromEntries([...fixture, usCard].map(c => [c.id, c])),
+    sameNameCards
+  });
+
+  const sv2aSeries = [{ id: 'pokemon-ja-sv2a', game: 'pokemon', region: 'JP', releaseDate: '2023-06-16' }];
+  const result = await relatedForCard({ card: charizard, seriesList: sv2aSeries, fetchJson: db.fetchJson, resolved });
+
+  // prev / next 不帶 reason
+  assert.equal(result.meta.prev.id, prev200.id);
+  assert.equal('reason' in result.meta.prev, false);
+  assert.equal(result.meta.next.id, next202.id);
+  assert.equal('reason' in result.meta.next, false);
+
+  // strip 含 current:true 剛好一次
+  const strips = result.data.filter(x => x.reason === 'strip');
+  assert.deepEqual(strips.map(x => [x.officialCardNumber, Boolean(x.current)]), [['168', false], ['169', false], ['201', true]]);
+  assert.equal(result.data.filter(x => x.current === true).length, 1);
+
+  // set-strip 含另外 2 組御三家連圖（200、202 已在這裡使用）
+  const setStrips = result.data.filter(x => x.reason === 'set-strip');
+  assert.deepEqual(setStrips.map(x => [x.officialCardNumber, x.strip]), [
+    ['166', 0], ['167', 0], ['200', 0],
+    ['170', 1], ['171', 1], ['202', 1]
+  ]);
+
+  // group 裡的 200/202 已被 set-strip 用掉，去重後不會再出現在 group
+  assert.equal(result.data.some(x => x.reason === 'group' && (x.id === prev200.id || x.id === next202.id)), false);
+
+  // same-rarity 列出 203..207（不重複 200/201/202）
+  const sameRarity = result.data.filter(x => x.reason === 'same-rarity');
+  assert.deepEqual(sameRarity.map(x => x.officialCardNumber), ['203', '204', '205', '206', '207']);
+
+  // same-name 列出 006、185（不含當前卡 201）
+  const sameName = result.data.filter(x => x.reason === 'same-name');
+  assert.deepEqual(sameName.map(x => x.officialCardNumber), ['006', '185']);
+
+  // 全域每張卡 id 最多出現一次
+  const allIds = result.data.map(x => x.id);
+  assert.equal(new Set(allIds).size, allIds.length);
+});
+
+test('relatedForCard：prev/next 補零拼法與非數字卡號；name_zh 空白時退回 name_ja', async () => {
+  const self = card('jp-007', {
+    seriesId: 's-1',
+    officialCardNumber: '007',
+    rarity: 'R',
+    nameZh: '',
+    nameJa: 'ゼニガメ',
+    metadata: {},
+    printings: [printing('jp-007', { seriesId: 's-1', localCardNumber: '007', rarity: 'R', rarityCode: 'R' })]
+  });
+  const db = fakeDb({
+    prevNextCards: [
+      card('jp-006', { seriesId: 's-1', officialCardNumber: '006', rarity: 'C' }),
+      card('jp-008', { seriesId: 's-1', officialCardNumber: '008', rarity: 'C' })
+    ],
+    sameNameCards: [self, card('jp-170', { seriesId: 's-1', officialCardNumber: '170', rarity: 'AR', nameZh: '', nameJa: 'ゼニガメ' })]
+  });
+  const res = await relatedForCard({ card: self, seriesList: [], fetchJson: db.fetchJson, resolved: { cards: {} } });
+  const pnCall = db.calls.find(c => c.includes('official_card_number'));
+  assert.ok(pnCall);
+  const inParam = decodeURIComponent(pnCall);
+  assert.match(inParam, /"6"/);
+  assert.match(inParam, /"006"/);
+  assert.match(inParam, /"8"/);
+  assert.match(inParam, /"008"/);
+  assert.equal(res.meta.prev.officialCardNumber, '006');
+  assert.equal(res.meta.next.officialCardNumber, '008');
+  assert.ok(db.calls.some(c => c.includes('name_ja=eq.')), 'name_zh 空白時改查 name_ja');
+  assert.deepEqual(res.data.map(c => [c.id, c.reason]), [['jp-170', 'same-name']]);
+
+  // 非數字卡號 → prev/next 皆為 null 且不發 official_card_number 查詢
+  const promo = card('promo-1', { seriesId: 's-1', officialCardNumber: 'SV-P', rarity: 'R', nameZh: '', nameJa: '', metadata: {}, printings: [printing('promo-1', { rarity: 'R', rarityCode: 'R', localCardNumber: 'SV-P' })] });
   const quiet = fakeDb();
-  assert.deepEqual(await relatedForCard({ card: low, seriesList: series, fetchJson: quiet.fetchJson, resolved: { cards: {} } }), { data: [], meta: { groups: [] } });
-  assert.equal(quiet.calls.length, 0, '低階卡完全不查資料庫');
+  const promoRes = await relatedForCard({ card: promo, seriesList: [], fetchJson: quiet.fetchJson, resolved: { cards: {} } });
+  assert.deepEqual(promoRes, { data: [], meta: { groups: [], prev: null, next: null } });
+  assert.equal(quiet.calls.length, 0);
+});
+
+test('relatedForCard：低階卡不查稀有度／art；單一查詢失敗只丟該分區並標 partial', async () => {
+  const low = card('low', { rarity: 'R', nameZh: '', nameJa: '', officialCardNumber: 'SV-P', metadata: {}, printings: [printing('low', { rarity: 'R', rarityCode: 'R', localCardNumber: 'SV-P' })] });
+  const quiet = fakeDb();
+  assert.deepEqual(await relatedForCard({ card: low, seriesList: series, fetchJson: quiet.fetchJson, resolved: { cards: {} } }), { data: [], meta: { groups: [], prev: null, next: null } });
+  assert.equal(quiet.calls.length, 0, '低階無名非數字卡完全不查資料庫');
+
   // 高階卡查系列 printing 時，只要同稀有度的拼法（資料庫在 series_id 索引內就篩掉其他稀有度）。
   const hi = fakeDb();
-  await relatedForCard({ card: card('tw-b-174'), seriesList: series, fetchJson: hi.fetchJson, resolved: { cards: {} } });
+  await relatedForCard({ card: card('tw-b-174', { metadata: {} }), seriesList: series, fetchJson: hi.fetchJson, resolved: { cards: {} } });
   const printingCall = hi.calls.find(c => c.startsWith('/tcg_printings'));
   assert.match(decodeURIComponent(printingCall), /or=\(rarity_code\.ilike\."bwr",rarity\.ilike\."bwr"/);
-  const broken = await relatedForCard({ card: card('tw-b-174'), seriesList: series, ...fakeDb({ printings: [{ cardId: 'tw-b-175', seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '175' }], failCards: true }), resolved: { cards: {} }, log: () => {} });
+
+  // 單一查詢失敗（如 prev/next 失敗）不影響 same-rarity 與 same-name，且標記 meta.partial
+  const partialRes = await relatedForCard({
+    card: card('tw-b-174', { metadata: {} }),
+    seriesList: series,
+    ...fakeDb({
+      printings: [{ cardId: 'tw-b-175', seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '175' }],
+      cards: { 'tw-b-175': card('tw-b-175') },
+      sameNameCards: [card('tw-b-010', { officialCardNumber: '010', rarity: 'RR', nameZh: '卡tw-b-174' })],
+      failPrevNext: true
+    }),
+    resolved: { cards: {} },
+    log: () => {}
+  });
+  assert.equal(partialRes.meta.partial, true);
+  assert.equal(partialRes.meta.prev, null);
+  assert.equal(partialRes.meta.next, null);
+  assert.deepEqual(partialRes.data.map(c => [c.id, c.reason]), [['tw-b-175', 'same-rarity'], ['tw-b-010', 'same-name']]);
+
+  const broken = await relatedForCard({
+    card: card('tw-b-174', { metadata: {} }),
+    seriesList: series,
+    ...fakeDb({ printings: [{ cardId: 'tw-b-175', seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '175' }], failCards: true }),
+    resolved: { cards: {} },
+    log: () => {}
+  });
   assert.deepEqual([broken.data, broken.meta.partial], [[], true]);
+});
+
+test('resolveCardForRelated：以 canonicalId 開卡時補齊該實體卡的 id／seriesId／卡號／metadata.art', async () => {
+  const canonical = card('tw-sv2a-201', {
+    seriesId: 'tw-sv2a',
+    officialCardNumber: '201',
+    metadata: {},
+    printings: [
+      printing('tw-sv2a-201', { seriesId: 'tw-sv2a', region: 'TW', localCardNumber: '201' }),
+      printing('ja-sv2a-201', { seriesId: 'ja-sv2a', region: 'JP', localCardNumber: '201' })
+    ]
+  });
+  const fetched = await resolveCardForRelated(canonical, 'ja-sv2a-201', async path => {
+    assert.match(path, /id=eq\.ja-sv2a-201/);
+    return [{ id: 'ja-sv2a-201', seriesId: 'ja-sv2a', officialCardNumber: '201', metadata: { art: { illustrator: 'miki kudo' } } }];
+  });
+  assert.equal(fetched.id, 'ja-sv2a-201');
+  assert.equal(fetched.seriesId, 'ja-sv2a');
+  assert.equal(fetched.region, 'JP');
+  assert.equal(fetched.metadata.art.illustrator, 'miki kudo');
 });
 
 test('resolveGroups：成員依 地區＋系列代碼＋卡號＋稀有度 對到 card id，同一張卡的各版本都能查到對方；對不到的成員列出原因', async () => {
@@ -102,9 +402,9 @@ test('resolveGroups：成員依 地區＋系列代碼＋卡號＋稀有度 對�
       return { 'eq.JP|ilike.SV11B': [{ id: 'ja-sv11b' }], 'eq.JP|ilike.SV11W': [{ id: 'ja-sv11w' }], 'eq.JP|ilike.SV11': [] }[key] || [];
     }
     if (pathAndQuery.startsWith('/tcg_printings')) {
-      const series = params.get('series_id');
-      if (series.includes('ja-sv11b')) return [{ cardId: 'ja-sv11b-174', rarity: 'BWR', rarityCode: 'BWR' }];
-      if (series.includes('ja-sv11w')) return [{ cardId: 'ja-sv11w-174', rarity: 'BWR', rarityCode: 'BWR' }, { cardId: 'ja-sv11w-174x', rarity: 'SAR', rarityCode: 'SAR' }];
+      const seriesParam = params.get('series_id');
+      if (seriesParam.includes('ja-sv11b')) return [{ cardId: 'ja-sv11b-174', rarity: 'BWR', rarityCode: 'BWR' }];
+      if (seriesParam.includes('ja-sv11w')) return [{ cardId: 'ja-sv11w-174', rarity: 'BWR', rarityCode: 'BWR' }, { cardId: 'ja-sv11w-174x', rarity: 'SAR', rarityCode: 'SAR' }];
     }
     if (pathAndQuery.startsWith('/tcg_cards') && params.get('id')) return params.get('id').includes('sv11b') ? [{ id: 'ja-sv11b-174', canonicalId: 'tw-sv11b-174' }] : [{ id: 'ja-sv11w-174', canonicalId: 'tw-sv11w-174' }];
     if (pathAndQuery.startsWith('/tcg_cards')) return params.get('canonical_id').includes('sv11b') ? [{ id: 'tw-sv11b-174' }, { id: 'ja-sv11b-174' }] : [{ id: 'tw-sv11w-174' }, { id: 'ja-sv11w-174' }];
@@ -125,8 +425,8 @@ test('resolveGroups：成員依 地區＋系列代碼＋卡號＋稀有度 對�
   assert.ok(requests.every(r => !/^\/tcg_printings\?(?!.*series_id=)/.test(r)), '每次 printing 查詢都帶 series_id（走索引）');
 });
 
-test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑選的卡、帶快取標頭；找不到的卡 404', async () => {
-  const self = card('pokemon-b-174'), other = card('pokemon-b-175');
+test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回 same-rarity 與 prev/next、帶快取標頭；找不到的卡 404', async () => {
+  const self = card('pokemon-b-174', { metadata: {} }), other = card('pokemon-b-175', { officialCardNumber: '175', metadata: {} });
   const mock = createServer((req, res) => {
     const url = new URL(req.url, 'http://mock-supabase'), name = url.pathname.split('/').at(-1), chunks = [];
     req.on('data', chunk => chunks.push(chunk));
@@ -138,7 +438,8 @@ test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑�
       } else if (name === 'tcg_printings') {
         payload = url.searchParams.get('series_id') ? [{ cardId: self.id, seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '174' }, { cardId: other.id, seriesId: 's-b', rarity: 'BWR', rarityCode: 'BWR', localCardNumber: '175' }] : [];
       } else if (name === 'tcg_cards') {
-        payload = url.searchParams.get('id')?.includes(other.id) ? [other] : [];
+        if (url.searchParams.has('official_card_number')) payload = [other];
+        else if (url.searchParams.get('id')?.includes(other.id)) payload = [other];
       }
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify(payload));
@@ -151,7 +452,9 @@ test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑�
     const ask = async id => { const response = await fetch(`${started.baseUrl}/api/cards/${id}/related`); return { status: response.status, cache: response.headers.get('cache-control'), body: await response.json() }; };
     const ok = await ask(self.id);
     assert.equal(ok.status, 200);
-    assert.deepEqual(ok.body.data.map(c => [c.id, c.reason, c.rarity]), [[other.id, 'auto', 'BWR']]);
+    assert.deepEqual(ok.body.data.map(c => [c.id, c.reason, c.rarity]), [[other.id, 'same-rarity', 'BWR']]);
+    assert.equal(ok.body.meta.next.id, other.id);
+    assert.equal('reason' in ok.body.meta.next, false);
     assert.match(ok.cache, /max-age=60/);
     assert.equal((await ask('pokemon-missing')).status, 404);
     assert.equal((await ask('a'.repeat(200))).status, 400);
@@ -159,4 +462,15 @@ test('GET /api/cards/:id/related（server.mjs＋假 Supabase）：回自動挑�
     await started?.stop();
     await closeHttpServer(mock);
   }
+});
+
+test('resolveCardForRelated：換成非 canonical 的實體卡時只留同地區的 printing（同稀有度不混入別區系列）', async () => {
+  const canonical = { id: 'jp-1', game: 'pokemon', seriesId: 'jp-s', officialCardNumber: '201', region: 'JP', metadata: {}, printings: [
+    { cardId: 'jp-1', seriesId: 'jp-s', region: 'JP', localCardNumber: '201' },
+    { cardId: 'tw-1', seriesId: 'tw-s', region: 'TW', localCardNumber: '201' }
+  ] };
+  const target = await resolveCardForRelated(canonical, 'tw-1', null);
+  assert.equal(target.seriesId, 'tw-s');
+  assert.deepEqual(target.printings.map(p => p.seriesId), ['tw-s']);
+  assert.deepEqual(relatedSeriesIds(target, []), ['tw-s']);
 });

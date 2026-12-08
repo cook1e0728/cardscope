@@ -1000,14 +1000,69 @@ function detailPreviewMarkup(card){
 }
 const detailPainted=phase=>{syncWall();if(typeof CustomEvent==='function')document.dispatchEvent?.(new CustomEvent('cardscope:detail',{detail:{phase}}))};
 
-// 「你可能也在找」：詳情畫好後另外查 /api/cards/:id/related（策展成對卡＋同系列同高階稀有度），最多 8 張小卡，點了開那張卡。
-// 失敗或沒有就不畫，不影響詳情；回來時若已經換卡（stale）就丟掉。
-async function mountRelatedCards(box,id,stale){
+// 「你可能有興趣」：詳情畫好後另外查 /api/cards/:id/related，依上下張、連圖、對卡、同稀有度、同卡其他版本分區顯示；全部為空或失敗時不畫。
+async function mountRelatedCards(box,id,stale,ctx={}){
   try{
     const response=await fetch('/api/cards/'+encodeURIComponent(id)+'/related');if(!response.ok||stale())return;
-    const items=(await response.json()).data;if(stale())return;const host=box.querySelector('.detail-flow-main');if(!Array.isArray(items)||!items.length||!host)return;
+    const body=await response.json();if(stale())return;
+    const host=box.querySelector('.detail-flow-main');if(!host)return;
+    const items=Array.isArray(body?.data)?body.data:[],meta=body?.meta||{};
+    const stripItems=items.filter(x=>x?.reason==='strip');
+    const otherMap=new Map();
+    for(const item of items)if(item?.reason==='set-strip'){const k=item.strip??0;const list=otherMap.get(k)||[];list.push(item);otherMap.set(k,list)}
+    const otherStrips=[...otherMap.entries()].sort((a,b)=>a[0]-b[0]).map(([,list])=>list).filter(list=>list.length>=2);
+    const groupItems=items.filter(x=>x?.reason==='group');
+    const sameRarityItems=items.filter(x=>x?.reason==='same-rarity');
+    const sameNameItems=items.filter(x=>x?.reason==='same-name');
+    const prev=meta.prev||null,next=meta.next||null;
     host.querySelector('.detail-related')?.remove();
-    host.insertAdjacentHTML('beforeend',`<section class="dpanel detail-related" aria-labelledby="detailRelatedTitle"><h3 class="dpanel-title" id="detailRelatedTitle">你可能也在找</h3><ul class="related-list">${items.slice(0,8).map(item=>{const title=name(item),rarity=rarityMarkup(item.rarity,item.game);return `<li><a class="related-card" href="${e(window.cardHref?.(item.game,item.id)||'#')}" data-do="openCard" data-arg="${e(item.id)}"><span class="related-art">${resilientImage(item.imageUrl,title,'尚未收錄圖片')}</span><b class="related-name">${e(title)}</b>${rarity?`<small class="related-rarity">${rarity}</small>`:''}${item.groupLabel?`<small class="related-group meta">${e(item.groupLabel)}</small>`:''}</a></li>`}).join('')}</ul></section>`);
+    if(!prev&&!next&&!stripItems.length&&!otherStrips.length&&!groupItems.length&&!sameRarityItems.length&&!sameNameItems.length)return;
+    const recHref=item=>e(window.cardHref?.(item.game,item.id)||'#');
+    const recImg=(item,w)=>{
+      const h=Math.round(w*1.396),raw=typeof displayImageUrl==='function'?displayImageUrl(item.imageUrl):item.imageUrl,safeUrl=raw&&/^(?:https?:\/\/|\/)/i.test(String(raw))?String(raw):'',alt=[name(item),item.rarity,item.officialCardNumber].filter(Boolean).join(' ');
+      if(!safeUrl)return '<span class="rec-art-missing">圖片待補</span>';
+      return `<img src="${e(safeUrl)}" alt="${e(alt)}" loading="lazy" width="${w}" height="${h}" data-img-error="swap-hidden"><span class="rec-art-missing" hidden>圖片待補</span>`;
+    };
+    const renderStrip=(list,imgW)=>`<div class="art-strip">${list.map(item=>{
+      const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',cap=`<span class="cap"><b>${e(name(item))}</b>${r?' '+r:''}${num?' '+num:''}</span>`;
+      if(item.current)return `<div class="rec-strip-item here" aria-current="page">${recImg(item,imgW)}${cap}</div>`;
+      return `<a class="rec-strip-item" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,imgW)}${cap}</a>`;
+    }).join('')}</div>`;
+    const renderShelf=list=>`<div class="shelf">${list.map(item=>{
+      const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',sub=[r,num].filter(Boolean).join(' · ');
+      return `<a href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,140)}<span class="cap">${e(name(item))}${sub?`<small>${sub}</small>`:''}</span></a>`;
+    }).join('')}</div>`;
+    const block=(titleHtml,whyHtml,innerHtml)=>`<div class="rec-block"><div class="rec-head"><h3>${titleHtml}</h3>${whyHtml?`<p class="rec-why">${whyHtml}</p>`:''}</div>${innerHtml}</div>`;
+    const parts=[];
+    if(prev||next){
+      const navItem=(item,dir)=>{
+        const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?` ${e(item.officialCardNumber)}`:'',label=dir==='prev'?`← 上一張${num}`:`下一張${num} →`,text=`<span><small>${label}</small><b>${e(name(item))}${r?' '+r:''}</b></span>`;
+        return `<a class="recs-nav-${dir}" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${dir==='prev'?recImg(item,40)+text:text+recImg(item,40)}</a>`;
+      };
+      parts.push(`<nav class="recs-nav" aria-label="同系列上下張">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
+    }
+    if(stripItems.length){
+      const by=stripItems.find(x=>x.illustrator)?.illustrator||'';
+      const why=by?`同一位畫家 ${e(by)} 畫的 ${stripItems.length} 張，並排看最有感`:`${stripItems.length} 張同一組插畫，並排看最有感`;
+      parts.push(block('同一組插畫',why,renderStrip(stripItems,220)));
+    }
+    if(otherStrips.length){
+      parts.push(block(`這套還有${otherStrips.length}組插畫`,'同一位畫家在這套畫的其他插畫',`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'';return `<div class="strip-pair-col">${renderStrip(s,150)}${il?`<p class="strip-by">畫家 ${e(il)}</p>`:''}</div>`}).join('')}</div>`));
+    }
+    if(groupItems.length){
+      const why=e([...new Set(groupItems.map(x=>x.groupLabel).filter(Boolean))].join('、'));
+      parts.push(block('社群公認對卡',why,renderShelf(groupItems)));
+    }
+    if(sameRarityItems.length){
+      const seriesLabel=ctx.seriesName||'同系列',gid=ctx.card?cardGameId(ctx.card):sameRarityItems[0]?.game,rarityLabel=rarityInfo(ctx.rarity||sameRarityItems[0]?.rarity||'',gid).text||sameRarityItems[0]?.rarity||'';
+      const why=rarityLabel?`${e(seriesLabel)} 的其他 ${e(rarityLabel)}`:`${e(seriesLabel)} 的其他同稀有度卡片`;
+      parts.push(block('同稀有度',why,renderShelf(sameRarityItems)));
+    }
+    if(sameNameItems.length){
+      const curName=ctx.card?name(ctx.card):name(sameNameItems[0]);
+      parts.push(block(`${e(curName)} 的其他版本`,'同一套裡的不同稀有度',renderShelf(sameNameItems)));
+    }
+    host.insertAdjacentHTML('beforeend',`<section class="detail-related recs" aria-labelledby="detailRelatedTitle"><h2 class="recs-title" id="detailRelatedTitle">你可能有興趣</h2><p class="recs-lede">依這張卡的系列、稀有度、畫家與進化關係挑出來的，不是廣告。</p>${parts.join('')}</section>`);
   }catch{}
 }
 
@@ -1053,7 +1108,8 @@ openCard=async function(id,options={}){
     const copyBtn=box.querySelector('[data-detail-copy]');if(copyBtn)copyBtn.onclick=()=>copyCardText(copyBtn.dataset.detailCopy,copyBtn);
     box.querySelectorAll('[data-version-card]').forEach(button=>{button.onclick=()=>openCard(button.dataset.versionCard,{keepPosition:true})});mountVersionThumb(box,thumbFrom);if(refocusTop)box.querySelector('.detail-ver-switch .on')?.focus();else if(refocus){const current=box.querySelector('.version-list [aria-current="true"]');if(current){current.tabIndex=-1;current.focus()}}
     detailPainted('detail');
-    mountRelatedCards(box,id,stale);
+    const relatedSeriesName=(crumbSeries&&(crumbSeries.nameZh||crumbSeries.nameJa||crumbSeries.nameEn))||'';
+    mountRelatedCards(box,id,stale,{card:c,seriesName:relatedSeriesName,rarity:c.rarity||selectedPrinting?.rarity||''});
     // ③ 市場資料（參考價、走勢、各版本價格）
     const [marketResult]=await Promise.allSettled([fetch('/api/cards/'+encodeURIComponent(id)+'/market')]),marketResponse=marketResult.status==='fulfilled'?marketResult.value:null,marketFailed=!marketResponse?.ok,marketRateLimited=marketResponse?.status===429,mb=marketResponse?.ok?await marketResponse.json().catch(()=>({data:{records:[],meta:{}}})):{data:{records:[],meta:{warning:marketRateLimited?'查詢太頻繁，請一分鐘後再試。':'行情服務暫時無法回應；卡片資料仍可正常查看。'}}},m=mb.data||{records:[],meta:{}};
     if(stale())return;
