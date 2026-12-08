@@ -7,7 +7,7 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
-## 多語第一階段（2026-12-08，分支 `claude/i18n-phase1-433619`，PR 未合併）
+## 多語第一階段（2026-12-08，PR #120 已合併 a1aad53，已上線）
 - 計畫 `docs/I18N_PLAN.md`。做了：`i18n.js`（同步載入，語系存 localStorage `cardseek-lang`，換語言重新整理）、`/locales/{zh-TW,ja,en,ko,zh-CN}.json`（809 鍵）、頁首 🌐 選單；頁首、底部導覽、目錄、首頁各區、卡表、詳細頁介面文字。
 - 設計：字典的鍵＝繁中原文，`t('共 {n} 張',{n})`；繁中不載字典、畫面不變（與 main 逐頁比對可見文字與 aria 屬性一致）。靜態標記用 `data-i18n`／`data-i18n-attr`。各檔案內有退回版 `function t`（vm 測試沒有 i18n.js）；測試替身在 `test/helpers/t-stub.mjs`。
 - 首頁 h1 不能加 data-i18n：`providers/seo.mjs` 的 HERO_H1 靠原標記換卡名；改由 i18n.js 直接翻 `.hero-intro h1`（鍵寫在 `scripts/i18n-keys.mjs` 的 EXTRA_KEYS）。
@@ -17,11 +17,11 @@
 - 已知未做（照計畫屬後續階段或刻意不動）：卡名、系列名（第二階段）；API 回的中文錯誤訊息（例「找不到這張卡」）、熱門搜尋範例（皮卡丘等搜尋詞）、頁尾、關於／隱私／收錄狀態、收藏頁內部、幣值 NT$ 與紅漲綠跌（第四階段）；網址子路徑、hreflang（第三階段）。非繁中時字典用同步 XHR 載入（第三階段改由伺服器依網址內嵌）。
 - 合併前要使用者看截圖同意；合併後 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。
 
-## 按鈕分級統一（2026-12-08，分支 `claude/button-tiers-433619`，PR #121 疊在 #120 上，未合併）
+## 按鈕分級統一（2026-12-08，PR #121 已合併 a388651，已上線）
 - 只改 `look-v2.css` 檔尾「按鈕分級統一」一段：漏網次要鈕（複製缺卡清單、其他版本、選系列、詳細頁頂列、側欄更多世代）補成白底膠囊＋淡框＋紙片陰影；系列分頁與版本膠囊統一凹陷底、選中白底＋1.5px 墨框。
 - 另修 #120 的 CI：語言選單焦點框改 2px 墨色，桌機首頁深色頂欄用 #F6F1E6（`scripts/beta-browser-smoke.mjs` 本機通過）。
 - 還沒納入：帳號鈕、Google 同步鈕、卡圖放大工具列、價格走勢分段鈕、首頁輪播箭頭、收藏頁「全部收藏／願望單」底線分頁（15/16px）。
-- 合併順序：先 #120，再把 #121 的 base 改 main；使用者同意後 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。
+- 12-08 使用者同意後 #120、#121 依序 squash 合併，`npx wrangler deploy` 版本 9e33ee0b（純前端，未跑 kv-snapshots）；線上查過繁中／日 375／英的詳細頁：語言選單、翻譯、2×2 按鈕正常，無 JS 錯誤。
 
 ## 詳細頁「你可能有興趣」分區推薦（2026-12-08，agy swarm 實作、Claude 驗收，分支 `related-sections`）
 - 使用者要 YouTube 式相關推薦：對稱卡圖、同稀有度、同系列、上下張。預覽 `docs/design-previews/redesign/card.html`（本機，不在 git）使用者已說「照這版做」。
