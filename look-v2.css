@@ -1423,6 +1423,8 @@ html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-region
 html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button{border:1px solid transparent;border-radius:var(--btn-r);background:var(--v2-well);box-shadow:none;color:var(--v2-ink);font-weight:500}
 html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button).on,html.look-clean body[data-view] #sideNav :is(.series-band-tabs button,.series-band-regions button).on,
 html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button.on{border-color:transparent;background:var(--v2-surface)!important;color:var(--v2-ink)!important;font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)!important}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,.detail-bar .detail-nav,.detail-bar .detail-jump,#sideNav .series-band-eras):disabled{box-shadow:none}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,#sideNav .series-band-eras):not(:disabled):active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){
   html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,#sideNav .series-band-eras):not(:disabled):hover{background:var(--v2-surface);border-color:var(--v2-line);box-shadow:var(--v2-shadow-up)}
   html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button):not(.on):hover,
