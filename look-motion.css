@@ -45,7 +45,7 @@ html.look-motion[data-cs-paused] #cards .card.cs-in{opacity:1;translate:none;tra
 html.look-motion .cs-motion-toggle{
   position:static;display:flex;align-items:center;gap:10px;width:max-content;margin:16px auto 24px;
   min-width:44px;min-height:44px;padding:0 6px 0 14px;border:1px solid #D9D1C0;border-radius:999px;
-  background:#fff;color:#1F1B16;font:700 13px/1 'Noto Sans TC',system-ui,sans-serif;white-space:nowrap;cursor:pointer;
+  background:#fff;color:#1F1B16;font:700 13px/1 var(--font-cjk),system-ui,sans-serif;white-space:nowrap;cursor:pointer;
   box-shadow:none;
 }
 html.look-motion .cs-motion-toggle:focus-visible{outline:3px solid #1F1B16;outline-offset:2px}

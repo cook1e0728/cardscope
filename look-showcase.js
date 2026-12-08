@@ -15,8 +15,8 @@
       // 用 ?card= 連結進站時伺服器把 h1 換成卡名（給搜尋引擎），這裡換回原標題。
       const text=(h.dataset.home?t(h.dataset.home):h.textContent).trim(),vis=el('span');
       h.dataset.cs1='1';h.setAttribute('aria-label',text);vis.setAttribute('aria-hidden','true');
-      // 拉丁字母與韓文的單字（外語版標題）整組不斷行，否則逐字 inline-block 會在字中間換行；中文照舊逐字。
-      let i=0;text.split(/( )/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.whiteSpace='nowrap';vis.append(box)}[...part].forEach(c=>{const s=el('span','cs1-ch',c);s.style.setProperty('--i',i++);box.append(s)})});
+      // 拉丁字母、假名與韓文的單字（外語版標題）整組不斷行，否則逐字 inline-block 會在字中間換行；中文照舊逐字。
+      let i=0;text.split(/( )/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z぀-ヿ가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.whiteSpace='nowrap';vis.append(box)}[...part].forEach(c=>{const s=el('span','cs1-ch',c);s.style.setProperty('--i',i++);box.append(s)})});
       h.textContent='';h.append(vis);
     }
     root.classList.add('cs1-play');

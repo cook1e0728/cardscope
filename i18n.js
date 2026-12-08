@@ -7,10 +7,10 @@
   const STORE_KEY = 'cardseek-lang';
   const LANGS = {
     'zh-TW': { label: '台灣（繁體中文）', short: '繁中', html: 'zh-Hant' },
-    ja: { label: 'Japan（日本語）', short: '日本語', html: 'ja' },
+    ja: { label: 'Japan（日本語）', short: '日本語', html: 'ja', font: 'Noto+Sans+JP' },
     en: { label: 'Global（English）', short: 'EN', html: 'en' },
-    ko: { label: '한국（한국어）', short: '한국어', html: 'ko' },
-    'zh-CN': { label: '中国大陆（简体中文）', short: '简中', html: 'zh-Hans' }
+    ko: { label: '한국（한국어）', short: '한국어', html: 'ko', font: 'Noto+Sans+KR' },
+    'zh-CN': { label: '中国大陆（简体中文）', short: '简中', html: 'zh-Hans', font: 'Noto+Sans+SC' }
   };
 
   function detect(storage) {
@@ -99,6 +99,13 @@
   if (doc) {
     if (lang !== DEFAULT) {
       doc.documentElement.lang = LANGS[lang].html;
+      // 日韓簡的字形要用各自的字型（look-v2.css 依 <html lang> 換 --font-cjk）；英文沿用現有字型。
+      if (LANGS[lang].font) {
+        const link = doc.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = `https://fonts.googleapis.com/css2?family=${LANGS[lang].font}:wght@400;500;700;900&display=swap`;
+        doc.head.appendChild(link);
+      }
       doc.title = i18n.t(doc.title);
     }
     i18n.apply(doc);

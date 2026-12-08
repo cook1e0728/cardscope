@@ -1394,3 +1394,10 @@ html[data-cs-paused] .detail-related a:active{transform:none}
 .lang-list button[aria-current="true"]{font-weight:900;background:var(--soft,#f3f4f5)}
 @media (hover:hover) and (pointer:fine){.lang-list button:hover{background:var(--soft,#f3f4f5)}}
 @media(max-width:760px){.lang-menu{margin-left:auto}.lang-menu>summary{padding:0 10px;box-shadow:none;background:none}.lang-cur{display:none}}
+/* 外語字型（i18n.js 設 <html lang> 並載入對應 Google Fonts）：日韓簡用各自的 Noto，字形才對；繁中不受影響。 */
+html[lang="ja"]{--font-cjk:'Noto Sans JP';--font-title:'Noto Sans JP'}
+html[lang="ko"]{--font-cjk:'Noto Sans KR';--font-title:'Noto Sans KR'}
+html[lang="zh-Hans"]{--font-cjk:'Noto Sans SC';--font-title:'Noto Sans SC'}
+html[lang="en"]{--font-title:'Space Grotesk',var(--font-cjk)}
+html.look-clean[lang="ja"],html.look-clean[lang="ko"],html.look-clean[lang="zh-Hans"]{--lc-display:var(--font-cjk),sans-serif}
+html[lang="ja"] .hero-intro h1,html[lang="ko"] .hero-intro h1{word-break:keep-all}
