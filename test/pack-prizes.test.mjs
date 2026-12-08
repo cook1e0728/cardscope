@@ -21,6 +21,17 @@ test('系列：近 90 天、已發售、新到舊；同一彈的版本日版在�
   assert.deepEqual(ids(prizeSeriesCandidates(series,rule('pokemon'),today)),[['jp-m6a','tw-m6a'],['tw-m6']]);
 });
 
+test('系列：寶可夢美版只當同一彈的附加版本（英文名對得上），不會自己成為一彈；名稱不同的美版不混進來',()=>{
+  const series=[
+    {...S('jp-m6a','pokemon','JP','M6a','2026-09-16',null,'30th CELEBRATION')},
+    S('tw-m6a','pokemon','TW','M6a','2026-09-16','30th CELEBRATION'),
+    {...S('us-me55','pokemon','US','me55','2026-09-16','寶可夢系列｜30th Celebration'),nameEn:'30th Celebration'},
+    {...S('us-me55c','pokemon','US','me55c','2026-09-16','x'),nameEn:'30th Celebration: Classic Collection'},
+    {...S('us-me6','pokemon','US','me6','2026-11-06','Delta Reign'),nameEn:'Delta Reign'}
+  ];
+  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('pokemon'),today)),[['jp-m6a','tw-m6a','us-me55']]);
+});
+
 test('系列：同一彈任一版本名稱像預組就整彈排除（台版名稱沒寫「牌組」也一樣）',()=>{
   const series=[
     S('tw-mf','pokemon','TW','MF','2026-09-16','太陽伊布・月亮伊布'),
@@ -37,7 +48,9 @@ test('系列：航海王只看 OP／EB／PRB，起始牌組不收',()=>{
     S('tw-op17','onepiece','TW','OP-17','2026-08-22','補充包 世界最強的戰士【OP-17】'),
     S('tw-st31','onepiece','TW','ST-31','2026-08-30','紅 蒙其・D・魯夫【ST-31】')
   ];
-  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('onepiece'),today)),[['tw-eb05','asia-eb05'],['tw-op17']]);
+  const op=prizeSeriesCandidates(series,rule('onepiece'),today);
+  assert.deepEqual(ids(op),[['tw-eb05','asia-eb05','asia-eb05'],['tw-op17']]);
+  assert.deepEqual(op[0].map(s=>s.region),['TW','ASIA','US'],'航海王美版卡掛在亞洲版系列下：同一個系列、地區改 US 當附加版本');
 });
 
 test('系列：日版早於 90 天、台版在 90 天內時，日版名稱是預組也整彈排除；排序看最早發售日，晚出的台版不會排到新彈前面',()=>{
@@ -89,7 +102,7 @@ test('卡片：黑白雙翼 SP 以上（SSP 在 SP 前），RRR 不算',()=>{
 
 test('prizeRow：中文名優先、帶系列代號與異圖標記，不帶原始 metadata',()=>{
   const row=prizeRow({id:'x',game:'onepiece',nameZh:'娜美',nameEn:'Nami',providerId:'EB05-061_p1',officialCardNumber:'EB05-061',rarity:'SEC',imageUrl:'https://i/x.png',metadata:{secret:1}},{officialCode:'EB-05',nameZh:'特殊補充包'});
-  assert.deepEqual(row,{cardId:'x',name:'娜美',cardNumber:'EB05-061',rarity:'SEC',altArt:true,seriesCode:'EB-05',seriesName:'特殊補充包',game:'onepiece',imageUrl:'https://i/x.png',referencePrice:null});
+  assert.deepEqual(row,{cardId:'x',name:'娜美',cardNumber:'EB05-061',rarity:'SEC',rarityLabel:'SEC',altArt:true,seriesCode:'EB-05',seriesName:'特殊補充包',game:'onepiece',imageUrl:'https://i/x.png',referencePrice:null});
 });
 
 test('手動置頂清單是合法 JSON，pinned 是字串陣列',async()=>{
