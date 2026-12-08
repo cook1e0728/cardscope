@@ -13,8 +13,8 @@ export const PACK_PRIZE_GAMES=Object.freeze([
   // UNION ARENA 只看補充包（UA..BT、EX..BT）；稀有度排名見 data/rarity-rankings.json。
   {game:'union-arena',top:'SR★',code:/^(?:UA|EX)\d+BT$/i}
 ]);
-// 台灣版有中文名與卡圖，排第一；美版不收（台灣玩家買的是亞洲版）。
-const REGION_ORDER=['TW','JP','ASIA'];
+// 日版全球最通用，預設排第一；台版、亞洲版是可切換的其他語言。美版不收（台灣玩家買的是亞洲版）。
+const REGION_ORDER=['JP','TW','ASIA'];
 const NOT_MAIN=new RegExp([DECK_RE,ACCESSORY_RE,PROMO_RE].map(re=>re.source).join('|'),'i');
 const names=s=>[s.nameZh,s.nameJa,s.nameEn].filter(Boolean).join(' ');
 const sameRelease=(a,b)=>a.officialCode&&b.officialCode?String(a.officialCode).toUpperCase()===String(b.officialCode).toUpperCase():a.id===b.id;
@@ -82,6 +82,19 @@ export function mergePrizeRows(game,versions,limit=PACK_PRIZE_LIMIT){
   }
   const rank=row=>rarityRank(game,row.rarity);
   return [...byKey.values()].sort((a,b)=>rank(a)-rank(b)||b.altArt-a.altArt||rowPrice(b)-rowPrice(a)||String(a.cardNumber).localeCompare(String(b.cardNumber),'en',{numeric:true})).slice(0,limit);
+}
+
+// 一彈的本彈大獎：每個版本各排一排（只放該版本的卡與卡圖，價格可借別版同卡號），依 REGION_ORDER 第一個是預設。
+// 每個版本都不到 3 張時才退回舊做法：各版本合成一排（缺的卡用別版補）。release[i] 對應 versions[i]。
+export function prizeGameEntry(game,release,versions,limit=PACK_PRIZE_LIMIT){
+  const meta=s=>({seriesId:s.id,region:s.region,seriesName:s.nameZh||s.nameJa||s.nameEn||s.officialCode,releaseDate:s.releaseDate});
+  // 別版是大獎、這一版自己那張沒標稀有度（日版 M6a 的 FUR 134、135）：用這一版自己的卡（卡圖、語言不變），稀有度借別版的。
+  const borrow=(v,i)=>{const mine=new Map((v.priced||[]).map(row=>[rowKey(game,row),row]));
+    return versions.flatMap((o,j)=>j===i?[]:(o.rows||[]).map(row=>{const hit=mine.get(rowKey(game,row));return hit&&!hit.rarity?{...hit,rarity:row.rarity}:null}).filter(Boolean))};
+  const own=(versions||[]).map((v,i)=>({...meta(release[i]),data:mergePrizeRows(game,versions.map((o,j)=>j===i?{...o,rows:[...(o.rows||[]),...borrow(o,i)]}:{...o,rows:[]}),limit)})).filter(v=>v.data.length>=3);
+  if(own.length)return {game,...own[0],...(own.length>1?{versions:own}:{})};
+  const data=mergePrizeRows(game,versions,limit);
+  return data.length>=3?{game,...meta(release[0]),data}:null;
 }
 
 // 首頁最新系列卡片的縮圖（/api/series-hits）：不受本彈大獎資格限制，任何遊戲、任何版本（含美版）的系列都挑。

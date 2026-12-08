@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {PACK_PRIZE_GAMES,prizeSeriesCandidates,prizeCards,prizeRow,isAltArt,mergePrizeRows} from '../providers/pack-prizes.mjs';
+import {PACK_PRIZE_GAMES,prizeSeriesCandidates,prizeCards,prizeRow,isAltArt,mergePrizeRows,prizeGameEntry} from '../providers/pack-prizes.mjs';
 
 // 本彈大獎的挑選規則（providers/pack-prizes.mjs）。系列與卡片樣本取自 2026-11 正式站的實際資料形狀。
 const rule=game=>PACK_PRIZE_GAMES.find(r=>r.game===game);
@@ -9,7 +9,7 @@ const today='2026-11-13';
 const ids=list=>list.map(release=>release.map(s=>s.id));
 const S=(id,game,region,officialCode,releaseDate,nameZh,nameJa=null)=>({id,game,region,officialCode,releaseDate,nameZh,nameJa});
 
-test('系列：近 90 天、已發售、新到舊；同一彈的版本台灣在前；美版不收；未來發售不收',()=>{
+test('系列：近 90 天、已發售、新到舊；同一彈的版本日版在前（全球最通用）；美版不收；未來發售不收',()=>{
   const series=[
     S('us-me6','pokemon','US','me6','2026-11-06','Delta Reign'),
     S('jp-m6a','pokemon','JP','M6a','2026-09-16','30th CELEBRATION'),
@@ -18,7 +18,7 @@ test('系列：近 90 天、已發售、新到舊；同一彈的版本台灣在�
     S('jp-old','pokemon','JP','M5','2026-07-01','舊彈'),
     S('jp-next','pokemon','JP','M7','2026-12-01','還沒發售')
   ];
-  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('pokemon'),today)),[['tw-m6a','jp-m6a'],['tw-m6']]);
+  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('pokemon'),today)),[['jp-m6a','tw-m6a'],['tw-m6']]);
 });
 
 test('系列：同一彈任一版本名稱像預組就整彈排除（台版名稱沒寫「牌組」也一樣）',()=>{
@@ -48,7 +48,7 @@ test('系列：日版早於 90 天、台版在 90 天內時，日版名稱是預
     S('tw-old','pokemon','TW','M6','2026-10-20','綠寶石風暴'),
     S('jp-new','pokemon','JP','M7','2026-10-01','新彈')
   ];
-  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('pokemon'),today)),[['jp-new'],['tw-old','jp-old']]);
+  assert.deepEqual(ids(prizeSeriesCandidates(series,rule('pokemon'),today)),[['jp-new'],['jp-old','tw-old']]);
 });
 
 const C=(providerId,rarity,extra={})=>({id:`c-${providerId}`,providerId,rarity,game:'onepiece',...extra});
@@ -114,6 +114,24 @@ test('同一彈各版本合併：台版優先、缺的卡用日版補、缺的�
   assert.equal(ws.length,3,'斜線前的作品代號相同不代表同一張卡');
   const ua=mergePrizeRows('union-arena',[{region:'JP',rows:[R('union-arena-ua57bt-stg-1-001','UA57BT/STG-1-001','SR'),R('union-arena-ua57bt-stg-1-001-p1','UA57BT/STG-1-001','SR★'),R('union-arena-ua57bt-stg-1-002-p1','UA57BT/STG-1-002','SR★★★')]}]);
   assert.deepEqual(ua.map(r=>r.cardId),['union-arena-ua57bt-stg-1-002-p1','union-arena-ua57bt-stg-1-001-p1','union-arena-ua57bt-stg-1-001']);
+});
+
+test('prizeGameEntry：每個版本各一排、只放自己的卡；日版預設；不到 3 張的版本不給切換；都不到 3 張才合成一排',()=>{
+  const R=(cardId,cardNumber,rarity,extra={})=>({cardId,cardNumber,rarity,altArt:false,...extra});
+  const release=[S('jp-m6a','pokemon','JP','M6a','2026-09-16',null,'30th CELEBRATION'),S('tw-m6a','pokemon','TW','M6a','2026-09-16','30th CELEBRATION')];
+  const jp={region:'JP',rows:[R('jp-b','B','RGB'),R('jp-129','129','SAR'),R('jp-126','126','SAR')],priced:[R('jp-135','135',null)]};
+  const tw={region:'TW',rows:[R('tw-135','135','FUR'),R('tw-126','126','SAR'),R('tw-127','127','SAR')],priced:[R('tw-135','135','FUR',{referencePrice:{amountTwd:500}})]};
+  const e=prizeGameEntry('pokemon',release,[jp,tw]);
+  assert.equal(e.region,'JP');assert.equal(e.seriesId,'jp-m6a');
+  assert.deepEqual(e.data.map(r=>r.cardId),['jp-b','jp-135','jp-126','jp-129']);
+  assert.equal(e.data[1].rarity,'FUR','日版自己那張沒標稀有度時借台版的稀有度，卡仍是日版的');
+  assert.equal(e.data[1].referencePrice.amountTwd,500,'日版沒價時借台版同卡號');
+  assert.deepEqual(e.versions.map(v=>[v.region,v.data.map(r=>r.cardId)]),[['JP',['jp-b','jp-135','jp-126','jp-129']],['TW',['tw-135','tw-126','tw-127']]],'台版那排不混日版的卡');
+  const short=prizeGameEntry('pokemon',release,[jp,{...tw,rows:tw.rows.slice(0,2)}]);
+  assert.equal(short.versions,undefined,'台版不到 3 張就不給切換');
+  const both=prizeGameEntry('pokemon',release,[{...jp,rows:jp.rows.slice(0,2)},{...tw,rows:tw.rows.slice(1,3)}]);
+  assert.equal(both.data.length,4,'都不到 3 張時合成一排');assert.equal(both.region,'JP');
+  assert.equal(prizeGameEntry('pokemon',release,[{...jp,rows:[]},{...tw,rows:[]}]),null);
 });
 
 test('寶可夢 RGB（M6a 赤／綠／藍夢幻）排在 FUR 前面，TCGdex 的「RGB Rare」也認得',async()=>{

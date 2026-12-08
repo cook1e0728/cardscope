@@ -166,7 +166,7 @@ test('HTTP 圖片檢查：200 + image/* 通過、非 200／非圖片拒絕、同
     { cardId: 'c1', imageUrl: 'https://www.pokemon-card.com/assets/images/card_images/1.jpg' },
     { cardId: 'c2', imageUrl: 'https://www.pokemon-card.com/assets/images/card_images/2.jpg' },
     { cardId: 'c3', imageUrl: 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png' },
-    { cardId: 'c4', imageUrl: 'https://en.onepiece-cardgame.com/images/cardlist/card/OP01-001.png' },
+    { cardId: 'c4', imageUrl: 'https://en.onepiece-cardgame.com/images/products/OP01.png' },
     { cardId: 'c5', imageUrl: 'https://assets.tcgdex.net/bad.png' },
     { cardId: 'c6', imageUrl: 'https://images.pokemontcg.io/not-img.html' }
   ], {
