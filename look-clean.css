@@ -308,6 +308,8 @@ html.look-clean .detail-related .related-list{display:grid;grid-template-columns
 html.look-clean .detail-related .related-card{display:flex;flex-direction:column;gap:4px;min-height:44px;color:inherit;text-decoration:none}
 html.look-clean .detail-related .related-art{display:block;aspect-ratio:5/7;overflow:hidden;border-radius:var(--lc-r-sm);background:#EFEAE0}
 html.look-clean .detail-related .related-art img{display:block;width:100%;height:100%;object-fit:contain}
+/* 縮圖約 88px 寬：浮水印縮小，才不會比卡面還寬 */
+html.look-clean .detail-related .related-art .card-sample-watermark{left:4%;right:4%;font-size:12px;letter-spacing:.03em}
 html.look-clean .detail-related .related-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 html.look-clean .detail-related .related-rarity,html.look-clean .detail-related .related-group{font-size:12px;line-height:1.3}
 html.look-clean .detail-related .related-card:hover .related-name,html.look-clean .detail-related .related-card:focus-visible .related-name{text-decoration:underline}
