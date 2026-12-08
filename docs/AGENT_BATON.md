@@ -1,11 +1,21 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-03（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-08（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## 詳細頁「你可能有興趣」分區推薦（2026-12-08，agy swarm 實作、Claude 驗收，分支 `related-sections`）
+- 使用者要 YouTube 式相關推薦：對稱卡圖、同稀有度、同系列、上下張。預覽 `docs/design-previews/redesign/card.html`（本機，不在 git）使用者已說「照這版做」。
+- **主庫已寫入**：`scripts/fill-pokemon-art-meta.mjs --apply` 給 1,157 張寶可夢插畫類稀有度卡（AR/SAR/CHR/CSR/SA，tcgdex 有 id 的日版／台版）加 `metadata.art`（畫家、圖鑑號、evolveFrom、stage、nameLocal）。官方台版（pokemon-official-tw-*）沒有 tcgdex id，沒有畫家資料。API 直接讀主庫，不需要跑 kv-snapshots。
+- 分區：上下張（meta.prev/next）、同一組插畫（strip，含目前這張 current:true）、這套其他組插畫（set-strip）、社群公認對卡（group，同地區優先，日台同層，美版最後）、同稀有度（same-rarity，取代 auto）、同卡其他版本（same-name）。
+- 「同一組插畫」規則＝同系列＋插畫類稀有度＋同畫家（不要求進化或連號）。理由：全寶可夢 91 系列實測，舊的「進化線或相鄰卡號」規則漏掉三神鳥 105/107/108、喵喵三張、索財靈＋賽富豪ex 等；agy 與 Claude 交叉逐張看圖後，真的接成一幅圖的約一半，所以文案只說「同一位畫家畫的，並排看最有感」，不宣稱一定連成一幅圖。HR（CG 工作室金卡彩卡）排除。
+- 驗收中順手修：推薦卡全部沒圖（舊版就有，沒查 card_images）、台版卡被當日版（正式站卡片物件 id 是台版但系列是日版）、日版頁出現美版對卡、`.rec-art-missing[hidden]` 被蓋掉。
+- 拉姆／雷姆（Union Arena EX17BT，已收錄在第二個資料庫）：看圖配了兩對加進 `data/card-related-groups.json`——簽名特寫 REZ-2-006-p2（SR★★）＋REZ-2-009-p1（R★★）、天使翅膀 REZ-2-005-p1（R★）＋REZ-2-008-p1（U★）。解析腳本連不到第二個資料庫，所以成員可直接寫 `cardId`；只把這兩組合併進 `card-related-resolved.json`，沒有整份重跑（整份重跑會因資料庫變動改掉 4 千多行，要另外看）。
+- 上下張支援帶前綴卡號（Union Arena `EX17BT/REZ-2-009` → 008／010，只認同前綴）；4 個被轉成 CRLF 的檔案已改回 LF。
+- 測試 1398/1398。截圖 `.claude/shots/recs/live-*.png`（不進 git）。
 
 ## 價格快照 11-21 後沒跑完過一輪（2026-12-03 晚，Claude 查明，使用者去停 Render）
 - 症狀：寶可夢美版舊系列參考價停在 11 月中。美版 printing id ≥ 56400 的 16,779 張有 9,098 張最新快照超過 7 天；id < 56400 只有 61 張。

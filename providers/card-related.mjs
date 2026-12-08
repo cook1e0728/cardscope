@@ -1,14 +1,25 @@
-// 卡片詳情的「你可能也在找」：最多 8 張，來源兩種、合併去重。
-//   策展：data/card-related-resolved.json（scripts/resolve-card-related-groups.mjs 從 data/card-related-groups.json 解析出的 card id），排最前面。
-//   自動：同一系列（含同日發售的孿生系列，例如 SV11B／SV11W）、同一個高階稀有度的其他卡；只走 tcg_printings.series_id 索引。
+// 卡片詳情的「你可能有興趣」：依連圖（strip / set-strip）、策展對卡（group）、同系列高階稀有度（same-rarity）、同套同名其他版本（same-name）分區推薦，並提供同系列上下張（prev / next）。
 // 資料庫存取由呼叫端的 fetchJson 提供（Worker 與 server.mjs 各自的 Supabase 客戶端），這個模組只有純邏輯與查詢字串。
 import RESOLVED from '../data/card-related-resolved.json' with { type: 'json' };
-import { BROWSE_CARD_SELECT, BROWSE_PRINTING_SELECT, buildPrintingIndex, hydrateBrowseCard } from './catalog-core.mjs';
+import { BROWSE_CARD_SELECT, BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, buildPrintingIndex, hydrateBrowseCard } from './catalog-core.mjs';
 import { rarityCanonicalCode, rarityDefinition, rarityRank } from './normalize.mjs';
 import { rarityMatchValues } from './search-query.mjs';
 
 export const RELATED_LIMIT = 8;
-const TWIN_SERIES_MAX = 6, SERIES_PRINTINGS_MAX = 1500, AUTO_CANDIDATES = RELATED_LIMIT * 3;
+// HR（金卡、彩卡）是 CG 工作室統一製作，相鄰也不連圖，不算進插畫類稀有度。
+export const ART_RARITIES = new Set(['AR', 'SAR', 'CHR', 'CSR', 'SA']);
+const ASIA_REGIONS = new Set(['JP', 'TW']);
+
+const TWIN_SERIES_MAX = 6;
+const SERIES_PRINTINGS_MAX = 1500;
+const AUTO_CANDIDATES = 36;
+const STRIP_LIMIT = 5;
+const SET_STRIP_MAX = 2;
+const SAME_RARITY_LIMIT = 12;
+const SAME_NAME_LIMIT = 6;
+
+// 日版／台版官方卡圖存在 card_images，沒一起查的話推薦卡全部沒圖（舊版「你可能也在找」也是這樣）。
+const CARD_WITH_PRINTINGS_SELECT = `${BROWSE_CARD_SELECT},printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT}),images:card_images(${BROWSE_IMAGE_SELECT})`;
 
 // 高階稀有度＝該遊戲排名（data/rarity-rankings.json highToLow）最前面的四分之一（寶可夢：MUR、RGB、FUR、BWR、UR、HR、SAR、MA、SSR）。
 export function isHighRarity(game, value) {
@@ -48,6 +59,14 @@ export function pickAutoRelatedIds(card, printings = [], seriesOrder = []) {
 
 const inList = ids => ids.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',');
 
+const hydrateRows = rows => {
+  const list = Array.isArray(rows) ? rows : [];
+  if (!list.length) return [];
+  const printingByCard = buildPrintingIndex(list.flatMap(row => row.printings || []));
+  const imageByCard = new Map(list.map(row => [row.id, (row.images || []).slice().sort((a, b) => Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary)))]));
+  return list.map(({ printings, images, ...row }) => hydrateBrowseCard(row, printingByCard, imageByCard));
+};
+
 // spellings：只回這些稀有度拼法（小寫）的 printing，讓資料庫在 series_id 索引內就篩掉其他稀有度，不用整個系列搬回來。
 export async function loadSeriesPrintings(fetchJson, seriesIds, spellings = []) {
   if (!seriesIds.length) return [];
@@ -59,9 +78,8 @@ export async function loadSeriesPrintings(fetchJson, seriesIds, spellings = []) 
 // 一次查回卡片列與 printing（取圖、稀有度用），形狀和卡牆一樣。
 export async function loadRelatedCards(fetchJson, ids) {
   if (!ids.length) return [];
-  const params = new URLSearchParams({ select: `${BROWSE_CARD_SELECT},printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT})`, id: `in.(${inList(ids)})`, limit: String(ids.length) });
-  const rows = (await fetchJson(`/tcg_cards?${params}`)) || [], printingByCard = buildPrintingIndex(rows.flatMap(row => row.printings || []));
-  return rows.map(({ printings, ...row }) => hydrateBrowseCard(row, printingByCard, null));
+  const params = new URLSearchParams({ select: CARD_WITH_PRINTINGS_SELECT, id: `in.(${inList(ids)})`, limit: String(ids.length) });
+  return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
 }
 
 // card 在策展解析結果裡的群組（用 card.id 或 canonicalId 查）。
@@ -70,39 +88,379 @@ export function curatedGroupsFor(card, resolved = RESOLVED) {
   return cards[card.id] || cards[card.canonicalId] || [];
 }
 
-const publicCard = (card, reason, groupLabel) => ({
-  id: card.id, canonicalId: card.canonicalId || card.id, game: card.game, seriesId: card.seriesId, officialCardNumber: card.officialCardNumber,
-  nameZh: card.nameZh, nameJa: card.nameJa, nameEn: card.nameEn, rarity: topRarityCode(card) || card.rarity || null, region: card.region || null,
-  imageUrl: card.imageUrl || null, reason, ...(groupLabel ? { groupLabel } : {})
+const artRarityCode = card => String((card?.game ? topRarityCode(card) : null) || card?.rarity || '').trim().toUpperCase();
+
+const cardNumberRaw = card => String(card?.officialCardNumber ?? card?.printings?.[0]?.localCardNumber ?? '').trim();
+
+// 卡號拆成「前綴＋尾端數字」：寶可夢 201 → ('', 201)；Union Arena EX17BT/REZ-2-009 → ('EX17BT/REZ-2-', 9)。
+const splitCardNumber = raw => {
+  const m = String(raw || '').trim().match(/^(.*?)(\d+)$/);
+  return m ? { prefix: m[1], n: parseInt(m[2], 10), width: m[2].length } : null;
+};
+
+const stageRank = card => {
+  const stage = String(card?.metadata?.art?.stage || '').trim().toLowerCase();
+  if (stage === 'basic' || stage === 'たね' || stage === '基礎') return 0;
+  if (stage === 'stage1' || stage === 'stage 1' || stage === '1進化' || stage === '1階進化') return 1;
+  if (stage === 'stage2' || stage === 'stage 2' || stage === '2進化' || stage === '2階進化') return 2;
+  return 99;
+};
+
+const compareCardsInStrip = (a, b) =>
+  stageRank(a) - stageRank(b) ||
+  cardNumberRaw(a).localeCompare(cardNumberRaw(b), 'en', { numeric: true }) ||
+  String(a.id).localeCompare(String(b.id));
+
+// 同一組插畫（純函式）：同系列、插畫類稀有度（AR/SAR/CHR/CSR/SA）、同一位畫家的卡算一組，至少 2 張。
+// 不再要求進化關係或卡號相鄰：實測（2026-12-08，全寶可夢 91 個系列）那兩個條件會漏掉三神鳥 105/107/108、索財靈＋賽富豪ex、
+// 卡蒂狗＋沙儷這類明顯成組的插畫，也沒讓結果更準；畫面文案只說「同一位畫家畫的」，不宣稱一定連成一幅圖。
+// 組內依進化階段（Basic→Stage1→Stage2）再依卡號排序。
+export function artStrips(cards = []) {
+  const buckets = new Map(), seen = new Set();
+  for (const c of cards || []) {
+    const ill = String(c?.metadata?.art?.illustrator || '').trim();
+    if (!c?.id || seen.has(c.id) || !ill || !ART_RARITIES.has(artRarityCode(c))) continue;
+    seen.add(c.id);
+    const key = `${c.seriesId || ''}|${ill.toLowerCase()}`;
+    (buckets.get(key) || buckets.set(key, []).get(key)).push(c);
+  }
+  const strips = [...buckets.values()].filter(group => group.length >= 2).map(group => group.sort(compareCardsInStrip));
+  strips.sort((x, y) =>
+    cardNumberRaw(x[0]).localeCompare(cardNumberRaw(y[0]), 'en', { numeric: true }) ||
+    String(x[0].id).localeCompare(String(y[0].id))
+  );
+  return strips;
+}
+
+export function stripFor(card, cards = []) {
+  if (!card?.id || !String(card.metadata?.art?.illustrator || '').trim()) return [];
+  const pool = [];
+  const seen = new Set();
+  for (const c of cards || []) {
+    if (!c?.id || seen.has(c.id)) continue;
+    seen.add(c.id);
+    pool.push(c.id === card.id && !c.metadata?.art ? { ...c, metadata: card.metadata } : c);
+  }
+  if (!seen.has(card.id)) pool.push(card);
+  return artStrips(pool).find(s => s.some(c => c.id === card.id)) || [];
+}
+
+// 確保傳進 relatedForCard 的 card 具有請求那張實體卡的 id、seriesId、officialCardNumber、region 與 metadata。
+export async function resolveCardForRelated(card, requestedId, fetchJson) {
+  if (!card) return null;
+  const id = requestedId || card.id;
+  let target = card;
+  // 正式站的卡片物件可能是 id 換成台版、系列與地區卻還是日版（canonical）的合併物件：一律以這張卡自己的 printing 為準。
+  const ownPrinting = (card.printings || []).find(p => p.cardId === id);
+  if (id !== card.id || (ownPrinting && (ownPrinting.seriesId !== card.seriesId || ownPrinting.region !== card.region))) {
+    const printing = ownPrinting;
+    target = {
+      ...card,
+      id,
+      ...(printing ? {
+        seriesId: printing.seriesId || card.seriesId,
+        officialCardNumber: printing.localCardNumber || card.officialCardNumber,
+        region: printing.region || card.region
+      } : {})
+    };
+    // 只留這張實體卡那個地區的 printing，免得 relatedSeriesIds 把其他地區的系列也算進「同稀有度」。
+    const region = target.region;
+    if (region && Array.isArray(card.printings)) target.printings = card.printings.filter(p => p.cardId === id || p.region === region);
+  }
+  if (fetchJson) {
+    try {
+      const safeId = String(id).replace(/[(),"\\]/g, '');
+      if (safeId) {
+        const rows = await fetchJson(`/tcg_cards?${new URLSearchParams({
+          select: 'id,seriesId:series_id,officialCardNumber:official_card_number,rarity,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,metadata',
+          id: `eq.${safeId}`,
+          limit: '1'
+        })}`);
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (row) {
+          target = {
+            ...target,
+            seriesId: row.seriesId || target.seriesId,
+            officialCardNumber: row.officialCardNumber || target.officialCardNumber,
+            metadata: row.metadata ?? target.metadata,
+            rarity: row.rarity || target.rarity,
+            nameZh: row.nameZh || target.nameZh,
+            nameJa: row.nameJa || target.nameJa,
+            nameEn: row.nameEn || target.nameEn
+          };
+        }
+      }
+    } catch {}
+  }
+  return target;
+}
+
+const publicCard = (card, extra = {}) => ({
+  id: card.id,
+  canonicalId: card.canonicalId || card.id,
+  game: card.game,
+  seriesId: card.seriesId,
+  officialCardNumber: card.officialCardNumber,
+  nameZh: card.nameZh,
+  nameJa: card.nameJa,
+  nameEn: card.nameEn,
+  rarity: topRarityCode(card) || card.rarity || null,
+  region: card.region || null,
+  imageUrl: card.imageUrl || null,
+  ...(card.metadata?.art?.illustrator ? { illustrator: card.metadata.art.illustrator } : {}),
+  ...extra
 });
 
-// 回 { data: [卡片…], meta: { groups: [{id,label}], partial? } }；資料庫查詢失敗時只丟掉那一路（策展或自動），另一路照給並標 meta.partial（呼叫端不快取）。
+const numberSpellings = (prefix, n, width) => [...new Set([String(n), String(n).padStart(width, '0'), String(n).padStart(3, '0')].map(d => prefix + d))];
+
+const pickNeighbor = (rows, prefix, targetInt, preferredLen, selfId) => {
+  const candidates = (rows || []).filter(r => {
+    if (!r || r.id === selfId) return false;
+    const num = splitCardNumber(cardNumberRaw(r));
+    return num !== null && num.prefix === prefix && num.n === targetInt;
+  });
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => {
+    const aMatch = cardNumberRaw(a).length === preferredLen ? 0 : 1;
+    const bMatch = cardNumberRaw(b).length === preferredLen ? 0 : 1;
+    return aMatch - bMatch || String(a.id).localeCompare(String(b.id));
+  });
+  return publicCard(candidates[0]);
+};
+
+const sliceStripAroundCurrent = (strip, currentId) => {
+  if (strip.length <= STRIP_LIMIT) return strip;
+  const idx = strip.findIndex(c => c.id === currentId);
+  if (idx < 0) return strip.slice(0, STRIP_LIMIT);
+  const start = Math.max(0, Math.min(idx - Math.floor(STRIP_LIMIT / 2), strip.length - STRIP_LIMIT));
+  return strip.slice(start, start + STRIP_LIMIT);
+};
+
+// 只看這張卡自己那筆 printing 的地區（同一張卡的其他地區 printing 不算，否則美版會被當成日版）。
+const cardHasRegion = (card, region) =>
+  ((card.printings || []).find(p => p.cardId === card.id)?.region || card.region) === region;
+
+// 回 { data: [卡片…], meta: { groups: [{id,label}], prev, next, partial? } }；各分區有自己的上限，limit 只限制策展對卡（group）那一區。
+// 每一路資料庫查詢各有 try/catch，單一路失敗只丟掉該分區並標 meta.partial（呼叫端不快取）。
 export async function relatedForCard({ card, seriesList = [], fetchJson, resolved = RESOLVED, limit = RELATED_LIMIT, log = () => {} }) {
-  const groups = curatedGroupsFor(card, resolved), wanted = [];
+  const groups = curatedGroupsFor(card, resolved);
+  const wanted = [];
+  for (const group of groups) {
+    for (const id of group.cardIds || []) wanted.push({ id, groupId: group.groupId, label: group.label });
+  }
+
   let partial = false;
-  for (const group of groups) for (const id of group.cardIds || []) wanted.push({ id, groupId: group.groupId, label: group.label });
-  let autoIds = [];
-  // 只有高階稀有度的卡才有「同系列同稀有度」可找；一般卡不查資料庫。
   const autoCode = topRarityCode(card);
-  if (wanted.length < limit && card.game && autoCode && isHighRarity(card.game, autoCode)) {
+  const curNumRaw = cardNumberRaw(card);
+  const curNum = splitCardNumber(curNumRaw);
+  const curNumInt = curNum ? curNum.n : null;
+  const prevInt = curNumInt !== null && curNumInt > 0 ? curNumInt - 1 : null;
+  const nextInt = curNumInt !== null ? curNumInt + 1 : null;
+  const nameZhClean = String(card.nameZh || '').trim();
+  const nameJaClean = String(card.nameJa || '').trim();
+  const sameNameCol = nameZhClean ? 'name_zh' : nameJaClean ? 'name_ja' : null;
+  const sameNameVal = (nameZhClean || nameJaClean).replace(/[\u0000-\u001f\u007f]/g, '');
+
+  const loadArt = async () => {
+    if (!card.seriesId || !card.metadata?.art) return [];
+    try {
+      const params = new URLSearchParams({
+        select: CARD_WITH_PRINTINGS_SELECT,
+        series_id: `eq.${card.seriesId}`,
+        'metadata->art': 'not.is.null',
+        order: 'official_card_number.asc,id.asc',
+        limit: '200'
+      });
+      return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
+    } catch (error) {
+      partial = true;
+      log('related art failed', error?.message || error);
+      return [];
+    }
+  };
+
+  const loadPrevNext = async () => {
+    if (!card.seriesId || curNumInt === null) return [];
+    try {
+      const spellings = [
+        ...(prevInt !== null ? numberSpellings(curNum.prefix, prevInt, curNum.width) : []),
+        ...(nextInt !== null ? numberSpellings(curNum.prefix, nextInt, curNum.width) : [])
+      ];
+      if (!spellings.length) return [];
+      const params = new URLSearchParams({
+        select: CARD_WITH_PRINTINGS_SELECT,
+        series_id: `eq.${card.seriesId}`,
+        official_card_number: `in.(${inList(spellings)})`,
+        limit: '10'
+      });
+      return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
+    } catch (error) {
+      partial = true;
+      log('related prev/next failed', error?.message || error);
+      return [];
+    }
+  };
+
+  const loadAutoIds = async () => {
+    if (!card.game || !autoCode || !isHighRarity(card.game, autoCode)) return [];
     try {
       const seriesIds = relatedSeriesIds(card, seriesList);
-      autoIds = pickAutoRelatedIds(card, await loadSeriesPrintings(fetchJson, seriesIds, rarityMatchValues([autoCode])), seriesIds);
-    } catch (error) { partial = true; log('related auto failed', error?.message || error); }
-  }
+      return pickAutoRelatedIds(card, await loadSeriesPrintings(fetchJson, seriesIds, rarityMatchValues([autoCode])), seriesIds);
+    } catch (error) {
+      partial = true;
+      log('related auto failed', error?.message || error);
+      return [];
+    }
+  };
+
+  const loadSameName = async () => {
+    if (!card.seriesId || !sameNameCol || !sameNameVal) return [];
+    try {
+      const params = new URLSearchParams({
+        select: CARD_WITH_PRINTINGS_SELECT,
+        series_id: `eq.${card.seriesId}`,
+        [sameNameCol]: `eq.${sameNameVal}`,
+        order: 'official_card_number.asc,id.asc',
+        limit: '10'
+      });
+      return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
+    } catch (error) {
+      partial = true;
+      log('related same-name failed', error?.message || error);
+      return [];
+    }
+  };
+
+  const [artRows, prevNextRows, autoIds, sameNameRows] = await Promise.all([
+    loadArt(),
+    loadPrevNext(),
+    loadAutoIds(),
+    loadSameName()
+  ]);
+
   const ids = [...new Set([...wanted.map(w => w.id), ...autoIds])].filter(id => id !== card.id);
   let loaded = [];
   if (ids.length) {
-    try { loaded = await loadRelatedCards(fetchJson, ids); } catch (error) { partial = true; log('related cards failed', error?.message || error); }
+    try {
+      loaded = await loadRelatedCards(fetchJson, ids);
+    } catch (error) {
+      partial = true;
+      log('related cards failed', error?.message || error);
+    }
   }
-  const byId = new Map(loaded.map(c => [c.id, c])), seen = new Set([card.canonicalId || card.id, card.id]), data = [];
-  const add = (id, reason, label) => {
-    const found = byId.get(id), key = found && (found.canonicalId || found.id);
-    if (!found || seen.has(key) || seen.has(found.id) || data.length >= limit) return;
-    seen.add(key); seen.add(found.id);
-    data.push(publicCard(found, reason, label));
+  const byId = new Map(loaded.map(c => [c.id, c]));
+
+  const data = [];
+  const seenIds = new Set();
+  const seenCanonical = new Set();
+  const markSeen = c => {
+    seenIds.add(c.id);
+    seenCanonical.add(c.canonicalId || c.id);
   };
-  for (const w of wanted) add(w.id, 'group', w.label);
-  for (const id of autoIds) add(id, 'auto');
-  return { data, meta: { groups: groups.map(g => ({ id: g.groupId, label: g.label })), ...(partial ? { partial: true } : {}) } };
+
+  // 1. strip & 2. set-strip
+  let allStrips = [];
+  if (card.metadata?.art && (artRows.length || String(card.metadata.art.illustrator || '').trim())) {
+    const pool = [];
+    const poolIds = new Set();
+    for (const row of artRows) {
+      if (!row?.id || poolIds.has(row.id)) continue;
+      poolIds.add(row.id);
+      pool.push(row.id === card.id && !row.metadata?.art ? { ...row, metadata: card.metadata } : row);
+    }
+    if (!poolIds.has(card.id)) pool.push(card);
+    allStrips = artStrips(pool);
+  }
+
+  const myStripRaw = allStrips.find(s => s.some(c => c.id === card.id)) || [];
+  if (myStripRaw.length >= 2) {
+    for (const c of sliceStripAroundCurrent(myStripRaw, card.id)) {
+      markSeen(c);
+      data.push(publicCard(c, { reason: 'strip', ...(c.id === card.id ? { current: true } : {}) }));
+    }
+  }
+
+  // 整條連圖（含超過 5 張沒顯示的）都算看過，策展對卡不再重複列出同一批卡的其他地區版本。
+  for (const c of myStripRaw) { seenIds.add(c.id); seenCanonical.add(c.canonicalId || c.id); }
+
+  // Current card must never appear outside `strip`
+  seenIds.add(card.id);
+  seenCanonical.add(card.canonicalId || card.id);
+
+  const curArtRarity = artRarityCode(card);
+  const otherStrips = allStrips.filter(s =>
+    !s.some(c => c.id === card.id) &&
+    (!curArtRarity || s.some(c => artRarityCode(c) === curArtRarity))
+  );
+  let setStripIndex = 0;
+  for (const s of otherStrips) {
+    if (setStripIndex >= SET_STRIP_MAX) break;
+    const clean = s.filter(c => !seenIds.has(c.id)).slice(0, STRIP_LIMIT);
+    if (clean.length < 2) continue;
+    for (const c of clean) {
+      markSeen(c);
+      data.push(publicCard(c, { reason: 'set-strip', strip: setStripIndex }));
+    }
+    setStripIndex++;
+  }
+
+  // 3. group (curated, region-filtered when any same-region members exist)
+  const groupLimit = Math.min(RELATED_LIMIT, limit);
+  const curRegion = card.region || card.printings?.[0]?.region || null;
+  let groupCount = 0;
+  for (const group of groups) {
+    if (groupCount >= groupLimit) break;
+    const members = (group.cardIds || [])
+      .filter(id => id !== card.id)
+      .map(id => byId.get(id))
+      .filter(Boolean);
+    // 同地區優先；日版、台版卡圖與卡號相同算同一層；其他地區（美版）只在前兩層都沒有成員時才用。
+    const tier = m => !curRegion || cardHasRegion(m, curRegion) ? 0 : ASIA_REGIONS.has(curRegion) && [...ASIA_REGIONS].some(r => cardHasRegion(m, r)) ? 1 : 2;
+    const best = Math.min(...members.map(tier));
+    const chosen = members.filter(m => tier(m) === best);
+    for (const m of chosen) {
+      if (groupCount >= groupLimit) break;
+      const key = m.canonicalId || m.id;
+      if (seenIds.has(m.id) || seenCanonical.has(key)) continue;
+      markSeen(m);
+      data.push(publicCard(m, { reason: 'group', ...(group.label ? { groupLabel: group.label } : {}) }));
+      groupCount++;
+    }
+  }
+
+  // 4. same-rarity
+  let sameRarityCount = 0;
+  for (const id of autoIds) {
+    if (sameRarityCount >= SAME_RARITY_LIMIT) break;
+    const found = byId.get(id);
+    if (!found) continue;
+    const key = found.canonicalId || found.id;
+    if (seenIds.has(found.id) || seenCanonical.has(key)) continue;
+    markSeen(found);
+    data.push(publicCard(found, { reason: 'same-rarity' }));
+    sameRarityCount++;
+  }
+
+  // 5. same-name (same series, any rarity, different card ids)
+  let sameNameCount = 0;
+  for (const found of sameNameRows) {
+    if (sameNameCount >= SAME_NAME_LIMIT) break;
+    if (!found || seenIds.has(found.id)) continue;
+    seenIds.add(found.id);
+    data.push(publicCard(found, { reason: 'same-name' }));
+    sameNameCount++;
+  }
+
+  const prev = prevInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, prevInt, curNumRaw.length, card.id) : null;
+  const next = nextInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, nextInt, curNumRaw.length, card.id) : null;
+
+  return {
+    data,
+    meta: {
+      groups: groups.map(g => ({ id: g.groupId, label: g.label })),
+      prev,
+      next,
+      ...(partial ? { partial: true } : {})
+    }
+  };
 }

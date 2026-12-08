@@ -44,7 +44,7 @@ import {
   renderUrlSet,
   seriesSeo
 } from './seo.mjs';
-import { relatedForCard } from './card-related.mjs';
+import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliases, loadSearchAliases } from './search-aliases.mjs';
 import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
@@ -3901,10 +3901,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const { card } = await getCard(id);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
           const targetDb = dbForId(card.id);
+          const fetchJson = pathAndQuery => db.fetchJson(pathAndQuery, { db: targetDb });
+          const resolvedCard = await resolveCardForRelated(card, id, fetchJson);
           const related = await relatedForCard({
-            card,
+            card: resolvedCard,
             seriesList: (await loadCatalogShared(ctx)).series || [],
-            fetchJson: pathAndQuery => db.fetchJson(pathAndQuery, { db: targetDb }),
+            fetchJson,
             log: (...args) => console.error(...args)
           });
           const res = jsonRes(200, related, related.meta.partial ? {} : SHORT_CACHE);
