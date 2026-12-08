@@ -7,6 +7,16 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 多語第一階段（2026-12-08，分支 `claude/i18n-phase1-433619`，PR 未合併）
+- 計畫 `docs/I18N_PLAN.md`。做了：`i18n.js`（同步載入，語系存 localStorage `cardseek-lang`，換語言重新整理）、`/locales/{zh-TW,ja,en,ko,zh-CN}.json`（809 鍵）、頁首 🌐 選單；頁首、底部導覽、目錄、首頁各區、卡表、詳細頁介面文字。
+- 設計：字典的鍵＝繁中原文，`t('共 {n} 張',{n})`；繁中不載字典、畫面不變（與 main 逐頁比對可見文字與 aria 屬性一致）。靜態標記用 `data-i18n`／`data-i18n-attr`。各檔案內有退回版 `function t`（vm 測試沒有 i18n.js）；測試替身在 `test/helpers/t-stub.mjs`。
+- 首頁 h1 不能加 data-i18n：`providers/seo.mjs` 的 HERO_H1 靠原標記換卡名；改由 i18n.js 直接翻 `.hero-intro h1`（鍵寫在 `scripts/i18n-keys.mjs` 的 EXTRA_KEYS）。
+- 加字串後跑 `node scripts/i18n-keys.mjs` 重寫 zh-TW.json；`test/i18n.test.mjs` 會擋五語系鍵不一致、佔位符遺失。
+- 分工：字串抽取 agy（A 包 claude-opus-5-5-medium，途中 Claude/GPT 群組額度用完 429、Claude 補完；B、C 包 gemini-4-neon-high），翻譯 gemini-4-neon-high，Claude 抽查官方譯名與簡中用語、修英韓 `{sep}` 雙空格與外語大標斷字；gemini-4-hydrogen-high 唯讀審查無發現。
+- 截圖 `.claude/shots/i18n/{lang}-{home,card}-{1440,375}.png`（不進 git），20 張自動檢查無橫向捲動、無 <12px 字、無按鈕溢出、無 JS 錯誤。`npm test` 1411/1411。
+- 已知未做（照計畫屬後續階段或刻意不動）：卡名、系列名（第二階段）；API 回的中文錯誤訊息（例「找不到這張卡」）、熱門搜尋範例（皮卡丘等搜尋詞）、頁尾、關於／隱私／收錄狀態、收藏頁內部、幣值 NT$ 與紅漲綠跌（第四階段）；網址子路徑、hreflang（第三階段）。非繁中時字典用同步 XHR 載入（第三階段改由伺服器依網址內嵌）。
+- 合併前要使用者看截圖同意；合併後 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。
+
 ## 詳細頁「你可能有興趣」分區推薦（2026-12-08，agy swarm 實作、Claude 驗收，分支 `related-sections`）
 - 使用者要 YouTube 式相關推薦：對稱卡圖、同稀有度、同系列、上下張。預覽 `docs/design-previews/redesign/card.html`（本機，不在 git）使用者已說「照這版做」。
 - **主庫已寫入**：`scripts/fill-pokemon-art-meta.mjs --apply` 給 1,157 張寶可夢插畫類稀有度卡（AR/SAR/CHR/CSR/SA，tcgdex 有 id 的日版／台版）加 `metadata.art`（畫家、圖鑑號、evolveFrom、stage、nameLocal）。官方台版（pokemon-official-tw-*）沒有 tcgdex id，沒有畫家資料。API 直接讀主庫，不需要跑 kv-snapshots。
@@ -17,7 +27,7 @@
 - 上下張支援帶前綴卡號（Union Arena `EX17BT/REZ-2-009` → 008／010，只認同前綴）；4 個被轉成 CRLF 的檔案已改回 LF。
 - 12-08 PR #118 已合併（155382d）並 `wrangler deploy`（版本 c7db7d6b）；線上查過 sv2a-201、m6a-107、UA REZ-2-005／009 的推薦區、上下張與圖片都正常。151 測試夾具搬到 `test/fixtures/related-151-preview.json`（原 docs/design-previews 被 exclude，CI 讀不到）。
 - 12-08 PR #119 已合併上線（08a4326，版本 ad11782e）：本彈大獎可切換日版／台版／美版（寶可夢）、台版／亞洲版／美版（航海王），預設日版；航海王美版卡圖加進轉送白名單。已手動跑一次 kv-snapshots（只跑 pack-prizes）。
-- 下一件大事：整站多語（繁中、日、英、韓、簡中），計畫見 `docs/I18N_PLAN.md`，四階段，第一階段還沒開始。
+- 下一件大事：整站多語，見下一節。
 - 測試 1398/1398。截圖 `.claude/shots/recs/live-*.png`（不進 git）。
 
 ## 價格快照 11-21 後沒跑完過一輪（2026-12-03 晚，Claude 查明，使用者去停 Render）

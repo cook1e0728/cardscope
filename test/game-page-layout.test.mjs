@@ -70,7 +70,8 @@ test('loading shows grey card-shaped skeletons and results scroll below the stic
 test('UI 收尾（ADR 0047）：分頁籤附數量、手機稀有度膠囊列、分享備援、原始頁面 44px',async()=>{
   const [band,clean]=await Promise.all(['../series-band.js','../look-clean.css'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
   assert.match(band,/<span class="count" aria-hidden="true">\$\{count\}<\/span>/,'tab count comes from lists already in memory');
-  assert.match(band,/aria-label="\$\{esc\(`\$\{text\}，\$\{count\} \$\{unit\}`\)\}"/,'screen readers hear the unit, e.g. 朱／紫系列，12 個系列');
+  assert.match(band,/aria-label="\$\{esc\(aria\)\}"/,'screen readers hear the unit, e.g. 朱／紫系列，12 個系列');
+  assert.match(band,/t\('\{text\}，\{count\} 個系列'/,'series tab aria-label includes unit');
   assert.match(clean,/\.series-band-tabs \.count\{[^}]*font-variant-numeric:tabular-nums/);
   assert.doesNotMatch(ui,/installRarityPills|rarity-pills|RARITY_ZH_META/,'階段 3：手機稀有度快選已移除，稀有度只用工具列的下拉（決定 9）');
   const nav=await readFile(new URL('../navigation-state.js',import.meta.url),'utf8');assert.match(nav,/AbortError'\)return/,'cancelling the share sheet is not an error');

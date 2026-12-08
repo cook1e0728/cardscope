@@ -66,7 +66,7 @@
 @media (pointer:coarse){
   .fx-tilt-btn{
     order:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:10px auto 0;padding:0 18px;
-    border:1px solid #D9D1C0;border-radius:999px;background:#fff;color:#1F1B16;font:700 14px/1 'Noto Sans TC',system-ui,sans-serif;cursor:pointer;
+    border:1px solid #D9D1C0;border-radius:999px;background:#fff;color:#1F1B16;font:700 14px/1 var(--font-cjk),system-ui,sans-serif;cursor:pointer;
   }
   .fx-tilt-btn[aria-pressed="true"]{background:#1F1B16;color:#fff;border-color:#1F1B16}
   .fx-tilt-btn:focus-visible{outline:3px solid #1F1B16;outline-offset:2px}
@@ -81,7 +81,7 @@ html[data-cs-paused] .fx-tilt-btn{display:none}
 .card-peek{
   position:fixed;left:0;top:0;z-index:25;width:264px;max-width:calc(100vw - 32px);padding:14px 16px 12px;
   border:1px solid #D9D1C0;border-radius:14px;background:#fff;color:#1F1B16;box-shadow:0 12px 32px rgba(31,27,22,.18);
-  font:400 13px/1.5 'Noto Sans TC',system-ui,sans-serif;pointer-events:none;visibility:hidden;opacity:0;
+  font:400 13px/1.5 var(--font-cjk),system-ui,sans-serif;pointer-events:none;visibility:hidden;opacity:0;
 }
 .card-peek.is-on{visibility:visible;opacity:1}
 .card-peek p{margin:0}

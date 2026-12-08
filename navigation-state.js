@@ -1,4 +1,5 @@
 (()=>{
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   // Same page size as index.html's CARDS_PAGE_SIZE (the first screen is 48 cards).
   const PAGE_SIZE=typeof CARDS_PAGE_SIZE==='number'?CARDS_PAGE_SIZE:48;
   const allowedGames=new Set(['all','pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw','union-arena']);
@@ -119,16 +120,16 @@
   async function copyCurrentUrl(button){
     const url=shareUrl();
     // 先用系統分享（使用者取消不算錯），再試剪貼簿，都不行就顯示唯讀、已全選的網址欄。
-    if(navigator.share){try{await navigator.share({title:document.title||`${node('detail')?.querySelector('h2')?.textContent||'卡片'} - CardSeek`,url});return}catch(error){if(error?.name==='AbortError')return}}
-    try{await navigator.clipboard.writeText(url);button.textContent='已複製分享網址';return}catch{}
+    if(navigator.share){try{await navigator.share({title:document.title||`${node('detail')?.querySelector('h2')?.textContent||t('卡片')} - CardSeek`,url});return}catch(error){if(error?.name==='AbortError')return}}
+    try{await navigator.clipboard.writeText(url);button.textContent=t('已複製分享網址');return}catch{}
     let field=button.parentElement.querySelector('.share-url');
-    if(!field){field=document.createElement('input');field.type='text';field.readOnly=true;field.className='share-url';field.setAttribute('aria-label','分享網址（請複製）');field.addEventListener('focus',()=>field.select());button.after(field)}
-    field.value=url;button.textContent='請複製下方網址';field.focus();field.select();
+    if(!field){field=document.createElement('input');field.type='text';field.readOnly=true;field.className='share-url';field.setAttribute('aria-label',t('分享網址（請複製）'));field.addEventListener('focus',()=>field.select());button.after(field)}
+    field.value=url;button.textContent=t('請複製下方網址');field.focus();field.select();
   }
 
   function installDetailShare(){
     const detail=node('detail');if(!detail||detail.querySelector('[data-share-card]'))return;
-    const button=document.createElement('button');button.type='button';button.className='source-link';button.dataset.shareCard='';button.textContent='分享此卡';button.onclick=()=>copyCurrentUrl(button);const actions=detail.querySelector('.detail-actions');if(actions)actions.append(button);else detail.querySelector('.card-identity')?.after(button);
+    const button=document.createElement('button');button.type='button';button.className='source-link';button.dataset.shareCard='';button.textContent=t('分享此卡');button.onclick=()=>copyCurrentUrl(button);const actions=detail.querySelector('.detail-actions');if(actions)actions.append(button);else detail.querySelector('.card-identity')?.after(button);
   }
 
   const originalChoose=window.choose;

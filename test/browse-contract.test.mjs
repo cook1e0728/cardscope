@@ -110,7 +110,7 @@ test('default catalog browsing fetches only the requested page and its image rel
   assert.match(serverSource,/loadDatabasePageRelations\('tcg_printings'/);
   assert.match(serverSource,/loadDatabasePageRelations\('card_images'/);
   assert.match(serverSource,/Prefer:'count=exact'/);
-  assert.match(indexSource,/正在載入\$\{G\(selectedGame\)\.nameZh\|\|selectedGame\}卡片與圖片/);
+  assert.match(indexSource,/t\('正在載入\{game\}卡片與圖片…',\{game:t\(G\(selectedGame\)\.nameZh\|\|selectedGame\)\}\)/);
   assert.match(indexSource,/legacyRarityValues=\[\.\.\.new Set\(countedRarities\)\]/,'the rarity menu lists only what the current scope has');
 });
 

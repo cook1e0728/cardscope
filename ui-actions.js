@@ -2,6 +2,7 @@
 // so markup carries data attributes instead: data-do="<action>" data-arg="<id>" for clicks, data-img-error="<kind>" for a failed <img>.
 // (Card images use data-img-error="card"; that handler lives in ui-enhancements.js next to resilientImage.)
 (function(){
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   // Whitelist, looked up on window at click time so navigation-state.js wrappers of choose/openCard are the ones that run.
   const ACTIONS=['choose','openCard','openProduct','chooseProductCategory'];
   // 卡片與系列是真連結（<a href>，搜尋引擎才找得到頁面）：一般點擊留在頁內開，Ctrl／Cmd／中鍵照瀏覽器預設開新分頁。
@@ -17,7 +18,7 @@
   });
   // ⓘ：解釋規則的句子收在這裡，點開才看。用 <details>，Enter／Space 開關；Esc、點外面或再按一次都能關。
   // label 與 body 由呼叫端跳脫（body 是 HTML）。內容用絕對定位浮在原處，不推動版面；太靠邊時往內推，不超出視窗。
-  window.infoTip=(label,body,cls='')=>`<details class="info-tip${cls?' '+cls:''}"><summary aria-label="說明：${String(label).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')}"><span aria-hidden="true">ⓘ</span></summary><div class="info-body">${body}</div></details>`;
+  window.infoTip=(label,body,cls='')=>`<details class="info-tip${cls?' '+cls:''}"><summary aria-label="${t('說明：{label}',{label:String(label).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')})}"><span aria-hidden="true">ⓘ</span></summary><div class="info-body">${body}</div></details>`;
   document.addEventListener('toggle',event=>{
     const tip=event.target;if(!tip.matches?.('details.info-tip')||!tip.open)return;
     const body=tip.querySelector('.info-body');if(!body)return;

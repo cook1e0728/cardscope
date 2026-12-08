@@ -88,7 +88,7 @@ test('標記：aside 有名稱，收合鈕帶 aria-expanded／aria-controls 且�
 
 test('標記：側欄在 <main> 之前，略過連結仍指向卡片牆；腳本在 navigation-state.js 與 dialog-focus.js 之後載入',()=>{
   assert.ok(html.indexOf('<aside id="sideNav"')<html.indexOf('<main'));
-  assert.match(html,/<a class="skip-link" href="#main">/);
+  assert.match(html,/<a class="skip-link" href="#main"(?: data-i18n)?>/);
   assert.match(html,/<main[^>]*id="main"/);
   const at=name=>html.indexOf(`<script src="/${name}"></script>`);
   assert.ok(at('dialog-focus.js')>0&&at('navigation-state.js')>at('dialog-focus.js')&&at('side-nav.js')>at('navigation-state.js'));
@@ -161,6 +161,6 @@ test('系列清單附縮圖：有圖的系列顯示裁切後的商品圖，同�
 test('Weiß Schwarz 在導覽顯示為「黑白雙翼」（不是作品名芙莉蓮）', async ()=>{
   const taxonomy = JSON.parse(await readFile(new URL('../data/game-taxonomy.json', import.meta.url), 'utf8'));
   assert.equal(taxonomy.systems.find(s=>s.id==='weiss-schwarz').displayNameZh, '黑白雙翼');
-  assert.match(switcher, /name:system\.displayNameZh\|\|singleWork\?\.nameZh/);
+  assert.match(switcher, /name:gameChoiceName\(system\.displayNameZh\|\|singleWork\?\.nameZh/);
   assert.match(switcher, /id:'weiss-schwarz'[^}]*displayNameZh:'黑白雙翼'/);
 });

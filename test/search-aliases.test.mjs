@@ -225,5 +225,5 @@ test('前端 index.html：別名展開後載入更多改搜展開詞並顯示「
   assert.match(html, /requestQ=more&&previous\?\.aliasExpanded\?\.to\?previous\.aliasExpanded\.to:q/);
   assert.match(html, /if\(more&&previous\?\.aliasExpanded\?\.to\)params\.set\('noAlias','1'\)/);
   assert.match(html, /activeSearch\.aliasExpanded=meta\.aliasExpanded\?\.to\?meta\.aliasExpanded:null/);
-  assert.match(html, /已改搜「\$\{activeSearch\.aliasExpanded\.to\}」/);
+  assert.match(html, /t\('已改搜「\{q\}」',\{q:activeSearch\.aliasExpanded\.to\}\)/);
 });

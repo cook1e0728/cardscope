@@ -94,7 +94,7 @@ test('ui-actions.js: data-do clicks reach the current window function; unknown a
 
 test('card images: the first failure waits 1.5 s and retries with retry=1, then the fallbacks, then 圖片待補; a load clears the hidden state', async () => {
   const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8'), start = ui.indexOf('function cardImageFailed'), end = ui.indexOf('function resilientImage');
-  const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: (fn, ms) => timers.push([fn, ms]), JSON, e: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'), displayImageUrl: url => url, missingImageMarkup: () => '<span>none</span>' });
+  const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: (fn, ms) => timers.push([fn, ms]), JSON, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, e: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'), displayImageUrl: url => url, missingImageMarkup: () => '<span>none</span>' });
   vm.runInContext(ui.slice(start, end), sandbox);
   vm.runInContext(ui.slice(end, ui.indexOf('function installViewToggle')), sandbox);
   const markup = vm.runInContext("resilientImage('https://asia.pokemon-card.com/tw/card-img/a.png','測試卡','待補',{fallbacks:['/jp.png','/jp2.png']})", sandbox);

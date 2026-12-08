@@ -129,7 +129,7 @@ test('series progress: owned counts cards (not copies) by stored seriesId or by 
 function wall({ items = [], rows = [], total = 10, rarity = 'all', sid = 's1', hasMore = false, activeSearch = null } = {}) {
   const persisted = [], meta = {}, watch = {};
   items.forEach(item => { watch[item.id] = item.quantity; if (item.seriesId !== undefined || item.meta) meta[item.id] = { id: item.id, ...(item.seriesId ? { seriesId: item.seriesId } : {}) }; });
-  const sandbox = vm.createContext({ CS, e: esc, $: id => sandbox.nodes[id] || null, nodes: {}, browse: { seriesId: sid, rows, total, hasMore }, game: 'pokemon', activeSearch, cardFilters: { rarity }, watchlistMeta: meta, persisted,
+  const sandbox = vm.createContext({ CS, e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, $: id => sandbox.nodes[id] || null, nodes: {}, browse: { seriesId: sid, rows, total, hasMore }, game: 'pokemon', activeSearch, cardFilters: { rarity }, watchlistMeta: meta, persisted,
     watchQuantity: id => Number(watch[id]) > 0 ? Number(watch[id]) : 0, entryKey: card => String(card.id), persistCollection: () => { persisted.push(JSON.stringify(meta)); return true; },
     collectionItems: () => CS.itemsFromLegacy([], watch, meta).filter(item => item.quantity > 0) });
   vm.runInContext(between('// 系列集卡進度（圖鑑系列頁）', 'function renderWatchlistSummary'), sandbox);

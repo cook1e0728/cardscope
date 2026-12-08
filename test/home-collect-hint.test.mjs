@@ -13,6 +13,7 @@ function setup({signedIn=false,failWrites=false,stored={}}={}){
   const mk=()=>{const handlers={};return {hidden:false,className:'',attrs:{},innerHTML:'',classList:{add(){},remove(){}},setAttribute(k,v){this.attrs[k]=v},addEventListener(t,fn){handlers[t]=fn},click(act){handlers.click({target:{closest:()=>({dataset:{syncHint:act}})}})},contains:()=>false}};
   const body={append(node){nodes[node.id]=node}};
   const sandbox=vm.createContext({
+    t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k,
     syncState:signedIn?{google:true}:null,
     uiLocal:{get:(key,fallback)=>storage.get(key)||fallback,set:(key,value)=>{if(failWrites)return false;storage.set(key,value);return true}},
     $:id=>nodes[id]||null,document:{body,activeElement:null,createElement:()=>mk()},
@@ -89,6 +90,7 @@ test('連續收藏第 3 次顯示 syncHint 時，立即收起還在畫面上的 
   };
   const body={append(node){nodes[node.id]=node}};
   const sandbox=vm.createContext({
+    t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k,
     syncState:null,
     uiLocal:{get:(k,f)=>storage.get(k)||f,set:(k,v)=>{storage.set(k,v);return true}},
     $:id=>nodes[id]||null,document:{body,activeElement:null,createElement:()=>mk()},

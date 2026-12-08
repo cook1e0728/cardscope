@@ -221,7 +221,8 @@ test('UI local behavior: toggleWish snapshot, setTrade clamping, reducing quanti
   const watchlist = {}, watchlistMeta = {};
   let refreshed = 0;
   const sandbox = vm.createContext({
-    CS, watchlist, watchlistMeta, legacyFavoriteIds: [], renderedCards: new Map(), currentCardRows: [],
+    CS,
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, watchlist, watchlistMeta, legacyFavoriteIds: [], renderedCards: new Map(), currentCardRows: [],
     uiLocal: { get: (k, fb) => storage.get(k) || fb, set: (k, v) => { storage.set(k, v); return true; } },
     name: c => c.nameZh, allKnownCards: () => [],
     cardSnapshot: (card, key) => ({ id: key, game: card.game, nameZh: card.nameZh, officialCardNumber: card.officialCardNumber }),
@@ -344,7 +345,7 @@ test('cloud sync: wish-only (quantity 0) and trade sync cleanly between two devi
 test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP rules', () => {
   // Detail panel button and trade field
   assert.match(ui, /<button type="button" class="detail-wish" data-collect-act="wish" aria-pressed="\$\{wished\?'true':'false'\}"/);
-  assert.match(ui, /wished\?'在願望單':'加入願望單'/);
+  assert.match(ui, /wished\?t\('在願望單'\):t\('加入願望單'\)/);
   // 可換張數用 − ＋ 加減鈕，按了走 setTrade（會夾在 0..持有數）
   assert.match(ui, /data-collect-act="trade-dec" aria-label="可換少一張"/);
   assert.match(ui, /data-collect-act="trade-inc" aria-label="可換多一張"/);
@@ -492,6 +493,7 @@ test('copyTradeList uses cardParallelLabel, tradeListText and reports via collec
   const statuses = [];
   const sandbox = vm.createContext({
     CS,
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     C: { series: [{ id: 'op18', nameZh: '補充包 神的支配【OP-18】' }, { id: 'sv9', nameZh: 'SV9 對戰搭檔' }] },
     $: () => null,
     location: { origin: 'https://cardseektcg.com' },

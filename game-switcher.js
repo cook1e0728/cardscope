@@ -1,5 +1,6 @@
 (function cardScopeGameTaxonomy(scope){
   'use strict';
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
 
   // Keep a synchronous fallback so the existing index can render before the
   // optional JSON refresh completes. The JSON file is the editable source for
@@ -22,12 +23,14 @@
 
   const isTaxonomy=value=>Boolean(value&&Array.isArray(value.systems)&&value.systems.some(system=>system?.id==='all'));
   const visualPath=visual=>typeof visual==='string'?visual:visual?.path||null;
-  const displayLanguage=languages=>Array.isArray(languages)?languages.join('／'):String(languages||'多語');
+  const langLabel=value=>({'多語':t('多語'),'日文':t('日文'),'繁體中文':t('繁體中文'),'英文':t('英文'),'亞洲英文':t('亞洲英文')})[value]||value;
+  const gameChoiceName=name=>({'全部遊戲':t('全部遊戲'),'寶可夢':t('寶可夢'),'航海王':t('航海王'),'遊戲王':t('遊戲王'),'黑白雙翼':t('黑白雙翼'),'排球少年':t('排球少年'),'七龍珠超':t('七龍珠超'),'葬送的芙莉蓮':t('葬送的芙莉蓮')})[name]||name;
+  const displayLanguage=languages=>Array.isArray(languages)?languages.map(langLabel).join('／'):langLabel(String(languages||t('多語')));
   const clone=value=>JSON.parse(JSON.stringify(value));
   const activeSystems=taxonomy=>taxonomy.systems.filter(system=>system?.id==='all'||system?.enabled!==false);
   const makeChoices=taxonomy=>activeSystems(taxonomy).map(system=>{const activeFranchises=(system.franchises||[]).filter(franchise=>franchise.status!=='planned'),singleWork=activeFranchises.length===1?activeFranchises[0]:null;return ({
     id:system.id,
-    name:system.displayNameZh||singleWork?.nameZh||system.nameZh||system.nameOriginal||system.id,
+    name:gameChoiceName(system.displayNameZh||singleWork?.nameZh||system.nameZh||system.nameOriginal||system.id),
     shortName:system.nameOriginal||system.nameZh||system.id,
     language:displayLanguage(system.languages),
     query:system.defaultSearch||'',

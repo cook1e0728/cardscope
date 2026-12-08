@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
 
 // 2026-10-29 盤點前端收尾：台灣日期、網路錯誤白話、價格文案依 IP、收藏分批補快照、搜尋提示、放大檢視與方向鍵。
 const [html, ui, band, nav, showcase] = await Promise.all(['index.html', 'ui-enhancements.js', 'series-band.js', 'navigation-state.js', 'look-showcase.js'].map(file => readFile(new URL(`../${file}`, import.meta.url), 'utf8')));
@@ -22,7 +23,7 @@ test('taipeiDate follows Asia/Taipei: 00:30 Taipei on the 29th is still the 28th
 });
 
 test('failText: browser network errors become plain Chinese; backend messages stay', () => {
-  const context = vm.createContext({ window: {} });
+  const context = vm.createContext({ window: {}, t: tStub });
   vm.runInContext(slice(html, 'function failText', 'window.failText'), context);
   const text = (prefix, error) => vm.runInContext(`failText(${JSON.stringify(prefix)},err)`, Object.assign(context, { err: error }));
   assert.equal(text('載入失敗：', new TypeError('Failed to fetch')), '連線失敗，請稍後再試');
@@ -31,7 +32,7 @@ test('failText: browser network errors become plain Chinese; backend messages st
 });
 
 test('price copy: games without a price source say so; Pokemon summary says Cardmarket EUR reference', () => {
-  const context = vm.createContext({ e: esc, rn: r => r, ln: l => l, game: 'pokemon', cardFilters: { sort: 'number-asc' }, currentCardRows: [], browse: {}, noReferenceSeries: new Set(), $: () => null });
+  const context = vm.createContext({ t: tStub, e: esc, rn: r => r, ln: l => l, game: 'pokemon', cardFilters: { sort: 'number-asc' }, currentCardRows: [], browse: {}, noReferenceSeries: new Set(), $: () => null });
   vm.runInContext(slice(html, 'function priceScopeNote', 'window.priceScopeNote'), context);
   vm.runInContext(slice(html, 'function noPriceSource', 'function marketBlock'), context);
   vm.runInContext(slice(html, 'function marketBlock', 'async function openCard').replace(/^[^]*?(?=function marketBlock)/, ''), context);
@@ -56,7 +57,7 @@ test('resolveCollection fills the whole collection in batches of 200 and does no
 });
 
 test('empty search: symbols-only hint is shown; suggestion reason codes are Chinese, unknown English codes are hidden', () => {
-  const context = vm.createContext({ e: esc, G: () => ({}), rn: r => ({ JP: '日版', TW: '台版' }[r] || r), $: () => ({ value: 'JP' }) });
+  const context = vm.createContext({ t: tStub, e: esc, G: () => ({}), rn: r => ({ JP: '日版', TW: '台版' }[r] || r), $: () => ({ value: 'JP' }) });
   vm.runInContext(slice(html, 'const SUGGEST_REASONS', 'async function search('), context);
   const markup = meta => vm.runInContext(`emptySearchMarkup('x',${JSON.stringify(meta)})`, context);
   assert.match(markup({ hint: { kind: 'symbols-only', message: '請輸入卡名、卡號或系列名稱。' } }), /請輸入卡名、卡號或系列名稱。/);

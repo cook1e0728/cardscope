@@ -91,7 +91,7 @@ html.look-clean .cs1-card{position:absolute;left:var(--x);top:var(--y);width:var
 html.look-clean .cs1-float{display:block;width:100%;height:100%;padding:3px;box-sizing:border-box;border-radius:9px;background:linear-gradient(150deg,#4A4470,#16132A 70%);box-shadow:0 0 0 1px rgba(231,186,76,.38),0 18px 30px -12px rgba(0,0,0,.75)}
 html.look-clean .cs1-card img{display:block;width:100%;height:100%;object-fit:cover;border-radius:6px}
 html.look-clean .cs1-fan .cs1-card:first-of-type .cs1-float{box-shadow:0 0 0 1.5px rgba(231,186,76,.7),0 22px 34px -12px rgba(0,0,0,.8)}
-html.look-clean .cs1-cap{position:absolute;left:50%;top:calc(100% + 8px);translate:-50% 0;padding:4px 9px;border:1px solid rgba(231,186,76,.45);border-radius:999px;background:#16132A;color:#F6F1E6;font:600 12px/1.2 'Noto Sans TC',sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s ease-out}
+html.look-clean .cs1-cap{position:absolute;left:50%;top:calc(100% + 8px);translate:-50% 0;padding:4px 9px;border:1px solid rgba(231,186,76,.45);border-radius:999px;background:#16132A;color:#F6F1E6;font:600 12px/1.2 var(--font-cjk),sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .16s ease-out}
 html.look-clean .cs1-card:active{scale:.97}
 html.look-clean .cs1-card:focus-visible{outline:none}
 html.look-clean .cs1-card:focus-visible .cs1-float{outline:3px solid #F6F1E6;outline-offset:3px}
@@ -102,7 +102,7 @@ html.look-clean .cs1-card:is(:hover,:focus-visible) .cs1-cap{opacity:1}
 html.look-clean .cs1-fan:has(.cs1-card:is(:hover,:focus-visible)) .cs1-card:not(:hover):not(:focus-visible){opacity:.6}
 
 /* 重看導覽 */
-html.look-clean .cs1-replay{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 16px;border:1px solid rgba(246,241,230,.38);border-radius:999px;background:rgba(27,23,51,.6);color:#F6F1E6;font:500 14px/1 'Noto Sans TC',sans-serif;cursor:pointer;transition:background .18s ease-out,transform .12s}
+html.look-clean .cs1-replay{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 16px;border:1px solid rgba(246,241,230,.38);border-radius:999px;background:rgba(27,23,51,.6);color:#F6F1E6;font:500 14px/1 var(--font-cjk),sans-serif;cursor:pointer;transition:background .18s ease-out,transform .12s}
 html.look-clean .cs1-replay:hover{background:rgba(246,241,230,.12)}
 html.look-clean .cs1-replay:active{transform:scale(.97)}
 /* 底色與 .hero::before 同色（半透明）：焦點框畫在按鈕內側，對比有實際底色可量（冒煙測試 assertFocusRings） */
@@ -150,7 +150,7 @@ html.look-clean nav.bottom button[aria-current="page"]::after{content:"";positio
 /* ===== 手機（≤760px）：標題區改成深色星空小卡，含 3 張迷你卡帶；dock 滿寬貼底 ===== */
 @media (max-width:760px){
   html.look-clean body[data-view="landing"] .hero>.hero-intro{display:block;margin:0 0 12px;padding:16px 16px 8px;border-radius:20px;background-color:var(--cs1-bg);background-image:var(--cs1-stars);color:var(--cs1-ink)}
-  html.look-clean body[data-view="landing"] .hero-intro h1{margin:0 0 6px;font:700 26px/1.2 'Chiron Hei HK','Noto Sans TC',sans-serif;letter-spacing:-.01em;color:var(--cs1-ink)}
+  html.look-clean body[data-view="landing"] .hero-intro h1{margin:0 0 6px;font:700 26px/1.2 var(--font-title),sans-serif;letter-spacing:-.01em;color:var(--cs1-ink)}
   html.look-clean body[data-view="landing"] .hero-intro p{margin:0;font-size:14px;line-height:1.55;color:var(--cs1-ink2)}
   html.look-clean body[data-view="landing"] .cs1-strip{display:flex;justify-content:center;align-items:center;height:156px;margin:12px 0 4px}
   html.look-clean .cs1-strip .cs1-card{position:relative;left:auto;top:auto;width:82px;filter:none}
@@ -172,19 +172,19 @@ html.look-clean nav.bottom button[aria-current="page"]::after{content:"";positio
 html.look-clean .cs1-tour{position:fixed;inset:0;z-index:2147483000;overflow:hidden}
 html.look-clean .cs1-tour-shade{position:absolute;inset:0}
 html.look-clean .cs1-tour-spot{position:absolute;pointer-events:none;border-radius:16px;box-shadow:0 0 0 2px var(--cs1-gold),0 0 0 100vmax rgba(14,11,30,.74)}
-html.look-clean .cs1-tour-card{position:absolute;box-sizing:border-box;width:min(340px,calc(100vw - 24px));padding:14px 16px 12px;border:1px solid var(--cs1-line);border-radius:18px;background:var(--cs1-face);color:var(--cs1-ink);font-family:'Noto Sans TC',system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+html.look-clean .cs1-tour-card{position:absolute;box-sizing:border-box;width:min(340px,calc(100vw - 24px));padding:14px 16px 12px;border:1px solid var(--cs1-line);border-radius:18px;background:var(--cs1-face);color:var(--cs1-ink);font-family:var(--font-cjk),system-ui,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.5)}
 html.look-clean .cs1-tour-card:focus{outline:none}
 html.look-clean .cs1-tour-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 html.look-clean .cs1-tour-head img{width:44px;height:44px;flex:none;border-radius:50%;object-fit:cover;border:2px solid var(--cs1-gold);background:var(--cs1-bg2)}
 html.look-clean .cs1-tour-step{margin:0;font-size:12px;font-weight:500;color:var(--cs1-ink2)}
-html.look-clean .cs1-tour-title{margin:0;font:700 18px/1.3 'Chiron Hei HK','Noto Sans TC',sans-serif;color:var(--cs1-ink)}
+html.look-clean .cs1-tour-title{margin:0;font:700 18px/1.3 var(--font-title),sans-serif;color:var(--cs1-ink)}
 html.look-clean .cs1-tour-text{margin:6px 0 12px;font-size:14px;line-height:1.6;color:var(--cs1-ink2)}
 html.look-clean .cs1-tour-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 html.look-clean .cs1-dots{display:flex;align-items:center;gap:6px}
 html.look-clean .cs1-dots i{width:7px;height:7px;border-radius:999px;background:var(--cs1-line)}
 html.look-clean .cs1-dots i.on{width:20px;background:var(--cs1-gold)}
 html.look-clean .cs1-tour-btns{display:flex;gap:6px}
-html.look-clean .cs1-tour-btns button{min-width:64px;min-height:44px;padding:0 14px;border-radius:999px;font:700 14px/1 'Noto Sans TC',sans-serif;cursor:pointer;transition:background .18s ease-out,transform .12s}
+html.look-clean .cs1-tour-btns button{min-width:64px;min-height:44px;padding:0 14px;border-radius:999px;font:700 14px/1 var(--font-cjk),sans-serif;cursor:pointer;transition:background .18s ease-out,transform .12s}
 html.look-clean .cs1-tour-btns button:active{transform:scale(.97)}
 html.look-clean .cs1-tour-btns button:focus-visible{outline:2px solid #F6F1E6;outline-offset:2px}
 html.look-clean .cs1-skip{border:1px solid var(--cs1-line);background:transparent;color:var(--cs1-ink)}

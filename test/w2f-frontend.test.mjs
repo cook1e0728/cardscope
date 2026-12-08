@@ -16,7 +16,7 @@ test('B6: 第一次進站不自動開導覽（U6 起桌機也一樣）；看導�
   assert.match(showcase, /if\(mark\)\{try\{localStorage\.setItem\(DONE,'1'\)\}catch\{\}syncReplayLabel\(\)\}/, '看完／略過後文字改成重看導覽');
   const run = done => {
     const button = { textContent: '', classList: { set: new Set(), toggle(name, on) { on ? this.set.add(name) : this.set.delete(name) } } };
-    const context = vm.createContext({ DONE: 'cs-tour-done', doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
+    const context = vm.createContext({ DONE: 'cs-tour-done', t: k => k, doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
     vm.runInContext(slice(showcase, 'const tourDone=', '\n  const firstVis') , context);
     vm.runInContext('syncReplayLabel()', context);
     return button;
@@ -94,7 +94,7 @@ test('D2: data-spa 連結走 pushState 站內導覽，不整頁重載', async ()
 const crumbSource = slice(ui, 'function crumbTrail(', '\n// ── 分頁標題 end');
 function crumbContext(extra = {}) {
   const context = vm.createContext({
-    e: esc, G: id => ({ pokemon: { nameZh: '寶可夢' }, onepiece: { nameZh: '航海王' } }[id] || {}), rn: (region, game) => (region === 'TW' && game === 'onepiece' ? '亞洲日文版' : { JP: '日版', TW: '台版', US: '美版' }[region] || region),
+    e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, G: id => ({ pokemon: { nameZh: '寶可夢' }, onepiece: { nameZh: '航海王' } }[id] || {}), rn: (region, game) => (region === 'TW' && game === 'onepiece' ? '亞洲日文版' : { JP: '日版', TW: '台版', US: '美版' }[region] || region),
     titleName: row => row.nameZh || row.officialCode || '', URLSearchParams, ...extra
   });
   vm.runInContext(crumbSource, context);

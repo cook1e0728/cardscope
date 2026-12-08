@@ -46,7 +46,8 @@ export async function prepareWorkerAssets({ rootDir = DEFAULT_ROOT, outDir = DEF
   const candidates = [
     ...await collectFiles(resolvedRoot, { recursive: false }),
     ...await collectFiles(join(resolvedRoot, 'assets'), { recursive: true, prefix: 'assets' }),
-    ...await collectFiles(join(resolvedRoot, 'data'), { recursive: false, prefix: 'data' })
+    ...await collectFiles(join(resolvedRoot, 'data'), { recursive: false, prefix: 'data' }),
+    ...await collectFiles(join(resolvedRoot, 'locales'), { recursive: false, prefix: 'locales' })
   ];
 
   const copied = [];
@@ -57,7 +58,8 @@ export async function prepareWorkerAssets({ rootDir = DEFAULT_ROOT, outDir = DEF
     await mkdir(dirname(dest), { recursive: true });
     await copyFile(item.fullPath, dest);
     copied.push(item.webPath);
-    if (REVALIDATE_EXTENSIONS.has(extname(item.webPath).toLowerCase())) {
+    // 字典會隨介面改動，必須重新驗證；只有 5 個檔，不會碰 _headers 上限。
+    if (REVALIDATE_EXTENSIONS.has(extname(item.webPath).toLowerCase()) || item.webPath.startsWith('/locales/')) {
       revalidatePaths.push(item.webPath);
     }
   }

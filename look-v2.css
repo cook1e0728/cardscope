@@ -1198,6 +1198,8 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
   html.look-clean body[data-view="market"] #trendsSection{border:0;border-left:0;border-radius:0;background:transparent;padding:0}
   html.look-clean body[data-view="market"] #trendsSection .trend-card{flex:0 0 148px;width:148px;padding:10px!important;border:1px solid var(--v2-line)!important;border-radius:14px;box-shadow:var(--v2-shadow)}
   html.look-clean body[data-view="market"] #trendsSection .trend-image{height:140px;border:0}
+  html.look-clean body[data-view] #detail .detail-visual>.detail-actions :is(button,.source-link){padding:6px 8px;font-size:13px;text-wrap:balance}
+  html.look-clean body[data-view] #detail .detail-collect-state{gap:6px}
 }
 @media (max-width:480px){
   html.look-clean body[data-view="about"] #coverageStatusGrid{grid-template-columns:1fr}
@@ -1383,3 +1385,32 @@ html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);
 }
 html[data-cs-paused] .detail-related a{transition:none}
 html[data-cs-paused] .detail-related a:active{transform:none}
+/* 頁首 🌐 語言選單（i18n.js） */
+.lang-menu{position:relative;order:60;flex:none}
+.lang-menu>summary{display:flex;align-items:center;gap:6px;height:var(--btn-h);padding:0 14px;border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink-2);box-shadow:var(--v2-shadow);cursor:pointer;list-style:none;font-size:var(--fs-14,14px);font-weight:700;white-space:nowrap}
+.lang-menu>summary::-webkit-details-marker{display:none}
+.lang-menu>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (min-width:761px){html.look-clean body[data-view="landing"] header.top .lang-menu>summary:focus-visible{outline-color:#F6F1E6}}
+.lang-globe{font-size:18px;line-height:1}
+.lang-list{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;min-width:210px;padding:6px;border:1px solid var(--line,#e5e5e5);border-radius:12px;background:#fff;color:var(--v2-ink,#171717);box-shadow:0 10px 28px rgba(0,0,0,.14)}
+.lang-list button{display:block;width:100%;height:var(--btn-h);padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font-size:var(--fs-14,14px);cursor:pointer;white-space:nowrap}
+.lang-list button[aria-current="true"]{font-weight:900;background:var(--soft,#f3f4f5)}
+@media (hover:hover) and (pointer:fine){.lang-list button:hover{background:var(--soft,#f3f4f5)}}
+@media(max-width:760px){.lang-menu{margin-left:auto}.lang-menu>summary{padding:0 10px;box-shadow:none;background:none}.lang-cur{display:none}}
+/* 外語字型（i18n.js 設 <html lang> 並載入對應 Google Fonts）：日韓簡用各自的 Noto，字形才對；繁中不受影響。 */
+html[lang="ja"]{--font-cjk:'Noto Sans JP';--font-title:'Noto Sans JP'}
+html[lang="ko"]{--font-cjk:'Noto Sans KR';--font-title:'Noto Sans KR'}
+html[lang="zh-Hans"]{--font-cjk:'Noto Sans SC';--font-title:'Noto Sans SC'}
+html[lang="en"]{--font-title:'Space Grotesk',var(--font-cjk)}
+html.look-clean[lang="ja"],html.look-clean[lang="ko"],html.look-clean[lang="zh-Hans"]{--lc-display:var(--font-cjk),sans-serif}
+html[lang="ja"] .hero-intro h1,html[lang="ko"] .hero-intro h1{word-break:keep-all}
+/* 外語字比繁中長：遊戲卡名稱維持一行（ヴァイスシュヴァルツ會折行）；卡片資料的標籤欄依最長標籤對齊，不讓 Card number 折成兩行 */
+html:not([lang="zh-Hant"]) body[data-view="landing"] .channel b{max-width:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.look-clean:not([lang="zh-Hant"]) .card-identity{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);column-gap:var(--s3)}
+html.look-clean:not([lang="zh-Hant"]) .card-identity>div{grid-column:1/-1;grid-template-columns:subgrid}
+html.look-clean:not([lang="zh-Hant"]) .card-identity dt{white-space:nowrap}
+/* 詳細頁操作鈕：兩欄等寬，左右緣對齊下方資料框；各語言文字長短不同也整齊（長字最多折兩行） */
+html.look-clean body[data-view] #detail .detail-visual>.detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+html.look-clean body[data-view] #detail .detail-actions .detail-collect{display:contents}
+html.look-clean body[data-view] #detail .detail-actions :is(button,.source-link){width:100%;min-width:0;margin:0;padding:6px 10px;white-space:normal;line-height:1.25;text-align:center}
+html.look-clean body[data-view] #detail .detail-actions :is(.detail-collect>:not(button),.share-url){grid-column:1/-1}

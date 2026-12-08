@@ -30,8 +30,8 @@ test('render 與關閉都清 aria-activedescendant，並有 role=status 即時�
   const close=block.slice(block.indexOf('const close='),block.indexOf('const runSearch='));
   assert.match(close,/removeAttribute\('aria-activedescendant'\)/);
   assert.match(block,/live\.setAttribute\('role','status'\);live\.setAttribute\('aria-live','polite'\);document\.body\.appendChild\(live\)/);
-  assert.match(block,/live\.textContent=items\.length\?`\$\{items\.length\} 筆建議`:'找不到符合的卡'/);
-  assert.match(block,/live\.textContent='搜尋中'/);
+  assert.match(block,/live\.textContent=items\.length\?t\('\{n\} 筆建議',\{n:items\.length\}\):t\('找不到符合的卡'\)/);
+  assert.match(block,/live\.textContent=t\('搜尋中'\)/);
   assert.match(block,/\.ss-live\{position:absolute;width:1px;height:1px/);
 });
 
