@@ -17,6 +17,12 @@
 - 已知未做（照計畫屬後續階段或刻意不動）：卡名、系列名（第二階段）；API 回的中文錯誤訊息（例「找不到這張卡」）、熱門搜尋範例（皮卡丘等搜尋詞）、頁尾、關於／隱私／收錄狀態、收藏頁內部、幣值 NT$ 與紅漲綠跌（第四階段）；網址子路徑、hreflang（第三階段）。非繁中時字典用同步 XHR 載入（第三階段改由伺服器依網址內嵌）。
 - 合併前要使用者看截圖同意；合併後 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。
 
+## 按鈕分級統一（2026-12-08，分支 `claude/button-tiers-433619`，PR #121 疊在 #120 上，未合併）
+- 只改 `look-v2.css` 檔尾「按鈕分級統一」一段：漏網次要鈕（複製缺卡清單、其他版本、選系列、詳細頁頂列、側欄更多世代）補成白底膠囊＋淡框＋紙片陰影；系列分頁與版本膠囊統一凹陷底、選中白底＋1.5px 墨框。
+- 另修 #120 的 CI：語言選單焦點框改 2px 墨色，桌機首頁深色頂欄用 #F6F1E6（`scripts/beta-browser-smoke.mjs` 本機通過）。
+- 還沒納入：帳號鈕、Google 同步鈕、卡圖放大工具列、價格走勢分段鈕、首頁輪播箭頭、收藏頁「全部收藏／願望單」底線分頁（15/16px）。
+- 合併順序：先 #120，再把 #121 的 base 改 main；使用者同意後 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。
+
 ## 詳細頁「你可能有興趣」分區推薦（2026-12-08，agy swarm 實作、Claude 驗收，分支 `related-sections`）
 - 使用者要 YouTube 式相關推薦：對稱卡圖、同稀有度、同系列、上下張。預覽 `docs/design-previews/redesign/card.html`（本機，不在 git）使用者已說「照這版做」。
 - **主庫已寫入**：`scripts/fill-pokemon-art-meta.mjs --apply` 給 1,157 張寶可夢插畫類稀有度卡（AR/SAR/CHR/CSR/SA，tcgdex 有 id 的日版／台版）加 `metadata.art`（畫家、圖鑑號、evolveFrom、stage、nameLocal）。官方台版（pokemon-official-tw-*）沒有 tcgdex id，沒有畫家資料。API 直接讀主庫，不需要跑 kv-snapshots。
