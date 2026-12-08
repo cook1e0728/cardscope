@@ -1414,3 +1414,17 @@ html.look-clean body[data-view] #detail .detail-visual>.detail-actions{display:g
 html.look-clean body[data-view] #detail .detail-actions .detail-collect{display:contents}
 html.look-clean body[data-view] #detail .detail-actions :is(button,.source-link){width:100%;min-width:0;margin:0;padding:6px 10px;white-space:normal;line-height:1.25;text-align:center}
 html.look-clean body[data-view] #detail .detail-actions :is(.detail-collect>:not(button),.share-url){grid-column:1/-1}
+/* ===== 按鈕分級統一（2026-12-08）：把沒套進第 4 節三級按鈕的漏網按鈕補齊 =====
+   次要＝白底膠囊＋1px 淡框＋紙片陰影、字重 600。選擇用膠囊（系列分頁、版本地區）；「更多世代」是展開動作，改成次要鈕＝凹陷底、無框、字重 500；選中＝白底＋1.5px 墨框、字重 700（與第 4 節選中同一套）。 */
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,.detail-bar .detail-nav,.detail-bar .detail-jump,#sideNav .series-band-eras){border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);box-shadow:var(--v2-shadow);color:var(--v2-ink)}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.detail-bar .detail-jump){font-size:14px;font-weight:600}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button),
+html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button{border:1px solid transparent;border-radius:var(--btn-r);background:var(--v2-well);box-shadow:none;color:var(--v2-ink);font-weight:500}
+html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button).on,html.look-clean body[data-view] #sideNav :is(.series-band-tabs button,.series-band-regions button).on,
+html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button.on{border-color:transparent;background:var(--v2-surface)!important;color:var(--v2-ink)!important;font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)!important}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,#sideNav .series-band-eras):not(:disabled):hover{background:var(--v2-surface);border-color:var(--v2-line);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button):not(.on):hover,
+  html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button:not(.on):hover{background:var(--v2-line);box-shadow:none}
+}
