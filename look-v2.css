@@ -1452,3 +1452,6 @@ html.look-clean body[data-view] :is(.account-btn,.coll-account-btn,#collListSwit
   html.look-clean body[data-view] :is(.account-btn:not([data-kind="google"]),.coll-account-btn):hover{box-shadow:var(--v2-shadow-up)}
   html.look-clean body[data-view="collection"] #collListSwitch button:not([aria-pressed=true]):hover{background:var(--v2-line)}
 }
+/* 按鈕四種角色要一眼分得出來（ADR 0061）：分段切換一律是方角凹槽（外框 14px、選項 11px），跟膠囊形的按鈕、選擇膠囊區別。價格走勢分段鈕原本是膠囊，改回這個樣式。 */
+html.look-clean body[data-view] #detail .ptl-seg{gap:2px;padding:2px;border:1px solid #D5CCB9;border-radius:14px;background:#EAE3D5;box-shadow:var(--v2-shadow-in)}
+html.look-clean body[data-view] #detail .ptl-seg-btn{border-radius:11px}
