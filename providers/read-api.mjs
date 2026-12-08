@@ -3952,7 +3952,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           recordCardOpen(request, url, card.id, ctx);
           const series = catalog.series.find(s => s.id === card.seriesId) || null;
           const game = catalog.games.find(g => g.id === card.game) || null;
-          const data = { ...card, series, game };
+          // 各版本的系列一起附上：深連結開詳細頁時前端系列清單可能還沒載入（ADR 0062 美版連結後必然遇到）。
+          const seriesIds = new Set([card.seriesId, ...(card.printings || []).map(p => p.seriesId)].filter(Boolean));
+          const data = { ...card, series, game, printingSeries: catalog.series.filter(s => seriesIds.has(s.id)) };
           const priced = card.game === 'pokemon' ? await attachReferencePrices([data]) : null;
           if (priced?.referenceFailed) data.referencePriceFailed = true;
           if (data.referencePrice) {
