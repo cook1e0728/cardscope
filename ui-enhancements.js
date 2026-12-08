@@ -2703,3 +2703,23 @@ renderAccountAvatar();
   for(const type of ['pointerdown','keydown','wheel'])document.addEventListener(type,hide,{passive:true,capture:true});
   window.addEventListener('scroll',hide,{passive:true,capture:true});window.addEventListener('blur',hide);
 })();
+
+// 分頁底線：每組切換只有一條底線，選中改變時從舊位置滑到新位置，看得出從哪裡換到哪裡（樣式在 look-v2.css 末尾 .tab-bar）。
+// 整組重畫（innerHTML）時沒有舊位置可滑，就直接出現在新位置。
+(()=>{
+  if(typeof document==='undefined'||typeof MutationObserver!=='function'||!document.body)return;
+  const GROUPS='.series-band-regions,.series-band-tabs,.view-switch',ON=':is(.on,[aria-pressed="true"],[aria-selected="true"])';
+  const last=new Map(); // 整組重畫時，從上一次的位置滑過來
+  const place=group=>{
+    const on=group.querySelector(`:scope>button${ON}`);let bar=group.querySelector(':scope>.tab-bar');
+    if(!on||!on.offsetWidth){if(bar)bar.style.opacity='0';return}
+    if(getComputedStyle(group).position==='static')group.style.position='relative';
+    const key=`${group.className}|${group.getAttribute('aria-label')||''}`,next=`translate(${on.offsetLeft}px,${on.offsetTop+on.offsetHeight-6}px) scaleX(${on.offsetWidth/100})`;
+    if(!bar){bar=document.createElement('span');bar.className='tab-bar';bar.setAttribute('aria-hidden','true');bar.style.transition='none';bar.style.transform=last.get(key)||next;group.append(bar);void bar.offsetWidth;bar.style.transition=''}
+    bar.style.transform=next;bar.style.opacity='1';last.set(key,next);
+  };
+  let queued=false;const all=()=>{queued=false;document.querySelectorAll(GROUPS).forEach(place)};
+  const soon=()=>{if(!queued){queued=true;requestAnimationFrame(all)}};
+  new MutationObserver(records=>{if(records.some(r=>!(r.target.classList?.contains('tab-bar'))&&!(r.type==='childList'&&[...r.addedNodes].every(n=>n.classList?.contains('tab-bar')))))soon()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','aria-pressed','aria-selected','hidden']});
+  window.addEventListener('resize',soon,{passive:true});document.fonts?.ready?.then(soon);soon();
+})();
