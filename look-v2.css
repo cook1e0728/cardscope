@@ -1319,3 +1319,14 @@ a.card-open-hit{display:block}
 /* 「載入更多」是連結：按鈕會自動垂直置中，連結要靠行高 */
 a.load-more{width:fit-content;line-height:42px;text-align:center;text-decoration:none}
 html.look-clean body[data-view] a.load-more{line-height:var(--btn-h,44px)}
+
+/* 按鈕層級（2026-12-08）：切換與篩選不填底、不加框，改文字＋底線；一個區塊只留一個實心主按鈕（詳細頁的「加入收藏」）。
+   未選 --ink-2 對紙色 ≥6:1；選中加粗＋遊戲主色底線；觸控高度仍 44px。body:not(#_q) 只為了蓋過前面帶 !important 的選中樣式。 */
+html body:not(#_q) .series-band-regions button,html body:not(#_q) .series-band-tabs button,html body:not(#_q) .view-switch button{min-height:44px;padding:0 2px;margin:0 16px 0 0;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink-2,#5A5348)!important;font-weight:500}
+html body:not(#_q) .series-band-regions button.on,html body:not(#_q) .series-band-tabs button.on,html body:not(#_q) .view-switch button.on,html body:not(#_q) .view-switch button[aria-pressed="true"]{border-bottom-color:var(--ip-ink,var(--ink))!important;color:var(--ink,#1F1B16)!important;font-weight:700}
+@media (hover:hover) and (pointer:fine){html body:not(#_q) .series-band-regions button:hover,html body:not(#_q) .series-band-tabs button:hover,html body:not(#_q) .view-switch button:hover{color:var(--ink,#1F1B16)!important}}
+html body:not(#_q) .view-switch{gap:0;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html body:not(#_q) .view-switch .vs-thumb{display:none!important}
+html body:not(#_q) .filter-field select{border:0!important;border-bottom:1px solid var(--rule,#D9D1C0)!important;border-radius:0!important;background-color:transparent!important;box-shadow:none!important}
+html body:not(#_q) .detail-collect .detail-wish,html body:not(#_q) .detail-copy-btn,html body:not(#_q) .detail-actions [data-share-card]{border:0!important;background:transparent!important;box-shadow:none!important;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+html body:not(#_q) .detail-collect .detail-collect-state{border-color:var(--ink,#1F1B16)!important;background:var(--ink,#1F1B16)!important;color:#fff!important;box-shadow:none!important}
