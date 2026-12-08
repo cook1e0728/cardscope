@@ -9,7 +9,7 @@ import {
   SERIES_HIT_PER_GAME,
   bandSeries,
   buildSeriesHits,
-  mergePrizeRows,
+  prizeGameEntry,
   pickSeriesHits,
   prizeCards,
   prizeRow,
@@ -116,17 +116,9 @@ export function buildFallbackPackPrizes(nowMs = Date.now()) {
           rows: prizeCards(rule.game, rule.top, cards, { seriesId: series.id, limit: BROWSE_PAGE_MAX }).map(card => prizeRow(card, series))
         });
       }
-      const data = mergePrizeRows(rule.game, versions);
-      if (data.length < 3) continue;
-      const [series] = release;
-      games.push({
-        game: rule.game,
-        seriesId: series.id,
-        region: series.region,
-        seriesName: series.nameZh || series.nameJa || series.nameEn || series.officialCode,
-        releaseDate: series.releaseDate,
-        data
-      });
+      const entry = prizeGameEntry(rule.game, release, versions);
+      if (!entry) continue;
+      games.push(entry);
       break;
     }
   }
@@ -584,17 +576,9 @@ export function createSnapshotGenerator({
               priced: cards.filter(card => card?.referencePrice).map(card => prizeRow(card, series))
             });
           }
-          const data = mergePrizeRows(rule.game, versions);
-          if (data.length < 3) continue;
-          const [series] = release;
-          games.push({
-            game: rule.game,
-            seriesId: series.id,
-            region: series.region,
-            seriesName: series.nameZh || series.nameJa || series.nameEn || series.officialCode,
-            releaseDate: series.releaseDate,
-            data
-          });
+          const entry = prizeGameEntry(rule.game, release, versions);
+          if (!entry) continue;
+          games.push(entry);
           gameAdded = true;
           break;
         } catch (error) {

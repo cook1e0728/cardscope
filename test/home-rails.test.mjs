@@ -87,6 +87,19 @@ test('最夯：讀取中與沒有資料時各一句話；卡名、系列名跳�
   assert.match(evil,/data-arg="a&quot;b"/);
 });
 
+test('本彈大獎：一彈有多個版本時出現日版／台版切換，預設第一個；picks 換版本時卡與系列名一起換',()=>{
+  const {rails}=load();
+  const jp=[1,2,3].map(i=>prizeRow(i,{cardId:`jp-${i}`})),tw=[4,5,6].map(i=>prizeRow(i,{cardId:`tw-${i}`}));
+  const g={game:'pokemon',region:'JP',seriesName:'日版名',data:jp,versions:[{region:'JP',seriesName:'日版名',data:jp},{region:'TW',seriesName:'台版名',data:tw}]};
+  const html=rails.trendingPanel(prizes([g]));
+  assert.match(html,/data-prize-region="pokemon" data-region="JP" aria-pressed="true"/);
+  assert.match(html,/data-region="TW" aria-pressed="false"[^>]*>台版</);
+  assert.match(html,/data-arg="jp-1"/);assert.doesNotMatch(html,/data-arg="tw-4"/);
+  const picked=rails.trendingPanel(prizes([g]),{pokemon:'TW'});
+  assert.match(picked,/data-arg="tw-4"/);assert.match(picked,/台版名/);assert.doesNotMatch(picked,/data-arg="jp-1"/);
+  assert.doesNotMatch(rails.trendingPanel(prizes([{...g,versions:undefined}])),/data-prize-region/,'只有一個版本就不出切換');
+});
+
 // ---- init：用最小的假 DOM 走一遍三排的載入、失敗路徑與 ☆ ----
 function fakeDom(){
   const panels=Object.fromEntries(['latest','trending','hot'].map(id=>[id,{hidden:false,innerHTML:'',focused:false,focus(){this.focused=true}}]));

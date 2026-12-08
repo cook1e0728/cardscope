@@ -12,7 +12,7 @@
   const gameName=id=>(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';
   const cleanHot=body=>(Array.isArray(body?.data)?body.data:[]).filter(row=>row&&typeof row==='object'&&row.cardId).slice(0,HOT_LIMIT);
   const cleanRows=list=>(Array.isArray(list)?list:[]).filter(row=>row&&typeof row==='object'&&row.cardId);
-  const cleanPrizes=body=>({failed:body===FAILED,pinned:cleanRows(body?.pinned),games:(Array.isArray(body?.games)?body.games:[]).map(g=>({...g,data:cleanRows(g?.data)})).filter(g=>g.data.length),meta:body?.meta||{}});
+  const cleanPrizes=body=>({failed:body===FAILED,pinned:cleanRows(body?.pinned),games:(Array.isArray(body?.games)?body.games:[]).map(g=>({...g,data:cleanRows(g?.data),versions:(Array.isArray(g?.versions)?g.versions:[]).map(v=>({...v,data:cleanRows(v?.data)})).filter(v=>v.region&&v.data.length)})).filter(g=>g.data.length),meta:body?.meta||{}});
   const head=(title,note,info,tag='h3')=>`<div class="rails-head"><${tag}>${title}</${tag}><div class="title-note"><span class="meta">${note}</span>${info}</div></div>`;
   const quiet=text=>`<p class="rails-note" role="status">${text}</p>`;
   // 讀取失敗（網路或 5xx）和「真的沒資料」分開：失敗時寫「暫時讀不到」並給重試鈕（體檢 HCI-05）。404＝沒有這支 API，仍當空的。
@@ -48,17 +48,21 @@
       `<div class="trend-card-head"><b>${esc(name)}</b></div>`+
       // 同卡牆：同一行左邊卡號、右邊稀有度膠囊（顏色依這一排的稀有度高低，見 prizeRail）；放不下時膠囊整顆換行，不留「·」。
       // 卡號去掉斜線前的系列前綴（UA「EX17BT/」、黑白雙翼「SFN/」，排標題已寫系列），完整卡號放 title；異圖改成卡圖角上的小標。
-      `<span class="trend-card-meta"><span class="tc-no" title="${esc(row.cardNumber||'')}">${esc(String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,''))}</span>${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarity)}</span>`:''}</span>`+
-      (twd>0?`<strong class="trend-price">NT$${Math.round(twd).toLocaleString('en-US')}</strong><small>${esc(`${({JP:'日版',TW:'台版',ASIA:'亞洲版'})[row.priceRegion]||''}參考價（約）`)}</small>`:row.game==='pokemon'&&!mixed?'<strong class="trend-price is-none">—</strong><small>目前沒有參考價</small>':mixed?`<small>${esc([gameName(row.game),row.seriesCode].filter(Boolean).join(' · '))}</small>`:'')+'</a>');
+      `<span class="trend-card-meta"><span class="tc-no" title="${esc(row.cardNumber||'')}">${esc(String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,''))}</span>${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:''}</span>`+
+      (twd>0?`<strong class="trend-price">NT$${Math.round(twd).toLocaleString('en-US')}</strong><small>${esc(`${({JP:'日版',TW:'台版',ASIA:'亞洲版',US:'美版'})[row.priceRegion]||''}參考價（約）`)}</small>`:row.game==='pokemon'&&!mixed?'<strong class="trend-price is-none">—</strong><small>目前沒有參考價</small>':mixed?`<small>${esc([gameName(row.game),row.seriesCode].filter(Boolean).join(' · '))}</small>`:'')+'</a>');
   }
   // 伺服器已依 data/rarity-rankings.json 由高到低排好：這一排出現的第一種稀有度金、第二種銀、其餘銅；跨遊戲的「精選」排無從比較，一律金。
-  const prizeRail=(title,rows,mixed=false)=>{const order=[...new Set(rows.map(row=>row?.rarity).filter(Boolean))];
-    return `<h4 class="rails-sub">${esc(title)}</h4><div class="rails-rail">${rows.map(row=>prizeCard(row,mixed,mixed?'top':['top','high','mid'][Math.min(order.indexOf(row.rarity),2)]||'top')).join('')}</div>`;};
+  const prizeRail=(title,rows,mixed=false,switcher='')=>{const order=[...new Set(rows.map(row=>row?.rarity).filter(Boolean))];
+    return `${switcher?'<div class="rails-sub-row">':''}<h4 class="rails-sub">${esc(title)}</h4>${switcher?switcher+'</div>':''}<div class="rails-rail">${rows.map(row=>prizeCard(row,mixed,mixed?'top':['top','high','mid'][Math.min(order.indexOf(row.rarity),2)]||'top')).join('')}</div>`;};
+  // 一彈有多個版本（日版、台版、亞洲版）時可切換卡圖語言；預設是伺服器排第一的版本（日版，全球最通用）。picks：遊戲 → 選中的地區。
+  const REGION_TEXT={JP:'日版',TW:'台版',ASIA:'亞洲版',US:'美版'};
+  const pickVersion=(g,picks)=>(g.versions||[]).find(v=>v.region===picks?.[g.game])||g;
+  const regionSwitch=(g,shown)=>g.versions?.length>1?`<div class="series-band-regions rails-regions" role="group" aria-label="${esc(gameName(g.game)||g.game)}卡圖版本">${g.versions.map(v=>`<button type="button" data-prize-region="${esc(g.game)}" data-region="${esc(v.region)}" aria-pressed="${v.region===shown.region}" class="${v.region===shown.region?'on':''}">${esc(REGION_TEXT[v.region]||v.region)}</button>`).join('')}</div>`:'';
   // prizes：undefined＝還在讀；{pinned,games,failed}＝讀完（failed＝讀取失敗）
-  function trendingPanel(prizes){
+  function trendingPanel(prizes,picks={}){
     const days=Number(prizes?.meta?.windowDays)||90;
-    const info=root.infoTip('本彈大獎怎麼挑',`<p><b>系列</b>寶可夢、航海王、黑白雙翼各取近 ${days} 天最新的主流補充包（不含預組、禮盒、周邊、特典；航海王只看 OP／EB／PRB），優先台灣版；台版缺的卡用同一彈日版補上。</p><p><b>卡片</b>只列最高稀有度（寶可夢 SAR 以上、航海王 SEC／SP／TR、黑白雙翼 SP 以上），航海王異圖排在原版前；寶可夢有參考價時同稀有度價高的先；台版沒有參考價時借同卡號日版的價格並標「日版參考價」。參考價不是成交價。</p>`);
-    const rows=prizes?[...(prizes.pinned.length?[prizeRail('精選',prizes.pinned,true)]:[]),...prizes.games.map(g=>prizeRail([gameName(g.game)||g.game,g.seriesName].filter(Boolean).join(' · '),g.data))]:[];
+    const info=root.infoTip('本彈大獎怎麼挑',`<p><b>系列</b>寶可夢、航海王、黑白雙翼各取近 ${days} 天最新的主流補充包（不含預組、禮盒、周邊、特典；航海王只看 OP／EB／PRB），預設日版（全球最通用），有台版或亞洲版時可切換卡圖語言，每個版本只放該版本的卡。</p><p><b>卡片</b>只列最高稀有度（寶可夢 SAR 以上、航海王 SEC／SP／TR、黑白雙翼 SP 以上），航海王異圖排在原版前；寶可夢有參考價時同稀有度價高的先；該版本沒有參考價時借同卡號別版的價格並標出是哪一版的參考價。參考價不是成交價。</p>`);
+    const rows=prizes?[...(prizes.pinned.length?[prizeRail('精選',prizes.pinned,true)]:[]),...prizes.games.map(g=>{const v=pickVersion(g,picks);return prizeRail([gameName(g.game)||g.game,v.seriesName].filter(Boolean).join(' · '),v.data,false,regionSwitch(g,v))})]:[];
     const body=!prizes?quiet('讀取中…'):prizes.failed?failed('暫時讀不到本彈大獎，請稍後再試。','trending'):rows.length?rows.join(''):quiet('近期沒有新彈的大獎資料');
     return head('本彈大獎','各遊戲最新主流彈的最高稀有度卡',info)+body+'<p class="rails-more"><a href="/?view=market" data-spa>看參考價漲跌</a></p>';
   }
@@ -118,10 +122,13 @@
     const panel=id=>doc.getElementById('railsPanel-'+id);const state={};
     // 榜上只有 1–5 張卡（不到一排）就整排不顯示。0 張沿用安靜的空白狀態。
     const sparse=count=>count>0&&count<MIN_CARDS,prizeCount=prizes=>prizes?prizes.pinned.length+prizes.games.reduce((sum,game)=>sum+game.data.length,0):0;
-    const paint=id=>{const node=panel(id);if(!node)return;node.innerHTML=id==='hot'?hotPanel(state.hot):trendingPanel(state.prizes);
+    const paint=id=>{const node=panel(id);if(!node)return;node.innerHTML=id==='hot'?hotPanel(state.hot):trendingPanel(state.prizes,state.prizeRegion);
       node.hidden=id==='hot'?!!state.hot&&sparse(state.hot.rows.length):!!state.prizes&&sparse(prizeCount(state.prizes))};
     paint('hot');paint('trending');
     section.addEventListener('click',event=>{
+      const pick=event.target.closest?.('[data-prize-region]');
+      if(pick?.dataset?.prizeRegion){state.prizeRegion={...state.prizeRegion,[pick.dataset.prizeRegion]:pick.dataset.region};paint('trending');
+        panel('trending')?.querySelector(`[data-prize-region="${pick.dataset.prizeRegion}"][data-region="${pick.dataset.region}"]`)?.focus();return} // 重畫後焦點留在剛按的鈕
       const button=event.target.closest?.('[data-rail-collect]'),row=button&&rowsById.get(button.dataset.railCollect);
       if(row&&typeof root.collectRailCard==='function')root.collectRailCard(row);
     });

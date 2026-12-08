@@ -160,6 +160,10 @@ html.look-clean body[data-view] #homeRails .home-latest{margin:0;padding:0;borde
 html.look-clean body[data-view] #homeRails .home-latest>.rails-head{min-height:52px}
 .rails-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3,12px)}
 .rails-sub{margin:12px 0 0;font-size:16px;line-height:1.4;font-weight:700;color:var(--v2-ink)}
+/* 本彈大獎的卡圖版本切換（日版／台版）：標題同一列靠右，放不下時換到下一行 */
+.rails-sub-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:12px 0 0}
+.rails-sub-row .rails-sub{margin:0}
+.rails-regions{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0}
 .rails-head h3{margin:0;font-size:20px;line-height:1.35;font-weight:700;color:var(--v2-ink)}
 .rails-head .meta{font-size:var(--fs-sub);color:var(--v2-ink-2)}
 .rails-rail{display:flex;gap:12px;overflow-x:auto;margin-inline:-4px;padding:8px 4px 14px;scroll-padding-inline:4px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}

@@ -13,8 +13,8 @@ export const PACK_PRIZE_GAMES=Object.freeze([
   // UNION ARENA 只看補充包（UA..BT、EX..BT）；稀有度排名見 data/rarity-rankings.json。
   {game:'union-arena',top:'SR★',code:/^(?:UA|EX)\d+BT$/i}
 ]);
-// 台灣版有中文名與卡圖，排第一；美版不收（台灣玩家買的是亞洲版）。
-const REGION_ORDER=['TW','JP','ASIA'];
+// 日版全球最通用，預設排第一；台版、亞洲版、美版是可切換的其他語言。美版只當同一彈的附加版本，不會自己成為一彈。
+const REGION_ORDER=['JP','TW','ASIA'];
 const NOT_MAIN=new RegExp([DECK_RE,ACCESSORY_RE,PROMO_RE].map(re=>re.source).join('|'),'i');
 const names=s=>[s.nameZh,s.nameJa,s.nameEn].filter(Boolean).join(' ');
 const sameRelease=(a,b)=>a.officialCode&&b.officialCode?String(a.officialCode).toUpperCase()===String(b.officialCode).toUpperCase():a.id===b.id;
@@ -22,6 +22,17 @@ const sameRelease=(a,b)=>a.officialCode&&b.officialCode?String(a.officialCode).t
 // 近期主流的「彈」，新到舊；每一彈是它已發售的各版本（台灣→日本→亞洲），呼叫端依序試，台版缺卡時退回同彈日版。
 // 只要有一個版本在近 windowDays 天內發售就算近期；排序看這一彈最早的發售日（台版常比日版晚幾個月）。
 // 名稱檢查看同代號的所有版本（不限地區與日期）：任一版本像預組／周邊／特典就整彈排除（台版名稱常沒寫「牌組」）。
+// 同一彈的美版：寶可夢美版是另一個系列（30th CELEBRATION＝me55，代號、卡號都不同），看英文名與同彈任一版本名稱相同；
+// 航海王美版卡（en.onepiece-cardgame.com）掛在亞洲英文版系列底下、地區標 US，所以用亞洲版系列、地區改 US 去讀。
+const lower=v=>String(v||'').trim().toLowerCase();
+function usVersion(mine,main,today){
+  const known=new Set(main.flatMap(s=>[s.nameEn,s.nameJa,s.nameZh].map(lower).filter(Boolean)));
+  const us=mine.find(o=>o.region==='US'&&o.releaseDate&&o.releaseDate<=today&&(main.some(s=>sameRelease(s,o))||known.has(lower(o.nameEn))));
+  if(us)return [us];
+  const asia=main.find(s=>s.game==='onepiece'&&s.region==='ASIA');
+  return asia?[{...asia,region:'US'}]:[];
+}
+
 export function prizeSeriesCandidates(series,{game,code}={},today=new Date().toISOString().slice(0,10),windowDays=PACK_PRIZE_WINDOW_DAYS){
   const since=new Date(Date.parse(today)-windowDays*86400000).toISOString().slice(0,10);
   const mine=(series||[]).filter(s=>s?.game===game),out=s=>REGION_ORDER.includes(s.region)&&s.releaseDate&&s.releaseDate<=today;
@@ -30,9 +41,10 @@ export function prizeSeriesCandidates(series,{game,code}={},today=new Date().toI
     if(!out(s)||s.releaseDate<since||releases.some(r=>sameRelease(r[0],s)))continue;
     const family=mine.filter(o=>sameRelease(o,s));
     if(family.some(o=>NOT_MAIN.test(names(o)))||(code&&!code.test(String(s.officialCode||''))))continue;
-    releases.push(family.filter(out).sort((x,y)=>REGION_ORDER.indexOf(x.region)-REGION_ORDER.indexOf(y.region)));
+    const main=family.filter(out).sort((x,y)=>REGION_ORDER.indexOf(x.region)-REGION_ORDER.indexOf(y.region));
+    releases.push([...main,...usVersion(mine,main,today)]);
   }
-  const debut=r=>r.map(o=>o.releaseDate).sort()[0];
+  const debut=r=>r.filter(o=>o.region!=='US').map(o=>o.releaseDate).sort()[0];
   return releases.sort((a,b)=>debut(b).localeCompare(debut(a))||String(a[0].id).localeCompare(String(b[0].id)));
 }
 
@@ -57,7 +69,7 @@ export function prizeCards(game,top,cards,{seriesId=null,limit=PACK_PRIZE_LIMIT}
 export function prizeRow(card,series){
   const here=inSeries(card,series?.id);
   return {cardId:card.id,name:card.nameZh||card.nameJa||card.nameEn||card.officialCardNumber||card.id,cardNumber:card.officialCardNumber||here.localCardNumber||null,
-    rarity:rarityIn(card,series?.id)||null,altArt:isAltArt(card),seriesCode:series?.officialCode||null,seriesName:series?.nameZh||series?.nameJa||series?.nameEn||null,
+    rarity:rarityIn(card,series?.id)||null,rarityLabel:rarityDisplayLabel(card.game||series?.game,rarityIn(card,series?.id))||null,altArt:isAltArt(card),seriesCode:series?.officialCode||null,seriesName:series?.nameZh||series?.nameJa||series?.nameEn||null,
     game:card.game||series?.game||null,imageUrl:card.imageUrl||null,referencePrice:card.referencePrice||null};
 }
 
@@ -82,6 +94,20 @@ export function mergePrizeRows(game,versions,limit=PACK_PRIZE_LIMIT){
   }
   const rank=row=>rarityRank(game,row.rarity);
   return [...byKey.values()].sort((a,b)=>rank(a)-rank(b)||b.altArt-a.altArt||rowPrice(b)-rowPrice(a)||String(a.cardNumber).localeCompare(String(b.cardNumber),'en',{numeric:true})).slice(0,limit);
+}
+
+// 一彈的本彈大獎：每個版本各排一排（只放該版本的卡與卡圖，價格可借別版同卡號），依 REGION_ORDER 第一個是預設。
+// 每個版本都不到 3 張時才退回舊做法：各版本合成一排（缺的卡用別版補）。release[i] 對應 versions[i]。
+export function prizeGameEntry(game,release,versions,limit=PACK_PRIZE_LIMIT){
+  // 美版的中文名是本站自己拼的（「寶可夢系列｜30th Celebration」），用官方英文名。
+  const meta=s=>({seriesId:s.id,region:s.region,seriesName:(s.region==='US'&&s.nameEn)||s.nameZh||s.nameJa||s.nameEn||s.officialCode,releaseDate:s.releaseDate});
+  // 別版是大獎、這一版自己那張沒標稀有度（日版 M6a 的 FUR 134、135）：用這一版自己的卡（卡圖、語言不變），稀有度借別版的。
+  const borrow=(v,i)=>{const mine=new Map((v.priced||[]).map(row=>[rowKey(game,row),row]));
+    return versions.flatMap((o,j)=>j===i?[]:(o.rows||[]).map(row=>{const hit=mine.get(rowKey(game,row));return hit&&!hit.rarity?{...hit,rarity:row.rarity}:null}).filter(Boolean))};
+  const own=(versions||[]).map((v,i)=>({...meta(release[i]),data:mergePrizeRows(game,versions.map((o,j)=>j===i?{...o,rows:[...(o.rows||[]),...borrow(o,i)]}:{...o,rows:[]}),limit)})).filter(v=>v.data.length>=3);
+  if(own.length)return {game,...own[0],...(own.length>1?{versions:own}:{})};
+  const data=mergePrizeRows(game,versions,limit);
+  return data.length>=3?{game,...meta(release[0]),data}:null;
 }
 
 // 首頁最新系列卡片的縮圖（/api/series-hits）：不受本彈大獎資格限制，任何遊戲、任何版本（含美版）的系列都挑。

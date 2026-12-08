@@ -31,6 +31,8 @@ export const MARKET_CACHE_MS = 5 * 60 * 1000;
 export const PROXIED_IMAGE_PATHS = new Map([
   ['asia-tc.onepiece-cardgame.com', '/images/cardlist/card/'],
   ['asia-en.onepiece-cardgame.com', '/images/cardlist/card/'],
+  // 美版（en.）同樣是 CORP same-site：首頁「最新」亞洲英文版系列的縮圖會用到（2026-12-08 破圖）。
+  ['en.onepiece-cardgame.com', '/images/cardlist/card/'],
   ['www.unionarena-tcg.com', '/jp/images/cardlist/card/']
 ]);
 export const ONEPIECE_IMAGE_HOSTS = new Set(PROXIED_IMAGE_PATHS.keys());
