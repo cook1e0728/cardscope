@@ -16,7 +16,7 @@ import {
 } from '../providers/card-related.mjs';
 import { resolveGroups } from '../scripts/resolve-card-related-groups.mjs';
 
-const RELATED_PREVIEW = JSON.parse(await readFile(new URL('../docs/design-previews/redesign/input/related.json', import.meta.url), 'utf8'));
+const RELATED_PREVIEW = JSON.parse(await readFile(new URL('./fixtures/related-151-preview.json', import.meta.url), 'utf8'));
 
 const printing = (cardId, over = {}) => ({
   id: `p-${cardId}`,
@@ -45,7 +45,7 @@ const card = (id, over = {}) => ({
   ...over
 });
 
-// 從 docs/design-previews/redesign/input/related.json 與 TASK.md 151 進化線資料建立測試夾具。
+// 從 test/fixtures/related-151-preview.json 與 TASK.md 151 進化線資料建立測試夾具。
 function build151Fixture() {
   const artByNum = {
     '166': { nameLocal: 'フシギダネ', stage: 'Basic', evolveFrom: null },
