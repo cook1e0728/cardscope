@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const [html, v2] = await Promise.all(['../index.html', '../look-v2.css'].map(p => readFile(new URL(p, import.meta.url), 'utf8')));
 
 test('hero intro splits its two sentences into clean punctuation-ending lines without breaking SSR h1 hook', () => {
-  assert.match(html, /<div class="hero-intro"><h1>跨版本卡牌圖鑑<\/h1><p><span class="hero-line"><span class="hero-seg">直接搜卡名或卡號，<\/span><span class="hero-seg">或從下方選遊戲開始翻閱。<\/span><\/span><span class="hero-line"><span class="hero-seg">寶可夢同一張卡<\/span><span class="hero-seg">支援日版、台版並列對照。<\/span><\/span><\/p><\/div>/);
+  assert.match(html, /<div class="hero-intro"><h1>跨版本卡牌圖鑑<\/h1><p><span class="hero-line"><span class="hero-seg" data-i18n>直接搜卡名或卡號，<\/span><span class="hero-seg" data-i18n>或從下方選遊戲開始翻閱。<\/span><\/span><span class="hero-line"><span class="hero-seg" data-i18n>寶可夢同一張卡<\/span><span class="hero-seg" data-i18n>支援日版、台版並列對照。<\/span><\/span><\/p><\/div>/);
   assert.match(v2, /body\[data-view="landing"\] \.hero-intro p\{max-width:none;text-wrap:pretty\}/);
   assert.match(v2, /body\[data-view="landing"\] \.hero-intro \.hero-line\{display:block\}/);
   assert.match(v2, /\.hero-seg,html\.look-clean body\[data-view\] \.copy-seg\{display:inline-block\}/);
@@ -25,7 +25,7 @@ test('both #heroQ and #q use a concise complete placeholder and generous desktop
 });
 
 test('.home-examples isolates its pill buttons into .home-examples-list so pills stay on one row on desktop and never drop under the label', () => {
-  assert.match(html, /<div class="home-examples" role="group" aria-label="搜尋範例"><span>熱門搜尋<\/span><div class="home-examples-list">(<button type="button" data-example="[^"]+">[^<]+<\/button>){5}<\/div><\/div>/);
+  assert.match(html, /<div class="home-examples" role="group" aria-label="搜尋範例" data-i18n-attr="aria-label"><span data-i18n>熱門搜尋<\/span><div class="home-examples-list">(<button type="button" data-example="[^"]+">[^<]+<\/button>){5}<\/div><\/div>/);
   assert.match(v2, /body\[data-view="landing"\] \.home-examples\{display:grid;grid-template-columns:max-content minmax\(0,1fr\);align-items:start;column-gap:10px;row-gap:6px\}/);
   assert.match(v2, /body\[data-view="landing"\] \.home-examples-list\{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0\}/);
   assert.match(v2, /body\[data-view="landing"\] \.home-examples button\{[^}]*min-height:var\(--btn-h\);padding:0 13px;[^}]*font-size:13px/);

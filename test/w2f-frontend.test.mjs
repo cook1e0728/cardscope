@@ -16,7 +16,7 @@ test('B6: 第一次進站不自動開導覽（U6 起桌機也一樣）；看導�
   assert.match(showcase, /if\(mark\)\{try\{localStorage\.setItem\(DONE,'1'\)\}catch\{\}syncReplayLabel\(\)\}/, '看完／略過後文字改成重看導覽');
   const run = done => {
     const button = { textContent: '', classList: { set: new Set(), toggle(name, on) { on ? this.set.add(name) : this.set.delete(name) } } };
-    const context = vm.createContext({ DONE: 'cs-tour-done', doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
+    const context = vm.createContext({ DONE: 'cs-tour-done', t: k => k, doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
     vm.runInContext(slice(showcase, 'const tourDone=', '\n  const firstVis') , context);
     vm.runInContext('syncReplayLabel()', context);
     return button;

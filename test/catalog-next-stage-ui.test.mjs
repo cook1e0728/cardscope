@@ -56,7 +56,7 @@ test('desktop and mobile brand layouts keep rabbit artwork separate from copy',(
 
 test('primary navigation is real buttons and the logo tiles are the only game chooser',()=>{
   const nav=html.match(/<nav class="nav"[^]*?<\/nav>/)[0];
-  assert.deepEqual([...nav.matchAll(/data-nav="([^"]+)">([^<]+)</g)].map(match=>[match[1],match[2]]),[['search','搜尋'],['browse','圖鑑'],['collection','我的收藏']]);
+  assert.deepEqual([...nav.matchAll(/data-nav="([^"]+)"(?: data-i18n)?>([^<]+)</g)].map(match=>[match[1],match[2]]),[['search','搜尋'],['browse','圖鑑'],['collection','我的收藏']]);
   assert.doesNotMatch(nav,/<b[ >]/,'the old non-focusable <b> labels are gone');
   assert.doesNotMatch(switcher,/\.game-pick|className='game-switch'|picker\.classList|aria-haspopup/,'the header drop-down and its dialog duplicated the tiles');
   assert.match(switcher,/scope\.openCollection/);
@@ -64,14 +64,14 @@ test('primary navigation is real buttons and the logo tiles are the only game ch
 });
 
 test('「載入更多」是連到下一頁（?pages=N）的真連結，一般點擊仍在原頁載入',()=>{
-  assert.match(html,/<a class="load-more" id="loadMore" href="\/">載入更多卡片<\/a>/);
+  assert.match(html,/<a class="load-more" id="loadMore" href="\/" data-i18n>載入更多卡片<\/a>/);
   assert.equal(html.match(/button\.href=window\.nextPageHref\?\.\(\)\|\|'\/'/g)?.length,2,'系列與搜尋載完都更新下一頁網址');
   assert.match(html,/\$\('loadMore'\)\.onclick=event=>\{if\(event&&window\.plainClick&&!window\.plainClick\(event\)\)return;event\?\.preventDefault\(\);if\(\$\('loadMore'\)\.disabled\)return;/,'Ctrl／中鍵交給瀏覽器開新分頁；載入中不重複觸發');
 });
 
 test('遊戲選單是真連結（/?game=X，全部遊戲連首頁），點擊仍走 data-do="choose"',()=>{
   assert.match(html,/return`<a class="channel \$\{game===d\.id\?'on':''\}" href="\$\{d\.id==='all'\?'\/':'\/\?game='\+encodeURIComponent\(d\.id\)\}"[^`]*data-do="choose" data-arg="\$\{e\(d\.id\)\}">/);
-  assert.match(html,/<b>\$\{e\(d\.name\)\}<\/b><\/a>`\}\)\.join\(''\)/);
+  assert.match(html,/<b>\$\{e\(t\(d\.name\)\)\}<\/b><\/a>`\}\)\.join\(''\)/);
 });
 
 test('retryCatalog 不依賴 init() 裡的區域 get（資料庫降級時重試目錄不會 ReferenceError）', async () => {

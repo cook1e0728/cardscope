@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import vm from 'node:vm';
 import { closeHttpServer, importTestServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
+import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
 
 // 卡牆參考價（寶可夢）、價格排序、價格分頁的跨版本對照表（migration 20261024090000）。
 const imported = await importTestServer('reference-price');
@@ -266,7 +267,7 @@ test('sort menu: Pokemon gets a reference-price sort, other games keep the buyba
   const run = (game, hasPrices) => {
     const options = ['number-asc', 'price-asc', 'price-desc'].map(value => ({ value, hidden: true, disabled: true, textContent: '' })), sort = { options, value: 'price-desc' };
     const filter = { closest: () => ({ hidden: true }) }, note = { hidden: false }, cardFilters = { price: 'all', sort: 'price-desc' };
-    const context = vm.createContext({ game, verifiedPrices: { size: hasPrices ? 3 : 0 }, cardFilters, $: id => ({ priceFilter: filter, cardSort: sort, priceNote: note })[id] });
+    const context = vm.createContext({ t: tStub, game, verifiedPrices: { size: hasPrices ? 3 : 0 }, cardFilters, $: id => ({ priceFilter: filter, cardSort: sort, priceNote: note })[id] });
     vm.runInContext(slice(html, 'function syncPriceControls()', 'function clearProduct'), context);
     vm.runInContext('syncPriceControls()', context);
     return { options, cardFilters, note };
@@ -323,7 +324,7 @@ test('version table markup: columns, a plain "no reliable price" row, scrolls in
 test('sort menu: a Pokemon list with no reference prices says the price sort changes nothing', () => {
   const run = (sort, rows, game = 'pokemon') => {
     const note = { hidden: true, textContent: '' };
-    const context = vm.createContext({ game, browse: {}, cardFilters: { sort }, currentCardRows: rows, $: id => (id === 'priceNote' ? note : null) });
+    const context = vm.createContext({ t: tStub, game, browse: {}, cardFilters: { sort }, currentCardRows: rows, $: id => (id === 'priceNote' ? note : null) });
     vm.runInContext(slice(html, 'const noReferenceSeries', 'window.priceScopeNote'), context);
     return { suffix: vm.runInContext('referenceSortHint()', context), note };
   };
@@ -341,7 +342,7 @@ test('sort menu: a Pokemon list with no reference prices says the price sort cha
 test('sort menu: a Pokemon series with no reference prices falls back to number order and disables the price options', () => {
   const note = { hidden: true, textContent: '' }, options = ['number-asc', 'price-asc', 'price-desc'].map(value => ({ value, disabled: false, textContent: '' }));
   const sort = { value: 'price-desc', options }, cardFilters = { sort: 'price-desc' };
-  const context = vm.createContext({ game: 'pokemon', browse: { seriesId: 's1' }, cardFilters, currentCardRows: [{ id: 'a' }], $: id => ({ priceNote: note, cardSort: sort })[id] || null });
+  const context = vm.createContext({ t: tStub, game: 'pokemon', browse: { seriesId: 's1' }, cardFilters, currentCardRows: [{ id: 'a' }], $: id => ({ priceNote: note, cardSort: sort })[id] || null });
   vm.runInContext(slice(html, 'const noReferenceSeries', 'window.priceScopeNote'), context);
   assert.equal(vm.runInContext('referenceSortHint()', context), '');
   assert.equal(cardFilters.sort, 'number-asc');

@@ -5,6 +5,7 @@
 // drawer（761–999px 或矮視窗，從左側滑出，有遮罩）、sheet（≤760px，從底部拉起）。overlay 模式開著時加 .open，焦點鎖／回復交給 dialog-focus.js。
 (function(scope){
   'use strict';
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   const COLLAPSE_KEY='cardscope-side-collapsed';
   const sideMode=(width,height)=>width<=760?'sheet':width>=1000&&height>=501?'inline':'drawer';
   // 側欄在遊戲頁、全部遊戲的搜尋結果、我的收藏（收藏篩選）出現；首頁 landing、行情與 about／privacy 維持滿版
@@ -80,8 +81,8 @@
     const collapsed=root.dataset.sideCollapsed==='1';
     if(!toggle)return;
     toggle.setAttribute('aria-expanded',String(!collapsed));
-    toggle.setAttribute('aria-label',collapsed?'展開目錄':'收合目錄');
-    const text=toggle.querySelector('.side-toggle-text');if(text)text.textContent=collapsed?'展開目錄':'收合目錄';
+    toggle.setAttribute('aria-label',collapsed?t('展開目錄'):t('收合目錄'));
+    const text=toggle.querySelector('.side-toggle-text');if(text)text.textContent=collapsed?t('展開目錄'):t('收合目錄');
   }
   function reflectOpen(){
     const open=isOpen(),m=mode(),overlay=m!=='inline';
@@ -117,16 +118,16 @@
   // 手機上「選系列」鈕顯示現在的位置，不用打開選單就知道在哪
   function refreshContext(){
     const label=$('sideSheetCtx');if(!label)return;
-    if(body.dataset.view==='collection'){label.textContent=scope.collectionFilterLabel?.()||'全部收藏';const head=doc.querySelector('.side-sheet-label');if(head)head.textContent='篩選收藏';return}
+    if(body.dataset.view==='collection'){label.textContent=scope.collectionFilterLabel?.()||t('全部收藏');const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('篩選收藏');return}
     if(body.dataset.side==='results'){
-      const head=doc.querySelector('.side-sheet-label');if(head)head.textContent='篩選結果';
+      const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('篩選結果');
       const q=$('q')?.value?.trim(),select=$('browseRegion'),region=select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',game=(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game);
-      label.textContent=[q?`「${q}」`:'',game?.name,region].filter(Boolean).join('・')||'搜尋結果';
+      label.textContent=[q?t('「{q}」',{q}):'',game?.name?t(game.name):'',region].filter(Boolean).join('・')||t('搜尋結果');
       return;
     }
-    const head=doc.querySelector('.side-sheet-label');if(head)head.textContent='選系列';
+    const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('選系列');
     const game=(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game),select=$('browseRegion'),region=select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',title=$('selectedProduct')?.querySelector('h2')?.textContent;
-    label.textContent=[game?.name,region,title].filter(Boolean).join('・');
+    label.textContent=[game?.name?t(game.name):'',region,title].filter(Boolean).join('・');
   }
 
   // ---- 系列橫幅：加上「版本」「系列」小標，目前的版本標 aria-current（版本按鈕原本只有 aria-pressed） ----
@@ -135,12 +136,12 @@
     const band=$('seriesBand');if(!band)return;
     const regions=band.querySelector('.series-band-head .series-band-regions');
     if(regions&&!band.querySelector('.side-h-sub')){
-      regions.before(heading('版本'));
-      (band.querySelector('.series-band-tools')||band.querySelector('.series-band-tabs'))?.before(heading('系列'));
+      regions.before(heading(t('版本')));
+      (band.querySelector('.series-band-tools')||band.querySelector('.series-band-tabs'))?.before(heading(t('系列')));
     }
     // 商品分類在同一排分頁的後半（series-band.js 標在第一個商品分頁上）：前面插一個不可讀的小標，換到新的一行
     const firstProduct=band.querySelector('.series-band-tabs .starts-eras');
-    if(firstProduct&&!band.querySelector('.side-tab-label')){const label=doc.createElement('span');label.className='side-tab-label';label.setAttribute('aria-hidden','true');label.textContent='商品';firstProduct.before(label)}
+    if(firstProduct&&!band.querySelector('.side-tab-label')){const label=doc.createElement('span');label.className='side-tab-label';label.setAttribute('aria-hidden','true');label.textContent=t('商品');firstProduct.before(label)}
     band.querySelectorAll('.series-band-head .series-band-regions button').forEach(button=>{
       if(button.classList.contains('on'))button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
     });

@@ -42,7 +42,7 @@ test('U10：index.html 的 Chiron Hei HK text= 字集涵蓋 .hero-intro h1 與�
   assert.ok(h1Match, '應找到 .hero-intro h1 文字');
 
   const stepBlock = showcaseJs.slice(showcaseJs.indexOf('const stepDefs='), showcaseJs.indexOf('const setTourInert='));
-  const tourTitles = [...stepBlock.matchAll(/h:'([^']+)'/g)].map(m => m[1]);
+  const tourTitles = [...stepBlock.matchAll(/h:(?:t\(')?'?([^']+)'/g)].map(m => m[1]);
   assert.ok(tourTitles.length >= 4, '應抓到所有導覽步驟標題');
 
   const allTitles = [h1Match[1], ...tourTitles];

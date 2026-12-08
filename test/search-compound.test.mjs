@@ -211,6 +211,7 @@ test('前端 index.html：已套用系列 chip 可取消並保留其餘條件；
   const searched = [];
   const host = { hidden: true, innerHTML: '' };
   const ctx = vm.createContext({
+    t: tStub,
     $: id => (id === 'appliedFilters' ? host : { value: '' }),
     e: v => String(v ?? ''),
     rn: r => ({ JP: '日版', TW: '台版', US: '美版', KR: '韓版' }[r] || r),
@@ -235,6 +236,7 @@ test('前端 index.html：已套用系列 chip 可取消並保留其餘條件；
 
 // ================= HTTP 整合測試（Mock Supabase / 本地備援 / 雙庫分流） =================
 import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
+import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
 
 function mockSupabase(routes = {}) {
   const calls = { rpc: [], tables: [] };

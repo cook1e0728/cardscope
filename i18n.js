@@ -47,6 +47,9 @@
         const key = el.getAttribute('data-i18n') || el.textContent.trim();
         if (key) el.textContent = t(key);
       }
+      // 首頁大標不能加 data-i18n：providers/seo.mjs 的 HERO_H1 靠原樣標記把它換成卡名（此時有 data-home，交給 look-showcase.js）。
+      const h1 = scope.querySelector('.hero-intro h1');
+      if (h1 && !h1.hasAttribute('data-home')) h1.textContent = t(h1.textContent.trim());
       for (const el of scope.querySelectorAll('[data-i18n-attr]')) {
         for (const name of el.getAttribute('data-i18n-attr').split(/\s+/)) {
           const value = name && el.getAttribute(name);

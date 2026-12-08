@@ -7,6 +7,8 @@ import { join } from 'node:path';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const LOCALES = ['zh-TW', 'ja', 'en', 'ko', 'zh-CN'];
+// 程式裡找不到字面值的鍵：首頁大標（i18n.js 直接翻 .hero-intro h1，標記不能加 data-i18n）。
+const EXTRA_KEYS = ['跨版本卡牌圖鑑'];
 
 const unescape = text => text.replace(/\\(u[0-9a-fA-F]{4}|.)/g, (m, c) => (c === 'n' ? '\n' : c[0] === 'u' && c.length === 5 ? String.fromCharCode(parseInt(c.slice(1), 16)) : c));
 const decodeHtml = text => text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
@@ -39,7 +41,7 @@ export function keysFromHtml(html) {
 
 export async function collectKeys(root = ROOT) {
   const files = (await readdir(root)).filter(name => name.endsWith('.js') && name !== 'i18n.js' && name !== 'sw.js');
-  const keys = new Set();
+  const keys = new Set(EXTRA_KEYS);
   for (const name of files) for (const key of keysFromJs(await readFile(join(root, name), 'utf8'))) keys.add(key);
   const html = await readFile(join(root, 'index.html'), 'utf8');
   for (const key of keysFromHtml(html)) keys.add(key);

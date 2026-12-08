@@ -82,7 +82,7 @@ test('選單：標出目前語系；點別的語系會存起來並重新整理�
   menu.contains = () => true;
   const label = fakeElement({ 'data-i18n': '' }, '搜尋');
   const input = fakeElement({ 'data-i18n-attr': 'placeholder', placeholder: '搜尋卡名' });
-  const doc = { getElementById: () => menu, addEventListener() {},
+  const doc = { getElementById: () => menu, addEventListener() {}, querySelector: () => null,
     querySelectorAll: sel => (sel === '[data-i18n]' ? [label] : sel === '[data-i18n-attr]' ? [input] : []) };
 
   let saved = null; let reloads = 0;

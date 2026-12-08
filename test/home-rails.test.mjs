@@ -200,11 +200,11 @@ test('index.html：沒有分頁，最新、最夯、最熱三排依序疊著，�
   const section=html.slice(html.indexOf('<section class="home-rails"'),html.indexOf('<section class="about-intro"'));
   assert.doesNotMatch(section,/role="tab|data-rails-tab|rails-switch/);
   assert.deepEqual([...section.matchAll(/<div class="rails-block" id="(railsPanel-\w+)"(?: tabindex="-1")?( hidden)?>/g)].map(m=>m[1]+(m[2]||'')),['railsPanel-latest','railsPanel-trending','railsPanel-hot']);
-  assert.match(section,/id="railsPanel-latest"><section class="home-latest" id="homeLatest" aria-labelledby="homeLatestTitle" hidden><div class="rails-head"><h3 id="homeLatestTitle">最新系列<\/h3>/);
+  assert.match(section,/id="railsPanel-latest"><section class="home-latest" id="homeLatest" aria-labelledby="homeLatestTitle" hidden><div class="rails-head"><h3 id="homeLatestTitle" data-i18n>最新系列<\/h3>/);
   assert.doesNotMatch(html.slice(html.indexOf('<section class="hero"'),html.indexOf('<section class="home-rails"')),/id="homeLatest"/,'#homeLatest 只剩一份，搬出了夜空展示區');
   assert.ok(html.indexOf('<section class="home-rails"')>html.indexOf('id="hero"'),'夜空展示區之後');
   assert.match(html,/const anchor=\$\('marketIntro'\)\|\|\$\('homeRails'\)\|\|hero;if\(anchor\.nextElementSibling!==trends\)anchor\.after\(trends\)/,'完整漲跌榜搬到行情頁，排在行情標題之後');
-  assert.match(html,/<section class="market-intro" id="marketIntro"[^>]*><h2 id="marketTitle" role="heading" aria-level="1" tabindex="-1">行情<\/h2>/,'行情頁的標題');
+  assert.match(html,/<section class="market-intro" id="marketIntro"[^>]*><h2 id="marketTitle" role="heading" aria-level="1" tabindex="-1" data-i18n>行情<\/h2>/,'行情頁的標題');
   assert.ok(html.indexOf('id="marketIntro"')<html.indexOf('id="homeRails"'));
   assert.doesNotMatch(railsSrc,/PICK_WAIT|role="tab|nextTab/,'不再等最熱決定預設分頁');
 });

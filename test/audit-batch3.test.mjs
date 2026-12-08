@@ -21,7 +21,7 @@ test('DES-15：走勢大數字 32px（手機 28px），讀法說明收進摺疊�
   const [layout,timeline,css]=await Promise.all([read('catalog-layout.css'),read('price-timeline.js'),read('look-v2.css')]);
   assert.match(layout,/\.ptl-big\{font-size:32px;/);
   assert.match(layout,/\.ptl-big\{font-size:28px\}/);
-  assert.match(timeline,/<details class="ptl-howto"><summary>ⓘ 圖表怎麼看<\/summary><p class="ptl-caption" data-r="caption"><\/p><\/details>/);
+  assert.match(timeline,/<details class="ptl-howto"><summary>\$\{t\('ⓘ 圖表怎麼看'\)\}<\/summary><p class="ptl-caption" data-r="caption"><\/p><\/details>/);
   assert.match(css,/@media \(min-width:1000px\)\{html\.look-clean body\[data-view\] #detail \.ptl-cells>div\{background:#F7F3EA/);
 });
 
@@ -29,7 +29,7 @@ test('DES-08：世代分頁超過 4 個時收起第 4 個以後，「更多世�
   const band=await read('series-band.js');
   assert.match(band,/extraEras=eraIds\.length>4&&!eraIds\.slice\(3\)\.includes\(active\)\?eraIds\.slice\(3\):\[\]/);
   assert.match(band,/\$\{erasHidden&&extraEras\.includes\(id\)\?' hidden':''\}/);
-  assert.match(band,/data-band-eras aria-expanded="\$\{!erasHidden\}">\$\{erasHidden\?`更多世代（\$\{extraEras\.length\}）`:'收合世代'\}/);
+  assert.match(band,/data-band-eras aria-expanded="\$\{!erasHidden\}">\$\{erasHidden\?t\('更多世代（\{n\}）',\{n:extraEras\.length\}\):t\('收合世代'\)\}/);
   assert.match(band,/tabKey\(event,'\[data-band-tab\]:not\(\[hidden\]\)'\)/);
   assert.match(band,/closest\('\[data-band-eras\]'\)\)\{bandEras\[game\]=!bandEras\[game\];render\(\)/);
 });

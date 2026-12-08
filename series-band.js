@@ -4,6 +4,7 @@
 // replaces. Each IP is browsed one region at a time (JP first, per the data priority); a tile without an image shows
 // its code or name on the IP colour instead of an empty placeholder.
 (function(){
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   // A search adds a first tab with the series and products whose names match (the server's expanded terms, e.g. 30th / 30周年),
   // so box and series pages are found even when no card name matches.
   let bandSearch=null,searchSummary={here:0,others:[],label:''};
@@ -11,7 +12,9 @@
   const filterNeedles=raw=>{const base=fold(raw);if(!base)return[];const m=base.match(/^(\d{1,2})(?:th|周年|週年|周年記念|週年紀念|thanniversary|thcelebration)$/);return m?[...new Set([base,`${m[1]}th`,`${m[1]}周年`,`${m[1]}週年`])]:[base]};
   const bandTab={},recentKey='cardscope-band-recent',regionOrder=['JP','TW','US','ASIA','KR','CN'];
   // 航海王的台灣官方站賣的是日文印刷的卡（亞洲發行），不是繁中版
-  const regionLabel={JP:'日版',TW:'台版',US:'美版',CN:'陸版',KR:'韓版',ASIA:'亞洲英文版'},regionText=(r,g=game)=>r==='TW'&&g==='onepiece'?'亞洲日文版':regionLabel[r];
+  const regionLabel=r=>({JP:t('日版'),TW:t('台版'),US:t('美版'),CN:t('陸版'),KR:t('韓版'),ASIA:t('亞洲英文版')})[r],regionText=(r,g=game)=>r==='TW'&&g==='onepiece'?t('亞洲日文版'):regionLabel(r);
+  const bucketText=label=>({'MEGA 系列':t('MEGA 系列'),'朱／紫系列':t('朱／紫系列'),'劍／盾系列':t('劍／盾系列'),'太陽／月亮系列':t('太陽／月亮系列'),'XY 系列':t('XY 系列'),'BW 系列':t('BW 系列'),'LEGEND 系列':t('LEGEND 系列'),'DP 系列':t('DP 系列'),'ADV／PCG 系列':t('ADV／PCG 系列'),'經典系列':t('經典系列'),'待確認系列':t('待確認系列'),'牌組':t('牌組'),'其他系列':t('其他系列'),'起始牌組':t('起始牌組'),'補充包／特典':t('補充包／特典'),'補充包':t('補充包'),'推廣卡':t('推廣卡'),'特別補充包':t('特別補充包'),'特別商品／推廣卡':t('特別商品／推廣卡')})[label]||label;
+  const gameDisplayName=id=>{const n=(window.CARD_GAMES||[]).find(choice=>choice.id===id)?.name||'';return n?t(n):''};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   // 分頁列的鍵盤（體檢 HCI-03）：左右鍵循環、Home／End 到頭尾，回傳要切過去的分頁；其他鍵回 null。只有選中的分頁在 Tab 順序裡（roving tabindex）。
   const tabKey=(event,selector)=>{
@@ -40,10 +43,10 @@
   const label=item=>String(item.label).replace(/／.*$/,'');
   const productName=item=>{
     const translated=item.nameZh&&!['unofficial','category-only'].includes(item.metadata?.translationStatus);
-    return String(translated?item.nameZh:(item.nameJa||item.name||item.nameEn||item.nameZh||'名稱待補'))
+    return String(translated?item.nameZh:(item.nameJa||item.name||item.nameEn||item.nameZh||t('名稱待補')))
       .replace(/^官方尚未有中文名稱｜/,'').replace(/^(補充包|擴充包|原盒)[｜ 　]*/,'').replace(/^「(.*)」$/,'$1');
   };
-  const seriesName=item=>String(item.nameZh||item.nameJa||item.nameEn||item.officialCode||'名稱待補').replace(/^.*?系列｜/,'');
+  const seriesName=item=>String(item.nameZh||item.nameJa||item.nameEn||item.officialCode||t('名稱待補')).replace(/^.*?系列｜/,'');
   // Newest first. Series without a release date (most 台版 rows) fall back to era, newest era first, then code descending.
   const eraOrder=['MEGA 系列','朱／紫系列','劍／盾系列','太陽／月亮系列','XY 系列','BW 系列','LEGEND 系列','DP 系列','ADV／PCG 系列','經典系列'];
   const eraRank=item=>{if(item.game!=='pokemon')return 0;const rank=eraOrder.indexOf(pokemonEra(item));return rank<0?eraOrder.length:rank};
@@ -66,9 +69,9 @@
     const imageUrl=kind==='series'?cover(item):item.imageUrl,name=kind==='product'?productName(item):seriesName(item),code=item.officialCode||'',upcoming=item.releaseDate&&item.releaseDate>today(),fresh=!upcoming&&item.releaseDate&&item.releaseDate>=recentSince();
     // 官方站（pokemon-card.com、onepiece-cardgame.com）偶爾單次載入失敗：先隔 1.5 秒重試一次，仍失敗才改成代碼磚。
     const art=imageUrl?`<img src="${esc(imageUrl)}" alt="" loading="lazy" data-img-error="retry-type">`:'';
-    const sub=(extra?extra+' · ':'')+(code||(kind==='product'?item.productSubtype||item.productType||item.releaseDate||'':'代碼待補'));
+    const sub=(extra?extra+' · ':'')+(code||(kind==='product'?item.productSubtype||item.productType||item.releaseDate||'':t('代碼待補')));
     return`<${kind==='series'?`a href="${esc(window.seriesHref?.(item.game,item.id,item.region))}"`:'button type="button"'} class="band-tile" data-kind="${kind}" data-id="${esc(item.id)}" data-game="${esc(item.game)}" title="${esc([name,code,item.releaseDate].filter(Boolean).join('・'))}">`
-      +`<span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||name)}">${art}${upcoming?'<span class="band-tile-flag">即將發售</span>':fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>`
+      +`<span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||name)}">${art}${upcoming?`<span class="band-tile-flag">${t('即將發售')}</span>`:fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>`
       +`<b class="band-tile-name">${esc(name)}</b><span class="band-tile-code">${esc(sub)}</span></${kind==='series'?'a':'button'}>`;
   }
   // 首頁最新系列卡片：系列圖＋最多 3 張大獎縮圖，下面固定四列文字（類別與代號／標題兩行／原名／小資訊），同一排的文字列等高對齊。
@@ -85,7 +88,7 @@
     const art=imageUrl?`<img src="${esc(imageUrl)}" alt="" loading="lazy" data-img-error="retry-type">`:'';
     const thumbs=hits.length?`<span class="band-card-hits" aria-hidden="true">${hits.map(hit=>`<span class="band-card-hit"><img src="${esc(show(hit.imageUrl))}" alt="" loading="lazy" data-img-error="remove"></span>`).join('')}</span>`:'';
     return`<a href="${esc(window.seriesHref?.(item.game,item.id,item.region))}" class="band-tile band-card" data-kind="series" data-id="${esc(item.id)}" data-game="${esc(item.game)}" title="${esc([title,original,code,item.releaseDate].filter(Boolean).join('・'))}">`
-      +`<span class="band-card-visual"><span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||title)}">${art}${upcoming?'<span class="band-tile-flag">即將發售</span>':fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>${thumbs}</span>`
+      +`<span class="band-card-visual"><span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||title)}">${art}${upcoming?`<span class="band-tile-flag">${t('即將發售')}</span>`:fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>${thumbs}</span>`
       +`<span class="band-tile-code">${esc([extra,code].filter(Boolean).join(' · '))}</span><b class="band-tile-name">${esc(title)}</b><span class="band-card-orig">${esc(original)}</span><span class="band-card-facts">${esc(facts.join(' · '))}</span></a>`;
   }
   // 橫列左右的翻頁鈕：一次捲約八成寬，捲到頭的那側停用；沒有溢出時兩顆都隱藏（觸控裝置用 CSS 隱藏，照常手滑）。
@@ -96,7 +99,7 @@
       wrap=document.createElement('div');wrap.className='rail-wrap';rail.before(wrap);wrap.append(rail);
       for(const dir of[-1,1]){
         const button=document.createElement('button');button.type='button';button.className=`rail-nav ${dir<0?'is-prev':'is-next'}`;
-        button.setAttribute('aria-label',dir<0?'往左看更多系列':'往右看更多系列');
+        button.setAttribute('aria-label',dir<0?t('往左看更多系列'):t('往右看更多系列'));
         button.tabIndex=-1;// 鍵盤使用者直接在磚之間 Tab，磚會自動捲入視野
         button.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7'}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         button.onclick=event=>{event.stopPropagation();rail.scrollBy({left:dir*Math.max(200,rail.clientWidth*.8),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
@@ -144,8 +147,8 @@
     browse.product={...item,seriesId:item.id,versionLabel:regionText(item.region,item.game)};browse.seriesId=item.id;
     const box=document.getElementById('selectedProduct');box.classList.add('open');
     const art=cover(item),others=regionsFor(item.game).filter(region=>region!==item.region).map(region=>sameSeries(item,region)).filter(Boolean);
-    const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="同系列其他版本"><span class="meta">其他版本：</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
-    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(art)}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">系列卡表</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||'版本待補')}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||'系列代碼待補')} · ${esc(item.releaseDate||'發售日待補')}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}${otherLinks}</div>`;
+    const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="${esc(t('同系列其他版本'))}"><span class="meta">${t('其他版本：')}</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
+    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(art)}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">${t('系列卡表')}</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}${otherLinks}</div>`;
     // 換版本走原本的版本切換（change 事件），由 pendingSame 開同代號的系列
     box.querySelectorAll('[data-other-region]').forEach(button=>button.onclick=()=>{const select=regionSelect();if(select&&select.value!==button.dataset.otherRegion){focusTitleUntil=Date.now()+10000;select.value=button.dataset.otherRegion;select.dispatchEvent(new Event('change',{bubbles:true}))}});
     if(!auto)scrollBelowHeader(box);
@@ -191,16 +194,16 @@
       }
     }
     const gameTabs=ids.map(id=>{
-      const name=(window.CARD_GAMES||[]).find(choice=>choice.id===id)?.name||id;
+      const name=gameDisplayName(id)||id;
       const count=allDated.filter(item=>item.game===id).length;
       return count?[id,name,count]:null;
     }).filter(Boolean);
-    const tabs=[['latest','最新系列',Math.min(8,allDated.length)],...gameTabs];
+    const tabs=[['latest',t('最新系列'),Math.min(8,allDated.length)],...gameTabs];
     if(!tabs.some(([id])=>id===homeTab))homeTab='latest';
     const list=(homeTab==='latest'?allDated:allDated.filter(item=>item.game===homeTab)).slice(0,8);
     host.hidden=!allDated.length;
     let tabBar=host.querySelector('.series-band-tabs');
-    if(!tabBar){tabBar=document.createElement('div');tabBar.className='series-band-tabs home-latest-tabs';tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label','最新系列快速分類');rail.before(tabBar)}
+    if(!tabBar){tabBar=document.createElement('div');tabBar.className='series-band-tabs home-latest-tabs';tabBar.setAttribute('role','tablist');tabBar.setAttribute('aria-label',t('最新系列快速分類'));rail.before(tabBar)}
     tabBar.innerHTML=tabs.map(([id,text,count])=>`<button type="button" role="tab" aria-selected="${id===homeTab}" tabindex="${id===homeTab?0:-1}" class="${id===homeTab?'on':''}" data-home-tab="${esc(id)}">${esc(text)} <span class="count" aria-hidden="true">${count}</span></button>`).join('');
     // 重畫會換掉按鈕：焦點原本在分頁列上，就放回新的選中分頁，不掉到 body
     const pickHome=btn=>{const back=tabBar.contains(document.activeElement);homeTab=btn.dataset.homeTab;renderHome();if(back)tabBar.querySelector(`[data-home-tab="${CSS.escape(homeTab)}"]`)?.focus()};
@@ -208,7 +211,7 @@
     tabBar.onkeydown=event=>{const btn=tabKey(event,'[data-home-tab]');if(btn){btn.focus();pickHome(btn)}};
     // 縮圖資料晚到時會重畫一次：保留橫列捲到的位置
     const left=rail.scrollLeft,paint=window.homeSeriesCard?homeCard:(item,extra)=>tile('series',item,extra);
-    rail.innerHTML=list.map(item=>paint(item,[(window.CARD_GAMES||[]).find(choice=>choice.id===item.game)?.name||'',regionText(item.region,item.game)||item.region||''].filter(Boolean).join(' '))).join('');
+    rail.innerHTML=list.map(item=>paint(item,[gameDisplayName(item.game),regionText(item.region,item.game)||item.region||''].filter(Boolean).join(' '))).join('');
     rail.scrollLeft=left;
     railNav(rail);if(window.homeSeriesCard)loadHits();
     rail.onclick=event=>{
@@ -220,7 +223,7 @@
   function render(){
     const anchor=document.getElementById('gameContext');let band=document.getElementById('seriesBand');
     if(game==='all'||!anchor){band?.remove();return}
-    if(!band){band=document.createElement('section');band.id='seriesBand';band.className='series-band';band.setAttribute('aria-label','系列與商品快速入口');anchor.after(band)}
+    if(!band){band=document.createElement('section');band.id='seriesBand';band.className='series-band';band.setAttribute('aria-label',t('系列與商品快速入口'));anchor.after(band)}
     const regions=ensureRegion(),region=regionSelect()?.value||'all',inRegion=item=>item.game===game&&(region==='all'||item.region===region);
     const series=(C.series||[]).filter(inRegion),products=(P||[]).filter(inRegion),buckets=orderBuckets(seriesGroupBuckets(series));
     const seen=recent().map(id=>series.find(item=>item.id===id)).filter(Boolean);
@@ -231,8 +234,9 @@
     const perRegion={};if(needles.length)for(const item of [...(C.series||[]),...(P||[])])if(item.game===game&&item.region&&matches(item))perRegion[item.region]=(perRegion[item.region]||0)+1;
     const elsewhere=needles.length?regions.filter(id=>id!==region&&perRegion[id]).map(id=>[id,perRegion[id]]):[];
     searchSummary={here:found.length,others:elsewhere,label:regionText(region)||''};
-    // [id, text, hint, count, unit]: the count comes from lists already in memory (no extra request); unit feeds the screen-reader label.
-    const tabs=[...(found.length||elsewhere.length?[['search',`搜尋：${bandSearch.query}`,'',found.length,'項']]:[]),['latest','全部系列','',series.length,'個系列'],...(seen.length?[['recent','最近瀏覽','',seen.length,'個系列']]:[]),...buckets.map(bucket=>[`group:${bucket.label}`,bucket.label,'',bucket.items.length,'個系列']),...categories.map(item=>[`product:${item.id}`,label(item),item.description,item.rows.length,'項商品'])];
+    // [id, text, hint, count, aria]: the count comes from lists already in memory (no extra request); aria feeds the screen-reader label.
+    const searchTabText=found.length||elsewhere.length?t('搜尋：{q}',{q:bandSearch.query}):'',allSeriesText=t('全部系列'),recentText=t('最近瀏覽');
+    const tabs=[...(found.length||elsewhere.length?[['search',searchTabText,'',found.length,t('{text}，{count} 項',{text:searchTabText,count:found.length})]]:[]),['latest',allSeriesText,'',series.length,t('{text}，{count} 個系列',{text:allSeriesText,count:series.length})],...(seen.length?[['recent',recentText,'',seen.length,t('{text}，{count} 個系列',{text:recentText,count:seen.length})]]:[]),...buckets.map(bucket=>{const text=bucketText(bucket.label);return [`group:${bucket.label}`,text,'',bucket.items.length,t('{text}，{count} 個系列',{text,count:bucket.items.length})]}),...categories.map(item=>{const text=label(item);return [`product:${item.id}`,text,item.description,item.rows.length,t('{text}，{count} 項商品',{text,count:item.rows.length})]})];
     let active=bandTab[game]||'latest';if(!tabs.some(([id])=>id===active))active='latest';bandTab[game]=active;
     // 體檢 DES-08：世代分頁超過 4 個時先顯示前 3 個，其餘收進「更多世代」，讓系列清單早點出現；選中的在收起區時整排展開
     const eraIds=tabs.map(([id])=>id).filter(id=>id.startsWith('group:')),extraEras=eraIds.length>4&&!eraIds.slice(3).includes(active)?eraIds.slice(3):[],erasHidden=extraEras.length>0&&!bandEras[game];
@@ -251,25 +255,27 @@
       const needles=filterNeedles(bandFilter[game]||''),needle=needles[0]||'',grid=Boolean(needle)||Boolean(bandExpanded[game]);
       const rows=needle?byDate(series.filter(item=>[item.nameZh,item.nameJa,item.nameEn,item.officialCode,...(item.aliases||[])].some(value=>{const f=fold(value);return f&&needles.some(n=>f.includes(n))}))).map(item=>['series',item]):list.map(item=>Array.isArray(item)?item:[kind,item]);
       const shown=grid?rows.slice(0,bandShown[game]||SHOW_STEP):rows;
-      const more=rows.length>shown.length?`<button type="button" class="series-band-more" data-band-more>顯示更多（還有 ${rows.length-shown.length} 個）</button>`:'';
-      const empty=`<p class="series-band-empty">${needle?`${esc(regionText(region)||'')}沒有名稱或代號含「${esc(bandFilter[game])}」的系列。`:window.catalogPartial?'系列資料載入中…':active==='search'?`${esc(regionText(region)||'')}沒有符合的系列或商品。`:`${esc(regionText(region)||'')}目前沒有收錄這一類。`}</p>`;
+      const more=rows.length>shown.length?`<button type="button" class="series-band-more" data-band-more>${t('顯示更多（還有 {n} 個）',{n:rows.length-shown.length})}</button>`:'';
+      const regLabel=regionText(region)||'';
+      const empty=`<p class="series-band-empty">${needle?esc(t('{region}沒有名稱或代號含「{q}」的系列。',{region:regLabel,q:bandFilter[game]})):window.catalogPartial?t('系列資料載入中…'):active==='search'?esc(t('{region}沒有符合的系列或商品。',{region:regLabel})):esc(t('{region}目前沒有收錄這一類。',{region:regLabel}))}</p>`;
       return {grid,filtering:Boolean(needle),html:shown.length?shown.map(([tileKind,item])=>tile(tileKind,item)).join('')+more:empty};
     };
     const paint=()=>{
       const rail=band.querySelector('.series-band-rail'),{grid,filtering,html}=railMarkup();
       rail.innerHTML=html;band.classList.toggle('is-grid',grid);band.classList.toggle('is-filtering',filtering);railNav(rail);
       // 按鈕看「網格是否顯示」（展開或篩選中），paint 不重建按鈕所以在這裡同步
-      const toggle=band.querySelector('[data-band-expand]');if(toggle){toggle.textContent=grid?'收合':'展開全部';toggle.setAttribute('aria-expanded',grid)}
+      const toggle=band.querySelector('[data-band-expand]');if(toggle){toggle.textContent=grid?t('收合'):t('展開全部');toggle.setAttribute('aria-expanded',grid)}
       const scope=band.querySelector('.series-band-scope');if(scope)scope.hidden=!filtering;
       const current=browse.product?.id||browse.seriesId;if(current)rail.querySelector(`.band-tile[data-id="${CSS.escape(String(current))}"]`)?.setAttribute('aria-current','true');
     };
-    band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="地區版本">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${id===region}" class="${id===region?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}</div>`
-      +(tools?`<div class="series-band-tools"><input type="search" class="series-band-filter" placeholder="篩選系列：${esc({pokemon:'SV6a、151',onepiece:'OP05、雙璧',yugioh:'LOB、RA01、Blue-Eyes','weiss-schwarz':'芙莉蓮、S108',haikyuu:'烏野、音駒','dragonball-fw':'FB01、悟空','union-arena':'UA、HUNTER、BLEACH'}[game]||'系列名稱或代號')}…" aria-label="篩選系列名稱或代號" enterkeyhint="search" value="${esc(bandFilter[game]||'')}"><button type="button" class="series-band-expand" data-band-expand aria-expanded="false">展開全部</button></div>`:'')+`</div>`
+    const filterExample={pokemon:'SV6a、151',onepiece:'OP05、雙璧',yugioh:'LOB、RA01、Blue-Eyes','weiss-schwarz':'芙莉蓮、S108',haikyuu:'烏野、音駒','dragonball-fw':'FB01、悟空','union-arena':'UA、HUNTER、BLEACH'}[game]||t('系列名稱或代號');
+    band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="${esc(t('地區版本'))}">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${id===region}" class="${id===region?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}</div>`
+      +(tools?`<div class="series-band-tools"><input type="search" class="series-band-filter" placeholder="${esc(t('篩選系列：{example}…',{example:filterExample}))}" aria-label="${esc(t('篩選系列名稱或代號'))}" enterkeyhint="search" value="${esc(bandFilter[game]||'')}"><button type="button" class="series-band-expand" data-band-expand aria-expanded="false">${t('展開全部')}</button></div>`:'')+`</div>`
       +(extraEras.length?'<div class="series-band-tabrow">':'')
-      +`<div class="series-band-tabs" role="tablist" aria-label="系列與商品分類">${tabs.map(([id,text,hint,count,unit],index)=>`<button type="button" role="tab" aria-selected="${id===active}" tabindex="${id===active?0:-1}" class="${id===active?'on':''}${index===firstEraTab?' starts-eras':''}" data-band-tab="${esc(id)}"${erasHidden&&extraEras.includes(id)?' hidden':''}${hint?` title="${esc(hint)}"`:''} aria-label="${esc(`${text}，${count} ${unit}`)}">${esc(text)} <span class="count" aria-hidden="true">${count}</span></button>`).join('')}</div>`
-      +(extraEras.length?`<button type="button" class="series-band-eras" data-band-eras aria-expanded="${!erasHidden}">${erasHidden?`更多世代（${extraEras.length}）`:'收合世代'}</button></div>`:'')
-      +(active==='search'&&elsewhere.length?`<div class="series-band-regions series-band-elsewhere" role="group" aria-label="其他版本的搜尋結果"><span class="series-band-note">其他版本也有符合：</span>${elsewhere.map(([id,count])=>`<button type="button" data-search-region="${id}">${esc(regionText(id)||id)} ${count} 項</button>`).join('')}</div>`:'')
-      +(tools?'<p class="series-band-scope" role="status" hidden>篩選中：在這個版本的全部系列裡找，不分上方分頁。</p>':'')
+      +`<div class="series-band-tabs" role="tablist" aria-label="${esc(t('系列與商品分類'))}">${tabs.map(([id,text,hint,count,aria],index)=>`<button type="button" role="tab" aria-selected="${id===active}" tabindex="${id===active?0:-1}" class="${id===active?'on':''}${index===firstEraTab?' starts-eras':''}" data-band-tab="${esc(id)}"${erasHidden&&extraEras.includes(id)?' hidden':''}${hint?` title="${esc(hint)}"`:''} aria-label="${esc(aria)}">${esc(text)} <span class="count" aria-hidden="true">${count}</span></button>`).join('')}</div>`
+      +(extraEras.length?`<button type="button" class="series-band-eras" data-band-eras aria-expanded="${!erasHidden}">${erasHidden?t('更多世代（{n}）',{n:extraEras.length}):t('收合世代')}</button></div>`:'')
+      +(active==='search'&&elsewhere.length?`<div class="series-band-regions series-band-elsewhere" role="group" aria-label="${esc(t('其他版本的搜尋結果'))}"><span class="series-band-note">${t('其他版本也有符合：')}</span>${elsewhere.map(([id,count])=>`<button type="button" data-search-region="${id}">${esc(t('{region} {count} 項',{region:regionText(id)||id,count}))}</button>`).join('')}</div>`:'')
+      +(tools?`<p class="series-band-scope" role="status" hidden>${t('篩選中：在這個版本的全部系列裡找，不分上方分頁。')}</p>`:'')
       +`<div class="series-band-rail" role="tabpanel"></div>`;
     paint();band.querySelector('.series-band-rail').scrollLeft=keep;railSync(band.querySelector('.series-band-rail'));
     const filter=band.querySelector('.series-band-filter');

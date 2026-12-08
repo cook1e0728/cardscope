@@ -41,9 +41,10 @@ test('the rules that moved into ⓘ are still reachable: movers source/time/scop
   const [movers,ui,html]=await Promise.all(['price-movers.js','ui-enhancements.js','index.html'].map(read));
   // 漲跌榜：標題下只留「不是成交價」，ⓘ 有來源與連結、觀測時間、適用範圍（PRODUCT_PLAN 第 6 節）
   assert.match(movers,/歐洲平台參考價，不是成交價/);
-  assert.match(movers,/<b>來源<\/b>[^`]*https:\/\/www\.cardmarket\.com\//);
-  assert.match(movers,/<b>觀測時間<\/b>/);
-  assert.match(movers,/<b>適用範圍<\/b>/);
+  assert.match(movers,/https:\/\/www\.cardmarket\.com\//);
+  assert.match(movers,/<b>\$\{t\('來源'\)\}<\/b>[^`]*\{cmLink\}/);
+  assert.match(movers,/<b>\$\{t\('觀測時間'\)\}<\/b>/);
+  assert.match(movers,/<b>\$\{t\('適用範圍'\)\}<\/b>/);
   assert.doesNotMatch(movers,/class="trend-scope-note/);
   assert.match(ui,/tipMarkup\(t\('收錄版本的顯示規則'\)/);
   assert.match(ui,/tipMarkup\(t\('我的收藏的儲存方式與總價'\),`<p>\$\{t\('僅儲存在此裝置，不會送出採購或販售。'\)\}<\/p>/);

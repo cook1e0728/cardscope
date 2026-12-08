@@ -192,7 +192,7 @@ test('platform links go to the exact product page when the record has one, other
 });
 
 test('the mounted markup keeps its accessibility hooks and no longer sweeps or tilts the card by itself', async () => {
-  assert.match(source, /aria-label="時間範圍"/);
+  assert.match(source, /aria-label="\$\{esc\(t\('時間範圍'\)\)\}"/);
   assert.match(source, /aria-pressed="\$\{on\}"/);
   assert.match(source, /event\.stopPropagation\(\)/);
   assert.doesNotMatch(source, /rotateY/);

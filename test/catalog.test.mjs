@@ -6,6 +6,7 @@ import { catalogProvidersNeedingSync, syncCatalog, localizePokemonName, localize
 import { classifyProduct, normalizeProduct, PRODUCT_CATEGORIES } from '../providers/products.mjs';
 import { catalogCollectionAllowed, imageCollectionAllowed, imageRightsAllowDisplay, sourceDisplayDenied, sourcePolicySummary } from '../providers/source-policy.mjs';
 import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
+import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
 
 let port,startedServer;
 
@@ -238,7 +239,7 @@ test('frontend exposes seven shared product categories and maps legacy labels',a
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   const sourceStart=html.indexOf('const PRODUCT_CATEGORY_DEFINITIONS='),sourceEnd=html.indexOf('let C=',sourceStart);
   assert.ok(sourceStart>=0&&sourceEnd>sourceStart,'frontend category definitions are missing');
-  const {PRODUCT_CATEGORY_DEFINITIONS,productMatchesCategory}=new Function(`${html.slice(sourceStart,sourceEnd)};return {PRODUCT_CATEGORY_DEFINITIONS,productMatchesCategory}`)();
+  const {PRODUCT_CATEGORY_DEFINITIONS,productMatchesCategory}=new Function(`${T_STUB_SOURCE};${html.slice(sourceStart,sourceEnd)};return {PRODUCT_CATEGORY_DEFINITIONS,productMatchesCategory}`)();
   assert.deepEqual(PRODUCT_CATEGORY_DEFINITIONS.map(({id,label})=>[id,label]),[
     ['singles','單卡'],['sealed','密封商品'],['decks','牌組／構築商品'],['promo','特典／贈品'],
     ['event-store','賽事／商店限定'],['accessories','周邊道具'],['other','其他']

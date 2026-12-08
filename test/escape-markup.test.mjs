@@ -158,7 +158,7 @@ test('series band (tabs, tiles, selected-series box, home preview) escapes serie
   const row = (over = {}) => ({ id: HOSTILE, game: 'pokemon', region: 'JP', officialCode: HOSTILE, nameZh: HOSTILE, nameJa: HOSTILE, nameEn: HOSTILE, imageUrl: HOSTILE_URL, releaseDate: '2026-01-01', productType: HOSTILE, ...over });
   const dom = makeDom({ deep: true });
   dom.node('gameContext'); const bandNode = dom.node('seriesBand'); dom.node('homeLatest');
-  const context = vm.createContext({ fetch: () => new Promise(() => {}), document: dom.document, window: {}, localStorage: { getItem: () => null, setItem() {} }, console, Intl, Date, CSS: { escape: String }, matchMedia: () => ({ matches: false }), addEventListener() {}, requestAnimationFrame: () => 0, setTimeout() { return 1 }, clearTimeout() {}, Event: class {}, URL, URLSearchParams });
+  const context = vm.createContext({ t: tStub, fetch: () => new Promise(() => {}), document: dom.document, window: {}, localStorage: { getItem: () => null, setItem() {} }, console, Intl, Date, CSS: { escape: String }, matchMedia: () => ({ matches: false }), addEventListener() {}, requestAnimationFrame: () => 0, setTimeout() { return 1 }, clearTimeout() {}, Event: class {}, URL, URLSearchParams });
   context.window = context;
   const rows = [row(), row({ id: 's2', region: 'TW' }), row({ id: 's3', region: 'JP' })].map(item => JSON.stringify(item)).join(',');
   const product = JSON.stringify(row({ id: 'p1', imageKind: 'sealed-product', seriesId: HOSTILE, catalogCategory: '原盒' }));
@@ -265,6 +265,7 @@ test('look showcase builds its cards with textContent, never innerHTML', () => {
   assert.ok(/const el=\(tag,cls,text\)=>\{[^}]*textContent=text/.test(showcase), 'text goes through textContent');
 });
 import { readFileSync } from 'node:fs';
+import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
 function readFileSyncOnce(name) { return readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'); }
 
 // B1：請求還在跑時卡牆只能是骨架；「兔子還在尋找卡片」只在收到 0 張的回應之後才出現（晚到的 cards(currentCardRows,true) 不能蓋掉骨架）。

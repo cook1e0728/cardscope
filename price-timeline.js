@@ -2,13 +2,16 @@
 // 只是平台參考價，不是成交價或台灣行情。每條線只屬於一張實體卡＋來源＋版本，不合併；走勢完全相同的版本才併成一個選項。
 // 快照只在價格變動時才寫，沒紀錄的日子沿用前一筆並照實標示，所以線是階梯，不是推測的斜線。
 (root=>{
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   const DAY_MS=86400000,STALE_DAYS=7,MIN_LOW=0.1,GAP_RATIO=3;let seq=0;
   const SOURCES={cardmarket:{market:'Cardmarket',seller:'歐洲',plain:'歐洲 Cardmarket'},tcgplayer:{market:'TCGplayer',seller:'美國',plain:'美國 TCGplayer'}};
+  const sourceInfo=p=>p==='cardmarket'?{market:'Cardmarket',seller:t('歐洲'),plain:t('歐洲 Cardmarket')}:p==='tcgplayer'?{market:'TCGplayer',seller:t('美國'),plain:t('美國 TCGplayer')}:{market:p,seller:'',plain:p};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const ms=date=>{const match=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(date||''));return match?Date.UTC(+match[1],+match[2]-1,+match[3]):NaN};
   const iso=time=>new Date(time).toISOString().slice(0,10),md=time=>iso(time).slice(5);
   const ntd=value=>`NT$ ${Math.round(Number(value)).toLocaleString('en-US')}`;
-  const dayText=time=>`${iso(time)}（${'日一二三四五六'[new Date(time).getUTCDay()]}）`;
+  const weekdays=()=>[t('日'),t('一'),t('二'),t('三'),t('四'),t('五'),t('六')];
+  const dayText=time=>t('{date}（{day}）',{date:iso(time),day:weekdays()[new Date(time).getUTCDay()]});
   // 來源標的更新時間，固定用台北時間；封存的舊紀錄沒有時間就不顯示
   const sourceTime=value=>{const time=new Date(value||NaN);if(Number.isNaN(time.getTime()))return '';const taipei=new Date(time.getTime()+8*3600000).toISOString();return `${taipei.slice(5,10)} ${taipei.slice(11,16)}`};
 
@@ -43,7 +46,7 @@
       const variant=line.variants.map(v=>v&&(options.variantLabel?options.variantLabel(v):v)).filter(Boolean).join('／');
       const regionText=options.regionLabel?options.regionLabel(line.region):line.region;
       line.otherRegion=line.region&&options.cardRegion&&line.region!==options.cardRegion?(regionText||line.region):'';
-      line.label=[showRegion(line.region,regions,options.cardRegion)&&regionText,sources.size>1&&SOURCES[line.provider]?.market,variant].filter(Boolean).join(' · ')||'參考價';
+      line.label=[showRegion(line.region,regions,options.cardRegion)&&regionText,sources.size>1&&SOURCES[line.provider]?.market,variant].filter(Boolean).join(' · ')||t('參考價');
       line.days=expand(line.points);
     }
     return out;
@@ -57,21 +60,21 @@
   // 純函式：和範圍起點相比的白話句。
   function compareText(start,current){
     const diff=current.twd-start.twd,pct=Math.round(Math.abs(diff)/start.twd*100),label=md(start.time);
-    if(current.time===start.time)return {tone:'flat',text:`這是 ${label} 的起點`};
-    if(!diff)return {tone:'flat',text:`和 ${label} 一樣`};
-    return diff<0?{tone:'down',text:`比 ${label} 便宜 ${ntd(-diff)}（↓ ${pct}%）`}:{tone:'up',text:`比 ${label} 貴 ${ntd(diff)}（↑ ${pct}%）`};
+    if(current.time===start.time)return {tone:'flat',text:t('這是 {date} 的起點',{date:label})};
+    if(!diff)return {tone:'flat',text:t('和 {date} 一樣',{date:label})};
+    return diff<0?{tone:'down',text:t('比 {date} 便宜 {amount}（↓ {pct}%）',{date:label,amount:ntd(-diff),pct})}:{tone:'up',text:t('比 {date} 貴 {amount}（↑ {pct}%）',{date:label,amount:ntd(diff),pct})};
   }
   // 純函式：這段範圍的重點日。
   function highlights(days,start){
     let worst=-1,hi=start,lo=start;
     for(let i=start;i<days.length;i++){if(days[i].twd>days[hi].twd)hi=i;if(days[i].twd<days[lo].twd)lo=i;if(i>start&&days[i].twd<days[i-1].twd&&(worst<0||days[i].twd-days[i-1].twd<days[worst].twd-days[worst-1].twd))worst=i}
-    return [worst>=0&&{index:worst,text:`跌最多的一天 ${md(days[worst].time)}（−${ntd(days[worst-1].twd-days[worst].twd)}）`},days[hi].twd!==days[lo].twd&&{index:hi,text:`最高 ${ntd(days[hi].twd)}`},days[hi].twd!==days[lo].twd&&{index:lo,text:`最低 ${ntd(days[lo].twd)}`}].filter(Boolean);
+    return [worst>=0&&{index:worst,text:t('跌最多的一天 {date}（−{amount}）',{date:md(days[worst].time),amount:ntd(days[worst-1].twd-days[worst].twd)})},days[hi].twd!==days[lo].twd&&{index:hi,text:t('最高 {amount}',{amount:ntd(days[hi].twd)})},days[hi].twd!==days[lo].twd&&{index:lo,text:t('最低 {amount}',{amount:ntd(days[lo].twd)})}].filter(Boolean);
   }
   // 純函式：範圍選項（資料夠長才出現）。
-  const rangeOptions=count=>[count>8&&{days:7,label:'7 天'},count>31&&{days:30,label:'30 天'},count>91&&{days:90,label:'90 天'},count>8&&{days:0,label:'全部'}].filter(Boolean);
+  const rangeOptions=count=>[count>8&&{days:7,label:t('7 天')},count>31&&{days:30,label:t('30 天')},count>91&&{days:90,label:t('90 天')},count>8&&{days:0,label:t('全部')}].filter(Boolean);
 
   // 純函式：最新價和近 30 天平均相比的白話句；差不到 5% 算差不多。
-  function versusAverage(twd,avg30){if(!avg30)return '';const pct=Math.round((twd-avg30)/avg30*100);return Math.abs(pct)<5?'和近 30 天平均差不多':pct>0?`比近 30 天平均貴 ${pct}%，可能剛被拉高，別只看這個數字`:`比近 30 天平均便宜 ${-pct}%`}
+  function versusAverage(twd,avg30){if(!avg30)return '';const pct=Math.round((twd-avg30)/avg30*100);return Math.abs(pct)<5?t('和近 30 天平均差不多'):pct>0?t('比近 30 天平均貴 {pct}%，可能剛被拉高，別只看這個數字',{pct}):t('比近 30 天平均便宜 {pct}%',{pct:-pct})}
   // 純函式：事件分成圖上範圍內（可跳過去）和最新一天之後（即將發生）。
   function eventsIn(events,days,start){const items=[];for(const event of Array.isArray(events)?events:[]){const time=ms(event?.date);if(!Number.isFinite(time)||!/^https:\/\//.test(String(event.url||'')))continue;const index=days.findIndex(day=>day.time===time);if(index>=start)items.push({...event,index});else if(time>days.at(-1).time)items.push({...event,index:-1})}return items}
   // 純函式：X 軸日期刻度的位置，頭尾都有、不重複。
@@ -103,7 +106,7 @@
     return best;
   }
   // 純函式：每筆紀錄，新的在前。
-  const recordRows=(points,currency)=>points.map((point,i)=>({date:dayText(point.time),twd:ntd(point.twd),original:original(point.amount,currency),change:i?signed(point.twd-points[i-1].twd,points[i-1].twd):'第一筆',observed:sourceTime(point.observedAt)})).reverse();
+  const recordRows=(points,currency)=>points.map((point,i)=>({date:dayText(point.time),twd:ntd(point.twd),original:original(point.amount,currency),change:i?signed(point.twd-points[i-1].twd,points[i-1].twd):t('第一筆'),observed:sourceTime(point.observedAt)})).reverse();
   // 純函式：平台商品頁。TCGplayer 用商品編號；Cardmarket 只收 cardmarket.com 的 https 連結（紀錄的 sourceUrl 多半是 TCGdex 頁，不能標成 Cardmarket）。沒有就回 null，改用搜尋頁。
   const productUrl=(provider,record)=>provider==='tcgplayer'&&record?.idProduct!=null&&record.idProduct!==''?`https://www.tcgplayer.com/product/${encodeURIComponent(record.idProduct)}`:provider==='cardmarket'&&/^https:\/\/([a-z0-9-]+\.)*cardmarket\.com\//i.test(String(record?.sourceUrl||''))?String(record.sourceUrl):null;
   // 純函式：各平台現況。太久沒更新的價格分開列，不和近期價格放在一起比。
@@ -111,10 +114,10 @@
     const records=Array.isArray(options.market?.records)?options.market.records:[],series=(Array.isArray(history?.series)?history.series:[]).map(item=>{const record=findRecord(records,item,'market'),points=linePoints(item,record);return {item,record,last:points.at(-1)}}).filter(row=>row.last&&SOURCES[row.item.provider]);
     const newest=Math.max(...series.map(row=>row.last.time),0),regions=new Set(series.map(row=>row.item.region));
     const showRegion=region=>Boolean(region)&&(regions.size>1||(Boolean(options.cardRegion)&&region!==options.cardRegion));
-    const rows=series.map(({item,record,last})=>({url:productUrl(item.provider,record),provider:item.provider,market:SOURCES[item.provider].market,label:[showRegion(item.region)&&(options.regionLabel?options.regionLabel(item.region):item.region),item.variant?(options.variantLabel?options.variantLabel(item.variant):item.variant):'版本未標示'].filter(Boolean).join(' · '),twd:ntd(last.twd),original:original(last.amount,item.currency),time:last.time,recent:newest-last.time<STALE_DAYS*DAY_MS}));
+    const rows=series.map(({item,record,last})=>({url:productUrl(item.provider,record),provider:item.provider,market:SOURCES[item.provider].market,label:[showRegion(item.region)&&(options.regionLabel?options.regionLabel(item.region):item.region),item.variant?(options.variantLabel?options.variantLabel(item.variant):item.variant):t('版本未標示')].filter(Boolean).join(' · '),twd:ntd(last.twd),original:original(last.amount,item.currency),time:last.time,recent:newest-last.time<STALE_DAYS*DAY_MS}));
     const recent=rows.filter(row=>row.recent),stale=rows.filter(row=>!row.recent),names=[...new Set(recent.map(row=>row.market))],stopped=[...new Set(stale.map(row=>row.market))].filter(name=>!names.includes(name));
     const lastOf=name=>md(Math.max(...stale.filter(row=>row.market===name).map(row=>row.time)));
-    const text=stopped.length?`目前只有 ${names.join('、')} 是近期價格，${stopped.map(name=>`${name} 停在 ${lastOf(name)}`).join('、')}，不能直接比。`:names.length>1?`${names.join(' 和 ')} 都有近期價格，但市場不同，只能當參考。`:`目前只有 ${names[0]||'一個平台'} 有近期價格。`;
+    const text=stopped.length?t('目前只有 {active} 是近期價格，{stopped}，不能直接比。',{active:names.join('、'),stopped:stopped.map(name=>t('{name} 停在 {date}',{name,date:lastOf(name)})).join('、')}):names.length>1?t('{names} 都有近期價格，但市場不同，只能當參考。',{names:names.join(t(' 和 '))}):t('目前只有 {name} 有近期價格。',{name:names[0]||t('一個平台')});
     return {text,recent,stale};
   }
   // 平台搜尋頁，不是該卡的精確商品頁，所以文字要寫「搜尋」。
@@ -139,21 +142,21 @@
     const words={jp:card?.nameJa?[card.nameJa,number]:[number||card?.nameEn],tw:[card?.nameZh||card?.nameJa||card?.nameEn,number]};
     return SHOP_SEARCH.filter(([,, ,only])=>!only||only===game).map(([region,label,url])=>{const q=words[region].map(w=>String(w||'').replace(/[<>＜＞]/g,'').trim()).filter(Boolean).join(' ');return q?{region,label,url:url(encodeURIComponent(q))}:null}).filter(Boolean);
   }
-  const shopSearchMarkup=(card,gameId)=>{const links=shopSearchLinks(card,gameId);if(!links.length)return '';const group=(region,title)=>{const l=links.filter(x=>x.region===region);return l.length?`<p class="ptl-shop-search-label">${title}</p><div class="ptl-shop-search">${l.map(x=>`<a class="ptl-ext-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}<span class="sr-only">（外部網站，另開分頁）</span></a>`).join('')}</div>`:''};return `<div class="ptl-now ptl-shop-links"><h4>到賣場搜這張卡</h4><p class="meta">只是搜尋連結，CardSeek 不讀取也不顯示這些賣場的價格；搜尋結果不一定都是這張卡。</p>${group('jp','日本')}${group('tw','台灣')}</div>`};
-  const snkrdunkMarkup=(card,cardNumber,gameId,{includeShops=true}={})=>{const url=snkrdunkUrl(card,cardNumber);return (url?`<div class="ptl-now ptl-snkrdunk"><h4>日本行情</h4><p class="meta">SNKRDUNK 是日本的交易平台。CardSeek 沒有取得它的資料授權，所以這裡只有連結，不顯示它的價格。</p><a class="ptl-ext-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">到 SNKRDUNK 查看<span class="sr-only">（外部網站，另開分頁）</span></a></div>`:'')+(includeShops?shopSearchMarkup(card,gameId):'')};
+  const shopSearchMarkup=(card,gameId)=>{const links=shopSearchLinks(card,gameId);if(!links.length)return '';const group=(region,title)=>{const l=links.filter(x=>x.region===region);return l.length?`<p class="ptl-shop-search-label">${title}</p><div class="ptl-shop-search">${l.map(x=>`<a class="ptl-ext-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`:''};return `<div class="ptl-now ptl-shop-links"><h4>${t('到賣場搜這張卡')}</h4><p class="meta">${t('只是搜尋連結，CardSeek 不讀取也不顯示這些賣場的價格；搜尋結果不一定都是這張卡。')}</p>${group('jp',t('日本'))}${group('tw',t('台灣'))}</div>`};
+  const snkrdunkMarkup=(card,cardNumber,gameId,{includeShops=true}={})=>{const url=snkrdunkUrl(card,cardNumber);return (url?`<div class="ptl-now ptl-snkrdunk"><h4>${t('日本行情')}</h4><p class="meta">${t('SNKRDUNK 是日本的交易平台。CardSeek 沒有取得它的資料授權，所以這裡只有連結，不顯示它的價格。')}</p><a class="ptl-ext-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('到 SNKRDUNK 查看')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></div>`:'')+(includeShops?shopSearchMarkup(card,gameId):'')};
   const gradedSearchUrl=(name,number)=>`https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent([name,number,'PSA 10'].filter(Boolean).join(' '))}&LH_Sold=1&LH_Complete=1`;
-  const gradedSearchLink=card=>{const name=String(card?.nameEn||card?.nameJa||card?.nameZh||'').trim();if(!name)return '';const number=printedNumber(card,['US','EU','JP']);return `<p class="ptl-graded-search"><a class="ptl-ext-link" href="${esc(gradedSearchUrl(name,number))}" target="_blank" rel="noopener noreferrer">到 eBay 查 PSA 10 已成交<span class="sr-only">（外部網站，另開分頁）</span></a></p>`};
+  const gradedSearchLink=card=>{const name=String(card?.nameEn||card?.nameJa||card?.nameZh||'').trim();if(!name)return '';const number=printedNumber(card,['US','EU','JP']);return `<p class="ptl-graded-search"><a class="ptl-ext-link" href="${esc(gradedSearchUrl(name,number))}" target="_blank" rel="noopener noreferrer">${t('到 eBay 查 PSA 10 已成交')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></p>`};
   // 時間軸滑桿的無障礙讀數（aria-valuetext），讓螢幕閱讀器報出日期與新台幣金額，而非純索引數字
-  const rangeValueText=day=>day?`${dayText(day.time)}，${ntd(day.twd)}`:'';
-  const barValueText=(bar,period)=>bar?`${period==='month'?'這個月':'這週'} ${md(bar.first)} 到 ${md(bar.last)}，${ntd(bar.close)}`:'';
+  const rangeValueText=day=>day?t('{date}，{amount}',{date:dayText(day.time),amount:ntd(day.twd)}):'';
+  const barValueText=(bar,period)=>bar?(period==='month'?t('這個月 {from} 到 {to}，{amount}',{from:md(bar.first),to:md(bar.last),amount:ntd(bar.close)}):t('這週 {from} 到 {to}，{amount}',{from:md(bar.first),to:md(bar.last),amount:ntd(bar.close)})):'';
 
   const motionOff=()=>{if(root.matchMedia?.('(prefers-reduced-motion:reduce)').matches)return true;if(root.document?.documentElement?.hasAttribute?.('data-cs-paused'))return true;try{return /^(1|true)$/.test(root.localStorage.getItem('cardscope-motion-paused')||'')}catch{return false}};
   const PLAY='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z" fill="currentColor"/></svg>',PAUSE='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h4v14H5zM11 3h4v14h-4z" fill="currentColor"/></svg>';
 
   function mount(slot,lines,options){
-    const off=motionOff(),gid=`ptl-fill-${++seq}`,notes=options.shared?'<div class="ptl-warn">這張卡的價格和其他卡共用同一筆商品資料，可能不是這張卡自己的價格。</div>':'';
+    const off=motionOff(),gid=`ptl-fill-${++seq}`,notes=options.shared?`<div class="ptl-warn">${t('這張卡的價格和其他卡共用同一筆商品資料，可能不是這張卡自己的價格。')}</div>`:'';
     let line=lines[0],start=0,shownStart=0,shownLo=0,shownHi=0,index=0,pos=0,dotY=null,pin=null,shown=0,timer=0,tween=0,dragging=false,zoom=0,period='day',bars=[],barAt=0;const avgOn={5:true,20:false};
-    slot.innerHTML=`<div class="ptl-head">${options.image?`<img class="ptl-mini" src="${esc(options.image)}" alt="">`:''}<div class="ptl-readout"><div class="ptl-when" data-r="when"></div><div class="ptl-big" data-r="big"></div><div class="ptl-say" data-r="say" aria-live="polite"></div><div class="ptl-held" data-r="prev"></div><dl class="ptl-cells"><div><dt>原幣</dt><dd data-r="cOrig"></dd></div><div><dt>來源更新（台北）</dt><dd data-r="cSrc"></dd></div><div><dt>狀態</dt><dd data-r="cState"></dd></div><div><dt>當天事件</dt><dd data-r="cEvent"></dd></div></dl></div></div><p class="ptl-plain" data-r="plain"></p><div data-r="jump"></div><div data-r="trend"><div class="ptl-top">${lines.length>1?`<div class="ptl-lines" data-r="lines" role="group" aria-label="選擇版本">${lines.map((item,i)=>`<button type="button" class="ptl-chip${i?'':' on'}" data-line="${i}" aria-pressed="${!i}">${esc(item.label)}</button>`).join('')}</div>`:''}<div class="ptl-seg" data-r="ranges" role="group" aria-label="時間範圍"></div><div class="ptl-seg" data-r="period" role="group" aria-label="圖表粒度"><button type="button" class="ptl-seg-btn on" data-period="day" aria-pressed="true">每天</button><button type="button" class="ptl-seg-btn" data-period="week" aria-pressed="false">每週</button><button type="button" class="ptl-seg-btn" data-period="month" aria-pressed="false">每月</button></div></div><div class="ptl-short" data-r="barNote" hidden></div><div data-r="chartArea"><div class="ptl-chart" data-r="chart"><svg data-r="svg" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211C17" stop-opacity=".16"/><stop offset="1" stop-color="#211C17" stop-opacity="0"/></linearGradient></defs><g data-r="base"></g><rect class="ptl-band" data-r="band"/><line class="ptl-pin" data-r="pinLine"/><path class="ptl-past" data-r="past"/><line class="ptl-guide" data-r="guide"/><circle class="ptl-ring" data-r="ring" r="8"/><circle class="ptl-dot" data-r="dot" r="8"/><rect class="ptl-tip" data-r="tip" y="2" height="24" rx="4"/><text class="ptl-tip-text" data-r="tipText" y="19" text-anchor="middle"></text></svg></div><div class="ptl-controls"><button type="button" class="ptl-play" data-r="play"></button><input data-r="range" type="range" aria-label="拖動時間軸選日期"><div class="ptl-avgs" data-r="avgs" role="group" aria-label="平均線"></div><button type="button" class="ptl-chip" data-r="pin" aria-pressed="false"></button></div><details class="ptl-howto"><summary>ⓘ 圖表怎麼看</summary><p class="ptl-caption" data-r="caption"></p></details><details class="ptl-bar-detail" data-r="barOnly" hidden><summary>看這段的最高和最低</summary><p data-r="barText"></p></details></div><div class="ptl-events" data-r="events"></div></div><div data-r="short" class="ptl-short" hidden>才剛開始記錄這張卡的價格，還看不出漲跌。</div>${notes}<section class="ptl-now ptl-market"><h4 data-r="marketTitle">這個版本的行情</h4><div data-r="low"></div></section><div data-r="records"></div>`;
+    slot.innerHTML=`<div class="ptl-head">${options.image?`<img class="ptl-mini" src="${esc(options.image)}" alt="">`:''}<div class="ptl-readout"><div class="ptl-when" data-r="when"></div><div class="ptl-big" data-r="big"></div><div class="ptl-say" data-r="say" aria-live="polite"></div><div class="ptl-held" data-r="prev"></div><dl class="ptl-cells"><div><dt>${t('原幣')}</dt><dd data-r="cOrig"></dd></div><div><dt>${t('來源更新（台北）')}</dt><dd data-r="cSrc"></dd></div><div><dt>${t('狀態')}</dt><dd data-r="cState"></dd></div><div><dt>${t('當天事件')}</dt><dd data-r="cEvent"></dd></div></dl></div></div><p class="ptl-plain" data-r="plain"></p><div data-r="jump"></div><div data-r="trend"><div class="ptl-top">${lines.length>1?`<div class="ptl-lines" data-r="lines" role="group" aria-label="${esc(t('選擇版本'))}">${lines.map((item,i)=>`<button type="button" class="ptl-chip${i?'':' on'}" data-line="${i}" aria-pressed="${!i}">${esc(item.label)}</button>`).join('')}</div>`:''}<div class="ptl-seg" data-r="ranges" role="group" aria-label="${esc(t('時間範圍'))}"></div><div class="ptl-seg" data-r="period" role="group" aria-label="${esc(t('圖表粒度'))}"><button type="button" class="ptl-seg-btn on" data-period="day" aria-pressed="true">${t('每天')}</button><button type="button" class="ptl-seg-btn" data-period="week" aria-pressed="false">${t('每週')}</button><button type="button" class="ptl-seg-btn" data-period="month" aria-pressed="false">${t('每月')}</button></div></div><div class="ptl-short" data-r="barNote" hidden></div><div data-r="chartArea"><div class="ptl-chart" data-r="chart"><svg data-r="svg" aria-hidden="true"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211C17" stop-opacity=".16"/><stop offset="1" stop-color="#211C17" stop-opacity="0"/></linearGradient></defs><g data-r="base"></g><rect class="ptl-band" data-r="band"/><line class="ptl-pin" data-r="pinLine"/><path class="ptl-past" data-r="past"/><line class="ptl-guide" data-r="guide"/><circle class="ptl-ring" data-r="ring" r="8"/><circle class="ptl-dot" data-r="dot" r="8"/><rect class="ptl-tip" data-r="tip" y="2" height="24" rx="4"/><text class="ptl-tip-text" data-r="tipText" y="19" text-anchor="middle"></text></svg></div><div class="ptl-controls"><button type="button" class="ptl-play" data-r="play"></button><input data-r="range" type="range" aria-label="${esc(t('拖動時間軸選日期'))}"><div class="ptl-avgs" data-r="avgs" role="group" aria-label="${esc(t('平均線'))}"></div><button type="button" class="ptl-chip" data-r="pin" aria-pressed="false"></button></div><details class="ptl-howto"><summary>${t('ⓘ 圖表怎麼看')}</summary><p class="ptl-caption" data-r="caption"></p></details><details class="ptl-bar-detail" data-r="barOnly" hidden><summary>${t('看這段的最高和最低')}</summary><p data-r="barText"></p></details></div><div class="ptl-events" data-r="events"></div></div><div data-r="short" class="ptl-short" hidden>${t('才剛開始記錄這張卡的價格，還看不出漲跌。')}</div>${notes}<section class="ptl-now ptl-market"><h4 data-r="marketTitle">${t('這個版本的行情')}</h4><div data-r="low"></div></section><div data-r="records"></div>`;
     const $=name=>slot.querySelector(`[data-r="${name}"]`),pad={l:66,r:14,t:32,b:26},events=options.events||[];
     const last=()=>line.days.length-1;
     const domain=()=>{const values=line.days.slice(start).map(d=>d.twd);return [Math.min(...values),Math.max(...values)]};
@@ -166,7 +169,7 @@
     // 範圍內最高、最低點標小圓點與價格，平盤不標；透明大圓是點擊範圍，點了跳到那天
     const extremes=(g,from)=>{let hi=from,lo=from;for(let i=from;i<=last();i++){if(line.days[i].twd>line.days[hi].twd)hi=i;if(line.days[i].twd<line.days[lo].twd)lo=i}if(line.days[hi].twd===line.days[lo].twd)return '';return [[hi,-9],[lo,17]].map(([i,dy])=>{const x=g.x(i),y=g.y(line.days[i].twd),anchor=x<pad.l+36?'start':x>g.W-pad.r-36?'end':'middle';return `<circle class="ptl-ext" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/><text class="ptl-ext-text" x="${x.toFixed(1)}" y="${(y+dy).toFixed(1)}" text-anchor="${anchor}">${esc(ntd(line.days[i].twd))}</text><circle class="ptl-ext-hit" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14"/>`}).join('')};
     // 線尾實心圓點標「現在在這裡」；左上角寫這段範圍的漲跌（紅漲綠跌），和 TCGplayer／Collectr 一樣一眼看出整段方向
-    const ends=(g,from)=>{const first=line.days[from],now=line.days[last()],diff=now.twd-first.twd,pct=first.twd?Math.abs(diff)/first.twd*100:0,tone=pct<0.5?'flat':diff>0?'up':'down',text=tone==='flat'?'這段持平':`這段 ${diff>0?'↑':'↓'} ${pct<10?pct.toFixed(1):Math.round(pct)}%`;return `<circle class="ptl-end" cx="${g.x(last()).toFixed(1)}" cy="${g.y(now.twd).toFixed(1)}" r="5"/><text class="ptl-corner ${tone}" x="${pad.l}" y="14">${esc(text)}</text>`};
+    const ends=(g,from)=>{const first=line.days[from],now=line.days[last()],diff=now.twd-first.twd,pct=first.twd?Math.abs(diff)/first.twd*100:0,tone=pct<0.5?'flat':diff>0?'up':'down',p=pct<10?pct.toFixed(1):Math.round(pct),text=tone==='flat'?t('這段持平'):diff>0?t('這段 ↑ {pct}%',{pct:p}):t('這段 ↓ {pct}%',{pct:p});return `<circle class="ptl-end" cx="${g.x(last()).toFixed(1)}" cy="${g.y(now.twd).toFixed(1)}" r="5"/><text class="ptl-corner ${tone}" x="${pad.l}" y="14">${esc(text)}</text>`};
     const path=(g,from,to)=>{let d='';for(let i=from;i<=to;i++){const x=g.x(i).toFixed(1),y=g.y(line.days[i].twd).toFixed(1);d+=i===from?`M${x} ${y}`:`L${x} ${g.y(line.days[i-1].twd).toFixed(1)}L${x} ${y}`}return d};
     // 底圖（軸、線、紀錄點）只在範圍或尺寸變動時重畫；播放時每格只動讀數頭，手機才跑得順。
     function drawBase(){
@@ -192,7 +195,7 @@
     function drawBars(){
       if(!bars.length)return;
       const g=barGeometry(),width=Math.min(g.step*.5,44),every=Math.ceil(bars.length/(g.W<420?4:7)),grid=(Math.round(g.hi)===Math.round(g.lo)?[g.hi]:[g.hi,(g.hi+g.lo)/2,g.lo]).map(v=>`<line class="ptl-grid" x1="${pad.l}" x2="${g.W-pad.r}" y1="${g.y(v).toFixed(1)}" y2="${g.y(v).toFixed(1)}"/><text class="ptl-axis" x="${pad.l-6}" y="${(g.y(v)+4).toFixed(1)}" text-anchor="end">${esc(ntd(v))}</text>`).join('');
-      $('base').innerHTML=grid+bars.map((bar,i)=>{const x=g.x(i),top=g.y(Math.max(bar.open,bar.close)),bottom=g.y(Math.min(bar.open,bar.close)),tone=bar.close>bar.open?'up':bar.close<bar.open?'down':'flat';return `<line class="ptl-wick ${tone}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${g.y(bar.high).toFixed(1)}" y2="${g.y(bar.low).toFixed(1)}"/><rect class="ptl-body ${tone}" x="${(x-width/2).toFixed(1)}" y="${top.toFixed(1)}" width="${width.toFixed(1)}" height="${Math.max(bottom-top,2).toFixed(1)}" rx="2"/>${i%every===0?`<text class="ptl-axis" x="${x.toFixed(1)}" y="${g.H-6}" text-anchor="middle">${esc(period==='month'?`${bar.key.slice(5)} 月`:md(bar.first))}</text>`:''}`}).join('');
+      $('base').innerHTML=grid+bars.map((bar,i)=>{const x=g.x(i),top=g.y(Math.max(bar.open,bar.close)),bottom=g.y(Math.min(bar.open,bar.close)),tone=bar.close>bar.open?'up':bar.close<bar.open?'down':'flat';return `<line class="ptl-wick ${tone}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${g.y(bar.high).toFixed(1)}" y2="${g.y(bar.low).toFixed(1)}"/><rect class="ptl-body ${tone}" x="${(x-width/2).toFixed(1)}" y="${top.toFixed(1)}" width="${width.toFixed(1)}" height="${Math.max(bottom-top,2).toFixed(1)}" rx="2"/>${i%every===0?`<text class="ptl-axis" x="${x.toFixed(1)}" y="${g.H-6}" text-anchor="middle">${esc(period==='month'?t('{m} 月',{m:bar.key.slice(5)}):md(bar.first))}</text>`:''}`}).join('');
     }
     function drawBarHead(){
       const bar=bars[barAt];if(!bar)return;
@@ -204,18 +207,18 @@
     }
     function selectBar(i){
       if(!bars.length)return;barAt=Math.max(0,Math.min(bars.length-1,i));const bar=bars[barAt],compare=compareText({time:bar.first,twd:bar.open},{time:bar.last,twd:bar.close});
-      $('when').textContent=`${period==='month'?'這個月':'這週'} ${md(bar.first)} 到 ${md(bar.last)}`;setNumber(bar.close,true);
-      $('say').className=`ptl-say ${compare.tone}`;$('say').textContent=bar.first===bar.last?'這段只有一天':compare.text;$('prev').textContent='';cells('','','每日參考價彙整','');
-      $('barText').textContent=`開頭 ${ntd(bar.open)} · 最高 ${ntd(bar.high)} · 最低 ${ntd(bar.low)} · 結尾 ${ntd(bar.close)}`;$('range').value=barAt;$('range').setAttribute('aria-valuetext',barValueText(bar,period));drawBarHead();
+      $('when').textContent=period==='month'?t('這個月 {from} 到 {to}',{from:md(bar.first),to:md(bar.last)}):t('這週 {from} 到 {to}',{from:md(bar.first),to:md(bar.last)});setNumber(bar.close,true);
+      $('say').className=`ptl-say ${compare.tone}`;$('say').textContent=bar.first===bar.last?t('這段只有一天'):compare.text;$('prev').textContent='';cells('','',t('每日參考價彙整'),'');
+      $('barText').textContent=t('開頭 {open} · 最高 {high} · 最低 {low} · 結尾 {close}',{open:ntd(bar.open),high:ntd(bar.high),low:ntd(bar.low),close:ntd(bar.close)});$('range').value=barAt;$('range').setAttribute('aria-valuetext',barValueText(bar,period));drawBarHead();
     }
     function setPeriod(next){
       stop();period=next;
       for(const chip of $('period').children){const on=chip.dataset.period===next;chip.classList.toggle('on',on);chip.setAttribute('aria-pressed',String(on))}
       const isDay=next==='day';bars=isDay?[]:periodBars(line.days,next);const enough=isDay||bars.length>=MIN_BARS[next];
       for(const name of ['avgs','pin','ranges'])$(name).hidden=!isDay;$('barOnly').hidden=isDay;$('play').hidden=!isDay;$('chartArea').hidden=!enough;$('barNote').hidden=enough;
-      if(!enough){$('barNote').textContent=next==='month'?`每月的資料還不夠：目前只有 ${bars.length} 個月，累積到 ${MIN_BARS.month} 個月才會顯示。`:'每週的資料還不夠：目前還不到兩週。';period='day';bars=[];select(last());period=next;return}
-      if(isDay){$('caption').textContent='圓點是當天有新紀錄，其他天沿用前一筆。藍線是平均：實線近 5 天，虛線近 20 天。圖上標出這段的最高、最低價。';$('range').min=start;$('range').max=last();select(last());draw();return}
-      $('caption').textContent=`每根代表${next==='month'?'一個月':'一週'}：粗的部分是頭尾價格，細線是最高和最低，紅色漲、綠色跌。頭尾兩根可能不滿${next==='month'?'一個月':'一週'}。由每日參考價算出，不是真實成交紀錄。`;
+      if(!enough){$('barNote').textContent=next==='month'?t('每月的資料還不夠：目前只有 {n} 個月，累積到 {min} 個月才會顯示。',{n:bars.length,min:MIN_BARS.month}):t('每週的資料還不夠：目前還不到兩週。');period='day';bars=[];select(last());period=next;return}
+      if(isDay){$('caption').textContent=t('圓點是當天有新紀錄，其他天沿用前一筆。藍線是平均：實線近 5 天，虛線近 20 天。圖上標出這段的最高、最低價。');$('range').min=start;$('range').max=last();select(last());draw();return}
+      $('caption').textContent=next==='month'?t('每根代表一個月：粗的部分是頭尾價格，細線是最高和最低，紅色漲、綠色跌。頭尾兩根可能不滿一個月。由每日參考價算出，不是真實成交紀錄。'):t('每根代表一週：粗的部分是頭尾價格，細線是最高和最低，紅色漲、綠色跌。頭尾兩根可能不滿一週。由每日參考價算出，不是真實成交紀錄。');
       $('range').min=0;$('range').max=bars.length-1;selectBar(bars.length-1);drawBars();
     }
     const draw=()=>{drawBase();drawHead()};
@@ -224,16 +227,16 @@
     function setNumber(value,animate){root.cancelAnimationFrame(tween);if(!animate||off){shown=value;$('big').textContent=ntd(value);return}const from=shown,t0=root.performance.now();const step=t=>{const k=Math.min((t-t0)/260,1);shown=from+(value-from)*(1-(1-k)**3);$('big').textContent=ntd(shown);if(k<1)tween=root.requestAnimationFrame(step)};tween=root.requestAnimationFrame(step)}
     function select(i,animate=false,gliding=false){
       index=Math.max(start,Math.min(last(),i));if(!gliding)pos=index;const day=line.days[index],compare=compareText(line.days[pin??start],day),event=events.find(item=>ms(item?.date)===day.time&&/^https:\/\//.test(String(item.url||'')));
-      $('when').textContent=`${dayText(day.time)}${index===last()?'（最新）':''}`;setNumber(day.twd,animate);
-      $('say').className=`ptl-say ${compare.tone}`;$('say').textContent=line.days.length>1?compare.text:'';cells(original(day.amount,line.currency),sourceTime(day.observedAt),day.fresh?'當日新紀錄':`沿用 ${md(day.from)}`,event?.title);
-      const before=index>0?line.days[index-1]:null;$('prev').textContent=before?(day.twd===before.twd?'和前一天一樣':`比前一天 ${signed(day.twd-before.twd,before.twd)}`):'';$('pin').textContent=pin==null?'從這天開始比較':`取消比較（從 ${md(line.days[pin].time)}）`;$('pin').setAttribute('aria-pressed',String(pin!=null));for(const item of $('events').querySelectorAll('[data-i]'))item.classList.toggle('on',Number(item.dataset.i)===index);$('range').value=index;$('range').setAttribute('aria-valuetext',rangeValueText(day));
+      $('when').textContent=index===last()?t('{date}（最新）',{date:dayText(day.time)}):dayText(day.time);setNumber(day.twd,animate);
+      $('say').className=`ptl-say ${compare.tone}`;$('say').textContent=line.days.length>1?compare.text:'';cells(original(day.amount,line.currency),sourceTime(day.observedAt),day.fresh?t('當日新紀錄'):t('沿用 {date}',{date:md(day.from)}),event?.title);
+      const before=index>0?line.days[index-1]:null;$('prev').textContent=before?(day.twd===before.twd?t('和前一天一樣'):t('比前一天 {change}',{change:signed(day.twd-before.twd,before.twd)})):'';$('pin').textContent=pin==null?t('從這天開始比較'):t('取消比較（從 {date}）',{date:md(line.days[pin].time)});$('pin').setAttribute('aria-pressed',String(pin!=null));for(const item of $('events').querySelectorAll('[data-i]'))item.classList.toggle('on',Number(item.dataset.i)===index);$('range').value=index;$('range').setAttribute('aria-valuetext',rangeValueText(day));
       drawHead();
     }
-    function stop(){root.cancelAnimationFrame(timer);timer=0;$('play').innerHTML=PLAY;$('play').setAttribute('aria-label','播放價格變化')}
+    function stop(){root.cancelAnimationFrame(timer);timer=0;$('play').innerHTML=PLAY;$('play').setAttribute('aria-label',t('播放價格變化'))}
     function play(){
       if(timer){stop();drawHead();return}
       if(index>=last())select(start);
-      $('play').innerHTML=PAUSE;$('play').setAttribute('aria-label','暫停');
+      $('play').innerHTML=PAUSE;$('play').setAttribute('aria-label',t('暫停'));
       const from=index,to=last(),total=sweepMs(to-from),t0=root.performance.now();
       // 位置隨時間連續前進，跨過一天才換讀數；關閉動態時一天一格
       const tick=now=>{
@@ -246,20 +249,20 @@
       timer=root.requestAnimationFrame(tick);
     }
     const cleanTitle=value=>String(value??'').replace(/\s*\u2014\s*/g,'：');
-    function listEvents(){const items=eventsIn(events,line.days,start);$('events').innerHTML=items.length?`<h4>同期時事</h4><ul>${items.map(item=>`<li>${item.index>=0?`<button type="button" class="ptl-event-day" data-i="${item.index}">${esc(item.date.slice(5))}</button>`:`<span class="ptl-event-day soon">${esc(item.date.slice(5))} 即將</span>`}<span>${esc(cleanTitle(item.title))}</span><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)}</a></li>`).join('')}</ul><p>整個遊戲或系列的消息，不是這張卡專屬，也不代表造成圖上的漲跌。</p>`:''}
+    function listEvents(){const items=eventsIn(events,line.days,start);$('events').innerHTML=items.length?`<h4>${t('同期時事')}</h4><ul>${items.map(item=>`<li>${item.index>=0?`<button type="button" class="ptl-event-day" data-i="${item.index}">${esc(item.date.slice(5))}</button>`:`<span class="ptl-event-day soon">${esc(t('{date} 即將',{date:item.date.slice(5)}))}</span>`}<span>${esc(cleanTitle(item.title))}</span><a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">${esc(item.source)}</a></li>`).join('')}</ul><p>${t('整個遊戲或系列的消息，不是這張卡專屬，也不代表造成圖上的漲跌。')}</p>`:''}
     // 範圍或版本一換，時間與價格兩個軸一起滑到新位置，看得出是同一條線被放大。
     function moveView(target){root.cancelAnimationFrame(zoom);const [lo,hi]=domain(),fromStart=shownStart,fromLo=shownLo,fromHi=shownHi,t0=root.performance.now();const anim=t=>{if(!slot.isConnected)return;const k=off?1:Math.max(0,Math.min((t-t0)/260,1)),eased=1-(1-k)**3;shownStart=fromStart+(target-fromStart)*eased;shownLo=fromLo+(lo-fromLo)*eased;shownHi=fromHi+(hi-fromHi)*eased;draw();if(k<1)zoom=root.requestAnimationFrame(anim)};zoom=root.requestAnimationFrame(anim)}
     function setRange(days){stop();start=days?Math.max(0,last()-days):0;if(pin!=null&&pin<start)pin=null;$('range').min=start;listEvents();select(index);moveView(start)}
     function setLine(next){
       const first=!shownHi;stop();line=next;start=0;shownStart=0;pin=null;period='day';bars=[];if(first)[shownLo,shownHi]=domain();const hasTrend=line.days.length>1;$('trend').hidden=!hasTrend;$('short').hidden=hasTrend;
-      const source=SOURCES[line.provider]||{seller:'',plain:line.provider};
-      const latest=line.days.at(-1).twd,now=[['最新參考價',latest],['近 7 天平均',line.avg7],['近 30 天平均',line.avg30],[`${source.seller}最低掛牌價`,line.low]].filter(item=>item[1]!=null),versus=versusAverage(latest,line.avg30);
-      $('low').innerHTML=`<dl>${now.map(item=>`<div><dt>${esc(item[0])}</dt><dd>${esc(ntd(item[1]))}</dd></div>`).join('')}</dl>${versus?`<p>${esc(versus)}</p>`:''}${line.avg30?'<small>平均是 Cardmarket 提供的數字，它沒有公開是否只算成交。</small>':''}${line.gap?`<div class="ptl-warn">最低賣價和參考價差約 ${line.gap} 倍，這個數字可能不太準，兩個一起看。</div>`:''}`;
-      $('marketTitle').textContent=line.otherRegion?`${line.otherRegion}行情`:'這個版本的行情';
-      $('plain').textContent=line.otherRegion?`這是${line.otherRegion}在${source.plain}的價格換算，未分卡況，不是台灣賣場價，也不是實際成交價。`:`這是${source.plain} 的價格換算，未分卡況，不是台灣賣場價，也不是實際成交價。`;
-      const jump=biggestJump(line.points);$('jump').innerHTML=jump?`<div class="ptl-warn">${esc(md(jump.time))} 這筆從 ${esc(ntd(jump.from))} ${jump.to>jump.from?'跳到':'掉到'} ${esc(ntd(jump.to))}，可能是成交稀少，不代表買賣得到這個價。</div>`:'';
-      const avgChip=n=>{const missing=n-line.days.length;if(missing>0)avgOn[n]=false;return `<button type="button" class="ptl-chip ptl-avg ptl-avg${n}${avgOn[n]?' on':''}" data-avg="${n}" aria-pressed="${avgOn[n]}" aria-label="近 ${n} 天平均線${missing>0?`，還差 ${missing} 天`:''}"${missing>0?' disabled':''}><i aria-hidden="true"></i>近 ${n} 天${missing>0?`：還差 ${missing} 天`:''}</button>`};$('avgs').innerHTML=avgChip(5)+avgChip(20);
-      $('records').innerHTML=`<details class="ptl-rec-details"><summary>每筆價格紀錄（共 ${line.points.length} 筆）</summary><div class="ptl-now"><small>沒列出的日子沒有新紀錄。紀錄日和來源更新可能差一天，時間都是台北時間。</small><div class="ptl-table" role="region" aria-label="每筆價格紀錄，可捲動" tabindex="0"><table><thead><tr><th scope="col">紀錄日</th><th scope="col">新台幣</th><th scope="col">原幣</th><th scope="col">比上一筆</th><th scope="col">來源更新</th></tr></thead><tbody>${recordRows(line.points,line.currency).map(row=>`<tr><td>${esc(row.date)}</td><td><b>${esc(row.twd)}</b></td><td>${esc(row.original||'—')}</td><td>${esc(row.change)}</td><td>${esc(row.observed||'—')}</td></tr>`).join('')}</tbody></table></div></div></details>`;
+      const source=sourceInfo(line.provider);
+      const latest=line.days.at(-1).twd,now=[[t('最新參考價'),latest],[t('近 7 天平均'),line.avg7],[t('近 30 天平均'),line.avg30],[source.seller?t('{seller}最低掛牌價',{seller:source.seller}):t('最低掛牌價'),line.low]].filter(item=>item[1]!=null),versus=versusAverage(latest,line.avg30);
+      $('low').innerHTML=`<dl>${now.map(item=>`<div><dt>${esc(item[0])}</dt><dd>${esc(ntd(item[1]))}</dd></div>`).join('')}</dl>${versus?`<p>${esc(versus)}</p>`:''}${line.avg30?`<small>${t('平均是 Cardmarket 提供的數字，它沒有公開是否只算成交。')}</small>`:''}${line.gap?`<div class="ptl-warn">${t('最低賣價和參考價差約 {gap} 倍，這個數字可能不太準，兩個一起看。',{gap:line.gap})}</div>`:''}`;
+      $('marketTitle').textContent=line.otherRegion?t('{region}行情',{region:line.otherRegion}):t('這個版本的行情');
+      $('plain').textContent=line.otherRegion?t('這是{region}在{source}的價格換算，未分卡況，不是台灣賣場價，也不是實際成交價。',{region:line.otherRegion,source:source.plain}):t('這是{source} 的價格換算，未分卡況，不是台灣賣場價，也不是實際成交價。',{source:source.plain});
+      const jump=biggestJump(line.points);$('jump').innerHTML=jump?`<div class="ptl-warn">${esc(jump.to>jump.from?t('{date} 這筆從 {from} 跳到 {to}，可能是成交稀少，不代表買賣得到這個價。',{date:md(jump.time),from:ntd(jump.from),to:ntd(jump.to)}):t('{date} 這筆從 {from} 掉到 {to}，可能是成交稀少，不代表買賣得到這個價。',{date:md(jump.time),from:ntd(jump.from),to:ntd(jump.to)}))}</div>`:'';
+      const avgChip=n=>{const missing=n-line.days.length;if(missing>0)avgOn[n]=false;return `<button type="button" class="ptl-chip ptl-avg ptl-avg${n}${avgOn[n]?' on':''}" data-avg="${n}" aria-pressed="${avgOn[n]}" aria-label="${esc(missing>0?t('近 {n} 天平均線，還差 {missing} 天',{n,missing}):t('近 {n} 天平均線',{n}))}"${missing>0?' disabled':''}><i aria-hidden="true"></i>${missing>0?t('近 {n} 天：還差 {missing} 天',{n,missing}):t('近 {n} 天',{n})}</button>`};$('avgs').innerHTML=avgChip(5)+avgChip(20);
+      $('records').innerHTML=`<details class="ptl-rec-details"><summary>${t('每筆價格紀錄（共 {n} 筆）',{n:line.points.length})}</summary><div class="ptl-now"><small>${t('沒列出的日子沒有新紀錄。紀錄日和來源更新可能差一天，時間都是台北時間。')}</small><div class="ptl-table" role="region" aria-label="${esc(t('每筆價格紀錄，可捲動'))}" tabindex="0"><table><thead><tr><th scope="col">${t('紀錄日')}</th><th scope="col">${t('新台幣')}</th><th scope="col">${t('原幣')}</th><th scope="col">${t('比上一筆')}</th><th scope="col">${t('來源更新')}</th></tr></thead><tbody>${recordRows(line.points,line.currency).map(row=>`<tr><td>${esc(row.date)}</td><td><b>${esc(row.twd)}</b></td><td>${esc(row.original||'—')}</td><td>${esc(row.change)}</td><td>${esc(row.observed||'—')}</td></tr>`).join('')}</tbody></table></div></div></details>`;
       $('range').min=0;$('range').max=last();
       const ranges=rangeOptions(line.days.length);$('ranges').innerHTML=ranges.map((item,i)=>{const on=i===ranges.length-1;return `<button type="button" class="ptl-seg-btn${on?' on':''}" data-days="${item.days}" aria-pressed="${on}">${esc(item.label)}</button>`}).join('');
       setPeriod('day');listEvents();if(first)draw();else moveView(0);
@@ -288,14 +291,14 @@
   async function load(slot,options={}){
     if(!slot||slot.dataset.ptState==='loading'||slot.dataset.ptState==='done')return;
     const cardId=slot.dataset.priceTrend,fetchFn=options.fetchFn||root.fetch.bind(root),alive=()=>slot.isConnected&&slot.dataset.priceTrend===cardId,details=options.details;
-    slot.dataset.ptState='loading';slot.innerHTML='<div class="state" role="status">正在讀取價格紀錄…通常幾秒內完成</div>';
+    slot.dataset.ptState='loading';slot.innerHTML=`<div class="state" role="status">${t('正在讀取價格紀錄…通常幾秒內完成')}</div>`;
     let history=null,status=0;
     try{const response=await fetchFn(`/api/cards/${encodeURIComponent(cardId)}/price-history`);status=response.status;if(response.ok)history=await response.json()}catch{history=null}
     if(!alive())return;
     if(!history||history.meta?.unavailable||!Array.isArray(history.series)){
       slot.dataset.ptState='';
-      const msg=status===429?'查詢太頻繁，請一分鐘後再試。':'價格走勢暫時無法讀取，不影響其他資料。';
-      slot.innerHTML=`<div class="state ptl-err" role="status"><span>${esc(msg)}</span> <button type="button" class="ptl-retry" data-ptl-retry>重試</button></div>`;
+      const msg=status===429?t('查詢太頻繁，請一分鐘後再試。'):t('價格走勢暫時無法讀取，不影響其他資料。');
+      slot.innerHTML=`<div class="state ptl-err" role="status"><span>${esc(msg)}</span> <button type="button" class="ptl-retry" data-ptl-retry>${t('重試')}</button></div>`;
       slot.querySelector?.('[data-ptl-retry]')?.addEventListener?.('click',()=>load(slot,options),{once:true});
       if(details)details.open=true;options.onPlatforms?.({platforms:null});return;
     }
@@ -317,12 +320,12 @@
   }
   const usd=value=>value==null?'—':`US$${Number(value).toLocaleString('en-US',{maximumFractionDigits:2})}`;
   // 標題不能省「鑑定卡」：這區只有 PSA／BGS 等鑑定卡成交，沒有裸卡成交價。
-  const GRADED_TITLE='eBay 鑑定卡成交價（第三方彙整，未驗證）',gradedSection=(text,extra='')=>`<div class="ptl-now"><h4>${GRADED_TITLE}</h4><p class="meta" role="status">${esc(text)}</p>${extra}</div>`;
+  const gradedTitle=()=>t('eBay 鑑定卡成交價（第三方彙整，未驗證）'),gradedSection=(text,extra='')=>`<div class="ptl-now"><h4>${gradedTitle()}</h4><p class="meta" role="status">${esc(text)}</p>${extra}</div>`;
   function gradedMarkup(data,card){
-    const notes={'no-match':'找不到能確定是同一張卡的鑑定卡資料，所以不顯示價格。','no-sales':'對到這張卡，但目前沒有鑑定卡成交紀錄。','daily-limit':'今天的鑑定卡查詢次數已用完，明天再試。','rate-limited':'查詢太頻繁，請一分鐘後再試。'};
+    const notes={'no-match':t('找不到能確定是同一張卡的鑑定卡資料，所以不顯示價格。'),'no-sales':t('對到這張卡，但目前沒有鑑定卡成交紀錄。'),'daily-limit':t('今天的鑑定卡查詢次數已用完，明天再試。'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。')};
     const link=gradedSearchLink(card);
-    if(data?.status!=='ok')return notes[data?.status]?gradedSection(notes[data.status],(data.status==='rate-limited'?'<button type="button" class="ptl-retry" data-graded-retry>重試</button>':'')+link):'';
-    return `<div class="ptl-now"><h4>${GRADED_TITLE}</h4><p class="meta">對到：${esc(data.name)}${data.setName?`（${esc(data.setName)}）`:''}</p><div class="ptl-table" role="region" aria-label="鑑定卡成交價，可捲動" tabindex="0"><table><thead><tr><th scope="col">級別</th><th scope="col">成交中位數</th><th scope="col">美元</th><th scope="col">筆數</th><th scope="col">最低～最高</th><th scope="col">最後成交</th></tr></thead><tbody>${data.grades.map(row=>`<tr><td><b>${esc(row.grade)}</b></td><td><b>${row.medianTwd!=null?`NT$${esc(row.medianTwd.toLocaleString('en-US'))}`:'—'}</b></td><td>${esc(usd(row.medianUsd))}</td><td>${esc(row.count)}${row.count<3?'（筆數少，僅供參考）':''}</td><td>${esc(usd(row.minUsd))}～${esc(usd(row.maxUsd))}</td><td>${row.lastSaleDate?esc(iso(row.lastSaleDate)):'—'}</td></tr>`).join('')}</tbody></table></div><small>eBay 與 Fanatics 的成交彙整，資料來自 PokemonPriceTracker；筆數的統計期間來源沒有說明，新台幣用今日匯率換算。不是買賣建議。</small>${link}</div>`;
+    if(data?.status!=='ok')return notes[data?.status]?gradedSection(notes[data.status],(data.status==='rate-limited'?`<button type="button" class="ptl-retry" data-graded-retry>${t('重試')}</button>`:'')+link):'';
+    return `<div class="ptl-now"><h4>${gradedTitle()}</h4><p class="meta">${data.setName?esc(t('對到：{name}（{set}）',{name:data.name,set:data.setName})):esc(t('對到：{name}',{name:data.name}))}</p><div class="ptl-table" role="region" aria-label="${esc(t('鑑定卡成交價，可捲動'))}" tabindex="0"><table><thead><tr><th scope="col">${t('級別')}</th><th scope="col">${t('成交中位數')}</th><th scope="col">${t('美元')}</th><th scope="col">${t('筆數')}</th><th scope="col">${t('最低～最高')}</th><th scope="col">${t('最後成交')}</th></tr></thead><tbody>${data.grades.map(row=>`<tr><td><b>${esc(row.grade)}</b></td><td><b>${row.medianTwd!=null?`NT$${esc(row.medianTwd.toLocaleString('en-US'))}`:'—'}</b></td><td>${esc(usd(row.medianUsd))}</td><td>${esc(row.count)}${row.count<3?t('（筆數少，僅供參考）'):''}</td><td>${esc(usd(row.minUsd))}～${esc(usd(row.maxUsd))}</td><td>${row.lastSaleDate?esc(iso(row.lastSaleDate)):'—'}</td></tr>`).join('')}</tbody></table></div><small>${t('eBay 與 Fanatics 的成交彙整，資料來自 PokemonPriceTracker；筆數的統計期間來源沒有說明，新台幣用今日匯率換算。不是買賣建議。')}</small>${link}</div>`;
   }
   // P2：eBay 現售掛牌價（/api/ebay-listings）。照 API 回傳順序列前 5 筆，不重排；掛牌不是成交價，自成一區，不和其他來源的數字同列。
   // eBay 標題、賣家、狀態是外部不可信字串，全部經 esc；連結與圖片網址再驗一次 https 與 eBay 主機（用正規式不用 URL，沙箱沒有 URL 也一樣）。
@@ -331,13 +334,13 @@
   const ebayMoney=amount=>Number.isFinite(Number(amount?.value))?`${amount.currency==='USD'?'US$':`${amount.currency} `}${Number(amount.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`:'';
   // 純函式：可畫的掛牌（連結要合格、已結束的不列），順序不動。
   const ebayItems=(items,now=Date.now())=>(Array.isArray(items)?items:[]).filter(item=>ebayLink(item?.itemWebUrl)&&item.title&&ebayMoney(item.price)&&!(Date.parse(item.itemEndDate)<now)).slice(0,EBAY_SHOWN);
-  const EBAY_NOTES={'no-match':'目前沒有對得上這張卡的掛牌。',limited:'今天的 eBay 查詢次數已用完，明天再試。','rate-limited':'查詢太頻繁，請一分鐘後再試。','not-configured':'eBay 掛牌資料目前沒有開放。',loading:'正在讀取 eBay 掛牌…'};
+  const ebayNote=status=>({'no-match':t('目前沒有對得上這張卡的掛牌。'),limited:t('今天的 eBay 查詢次數已用完，明天再試。'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。'),'not-configured':t('eBay 掛牌資料目前沒有開放。'),loading:t('正在讀取 eBay 掛牌…')})[status]||t('暫時讀不到。');
   function ebayMarkup(data){
-    const items=data?.status==='ok'?ebayItems(data.items):[],note=items.length?'':EBAY_NOTES[data?.status==='ok'?'no-match':data?.status]||'暫時讀不到。';
-    const retry=!items.length&&(!data||data.status==='rate-limited'||data.status==='error')?' <button type="button" class="ptl-retry" data-ebay-retry>重試</button>':'';
-    const rows=items.map(item=>{const image=ebayImage(item.image),ship=item.shipping?(Number(item.shipping.value)===0?'免運費':`運費 ${ebayMoney(item.shipping)}`):'運費另計';
-      return `<li class="ebay-item">${image?`<img class="ebay-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="ebay-body"><a class="ebay-title" href="${esc(ebayLink(item.itemWebUrl))}" target="_blank" rel="${item.affiliate===true?'sponsored noopener noreferrer':'noopener noreferrer'}">${esc(item.title)}<span class="sr-only">（eBay 外部網站，另開分頁）</span></a><div class="ebay-money"><b class="ebay-price">${esc(ebayMoney(item.price))}</b><span class="ebay-ship">${esc(ship)}</span></div><div class="ebay-meta">${item.condition?`<span>狀態：${esc(item.condition)}</span>`:''}${item.seller?`<span>賣家：${esc(item.seller)}</span>`:''}</div></div></li>`}).join('');
-    return `<section class="ptl-now ebay-listings"><h4>eBay 現售掛牌價</h4><p class="meta">現售掛牌，不是成交價；依 eBay 搜尋結果，不保證就是這張卡。${items.some(item=>item.affiliate===true)?'<span class="ebay-aff">含聯盟連結：從這裡購買，本站可能獲得分潤，價格不變。</span>':''}</p>${rows?`<ol class="ebay-list">${rows}</ol>`:`<p class="ebay-note" role="status">${esc(note)}${retry}</p>`}<p class="ebay-foot">資料來源：<span class="ebay-word">eBay</span>。<a href="${EBAY_AGREEMENT}" target="_blank" rel="noopener noreferrer">eBay 使用者協議<span class="sr-only">（外部網站，另開分頁）</span></a></p></section>`;
+    const items=data?.status==='ok'?ebayItems(data.items):[],note=items.length?'':ebayNote(data?.status==='ok'?'no-match':data?.status);
+    const retry=!items.length&&(!data||data.status==='rate-limited'||data.status==='error')?` <button type="button" class="ptl-retry" data-ebay-retry>${t('重試')}</button>`:'';
+    const rows=items.map(item=>{const image=ebayImage(item.image),ship=item.shipping?(Number(item.shipping.value)===0?t('免運費'):t('運費 {amount}',{amount:ebayMoney(item.shipping)})):t('運費另計');
+      return `<li class="ebay-item">${image?`<img class="ebay-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="ebay-body"><a class="ebay-title" href="${esc(ebayLink(item.itemWebUrl))}" target="_blank" rel="${item.affiliate===true?'sponsored noopener noreferrer':'noopener noreferrer'}">${esc(item.title)}<span class="sr-only">${t('（eBay 外部網站，另開分頁）')}</span></a><div class="ebay-money"><b class="ebay-price">${esc(ebayMoney(item.price))}</b><span class="ebay-ship">${esc(ship)}</span></div><div class="ebay-meta">${item.condition?`<span>${esc(t('狀態：{value}',{value:item.condition}))}</span>`:''}${item.seller?`<span>${esc(t('賣家：{value}',{value:item.seller}))}</span>`:''}</div></div></li>`}).join('');
+    return `<section class="ptl-now ebay-listings"><h4>${t('eBay 現售掛牌價')}</h4><p class="meta">${t('現售掛牌，不是成交價；依 eBay 搜尋結果，不保證就是這張卡。')}${items.some(item=>item.affiliate===true)?`<span class="ebay-aff">${t('含聯盟連結：從這裡購買，本站可能獲得分潤，價格不變。')}</span>`:''}</p>${rows?`<ol class="ebay-list">${rows}</ol>`:`<p class="ebay-note" role="status">${esc(note)}${retry}</p>`}<p class="ebay-foot">${t('資料來源：{source}。',{source:'<span class="ebay-word">eBay</span>'})}<a href="${EBAY_AGREEMENT}" target="_blank" rel="noopener noreferrer">${t('eBay 使用者協議')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></p></section>`;
   }
   // 英文名＋卡號；沒有英文名、或字元不合伺服器的白名單就不查（省一次 400）。
   function ebayQueryString(card){
@@ -365,7 +368,7 @@
     onState?.(body?ebayState(body.data):'error');
   }
   // 日本網購現售價（樂天市場・Yahoo!ショッピング，/api/shop-listings）：只查寶可夢與航海王；全部外部字串經過 esc，商品連結與圖片再驗白名單。
-  const SHOP_SHOWN=5,SHOP_LABELS={rakuten:'樂天市場',yahoo:'Yahoo!ショッピング'};
+  const SHOP_SHOWN=5,shopLabel=key=>({rakuten:t('樂天市場'),yahoo:'Yahoo!ショッピング'})[key];
   const SHOP_NAME=/^[\p{L}\p{N} ・ー'.:&!-]{1,40}$/u;
   const SHOP_PKM_NUM=/^(?:[A-Za-z]{1,5}(?:-[A-Za-z0-9]{1,4})+\s+\d{1,4}|[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5})$/;
   const SHOP_OP_NUM=/^[A-Za-z]{1,4}\d{0,2}-\d{1,4}$/i;
@@ -373,7 +376,7 @@
   const shopImage=value=>/^https:\/\/(?:item-shopping\.c\.yimg\.jp|shopping\.c\.yimg\.jp|thumbnail\.image\.rakuten\.co\.jp)(?=[\/?#]|$)/i.test(String(value||''))?String(value):null;
   const shopMoney=amount=>{const value=Number(amount?.value);return Number.isFinite(value)&&value>=0&&(!amount?.currency||amount.currency==='JPY')?`¥${Math.round(value).toLocaleString('en-US')}`:''};
   const shopItems=items=>(Array.isArray(items)?items:[]).filter(item=>shopLink(item?.url)&&item?.title&&shopMoney(item?.price)).slice(0,SHOP_SHOWN);
-  const SHOP_NOTES={empty:'沒有對得上的商品','no-match':'沒有對得上的商品',limited:'今天次數已用完','rate-limited':'查詢太頻繁，請一分鐘後再試。','not-configured':'目前沒有開放',loading:'正在讀取日本網購現售價…'};
+  const shopNote=status=>({empty:t('沒有對得上的商品'),'no-match':t('沒有對得上的商品'),limited:t('今天次數已用完'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。'),'not-configured':t('目前沒有開放'),loading:t('正在讀取日本網購現售價…')})[status]||t('暫時讀不到');
   function shopQueryString(card,gameId){
     const game=String(gameId?.id||gameId||card?.game?.id||card?.game||'').trim();
     if(game!=='pokemon'&&game!=='onepiece')return null;
@@ -392,16 +395,16 @@
     const rel=data?.affiliate===true?'noopener noreferrer sponsored':'noopener noreferrer';
     const hasErr=key=>Array.isArray(data?.errors)?data.errors.includes(key):Boolean(data?.errors?.[key]);
     const renderItem=item=>{
-      const url=shopLink(item.url),image=shopImage(item.image),ship=item.postage==='free'?'免運':item.postage==='extra'?'運費另計':'';
-      return `<li class="shop-item">${image?`<img class="shop-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="shop-body"><a class="shop-title" href="${esc(url)}" target="_blank" rel="${rel}">${esc(item.title)}<span class="sr-only">（外部網站，另開分頁）</span></a><div class="shop-money"><b class="shop-price">${esc(shopMoney(item.price))}</b>${ship?`<span class="shop-ship">${esc(ship)}</span>`:''}</div>${item.store?`<div class="shop-meta"><span>店家：${esc(item.store)}</span></div>`:''}</div></li>`;
+      const url=shopLink(item.url),image=shopImage(item.image),ship=item.postage==='free'?t('免運'):item.postage==='extra'?t('運費另計'):'';
+      return `<li class="shop-item">${image?`<img class="shop-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="shop-body"><a class="shop-title" href="${esc(url)}" target="_blank" rel="${rel}">${esc(item.title)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><div class="shop-money"><b class="shop-price">${esc(shopMoney(item.price))}</b>${ship?`<span class="shop-ship">${esc(ship)}</span>`:''}</div>${item.store?`<div class="shop-meta"><span>${esc(t('店家：{store}',{store:item.store}))}</span></div>`:''}</div></li>`;
     };
-    const low=data?.lowest,lowestValid=total&&low&&SHOP_LABELS[low.shop]&&shopMoney(low.price)&&(!('url' in low)||shopLink(low.url))?low:null;
-    const lowestLine=lowestValid?`<p class="shop-lowest">目前最低：${esc(shopMoney(lowestValid.price))}（${esc(SHOP_LABELS[lowestValid.shop])}）</p>`:'';
-    const note=total?'':SHOP_NOTES[ok?'empty':data?.status]||'暫時讀不到';
-    const retry=!total&&(!data||data.status==='rate-limited'||data.status==='error')?' <button type="button" class="ptl-retry" data-shop-retry>重試</button>':'';
-    const cols=total?`<div class="shop-columns">${[['rakuten','樂天市場',rakuten],['yahoo','Yahoo!ショッピング',yahoo]].map(([key,label,items])=>`<div class="shop-col" data-shop="${key}"><h5 class="shop-col-title">${label}</h5>${items.length?`<ol class="shop-list">${items.map(renderItem).join('')}</ol>`:`<p class="shop-col-empty">${hasErr(key)?'暫時讀不到':'沒有對得上的商品'}</p>`}</div>`).join('')}</div>`:`<p class="shop-note" role="status">${esc(note)}${retry}</p>`;
-    const foot=`<p class="shop-foot">資料來源：<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>${data?.affiliate===true?'・<span>含聯盟連結</span>':''}</p>`;
-    return `<section class="ptl-now shop-listings"><h4>日本網購現售價（樂天・Yahoo!ショッピング）</h4><p class="meta">網購現售價（含稅日圓，不含運費）；依商品標題比對卡號，不保證就是這張卡</p>${lowestLine}${cols}${foot}</section>`;
+    const low=data?.lowest,lowestValid=total&&low&&shopLabel(low.shop)&&shopMoney(low.price)&&(!('url' in low)||shopLink(low.url))?low:null;
+    const lowestLine=lowestValid?`<p class="shop-lowest">${esc(t('目前最低：{price}（{shop}）',{price:shopMoney(lowestValid.price),shop:shopLabel(lowestValid.shop)}))}</p>`:'';
+    const note=total?'':shopNote(ok?'empty':data?.status);
+    const retry=!total&&(!data||data.status==='rate-limited'||data.status==='error')?` <button type="button" class="ptl-retry" data-shop-retry>${t('重試')}</button>`:'';
+    const cols=total?`<div class="shop-columns">${[['rakuten',t('樂天市場'),rakuten],['yahoo','Yahoo!ショッピング',yahoo]].map(([key,label,items])=>`<div class="shop-col" data-shop="${key}"><h5 class="shop-col-title">${label}</h5>${items.length?`<ol class="shop-list">${items.map(renderItem).join('')}</ol>`:`<p class="shop-col-empty">${hasErr(key)?t('暫時讀不到'):t('沒有對得上的商品')}</p>`}</div>`).join('')}</div>`:`<p class="shop-note" role="status">${esc(note)}${retry}</p>`;
+    const foot=`<p class="shop-foot">${t('資料來源：')}<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>${data?.affiliate===true?`・<span>${t('含聯盟連結')}</span>`:''}</p>`;
+    return `<section class="ptl-now shop-listings"><h4>${t('日本網購現售價（樂天・Yahoo!ショッピング）')}</h4><p class="meta">${t('網購現售價（含稅日圓，不含運費）；依商品標題比對卡號，不保證就是這張卡')}</p>${lowestLine}${cols}${foot}</section>`;
   }
   const shopState=data=>data?.status==='ok'?(shopItems(data?.shops?.rakuten).length||shopItems(data?.shops?.yahoo).length)?'yes':'no':data?.status==='empty'||data?.status==='not-configured'?'no':'error';
   async function loadShops(slot,opts={}){
@@ -432,32 +435,33 @@
     const data=status===429?{status:'rate-limited'}:body?.data||null;
     slot.dataset.gradedState=body?'done':'';
     const link=gradedSearchLink(card);
-    const gradedHtml=gradedMarkup(data,card)||gradedSection(body?'目前沒有成交資料來源。':'暫時讀不到。',(body?'':'<button type="button" class="ptl-retry" data-graded-retry>重試</button>')+link);
+    const gradedHtml=gradedMarkup(data,card)||gradedSection(body?t('目前沒有成交資料來源。'):t('暫時讀不到。'),(body?'':`<button type="button" class="ptl-retry" data-graded-retry>${t('重試')}</button>`)+link);
     slot.innerHTML=gradedHtml+(skipShopLinks?'':snkrdunkMarkup(card,'',gameId));
     slot.querySelector?.('[data-graded-retry]')?.addEventListener?.('click',()=>{slot.dataset.gradedState='';loadGraded(slot,opts)},{once:true});
     onState?.(body?gradedState(body.data):'error');
   }
   // 沒有鑑定卡查詢（台版、其他遊戲）的卡，明寫沒有成交資料來源，底下仍放 SNKRDUNK 外連（非寶可夢上方已放過時可略過重複）；已經載入過的區塊不覆蓋。
-  function loadSnkrdunk(slot,{card,gameId,onState,skipShopLinks=false}={}){if(!slot||slot.dataset.gradedState)return;slot.dataset.gradedState='done';slot.innerHTML=gradedSection('目前沒有成交資料來源。',gradedSearchLink(card))+(skipShopLinks?'':snkrdunkMarkup(card,'',gameId));onState?.('no')}
+  function loadSnkrdunk(slot,{card,gameId,onState,skipShopLinks=false}={}){if(!slot||slot.dataset.gradedState)return;slot.dataset.gradedState='done';slot.innerHTML=gradedSection(t('目前沒有成交資料來源。'),gradedSearchLink(card))+(skipShopLinks?'':snkrdunkMarkup(card,'',gameId));onState?.('no')}
 
   // P5：「各平台價格」總覽。上半是 Cardmarket／TCGplayer 的參考價表；下半只標每個來源「有／沒有／查不到」並跳到該區或外連，不把 eBay 數字抄進來。
   // ebayState／gradedState 把兩個區塊的載入結果收成同一組狀態（yes／no／error／na），由 loadEbay／loadGraded 的 onState 回報。
   const ebayState=data=>data?.status==='ok'?ebayItems(data.items).length?'yes':'no':data?.status==='no-match'||data?.status==='not-configured'?'no':'error';
   const gradedState=data=>data?.status==='ok'?'yes':data?.status==='daily-limit'?'error':'no';
-  const OV_NATURE={cardmarket:'參考價',tcgplayer:'市價'},OV_STATE={loading:['讀取中…','wait'],yes:['有','yes'],no:['沒有','no'],error:['查不到','no'],na:['不查詢','no']};
+  const ovNature=p=>({cardmarket:t('參考價'),tcgplayer:t('市價')})[p]||t('參考價');
+  const ovState=s=>({loading:[t('讀取中…'),'wait'],yes:[t('有'),'yes'],no:[t('沒有'),'no'],error:[t('查不到'),'no'],na:[t('不查詢'),'no']})[s]||[t('查不到'),'no'];
   const OV_EBAY_ID='ebay-listings',OV_GRADED_ID='graded-prices';
   function platformsBlock(platforms,searchName){
-    if(platforms===undefined)return '<p class="meta" role="status">正在讀取價格紀錄…通常幾秒內完成</p>';
-    if(!platforms)return '<p class="meta" role="status">暫時讀不到價格紀錄，不影響其他資料。</p>';
-    const {text,recent=[],stale=[]}=platforms,link=row=>row.url?`<a href="${esc(row.url)}" target="_blank" rel="noopener noreferrer">到 ${esc(row.market)} 看這張</a>`:searchName?`<a href="${esc(searchUrl(row.provider,searchName))}" target="_blank" rel="noopener noreferrer">到 ${esc(row.market)} 搜尋這張</a>`:'';
-    const table=recent.length?`<p class="meta">${esc(text)}</p><div class="ptl-table" role="region" aria-label="Cardmarket 與 TCGplayer 參考價，可捲動" tabindex="0"><table><thead><tr><th scope="col">價格性質與版本</th><th scope="col">新台幣<span class="pov-th-sub">（原幣・更新日）</span></th></tr></thead><tbody>${recent.map(row=>`<tr><td><b>${esc(row.market)} ${esc(OV_NATURE[row.provider]||'參考價')}</b> ${esc(row.label)}${link(row)?`<br>${link(row)}`:''}</td><td><b>${esc(row.twd)}</b><br><small>${row.original?`${esc(row.original)}・`:''}${esc(md(row.time))} 更新</small></td></tr>`).join('')}</tbody></table></div>`:`<p class="meta" role="status">${stale.length?'沒有近期參考價。':'沒有參考價：這張卡沒有 Cardmarket 或 TCGplayer 的價格紀錄。'}</p>`;
-    return table+(stale.length?`<h5>過期的舊紀錄，僅供參考</h5><ul class="ptl-stale">${stale.map(row=>`<li>${esc(row.market)} ${esc(row.label)}：${esc(row.twd)}${row.original?`（${esc(row.original)}）`:''}，${esc(md(row.time))} 的紀錄</li>`).join('')}</ul>${[...new Map(stale.map(row=>[row.provider,row])).values()].map(link).join(' ')}`:'');
+    if(platforms===undefined)return `<p class="meta" role="status">${t('正在讀取價格紀錄…通常幾秒內完成')}</p>`;
+    if(!platforms)return `<p class="meta" role="status">${t('暫時讀不到價格紀錄，不影響其他資料。')}</p>`;
+    const {text,recent=[],stale=[]}=platforms,link=row=>row.url?`<a href="${esc(row.url)}" target="_blank" rel="noopener noreferrer">${esc(t('到 {market} 看這張',{market:row.market}))}</a>`:searchName?`<a href="${esc(searchUrl(row.provider,searchName))}" target="_blank" rel="noopener noreferrer">${esc(t('到 {market} 搜尋這張',{market:row.market}))}</a>`:'';
+    const table=recent.length?`<p class="meta">${esc(text)}</p><div class="ptl-table" role="region" aria-label="${esc(t('Cardmarket 與 TCGplayer 參考價，可捲動'))}" tabindex="0"><table><thead><tr><th scope="col">${t('價格性質與版本')}</th><th scope="col">${t('新台幣')}<span class="pov-th-sub">${t('（原幣・更新日）')}</span></th></tr></thead><tbody>${recent.map(row=>`<tr><td><b>${esc(row.market)} ${esc(ovNature(row.provider))}</b> ${esc(row.label)}${link(row)?`<br>${link(row)}`:''}</td><td><b>${esc(row.twd)}</b><br><small>${row.original?`${esc(row.original)}・`:''}${esc(t('{date} 更新',{date:md(row.time)}))}</small></td></tr>`).join('')}</tbody></table></div>`:`<p class="meta" role="status">${stale.length?t('沒有近期參考價。'):t('沒有參考價：這張卡沒有 Cardmarket 或 TCGplayer 的價格紀錄。')}</p>`;
+    return table+(stale.length?`<h5>${t('過期的舊紀錄，僅供參考')}</h5><ul class="ptl-stale">${stale.map(row=>`<li>${esc(row.original?t('{market} {label}：{twd}（{original}），{date} 的紀錄',{market:row.market,label:row.label,twd:row.twd,original:row.original,date:md(row.time)}):t('{market} {label}：{twd}，{date} 的紀錄',{market:row.market,label:row.label,twd:row.twd,date:md(row.time)}))}</li>`).join('')}</ul>${[...new Map(stale.map(row=>[row.provider,row])).values()].map(link).join(' ')}`:'');
   }
   // 純函式：platforms 未傳＝還在讀、null＝讀不到；ebay／graded 是 loading／yes／no／error／na。
   function overviewMarkup({platforms,ebay='loading',graded='loading',card,searchName}={}){
-    const row=(name,state,jump,jumpText)=>{const [label,tone]=OV_STATE[state]||OV_STATE.error;return `<li class="pov-row"><span class="pov-name">${esc(name)}</span><b class="pov-state pov-${tone}">${esc(label)}</b>${jump&&state!=='loading'&&state!=='na'?`<a class="pov-jump" href="#${jump}" data-jump="${jump}">${esc(jumpText)}</a>`:''}</li>`},snkrdunk=snkrdunkUrl(card);
-    const snk=snkrdunk?`<li class="pov-row"><span class="pov-name">SNKRDUNK</span><b class="pov-state pov-no">只有連結</b><a class="pov-jump" href="${esc(snkrdunk)}" target="_blank" rel="noopener noreferrer">到 SNKRDUNK 查看<span class="sr-only">（外部網站，另開分頁）</span></a></li>`:'<li class="pov-row"><span class="pov-name">SNKRDUNK</span><b class="pov-state pov-no">沒有</b></li>';
-    return `<section class="ptl-now pov" aria-labelledby="pov-title"><h4 id="pov-title">各平台價格</h4>${platformsBlock(platforms,searchName)}<h5>其他來源</h5><p class="meta">價格性質不同，不放進同一張表，這裡只標有沒有。</p><ul class="pov-list">${row('eBay 現售掛牌',ebay,OV_EBAY_ID,'看掛牌')}${row('eBay 鑑定卡成交價',graded,OV_GRADED_ID,'看成交')}${snk}</ul></section>`;
+    const row=(name,state,jump,jumpText)=>{const [label,tone]=ovState(state);return `<li class="pov-row"><span class="pov-name">${esc(name)}</span><b class="pov-state pov-${tone}">${esc(label)}</b>${jump&&state!=='loading'&&state!=='na'?`<a class="pov-jump" href="#${jump}" data-jump="${jump}">${esc(jumpText)}</a>`:''}</li>`},snkrdunk=snkrdunkUrl(card);
+    const snk=snkrdunk?`<li class="pov-row"><span class="pov-name">SNKRDUNK</span><b class="pov-state pov-no">${t('只有連結')}</b><a class="pov-jump" href="${esc(snkrdunk)}" target="_blank" rel="noopener noreferrer">${t('到 SNKRDUNK 查看')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></li>`:`<li class="pov-row"><span class="pov-name">SNKRDUNK</span><b class="pov-state pov-no">${t('沒有')}</b></li>`;
+    return `<section class="ptl-now pov" aria-labelledby="pov-title"><h4 id="pov-title">${t('各平台價格')}</h4>${platformsBlock(platforms,searchName)}<h5>${t('其他來源')}</h5><p class="meta">${t('價格性質不同，不放進同一張表，這裡只標有沒有。')}</p><ul class="pov-list">${row(t('eBay 現售掛牌'),ebay,OV_EBAY_ID,t('看掛牌'))}${row(t('eBay 鑑定卡成交價'),graded,OV_GRADED_ID,t('看成交'))}${snk}</ul></section>`;
   }
 
   root.PriceTimeline={overviewMarkup,platformsBlock,ebayState,gradedState,ebayMarkup,ebayItems,ebayQueryString,printedNumber,loadEbay,shopQueryString,shopsMarkup,loadShops,gradedQuery,gradedMarkup,gradedSearchLink,loadGraded,loadSnkrdunk,snkrdunkUrl,snkrdunkMarkup,shopSearchLinks,shopSearchMarkup,versusAverage,model,expand,compareText,highlights,rangeOptions,eventsIn,dateTicks,sweepMs,periodBars,movingAverage,biggestJump,recordRows,platformSummary,searchUrl,productUrl,gradedSearchUrl,rangeValueText,barValueText,dayText,sourceTime,load};
