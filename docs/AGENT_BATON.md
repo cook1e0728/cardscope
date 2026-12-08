@@ -31,6 +31,10 @@
   - catalog health KV：**不是 bug**。過期後第一個請求先回舊資料、背景重算（12-07 05:17 UTC 已重算）；前面寫的「KV 過期也不會重算」是錯的。
   - 深連結 `/?game=…&card=…` 背景開預設最新系列（日版 M6a）、網址被改寫成 m6a：**PR #114（未合併，等使用者看截圖）**。`restore()` 先讀 `/api/cards/<id>`（不帶 open=1）拿 seriesId 當進入系列。本機 1440／375 確認過背景變美版 151、網址 `region=US&series=…sv3pt5`；`npm test` 1387。合併後要 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。註：先試過讓詳細頁發事件，但正式頁面載入時詳細頁比 restore 更早開、卡片 API 在本機代理要 5 秒，時序不穩，放棄。
   - 漲幅榜與詳細頁數字對不上：**不是 bug**。漲幅榜比兩筆快照（卡片上有標日期，例 11/21→12/06），詳細頁是即時價比「近 7 天」，區間不同。另：水伊布 Jungle 12 Cardmarket holo 11-21 €5.69 → 12-06 €33.88（+495%），可能是來源前後口徑不同（推測，未證實）。
+- **12-08 網站審查後修卡片詳細頁（PR 待開，分支 fix-detail-price-sample）**：
+  - 「價格不在首屏」的真正原因：很多卡在 `price_reference_best` 沒有參考價（例 sv2a-201 日／台版），卡名下方的價格列就不畫；下方價格區的市場 API 其實有 Cardmarket 市價。改成沒有參考價時用市場資料的 Cardmarket／TCGplayer 市價（優先正在看的地區，跨區標「日版 ·」）。寶可夢卡一律先畫占位。實測 1440 價格列 y=735–800（視窗 900）、375 y=601–666（視窗 812）。
+  - 「SAMPLE 重複」：agy 說台版圖內建 SAMPLE 是錯的（官方圖沒有）。真正原因：「你可能也在找」縮圖 `.related-art` 沒設 `position:relative`，縮圖的浮水印跑到外層、疊在日版／台版按鈕上。`catalog-layout.css` 補定位，`look-clean.css` 縮圖浮水印縮成 12px（站上字級下限）。
+  - `npm test` 全過。截圖 `.claude/shots/detail-fix/`（不進 git）。合併後 `npx wrangler deploy`（純前端，不跑 kv-snapshots）。
 - 待確認：約 15:20 這輪 TIME_BUDGET 後，是否自動出現下一個 workflow_dispatch run（第一次實測接力）；之後 `completed` 出現、ex1 等舊系列 last 推到 12-04。
 
 ## 對標第 4 批（2026-12-03 開工，Claude 排序、agy 實作）

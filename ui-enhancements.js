@@ -120,8 +120,14 @@ function liveReference(ref,records){
   return {...ref,region:live.region||ref.region,amount:Number(live.amount),amountTwd:Number(live.priceTwd),snapshotDate:taipei,...(Number.isFinite(pct)?{changePct:Math.abs(pct)<0.5?0:Math.round(pct*10)/10}:{changePct:null})};
 }
 // 伺服器剛醒時參考價可能逾時（referencePriceFailed）：留一顆重試鈕，不讓價格列無聲消失。
+// 價格表沒有這張卡的參考價時（很多卡只有市場 API 即時抓到的價），改用市場資料裡的 Cardmarket／TCGplayer 市價，優先正在看的版本地區。
+function marketReference(card,records,viewingRegion){
+  if(cardGameId(card)!=='pokemon')return null;const sources=Object.entries(REFERENCE_SOURCE_NAMES),usable=(Array.isArray(records)?records:[]).filter(r=>r.priceType==='market'&&Number(r.amount)>0&&Number(r.priceTwd)>0&&sources.some(([,label])=>label===r.market));
+  const r=usable.find(item=>viewingRegion&&item.region===viewingRegion)||usable[0];if(!r)return null;
+  return {source:sources.find(([,label])=>label===r.market)[0],amount:Number(r.amount),currency:r.currency,amountTwd:Number(r.priceTwd),variant:r.variant||'',region:r.region||'',cardId:r.cardId,snapshotDate:new Date(Date.parse(r.observedAt)+8*3600000).toISOString().slice(0,10)};
+}
 function detailPriceMarkup(card,records,viewingRegion){
-  let ref=usableReference(card);if(!ref)return card?.referencePriceFailed&&cardGameId(card)==='pokemon'?'<button type="button" class="detail-price detail-price-retry" data-detail-price-retry><b class="dp-retry">參考價暫時讀不到</b><small class="dp-note">按一下重新讀取</small></button>':'';ref=liveReference(ref,records);
+  let ref=usableReference(card)||marketReference(card,records,viewingRegion??(typeof activeDetailViewingRegion!=='undefined'?activeDetailViewingRegion:''));if(!ref)return card?.referencePriceFailed&&cardGameId(card)==='pokemon'?'<button type="button" class="detail-price detail-price-retry" data-detail-price-retry><b class="dp-retry">參考價暫時讀不到</b><small class="dp-note">按一下重新讀取</small></button>':'';ref=liveReference(ref,records);
   const currentRegion=viewingRegion??(typeof activeDetailViewingRegion!=='undefined'?activeDetailViewingRegion:''),gid=cardGameId(card),refRegion=ref.region||(card?.printings||[]).find(p=>p.cardId&&String(p.cardId)===String(ref.cardId||card.id))?.region||card?.region||'',regionPrefix=refRegion&&currentRegion&&refRegion!==currentRegion?rn(refRegion,gid):'';
   const source=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||'參考來源'),twd=Number(ref.amountTwd),money=twd>0?`NT$ ${twd.toLocaleString('en-US')}`:referenceAmountText(ref.amount,ref.currency),chg=referenceChangeInfo(ref),date=String(ref.snapshotDate||'').slice(5,10),
     note=`${regionPrefix?`${regionPrefix} · `:''}${source} 參考${/^\d{2}-\d{2}$/.test(date)?` · ${date}`:''} · 非成交價`,disclaimer='平台參考價，不是成交價或台灣行情';
@@ -1044,7 +1050,7 @@ openCard=async function(id,options={}){
       return `<div class="detail-ver-switch"><div class="view-switch" role="group" aria-label="切換版本">${list.map(p=>{const extra=perRegion[p.region]>1?(parallelLabel(p,gid)||p.localCardNumber||''):'',label=`${e(rn(p.region,c.game))}${extra?` <small>${e(extra)}</small>`:''}${noOwnImage(p)?' <small>· 無圖</small>':''}`;return String(p.cardId)===String(selectedPrinting?.cardId)?`<button type="button" class="on" aria-pressed="true">${label}</button>`:`<button type="button" aria-pressed="false" data-version-card="${e(p.cardId)}">${label}</button>`}).join('')}</div></div>`})();
     detailTitleInfo=cardTitleParts(c,selectedPrinting);syncPageTitle();const crumbSeries=printingSeries(c,selectedPrinting),detailCrumbs=crumbsMarkup([...crumbTrail(gid,crumbSeries?.region||selectedPrinting?.region,crumbSeries),{label:name(c)}]);
     const viewingRegion=selectedPrinting?.region||c.region||'';activeDetailViewingRegion=viewingRegion;
-    const priceSlot=detailPriceMarkup(c,[])?'<div class="detail-price-slot" data-price-slot aria-busy="true"><p class="state" role="status">正在讀取價格…</p></div>':'';
+    const priceSlot=gid==='pokemon'||detailPriceMarkup(c,[])?'<div class="detail-price-slot" data-price-slot aria-busy="true"><p class="state" role="status">正在讀取價格…</p></div>':'';
     const subname=detailSubname(c),hideZhPending=!zhPart.name&&(gid==='yugioh'||gid==='union-arena'),copyText=formatCardCopyText(c,selectedPrinting,crumbSeries);
     const isPokemon=gid==='pokemon',quickShopsHtml=!isPokemon&&window.PriceTimeline?.snkrdunkMarkup?`<div class="detail-quick-shops">${window.PriceTimeline.snkrdunkMarkup(c,cardNumberLabel(c),gid)}</div>`:'';
     const artAttrs=detailImageUrl?`role="button" tabindex="0" ${zoomSourceAttribute} aria-label="點擊放大卡圖；移動游標可傾斜查看"`:'';
