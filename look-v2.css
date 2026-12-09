@@ -1375,7 +1375,7 @@ html.look-clean .detail-related .art-strip .cap{display:block;padding:6px 8px 0 
 html.look-clean .detail-related .art-strip .cap b{color:var(--v2-ink);font-weight:600;font-size:var(--fs-sub)}
 html.look-clean .detail-related .art-strip .here .cap::before{content:'這張';display:inline-block;margin-right:6px;padding:0 5px;background:var(--v2-ink);color:var(--v2-page);font-size:var(--fs-note);font-weight:700;border-radius:0}
 html.look-clean .detail-related .strip-pair{display:grid;grid-template-columns:1fr;gap:14px}
-html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%}
+html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
 html.look-clean .detail-related .strip-pair .art-strip>*{flex:0 1 72px;max-width:76px}
 html.look-clean .detail-related .strip-pair .art-strip .cap{padding-top:4px;font-size:var(--fs-note)}
 html.look-clean .detail-related .strip-pair .art-strip .cap b{font-size:var(--fs-note)}
@@ -1400,7 +1400,7 @@ html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);
   html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair{grid-template-columns:1fr;gap:14px}
   html.look-clean #modal[data-mode="panel"] .detail-related .art-strip{width:100%}
   html.look-clean #modal[data-mode="panel"] .detail-related .art-strip>*{flex:1 1 0}
-  html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip{width:auto;max-width:100%}
+  html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
   html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip>*{flex:0 1 68px;max-width:72px}
 }
 @media (max-width:767px){
@@ -1408,7 +1408,7 @@ html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);
   html.look-clean .detail-related .strip-pair{grid-template-columns:1fr;gap:14px}
   html.look-clean .detail-related .art-strip{width:100%}
   html.look-clean .detail-related .art-strip>*{flex:1 1 0}
-  html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%}
+  html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
   html.look-clean .detail-related .strip-pair .art-strip>*{flex:0 1 68px;max-width:72px}
   html.look-clean .detail-related .shelf a{flex-basis:112px}
   html.look-clean .detail-related .recs-nav b{font-size:var(--fs-sub)}
