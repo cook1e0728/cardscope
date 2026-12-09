@@ -39,11 +39,13 @@
     const [code, locale, digits] = CURRENCY[lang] || [];
     const rate = code ? Number(rates && rates[code]) : 0;
     const fmt = rate > 0 ? new Intl.NumberFormat(locale, { style: 'currency', currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits }) : null;
+    // 不帶小數的幣別（人民幣、日圓、韓圓）遇到換算後不到 10 的小價錢，留兩位小數，免得 NT$1 變成「¥0」。
+    const small = fmt && !digits ? new Intl.NumberFormat(locale, { style: 'currency', currency: code, maximumFractionDigits: 2 }) : fmt;
     // 沒有匯率（繁中、或抓不到）就照舊顯示新台幣；tight＝NT$ 與數字之間不空格（沿用各處原本的寫法）。
     return (twd, tight) => {
       const n = Number(twd);
       if (twd == null || !Number.isFinite(n)) return '';
-      return fmt ? fmt.format(n / rate) : `NT$${tight ? '' : ' '}${Math.round(n).toLocaleString('en-US')}`;
+      return fmt ? (Math.abs(n / rate) < 10 ? small : fmt).format(n / rate) : `NT$${tight ? '' : ' '}${Math.round(n).toLocaleString('en-US')}`;
     };
   }
 
@@ -60,9 +62,10 @@
       const xhr = new Xhr();
       xhr.open('GET', '/api/exchange-rates', false);
       xhr.send();
-      const rates = xhr.status === 200 && JSON.parse(xhr.responseText)?.data?.rates;
+      const data = xhr.status === 200 && JSON.parse(xhr.responseText)?.data, rates = data?.rates;
       if (!rates) return null;
-      try { storage.setItem(FX_KEY, JSON.stringify({ rates, at: nowMs })); } catch { /* 存不了下次再抓 */ }
+      // 伺服器抓不到即時匯率時回的是估算備用表，只用這一次、不存一天。
+      if (data.source !== 'fallback') try { storage.setItem(FX_KEY, JSON.stringify({ rates, at: nowMs })); } catch { /* 存不了下次再抓 */ }
       return rates;
     } catch { return null; }
   }

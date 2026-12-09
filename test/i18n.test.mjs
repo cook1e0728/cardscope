@@ -135,3 +135,14 @@ test('幣值：非繁中用當日匯率換成當地幣值，繁中或缺匯率�
   i18n.loadRates('ja', storage, Xhr, 864e5 + 1);
   assert.equal(calls, 2);
 });
+
+test('幣值：小價錢不會變成 0；伺服器回估算備用匯率時不存一天', () => {
+  const rates = { TWD: 1, JPY: 0.2, CNY: 4.5 };
+  assert.equal(i18n.makeMoney('zh-CN', rates)(1), '¥0.22');
+  assert.equal(i18n.makeMoney('zh-CN', rates)(900), '¥200');
+  assert.equal(i18n.makeMoney('ja', rates)(1), '￥5');
+  const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  class Xhr { open() {} send() { this.status = 200; this.responseText = JSON.stringify({ data: { rates, source: 'fallback' } }); } }
+  assert.equal(JSON.stringify(i18n.loadRates('ja', storage, Xhr, 0)), JSON.stringify(rates));
+  assert.equal(store.size, 0);
+});
