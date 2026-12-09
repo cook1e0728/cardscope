@@ -7,12 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
-## 美版插畫稀有卡連結日版（2026-12-09，ADR 0062，PR #125 待合併）
+## 美版插畫稀有卡連結日版（2026-12-09，ADR 0062，PR #125 已合併 3a6994a，已上線）
 - 起因：使用者問美版拉魯拉絲 sv1 211 為何沒有日、台版。原因是美版寶可夢卡（20,775 張）從不連結（ADR 0001），美版重新編號，卡號不能證明同卡。
 - 規則：AR↔Illustration Rare、SAR↔Special Illustration Rare，且繪師相同、寶可夢相同（圖鑑編號；任一邊缺時用中文名），日版候選唯一才連。一般稀有度不連（卡圖會重複使用）。
 - **主庫已寫入**：`private.link_pokemon_us_jp_art`（migration 20261209120000，已套用）；763 張連 711 張，重播零異動，抽樣 25 張全對。跳過的 52 張（Ogerpon 四面具、地區型喵喵、兩張皮卡丘 ex、噴火龍 ex、葉伊布、2 張美版鯉魚王共用一張日版等）列在 `link-report.json`（在 scratchpad，不進 git）。還原：美版卡 `canonical_id` 改回自己的 id。
 - 實作：agy（gemini-4-neon-medium）寫 provider、腳本、migration、ADR、測試；Claude 驗收並修了詳細頁的問題：直接開美版網址時，前端系列清單還沒載入，會顯示「系列待補」，麵包屑也顯示「pokemon」。改成卡片 API 附上 `printingSeries`，麵包屑改用 API 的 game 物件。
-- 待辦：#125 合併後執行 `npx wrangler deploy`（API 與前端；資料已在主庫，不跑 kv-snapshots）。之後到正式站直接開 `?card=pokemon-pokemontcg-sv1-211`，確認系列顯示「朱／紫（美版・sv1）」。
+- 已部署：`npx wrangler deploy` 版本 c32fe3f8（未跑 kv-snapshots）。正式站直接開 `?card=pokemon-pokemontcg-sv1-211` 確認過：系列顯示「朱／紫（美版・sv1）」，麵包屑為「寶可夢 › 美版 › 朱／紫」，版本切換有日版、台版、美版。
 
 ## 多語第一階段（2026-12-08，PR #120 已合併 a1aad53，已上線）
 - 計畫 `docs/I18N_PLAN.md`。做了：`i18n.js`（同步載入，語系存 localStorage `cardseek-lang`，換語言重新整理）、`/locales/{zh-TW,ja,en,ko,zh-CN}.json`（809 鍵）、頁首 🌐 選單；頁首、底部導覽、目錄、首頁各區、卡表、詳細頁介面文字。
