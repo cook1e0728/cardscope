@@ -97,7 +97,6 @@ test('mountRelatedCards：依序繪製 7 個區塊標題、目前卡標記這張
   const htmlOut = host.innerHTML;
   const expectedOrder = [
     '你可能有興趣',
-    '依這張卡的系列、稀有度、畫家與進化關係挑出來的，不是廣告。',
     '同一組插畫',
     '畫家 miki kudo · 3 張',
     '整組展示',
@@ -120,6 +119,8 @@ test('mountRelatedCards：依序繪製 7 個區塊標題、目前卡標記這張
     assert.ok(nextPos > pos, `missing or out-of-order snippet: ${snippet}`);
     pos = nextPos;
   }
+  assert.doesNotMatch(htmlOut, /class="recs-lede"/, 'subtitle paragraph removed from related section');
+  assert.match(htmlOut, /id="detailRelatedTitle" title="依這張卡的系列、稀有度、畫家與進化關係挑出來的，不是廣告。"/, 'subtitle kept as tooltip');
   assert.ok(!htmlOut.includes('並排看最有感'), '「並排看最有感」 wording removed');
   assert.ok(!ui.includes('並排看最有感'), '「並排看最有感」 no longer in ui-enhancements.js');
   assert.equal((htmlOut.match(/class="strip-showcase-btn"/g) || []).length, 3, 'showcase button on main strip and both otherStrips');
@@ -129,6 +130,7 @@ test('mountRelatedCards：依序繪製 7 個區塊標題、目前卡標記這張
   assert.doesNotMatch(htmlOut, /<a[^>]*data-arg="c-201"/);
   assert.match(htmlOut, /href="\/\?game=pokemon&amp;card=c-168" data-do="openCard" data-arg="c-168"/);
   assert.match(htmlOut, /loading="lazy" width="220" height="307"/);
+  assert.match(htmlOut, /loading="lazy" width="76" height="106"/);
   assert.match(htmlOut, /loading="lazy" width="40" height="56"/);
   assert.match(htmlOut, /loading="lazy" width="140" height="195"/);
 });
@@ -307,16 +309,17 @@ test('detailNumber、detailKeyFacts 與 openCard：顯示所選版本卡號與�
   assert.equal(h.run('detailNumber(__card, __card.printings[0])'), '083');
   assert.equal(h.run('detailNumber({ game: "pokemon", officialCardNumber: "083" }, {})'), '083');
 
-  // detailKeyFacts shows series (with code), selected number, and ONLY selected printing's rarity
+  // detailKeyFacts shows three chips: series link (with code), selected number, and ONLY selected printing's rarity
   h.run("rarityRankings={systems:{pokemon:{canonicalLabels:{AR:'Art Rare'},aliases:{AR:['Art Rare','Illustration Rare']}}}}");
   const keyFacts = h.run('detailKeyFacts(__card, __us)');
-  assert.match(keyFacts, /朱／紫<\/a>（sv1）/);
-  assert.match(keyFacts, />211</);
-  assert.match(keyFacts, /<abbr class="rarity-code" title="Illustration Rare">AR<\/abbr>/);
+  assert.match(keyFacts, /<a class="dkf-chip dkf-series" href="\/\?game=pokemon&amp;series=pokemon-us-sv1" data-spa>朱／紫 <span class="dkf-code">sv1<\/span><\/a>/);
+  assert.match(keyFacts, /<span class="dkf-chip dkf-number">211<\/span>/);
+  assert.match(keyFacts, /<span class="dkf-chip dkf-rarity"><abbr class="rarity-code" title="Illustration Rare">AR<\/abbr><\/span>/);
+  assert.equal((keyFacts.match(/class="dkf-chip /g) || []).length, 3, 'key facts renders three prominent chips');
   assert.equal((keyFacts.match(/class="rarity-code"/g) || []).length, 1, 'key facts shows only one rarity');
   assert.doesNotMatch(keyFacts, /Art Rare|SV1S|083/);
 
-  // Full openCard: right column order (key facts -> price -> card text -> collapsed dpanel-more), no old separate panels, deduped rarity in collapsed facts
+  // Full openCard: middle column order (detail-head -> key facts -> price -> card text -> collapsed dpanel-more), card name out of detail-visual, deduped rarity in collapsed facts
   h.context.fetch = async url => {
     if (/\/related$/.test(url)) return { ok: true, json: async () => ({ data: [], meta: {} }) };
     if (/\/market$/.test(url)) return { ok: true, json: async () => ({ data: { records: [], meta: {} } }) };
@@ -326,10 +329,13 @@ test('detailNumber、detailKeyFacts 與 openCard：顯示所選版本卡號與�
   const out = h.byId.get('detail').innerHTML;
   assert.doesNotMatch(out, /dpanel-facts|dpanel-versions|dpanel-source/, 'old separate sections removed');
   assert.match(out, /<details class="dpanel dpanel-more"><summary>版本與資料來源<\/summary>/, 'collapsed by default');
+  const visualPart = out.slice(out.indexOf('class="detail-visual"'), out.indexOf('class="detail-flow-main"'));
+  assert.doesNotMatch(visualPart, /<h2>/, 'card name moved out of left column');
+  const iHead = out.indexOf('class="detail-head"');
   const iKey = out.indexOf('class="detail-key-facts"');
   const iPrice = out.indexOf('id="detailPrice"');
   const iMore = out.indexOf('class="dpanel dpanel-more"');
-  assert.ok(iKey > 0 && iPrice > iKey && iMore > iPrice, 'right column starts with key facts, then price, then collapsed details');
+  assert.ok(iHead > 0 && iKey > iHead && iPrice > iKey && iMore > iPrice, 'middle column starts with card name, then key facts chips, then price, then collapsed details');
   // Collapsed facts dedupes AR + Illustration Rare into a single AR
   const moreHtml = out.slice(iMore);
   const rarityRow = moreHtml.match(/<dt>稀有度<\/dt><dd>([\s\S]*?)<\/dd>/)?.[1] || '';

@@ -577,6 +577,7 @@
  "目前只有 {active} 是近期價格，{stopped}，不能直接比。": "Only {active} has recent prices ({stopped}); they cannot be compared directly.",
  "目前只有 {name} 有近期價格。": "Only {name} has recent prices.",
  "目前最低：{price}（{shop}）": "Lowest now: {price} ({shop})",
+ "目前沒有價格紀錄": "No price history yet",
  "目前沒有參考價": "No reference price yet",
  "目前沒有可靠對應價格，不以假價格補空白。": "No reliable matching price yet; placeholders are not filled with fake values.",
  "目前沒有對得上這張卡的掛牌。": "No matching listings found for this card.",

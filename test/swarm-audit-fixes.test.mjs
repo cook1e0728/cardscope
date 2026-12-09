@@ -250,8 +250,8 @@ test('CSS static guards: FIX-01, FIX-04, FIX-14, FIX-15, FIX-16, FIX-18, FIX-19,
   assert.match(v2, /body:has\(#modal\.open\) \.brand-collection-toast\{top:calc\(var\(--side-top,66px\) \+ 12px\);bottom:auto;right:22px\}/);
   assert.match(v2, /body:has\(#modal\.open\) \.brand-collection-toast\{top:60px;bottom:auto;right:12px\}/);
   assert.match(v2, /\.ptl-details>summary,html\.look-clean \.coll-import details>summary\{min-height:var\(--btn-h\);display:flex;align-items:center;justify-content:space-between/);
-  assert.match(v2, /\.ptl-details>summary::after,html\.look-clean \.coll-import details>summary::after\{content:"展開 ▾"/);
-  assert.match(v2, /\.ptl-details\[open\]>summary::after,html\.look-clean \.coll-import details\[open\]>summary::after\{content:"收合 ▴"\}/);
+  assert.match(v2, /\.ptl-details>summary::after,html\.look-clean \.coll-import details>summary::after\{content:"▾"/);
+  assert.match(v2, /\.ptl-details\[open\]>summary::after,html\.look-clean \.coll-import details\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
 
   // FIX-20 & FIX-15 phone landing bg: <=760px tail block
   const phoneTail = v2.slice(v2.lastIndexOf('@media (max-width:760px){'));

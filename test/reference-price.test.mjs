@@ -485,9 +485,8 @@ test('detail price row: big NT$ amount, change, source and date, disclaimer, ope
   assert.match(live([rec({ observedAt: '2026-11-04T00:00:00Z' })]), /NT\$ 11,730/);
   assert.match(live([rec({ variant: 'normal' })]), /NT\$ 11,730/);
   assert.doesNotMatch(live([rec()], { ...base.referencePrice, changeBase: undefined }), /dp-chg/, '沒有比較基準就不顯示漲跌');
-  assert.match(ui, /<h2>\$\{e\(name\(c\)\)\}<\/h2>\$\{subname\?`<div class="detail-subname">\$\{e\(subname\)\}<\/div>`:""\}\$\{priceSlot\}<div class="detail-actions"><div class="detail-collect"/, '價格列（先畫占位，市場資料回來後換成真的價格列）在卡名（與原文名）正下方');
-  assert.match(ui, /const priceSlot=detailPriceMarkup\(c,\[\]\)\?`<div class="detail-price-slot" data-price-slot aria-busy="true">/);
-  assert.match(ui, /slot\.outerHTML=detailPriceMarkup\(c,m\.records\)/);
-  assert.match(ui, /if\(!ref\)return card\?\.referencePriceFailed&&cardGameId\(card\)==='pokemon'\?`<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, '參考價逾時留重試鈕');
-  assert.match(ui, /querySelector\('\[data-detail-price\]'\)\?\.addEventListener\('click',jumpToPrice\)/, '價格列捲到價格區塊（走勢區塊進入視窗時才載入）');
+  assert.match(ui, /<div class="detail-headline-price" data-price-headline aria-busy="true">\$\{detailHeadlineMarkup\(\{loading:true\}\)\}<\/div>/, '頭條價格先畫佔位，行情回來後填上單一大參考價');
+  assert.match(ui, /function detailHeadlineMarkup\(/);
+  assert.match(ui, /if\(!primary&&retry\)return `<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, '參考價逾時留重試鈕');
+  assert.match(ui, /if\(!ref\)return card\?\.referencePriceFailed&&cardGameId\(card\)==='pokemon'\?`<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, 'detailPriceMarkup 保留重試鈕');
 });

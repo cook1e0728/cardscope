@@ -370,7 +370,7 @@ test('gradedSearchUrl is surfaced in gradedSearchLink and loadSnkrdunk', () => {
   assert.doesNotMatch(slot.innerHTML, /到賣場搜這張卡/);
 });
 
-test('同期時事與重複最新價的行情區塊預設收合在 <details> 內，有額外平均或最低價時展開行情區塊', async () => {
+test('同期時事、這個版本的行情、每筆價格紀錄預設皆收合在 <details> 內，趨勢卡不再包含 .ptl-mini 並透過 onHeadline 回報最新價', async () => {
   const mountSandbox = { window: { cancelAnimationFrame() {}, requestAnimationFrame: () => 0, performance: { now: () => 0 } } };
   vm.runInNewContext(source, mountSandbox);
   const M = mountSandbox.window.PriceTimeline;
@@ -406,21 +406,29 @@ test('同期時事與重複最新價的行情區塊預設收合在 <details> 內
   };
   const fetchHistory = async () => ({ ok: true, status: 200, json: async () => history });
 
-  // 沒有 avg7/avg30/low：行情區塊僅重複最新價，預設收合；同期時事與每筆紀錄皆預設收合
+  const headlines = [];
   const slot1 = makeSlot();
-  await M.load(slot1, { fetchFn: fetchHistory, market: {} });
+  await M.load(slot1, { fetchFn: fetchHistory, market: {}, image: 'https://img.test/card.jpg', regionLabel: r => ({ US: '美版', JP: '日版' }[r] || r), onHeadline: h => headlines.push(h) });
+  assert.doesNotMatch(slot1.innerHTML, /ptl-mini/, 'trend card no longer renders duplicated .ptl-mini thumbnail');
+  assert.doesNotMatch(slot1.innerHTML, /class="ptl-big"/, 'trend card no longer renders a second giant price');
+  assert.equal(headlines.length, 1);
+  assert.deepEqual(plain(headlines[0]), {
+    twd: 'NT$ 2,917', twdNum: 2917, tone: 'down', pct: '11',
+    provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版',
+    cardId: 'c', variant: 'normal', date: '10-20'
+  });
   const eventsHtml = slot1.nodes.get('events').innerHTML;
   assert.match(eventsHtml, /^<details class="ptl-rec-details ptl-events-details"><summary>同期時事（2）<\/summary>/);
   assert.doesNotMatch(eventsHtml, /<details[^>]*\bopen\b/, '同期時事預設收合');
   assert.match(slot1.innerHTML, /<details class="ptl-rec-details ptl-market-details" data-r="market"><summary data-r="marketTitle">這個版本的行情<\/summary>/);
-  assert.equal(slot1.nodes.get('market').open, false, '只重複最新參考價時行情區塊預設收合');
+  assert.equal(slot1.nodes.get('market').open, false, '這個版本的行情預設收合');
   const recordsHtml = slot1.nodes.get('records').innerHTML;
   assert.match(recordsHtml, /^<details class="ptl-rec-details"><summary>每筆價格紀錄（共 3 筆）<\/summary>/);
   assert.doesNotMatch(recordsHtml, /<details[^>]*\bopen\b/, '每筆價格紀錄維持預設收合');
 
-  // 有近 30 天平均時：行情區塊包含額外資訊，預設展開
+  // 有近 30 天平均時：行情區塊仍維持預設收合
   const slot2 = makeSlot();
   const marketWithAvg = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: 80, priceTwd: 2880, avg30: 75, observedAt: '2026-10-20T01:00:00Z' }] };
   await M.load(slot2, { fetchFn: fetchHistory, market: marketWithAvg });
-  assert.equal(slot2.nodes.get('market').open, true, '有額外平均價時行情區塊展開');
+  assert.equal(slot2.nodes.get('market').open, false, '有額外平均價時行情區塊也預設收合');
 });

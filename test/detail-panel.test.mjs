@@ -280,3 +280,45 @@ test('寬螢幕（≥1200×600px）：置中三欄對話框取代舊 1800px 側�
 test('動作偏好：reduced-motion／暫停動態時詳細頁不做動畫', () => {
   assert.match(ui, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\|\|document\.documentElement\.hasAttribute\('data-cs-paused'\)\?'auto':'smooth'/, '跳到價格區塊不平滑捲動');
 });
+
+test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與寬螢幕隱藏麵包屑', async () => {
+  const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
+  assert.ok(wideBlock);
+  assert.match(wideBlock[1], /#modal #detail>nav\.crumbs\{display:none\}/, 'wide CSS 隱藏麵包屑');
+  assert.match(css, /html\.look-clean #modal #detail>nav\.crumbs\{display:none\}/, '全詳細頁隱藏麵包屑（由系列膠囊取代）');
+  assert.match(css, /\.dpanel\.dpanel-more>summary::after\{content:"▾"[^}]*transition:transform/);
+  assert.match(css, /\.dpanel\.dpanel-more\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
+  assert.match(css, /#detail \.ptl-rec-details>summary::after\{content:"▾"[^}]*transition:transform/);
+  assert.match(css, /#detail \.ptl-rec-details\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
+  assert.match(css, /\.detail-related \.art-strip \.cap\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, '連圖卡標維持單行省略號');
+
+  const timeline = await read('price-timeline.js');
+  assert.doesNotMatch(timeline, /ptl-mini/, '趨勢圖卡不再渲染重複縮圖 .ptl-mini');
+  assert.doesNotMatch(timeline, /class="ptl-big"/, '趨勢圖卡不再渲染第二個巨型價格');
+
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  const loadingHtml = h.run('detailHeadlineMarkup({loading:true})');
+  assert.match(loadingHtml, /正在讀取價格…/);
+  const emptyHtml = h.run('detailHeadlineMarkup({primary:null})');
+  assert.match(emptyHtml, /目前沒有價格紀錄/);
+  const fullHtml = h.run(`detailHeadlineMarkup({
+    primary: { twd: 'NT$ 929', tone: 'down', pct: '39', market: 'Cardmarket', region: 'US', regionName: '美版', date: '12-03' },
+    others: ['TCGplayer NT$ 1,152', '日版 Cardmarket NT$ 66']
+  })`);
+  assert.equal((fullHtml.match(/class="dhp-amount"/g) || []).length, 1, '只有一個大參考價數字');
+  assert.match(fullHtml, /<span class="dhp-kicker">參考價<\/span><b class="dhp-amount">NT\$ 929<\/b><span class="dhp-chg cr-down">↓39%<\/span>/);
+  assert.match(fullHtml, /<div class="dhp-source">美版 Cardmarket · 12-03 更新<\/div>/);
+  assert.match(fullHtml, /<div class="dhp-others">TCGplayer NT\$ 1,152 · 日版 Cardmarket NT\$ 66<\/div>/);
+
+  // otherPlatformPrices 從 platforms.recent 抽出其他平台價格並排除主價格
+  const others = h.run(`otherPlatformPrices(
+    { provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版' },
+    { recent: [
+      { provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版', twd: 'NT$ 929' },
+      { provider: 'tcgplayer', market: 'TCGplayer', region: 'US', regionName: '美版', twd: 'NT$ 1,152' },
+      { provider: 'cardmarket', market: 'Cardmarket', region: 'JP', regionName: '日版', twd: 'NT$ 66' }
+    ] },
+    {}, 'pokemon', 'US'
+  )`);
+  assert.deepEqual([...others], ['TCGplayer NT$ 1,152', '日版 Cardmarket NT$ 66']);
+});

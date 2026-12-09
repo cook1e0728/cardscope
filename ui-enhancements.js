@@ -128,6 +128,56 @@ function detailPriceMarkup(card,records,viewingRegion){
     note=`${regionPrefix?`${regionPrefix} · `:''}${refLabel}${/^\d{2}-\d{2}$/.test(date)?` · ${date}`:''} · ${t('非成交價')}`,disclaimer=t('平台參考價，不是成交價或台灣行情');
   return `<button type="button" class="detail-price" data-detail-price title="${e(t('{disclaimer}；點一下看價格走勢',{disclaimer}))}" aria-label="${e(`${money}，${chg?chg.say+'，':''}${regionPrefix?`${regionPrefix} `:''}${refLabel}${date?' '+date:''}；${disclaimer}；${t('跳到價格區塊')}`)}"><b class="dp-amount">${e(money)}</b>${chg?`<span class="dp-chg cr-${chg.dir}">${e(chg.label)}</span>`:''}<small class="dp-note">${e(note)}</small></button>`;
 }
+// 詳細頁中欄頭條價格：單一主價格（與走勢最新價同源）＋漲跌＋來源與更新日＋其他平台一行；載入中顯示佔位，無價顯示「目前沒有價格紀錄」。
+function headlineFromCardMarket(card,market,viewingRegion){
+  const gid=cardGameId(card),records=Array.isArray(market?.records)?market.records:[];
+  let ref=usableReference(card);
+  if(ref){
+    ref=liveReference(ref,records);
+    const refRegion=ref.region||(card?.printings||[]).find(p=>p.cardId&&String(p.cardId)===String(ref.cardId||card.id))?.region||card?.region||'',regionName=refRegion?rn(refRegion,gid):'';
+    const marketName=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),twdNum=Number(ref.amountTwd),twd=Number.isFinite(twdNum)&&twdNum>0?`NT$ ${Math.round(twdNum).toLocaleString('en-US')}`:referenceAmountText(ref.amount,ref.currency);
+    const chg=referenceChangeInfo(ref),tone=chg?chg.dir:'none',pct=chg&&chg.dir!=='flat'?Math.abs(Number(ref.changePct)).toLocaleString('en-US',{maximumFractionDigits:1}):'',rawDate=String(ref.snapshotDate||'').slice(5,10);
+    return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone,pct,provider:ref.source||'',market:marketName,region:refRegion,regionName,cardId:ref.cardId||card.id||'',variant:ref.variant||'',date:/^\d{2}-\d{2}$/.test(rawDate)?rawDate:''};
+  }
+  const mRows=records.filter(r=>r.priceType==='market'&&(Number(r.priceTwd)>0||Number(r.amount)>0));
+  const best=mRows.find(r=>viewingRegion&&r.region===viewingRegion)||mRows[0];
+  if(!best)return null;
+  const reg=best.region||'',regionName=reg?rn(reg,gid):'',twdNum=Number(best.priceTwd),twd=Number.isFinite(twdNum)&&twdNum>0?`NT$ ${Math.round(twdNum).toLocaleString('en-US')}`:referenceAmountText(best.amount,best.currency);
+  const obs=Date.parse(best.observedAt||''),date=Number.isFinite(obs)?new Date(obs+8*3600000).toISOString().slice(5,10):'';
+  return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone:'none',pct:'',provider:String(best.market||best.provider||'').toLowerCase(),market:best.market||best.provider||'',region:reg,regionName,cardId:best.cardId||'',variant:best.variant||'',date:/^\d{2}-\d{2}$/.test(date)?date:''};
+}
+function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
+  if(!primary)return [];
+  const baseRegion=primary.region||viewingRegion||'',seen=new Set([`${primary.region||''}|${(primary.market||primary.provider||'').toLowerCase()}`]),out=[];
+  if(Array.isArray(platforms?.recent)&&platforms.recent.length){
+    for(const row of platforms.recent){
+      const key=`${row.region||''}|${(row.market||row.provider||'').toLowerCase()}`;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const prefix=row.region&&row.region!==baseRegion&&row.regionName?`${row.regionName} `:'';
+      out.push(`${prefix}${row.market} ${row.twd}`);
+    }
+    return out;
+  }
+  for(const r of Array.isArray(market?.records)?market.records:[]){
+    if(r.priceType!=='market'||!(Number(r.priceTwd)>0))continue;
+    const reg=r.region||'',mkt=r.market||r.provider||'',key=`${reg}|${mkt.toLowerCase()}`;
+    if(!mkt||seen.has(key))continue;
+    seen.add(key);
+    const prefix=reg&&reg!==baseRegion?`${rn(reg,gameId)} `:'';
+    out.push(`${prefix}${mkt} NT$ ${Math.round(Number(r.priceTwd)).toLocaleString('en-US')}`);
+  }
+  return out;
+}
+function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false}={}){
+  if(loading)return `<p class="dhp-state" role="status">${t('正在讀取價格…')}</p>`;
+  if(!primary&&retry)return `<button type="button" class="detail-price detail-price-retry" data-detail-price-retry><b class="dp-retry">${t('參考價暫時讀不到')}</b><small class="dp-note">${t('按一下重新讀取')}</small></button>`;
+  if(!primary)return `<p class="dhp-empty">${t('目前沒有價格紀錄')}</p>`;
+  const chgHtml=primary.tone==='up'?`<span class="dhp-chg cr-up">↑${e(primary.pct)}%</span>`:primary.tone==='down'?`<span class="dhp-chg cr-down">↓${e(primary.pct)}%</span>`:primary.tone==='flat'?`<span class="dhp-chg cr-flat">${t('持平')}</span>`:'';
+  const srcHead=[primary.regionName,primary.market].filter(Boolean).join(' '),srcLine=[srcHead,primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
+  return `<div class="dhp-main"><span class="dhp-kicker">${t('參考價')}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${e(otherLine)}</div>`:''}`;
+}
+if(typeof window!=='undefined'){window.detailHeadlineMarkup=detailHeadlineMarkup;window.headlineFromCardMarket=headlineFromCardMarket;window.otherPlatformPrices=otherPlatformPrices}
 function cardGameLabel(card){const catalogName=G(card.game).nameZh;if(catalogName)return t(catalogName);const found=(window.CARD_GAMES||[]).find(item=>item.id===card.game)?.name;return found?t(found):card.game||t('IP 待補')}
 // 數量就是收藏：數量 > 0 即「已收藏」，☆ 只是把數量設成 1（或詢問後移除）的快速鍵。
 function watchQuantity(id){const value=Number(watchlist[String(id)]);return Number.isInteger(value)&&value>0?value:0}
@@ -837,12 +887,12 @@ function detailInfoMeta(c,ps,selected){
   return `<div class="dpanel-more-source"><h4 class="dpanel-sub-title">${t('系列與來源')}</h4><dl class="card-identity detail-meta"><div><dt>${t('系列')}</dt><dd>${seriesName?`${e(seriesName)}${tags?`（${e(tags)}）`:''}`:`${t('系列待補')}${tags?`（${e(tags)}）`:''}`}</dd></div><div><dt>${t('資料來源')}</dt><dd>${sources.length?e(sources.join('、')):t('來源待補')}${link}</dd></div>${updated?`<div><dt>${t('更新時間')}</dt><dd><time datetime="${e(updated)}">${e(updated.slice(0,10))}</time></dd></div>`:''}</dl></div>`;
 }
 // ADR 0042／0044：參考價走勢不拖慢詳細頁開啟。階段 4 起沒有分頁，價格區塊一直排在資訊下面：走勢區塊捲進視窗（或按頂端的「價格」）才請求（price-timeline.js）。
-function bindPriceTrend(gameId,market,card,cardRegion){
+function bindPriceTrend(gameId,market,card,cardRegion,onHeadlineUpdate){
   const slot=document.querySelector('#detail [data-price-trend]');if(!slot||!window.PriceTimeline)return;
   const skipShopLinks=Boolean(document.querySelector('#detail .detail-quick-shops'));
-  // P5：最上面的「各平台價格」總覽。Cardmarket／TCGplayer 表等走勢讀完才有，eBay 掛牌與鑑定卡成交區載入完回報有／沒有／查不到，每次回報就重畫；總覽不放任何 eBay 數字
+  // P5：各平台價格總覽。Cardmarket／TCGplayer 表等走勢讀完才有，eBay 掛牌與鑑定卡成交區載入完回報有／沒有／查不到，每次回報就重畫；總覽不放任何 eBay 數字
   const overview=document.querySelector('#detail [data-price-overview]'),view={ebay:'loading',graded:'loading'};
-  const paint=patch=>{Object.assign(view,patch);if(overview?.isConnected)overview.innerHTML=window.PriceTimeline.overviewMarkup({...view,card})};
+  const paint=patch=>{Object.assign(view,patch);if(overview?.isConnected)overview.innerHTML=window.PriceTimeline.overviewMarkup({...view,card});if('platforms' in patch)onHeadlineUpdate?.({platforms:patch.platforms})};
   overview?.addEventListener('click',event=>{const link=event.target.closest?.('[data-jump]'),target=link&&document.getElementById(link.dataset.jump);if(!target)return;event.preventDefault();const fold=target.closest('details');if(fold)fold.open=true;target.scrollIntoView({block:'start',behavior:prefersReducedMotion()?'auto':'smooth'});target.focus({preventScroll:true})});
   const load=()=>{
     if(slot.dataset.loaded)return;slot.dataset.loaded='1';paint({});
@@ -852,7 +902,7 @@ function bindPriceTrend(gameId,market,card,cardRegion){
     const ebay=graded&&document.createElement('div');if(ebay){ebay.id='ebay-listings';ebay.tabIndex=-1;ebay.setAttribute('data-ebay-listings','');graded.before(ebay);window.PriceTimeline.loadEbay?.(ebay,{card,onState:state=>paint({ebay:state})})}
     const onGraded=state=>paint({graded:state});
     if(gameId==='pokemon'||gameId?.id==='pokemon')window.PriceTimeline.loadGraded?.(document.querySelector('#detail [data-graded-prices]'),{market,card,gameId,onState:onGraded});else window.PriceTimeline.loadSnkrdunk?.(document.querySelector('#detail [data-graded-prices]'),{card,gameId,onState:onGraded,skipShopLinks});
-    const art=document.querySelector('#detail .detail-art img');window.PriceTimeline.load(slot,{onPlatforms:paint,market,cardRegion:cardRegion||(typeof activeDetailViewingRegion!=='undefined'?activeDetailViewingRegion:'')||card?.region||'',cardNumber:card.officialCardNumber||card.printings?.find(printing=>printing.localCardNumber)?.localCardNumber||'',details:document.querySelector('#detail .ptl-details'),shared:market?.meta?.sharedPriceCardIds?.length>0,image:art?.currentSrc||art?.src||'',cards:art?[art]:[],regionLabel:region=>region?rn(region,gameId):'',variantLabel:variant=>typeof MARKET_VARIANTS!=='undefined'&&MARKET_VARIANTS[variant]||variant})
+    const art=document.querySelector('#detail .detail-art img');window.PriceTimeline.load(slot,{onPlatforms:paint,onHeadline:primary=>onHeadlineUpdate?.({primary}),market,cardRegion:cardRegion||(typeof activeDetailViewingRegion!=='undefined'?activeDetailViewingRegion:'')||card?.region||'',cardNumber:card.officialCardNumber||card.printings?.find(printing=>printing.localCardNumber)?.localCardNumber||'',details:document.querySelector('#detail .ptl-details'),shared:market?.meta?.sharedPriceCardIds?.length>0,image:art?.currentSrc||art?.src||'',cards:art?[art]:[],regionLabel:region=>region?rn(region,gameId):'',variantLabel:variant=>typeof MARKET_VARIANTS!=='undefined'&&MARKET_VARIANTS[variant]||variant})
   };
   if(typeof IntersectionObserver!=='function')return load();
   const watch=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){watch.disconnect();load()}},{rootMargin:'300px 0px'});
@@ -883,11 +933,13 @@ function detailNumber(c,selected){const passcode=String(c.officialCardNumber||''
 function detailKeyFacts(c,selected){
   const gid=cardGameId(c),series=printingSeries(c,selected),seriesName=series&&(series.nameZh||series.nameJa||series.nameEn),code=setCodeText(series?.officialCode||selected?.localSetCode);
   const seriesHref=series?.id&&gid?'/?'+new URLSearchParams({game:gid,series:series.id}):'';
-  const seriesHtml=seriesName?`${seriesHref?`<a href="${e(seriesHref)}" data-spa>${e(seriesName)}</a>`:e(seriesName)}${code?`（${e(code)}）`:''}`:(code?e(code):'');
-  const numHtml=detailNumber(c,selected),rawRarity=selected?.rarity||c.rarity||'';
-  const rarityHtml=rawRarity?rarityMarkup(typeof rarityText==='function'?rarityText(rawRarity):rawRarity,gid):'';
-  const items=[seriesHtml,numHtml,rarityHtml].filter(Boolean);
-  return items.length?`<div class="detail-key-facts">${items.map(item=>`<span class="dkf-item">${item}</span>`).join('<span class="dkf-sep" aria-hidden="true"> · </span>')}</div>`:'';
+  const seriesText=seriesName?`${e(seriesName)}${code?` <span class="dkf-code">${e(code)}</span>`:''}`:(code?e(code):'');
+  const seriesChip=seriesText?(seriesHref?`<a class="dkf-chip dkf-series" href="${e(seriesHref)}" data-spa>${seriesText}</a>`:`<span class="dkf-chip dkf-series">${seriesText}</span>`):'';
+  const numHtml=detailNumber(c,selected),numChip=numHtml?`<span class="dkf-chip dkf-number">${numHtml}</span>`:'';
+  const rawRarity=selected?.rarity||c.rarity||'',rarityHtml=rawRarity?rarityMarkup(typeof rarityText==='function'?rarityText(rawRarity):rawRarity,gid):'';
+  const rarityChip=rarityHtml?`<span class="dkf-chip dkf-rarity">${rarityHtml}</span>`:'';
+  const items=[seriesChip,numChip,rarityChip].filter(Boolean);
+  return items.length?`<div class="detail-key-facts">${items.join('')}</div>`:'';
 }
 // 詳細頁的收藏按鈕：和卡牆的 ☆ 同一個開關，不顯示張數。
 function renderDetailCollect(){
@@ -1115,7 +1167,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       return `<button type="button" class="strip-showcase-btn" data-strip-showcase="${idx}">${t('整組展示')}</button>`;
     };
     const renderStrip=(list,imgW)=>`<div class="art-strip">${list.map(item=>{
-      const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',cap=`<span class="cap"><b>${e(name(item))}</b>${r?' '+r:''}${num?' '+num:''}</span>`;
+      const r=rarityMarkup(item.rarity,item.game),rPlain=rarityInfo(item.rarity,item.game).text||item.rarity||'',num=item.officialCardNumber?e(item.officialCardNumber):'',fullCap=[name(item),rPlain,item.officialCardNumber].filter(Boolean).join(' '),cap=`<span class="cap" title="${e(fullCap)}"><b>${e(name(item))}</b>${r?' '+r:''}${num?' '+num:''}</span>`;
       if(item.current)return `<div class="rec-strip-item here" aria-current="page">${recImg(item,imgW)}${cap}</div>`;
       return `<a class="rec-strip-item" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,imgW)}${cap}</a>`;
     }).join('')}</div>`;
@@ -1138,7 +1190,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       parts.push(`<nav class="recs-nav" aria-label="${e(t('同系列上下張'))}">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
     }
     if(otherStrips.length){
-      parts.push(block(t('這套還有{n}組插畫',{n:otherStrips.length}),t('同一套裡其他畫家的連圖插畫'),`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'',btn=showcaseBtn(s),foot=il||btn?`<div class="strip-pair-foot">${il?`<p class="strip-by">${t('畫家 {il}',{il:e(il)})}</p>`:''}${btn}</div>`:'';return `<div class="strip-pair-col">${renderStrip(s,150)}${foot}</div>`}).join('')}</div>`));
+      parts.push(block(t('這套還有{n}組插畫',{n:otherStrips.length}),t('同一套裡其他畫家的連圖插畫'),`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'',btn=showcaseBtn(s),foot=il||btn?`<div class="strip-pair-foot">${il?`<p class="strip-by">${t('畫家 {il}',{il:e(il)})}</p>`:''}${btn}</div>`:'';return `<div class="strip-pair-col">${renderStrip(s,76)}${foot}</div>`}).join('')}</div>`));
     }
     if(groupItems.length){
       const why=e([...new Set(groupItems.map(x=>x.groupLabel).filter(Boolean))].join('、'));
@@ -1153,7 +1205,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       const curName=ctx.card?name(ctx.card):name(sameNameItems[0]);
       parts.push(block(t('{name} 的其他版本',{name:e(curName)}),t('同一套裡的不同稀有度'),renderShelf(sameNameItems)));
     }
-    const relatedHtml=`<section class="detail-related recs" aria-labelledby="detailRelatedTitle"><h2 class="recs-title" id="detailRelatedTitle">${t('你可能有興趣')}</h2><p class="recs-lede">${t('依這張卡的系列、稀有度、畫家與進化關係挑出來的，不是廣告。')}</p>${parts.join('')}</section>`;
+    const relatedHtml=`<section class="detail-related recs" aria-labelledby="detailRelatedTitle"><h2 class="recs-title" id="detailRelatedTitle" title="${e(t('依這張卡的系列、稀有度、畫家與進化關係挑出來的，不是廣告。'))}">${t('你可能有興趣')}</h2>${parts.join('')}</section>`;
     const priceSec=host.querySelector('#detailPrice');
     if(priceSec&&typeof priceSec.insertAdjacentHTML==='function')priceSec.insertAdjacentHTML('afterend',relatedHtml);
     else host.insertAdjacentHTML('beforeend',relatedHtml);
@@ -1201,14 +1253,12 @@ openCard=async function(id,options={}){
       return `<div class="detail-ver-switch"><div class="view-switch" role="group" aria-label="${e(t('切換版本'))}">${list.map(p=>{const extra=perRegion[p.region]>1?(parallelLabel(p,gid)||p.localCardNumber||''):'',label=`${e(rn(p.region,c.game))}${extra?` <small>${e(extra)}</small>`:''}${noOwnImage(p)?` <small>· ${t('無圖')}</small>`:''}`;return String(p.cardId)===String(selectedPrinting?.cardId)?`<button type="button" class="on" aria-pressed="true">${label}</button>`:`<button type="button" aria-pressed="false" data-version-card="${e(p.cardId)}">${label}</button>`}).join('')}</div></div>`})();
     detailTitleInfo=cardTitleParts(c,selectedPrinting);syncPageTitle();const crumbSeries=printingSeries(c,selectedPrinting),detailCrumbs=crumbsMarkup([...crumbTrail(gid,crumbSeries?.region||selectedPrinting?.region,crumbSeries,typeof c.game==='object'?c.game:null),{label:name(c)}]);
     const viewingRegion=selectedPrinting?.region||c.region||'';activeDetailViewingRegion=viewingRegion;
-    const priceSlot=detailPriceMarkup(c,[])?`<div class="detail-price-slot" data-price-slot aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div>`:'';
     const subname=detailSubname(c),hideZhPending=!zhPart.name&&(gid==='yugioh'||gid==='union-arena'),copyText=formatCardCopyText(c,selectedPrinting,crumbSeries);
-    const isPokemon=gid==='pokemon',quickShopsHtml=!isPokemon&&window.PriceTimeline?.snkrdunkMarkup?`<div class="detail-quick-shops">${window.PriceTimeline.snkrdunkMarkup(c,cardNumberLabel(c),gid)}</div>`:'';
     const artAttrs=detailImageUrl?`role="button" tabindex="0" ${zoomSourceAttribute} aria-label="${e(t('點擊放大卡圖；移動游標可傾斜查看'))}"`:'';
     const factsListHtml=`<dl class="card-identity">${hideZhPending||(zhPart.name&&!zhPart.note&&!["derived-same-name","derived-cross-series"].includes(c.metadata?.nameZhBasis))?"":`<div><dt>${t('中文名')}</dt><dd>${e(zhName)}${zhPart.note?` <small class="meta" title="${e(t('台版來源在名稱後附加的標記'))}">${e(zhPart.note)}</small>`:''}${c.nameZh&&['derived-same-name','derived-cross-series'].includes(c.metadata?.nameZhBasis)?` <small class="meta" title="${e(c.metadata.nameZhBasis==='derived-cross-series'?t('台版未收錄這張卡；中文名沿用其他系列同日文名卡片的台版官方名稱'):t('台版未收錄這張卡；中文名沿用同系列同日文名卡片的台版官方名稱'))}">${t('參考同名譯名')}</small>`:''}</dd></div>`}<div><dt>${t('卡號')}</dt><dd>${detailNumber(c,selectedPrinting)}${listingNote(c)}</dd></div><div><dt>${t('稀有度')}</dt><dd>${rarities}${ps.filter(p=>p.metadata?.rarityBeforeOfficial?.rarity&&p.rarity).map(p=>` <small class="meta" title="${e(t('依日本官方卡片資料修正；原資料來源標為 {rarity}',{rarity:p.metadata.rarityBeforeOfficial.rarity}))}">${e(t('{region}依官方修正（原資料為 {rarity}）',{region:rn(p.region,c.game),rarity:p.metadata.rarityBeforeOfficial.rarity}))}</small>`).join('')}</dd></div>${cardMetadataRows(c)}</dl>`;
     const morePanelHtml=`<details class="dpanel dpanel-more"><summary>${t('版本與資料來源')}</summary><div class="dpanel-more-body">${factsListHtml}<div class="dpanel-more-versions"><h4 class="dpanel-sub-title">${t('收錄版本')}</h4>${tipMarkup(t('收錄版本的顯示規則'),t('每個版本分別標示語言、卡號與稀有度；沒有日版時依序顯示台版、美版、韓版或其他版本。'))}<div class="version-list">${versions||`<div class="state">${t('版本待補')}</div>`}</div></div>${detailInfoMeta(c,ps,selectedPrinting)}${officialRulesLink(c,selectedPrinting)}</div></details>`;
     const keepScroll=options.keepPosition?{box:box.scrollTop||0,visual:box.querySelector('.detail-visual')?.scrollTop||0,related:box.querySelector('.detail-related')?.scrollTop||0}:null;
-    const thumbFrom=versionThumbState(box);box.removeAttribute('aria-busy');box.innerHTML=`${detailCrumbs}<div class="detail detail-flow" data-ip="${e(gid)}"><div class="detail-visual"><div class="detail-visual-stage"><div class="detail-art tilt-card" ${artAttrs}><div class="tilt-card-surface">${resilientImage(standIn?'':detailImageUrl,name(c),t('這張卡尚未收錄可公開顯示的圖片'),{...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,fallbacks:[...detailImageSources,...(c.fallbackImageUrls||[])]})}<span class="tilt-shine" aria-hidden="true"></span></div></div></div><div class="detail-position">${detailImageUrl?`<small class="meta detail-zoom-hint">${t('點擊卡圖可放大')}</small>`:`<small class="meta">${t('圖片來源待補')}</small>`}</div>${versionChips}${standIn?`<p class="detail-standin" role="status">${e(t('{region}卡圖還沒收錄，先顯示{from}的圖。',{region:rn(selectedPrinting.region,c.game),from:rn(standInFrom.region,c.game)}))}</p>`:''}<h2>${e(name(c))}</h2>${subname?`<div class="detail-subname">${e(subname)}</div>`:""}${priceSlot}<div class="detail-actions"><div class="detail-collect" data-detail-collect="${e(collectKey)}" role="group" aria-label="${e(t('我的收藏'))}"></div>${copyText?`<button type="button" class="detail-copy-btn" data-detail-copy="${e(copyText)}">${t('複製卡名／卡號')}</button>`:''}</div><p class="detail-ip">${e(c.game?.nameZh?t(c.game.nameZh):G(c.game).nameZh?t(G(c.game).nameZh):c.game)}</p></div><div class="detail-flow-main">${detailKeyFacts(c,selectedPrinting)}<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><h3 class="detail-section-title" id="detailPriceTitle" tabindex="-1">${t('價格')}</h3>${quickShopsHtml}<div data-price-body aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div></section>${cardTextBlock(c)}${morePanelHtml}</div></div>`;
+    const thumbFrom=versionThumbState(box);box.removeAttribute('aria-busy');box.innerHTML=`${detailCrumbs}<div class="detail detail-flow" data-ip="${e(gid)}"><div class="detail-visual"><div class="detail-visual-stage"><div class="detail-art tilt-card" ${artAttrs}><div class="tilt-card-surface">${resilientImage(standIn?'':detailImageUrl,name(c),t('這張卡尚未收錄可公開顯示的圖片'),{...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,fallbacks:[...detailImageSources,...(c.fallbackImageUrls||[])]})}<span class="tilt-shine" aria-hidden="true"></span></div></div></div><div class="detail-position">${detailImageUrl?`<small class="meta detail-zoom-hint">${t('點擊卡圖可放大')}</small>`:`<small class="meta">${t('圖片來源待補')}</small>`}</div>${versionChips}${standIn?`<p class="detail-standin" role="status">${e(t('{region}卡圖還沒收錄，先顯示{from}的圖。',{region:rn(selectedPrinting.region,c.game),from:rn(standInFrom.region,c.game)}))}</p>`:''}<div class="detail-actions"><div class="detail-collect" data-detail-collect="${e(collectKey)}" role="group" aria-label="${e(t('我的收藏'))}"></div>${copyText?`<button type="button" class="detail-copy-btn" data-detail-copy="${e(copyText)}">${t('複製卡名／卡號')}</button>`:''}</div><p class="detail-ip">${e(c.game?.nameZh?t(c.game.nameZh):G(c.game).nameZh?t(G(c.game).nameZh):c.game)}</p></div><div class="detail-flow-main"><div class="detail-head"><h2>${e(name(c))}</h2>${subname?`<div class="detail-subname">${e(subname)}</div>`:''}</div>${detailKeyFacts(c,selectedPrinting)}<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><div class="detail-headline-box"><h3 class="detail-section-title sr-only" id="detailPriceTitle" tabindex="-1">${t('價格')}</h3><div class="detail-headline-price" data-price-headline aria-busy="true">${detailHeadlineMarkup({loading:true})}</div></div><div data-price-body aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div></section>${cardTextBlock(c)}${morePanelHtml}</div></div>`;
     renderedCards.set(collectKey,c);activateDetailInteractions();renderDetailCollect();
     const copyBtn=box.querySelector('[data-detail-copy]');if(copyBtn)copyBtn.onclick=()=>copyCardText(copyBtn.dataset.detailCopy,copyBtn);
     box.querySelectorAll('[data-version-card]').forEach(button=>{button.onclick=()=>openCard(button.dataset.versionCard,{keepPosition:true})});mountVersionThumb(box,thumbFrom);if(keepScroll){box.scrollTop=keepScroll.box;const v=box.querySelector('.detail-visual');if(v)v.scrollTop=keepScroll.visual}else{box.scrollTop=0;const dlg=$('modal')?.querySelector?.('.dialog');if(dlg)dlg.scrollTop=0}if(refocus){const more=box.querySelector('.dpanel-more');if(more)more.open=true}if(refocusTop)box.querySelector('.detail-ver-switch .on')?.focus();else if(refocus){const current=box.querySelector('.version-list [aria-current="true"]');if(current){current.tabIndex=-1;current.focus()}}
@@ -1220,12 +1270,25 @@ openCard=async function(id,options={}){
     if(stale())return;
     const markets=m.records?.length?m.records.map(r=>`<div class="market"><b>${e(r.provider)}</b> · ${e(r.priceType)} · ${e(r.currency)} ${Number(r.amount).toLocaleString()}</div>`).join(''):`<div class="state">${t('目前沒有可靠對應價格，不以假價格補空白。')}</div>`;
     const marketErrBanner=marketFailed?`<div class="state ptl-err" role="status"><span>${e(marketRateLimited?t('查詢太頻繁，請一分鐘後再試。'):t('行情資料暫時無法讀取，不影響其他資料。'))}</span> <button type="button" class="ptl-retry" data-market-retry>${t('重試')}</button></div>`:'';
-    const body=box.querySelector('[data-price-body]');body.innerHTML=`<div class="price-overview" data-price-overview></div><section class="dpanel dpanel-trend"><h4 class="dpanel-title">${t('價格走勢')}</h4><div class="price-trend" data-price-trend="${e(id)}"></div></section><details class="dpanel dpanel-more price-more"><summary>${t('更多行情與賣場連結')}</summary><div class="graded-prices" id="graded-prices" data-graded-prices tabindex="-1"></div></details><details class="ptl-details"><summary>${t('這個價格怎麼來的？各版本明細')}</summary><p class="meta">${t('平台參考價，不是成交價或台灣行情。')}${tipMarkup(t('價格紀錄怎麼算'),`<p>${t('新台幣用今日匯率換算，過去的點也一樣。')}</p><p>${t('價格變動約 2% 以上或滿 7 天才新增一筆紀錄，沒紀錄的日子沿用前一筆。')}</p>`)}</p>${versionPriceTable(m,c.game&&typeof c.game==='object'?c.game.id:c.game,selectedPrinting?.cardId)}${typeof marketBlock==='function'?marketBlock(m,c.game):`<p class="meta">${e(m.meta?.warning||t('不同價格性質不混算。'))}</p>${markets}`}</details>`;body.removeAttribute('aria-busy');
+    const body=box.querySelector('[data-price-body]');body.innerHTML=`<section class="dpanel dpanel-trend"><h4 class="dpanel-title">${t('價格走勢')}</h4><div class="price-trend" data-price-trend="${e(id)}"></div></section><details class="dpanel dpanel-more price-platforms-fold"><summary>${t('各平台價格')}</summary><div class="price-overview" data-price-overview></div></details><details class="dpanel dpanel-more price-more"><summary>${t('更多行情與賣場連結')}</summary><div class="graded-prices" id="graded-prices" data-graded-prices tabindex="-1"></div></details><details class="ptl-details"><summary>${t('這個價格怎麼來的？各版本明細')}</summary><p class="meta">${t('平台參考價，不是成交價或台灣行情。')}${tipMarkup(t('價格紀錄怎麼算'),`<p>${t('新台幣用今日匯率換算，過去的點也一樣。')}</p><p>${t('價格變動約 2% 以上或滿 7 天才新增一筆紀錄，沒紀錄的日子沿用前一筆。')}</p>`)}</p>${versionPriceTable(m,c.game&&typeof c.game==='object'?c.game.id:c.game,selectedPrinting?.cardId)}${typeof marketBlock==='function'?marketBlock(m,c.game):`<p class="meta">${e(m.meta?.warning||t('不同價格性質不混算。'))}</p>${markets}`}</details>`;body.removeAttribute('aria-busy');
     if(marketErrBanner)body.innerHTML=marketErrBanner+body.innerHTML;
     body.querySelector?.('[data-market-retry]')?.addEventListener?.('click',()=>openCard(id,{keepPosition:true}),{once:true});
-    activeDetailViewingRegion=viewingRegion;const slot=box.querySelector('[data-price-slot]');if(slot)slot.outerHTML=detailPriceMarkup(c,m.records);
-    bindPriceTrend(c.game,m,c);
-    const bindDetailPrice=()=>{const box=$('detail');box.querySelector('[data-detail-price]')?.addEventListener('click',jumpToPrice);const retry=box.querySelector('[data-detail-price-retry]');if(retry)retry.onclick=async()=>{retry.disabled=true;retry.querySelector('.dp-note').textContent=t('正在重新讀取…');let fresh=null;try{const r=await fetch('/api/cards/'+encodeURIComponent(id),{cache:'no-store'});fresh=r.ok?(await r.json()).data:null}catch{}if(stale())return;activeDetailViewingRegion=viewingRegion;retry.outerHTML=detailPriceMarkup(fresh||c,m.records);bindDetailPrice()}};bindDetailPrice();detailPainted('price')
+    activeDetailViewingRegion=viewingRegion;
+    const hlSlot=box.querySelector('[data-price-headline]');
+    const hlState={primary:headlineFromCardMarket(c,m,viewingRegion),platforms:undefined};
+    const paintHeadline=(patch={})=>{
+      if(stale()||!hlSlot?.isConnected)return;
+      if(patch.primary)hlState.primary=patch.primary;
+      if('platforms' in patch)hlState.platforms=patch.platforms;
+      const others=otherPlatformPrices(hlState.primary,hlState.platforms,m,gid,viewingRegion);
+      hlSlot.innerHTML=detailHeadlineMarkup({primary:hlState.primary,others,retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')});
+      hlSlot.removeAttribute('aria-busy');
+      const retry=hlSlot.querySelector?.('[data-detail-price-retry]');
+      if(retry)retry.onclick=async()=>{retry.disabled=true;const note=retry.querySelector('.dp-note');if(note)note.textContent=t('正在重新讀取…');let fresh=null;try{const r=await fetch('/api/cards/'+encodeURIComponent(id),{cache:'no-store'});fresh=r.ok?(await r.json()).data:null}catch{}if(stale())return;activeDetailViewingRegion=viewingRegion;hlState.primary=headlineFromCardMarket(fresh||c,m,viewingRegion);paintHeadline()};
+    };
+    paintHeadline();
+    bindPriceTrend(c.game,m,c,viewingRegion,paintHeadline);
+    detailPainted('price')
   }catch(error){if(stale())return;box.removeAttribute('aria-busy');if(!error?.network)console.error('openCard',error);box.innerHTML=`<div class="state">${e(detailFailText(error))} <button type="button" class="notice-retry" data-detail-retry>${t('重試')}</button></div>`;const retry=box.querySelector('[data-detail-retry]');if(retry){retry.onclick=()=>openCard(id,options);if(refocus)retry.focus()}detailPainted('error')}
 };
 window.openCard=openCard;

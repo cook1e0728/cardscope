@@ -92,7 +92,7 @@ test('one count everywhere: 款數 and 張數 come from quantity only, so the fi
 
 test('collection page: wall rows keep the saved snapshot, the side list counts only games that are known, and version labels follow the game', () => {
   assert.match(ui, /choiceLabels\(meta\.choices\|\|\[\],meta\.game\)/);
-  assert.match(ui, /bindPriceTrend\(c\.game,m,c\)/);
+  assert.match(ui, /bindPriceTrend\(c\.game,m,c/);
   assert.doesNotMatch(ui, /最近瀏覽系列|collStatRecent|recentSeriesCount|collectionGameCount/);
   const meta = { a: { v: 1, game: 'pokemon', region: 'JP', seriesId: 's1', nameZh: '皮卡丘', officialCardNumber: '025', rarity: 'RR', image: 'https://x.test/a.png', version: '版本 2' }, b: { v: 1, game: 'onepiece' }, c: {} };
   const sandbox = vm.createContext({ collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });
@@ -189,7 +189,7 @@ test('詳細頁收藏按鈕: 寶箱＋「加入收藏／已收藏」一鍵切換
   click('toggle');
   assert.equal(c.run('watchQuantity("k1")'), 0);
   assert.match(slot.innerHTML, />加入收藏</);
-  assert.match(ui, /<h2>\$\{e\(name\(c\)\)\}<\/h2>(?:\$\{subname\?`<div class="detail-subname">\$\{e\(subname\)\}<\/div>`:""\})(?:\$\{priceSlot\})?<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'right under the card name (the reference price row may sit between)');
+  assert.match(ui, /<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'collect actions sit in detail-actions');
   assert.match(ui, /\.detail-collect button\{min-width:44px;min-height:44px/);
 });
 

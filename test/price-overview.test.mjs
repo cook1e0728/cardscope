@@ -101,9 +101,12 @@ test('load reports the platform summary to the overview, including unreadable an
   assert.equal(empty[0].platforms.recent.length, 0);
 });
 
-test('the side panel puts the overview on top, with anchored sections and no second comparison table', () => {
-  const body = ui.slice(ui.indexOf('body.innerHTML=`<div class="price-overview"'), ui.indexOf('body.innerHTML=`<div class="price-overview"') + 400);
-  assert.ok(body.indexOf('data-price-overview') >= 0 && body.indexOf('data-price-overview') < body.indexOf('dpanel-trend'));
+test('the price body puts the trend chart first, then folded platform overview and anchored sections, with no second comparison table', () => {
+  const start = ui.indexOf('body.innerHTML=`<section class="dpanel dpanel-trend">');
+  assert.ok(start >= 0);
+  const body = ui.slice(start, start + 500);
+  assert.ok(body.indexOf('dpanel-trend') >= 0 && body.indexOf('dpanel-trend') < body.indexOf('data-price-overview'));
+  assert.match(body, /<details class="dpanel dpanel-more price-platforms-fold"><summary>\$\{t\('各平台價格'\)\}<\/summary><div class="price-overview" data-price-overview><\/div><\/details>/);
   assert.match(body, /id="graded-prices" data-graded-prices/);
   assert.match(ui, /ebay\.id='ebay-listings'/);
   assert.match(ui, /onPlatforms:paint/);

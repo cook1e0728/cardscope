@@ -17,10 +17,11 @@ test('DES-04：價格區一層白卡，卡內小項目改細線，不再盒中�
   assert.match(css,/#detail :is\(\.price-overview,\.dpanel-trend\) :is\(\.pov-row,\.ebay-item,\.ptl-now,\.pov-list>\*\)\{background:transparent;border:0;border-top:1px solid #EFEAE0/);
 });
 
-test('DES-15：走勢大數字 32px（手機 28px），讀法說明收進摺疊，淡底方格只在電腦版',async()=>{
+test('DES-15：頭條大價格 32px、走勢卡採精簡小讀數且無縮圖，讀法說明收進摺疊，淡底方格只在電腦版',async()=>{
   const [layout,timeline,css]=await Promise.all([read('catalog-layout.css'),read('price-timeline.js'),read('look-v2.css')]);
-  assert.match(layout,/\.ptl-big\{font-size:32px;/);
-  assert.match(layout,/\.ptl-big\{font-size:28px\}/);
+  assert.match(css,/\.dhp-amount\{font-size:32px;/);
+  assert.match(layout,/\.ptl-val\{font-size:16px;/);
+  assert.doesNotMatch(timeline,/ptl-mini/);
   assert.match(timeline,/<details class="ptl-howto"><summary>\$\{t\('ⓘ 圖表怎麼看'\)\}<\/summary><p class="ptl-caption" data-r="caption"><\/p><\/details>/);
   assert.match(css,/@media \(min-width:1000px\)\{html\.look-clean body\[data-view\] #detail \.ptl-cells>div\{background:#F7F3EA/);
 });
