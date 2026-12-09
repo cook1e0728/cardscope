@@ -8,6 +8,9 @@ import {
   EBAY_SEARCH_URL,
   EBAY_TOKEN_URL,
   EBAY_TTL_MS,
+  EBAY_TIERS,
+  ebayTierQueries,
+  pickTier,
   ebayQuery,
   pickListings
 } from './ebay-listings.mjs';
@@ -2727,12 +2730,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (!query) return { status: 'unsupported', enabled, limited: false, items: [] };
     if (!enabled) return { status: 'not-configured', enabled: false, limited: false, items: [] };
 
-    const campaign = epnCampaign(), cacheKey = campaign ? `${query.key}|epn` : query.key;
+    // ADR 0063：tiers 模式一張卡查 3 次（鑑定、裸卡 NM、裸卡 LP），回傳品相四格；額度也算 3 次。
+    const tiered = input.tiers === true, cost = tiered ? 3 : 1;
+    const campaign = epnCampaign(), cacheKey = `${query.key}${tiered ? '|tiers' : ''}${campaign ? '|epn' : ''}`;
     const current = now();
     const memHit = ebayCache.get(cacheKey);
-    if (memHit && memHit.expiresAt > current) {
-      return { status: memHit.items.length ? 'ok' : 'no-match', enabled: true, limited: false, items: memHit.items };
-    }
+    if (memHit && memHit.expiresAt > current) return memHit.result;
     if (ebayPending.has(cacheKey)) { const shared = ebayPending.get(cacheKey); return joinInFlight(shared, () => { if (ebayPending.get(cacheKey) === shared) ebayPending.delete(cacheKey); }, () => lookupEbayListings(input, ctx)); }
 
     const task = (async () => {
@@ -2751,10 +2754,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
         ebayQuota.syncedFromKv = true;
       }
-      if (ebayQuota.used >= dailyLimit) {
-        return { status: 'limited', enabled: true, limited: true, items: [] };
+      if (ebayQuota.used + cost > dailyLimit) {
+        return { status: 'limited', enabled: true, limited: true, items: [], ...(tiered ? { tiers: {} } : {}) };
       }
-      ebayQuota.used++;
+      ebayQuota.used += cost;
       // 節流 KV 配額寫入：首筆、每累計 10 次、滿 1 分鐘或達上限才同步，避免冷 isolate 放大寫入。
       if (shouldFlushQuota(ebayQuota, dailyLimit, current)) {
         ebayQuota.lastWriteUsed = ebayQuota.used;
@@ -2764,21 +2767,43 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }
 
       const auth = await getEbayAccessToken(clientId, clientSecret, ctx);
-      const response = await fetchFn(`${EBAY_SEARCH_URL}?${new URLSearchParams(query.params)}`, {
-        signal: AbortSignal.timeout(10000),
-        headers: {
-          Authorization: `Bearer ${auth}`,
-          'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US',
-          ...(campaign ? { 'X-EBAY-C-ENDUSERCTX': `affiliateCampaignId=${campaign}` } : {}),
-          Accept: 'application/json'
-        }
-      });
-      if (!response.ok) throw new Error(`EBAY_SEARCH_${response.status}`);
-      const body = await response.json();
-      const items = campaign ? withAffiliateUrls(pickListings(body, query.number, { altArt: query.altArt }), body) : pickListings(body, query.number, { altArt: query.altArt });
-      if (ebayCache.size >= 500) ebayCache.delete(ebayCache.keys().next().value);
-      ebayCache.set(cacheKey, { items, expiresAt: now() + EBAY_TTL_MS });
-      return { status: items.length ? 'ok' : 'no-match', enabled: true, limited: false, items };
+      const search = async params => {
+        const response = await fetchFn(`${EBAY_SEARCH_URL}?${new URLSearchParams(params)}`, {
+          signal: AbortSignal.timeout(10000),
+          headers: {
+            Authorization: `Bearer ${auth}`,
+            'X-EBAY-C-MARKETPLACE-ID': 'EBAY_US',
+            ...(campaign ? { 'X-EBAY-C-ENDUSERCTX': `affiliateCampaignId=${campaign}` } : {}),
+            Accept: 'application/json'
+          }
+        });
+        if (!response.ok) throw new Error(`EBAY_SEARCH_${response.status}`);
+        return response.json();
+      };
+      const affiliate = (items, body) => campaign ? withAffiliateUrls(items, body) : items;
+      let result, partial = false;
+      if (tiered) {
+        // 三次查詢各自成敗：一次失敗只讓那幾格寫「暫時讀不到」（null），不丟掉其他格；全部失敗才算整體失敗。
+        const tiers = {}, plans = ebayTierQueries(query);
+        const settled = await Promise.allSettled(plans.map(plan => search(plan.params)));
+        settled.forEach((outcome, i) => {
+          for (const tier of plans[i].tiers) tiers[tier] = outcome.status === 'fulfilled' ? affiliate(pickTier(outcome.value, query.number, { altArt: query.altArt, tier, name: input.name, japanese: query.japanese }), outcome.value) : null;
+        });
+        if (settled.every(outcome => outcome.status === 'rejected')) throw settled[0].reason;
+        partial = settled.some(outcome => outcome.status === 'rejected');
+        const any = EBAY_TIERS.some(tier => tiers[tier]?.length);
+        result = { status: any ? 'ok' : partial ? 'error' : 'no-match', enabled: true, limited: false, items: [], tiers, fetchedAt: new Date(now()).toISOString() };
+      } else {
+        const body = await search(query.params);
+        const items = affiliate(pickListings(body, query.number, { altArt: query.altArt }), body);
+        result = { status: items.length ? 'ok' : 'no-match', enabled: true, limited: false, items };
+      }
+      // 有一格讀失敗就不快取，下次開卡重查。
+      if (!partial) {
+        if (ebayCache.size >= 500) ebayCache.delete(ebayCache.keys().next().value);
+        ebayCache.set(cacheKey, { result, expiresAt: now() + EBAY_TTL_MS });
+      }
+      return result;
     })().finally(() => {
       if (ebayPending.get(cacheKey) === task) ebayPending.delete(cacheKey);
     });
@@ -3788,7 +3813,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             name: url.searchParams.get('name') || '',
             set: url.searchParams.get('set') || '',
             number: url.searchParams.get('number') || '',
-            altArt: url.searchParams.get('alt') === '1'
+            altArt: url.searchParams.get('alt') === '1',
+            tiers: url.searchParams.get('tiers') === '1',
+            jp: url.searchParams.get('jp') === '1'
           };
           const query = ebayQuery(input);
           if (!query) return jsonRes(400, { error: '參數無效' });
@@ -3797,13 +3824,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (!clientId || !clientSecret) {
             return jsonRes(200, { data: { status: 'not-configured', enabled: false, limited: false, items: [] } });
           }
-          const cacheReq = canonicalEdgeKeyRequest('ebay-listings', '/api/ebay-listings', { q: epnCampaign() ? `${query.key}|epn` : query.key });
+          const cacheReq = canonicalEdgeKeyRequest('ebay-listings', '/api/ebay-listings', { q: `${query.key}${input.tiers ? '|tiers' : ''}${epnCampaign() ? '|epn' : ''}` });
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
           try {
             const data = await lookupEbayListings(input, ctx);
             const res = jsonRes(200, { data });
-            if (data.status === 'ok' || data.status === 'no-match') {
+            // 品相四格有任一格讀失敗（null）就不進邊緣快取。
+            if ((data.status === 'ok' || data.status === 'no-match') && !Object.values(data.tiers || {}).includes(null)) {
               writeEdgeCache(ctx, cacheReq, res, 'public, max-age=3600');
             }
             return res;

@@ -522,6 +522,14 @@ html.look-clean .detail .detail-section-title{scroll-margin-top:calc(var(--btn-h
 .detail-price-section [data-price-body]>.state{margin:0}
 /* P2：eBay 現售掛牌價（側板價格區）：自成一區，排在鑑定卡成交價上面；單欄排法，≥1600px 的 352px 右欄與手機都不橫向溢出（長標題與賣家名稱自己換行） */
 .ebay-listings .meta{margin:0 0 8px;font-size:var(--fs-sub);font-weight:400;color:var(--v2-ink-2)}
+.ebay-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 8px}
+.ebay-tier{padding:10px;border-radius:8px;background:#fff;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ebay-tier h5{margin:0;font-size:var(--fs-sub);color:var(--v2-ink-2)}
+.ebay-tier-price{font-size:1.25rem;font-weight:700}
+.detail .ebay-tier .ebay-tier-price{color:var(--v2-ink)}
+.ebay-tier-none{margin:0;color:var(--v2-ink-2)}
+.ebay-tier-tag{font-size:var(--fs-sub);font-weight:700}
+.ebay-tier details .ebay-list{margin-top:6px}
 .ebay-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .ebay-item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding:8px;border-radius:8px;background:#fff}
 .ebay-item:not(:has(.ebay-img)){grid-template-columns:minmax(0,1fr)}

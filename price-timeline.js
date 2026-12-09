@@ -343,21 +343,36 @@
   // 純函式：可畫的掛牌（連結要合格、已結束的不列），順序不動。
   const ebayItems=(items,now=Date.now())=>(Array.isArray(items)?items:[]).filter(item=>ebayLink(item?.itemWebUrl)&&item.title&&ebayMoney(item.price)&&!(Date.parse(item.itemEndDate)<now)).slice(0,EBAY_SHOWN);
   const ebayNote=status=>({'no-match':t('目前沒有對得上這張卡的掛牌。'),limited:t('今天的 eBay 查詢次數已用完，明天再試。'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。'),'not-configured':t('eBay 掛牌資料目前沒有開放。'),loading:t('正在讀取 eBay 掛牌…')})[status]||t('暫時讀不到。');
+  // ADR 0063 品相四格：每格是 eBay 依「價格＋運費」排序、過濾後的第一筆真實掛單，不是算出來的參考價（eBay API 條款禁止推算價格）。
+  const EBAY_TIERS=[['nm',t('裸卡 A≈（Near Mint）')],['lp',t('裸卡 B≈（Lightly Played）')],['psa10','PSA 10'],['bgs10','BGS 10']];
+  const tierItems=data=>EBAY_TIERS.flatMap(([key])=>ebayItems(data?.tiers?.[key]));
+  function ebayRow(item){const image=ebayImage(item.image),ship=item.shipping?(Number(item.shipping.value)===0?t('免運費'):t('運費 {amount}',{amount:ebayMoney(item.shipping)})):t('運費另計');
+      return `<li class="ebay-item">${image?`<img class="ebay-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="ebay-body"><a class="ebay-title" href="${esc(ebayLink(item.itemWebUrl))}" target="_blank" rel="${item.affiliate===true?'sponsored noopener noreferrer':'noopener noreferrer'}">${esc(item.title)}<span class="sr-only">${t('（eBay 外部網站，另開分頁）')}</span></a><div class="ebay-money"><b class="ebay-price">${esc(ebayMoney(item.price))}</b><span class="ebay-ship">${esc(ship)}</span></div><div class="ebay-meta">${item.condition?`<span>${esc(t('狀態：{value}',{value:item.condition}))}</span>`:''}${item.seller?`<span>${esc(t('賣家：{value}',{value:item.seller}))}</span>`:''}</div></div></li>`}
+  const shipText=item=>item.shipping?(Number(item.shipping.value)===0?t('免運費'):t('運費 {amount}',{amount:ebayMoney(item.shipping)})):t('運費另計');
+  function tierCell([key,label],data){
+    const raw=data?.tiers?.[key],items=ebayItems(raw),first=items[0];
+    if(raw===null)return `<div class="ebay-tier"><h5>${esc(label)}</h5><p class="ebay-tier-none">${t('暫時讀不到。')}</p></div>`;
+    if(!first)return `<div class="ebay-tier"><h5>${esc(label)}</h5><p class="ebay-tier-none">${t('目前沒有掛單')}</p></div>`;
+    const black=key==='bgs10'&&first.blackLabel===true?` <span class="ebay-tier-tag">${t('黑標')}</span>`:'';
+    return `<div class="ebay-tier"><h5>${esc(label)}</h5><a class="ebay-tier-price" href="${esc(ebayLink(first.itemWebUrl))}" target="_blank" rel="${first.affiliate===true?'sponsored noopener noreferrer':'noopener noreferrer'}">${esc(ebayMoney(first.price))}<span class="sr-only">${t('（eBay 外部網站，另開分頁）')}</span></a>${black}<span class="ebay-ship">${esc(shipText(first))}</span><details><summary>${t('看 {count} 筆掛單',{count:items.length})}</summary><ol class="ebay-list">${items.map(ebayRow).join('')}</ol></details></div>`;
+  }
   function ebayMarkup(data){
-    const items=data?.status==='ok'?ebayItems(data.items):[],note=items.length?'':ebayNote(data?.status==='ok'?'no-match':data?.status);
+    const tiered=Boolean(data?.tiers),items=data?.status==='ok'?(tiered?tierItems(data):ebayItems(data.items)):[],note=items.length?'':ebayNote(data?.status==='ok'?'no-match':data?.status);
     const retry=!items.length&&(!data||data.status==='rate-limited'||data.status==='error')?` <button type="button" class="ptl-retry" data-ebay-retry>${t('重試')}</button>`:'';
-    const rows=items.map(item=>{const image=ebayImage(item.image),ship=item.shipping?(Number(item.shipping.value)===0?t('免運費'):t('運費 {amount}',{amount:ebayMoney(item.shipping)})):t('運費另計');
-      return `<li class="ebay-item">${image?`<img class="ebay-img" src="${esc(image)}" alt="" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="ebay-body"><a class="ebay-title" href="${esc(ebayLink(item.itemWebUrl))}" target="_blank" rel="${item.affiliate===true?'sponsored noopener noreferrer':'noopener noreferrer'}">${esc(item.title)}<span class="sr-only">${t('（eBay 外部網站，另開分頁）')}</span></a><div class="ebay-money"><b class="ebay-price">${esc(ebayMoney(item.price))}</b><span class="ebay-ship">${esc(ship)}</span></div><div class="ebay-meta">${item.condition?`<span>${esc(t('狀態：{value}',{value:item.condition}))}</span>`:''}${item.seller?`<span>${esc(t('賣家：{value}',{value:item.seller}))}</span>`:''}</div></div></li>`}).join('');
-    return `<section class="ptl-now ebay-listings"><h4>${t('eBay 現售掛牌價')}</h4><p class="meta">${t('現售掛牌，不是成交價；依 eBay 搜尋結果，不保證就是這張卡。')}${items.some(item=>item.affiliate===true)?`<span class="ebay-aff">${t('含聯盟連結：從這裡購買，本站可能獲得分潤，價格不變。')}</span>`:''}</p>${rows?`<ol class="ebay-list">${rows}</ol>`:`<p class="ebay-note" role="status">${esc(note)}${retry}</p>`}<p class="ebay-foot">${t('資料來源：{source}。',{source:'<span class="ebay-word">eBay</span>'})}<a href="${EBAY_AGREEMENT}" target="_blank" rel="noopener noreferrer">${t('eBay 使用者協議')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></p></section>`;
+    const rows=tiered?'':items.map(ebayRow).join('');
+    const body=items.length&&tiered?`<div class="ebay-tiers">${EBAY_TIERS.map(tier=>tierCell(tier,data)).join('')}</div><p class="meta">${t('每格是 eBay 依價格（含運費）排序後最便宜的一筆掛單，不是成交價，也不是行情平均，可能有誤。裸卡 A≈／B≈ 是 eBay 的品相分類，不是日本店家的狀態 A／B。')}${Date.parse(data.fetchedAt)?` ${esc(t('查詢時間 {time}',{time:new Date(Date.parse(data.fetchedAt)).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}))}`:''}</p>`:rows?`<ol class="ebay-list">${rows}</ol>`:`<p class="ebay-note" role="status">${esc(note)}${retry}</p>`;
+    return `<section class="ptl-now ebay-listings"><h4>${t('eBay 現售掛牌價')}</h4><p class="meta">${t('現售掛牌，不是成交價；依 eBay 搜尋結果，不保證就是這張卡。')}${items.some(item=>item.affiliate===true)?`<span class="ebay-aff">${t('含聯盟連結：從這裡購買，本站可能獲得分潤，價格不變。')}</span>`:''}</p>${body}<p class="ebay-foot">${t('資料來源：{source}。',{source:'<span class="ebay-word">eBay</span>'})}<a href="${EBAY_AGREEMENT}" target="_blank" rel="noopener noreferrer">${t('eBay 使用者協議')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></p></section>`;
   }
   // 英文名＋卡號；沒有英文名、或字元不合伺服器的白名單就不查（省一次 400）。
+  // 卡號只對得上日版印刷、沒有美版或歐版時，是用日版卡號查：後端改成只收日文版掛單（ADR 0063）。
+  const jpOnly=(card,printed)=>{const has=regions=>(card?.printings||[]).some(p=>regions.includes(p?.region)&&String(p?.localCardNumber||'').trim()===printed);return !has(['US','EU'])&&has(['JP'])};
   function ebayQueryString(card){
     // 與後端一致：黑白雙翼美版等卡名常含引號，先轉空白再驗證。
     const name=String(card?.nameEn||'').replace(/["“”「」]/g,' ').replace(/\s+/g,' ').trim(),printed=printedNumber(card,['US','EU']);
     // 卡片 id 結尾 -p1 是異圖（平行）版：alt=1 讓 eBay 只留異圖掛牌，普通版則排除異圖。
     // 全字母卡號（30th 夢幻 R／G／B）卡面印「R/RGB」：補上稀有度才查得準
     const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
-    return /^[\p{L}\p{N} '.:&,!-]{1,60}$/u.test(name)&&/^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5}|[A-Za-z]{1,5}\d{0,3}[A-Za-z]?(?:\/[A-Za-z]{1,3}\d{1,4})?(?:-[A-Za-z]{0,3}\d{1,4}[A-Za-z]{0,4}){1,2})$/.test(number)?`name=${encodeURIComponent(name)}&number=${encodeURIComponent(number)}${/-p\d+$/.test(String(card?.id||''))?'&alt=1':''}`:null;
+    return /^[\p{L}\p{N} '.:&,!-]{1,60}$/u.test(name)&&/^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5}|[A-Za-z]{1,5}\d{0,3}[A-Za-z]?(?:\/[A-Za-z]{1,3}\d{1,4})?(?:-[A-Za-z]{0,3}\d{1,4}[A-Za-z]{0,4}){1,2})$/.test(number)?`name=${encodeURIComponent(name)}&number=${encodeURIComponent(number)}${/-p\d+$/.test(String(card?.id||''))?'&alt=1':''}${jpOnly(card,printed)?'&jp=1':''}`:null;
   }
   async function loadEbay(slot,opts={}){
     const {card,fetchFn=root.fetch.bind(root),onState}=opts;
@@ -366,7 +381,7 @@
     if(!query)return onState?.('na');
     slot.dataset.ebayState='loading';slot.innerHTML=ebayMarkup({status:'loading'});
     let body=null,status=0;
-    try{const response=await fetchFn(`/api/ebay-listings?${query}`);status=response.status;if(response.ok)body=await response.json()}catch{body=null}
+    try{const response=await fetchFn(`/api/ebay-listings?${query}&tiers=1`);status=response.status;if(response.ok)body=await response.json()}catch{body=null}
     if(!slot.isConnected)return;
     // 400＝伺服器認為這張卡的名稱或卡號不能查：整區不顯示，不寫「讀不到」
     if(status===400){slot.innerHTML='';return onState?.('na')}
@@ -453,7 +468,7 @@
 
   // P5：「各平台價格」總覽。上半是 Cardmarket／TCGplayer 的參考價表；下半只標每個來源「有／沒有／查不到」並跳到該區或外連，不把 eBay 數字抄進來。
   // ebayState／gradedState 把兩個區塊的載入結果收成同一組狀態（yes／no／error／na），由 loadEbay／loadGraded 的 onState 回報。
-  const ebayState=data=>data?.status==='ok'?ebayItems(data.items).length?'yes':'no':data?.status==='no-match'||data?.status==='not-configured'?'no':'error';
+  const ebayState=data=>data?.status==='ok'?(data.tiers?tierItems(data):ebayItems(data.items)).length?'yes':'no':data?.status==='no-match'||data?.status==='not-configured'?'no':'error';
   const gradedState=data=>data?.status==='ok'?'yes':data?.status==='daily-limit'?'error':'no';
   const ovNature=p=>({cardmarket:t('參考價'),tcgplayer:t('市價')})[p]||t('參考價');
   const ovState=s=>({loading:[t('讀取中…'),'wait'],yes:[t('有'),'yes'],no:[t('沒有'),'no'],error:[t('查不到'),'no'],na:[t('不查詢'),'no']})[s]||[t('查不到'),'no'];

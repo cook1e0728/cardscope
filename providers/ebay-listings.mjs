@@ -57,12 +57,12 @@ export function titleHasNumber(title, number) {
 // 黑白雙翼美版等卡名常含引號，組查詢前先轉空白並合併多餘空白再驗證。
 const cleanName = value => String(value ?? '').replace(/["“”「」]/g, ' ').replace(/\s+/g, ' ').trim();
 
-export function ebayQuery({ name, set, number, rarity, altArt: alt = false } = {}) {
+export function ebayQuery({ name, set, number, rarity, altArt: alt = false, jp = false } = {}) {
   const n = cleanName(name), s = String(set ?? '').trim(), c = String(number ?? '').trim();
   if (!NAME_PATTERN.test(n) || !(NUMBER_PATTERN.test(c) || HYPHEN_NUMBER.test(c)) || (s && !SET_PATTERN.test(s))) return null;
   const q = [n, s, c].filter(Boolean).join(' '), altArt = alt === true || isAltRarity(rarity);
   // 同卡號的普通版與異圖版結果不同，快取鍵需區分。
-  return { key: `${q.toLowerCase()}|${altArt ? 'alt' : 'std'}`, number: c, altArt, params: { q, category_ids: EBAY_SINGLE_CARD_CATEGORY, filter: 'buyingOptions:{FIXED_PRICE}', limit: '50' } };
+  return { key: `${q.toLowerCase()}|${altArt ? 'alt' : 'std'}${jp === true ? '|jp' : ''}`, number: c, altArt, japanese: jp === true, params: { q, category_ids: EBAY_SINGLE_CARD_CATEGORY, filter: 'buyingOptions:{FIXED_PRICE}', limit: '50' } };
 }
 
 const amount = (value, currency) => { const v = Number(value); return Number.isFinite(v) && v >= 0 && /^[A-Z]{3}$/.test(String(currency)) ? { value: String(value), currency } : null; };
@@ -82,6 +82,54 @@ export function pickListings(body, number, { altArt = false } = {}) {
   const rows = Array.isArray(body?.itemSummaries) ? body.itemSummaries : [];
   // 鑑定卡另有成交區，掛牌區只留裸卡並分開普通版與異圖；只排除不重排（eBay 顯示規定）。
   return rows.filter(item => !isGraded(item?.title) && titleHasNumber(item?.title, number) && isAltArt(item?.title) === Boolean(altArt)).map(summarizeListing).filter(Boolean).slice(0, EBAY_MAX_ITEMS);
+}
+
+// ADR 0063 品相四格：每格只取 eBay 依「價格＋運費」排序後、過濾剩下的真實掛單，不重排、不算統計值（API License 第 119 項）。
+export const EBAY_TIERS = ['nm', 'lp', 'psa10', 'bgs10'];
+export const EBAY_TIER_ITEMS = 5;
+// 實測（2026-12-09）裸卡最便宜的幾筆多是信用卡貼紙、金屬卡、展示盒、空插頁、自製卡。
+// 不收 sleeve、case、gold card 這類字：正常裸卡常寫「in sleeve」，金卡（Hyper Rare）也叫 gold card。
+const JUNK = /(?<![A-Za-z])(?:skins?|stickers?|decals?|metal|art\s+case|display|insert|no\s+card|custom|proxy|replica|fan\s*art|playmat|digital|code\s+card|lot|bundle|\d+[-\s]?pocket|binder|portfolio|frame[ds]?|toploader\s+only|key\s*chain|magnet|acrylic|poster|artwork|gold\s+foil|cracked)(?![A-Za-z])/i;
+// 標題塞多家鑑定字樣（「BGS 9.5 … PSA 10」、「TAG 10 … PSA 10 BGS 10」）的掛單不可信，鑑定格只收只提到一家鑑定公司的標題。
+const GRADERS = /(?<![A-Za-z])(PSA|BGS|CGC|SGC|TAG|ACE|CSG|ARS)(?![A-Za-z])/gi;
+const onlyGrader = (title, want) => { const found = new Set([...title.matchAll(GRADERS)].map(m => m[1].toUpperCase())); return found.size === 1 && found.has(want); };
+// 英文版卡號查到的日、韓、中文等其他語言版本另有行情，排除；用日版卡號查的卡（jp）反過來只收日文版。
+const JAPANESE = /japanese|japan|日本|日版|(?<![A-Za-z0-9])(?:jpn|jp)(?![A-Za-z0-9])/i;
+const OTHER_LANG = /korean|chinese|portuguese|german|french|italian|spanish|thai|indonesian|한국|(?<![A-Za-z0-9])(?:ita|kor|ger|pt)(?![A-Za-z0-9])/i;
+const languageFits = (title, japanese) => !OTHER_LANG.test(title) && JAPANESE.test(title) === Boolean(japanese);
+// 卡號沒有分母時（例 161）eBay 會混進別的卡（Honchkrow V 161），所以標題還要有卡名的第一個字（整個字，Mew 不算 Mewtwo）。
+const nameWord = name => { const first = cleanName(name).split(' ')[0] || ''; return first.length >= 3 ? new RegExp(`(?<![\\p{L}\\p{N}])${first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'iu') : null; };
+// 卡名沒有的後綴（VMAX、VSTAR、GX）出現在標題，就是別張卡（「Blastoise」查到「Blastoise VMAX … 2/102」金卡）。
+// 不收 EX、V：EX 也是品相 Excellent 的縮寫，V 太短容易誤判。
+const SUFFIXES = /(?<![A-Za-z0-9])(VMAX|VSTAR|GX)(?![A-Za-z0-9])/gi;
+const sameSuffixes = (title, name) => { const own = new Set([...cleanName(name).matchAll(SUFFIXES)].map(m => m[1].toUpperCase())); return [...title.matchAll(SUFFIXES)].every(m => own.has(m[1].toUpperCase())); };
+const PSA10 = /(?<![A-Za-z0-9])PSA\s*(?:GEM\s*(?:MINT|MT)\s*)?10(?![\d.])/i;
+const BGS10 = /(?<![A-Za-z0-9])BGS\s*(?:(?:PRISTINE|BLACK\s*LABEL)\s*){0,2}10(?![\d.])/i;
+const BLACK_LABEL = /black\s*label/i;
+// 「PSA 9 ENGLISH (PSA 10 …」這類標題提到不只一個分數，分數全部是 10 才算。
+const GRADE_NUMBERS = /(?<![A-Za-z])(?:PSA|BGS)\s*(?:GEM\s*(?:MINT|MT)\s*|(?:PRISTINE|BLACK\s*LABEL)\s*){0,2}(\d+(?:\.\d)?)/gi;
+const allTen = title => [...title.matchAll(GRADE_NUMBERS)].every(m => m[1] === '10');
+
+// 一張卡查 3 次：鑑定、裸卡 Near Mint or Better、裸卡 Lightly Played。
+// 鑑定先限定 PSA／BGS 的 10 分再用標題分格：不先篩分數時，最便宜的 200 筆會被 7～9 分佔滿，實測 PSA 10 排不進來。
+export function ebayTierQueries(query) {
+  const base = { q: query.params.q, category_ids: EBAY_SINGLE_CARD_CATEGORY, sort: 'price' };
+  const raw = condition => ({ ...base, filter: 'buyingOptions:{FIXED_PRICE},conditionIds:{4000}', aspect_filter: `categoryId:${EBAY_SINGLE_CARD_CATEGORY},Card Condition:{${condition}}`, limit: '100' });
+  return [
+    { tiers: ['psa10', 'bgs10'], params: { ...base, filter: 'buyingOptions:{FIXED_PRICE},conditionIds:{2750}', aspect_filter: `categoryId:${EBAY_SINGLE_CARD_CATEGORY},Professional Grader:{Professional Sports Authenticator (PSA)|Beckett Grading Services (BGS)},Grade:{10}`, limit: '200' } },
+    { tiers: ['nm'], params: raw('Near Mint or Better') },
+    { tiers: ['lp'], params: raw('Lightly Played (Excellent)') }
+  ];
+}
+
+// 賣家填的鑑定欄位不可全信（PSA10 篩選曾出現標題寫 PSA 8），標題要再核對分數。只刪不重排。
+export function pickTier(body, number, { altArt = false, tier, name = '', japanese = false } = {}) {
+  const rows = Array.isArray(body?.itemSummaries) ? body.itemSummaries : [], named = nameWord(name);
+  const fits = title => tier === 'psa10' ? PSA10.test(title) && onlyGrader(title, 'PSA') && allTen(title) : tier === 'bgs10' ? BGS10.test(title) && onlyGrader(title, 'BGS') && allTen(title) : !isGraded(title);
+  return rows.filter(item => {
+    const title = String(item?.title ?? '');
+    return titleHasNumber(title, number) && (!named || (named.test(title) && sameSuffixes(title, name))) && isAltArt(title) === Boolean(altArt) && !JUNK.test(title) && languageFits(title, japanese) && fits(title);
+  }).map(item => { const row = summarizeListing(item); return row && tier === 'bgs10' && BLACK_LABEL.test(row.title) ? { ...row, blackLabel: true } : row; }).filter(Boolean).slice(0, EBAY_TIER_ITEMS);
 }
 
 const taipeiDay = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
