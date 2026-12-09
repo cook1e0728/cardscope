@@ -96,3 +96,35 @@ test('eBay: parallel cards (id ending -p1) ask for alt-art listings, normal card
   assert.deepEqual((await get('/api/ebay-listings?name=Roronoa%20Zoro&number=OP01-025')).items.map(i => i.itemId), ['1']);
   assert.deepEqual((await get('/api/ebay-listings?name=Roronoa%20Zoro&number=OP01-025&alt=1')).items.map(i => i.itemId), ['2']);
 });
+
+test('ADR 0063: tiers=1 runs three eBay searches, returns four tiers and is cached separately', async () => {
+  const { calls, get } = setup();
+  const ebay = await get('ebay-listings', '/api/ebay-listings?name=Pikachu&number=025/165&tiers=1', base);
+  const searches = calls.filter(c => c.url.includes('item_summary'));
+  assert.equal(searches.length, 3);
+  assert.ok(searches.every(c => c.url.includes('sort=price')));
+  assert.deepEqual(Object.keys(ebay.tiers).sort(), ['bgs10', 'lp', 'nm', 'psa10']);
+  assert.equal(ebay.tiers.nm[0].itemId, ITEM.itemId);
+  assert.deepEqual(ebay.tiers.psa10, []);
+  await get('ebay-listings', '/api/ebay-listings?name=Pikachu&number=025/165&tiers=1', base);
+  assert.equal(calls.filter(c => c.url.includes('item_summary')).length, 3, 'second call is served from cache');
+});
+
+test('ADR 0063: one failed tier search leaves that tier null, keeps the others and is not cached', async () => {
+  let searches = 0;
+  const fetchFn = async input => {
+    const url = String(input?.url || input);
+    if (url.includes('oauth2/token')) return new Response(JSON.stringify({ access_token: 't', expires_in: 7200 }), { status: 200 });
+    if (url.includes('item_summary/search')) { searches++; return url.includes('2750') ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ itemSummaries: [ITEM] }), { status: 200 }); }
+    return new Response('{"data":[]}', { status: 200 });
+  };
+  const api = createReadApi({ env: {}, fetchFn, edgeCache: null });
+  const path = '/api/ebay-listings?name=Pikachu&number=025/165&tiers=1';
+  const get = async () => (await (await api.handle('ebay-listings', new Request(`https://cardseektcg.com${path}`), new URL(`https://cardseektcg.com${path}`), null, base)).json()).data;
+  const data = await get();
+  assert.equal(data.tiers.psa10, null);
+  assert.equal(data.tiers.bgs10, null);
+  assert.equal(data.tiers.nm[0].itemId, ITEM.itemId);
+  await get();
+  assert.equal(searches, 6, 'partial result is not cached');
+});

@@ -814,5 +814,12 @@
  "更多行情與賣場連結": "More market data and shop links",
  "{date} 發售": "Released {date}",
  "無價格": "No price",
- "各版本參考價": "Reference price by edition"
+ "各版本參考價": "Reference price by edition",
+ "每格是 eBay 依價格（含運費）排序後最便宜的一筆掛單，不是成交價，也不是行情平均，可能有誤。裸卡 A≈／B≈ 是 eBay 的品相分類，不是日本店家的狀態 A／B。": "Each box shows the cheapest single listing in eBay's price-plus-shipping order. It is not a sold price or a market average and may be wrong. Raw A≈/B≈ are eBay condition grades, not Japanese shop condition A/B.",
+ "目前沒有掛單": "No listings right now",
+ "看 {count} 筆掛單": "See {count} listings",
+ "裸卡 A≈（Near Mint）": "Raw A≈ (Near Mint)",
+ "裸卡 B≈（Lightly Played）": "Raw B≈ (Lightly Played)",
+ "黑標": "Black Label",
+ "查詢時間 {time}": "Checked {time}"
 }

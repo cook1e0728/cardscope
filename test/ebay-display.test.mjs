@@ -62,7 +62,7 @@ test('loadEbay queries by English name and card number only, once, and skips car
   const card = { nameEn: 'Pikachu ex', printings: [{ localCardNumber: '025/165' }] };
   await T.loadEbay(slot, { card, fetchFn });
   await T.loadEbay(slot, { card, fetchFn });
-  assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165']);
+  assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165&tiers=1']);
   assert.match(slot.innerHTML, /ebay-item/);
   for (const bad of [{ printings: [{ localCardNumber: '1' }] }, { nameEn: 'Pikachu', printings: [] }, { nameEn: 'Pikachu <b>', printings: [{ localCardNumber: '1' }] }, { nameEn: 'Luffy', officialCardNumber: 'OP05-060-1-2' }]) {
     const other = { dataset: {}, innerHTML: '', isConnected: true };
@@ -72,7 +72,7 @@ test('loadEbay queries by English name and card number only, once, and skips car
   assert.equal(urls.length, 1, 'no request for unqueryable cards');
   // 航海王、七龍珠這類有連字號的卡號也查
   await T.loadEbay({ dataset: {}, innerHTML: '', isConnected: true }, { card: { nameEn: 'Luffy', officialCardNumber: 'OP05-060' }, fetchFn });
-  assert.equal(urls.at(-1), '/api/ebay-listings?name=Luffy&number=OP05-060');
+  assert.equal(urls.at(-1), '/api/ebay-listings?name=Luffy&number=OP05-060&tiers=1');
 });
 
 test('loadEbay hides the block on 400 and shows a short message on any other failure', async () => {
@@ -123,4 +123,26 @@ test('ebayQueryString 清除卡名引號後產生有效查詢且不含引號', (
   assert.equal(q2, 'name=Fern%20Mage&number=SFN%2FS108-002');
   assert.equal(T.ebayQueryString({ nameEn: '""', officialCardNumber: 'SFN/S108-001' }), null);
   assert.equal(T.ebayQueryString({ nameEn: 'Frieren "<x>"', officialCardNumber: 'SFN/S108-001' }), null);
+});
+
+test('ADR 0063: tiers show the first listing per condition, an empty note when none, and never compute a number', () => {
+  const html = T.ebayMarkup({ status: 'ok', items: [], tiers: { nm: [item(3), item(1)], lp: [], psa10: [item(9)], bgs10: [item(8, { blackLabel: true })] } });
+  assert.match(html, /ebay-tiers/);
+  assert.equal((html.match(/class="ebay-tier"/g) || []).length, 4);
+  // 第一格顯示 API 給的第一筆（US$30），不重排成最低的 US$10
+  assert.ok(html.includes('ebay-tier-price" href="https://www.ebay.com/itm/3"'));
+  assert.match(html, /目前沒有掛單/);
+  assert.match(html, /黑標/);
+  assert.match(html, /不是成交價，也不是行情平均/);
+  assert.equal(T.ebayState({ status: 'ok', items: [], tiers: { nm: [], lp: [], psa10: [], bgs10: [] } }), 'no');
+  assert.equal(T.ebayState({ status: 'ok', items: [], tiers: { psa10: [item(1)] } }), 'yes');
+  assert.match(T.ebayMarkup({ status: 'no-match', items: [], tiers: {} }), /目前沒有對得上這張卡的掛牌/);
+});
+
+test('ADR 0063: a tier that failed to load says so, and Japan-only numbers add jp=1', () => {
+  const html = T.ebayMarkup({ status: 'ok', items: [], tiers: { nm: [item(1)], lp: [], psa10: null, bgs10: null }, fetchedAt: '2026-12-09T10:00:00.000Z' });
+  assert.equal((html.match(/暫時讀不到/g) || []).length, 2);
+  assert.match(html, /查詢時間/);
+  assert.match(T.ebayQueryString({ nameEn: 'Ralts', officialCardNumber: '083', printings: [{ region: 'JP', localCardNumber: '083' }, { region: 'US', localCardNumber: '211' }] }), /&jp=1$/);
+  assert.doesNotMatch(T.ebayQueryString({ nameEn: 'Glaceon ex', officialCardNumber: '150', printings: [{ region: 'JP', localCardNumber: '206' }, { region: 'US', localCardNumber: '150' }] }), /jp=1/);
 });
