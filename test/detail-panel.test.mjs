@@ -61,14 +61,14 @@ test('兩段顯示：先畫卡牆已有的資料（不標整頁忙碌）、卡�
   // ① 同步畫出：卡名、卡號來自卡牆；還沒有版本與價格
   assert.match(detail.innerHTML, /detail-preview/);
   assert.match(detail.innerHTML, /卡甲/);
-  assert.doesNotMatch(detail.innerHTML, /dpanel-versions|data-price-body/);
+  assert.doesNotMatch(detail.innerHTML, /dpanel-more|data-price-body/);
   assert.equal(detail.getAttribute('aria-busy'), null, '整個詳細頁沒有在忙，只有載入中的區塊才標 aria-busy');
   assert.equal(h.byId.get('modal').classList.contains('open'), true);
   // ② 卡片 API 回來
   card.resolve(json(cardOf('a', '卡甲')));
   await tick();
   assert.doesNotMatch(detail.innerHTML, /detail-preview/);
-  assert.match(detail.innerHTML, /dpanel-versions/);
+  assert.match(detail.innerHTML, /dpanel-more/);
   assert.match(detail.innerHTML, /<div data-price-body aria-busy="true"><p class="state" role="status">正在讀取價格…<\/p><\/div>/, '價格區塊顯示載入中，並只在這塊標 aria-busy');
   assert.equal(detail.getAttribute('aria-busy'), null);
   // ③ 市場資料回來
@@ -83,7 +83,7 @@ test('行情服務失敗只影響價格區塊：卡片資料與版本照常顯�
   const h = harness({ fetch: url => (/\/market$/.test(url) ? Promise.reject(new Error('down')) : Promise.resolve(json(cardOf('a', '卡甲')))) });
   await h.run('openCard("a")');
   const detail = h.byId.get('detail'), body = detail.querySelector('[data-price-body]');
-  assert.match(detail.innerHTML, /dpanel-versions/);
+  assert.match(detail.innerHTML, /dpanel-more/);
   assert.match(body.innerHTML, /行情服務暫時無法回應/);
   assert.equal(body.getAttribute('aria-busy'), null);
 });

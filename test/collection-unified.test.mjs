@@ -163,7 +163,9 @@ test('收錄版本: Yu-Gi-Oh! shows the printed number first with the passcode a
   const out = run(`detailNumber(${JSON.stringify(card)},{localCardNumber:'BETB-EN060'})`);
   assert.match(out, /^BETB-EN060 <small class="meta" title="[^"]*">密碼 1280391<\/small>$/);
   assert.equal(run(`detailNumber(${JSON.stringify(card)},{localCardNumber:'1280391'})`), '1280391', 'when the printing only knows the passcode there is nothing else to show');
-  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '039/165' })},{localCardNumber:'039'})`), '039/165', 'other games keep the official number');
+  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '083' })},{localCardNumber:'211'})`), '211', 'non-Yu-Gi-Oh! cards prefer the selected printing number');
+  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '039/165' })},{})`), '039/165', 'falls back to cardNumberLabel when the selected printing has no localCardNumber');
+  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '039/165' })},{localCardNumber:'039'})`), '039/165', 'same number keeps the fuller official form');
   assert.equal(run(`detailNumber(${JSON.stringify({ game: 'yugioh', officialCardNumber: 'QCCU-JP002' })},{localCardNumber:'QCCU-JP002'})`), 'QCCU-JP002');
   assert.equal(run(`setCodeText('unspecified')`), '');
   assert.equal(run(`setCodeText('SV6a')`), 'SV6a');
