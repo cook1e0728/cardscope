@@ -6,7 +6,8 @@ export const EBAY_TOKEN_URL = 'https://api.ebay.com/identity/v1/oauth2/token';
 export const EBAY_SEARCH_URL = 'https://api.ebay.com/buy/browse/v1/item_summary/search';
 export const EBAY_SINGLE_CARD_CATEGORY = '183454';
 export const EBAY_TTL_MS = 60 * 60 * 1000;
-export const EBAY_DAILY_LOOKUPS = 1000;
+// eBay Browse API 預設每天 5000 次；品相四格一張卡扣 3，3000 次約 1000 張卡，留餘裕給 eBay 端計數差異。
+export const EBAY_DAILY_LOOKUPS = 3000;
 export const EBAY_MAX_ITEMS = 10;
 
 const NAME_PATTERN = /^[\p{L}\p{N} '.:&,!-]{1,60}$/u, SET_PATTERN = /^[A-Za-z0-9-]{1,12}$/, NUMBER_PATTERN = /^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5})$/;
