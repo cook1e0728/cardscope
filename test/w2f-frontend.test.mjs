@@ -134,7 +134,7 @@ test('D3: 系列頁卡牆上方才有麵包屑；首頁、搜尋、全部卡片�
     vm.runInContext(setup, context); sync(); assert.equal(host, null, `${label}不顯示麵包屑`);
   }
   // 詳細頁：卡名在最後，前面都是連結；crumbs 接在 #detail 內容最前面（與 .detail 同層）
-  assert.match(ui, /detailCrumbs=crumbsMarkup\(\[\.\.\.crumbTrail\(gid,crumbSeries\?\.region\|\|selectedPrinting\?\.region,crumbSeries\),\{label:name\(c\)\}\]\);/);
+  assert.match(ui, /detailCrumbs=crumbsMarkup\(\[\.\.\.crumbTrail\(gid,crumbSeries\?\.region\|\|selectedPrinting\?\.region,crumbSeries,typeof c\.game==='object'\?c\.game:null\),\{label:name\(c\)\}\]\);/);
   assert.match(ui, /box\.innerHTML=`\$\{detailCrumbs\}<div class="detail detail-flow"/);
   assert.match(ui, /syncSeriesCrumbs\(\)\}catch/, '跟分頁標題同時機更新');
   // 樣式：觸控 44px、滑鼠 24px 以上，焦點框有實線

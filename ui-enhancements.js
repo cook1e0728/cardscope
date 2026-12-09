@@ -396,8 +396,8 @@ function syncPageTitle(){
 }
 window.syncPageTitle=syncPageTitle;
 // 麵包屑：系列頁卡牆上方「遊戲 › 版本 › 系列」，詳細頁頂端再加卡名。前面幾格是站內連結（data-spa，由 navigation-state.js 以 pushState 導覽；詳細頁開著時先關掉）；最後一格是目前頁（aria-current，不是連結）。
-function crumbTrail(gid,region,series){
-  const gName=G(gid).nameZh,to=params=>'/?'+new URLSearchParams(params),trail=[{label:gName?t(gName):gid,href:to({game:gid})}];
+function crumbTrail(gid,region,series,gameRow=null){
+  const gName=G(gid).nameZh||gameRow?.nameZh,to=params=>'/?'+new URLSearchParams(params),trail=[{label:gName?t(gName):gid,href:to({game:gid})}];
   if(region)trail.push({label:rn(region,gid),href:to({game:gid,region})});
   if(series?.id)trail.push({label:titleName(series),href:to({game:gid,series:series.id})});
   return trail;
@@ -824,7 +824,7 @@ const DETAIL_SOURCE_NAMES={'pokemon-card-official-jp':t('日本官方卡片搜�
 // 系列名要跟隨「目前顯示」那個版本：日版卡不顯示台版系列名（目錄查不到該版本的系列時寧可顯示「系列待補」）。
 function printingSeries(c,selected){
   const base=c.series&&typeof c.series==='object'?c.series:null;
-  if(selected?.seriesId&&selected.seriesId!==base?.id)return(typeof C!=='undefined'&&C.series||[]).find(row=>row.id===selected.seriesId)||null;
+  if(selected?.seriesId&&selected.seriesId!==base?.id)return(typeof C!=='undefined'&&C.series||[]).find(row=>row.id===selected.seriesId)||(c.printingSeries||[]).find(row=>row.id===selected.seriesId)||null;
   return base&&(!selected?.region||!base.region||base.region===selected.region)?base:null;
 }
 const setCodeText=value=>/^unspecified$/i.test(String(value||'').trim())?'':String(value||'');
@@ -1098,7 +1098,7 @@ openCard=async function(id,options={}){
       const regionsOf=id=>new Set(ps.filter(p=>String(p.cardId)===id).map(p=>p.region));if(list.length<2||list.length>4||list.some(p=>regionsOf(String(p.cardId)).size>1))return'';const perRegion={};list.forEach(p=>{perRegion[p.region]=(perRegion[p.region]||0)+1});
       const plain=list.map(p=>`${rn(p.region,c.game)}|${perRegion[p.region]>1?(parallelLabel(p,gid)||p.localCardNumber||''):''}`);if(new Set(plain).size<plain.length)return'';
       return `<div class="detail-ver-switch"><div class="view-switch" role="group" aria-label="${e(t('切換版本'))}">${list.map(p=>{const extra=perRegion[p.region]>1?(parallelLabel(p,gid)||p.localCardNumber||''):'',label=`${e(rn(p.region,c.game))}${extra?` <small>${e(extra)}</small>`:''}${noOwnImage(p)?` <small>· ${t('無圖')}</small>`:''}`;return String(p.cardId)===String(selectedPrinting?.cardId)?`<button type="button" class="on" aria-pressed="true">${label}</button>`:`<button type="button" aria-pressed="false" data-version-card="${e(p.cardId)}">${label}</button>`}).join('')}</div></div>`})();
-    detailTitleInfo=cardTitleParts(c,selectedPrinting);syncPageTitle();const crumbSeries=printingSeries(c,selectedPrinting),detailCrumbs=crumbsMarkup([...crumbTrail(gid,crumbSeries?.region||selectedPrinting?.region,crumbSeries),{label:name(c)}]);
+    detailTitleInfo=cardTitleParts(c,selectedPrinting);syncPageTitle();const crumbSeries=printingSeries(c,selectedPrinting),detailCrumbs=crumbsMarkup([...crumbTrail(gid,crumbSeries?.region||selectedPrinting?.region,crumbSeries,typeof c.game==='object'?c.game:null),{label:name(c)}]);
     const viewingRegion=selectedPrinting?.region||c.region||'';activeDetailViewingRegion=viewingRegion;
     const priceSlot=detailPriceMarkup(c,[])?`<div class="detail-price-slot" data-price-slot aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div>`:'';
     const subname=detailSubname(c),hideZhPending=!zhPart.name&&(gid==='yugioh'||gid==='union-arena'),copyText=formatCardCopyText(c,selectedPrinting,crumbSeries);
