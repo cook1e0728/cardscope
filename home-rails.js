@@ -7,6 +7,7 @@
 // 寬螢幕（≥1024px）多欄（NEXT_PHASE_PLAN L1）：搜尋區右邊放「漲最多」，榜單右邊放「跌最多」與「卡牌時事」，資料缺了那一塊就退場、另一塊佔滿；手機與窄螢幕不顯示也不請求。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+  function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const HOT_LIMIT=12,MIN_CARDS=6,WIDE='(min-width:1024px)',MOVERS_N=5,EVENTS_N=6;
   const shared=()=>root.priceMoversShared;
@@ -51,7 +52,7 @@
       // 同卡牆：同一行左邊卡號、右邊稀有度膠囊（顏色依這一排的稀有度高低，見 prizeRail）；放不下時膠囊整顆換行，不留「·」。
       // 卡號去掉斜線前的系列前綴（UA「EX17BT/」、黑白雙翼「SFN/」，排標題已寫系列），完整卡號放 title；異圖改成卡圖角上的小標。
       `<span class="trend-card-meta"><span class="tc-no" title="${esc(row.cardNumber||'')}">${esc(String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,''))}</span>${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:''}</span>`+
-      (twd>0?`<strong class="trend-price">NT$${Math.round(twd).toLocaleString('en-US')}</strong><small>${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`:row.game==='pokemon'&&!mixed?`<strong class="trend-price is-none">—</strong><small>${t('目前沒有參考價')}</small>`:mixed?`<small>${esc([gameName(row.game),row.seriesCode].filter(Boolean).join(' · '))}</small>`:'')+'</a>');
+      (twd>0?`<strong class="trend-price">${localPrice(twd,true)}</strong><small>${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`:row.game==='pokemon'&&!mixed?`<strong class="trend-price is-none">—</strong><small>${t('目前沒有參考價')}</small>`:mixed?`<small>${esc([gameName(row.game),row.seriesCode].filter(Boolean).join(' · '))}</small>`:'')+'</a>');
   }
   // 伺服器已依 data/rarity-rankings.json 由高到低排好：這一排出現的第一種稀有度金、第二種銀、其餘銅；跨遊戲的「精選」排無從比較，一律金。
   const prizeRail=(title,rows,mixed=false,switcher='')=>{const order=[...new Set(rows.map(row=>row?.rarity).filter(Boolean))];
@@ -69,7 +70,7 @@
   }
   // ---- 寬螢幕多欄的右側面板 ----
   const cleanMovers=list=>(Array.isArray(list)?list:[]).filter(row=>row&&typeof row==='object'&&row.cardId&&row.from&&row.to);
-  const twd=value=>value==null||!Number.isFinite(Number(value))?'—':`NT$ ${Math.round(Number(value)).toLocaleString('en-US')}`;
+  const twd=value=>value==null||!Number.isFinite(Number(value))?'—':localPrice(value);
   // 緊湊一列：小圖、卡名與編號、漲跌幅（文字有 ↑／↓ 與正負號，不只靠顏色）、前後參考價。
   function moverRow(row,up){
     const pct=Math.abs(Number(row.changePercent)).toLocaleString('en-US',{maximumFractionDigits:1}),name=row.name||row.cardNumber||t('未命名卡片');

@@ -2,8 +2,9 @@
 // 只是 Cardmarket 平台參考價的變動，不是成交價、買取價或價差；文字標示 ↑／↓ 與正負號，不只靠顏色。點卡片開本站詳細頁看完整走勢。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+  function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const BIG=200,esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const twd=value=>value==null?'':`NT$ ${Math.round(Number(value)).toLocaleString('en-US')}`;
+  const twd=value=>value==null?'':localPrice(value);
   const eur=value=>`€${Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
   const md=date=>String(date||'').slice(5).replace('-','/');
   const fallback=hidden=>`<span class="image-fallback unified-image-fallback"${hidden?' hidden':''}><b>${t('圖片待補')}</b><small>${t('圖片來源尚未收錄')}</small></span>`;

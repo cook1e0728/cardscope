@@ -265,7 +265,7 @@ test('look showcase builds its cards with textContent, never innerHTML', () => {
   assert.ok(/const el=\(tag,cls,text\)=>\{[^}]*textContent=text/.test(showcase), 'text goes through textContent');
 });
 import { readFileSync } from 'node:fs';
-import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
+import { T_STUB_SOURCE, tStub, localPriceStub } from './helpers/t-stub.mjs';
 function readFileSyncOnce(name) { return readFileSync(new URL(`../${name}`, import.meta.url), 'utf8'); }
 
 // B1：請求還在跑時卡牆只能是骨架；「兔子還在尋找卡片」只在收到 0 張的回應之後才出現（晚到的 cards(currentCardRows,true) 不能蓋掉骨架）。

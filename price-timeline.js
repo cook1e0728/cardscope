@@ -3,13 +3,14 @@
 // 快照只在價格變動時才寫，沒紀錄的日子沿用前一筆並照實標示，所以線是階梯，不是推測的斜線。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+  function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const DAY_MS=86400000,STALE_DAYS=7,MIN_LOW=0.1,GAP_RATIO=3;let seq=0;
   const SOURCES={cardmarket:{market:'Cardmarket',seller:'歐洲',plain:'歐洲 Cardmarket'},tcgplayer:{market:'TCGplayer',seller:'美國',plain:'美國 TCGplayer'}};
   const sourceInfo=p=>p==='cardmarket'?{market:'Cardmarket',seller:t('歐洲'),plain:t('歐洲 Cardmarket')}:p==='tcgplayer'?{market:'TCGplayer',seller:t('美國'),plain:t('美國 TCGplayer')}:{market:p,seller:'',plain:p};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const ms=date=>{const match=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(date||''));return match?Date.UTC(+match[1],+match[2]-1,+match[3]):NaN};
   const iso=time=>new Date(time).toISOString().slice(0,10),md=time=>iso(time).slice(5);
-  const ntd=value=>`NT$ ${Math.round(Number(value)).toLocaleString('en-US')}`;
+  const ntd=value=>localPrice(value);
   const weekdays=()=>[t('日'),t('一'),t('二'),t('三'),t('四'),t('五'),t('六')];
   const dayText=time=>t('{date}（{day}）',{date:iso(time),day:weekdays()[new Date(time).getUTCDay()]});
   // 來源標的更新時間，固定用台北時間；封存的舊紀錄沒有時間就不顯示
@@ -333,7 +334,7 @@
     const notes={'no-match':t('找不到能確定是同一張卡的鑑定卡資料，所以不顯示價格。'),'no-sales':t('對到這張卡，但目前沒有鑑定卡成交紀錄。'),'daily-limit':t('今天的鑑定卡查詢次數已用完，明天再試。'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。')};
     const link=gradedSearchLink(card);
     if(data?.status!=='ok')return notes[data?.status]?gradedSection(notes[data.status],(data.status==='rate-limited'?`<button type="button" class="ptl-retry" data-graded-retry>${t('重試')}</button>`:'')+link):'';
-    return `<div class="ptl-now"><h4>${gradedTitle()}</h4><p class="meta">${data.setName?esc(t('對到：{name}（{set}）',{name:data.name,set:data.setName})):esc(t('對到：{name}',{name:data.name}))}</p><div class="ptl-table" role="region" aria-label="${esc(t('鑑定卡成交價，可捲動'))}" tabindex="0"><table><thead><tr><th scope="col">${t('級別')}</th><th scope="col">${t('成交中位數')}</th><th scope="col">${t('美元')}</th><th scope="col">${t('筆數')}</th><th scope="col">${t('最低～最高')}</th><th scope="col">${t('最後成交')}</th></tr></thead><tbody>${data.grades.map(row=>`<tr><td><b>${esc(row.grade)}</b></td><td><b>${row.medianTwd!=null?`NT$${esc(row.medianTwd.toLocaleString('en-US'))}`:'—'}</b></td><td>${esc(usd(row.medianUsd))}</td><td>${esc(row.count)}${row.count<3?t('（筆數少，僅供參考）'):''}</td><td>${esc(usd(row.minUsd))}～${esc(usd(row.maxUsd))}</td><td>${row.lastSaleDate?esc(iso(row.lastSaleDate)):'—'}</td></tr>`).join('')}</tbody></table></div><small>${t('eBay 與 Fanatics 的成交彙整，資料來自 PokemonPriceTracker；筆數的統計期間來源沒有說明，新台幣用今日匯率換算。不是買賣建議。')}</small>${link}</div>`;
+    return `<div class="ptl-now"><h4>${gradedTitle()}</h4><p class="meta">${data.setName?esc(t('對到：{name}（{set}）',{name:data.name,set:data.setName})):esc(t('對到：{name}',{name:data.name}))}</p><div class="ptl-table" role="region" aria-label="${esc(t('鑑定卡成交價，可捲動'))}" tabindex="0"><table><thead><tr><th scope="col">${t('級別')}</th><th scope="col">${t('成交中位數')}</th><th scope="col">${t('美元')}</th><th scope="col">${t('筆數')}</th><th scope="col">${t('最低～最高')}</th><th scope="col">${t('最後成交')}</th></tr></thead><tbody>${data.grades.map(row=>`<tr><td><b>${esc(row.grade)}</b></td><td><b>${row.medianTwd!=null?esc(localPrice(row.medianTwd,true)):'—'}</b></td><td>${esc(usd(row.medianUsd))}</td><td>${esc(row.count)}${row.count<3?t('（筆數少，僅供參考）'):''}</td><td>${esc(usd(row.minUsd))}～${esc(usd(row.maxUsd))}</td><td>${row.lastSaleDate?esc(iso(row.lastSaleDate)):'—'}</td></tr>`).join('')}</tbody></table></div><small>${t('eBay 與 Fanatics 的成交彙整，資料來自 PokemonPriceTracker；筆數的統計期間來源沒有說明，新台幣用今日匯率換算。不是買賣建議。')}</small>${link}</div>`;
   }
   // P2：eBay 現售掛牌價（/api/ebay-listings）。照 API 回傳順序列前 5 筆，不重排；掛牌不是成交價，自成一區，不和其他來源的數字同列。
   // eBay 標題、賣家、狀態是外部不可信字串，全部經 esc；連結與圖片網址再驗一次 https 與 eBay 主機（用正規式不用 URL，沙箱沒有 URL 也一樣）。
