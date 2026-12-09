@@ -811,5 +811,8 @@
  "；目前只看我的收藏": "; showing only my collection",
  "；目前只看缺的卡": "; showing only missing cards",
  "；這些卡目前都沒有參考價，依價格排序不會改變順序": "; none of these cards have a reference price yet, so sorting by price won't change the order",
- "更多行情與賣場連結": "More market data and shop links"
+ "更多行情與賣場連結": "More market data and shop links",
+ "{date} 發售": "Released {date}",
+ "無價格": "No price",
+ "各版本參考價": "Reference price by edition"
 }

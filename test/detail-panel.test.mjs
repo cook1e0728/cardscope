@@ -311,3 +311,18 @@ test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資�
   )`);
   assert.deepEqual([...others], ['TCGplayer NT$ 1,152', '日版 Cardmarket NT$ 66']);
 });
+
+test('各版本參考價：過濾明顯錯誤的極低價（NT$1 對上 NT$900 級），日版正常低價保留', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  assert.deepEqual(JSON.parse(h.run(`JSON.stringify([1,322,918,1355].map(plausibleTwdFilter([1,322,322,918,1006,1355])))`)), [false, true, true, true]);
+  assert.deepEqual(JSON.parse(h.run(`JSON.stringify([66,929].map(plausibleTwdFilter([929,1152,66])))`)), [true, true], '日版約美版 7% 仍保留');
+  assert.equal(h.run('plausibleTwdFilter([5])(5)'), true, '只有一筆時無從比較，照常顯示');
+  assert.match(ui, /fillVersionPrices\(box,m\)/, '市場資料回來後填入版本切換的價格');
+});
+
+test('頭條參考價：參考價本身是極低異常值時改用其他合理市場價', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  const r = JSON.parse(h.run(`JSON.stringify(headlineFromCardMarket({game:'pokemon',referencePrice:null,printings:[]},{records:[{priceType:'market',priceTwd:1,region:'JP',market:'Cardmarket'},{priceType:'market',priceTwd:918,region:'US',market:'Cardmarket'},{priceType:'market',priceTwd:1355,region:'US',market:'TCGplayer'}]},'JP'))`));
+  assert.equal(r.twdNum, 918, '日版 NT$1 被略過，改顯示美版並標出地區');
+  assert.equal(r.region, 'US');
+});

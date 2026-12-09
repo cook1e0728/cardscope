@@ -619,6 +619,15 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal .detail-flow-main .dpanel-text{order:80}
   html.look-clean #modal .detail-flow-main>.dpanel-more{order:90}
   html.look-clean #modal .detail-flow-main>*{min-width:0}
+  /* 左欄卡圖下：版本切換改成直列，每列是「版本＋參考價」，下一行是系列代號與發售日 */
+  html.look-clean #modal .detail-visual .detail-ver-switch{display:block;margin:14px 0 6px}
+  html.look-clean #modal #detail .detail-ver-switch .vs-title{display:block;margin:0 0 6px;font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2)}
+  html.look-clean #modal #detail .detail-ver-switch .view-switch{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;width:100%;box-sizing:border-box}
+  html.look-clean #modal #detail .detail-ver-switch .view-switch button{display:block;width:100%;min-height:48px;padding:8px 12px;text-align:left;line-height:1.3}
+  html.look-clean #modal #detail .detail-ver-switch .vs-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  html.look-clean #modal #detail .detail-ver-switch .vs-price{display:inline;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  html.look-clean #modal #detail .detail-ver-switch .vs-price.vs-none{font-weight:500;color:var(--v2-ink-2)}
+  html.look-clean #modal #detail .detail-ver-switch .vs-sub{display:block;margin-top:2px;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
 }
 
 /* ===== 11. 階段 5：我的收藏頁（?view=collection）與行情頁（?view=market）=====
@@ -1129,6 +1138,7 @@ html.look-clean #detail .detail-position{justify-content:center;padding-left:0;m
 html.look-clean .detail-visual .detail-ver-switch{order:1;display:flex;justify-content:center;margin:12px 0 4px}
 html.look-clean #detail .detail-ver-switch .view-switch{flex-wrap:wrap;justify-content:center}
 html.look-clean #detail .detail-ver-switch small{font-weight:500}
+html.look-clean #detail .detail-ver-switch :is(.vs-title,.vs-price,.vs-sub){display:none}
 html.look-clean #detail .detail-visual>p.detail-standin{order:1;margin:4px 0 8px;font-size:var(--fs-note);color:var(--v2-ink-2);text-align:center}
 html.look-clean #detail .detail-ver-switch .view-switch{position:relative}
 html.look-clean #detail .detail-ver-switch .vs-thumb{position:absolute;left:0;top:0;width:var(--w,0);height:var(--h,0);transform:translate(var(--x,0),var(--y,0));border-radius:11px;background:var(--v2-surface);box-shadow:0 1px 3px rgba(31,27,22,.14),inset 0 0 0 1.5px var(--v2-ink);pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),width .32s cubic-bezier(.22,1,.36,1)}
