@@ -369,3 +369,66 @@ test('gradedSearchUrl is surfaced in gradedSearchLink and loadSnkrdunk', () => {
   assert.match(slot.innerHTML, /到 eBay 查 PSA 10 已成交/);
   assert.doesNotMatch(slot.innerHTML, /到賣場搜這張卡/);
 });
+
+test('同期時事、這個版本的行情、每筆價格紀錄預設皆收合在 <details> 內，趨勢卡不再包含 .ptl-mini 並透過 onHeadline 回報最新價', async () => {
+  const mountSandbox = { window: { cancelAnimationFrame() {}, requestAnimationFrame: () => 0, performance: { now: () => 0 } } };
+  vm.runInNewContext(source, mountSandbox);
+  const M = mountSandbox.window.PriceTimeline;
+  const makeSlot = () => {
+    const nodes = new Map();
+    const makeNode = () => ({
+      innerHTML: '', textContent: '', className: '', title: '', value: '', min: 0, max: 0,
+      hidden: false, open: false, clientWidth: 500, clientHeight: 200, style: {}, children: [],
+      dataset: {}, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      addEventListener() {},
+      querySelectorAll() { return []; },
+      getComputedTextLength() { return 60; }
+    });
+    return {
+      dataset: { priceTrend: 'c1' }, isConnected: true, innerHTML: '', nodes,
+      querySelector(sel) {
+        const m = sel.match(/^\[data-r="([^"]+)"\]$/);
+        const key = m ? m[1] : sel;
+        if (!nodes.has(key)) nodes.set(key, makeNode());
+        return nodes.get(key);
+      }
+    };
+  };
+  const history = {
+    series: [line()],
+    meta: {
+      events: [
+        { date: '2026-10-19', title: '新彈發售', source: '官方', url: 'https://example.com/1' },
+        { date: '2026-10-20', title: '賽事公布', source: '官方', url: 'https://example.com/2' }
+      ]
+    }
+  };
+  const fetchHistory = async () => ({ ok: true, status: 200, json: async () => history });
+
+  const headlines = [];
+  const slot1 = makeSlot();
+  await M.load(slot1, { fetchFn: fetchHistory, market: {}, image: 'https://img.test/card.jpg', regionLabel: r => ({ US: '美版', JP: '日版' }[r] || r), onHeadline: h => headlines.push(h) });
+  assert.doesNotMatch(slot1.innerHTML, /ptl-mini/, 'trend card no longer renders duplicated .ptl-mini thumbnail');
+  assert.doesNotMatch(slot1.innerHTML, /class="ptl-big"/, 'trend card no longer renders a second giant price');
+  assert.equal(headlines.length, 1);
+  assert.deepEqual(plain(headlines[0]), {
+    twd: 'NT$ 2,917', twdNum: 2917, tone: 'down', pct: '11',
+    provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版',
+    cardId: 'c', variant: 'normal', date: '10-20'
+  });
+  const eventsHtml = slot1.nodes.get('events').innerHTML;
+  assert.match(eventsHtml, /^<details class="ptl-rec-details ptl-events-details"><summary>同期時事（2）<\/summary>/);
+  assert.doesNotMatch(eventsHtml, /<details[^>]*\bopen\b/, '同期時事預設收合');
+  assert.match(slot1.innerHTML, /<details class="ptl-rec-details ptl-market-details" data-r="market"><summary data-r="marketTitle">這個版本的行情<\/summary>/);
+  assert.equal(slot1.nodes.get('market').open, false, '這個版本的行情預設收合');
+  const recordsHtml = slot1.nodes.get('records').innerHTML;
+  assert.match(recordsHtml, /^<details class="ptl-rec-details"><summary>每筆價格紀錄（共 3 筆）<\/summary>/);
+  assert.doesNotMatch(recordsHtml, /<details[^>]*\bopen\b/, '每筆價格紀錄維持預設收合');
+
+  // 有近 30 天平均時：行情區塊仍維持預設收合
+  const slot2 = makeSlot();
+  const marketWithAvg = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: 80, priceTwd: 2880, avg30: 75, observedAt: '2026-10-20T01:00:00Z' }] };
+  await M.load(slot2, { fetchFn: fetchHistory, market: marketWithAvg });
+  assert.equal(slot2.nodes.get('market').open, false, '有額外平均價時行情區塊也預設收合');
+});

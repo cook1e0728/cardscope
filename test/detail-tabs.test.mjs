@@ -45,8 +45,8 @@ test('沒有分頁：資訊與價格連續排列，價格區塊有標題可跳�
   assert.doesNotMatch(ui, /detailTabsMarkup|detailPanel\(|DETAIL_TABS|role="tablist"|<button[^>]*role="tab"|data-detail-tab|detail-tabs/, '階段 4：詳細頁不再有分頁');
   assert.doesNotMatch(html, /detail-tabs/);
   assert.doesNotMatch(ui, /api\/reports|reportList/, '開卡不再請求 /api/reports，回報面板程式已移除');
-  // 價格區塊：標題（可聚焦、跳轉的目標）＋價格內容（市場資料回來前標 aria-busy，只有這塊在忙）
-  assert.match(ui, /<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><h3 class="detail-section-title" id="detailPriceTitle" tabindex="-1">\$\{t\('價格'\)\}<\/h3>\$\{quickShopsHtml\}<div data-price-body aria-busy="true">/);
+  // 價格區塊：頭條價格與標題（可聚焦、跳轉的目標）＋價格內容（市場資料回來前標 aria-busy，只有這塊在忙）
+  assert.match(ui, /<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><div class="detail-headline-box"><h3 class="detail-section-title sr-only" id="detailPriceTitle" tabindex="-1">\$\{t\('價格'\)\}<\/h3><div class="detail-headline-price" data-price-headline aria-busy="true">\$\{detailHeadlineMarkup\(\{loading:true\}\)\}<\/div><\/div><div data-price-body aria-busy="true">/);
   assert.match(ui, /body\.removeAttribute\('aria-busy'\)/, '市場資料回來後只拿掉價格區塊的忙碌標記');
   // 頂端列：上一張、下一張、位置、跳到價格、關閉，都在 #detail 之外（換卡重畫時焦點與狀態不掉）
   for (const marker of ['data-card-step="-1"', 'data-card-step="1"', 'id="detailPos"', 'data-detail-jump', 'id="close"']) assert.ok(html.includes(marker), marker);
@@ -109,7 +109,9 @@ test('資訊分頁：系列名（含版本與代碼）、資料來源名稱、�
     assert.ok(registry.sources.some(source => source.id === id), `${id} 在來源註冊表內`);
     assert.ok(run(`DETAIL_SOURCE_NAMES['${id}']`), `${id} 有中文顯示名稱`);
   }
-  assert.match(ui, /\$\{detailInfoMeta\(c,ps,selectedPrinting\)\}\$\{cardTextBlock\(c\)\}/);
+  assert.match(ui, /\$\{detailKeyFacts\(c,selectedPrinting\)\}<section class="detail-price-section" id="detailPrice"/);
+  assert.match(ui, /\$\{cardTextBlock\(c\)\}\$\{morePanelHtml\}/);
+  assert.match(ui, /\$\{detailInfoMeta\(c,ps,selectedPrinting\)\}\$\{officialRulesLink\(c,selectedPrinting\)\}/);
   assert.match(ui, /return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">\$\{t\('卡片文字'\)\}<\/h3><div class="text-switch">/, '有卡面文字才出現「卡片文字」標題');
 });
 
