@@ -161,7 +161,9 @@
     const $=name=>slot.querySelector(`[data-r="${name}"]`),pad={l:66,r:14,t:32,b:26},events=options.events||[];
     const last=()=>line.days.length-1;
     const domain=()=>{const values=line.days.slice(start).map(d=>d.twd);return [Math.min(...values),Math.max(...values)]};
-    const geometry=()=>{const W=$('chart').clientWidth||500,H=$('svg').clientHeight||200,lo=shownLo,hi=shownHi,margin=(hi-lo||hi*.1)*.12;return {W,H,lo,hi,x:i=>pad.l+(W-pad.l-pad.r)*(i-shownStart)/Math.max(last()-shownStart,1),y:v=>pad.t+(H-pad.t-pad.b)*(1-(v-(lo-margin))/((hi+margin)-(lo-margin)))}};
+    // Y 軸標籤靠右對齊在 pad.l-6；12px 數字每字約 6.6px。韓圓等長金額（₩10,000,000）放不下時加寬左邊留白。
+    const axisPad=(hi,lo)=>Math.max(66,Math.ceil(Math.max(ntd(hi).length,ntd(lo).length)*6.6+16));
+    const geometry=()=>{const W=$('chart').clientWidth||500,H=$('svg').clientHeight||200,lo=shownLo,hi=shownHi;pad.l=axisPad(hi,lo);const margin=(hi-lo||hi*.1)*.12;return {W,H,lo,hi,x:i=>pad.l+(W-pad.l-pad.r)*(i-shownStart)/Math.max(last()-shownStart,1),y:v=>pad.t+(H-pad.t-pad.b)*(1-(v-(lo-margin))/((hi+margin)-(lo-margin)))}};
     const attrs=(node,values)=>{for(const key in values)node.setAttribute(key,values[key])};
     // 讀數小格：固定四格，沒有的寫「—」，高度固定，拖動時版面不會跳
     const cells=(...texts)=>['cOrig','cSrc','cState','cEvent'].forEach((name,i)=>{const node=$(name);node.textContent=texts[i]||'—';node.title=texts[i]||''});
@@ -192,7 +194,7 @@
       const pinned=pin!=null&&pin>=from;$('band').style.display=$('pinLine').style.display=pinned?'':'none';
       if(pinned){const px=g.x(pin),diff=day.twd-line.days[pin].twd;attrs($('band'),{x:Math.min(px,x).toFixed(1),width:Math.abs(px-x).toFixed(1),y:pad.t,height:base-pad.t,class:`ptl-band${diff<0?' down':''}`});attrs($('pinLine'),{x1:px.toFixed(1),x2:px.toFixed(1),y1:pad.t,y2:base})}
     }
-    const barGeometry=()=>{const W=$('chart').clientWidth||500,H=$('svg').clientHeight||200,lo=Math.min(...bars.map(bar=>bar.low)),hi=Math.max(...bars.map(bar=>bar.high)),margin=(hi-lo||hi*.1)*.12,step=(W-pad.l-pad.r)/bars.length;return {W,H,lo,hi,step,x:i=>pad.l+(i+.5)*step,y:v=>pad.t+(H-pad.t-pad.b)*(1-(v-(lo-margin))/((hi+margin)-(lo-margin)))}};
+    const barGeometry=()=>{const W=$('chart').clientWidth||500,H=$('svg').clientHeight||200,lo=Math.min(...bars.map(bar=>bar.low)),hi=Math.max(...bars.map(bar=>bar.high));pad.l=axisPad(hi,lo);const margin=(hi-lo||hi*.1)*.12,step=(W-pad.l-pad.r)/bars.length;return {W,H,lo,hi,step,x:i=>pad.l+(i+.5)*step,y:v=>pad.t+(H-pad.t-pad.b)*(1-(v-(lo-margin))/((hi+margin)-(lo-margin)))}};
     function drawBars(){
       if(!bars.length)return;
       const g=barGeometry(),width=Math.min(g.step*.5,44),every=Math.ceil(bars.length/(g.W<420?4:7)),grid=(Math.round(g.hi)===Math.round(g.lo)?[g.hi]:[g.hi,(g.hi+g.lo)/2,g.lo]).map(v=>`<line class="ptl-grid" x1="${pad.l}" x2="${g.W-pad.r}" y1="${g.y(v).toFixed(1)}" y2="${g.y(v).toFixed(1)}"/><text class="ptl-axis" x="${pad.l-6}" y="${(g.y(v)+4).toFixed(1)}" text-anchor="end">${esc(ntd(v))}</text>`).join('');
