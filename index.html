@@ -270,7 +270,7 @@ function marketDate(v){const d=new Date(v);return Number.isNaN(d.getTime())?'':d
 // 目前只有寶可夢（Cardmarket 參考價）與遊戲王（YGOPRODeck set price）有價格來源；其餘 IP 的「沒有價格」是來源問題，不是這張卡的問題。
 function noPriceSource(g){const id=g&&typeof g==='object'?g.id:g;return Boolean(id)&&!['pokemon','yugioh'].includes(id)}
 function marketBlock(m,gameId){
-  const meta=m?.meta||{},types=meta.priceTypes||{},fx=meta.exchangeRates||{},records=Array.isArray(m?.records)?m.records:[],head=`<p class="meta">${e(meta.warning||t('不同價格性質不混算。'))}</p>`;
+  const meta=m?.meta||{},types=meta.priceTypes||{},fx=meta.exchangeRates||{},records=(rs=>{const ok=typeof plausibleTwdFilter==='function'?plausibleTwdFilter(rs.map(r=>r.priceTwd)):null;return ok?rs.filter(r=>r.priceTwd==null||ok(r.priceTwd)):rs})(Array.isArray(m?.records)?m.records:[]),head=`<p class="meta">${e(meta.warning||t('不同價格性質不混算。'))}</p>`;
   if(!records.length)return head+(noPriceSource(gameId)?'<div class="state">'+t('這個遊戲目前尚未接入價格來源，所以沒有價格可看；不以假價格補空白。')+'</div>':'<div class="state">'+t('目前沒有這個版本的參考價，不以假價格補空白。')+'</div>');
   let gaps=0;const fmt=(n,cur)=>n==null||!Number.isFinite(Number(n))?'—':Number(n).toLocaleString('en-US',cur==='JPY'?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2}),rows=records.map(r=>{
     const twd=r.priceTwd!=null&&Number.isFinite(Number(r.priceTwd)),orig=`${e(r.currency)} ${fmt(r.amount,r.currency)}`,source=r.provider==='yuyutei'?'遊々亭':(r.market||r.provider),variant=r.variant?(MARKET_VARIANTS[r.variant]||r.variant):'',seen=marketDate(r.observedAt),

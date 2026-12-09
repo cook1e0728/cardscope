@@ -431,3 +431,27 @@ test('O4: sitemap 先寫 series 與 cards-1..N 最後才寫 sitemapIndex，且�
     KV_KEYS.sitemapIndex
   ]);
 });
+
+test('kv-snapshots 匯率：exchange_rates 超過 36 小時改用即時匯率（不寫回資料庫），新的就照表', async () => {
+  const env = { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'secret' };
+  const NOW = Date.UTC(2026, 11, 9, 8, 0, 0);
+  const run = async fetchedAt => {
+    const calls = [];
+    const fakeFetch = async (input, init) => {
+      const url = String(input?.url || input);
+      calls.push([init?.method || 'GET', url]);
+      if (url.includes('/exchange_rates')) return new Response(JSON.stringify([{ currency: 'USD', rate_to_twd: 30, fetched_at: fetchedAt }]), { status: 200 });
+      if (url.startsWith('https://open.er-api.com/')) return new Response(JSON.stringify({ result: 'success', rates: { TWD: 1, USD: 0.03125, CNY: 0.2 } }), { status: 200 });
+      return new Response('[]', { status: 200 });
+    };
+    const rates = await createSnapshotGenerator({ env, fetchFn: fakeFetch, now: () => NOW }).loadRates();
+    return { rates, calls };
+  };
+  const stale = await run('2026-12-03T04:27:58Z');
+  assert.equal(stale.rates.USD, 32);
+  assert.equal(stale.rates.CNY, 5);
+  assert.equal(stale.calls.some(([method]) => method !== 'GET'), false, '不寫資料庫');
+  const fresh = await run(new Date(NOW - 3600e3).toISOString());
+  assert.equal(fresh.rates.USD, 30);
+  assert.equal(fresh.calls.some(([, url]) => url.includes('er-api')), false);
+});

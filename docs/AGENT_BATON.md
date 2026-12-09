@@ -7,6 +7,13 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 怪價格與匯率正確性（2026-12-09，分支 `price-sanity`，待合併）
+- 起因：拉魯拉絲日版 SV1S-083 對照表出現 NT$1。TCGdex 轉來的 Cardmarket `trend` 是 €0.02（最低賣價 €9、平均 €10.76），兩週內從 €14.54 掉到 €0.02，€0.02 是 Cardmarket 最低價格單位。TCGplayer 沒有這個問題。
+- 修：`providers/tcgdex-pricing.mjs` 解析時 `trend` 低於同筆 `low` 的 10% 就不存成市場價（普卡兩者都在 €0.02 不受影響）；前端 `versionPriceTable` 和 index.html `marketBlock` 補上 `plausibleTwdFilter`。
+- **主庫已清**：`price_snapshots` 刪 56 列（47 張卡，全部 €0.02、低於該卡 60 天中位數 10%），備份在 `private.price_snapshots_bad_trend_20261209`。還原：從備份表 insert 回去。卡牆的參考價要等下次 kv-snapshots 排程才更新。
+- 匯率：即時匯率（open.er-api）跟歐洲央行交叉核對，日圓、美元、韓圓、人民幣都在 0.2% 以內。`exchange_rates` 表停在 12-03（寫入者已停用），kv-snapshots 卡牆換算用它；改成表超過 36 小時就抓即時匯率（不寫回資料庫）。
+- 抽查 12 張日版卡：主庫快照與 TCGdex 原始趨勢價完全一致。`npm test` 1428/1428。
+
 ## 詳細頁重排＋整組展示＋加寬側板（2026-12-09，PR #126 已合併 7b24a27，已上線 Worker 90b33e44）
 - 使用者看卡主要看：彈數、稀有度、價格、你可能有興趣；嫌右欄冗長。另要求拿掉「並排看最有感」，加整組展示，參考實體壓克力擴圖展示框。
 - 擴圖不做 AI 外擴（等於散布寶可夢插畫衍生作品）；改用每張卡圖放大＋模糊的 CSS 背景層互相銜接（`.strip-bg-layer`，背景放大到 210% 避開銀框），不產生新圖。

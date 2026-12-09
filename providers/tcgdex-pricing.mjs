@@ -51,7 +51,10 @@ export function parseTcgdexPricing(card, providerCardId = card?.id, { language =
         observedAt,
         sourceUrl
       };
+      // Cardmarket's trend can collapse to its €0.02 floor while asks stay put (JP SV1S-083: trend 0.02, low 9). A trend under a tenth of the lowest ask is not a market price, so it is not stored.
+      const low = positive(pricing.low), brokenTrend = low != null && positive(pricing.trend) != null && pricing.trend < low * 0.1;
       for (const [field, priceType] of [['trend', 'market'], ['low', 'listing']]) {
+        if (field === 'trend' && brokenTrend) continue;
         const amount = positive(pricing[field]);
         if (amount != null) records.push({ ...common, priceType, amount, ...(priceType === 'market' ? { avg7: positive(pricing.avg7), avg30: positive(pricing.avg30) } : {}) });
       }
