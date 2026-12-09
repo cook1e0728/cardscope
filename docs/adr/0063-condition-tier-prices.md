@@ -1,0 +1,89 @@
+---
+status: proposed
+---
+
+# ADR 0063：品相分格價格（裸卡 A≈／B≈、PSA10、BGS10）的設計與 eBay 條款限制
+
+**狀態：設計已定，尚未實作（2026-12-09）。依據：站長 2026-12-09 選定的三個方向，與 agy（gemini-4-hydrogen-high）的兩輪討論；eBay API License Agreement 原文已於同日讀到並逐條核對。**
+
+## 背景
+
+站長要在卡片頁看到「每個品相一個價格」：裸卡 A、裸卡 B、PSA10、BGS10。條件是合法、不付費、不違反任何規約、不繞過防護。目前的狀況：
+
+- 市價只有 Cardmarket／TCGplayer（經 TCGdex），不分品相（ADR 0036／0038／0054）。
+- eBay 掛單（ADR 0058）刻意排除鑑定卡，只列裸卡。
+- 鑑定卡成交價只有 PokemonPriceTracker，免費方案限非商業，營利就得關（ADR 0058）；正式站目前也沒設定金鑰。
+- 日本店家的「状態A／B」沒有任何免費、合法的來源。SNKRDUNK 規約禁止爬蟲，遊々亭已拒絕授權，カードラッシュ、晴れる屋2、magi 都沒有公開 API。
+- 有 PSA10 成交價又能商用的服務（PriceCharting、JustTCG 等）都要付費。
+
+站長 2026-12-09 的選擇：
+
+1. 每個品相一格參考價，註明來源與日期，點了跳到該市場。
+2. 拿不到成交價時，可以用現售掛單價，但要標明。
+3. 日本 A/B 卡在拿到店家授權前，用 eBay 品相近似並標明。
+
+## eBay API License Agreement 原文核對（2026-12-09）
+
+條款原文：https://developer.ebay.com/join/api-license-agreement （2026-12-09 讀取）。
+
+| 條文 | 內容 | 對本設計的影響 |
+|---|---|---|
+| Public Display | 公開的 eBay 內容可以在本站顯示，「to promote eBay and enable Your Users to search and browse listings」 | 原樣列出掛單：可以 |
+| Age of Displayed eBay Content | 顯示的掛單資訊不可比 eBay 網站舊超過 6 小時 | 1 小時快取：符合 |
+| Prohibited Use and Derivation（第 69～73 項） | 未經書面同意，不得讓人推導出任何 eBay 分類的平均成交價等統計 | 不可以算平均或中位數 |
+| Restricted Activities（第 119 項） | 不得用 eBay 內容（單獨或結合第三方資訊）「suggest or model prices for items listed on eBay Site」 | **不可以從 eBay 掛單算出「PSA10 參考價」** |
+| Restricted APIs（第 105 項） | 拿 eBay 資料做定價工具，需事先書面同意 | 同上 |
+| Restricted Activities（第 121 項） | 除條款允許的用途外，不得儲存或修改 eBay 內容 | 不入庫、不做歷史（ADR 0058 已如此） |
+| Restricted Activities（第 117、118 項） | 不得用來和 eBay 競爭，也不得比較 eBay 與第三方服務的成效（銷量、速度等） | 只列價格不比成效；CardSeek 不是交易平台 |
+
+結論：從 eBay 掛單**計算**出一個數字（中位數、平均、修剪後的參考價）會違反第 119 項與第 69～73 項。agy 提議的「含運中位數」因此不採用。
+
+## 決定
+
+### 一、品相格（卡片頁價格區）
+
+| 格子 | 來源 | 格內顯示 |
+|---|---|---|
+| 市價（不分品相） | 現有 Cardmarket／TCGplayer（TCGdex），每日快照 | 照舊 |
+| 裸卡 A≈ | eBay 未鑑定（conditionId 4000），品相 Near Mint or Better | eBay 最低價掛單 |
+| 裸卡 B≈ | eBay 未鑑定，品相 Lightly Played (Excellent) | 同上 |
+| PSA10 | eBay 鑑定（conditionId 2750），Grader=PSA、Grade=10 | 同上 |
+| BGS10 | eBay 鑑定，Grader=BGS、Grade=10；金標與黑標（Black Label）分開，黑標另標 | 同上 |
+| 日本店 A／B | 空格，寫「授權後提供」 | 拿到授權才顯示 |
+
+- **格內的數字是「一筆真實掛單」，不是算出來的值**：請 eBay 依價格排序（Browse API 的 `sort=price`，這是 eBay 自己的排序，不是本站重排），取該品相的第一筆，顯示它的價格（含運費另列）、掛單筆數、查詢時間，點擊連到那筆掛單本身。展開可以看前 3～5 筆，順序維持 eBay 的排序。
+- **標示**：每格固定寫「eBay 掛單價，不是成交價」；A≈／B≈ 另寫「eBay 品相，不是日本店家的状態A／B」。
+- **筆數不足**：沒有掛單就寫「目前沒有掛單」，不顯示數字。
+- **離譜低價**：因為不能算統計值，前端也不另外過濾數字；靠查詢條件擋掉（見第二點），以及標明「單筆掛單、可能有誤」。agy 指出最低價容易被低價配高運費、卡套混賣、假卡拉低，這是事實，所以運費一定和價格並列，不只顯示單價。
+
+### 二、查詢與對卡
+
+- **一張卡只查一次**，不要每格各查一次，避免四倍消耗每日 1,000 次的額度：查一次 conditionId 2750 加 4000、依價格排序、`limit` 加大，回來後在伺服器分到各格。實際能不能一次查完、篩選欄位叫什麼，要接上 API 後實測（agy 說 Browse 的 `filter` 只吃 conditionIds，Grader／Grade 要用 `aspect_filter` 或看標題，未實測）。
+- **版本隔離**：現在用英文名加卡號搜 EBAY_US，日版、英版、首刷、復刻可能混在一起。要加：標題排除 proxy、lot、custom、damaged 等字樣；日版卡標題要有 Japanese 或日版卡號，英版卡要排除 Japanese。
+- 沿用 ADR 0058：標題要含卡號、網址白名單、外部字串跳脫、不入庫、記憶體快取 1 小時。
+
+### 三、日本店家 A／B
+
+- 唯一合法的路是店家授權。授權信寄給カードラッシュ、晴れる屋2、magi（日文，從 cardseektcg@gmail.com 寄，寄出前給站長確認）。遊々亭已拒絕，不再寄。
+- 拿到授權後另成一個來源、另一格，和 eBay 近似值分開標示，不合併。
+- 楽天市場有些卡店會在標題寫「状態A」，如果站長能申請到楽天帳號（ADR 0060），可以另外評估。
+
+### 四、不做的事
+
+- 不從 eBay 掛單算任何統計值（第 119 項）。如果將來要中位數，必須先取得 eBay 書面同意。
+- 不付費購買鑑定卡成交資料。
+- PSA 官方 API 只有族群數（population）沒有價格，又很難對到我們的卡號，先不接。
+- eBay Marketplace Insights（成交價）屬受限 API，不開放申請（ADR 0058），不做。
+
+## 後果
+
+- 站長要的「每品相一格」做得到，但每格的數字是「最便宜的一筆真實掛單」，不是行情中位數。這個數字比中位數容易偏低，所以標示要清楚，運費一定並列。
+- 想要真正的行情數字，只有兩條合法的路：eBay 書面同意，或日本店家授權。
+
+## 實作前待確認
+
+- `sort=price` 搭配 conditionIds 2750／4000 與 aspect_filter 實測，確認能一次查完、能分出 PSA10／BGS10 與 A≈／B≈。
+- eBay 掛單的 Card Condition 欄位，在 Browse 搜尋結果裡是否回傳，還是要逐筆 `getItem`（會吃額度）。
+- 與 ADR 0058「不依價格重排」的關係：本設計用的是 eBay 的 `sort=price`，不是本站重排，視為相容。
+
+本文件不是法律意見。

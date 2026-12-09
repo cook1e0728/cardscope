@@ -7,6 +7,13 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 品相分格價格設計（2026-12-09，ADR 0063，分支 `condition-price-adr`，只有文件）
+
+- 站長要「每品相一格」：裸卡 A≈、B≈、PSA10、BGS10，加上現有不分品相的市價。掛單價可以用，但要標明；日本 A/B 卡在店家授權前，用 eBay 品相近似。
+- eBay API License 原文已讀到（https://developer.ebay.com/join/api-license-agreement）。第 119 項禁止用 eBay 內容「suggest or model prices」，第 69～73 項禁止推導平均成交價。**所以不能從 eBay 掛單算中位數**。每格改為顯示「eBay 依價格排序的第一筆真實掛單」，運費並列，點擊連到該筆。
+- SNKRDUNK 不爬（站長 12-09 討論後未授權實作）；日本 A/B 只能等店家授權；付費成交 API 不用。
+- 下一步：實測 Browse API `sort=price`＋conditionIds 2750／4000＋aspect_filter（PSA／BGS、Grade 10），確認一次查詢能分完四格，才開始實作。PR #127（多幣值）、#128（怪價格）仍待合併部署。
+
 ## 詳細頁重排＋整組展示＋加寬側板（2026-12-09，PR #126 已合併 7b24a27，已上線 Worker 90b33e44）
 - 使用者看卡主要看：彈數、稀有度、價格、你可能有興趣；嫌右欄冗長。另要求拿掉「並排看最有感」，加整組展示，參考實體壓克力擴圖展示框。
 - 擴圖不做 AI 外擴（等於散布寶可夢插畫衍生作品）；改用每張卡圖放大＋模糊的 CSS 背景層互相銜接（`.strip-bg-layer`，背景放大到 210% 避開銀框），不產生新圖。
