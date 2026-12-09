@@ -1,4 +1,5 @@
 function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
 const uiLocal={get(key,fallback){try{return localStorage.getItem(key)||fallback}catch{return fallback}},set(key,value){try{localStorage.setItem(key,value);return true}catch{return false}}};
 // ⓘ 說明按鈕的標記由 ui-actions.js 的 window.infoTip 產生；沒載入時（單元測試）就不顯示。
 const tipMarkup=(label,body)=>typeof window!=='undefined'&&window.infoTip?window.infoTip(label,body):'';
@@ -109,7 +110,7 @@ function cardReferenceMarkup(card,openId){
   const ref=usableReference(card);if(!ref)return '';
   const amount=Number(ref.amount),chg=referenceChangeInfo(ref);
   const source=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),variantKey=String(ref.variant||''),variant=variantKey?(typeof MARKET_VARIANTS!=='undefined'&&MARKET_VARIANTS[variantKey])||variantKey:'',seen=typeof marketDate==='function'?marketDate(ref.observedAt):'',
-    tipHead=ref.source==='tcgplayer'?t('{source} 平台參考價（美國市場，經 TCG API）',{source}):t('{source} 平台參考價',{source}),tip=t('{head}{variant}{seen}；不是成交價或台灣行情',{head:tipHead,variant:variant?t('（{variant}）',{variant}):'',seen:seen?t('，更新於 {date}',{date:seen}):''}),label=t('{source} 參考',{source}),original=referenceAmountText(amount,ref.currency),twd=Number(ref.amountTwd),money=Number.isFinite(twd)&&twd>0?`NT$${twd.toLocaleString('en-US')}`:original,text=money===original?`${label} ${money}`:t('{label} 約 {money}（{original}）',{label,money,original});
+    tipHead=ref.source==='tcgplayer'?t('{source} 平台參考價（美國市場，經 TCG API）',{source}):t('{source} 平台參考價',{source}),tip=t('{head}{variant}{seen}；不是成交價或台灣行情',{head:tipHead,variant:variant?t('（{variant}）',{variant}):'',seen:seen?t('，更新於 {date}',{date:seen}):''}),label=t('{source} 參考',{source}),original=referenceAmountText(amount,ref.currency),twd=Number(ref.amountTwd),money=Number.isFinite(twd)&&twd>0?localPrice(twd,true):original,text=money===original?`${label} ${money}`:t('{label} 約 {money}（{original}）',{label,money,original});
   const short=REFERENCE_SOURCE_SHORT[ref.source]||String(source).slice(0,3).toUpperCase(),shortVariant=variant.split(' ')[0];
   return `<div class="card-price card-reference" data-card-open="${e(openId)}" aria-label="${e(text+(chg?'，'+chg.say:'')+'，'+tip)}"><span class="cr-amount">${e(money)}</span>${chg&&chg.dir!=='flat'?`<small class="cr-chg cr-${chg.dir}" aria-hidden="true">${e(chg.mark)}</small>`:''}<small class="cr-src" title="${e(seen?t('{source}；{original}；更新於 {date}；參考價，不是成交價',{source,original,date:seen}):t('{source}；{original}；參考價，不是成交價',{source,original}))}" aria-hidden="true">${e(short)}</small>${shortVariant?`<small class="cr-var" aria-hidden="true">${e(shortVariant)}</small>`:''}${money===original?'':`<small class="cr-original" aria-hidden="true">${e(original)}</small>`}<small class="card-reference-tip" aria-hidden="true">${e(tip)}</small></div>`;
 }
@@ -124,7 +125,7 @@ function liveReference(ref,records){
 function detailPriceMarkup(card,records,viewingRegion){
   let ref=usableReference(card);if(!ref)return card?.referencePriceFailed&&cardGameId(card)==='pokemon'?`<button type="button" class="detail-price detail-price-retry" data-detail-price-retry><b class="dp-retry">${t('參考價暫時讀不到')}</b><small class="dp-note">${t('按一下重新讀取')}</small></button>`:'';ref=liveReference(ref,records);
   const currentRegion=viewingRegion??(typeof activeDetailViewingRegion!=='undefined'?activeDetailViewingRegion:''),gid=cardGameId(card),refRegion=ref.region||(card?.printings||[]).find(p=>p.cardId&&String(p.cardId)===String(ref.cardId||card.id))?.region||card?.region||'',regionPrefix=refRegion&&currentRegion&&refRegion!==currentRegion?rn(refRegion,gid):'';
-  const source=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),refLabel=t('{source} 參考',{source}),twd=Number(ref.amountTwd),money=twd>0?`NT$ ${twd.toLocaleString('en-US')}`:referenceAmountText(ref.amount,ref.currency),chg=referenceChangeInfo(ref),date=String(ref.snapshotDate||'').slice(5,10),
+  const source=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),refLabel=t('{source} 參考',{source}),twd=Number(ref.amountTwd),money=twd>0?localPrice(twd):referenceAmountText(ref.amount,ref.currency),chg=referenceChangeInfo(ref),date=String(ref.snapshotDate||'').slice(5,10),
     note=`${regionPrefix?`${regionPrefix} · `:''}${refLabel}${/^\d{2}-\d{2}$/.test(date)?` · ${date}`:''} · ${t('非成交價')}`,disclaimer=t('平台參考價，不是成交價或台灣行情');
   return `<button type="button" class="detail-price" data-detail-price title="${e(t('{disclaimer}；點一下看價格走勢',{disclaimer}))}" aria-label="${e(`${money}，${chg?chg.say+'，':''}${regionPrefix?`${regionPrefix} `:''}${refLabel}${date?' '+date:''}；${disclaimer}；${t('跳到價格區塊')}`)}"><b class="dp-amount">${e(money)}</b>${chg?`<span class="dp-chg cr-${chg.dir}">${e(chg.label)}</span>`:''}<small class="dp-note">${e(note)}</small></button>`;
 }
@@ -137,14 +138,14 @@ function headlineFromCardMarket(card,market,viewingRegion){
   const ok=plausibleTwdFilter([ref?.amountTwd,...records.map(r=>r.priceTwd)]);
   if(ref&&!(Number(ref.amountTwd)>0&&!ok(ref.amountTwd))){
     const refRegion=ref.region||(card?.printings||[]).find(p=>p.cardId&&String(p.cardId)===String(ref.cardId||card.id))?.region||card?.region||'',regionName=refRegion?rn(refRegion,gid):'';
-    const marketName=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),twdNum=Number(ref.amountTwd),twd=Number.isFinite(twdNum)&&twdNum>0?`NT$ ${Math.round(twdNum).toLocaleString('en-US')}`:referenceAmountText(ref.amount,ref.currency);
+    const marketName=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),twdNum=Number(ref.amountTwd),twd=Number.isFinite(twdNum)&&twdNum>0?localPrice(twdNum):referenceAmountText(ref.amount,ref.currency);
     const chg=referenceChangeInfo(ref),tone=chg?chg.dir:'none',pct=chg&&chg.dir!=='flat'?Math.abs(Number(ref.changePct)).toLocaleString('en-US',{maximumFractionDigits:1}):'',rawDate=String(ref.snapshotDate||'').slice(5,10);
     return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone,pct,provider:ref.source||'',market:marketName,region:refRegion,regionName,cardId:ref.cardId||card.id||'',variant:ref.variant||'',date:/^\d{2}-\d{2}$/.test(rawDate)?rawDate:''};
   }
   const mRows=records.filter(r=>r.priceType==='market'&&(Number(r.priceTwd)>0?ok(r.priceTwd):Number(r.amount)>0));
   const best=mRows.find(r=>viewingRegion&&r.region===viewingRegion)||mRows[0];
   if(!best)return null;
-  const reg=best.region||'',regionName=reg?rn(reg,gid):'',twdNum=Number(best.priceTwd),twd=Number.isFinite(twdNum)&&twdNum>0?`NT$ ${Math.round(twdNum).toLocaleString('en-US')}`:referenceAmountText(best.amount,best.currency);
+  const reg=best.region||'',regionName=reg?rn(reg,gid):'',twdNum=Number(best.priceTwd),twd=Number.isFinite(twdNum)&&twdNum>0?localPrice(twdNum):referenceAmountText(best.amount,best.currency);
   const obs=Date.parse(best.observedAt||''),date=Number.isFinite(obs)?new Date(obs+8*3600000).toISOString().slice(5,10):'';
   return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone:'none',pct:'',provider:String(best.market||best.provider||'').toLowerCase(),market:best.market||best.provider||'',region:reg,regionName,cardId:best.cardId||'',variant:best.variant||'',date:/^\d{2}-\d{2}$/.test(date)?date:''};
 }
@@ -152,7 +153,8 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
   if(!primary)return [];
   const baseRegion=primary.region||viewingRegion||'',seen=new Set([`${primary.region||''}|${(primary.market||primary.provider||'').toLowerCase()}`]),out=[];
   if(Array.isArray(platforms?.recent)&&platforms.recent.length){
-    const num=row=>Number(String(row.twd||'').replace(/[^\d.]/g,'')),ok=plausibleTwdFilter([primary.twdNum,...platforms.recent.map(num)]);
+    // 用新台幣數值比；row.twd 在非繁中已換成當地幣，抽數字會混幣別
+    const num=row=>Number.isFinite(Number(row.twdNum))&&row.twdNum!=null?Number(row.twdNum):Number(String(row.twd||'').replace(/[^\d.]/g,'')),ok=plausibleTwdFilter([primary.twdNum,...platforms.recent.map(num)]);
     for(const row of platforms.recent){
       if(!ok(num(row)))continue;
       const key=`${row.region||''}|${(row.market||row.provider||'').toLowerCase()}`;
@@ -170,7 +172,7 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
     if(!mkt||seen.has(key))continue;
     seen.add(key);
     const prefix=reg&&reg!==baseRegion?`${rn(reg,gameId)} `:'';
-    out.push(`${prefix}${mkt} NT$ ${Math.round(Number(r.priceTwd)).toLocaleString('en-US')}`);
+    out.push(`${prefix}${mkt} ${localPrice(r.priceTwd)}`);
   }
   return out;
 }
@@ -923,18 +925,20 @@ function plausibleTwdFilter(values){const nums=values.map(Number).filter(n=>Numb
 // 版本切換按鈕（寬側板顯示成直列）補上各版本的參考價：先取市場價，沒有才用掛牌價；只是並列參考，不比便宜
 function fillVersionPrices(box,market){
   const versions=Array.isArray(market?.versions)?market.versions:[],ok=plausibleTwdFilter(versions.flatMap(v=>(v.prices||[]).map(p=>p.amountTwd)));
-  box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{const v=versions.find(x=>String(x.cardId)===slot.dataset.vsPrice),good=(v?.prices||[]).filter(p=>ok(p.amountTwd)),pick=good.find(p=>p.priceType==='market')||good[0];slot.textContent=pick?`NT$ ${Math.round(Number(pick.amountTwd)).toLocaleString('en-US')}`:t('無價格');slot.classList.toggle('vs-none',!pick);if(pick)slot.title=`${pick.source} · ${market?.meta?.priceTypes?.[pick.priceType]||pick.priceType}`});
+  box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{const v=versions.find(x=>String(x.cardId)===slot.dataset.vsPrice),good=(v?.prices||[]).filter(p=>ok(p.amountTwd)),pick=good.find(p=>p.priceType==='market')||good[0];slot.textContent=pick?localPrice(pick.amountTwd):t('無價格');slot.classList.toggle('vs-none',!pick);if(pick)slot.title=`${pick.source} · ${market?.meta?.priceTypes?.[pick.priceType]||pick.priceType}`});
 }
 function versionPriceTable(market,gameId,selectedCardId){
   const versions=Array.isArray(market?.versions)?market.versions:[];if(versions.length<2)return '';
+  // 明顯不合理的價格（例 Cardmarket 趨勢價掉到 €0.02）不列，同頭條與其他平台那一行的規則
+  const ok=plausibleTwdFilter(versions.flatMap(v=>(v.prices||[]).map(p=>p.amountTwd))),pricesOf=v=>(v.prices||[]).filter(p=>p.amountTwd==null||ok(p.amountTwd));
   const types=market?.meta?.priceTypes||{},variantName=key=>key?(typeof MARKET_VARIANTS!=='undefined'&&MARKET_VARIANTS[key])||key:'',
     amount=(value,currency)=>{const number=Number(value);return Number.isFinite(number)?`${e(currency)} ${number.toLocaleString('en-US',currency==='JPY'?{maximumFractionDigits:0}:{minimumFractionDigits:2,maximumFractionDigits:2})}`:'—'},
-    twd=value=>value!=null&&Number.isFinite(Number(value))?`NT$ ${Number(value).toLocaleString('en-US')}`:'—',
+    twd=value=>value!=null&&Number.isFinite(Number(value))?localPrice(value):'—',
     seen=value=>{const text=typeof marketDate==='function'?marketDate(value):'';return text?`<time datetime="${e(value)}">${e(text)}</time>`:'—'};
   const rows=versions.map(version=>{
     const label=`<th scope="row"><b>${e(rn(version.region,gameId))}</b>${String(version.cardId)===String(selectedCardId)?` <span class="badge">${t('目前顯示')}</span>`:''}<small>${e([printingLanguage(version,gameId),setCodeText(version.localSetCode),version.localCardNumber,version.variantName].filter(Boolean).join(' · '))}</small></th>`;
-    if(!version.prices?.length)return `<tr>${label}<td colspan="2" class="vp-none">${typeof noPriceSource==='function'&&noPriceSource(gameId)?t('尚未接入價格來源'):t('目前沒有參考價')}</td></tr>`;
-    return version.prices.map((price,index)=>`<tr>${index?`<th scope="row" class="vp-same"><span class="sr-only">${e(rn(version.region,gameId))}</span></th>`:label}<td>${e(price.source)}<small>${e([types[price.priceType]||price.priceType,variantName(price.variant),price.origin==='snapshot'&&t('每日快照')].filter(Boolean).join(' · '))}</small></td><td class="vp-price"><b>${twd(price.amountTwd)}</b><small>${amount(price.amount,price.currency)}・${seen(price.observedAt)}</small></td></tr>`).join('');
+    if(!pricesOf(version).length)return `<tr>${label}<td colspan="2" class="vp-none">${typeof noPriceSource==='function'&&noPriceSource(gameId)?t('尚未接入價格來源'):t('目前沒有參考價')}</td></tr>`;
+    return pricesOf(version).map((price,index)=>`<tr>${index?`<th scope="row" class="vp-same"><span class="sr-only">${e(rn(version.region,gameId))}</span></th>`:label}<td>${e(price.source)}<small>${e([types[price.priceType]||price.priceType,variantName(price.variant),price.origin==='snapshot'&&t('每日快照')].filter(Boolean).join(' · '))}</small></td><td class="vp-price"><b>${twd(price.amountTwd)}</b><small>${amount(price.amount,price.currency)}・${seen(price.observedAt)}</small></td></tr>`).join('');
   }).join('');
   return `<section class="dpanel dpanel-prices"><h4 class="dpanel-title">${t('各版本價格對照')}</h4>${tipMarkup(t('各版本價格對照的規則'),`<p>${t('只並列各版本自己的價格，不判斷哪裡比較便宜；來源、價格種類與版本不同的價格不合併，新台幣為換算參考。')}</p>`)}<div class="version-prices" role="region" aria-label="${e(t('各版本價格對照'))}" tabindex="0"><table class="version-price-table"><thead><tr><th scope="col">${t('版本')}</th><th scope="col">${t('來源・價格種類')}</th><th scope="col" class="vp-price">${t('新台幣')}<small>${t('原幣・更新日期')}</small></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
@@ -2913,7 +2917,7 @@ renderAccountAvatar();
   const PEEK_STALE_DAYS=7;
   function peekMarkup(card,key){
     const ref=usableReference(card),chg=ref&&referenceChangeInfo(ref),twd=Number(ref?.amountTwd),qty=watchQuantity(key);
-    const money=ref?(twd>0?`NT$ ${twd.toLocaleString('en-US')}`:referenceAmountText(ref.amount,ref.currency)):'';
+    const money=ref?(twd>0?localPrice(twd):referenceAmountText(ref.amount,ref.currency)):'';
     const openId=String(cardOpenId(card)),printing=(card.printings||[]).find(p=>String(p.cardId)===openId)||card.printings?.[0]||{};
     const seriesRow=seriesIndex?.get(printing.seriesId||card.seriesId),code=seriesRow?.officialCode||setCodeText(printing.localSetCode)||'';
     const number=cardNumberLabel(card),release=String(printing.releaseDate||'').slice(0,10);

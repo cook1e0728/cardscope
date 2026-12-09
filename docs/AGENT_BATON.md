@@ -7,13 +7,28 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
-## 品相分格價格設計（2026-12-09，ADR 0063，分支 `condition-price-adr`，已實作待合併）
+## 品相分格價格設計（2026-12-09，ADR 0063，PR #129 已合併）
 
 - 站長要「每品相一格」：裸卡 A≈、B≈、PSA10、BGS10，加上現有不分品相的市價。掛單價可以用，但要標明；日本 A/B 卡在店家授權前，用 eBay 品相近似。
 - eBay API License 原文已讀到（https://developer.ebay.com/join/api-license-agreement）。第 119 項禁止用 eBay 內容「suggest or model prices」，第 69～73 項禁止推導平均成交價。**所以不能從 eBay 掛單算中位數**。每格改為顯示「eBay 依價格排序的第一筆真實掛單」，運費並列，點擊連到該筆。
 - SNKRDUNK 不爬（站長 12-09 討論後未授權實作）；日本 A/B 只能等店家授權；付費成交 API 不用。
 - 12-09 已實測（正式金鑰、暫時預覽、未部署）：篩選欄位都有，但一張卡要查 3 次；裸卡最便宜幾筆多是貼紙／金屬卡等垃圾，需標題黑名單；BGS10 很少。細節在 ADR 0063「實測結果」。下一步：照 ADR 實作。PR #127（多幣值）、#128（怪價格）仍待合併部署。
 - 12-09 已實作：卡片頁 eBay 區塊改成四格（裸卡 A≈、B≈、PSA 10、BGS 10），每格是過濾後最便宜的一筆掛單＋展開 5 筆；只有日版卡號的卡改查日文版。每日 eBay 額度一張卡扣 3；12-09 站長同意把 `EBAY_DAILY_LOOKUPS` 預設調到 3000（≈1000 張卡，eBay 預設上限 5000）。細節見 ADR「實作」節。
+
+## 怪價格與匯率正確性（2026-12-09，PR #128 已合併）
+- 起因：拉魯拉絲日版 SV1S-083 對照表出現 NT$1。TCGdex 轉來的 Cardmarket `trend` 是 €0.02（最低賣價 €9、平均 €10.76），兩週內從 €14.54 掉到 €0.02，€0.02 是 Cardmarket 最低價格單位。TCGplayer 沒有這個問題。
+- 修：`providers/tcgdex-pricing.mjs` 解析時 `trend` 低於同筆 `low` 的 10% 就不存成市場價（普卡兩者都在 €0.02 不受影響）；前端 `versionPriceTable` 和 index.html `marketBlock` 補上 `plausibleTwdFilter`。
+- **主庫已清**：`price_snapshots` 刪 56 列（47 張卡，全部 €0.02、低於該卡 60 天中位數 10%），備份在 `private.price_snapshots_bad_trend_20261209`。還原：從備份表 insert 回去。卡牆的參考價要等下次 kv-snapshots 排程才更新。
+- 匯率：即時匯率（open.er-api）跟歐洲央行交叉核對，日圓、美元、韓圓、人民幣都在 0.2% 以內。`exchange_rates` 表停在 12-03（寫入者已停用），kv-snapshots 卡牆換算用它；改成表超過 36 小時就抓即時匯率（不寫回資料庫）。
+- 抽查 12 張日版卡：主庫快照與 TCGdex 原始趨勢價完全一致。`npm test` 1428/1428。
+
+## 價格依語系換幣值（2026-12-09，PR #127 已合併）
+- 日文顯示日圓、英文美元、韓文韓圓、簡中人民幣；繁中完全不變。漲跌顏色全站維持紅漲綠跌。
+- `i18n.js` 新增 `makeMoney`／`loadRates`：非繁中時同步讀 `/api/exchange-rates`，存 localStorage `cardseek-fx` 一天（缺該幣別就重抓）；抓不到匯率就照舊顯示 NT$。各檔案用 `localPrice(v,tight)`（退回版在 `t()` 旁，測試替身在 `test/helpers/t-stub.mjs` 的 `localPriceStub`）。
+- 換掉的地方：詳細頁頭條／其他平台／各版本價格與對照表、卡牆參考價、首頁漲跌榜與大獎、價格走勢（數字、座標軸、鑑定卡表）、index.html 行情列。收藏頁、面交計算機整段還沒翻譯，維持 NT$。
+- 字典裡寫「新台幣」的 8 句改成各語系幣值（円／USD／원화／人民币）。Worker 匯率補抓 CNY（`providers/read-api.mjs`）；**部署前簡中仍顯示 NT$**。
+- 本機 4321 代理實測日／英／韓詳細頁與日文首頁正常；`npm test` 1426/1426。拉魯拉絲對照表有一筆 NT$1（日文 ￥5）沒被 `plausibleTwdFilter` 濾掉，是舊問題，未處理。
+- 合併後 `npx wrangler deploy`（純前端＋Worker 匯率，不跑 kv-snapshots），再看簡中是否出現 ¥。
 
 ## 詳細頁重排＋整組展示＋加寬側板（2026-12-09，PR #126 已合併 7b24a27，已上線 Worker 90b33e44）
 - 使用者看卡主要看：彈數、稀有度、價格、你可能有興趣；嫌右欄冗長。另要求拿掉「並排看最有感」，加整組展示，參考實體壓克力擴圖展示框。
@@ -26,7 +41,7 @@
 - **左欄空白改成「各版本參考價」**（agy 同意）：寬側板裡版本切換改成直列，每列是「版本＋參考價」，下一行是系列代號與發售日（`fillVersionPrices`，資料用 market.versions：先取市場價，沒有才用掛牌價）。選中的版本如果和頭條主價格同地區，就改成頭條那個數字，兩邊不會對不上。手機和 1000–1199px 不變（`.vs-price`／`.vs-sub` 隱藏）。繪師資料不在卡片 API 裡，沒放。
 - 怪價格過濾 `plausibleTwdFilter`：低於同卡所有價格中位數的 3% 就不顯示，套用在頭條主價格、其他平台那一行、各版本價格。只有一筆價格時無從比較，照常顯示。拉魯拉絲日版 Cardmarket NT$1 已經不會出現；切到日版時頭條改顯示「美版 Cardmarket NT$918」。
 - 還沒處理（HCI 檢查列的）：「價格 ↓」字樣容易被看成排序、手機整組展示太小、走勢控制項太多。已部署 `npx wrangler deploy`（純前端，未跑 kv-snapshots），正式站拉魯拉絲 1440 截圖確認：加寬側板、各版本參考價、NT$1 已濾掉。
-- 下一步（使用者 12-09 決定）：價格依語系顯示對應幣值（日圓／美元／韓圓／人民幣），另開 PR。匯率查過：Worker 每天抓 open.er-api（JPY USD EUR KRW HKD，缺 CNY），前端只拿到 amountTwd 沒有匯率。漲跌顏色：使用者 12-09 決定全站（含英文版）維持紅漲綠跌，只換幣值。另外 `exchange_rates` 表停在 12-03：寫入者是已停用的 Render `server.mjs`，kv-snapshots 用的是這張表。
+- 已接手（見上方「價格依語系換幣值」）：價格依語系顯示對應幣值。匯率查過：Worker 每天抓 open.er-api（JPY USD EUR KRW HKD，缺 CNY），前端只拿到 amountTwd 沒有匯率。漲跌顏色：使用者 12-09 決定全站（含英文版）維持紅漲綠跌，只換幣值。另外 `exchange_rates` 表停在 12-03：寫入者是已停用的 Render `server.mjs`，kv-snapshots 用的是這張表。
 
 ## 美版插畫稀有卡連結日版（2026-12-09，ADR 0062，PR #125 已合併 3a6994a，已上線）
 - 起因：使用者問美版拉魯拉絲 sv1 211 為何沒有日、台版。原因是美版寶可夢卡（20,775 張）從不連結（ADR 0001），美版重新編號，卡號不能證明同卡。

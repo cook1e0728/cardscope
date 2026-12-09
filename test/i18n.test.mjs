@@ -113,3 +113,25 @@ test('index.html：i18n.js 在其他程式之前載入，頁首有五個語言�
   for (const lang of LOCALES) assert.ok(isPublicStaticPath(`/locales/${lang}.json`), lang);
   assert.ok(!isPublicStaticPath('/locales/xx.json'));
 });
+
+test('幣值：非繁中用當日匯率換成當地幣值，繁中或缺匯率照舊 NT$；匯率存一天', () => {
+  const rates = { TWD: 1, JPY: 0.2, USD: 32, KRW: 0.025, CNY: 4.5 };
+  assert.equal(i18n.makeMoney('zh-TW', rates)(1234), 'NT$ 1,234');
+  assert.equal(i18n.makeMoney('zh-TW', rates)(1234, true), 'NT$1,234');
+  assert.equal(i18n.makeMoney('ja', rates)(1000), '￥5,000');
+  assert.equal(i18n.makeMoney('en', rates)(1000), '$31.25');
+  assert.equal(i18n.makeMoney('ko', rates)(1000), '₩40,000');
+  assert.equal(i18n.makeMoney('zh-CN', rates)(900), '¥200');
+  assert.equal(i18n.makeMoney('zh-CN', { USD: 32 })(900), 'NT$ 900');
+  assert.equal(i18n.makeMoney('en', rates)(null), '');
+
+  const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  let calls = 0;
+  class Xhr { open(m, url) { this.url = url; } send() { calls++; this.status = 200; this.responseText = JSON.stringify({ data: { rates } }); } }
+  assert.equal(i18n.loadRates('zh-TW', storage, Xhr, 0), null);
+  assert.equal(JSON.stringify(i18n.loadRates('ja', storage, Xhr, 0)), JSON.stringify(rates));
+  assert.equal(JSON.stringify(i18n.loadRates('ja', storage, Xhr, 1000)), JSON.stringify(rates));
+  assert.equal(calls, 1);
+  i18n.loadRates('ja', storage, Xhr, 864e5 + 1);
+  assert.equal(calls, 2);
+});

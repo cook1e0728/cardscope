@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import vm from 'node:vm';
 import { closeHttpServer, importTestServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
-import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
+import { T_STUB_SOURCE, tStub, localPriceStub } from './helpers/t-stub.mjs';
 
 // 卡牆參考價（寶可夢）、價格排序、價格分頁的跨版本對照表（migration 20261024090000）。
 const imported = await importTestServer('reference-price');
@@ -237,8 +237,8 @@ test('browse: a Pokemon series page says how many of its cards have a reference 
 // ---------------------------------------------------------------- the pages
 
 const harness = () => {
-  const context = vm.createContext({ e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, tipMarkup: () => '', rn: region => ({ JP: '日版', TW: '台版', US: '美版' }[region] || region), ln: language => ({ 'ja-JP': '日文', 'zh-TW': '繁中', 'en-US': '英文' }[language] || language), cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game, MARKET_VARIANTS: { holo: '閃卡 Holo', reverse: '逆閃 Reverse' }, marketDate: value => value ? String(value).slice(0, 10).replaceAll('-', '/') : '' });
-  vm.runInContext(`${slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel')}\nconst setCodeText=value=>String(value||'');const printingLanguage=(p)=>ln(p?.language);\n${slice(ui, 'function versionPriceTable', '// 收錄版本列')}`, context);
+  const context = vm.createContext({ localPrice: localPriceStub, e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, tipMarkup: () => '', rn: region => ({ JP: '日版', TW: '台版', US: '美版' }[region] || region), ln: language => ({ 'ja-JP': '日文', 'zh-TW': '繁中', 'en-US': '英文' }[language] || language), cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game, MARKET_VARIANTS: { holo: '閃卡 Holo', reverse: '逆閃 Reverse' }, marketDate: value => value ? String(value).slice(0, 10).replaceAll('-', '/') : '' });
+  vm.runInContext(`${slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel')}\nconst setCodeText=value=>String(value||'');const printingLanguage=(p)=>ln(p?.language);\n${slice(ui, 'function plausibleTwdFilter', '// 收錄版本列')}`, context);
   return context;
 };
 
@@ -489,4 +489,16 @@ test('detail price row: big NT$ amount, change, source and date, disclaimer, ope
   assert.match(ui, /function detailHeadlineMarkup\(/);
   assert.match(ui, /if\(!primary&&retry\)return `<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, '參考價逾時留重試鈕');
   assert.match(ui, /if\(!ref\)return card\?\.referencePriceFailed&&cardGameId\(card\)==='pokemon'\?`<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, 'detailPriceMarkup 保留重試鈕');
+});
+
+test('version table drops a price far below the others (Cardmarket trend stuck at €0.02 → NT$1)', () => {
+  const context = harness();
+  const market = { versions: [
+    { cardId: 'jp', region: 'JP', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 0.02, currency: 'EUR', amountTwd: 1 }, { source: 'Cardmarket', priceType: 'listing', amount: 9, currency: 'EUR', amountTwd: 322 }] },
+    { cardId: 'us', region: 'US', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 25.64, currency: 'EUR', amountTwd: 918 }] }
+  ] };
+  const html = vm.runInContext(`versionPriceTable(${JSON.stringify(market)},'pokemon','jp')`, context);
+  assert.doesNotMatch(html, /NT\$ 1</);
+  assert.match(html, /NT\$ 322/);
+  assert.match(html, /NT\$ 918/);
 });

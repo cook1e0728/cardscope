@@ -886,7 +886,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const body = await response.json();
         const rates = { TWD: 1 };
         if (body.result !== 'success') throw new Error('FX_RESULT');
-        for (const currency of ['JPY', 'USD', 'EUR', 'KRW', 'HKD']) {
+        for (const currency of ['JPY', 'USD', 'EUR', 'KRW', 'HKD', 'CNY']) {
           const value = Number(body.rates?.[currency]);
           if (Number.isFinite(value) && value > 0) rates[currency] = 1 / value;
         }

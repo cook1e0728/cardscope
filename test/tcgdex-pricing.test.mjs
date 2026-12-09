@@ -32,6 +32,13 @@ test('trend becomes the market price and low the listing price, per variant, wit
   assert.equal(records.some(r => 'avg' in r || r.amount === 0.28), false, 'avg fields are never exposed');
 });
 
+test('a trend under a tenth of the lowest ask is dropped (JP SV1S-083 2026-12-09: trend 0.02, low 9); bulk cards at the floor keep it', () => {
+  const card = { id: 'SV1S-083', pricing: { cardmarket: cardmarket({ trend: 0.02, low: 9, updated: iso(NOW - DAY) }) } };
+  assert.deepEqual(parseTcgdexPricing(card, 'SV1S-083').map(r => [r.priceType, r.amount]), [['listing', 9]]);
+  const bulk = { id: 'b-1', pricing: { cardmarket: cardmarket({ trend: 0.02, low: 0.02, updated: iso(NOW - DAY) }) } };
+  assert.deepEqual(parseTcgdexPricing(bulk, 'b-1').map(r => [r.priceType, r.amount]), [['market', 0.02], ['listing', 0.02]]);
+});
+
 // Shape taken from a live call to https://api.tcgdex.net/v2/en/cards/sv03.5-006 (2026-10-13).
 const tcgplayer = (over = {}) => ({ unit: 'USD', updated: iso(NOW - DAY), holofoil: { productId: 502558, lowPrice: 5.75, midPrice: 9, highPrice: 213, marketPrice: 7.92, directLowPrice: 19.95 }, ...over });
 const mew006 = (tp = tcgplayer()) => ({ id: 'sv03.5-006', localId: '006', name: 'Charizard ex', variants_detailed: [{ type: 'holo', thirdParty: { cardmarket: 733601, tcgplayer: 502558 }, pricing: { cardmarket: cardmarket({ idProduct: 733601, trend: 7.69, low: 4.4 }), tcgplayer: tp } }, { type: 'holo', size: 'jumbo', pricing: { cardmarket: null, tcgplayer: tp } }] });
