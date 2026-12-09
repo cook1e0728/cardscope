@@ -7,7 +7,7 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
-## 品相分格價格設計（2026-12-09，ADR 0063，PR #129 已合併）
+## 品相分格價格設計（2026-12-09，ADR 0063，PR #129 已合併 ca1ee5b；#127、#128、#129 一起 `wrangler deploy` 版本 3d791338，未跑 kv-snapshots；正式站 API 四格與 CNY 匯率已確認）
 
 - 站長要「每品相一格」：裸卡 A≈、B≈、PSA10、BGS10，加上現有不分品相的市價。掛單價可以用，但要標明；日本 A/B 卡在店家授權前，用 eBay 品相近似。
 - eBay API License 原文已讀到（https://developer.ebay.com/join/api-license-agreement）。第 119 項禁止用 eBay 內容「suggest or model prices」，第 69～73 項禁止推導平均成交價。**所以不能從 eBay 掛單算中位數**。每格改為顯示「eBay 依價格排序的第一筆真實掛單」，運費並列，點擊連到該筆。
