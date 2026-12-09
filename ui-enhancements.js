@@ -956,10 +956,10 @@ function renderDetailCollect(){
 }
 
 // ── 詳細資料（REDESIGN_PLAN 階段 4）：≥1200×600px 是置中三欄對話框（wide）；1000–1199px（或高 501–599px）是右側側板（panel）；其餘寬度或矮視窗是全螢幕一頁（page） ──
-const wideQuery=typeof matchMedia==='function'?matchMedia('(min-width:1200px) and (min-height:600px)'):null;
 const panelQuery=typeof matchMedia==='function'?matchMedia('(min-width:1000px) and (min-height:501px)'):null; // 和 CSS 的側板條件一致：矮視窗（含 200% 縮放）用全螢幕（體檢 HCI-07）
-window.detailMode=()=>wideQuery?.matches?'wide':panelQuery?.matches?'panel':'page';
-// 側板不鎖整頁，是旁邊的補充區塊（complementary）；全螢幕與寬螢幕置中對話框才是真的對話框（role=dialog＋aria-modal）
+// 桌機一律是右側側板（≥1200×600 加寬成兩欄，見 look-v2.css），不再用置中大視窗蓋住卡牆
+window.detailMode=()=>panelQuery?.matches?'panel':'page';
+// 側板不鎖整頁，是旁邊的補充區塊（complementary）；手機全螢幕才是真的對話框（role=dialog＋aria-modal）
 function syncDetailMode(){
   const modal=$('modal');if(!modal)return;
   const mode=window.detailMode(),panel=mode==='panel';modal.dataset.mode=mode;
@@ -969,7 +969,6 @@ function syncDetailMode(){
   // 視窗跨過斷點時同步更新背景主內容的 inert 狀態
   modal.syncDialogFocus?.();
 }
-wideQuery?.addEventListener?.('change',syncDetailMode);
 panelQuery?.addEventListener?.('change',syncDetailMode);
 const detailTile=id=>{const hit=[...document.querySelectorAll('#cards .card-open-hit')].find(item=>item.dataset.cardOpen===String(id));return hit?.closest('.card')||hit||null};
 // 側板開關會讓卡牆變窄（6→4 欄）、卡換行：改變前後量同一張卡的位置，把差距捲回去，使用者正在看的那張不會跳走。

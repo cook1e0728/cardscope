@@ -13,7 +13,9 @@
 - 右欄：`.detail-key-facts`（系列・卡號・稀有度，跟選中版本）→ 價格 → 你可能有興趣 → 卡面文字 → `<details class="dpanel-more">`「版本與資料來源」。價格內 eBay／鑑定／網購／賣場連結收進「更多行情與賣場連結」折疊。
 - 修：`detailNumber` 美版顯示日版卡號（卡號字首不同才改用選中版本，`039/165` 仍保留完整寫法）、稀有度依代碼去重、「這套還有 N 組插畫」副標。
 - 實作 agy（gemini-4-neon-high），Claude 驗收並調整背景彩度、加價格折疊、修卡號規則。截圖 `.claude/shots/detail-showcase/`（腳本在 scratchpad `shoot-detail.mjs`，用 design-preview 4300）。
-- 還沒處理：價格走勢區塊（圖表、同期時事、每筆紀錄）仍然很長。要不要把同期時事和每筆紀錄也收起來，等使用者決定。合併後執行 `npx wrangler deploy`，這是純前端改動，不跑 kv-snapshots。
+- 之後改過兩版：置中三欄大視窗（1268305）、v3 版面（9305a93：卡名＋系列／卡號／稀有度膠囊＋單一主價格置頂，次要價格全折疊）。使用者嫌置中大視窗蓋住卡牆。
+- **最新：加寬側板**（Claude 與 agy gemini-4-hydrogen-medium 討論後的推薦）。拿掉 `wide` 模式，`detailMode()` 只剩 panel／page。≥1200×600 時側板寬 `clamp(700px,56vw,980px)`，板內兩欄：左邊放卡圖、版本、動作；右邊依序放卡名、膠囊、主價格、你可能有興趣、走勢、其他。開板時左側系列欄暫時收起（`--side-w:0`），卡牆在 1280／1440／1920 寬都留 3 欄，換卡時卡牆跟著捲動並標出選中的卡。連圖卡標加右側留白，避免文字黏在一起。截圖：`panel-*.png`、`panel-ralts-*.png`（腳本在 scratchpad 的 `shoot-panel.mjs`、`shoot-ralts.mjs`）。
+- 還沒處理（HCI 檢查列的）：「價格 ↓」字樣容易被看成排序、日版 Cardmarket NT$1 這種怪價格、手機整組展示太小、走勢控制項太多。合併後執行 `npx wrangler deploy`，這是純前端改動，不跑 kv-snapshots。
 
 ## 美版插畫稀有卡連結日版（2026-12-09，ADR 0062，PR #125 已合併 3a6994a，已上線）
 - 起因：使用者問美版拉魯拉絲 sv1 211 為何沒有日、台版。原因是美版寶可夢卡（20,775 張）從不連結（ADR 0001），美版重新編號，卡號不能證明同卡。

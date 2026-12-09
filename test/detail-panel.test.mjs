@@ -201,26 +201,26 @@ test('卡牆標記：目前開著的那張有 aria-current，上一張／下一�
   assert.equal(attrs.size, 0, '關閉後標記全部拿掉');
 });
 
-test('三種詳細頁模式（wide／panel／page）：由視窗尺寸決定，切換時 role 與 aria-modal 跟著換', () => {
-  for (const [mode, expected] of [['wide', 'wide'], ['panel', 'panel'], ['page', 'page']]) {
+test('詳細頁模式（桌機 panel／手機 page）：由視窗尺寸決定，切換時 role 與 aria-modal 跟著換；寬螢幕也是側板，不再置中蓋住卡牆', () => {
+  for (const [mode, expected] of [['wide', 'panel'], ['panel', 'panel'], ['page', 'page']]) {
     const h = harness({ fetch: () => deferred().promise, mode });
     assert.equal(h.run('window.detailMode()'), expected);
     assert.equal(h.byId.get('modal').dataset.mode, expected);
     const dialog = h.byId.get('modal').querySelector('.dialog');
-    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊；全螢幕與寬螢幕置中對話框都是 dialog');
+    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊；只有手機全螢幕是 dialog');
     assert.equal(dialog.getAttribute('aria-modal'), expected === 'panel' ? null : 'true');
     assert.equal(h.byId.get('modal').getAttribute('role'), null, '外層 #modal 不再重複一層 dialog');
   }
-  // 視窗跨過斷點時即時切換 wide / panel / page，並同步呼叫 syncDialogFocus
+  // 視窗跨過斷點時即時切換 panel / page，並同步呼叫 syncDialogFocus
   const dom = makeDom();
-  const mqState = { wide: false, panel: false };
+  const mqState = { panel: false };
   const mqListeners = [];
   let focusSynced = 0;
   dom.byId.get('modal').syncDialogFocus = () => { focusSynced++; };
   const ctx = vm.createContext({
     document: dom.document, console, fetch: () => deferred().promise,
     matchMedia: query => ({
-      get matches() { return query === '(min-width:1200px) and (min-height:600px)' ? mqState.wide : query === '(min-width:1000px) and (min-height:501px)' ? mqState.panel : false; },
+      get matches() { return query === '(min-width:1000px) and (min-height:501px)' ? mqState.panel : false; },
       addEventListener: (_ev, fn) => mqListeners.push(fn)
     }),
     setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
@@ -237,41 +237,33 @@ test('三種詳細頁模式（wide／panel／page）：由視窗尺寸決定，�
   assert.equal(modal.dataset.mode, 'panel');
   assert.equal(dialog.getAttribute('role'), 'complementary');
   assert.equal(dialog.getAttribute('aria-modal'), null);
-  mqState.wide = true; mqListeners.forEach(fn => fn());
-  assert.equal(ctx.detailMode(), 'wide');
-  assert.equal(modal.dataset.mode, 'wide');
+  mqState.panel = false; mqListeners.forEach(fn => fn());
+  assert.equal(ctx.detailMode(), 'page');
   assert.equal(dialog.getAttribute('role'), 'dialog');
   assert.equal(dialog.getAttribute('aria-modal'), 'true');
   assert.ok(focusSynced >= 2, '跨過斷點時同步呼叫 syncDialogFocus');
 
-  assert.match(css, /@media \(min-width:1000px\) and \(max-width:1199px\) and \(min-height:501px\),\(min-width:1200px\) and \(min-height:501px\) and \(max-height:599px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側（僅 1000–1199px 或高 501–599px）');
+  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側（所有 ≥1000px 桌機）');
   assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕，不讓側板蓋住卡牆（體檢 HCI-07）');
   assert.match(css, /--panel-w:clamp\(360px,34vw,440px\)/);
-  assert.match(ui, /wideQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1200×600 時即時切換模式');
+  assert.doesNotMatch(ui, /wideQuery/, '不再有置中大視窗模式');
   assert.match(ui, /panelQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000px 時即時切換模式');
 });
 
-test('寬螢幕（≥1200×600px）：置中三欄對話框取代舊 1800px 側板，卡牆只在側板範圍讓位', () => {
-  const panelBlock = css.match(/@media \(min-width:1000px\) and \(max-width:1199px\) and \(min-height:501px\),\(min-width:1200px\) and \(min-height:501px\) and \(max-height:599px\)\{([\s\S]*?)\r?\n\}/);
+test('寬螢幕（≥1200×600px）：加寬側板、板內兩欄，卡牆留在左邊讓位、系列欄暫時收起', () => {
+  const panelBlock = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open([\s\S]*?)\r?\n\}/);
   assert.ok(panelBlock, '有側板媒體查詢區段');
   assert.match(panelBlock[1], /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆只在側板範圍讓出寬度');
   assert.match(panelBlock[1], /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '側板範圍欄數自動變少');
-  assert.match(panelBlock[1], /#modal \.detail\{grid-template-columns:minmax\(0,1fr\)/, '側板維持單欄');
 
   const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
-  assert.ok(wideBlock, '有 ≥1200×600 寬螢幕對話框區段');
-  assert.match(wideBlock[1], /background:rgba\(20,16,10,\.45\)/, '寬螢幕暗幕');
-  assert.match(wideBlock[1], /width:min\(1360px,calc\(100vw - 48px\)\)/, '置中對話框寬度');
-  assert.match(wideBlock[1], /height:calc\(100vh - 48px\)/, '置中對話框高度');
-  assert.match(wideBlock[1], /border-radius:18px/, '圓角 18px');
-  assert.match(wideBlock[1], /background:var\(--v2-page\)/, '使用頁面底色');
-  assert.match(wideBlock[1], /#modal \.detail\{grid-template-columns:300px minmax\(0,1fr\) 380px;/, '三欄網格');
-  assert.match(wideBlock[1], /#modal \.detail-flow-main\{display:contents\}/, '不複製 DOM，攤平主欄放進三欄網格');
-  assert.match(wideBlock[1], /#modal \.detail-flow-main>\.detail-related\{grid-column:3;/, '相關推薦在第三欄');
-  assert.match(wideBlock[1], /\.detail-related \.strip-pair\{grid-template-columns:1fr;/, '第三欄連圖對卡改單欄');
-  assert.match(wideBlock[1], /\.detail-related \.shelf\{flex-wrap:wrap;/, '第三欄卡片架換行');
-  assert.doesNotMatch(wideBlock[1], /body\[data-side\]:has\(#modal\.open\) #main/, '寬螢幕模式不讓卡牆退位');
-  assert.doesNotMatch(css, /--panel-w:760px/, '舊 ≥1800px 760px 雙欄側板已由 wide 取代');
+  assert.ok(wideBlock, '有 ≥1200×600 加寬側板區段');
+  assert.match(wideBlock[1], /--panel-w:clamp\(700px,56vw,980px\)/, '側板加寬到約 56%');
+  assert.match(wideBlock[1], /html:has\(#modal\.open\)\{--side-w:0px\}/, '開板時系列欄讓出位置給卡牆');
+  assert.match(wideBlock[1], /#modal \.detail\{grid-template-columns:240px minmax\(0,1fr\);/, '板內兩欄');
+  assert.match(wideBlock[1], /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
+  assert.doesNotMatch(wideBlock[1], /rgba\(20,16,10,\.45\)/, '沒有暗幕');
+  assert.doesNotMatch(css, /width:min\(1360px,calc\(100vw - 48px\)\)/, '置中大視窗已移除');
 
   const visual = ui.indexOf('class="detail-visual"', ui.indexOf('detail-flow" data-ip'));
   assert.ok(visual > 0 && visual < ui.indexOf('class="detail-flow-main"', visual), '卡圖欄先於資料欄：DOM 順序就是 Tab 順序，不用 order 重排');
@@ -281,10 +273,7 @@ test('動作偏好：reduced-motion／暫停動態時詳細頁不做動畫', () 
   assert.match(ui, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\|\|document\.documentElement\.hasAttribute\('data-cs-paused'\)\?'auto':'smooth'/, '跳到價格區塊不平滑捲動');
 });
 
-test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與寬螢幕隱藏麵包屑', async () => {
-  const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
-  assert.ok(wideBlock);
-  assert.match(wideBlock[1], /#modal #detail>nav\.crumbs\{display:none\}/, 'wide CSS 隱藏麵包屑');
+test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與隱藏麵包屑', async () => {
   assert.match(css, /html\.look-clean #modal #detail>nav\.crumbs\{display:none\}/, '全詳細頁隱藏麵包屑（由系列膠囊取代）');
   assert.match(css, /\.dpanel\.dpanel-more>summary::after\{content:"▾"[^}]*transition:transform/);
   assert.match(css, /\.dpanel\.dpanel-more\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
