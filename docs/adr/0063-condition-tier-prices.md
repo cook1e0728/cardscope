@@ -58,7 +58,7 @@ status: proposed
 
 ### 二、查詢與對卡
 
-- **一張卡只查一次**，不要每格各查一次，避免四倍消耗每日 1,000 次的額度：查一次 conditionId 2750 加 4000、依價格排序、`limit` 加大，回來後在伺服器分到各格。實際能不能一次查完、篩選欄位叫什麼，要接上 API 後實測（agy 說 Browse 的 `filter` 只吃 conditionIds，Grader／Grade 要用 `aspect_filter` 或看標題，未實測）。
+- **一張卡查 3 次**（鑑定一次、A≈一次、B≈一次），詳見下方「實測結果」。原本想一次查完，實測發現 Card Condition 不在搜尋結果裡，做不到。
 - **版本隔離**：現在用英文名加卡號搜 EBAY_US，日版、英版、首刷、復刻可能混在一起。要加：標題排除 proxy、lot、custom、damaged 等字樣；日版卡標題要有 Japanese 或日版卡號，英版卡要排除 Japanese。
 - 沿用 ADR 0058：標題要含卡號、網址白名單、外部字串跳脫、不入庫、記憶體快取 1 小時。
 
@@ -80,10 +80,27 @@ status: proposed
 - 站長要的「每品相一格」做得到，但每格的數字是「最便宜的一筆真實掛單」，不是行情中位數。這個數字比中位數容易偏低，所以標示要清楚，運費一定並列。
 - 想要真正的行情數字，只有兩條合法的路：eBay 書面同意，或日本店家授權。
 
-## 實作前待確認
+## 實測結果（2026-12-09，正式金鑰、`wrangler dev --remote` 暫時預覽，未部署）
 
-- `sort=price` 搭配 conditionIds 2750／4000 與 aspect_filter 實測，確認能一次查完、能分出 PSA10／BGS10 與 A≈／B≈。
-- eBay 掛單的 Card Condition 欄位，在 Browse 搜尋結果裡是否回傳，還是要逐筆 `getItem`（會吃額度）。
-- 與 ADR 0058「不依價格重排」的關係：本設計用的是 eBay 的 `sort=price`，不是本站重排，視為相容。
+測了 Charizard ex 199/165（英版）與 Ralts 083/078（日版 AR），EBAY_US、分類 183454、固定價、`sort=price`。
+
+- **篩選欄位都有**：分類 183454 的 aspect 有 `Graded`、`Grade`、`Professional Grader`（值如 `Professional Sports Authenticator (PSA)`、`Beckett Grading Services (BGS)`）、`Card Condition`（`Near Mint or Better`、`Lightly Played (Excellent)` 等）、`Language`。`aspect_filter=categoryId:183454,Professional Grader:{…},Grade:{10}` 可用。
+- **`sort=price` 依「價格加運費」排序**，是 eBay 自己的排序。
+- **搜尋結果結構**：`conditionId` 2750（Graded）／4000（Ungraded）有回；Card Condition 不在搜尋結果的單筆資料裡，只能靠 aspect_filter 分，所以**一次查詢分不完四格**。
+- **賣家填的欄位不可全信**：PSA10 篩選的第一筆標題寫「PSA 8」。標題一定要再核對「PSA 10」／「BGS 10」。
+- **搜尋是模糊比對**：查 Ralts 083/078 會混進 021/M-P 等其他卡號，必須沿用 ADR 0058 的「標題含卡號」過濾（只刪不重排）。
+- **裸卡最便宜的幾筆多半是垃圾**：信用卡貼紙、金屬卡、卡夾展示盒、「Art Insert…No Card」、Custom，連 Near Mint 篩選後也一樣。要加標題黑名單（skin、sticker、metal、case、display、insert、no card、custom、proxy、sleeve 等），濾完才取第一筆。LP 篩選濾掉垃圾後，第一筆是 $265（合理）。
+- **BGS10 很少**：熱門的 Charizard 也只有 1 筆（$8,459.75），多數卡這格會是「目前沒有掛單」。
+- **日版**：日版卡的標題通常有 Japanese，用卡號（083/078）加 Japanese 判斷即可；PSA10 Ralts AR 第一筆 $42＋運費 $6。
+
+### 依實測修正的查詢方式
+
+每張卡開啟時查 3 次（原設計的「一次查完」做不到）：
+
+1. 鑑定：conditionIds 2750，`limit=200`，回來後用標題分出 PSA 10、BGS 10（BGS 再分 Black Label）。
+2. 裸卡 A≈：conditionIds 4000，aspect `Card Condition:{Near Mint or Better}`。
+3. 裸卡 B≈：conditionIds 4000，aspect `Card Condition:{Lightly Played (Excellent)}`。
+
+三次都 `sort=price`，依序過濾（卡號、版本／語言、垃圾黑名單、鑑定分數核對）後取第一筆，不重排。每日上限要從「1,000 次查詢」改成以卡為單位計算（約 330 張卡／天），或在官方 5,000 次／天的範圍內調高；快取仍 1 小時（條款上限 6 小時）。
 
 本文件不是法律意見。
