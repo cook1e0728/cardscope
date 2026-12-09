@@ -241,7 +241,7 @@ test('detail price header prefixes region when viewing TW card priced from JP', 
     }
     return ui.slice(start, i + 1);
   };
-  const fnCode = ['referenceAmountText', 'referenceChangeInfo', 'usableReference', 'liveReference', 'detailPriceMarkup'].map(extract).join('\n');
+  const fnCode = ['localPrice', 'referenceAmountText', 'referenceChangeInfo', 'usableReference', 'liveReference', 'detailPriceMarkup'].map(extract).join('\n');
   const uiSandbox = {
     t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     REFERENCE_SOURCE_NAMES: { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' },

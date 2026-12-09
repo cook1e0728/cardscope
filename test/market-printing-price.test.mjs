@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { matchYgoprodeckSet, crossVersionLowestPrices } from '../providers/ygoprodeck.mjs';
-import { T_STUB_SOURCE, tStub } from './helpers/t-stub.mjs';
+import { T_STUB_SOURCE, tStub, localPriceStub } from './helpers/t-stub.mjs';
 
 // Market data names the printing it belongs to; Yu-Gi-Oh! shows only a per-printing set price; collection totals skip prices older than 7 days.
 
@@ -32,7 +32,7 @@ test('YGOPRODeck cross-version fallback keeps only real platform prices and says
   assert.deepEqual(crossVersionLowestPrices({ referencePrices: { tcgplayerUsd: 0.15, cardmarketEur: 0.14, ebayUsd: 4.95 } }), [{ market: 'TCGplayer', amount: 0.15, currency: 'USD' }, { market: 'Cardmarket', amount: 0.14, currency: 'EUR' }]);
   assert.deepEqual(crossVersionLowestPrices({ referencePrices: { tcgplayerUsd: null, cardmarketEur: 0.14 } }), [{ market: 'Cardmarket', amount: 0.14, currency: 'EUR' }]);
   assert.deepEqual(crossVersionLowestPrices({}), []);
-  const context = vm.createContext({ t: tStub, e: escapeHtml, rn: region => region, ln: language => language });
+  const context = vm.createContext({ t: tStub, localPrice: localPriceStub, e: escapeHtml, rn: region => region, ln: language => language });
   vm.runInContext(slice(html, 'const MARKET_VARIANTS=', 'async function openCard'), context);
   const out = context.marketBlock({ meta: { priceTypes: { market: '平台參考價' } }, records: [{ provider: 'ygoprodeck', market: 'TCGplayer', priceType: 'market', currency: 'USD', amount: 0.15, priceTwd: 5, scope: 'cross-version-lowest' }] });
   assert.match(out, /跨版本最低參考價/);
@@ -40,7 +40,7 @@ test('YGOPRODeck cross-version fallback keeps only real platform prices and says
 });
 
 test('market rows name the printing they belong to, and an empty list says there is no price for this version', () => {
-  const context = vm.createContext({ t: tStub, e: escapeHtml, rn: region => ({ JP: '日版', US: '美版' }[region] || region), ln: language => language });
+  const context = vm.createContext({ t: tStub, localPrice: localPriceStub, e: escapeHtml, rn: region => ({ JP: '日版', US: '美版' }[region] || region), ln: language => language });
   vm.runInContext(slice(html, 'const MARKET_VARIANTS=', 'async function openCard'), context);
   const meta = { priceTypes: { market: '平台參考價' }, exchangeRates: { source: 'ExchangeRate-API', updatedAt: '2026-10-23' } };
   const base = { priceType: 'market', currency: 'USD', amount: 12.34, priceTwd: 400, observedAt: '2026-10-23T00:00:00.000Z' };
