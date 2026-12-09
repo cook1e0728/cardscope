@@ -584,32 +584,45 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
 }
 @media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s4) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s4)}}
 
-/* ---- ≥1000px 且高 ≥501px：右側側板（條件和 ui-enhancements.js 的 panelQuery 一致） ---- */
-@media (min-width:1000px) and (min-height:501px){
+/* ---- 1000–1199px（或 ≥1200px 但高 501–599px）：右側側板（條件和 ui-enhancements.js 的 panelQuery && !wideQuery 一致） ---- */
+@media (min-width:1000px) and (max-width:1199px) and (min-height:501px),(min-width:1200px) and (min-height:501px) and (max-height:599px){
   html.look-clean #modal.open{display:block;position:fixed;inset:var(--side-top,66px) var(--side-edge,0px) 0 auto;z-index:6;width:var(--panel-w);padding:0;overflow:visible;background:transparent;pointer-events:none}
   html.look-clean #modal.open .dialog{pointer-events:auto;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;overscroll-behavior:contain;border-radius:0;box-shadow:-1px 0 0 var(--v2-line),-10px 0 28px rgba(60,45,20,.10)}
   html.look-clean #modal .detail{grid-template-columns:minmax(0,1fr);gap:var(--s5)}
   html.look-clean #modal .detail-visual .detail-art{max-width:260px;margin-inline:auto}
-}
-/* 遊戲頁、搜尋結果：卡牆讓出側板的寬度（側欄 inline 的條件：寬 ≥1000 且高 ≥501），卡自動重排 */
-@media (min-width:1000px) and (min-height:501px){
   html.look-clean body[data-side]:has(#modal.open) #main{max-width:calc(var(--shell-max) - var(--side-w) - var(--panel-w));margin-right:var(--panel-w)}
   html.look-clean body[data-side]:has(#modal.open) .cards:not(.list-view){grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 }
 /* 寬螢幕（L3）：≥1600px 的卡牆頁（遊戲頁、搜尋結果、我的收藏）外框上限放寬到 1640px，和首頁一致；
-   側欄、卡牆、側板都用 --shell-max 算位置，所以只改這一個值：不開側板 6→7 欄（卡寬約 170px）、開側板 4→5 欄（約 158px，不比現在小）。
    頂欄內容同步放寬到同寬，才和側欄對齊。1000–1599px 與 ≤760px 不變；行情頁不是 data-side，不受影響。 */
 @media (min-width:1600px){
   html:has(body[data-side]){--shell-max:1640px}
   html.look-clean body[data-side] header.top .wrap{max-width:var(--shell-max)}
 }
-/* 詳細側板（L4，L5 修正）：兩欄只在 ≥1800px 開，側板同步加寬到 760px，左欄 288px、右欄約 400px。
-   原本 ≥1600px 在 640px 側板裡切 216｜352：左欄卡片資料與版本一直折行、右欄價格表也擠。1600–1799px 維持單欄、側板 440px，卡牆更寬。
-   左欄 .detail-visual：卡圖、卡名、收藏、卡片資料、收錄版本；右欄 .detail-flow-main：資訊、卡面文字、#detailPrice。DOM 順序就是視覺順序，Tab 不用改。 */
-@media (min-width:1800px){
-  :root{--panel-w:760px}
-  html.look-clean #modal .detail{grid-template-columns:288px minmax(0,1fr);gap:var(--s5);align-items:start}
-  html.look-clean #modal .detail-visual .detail-art{max-width:none}
+/* ---- ≥1200px 且高 ≥600px：置中三欄對話框（wide；條件和 ui-enhancements.js 的 wideQuery 一致） ---- */
+@media (min-width:1200px) and (min-height:600px){
+  html.look-clean #modal.open{display:grid;place-items:center;position:fixed;inset:0;z-index:35;width:auto;padding:24px;overflow:hidden;background:rgba(20,16,10,.45);pointer-events:auto}
+  html.look-clean #modal.open .dialog{display:flex;flex-direction:column;width:min(1360px,calc(100vw - 48px));max-width:none;height:calc(100vh - 48px);max-height:none;padding:0;overflow:hidden;border-radius:18px;background:var(--v2-page);box-shadow:0 24px 64px rgba(20,16,10,.32),0 2px 10px rgba(20,16,10,.12)}
+  html.look-clean #modal.open .detail-bar{position:static;flex:none}
+  html.look-clean #modal.open #detail{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--s4) var(--s5) var(--s6)}
+  html.look-clean #modal .detail{grid-template-columns:300px minmax(0,1fr) 380px;grid-template-rows:repeat(5,auto) 1fr;column-gap:28px;row-gap:0;align-items:start}
+  html.look-clean #modal .detail .detail-section-title{scroll-margin-top:var(--s3)}
+  html.look-clean #modal .detail-visual{grid-column:1;grid-row:1/7;align-self:start;position:sticky;top:0;max-height:calc(100vh - 156px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:4px}
+  html.look-clean #modal .detail-visual .detail-art{max-width:228px;margin-inline:auto}
+  html.look-clean #modal .detail-flow-main{display:contents}
+  html.look-clean #modal .detail-flow-main>*{grid-column:2;min-width:0}
+  html.look-clean #modal .detail-flow-main>.detail-related{grid-column:3;grid-row:1/7;align-self:start;position:sticky;top:0;max-height:calc(100vh - 156px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0;padding:0 4px var(--s4) 20px;border-top:0;border-left:1px solid var(--v2-line)}
+  html.look-clean #modal .detail-related .recs-lede{margin-bottom:16px}
+  html.look-clean #modal .detail-related .rec-block{padding:20px 0}
+  html.look-clean #modal .detail-related .rec-block:last-child{border-bottom:0;padding-bottom:0}
+  html.look-clean #modal .detail-related .strip-pair{grid-template-columns:1fr;gap:20px}
+  html.look-clean #modal .detail-related .art-strip{width:100%}
+  html.look-clean #modal .detail-related .art-strip>*,html.look-clean #modal .detail-related .strip-pair .art-strip>*{flex:1 1 0}
+  html.look-clean #modal .detail-related .shelf{flex-wrap:wrap;overflow-x:visible;gap:16px 12px;padding-bottom:0}
+  html.look-clean #modal .detail-related .shelf a{flex:0 0 calc((100% - 24px) / 3)}
+  html.look-clean #modal .detail-related .recs-nav a{min-width:0;gap:8px}
+  html.look-clean #modal .detail-related .recs-nav b{overflow-wrap:anywhere}
+  html.look-clean #modal #detail[aria-busy="true"]:has(.vs-thumb) .detail-flow-main>*{opacity:.55;transition:opacity .15s}
 }
 
 /* ===== 11. 階段 5：我的收藏頁（?view=collection）與行情頁（?view=market）=====
@@ -1366,7 +1379,7 @@ html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);
   html.look-clean .detail-related .shelf a:hover .cap,
   html.look-clean .detail-related .recs-nav a:hover b{text-decoration:underline;text-underline-offset:3px}
 }
-@media (min-width:1000px) and (max-width:1799px){
+@media (min-width:1000px){
   html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair{grid-template-columns:1fr;gap:24px}
   html.look-clean #modal[data-mode="panel"] .detail-related .art-strip{width:100%}
   html.look-clean #modal[data-mode="panel"] .detail-related .art-strip>*{flex:1 1 0}

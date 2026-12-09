@@ -37,8 +37,10 @@ function harness({ fetch, mode = 'panel', tiles = () => [], scrollBy = () => {} 
   const dom = makeDom();
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
-    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : fetch(url)), matchMedia: query => ({ matches: query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' : false, addEventListener() {} }), setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
-    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'panel' ? 1440 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
+    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : fetch(url)),
+    matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:600px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
+    setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
+    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
   });
   context.window = context;
   vm.runInContext(appSource, context);
@@ -146,12 +148,16 @@ test('版本切換：舊內容保留並只變淡（aria-busy），新內容換�
   const detail = h.byId.get('detail'), opening = h.run('openCard("a")');
   first.resolve(json(cardOf('a', '卡甲')));
   await opening;
-  const shown = detail.innerHTML, switching = h.run('openCard("t",{keepPosition:true})');
+  const shown = detail.innerHTML;
+  detail.scrollTop = 240;
+  const switching = h.run('openCard("t",{keepPosition:true})');
   assert.equal(detail.innerHTML, shown, '換版本時不閃回骨架');
   assert.equal(detail.getAttribute('aria-busy'), 'true');
   second.resolve(json(cardOf('t', '卡甲台版')));
   await switching;
   assert.equal(detail.getAttribute('aria-busy'), null);
+  assert.equal(h.byId.get('modal').classList.contains('open'), true, '換版本時對話框保持開啟');
+  assert.equal(detail.scrollTop, 240, '換版本時保留捲動位置');
   assert.match(detail.innerHTML, /卡甲台版/);
 });
 
@@ -195,31 +201,78 @@ test('卡牆標記：目前開著的那張有 aria-current，上一張／下一�
   assert.equal(attrs.size, 0, '關閉後標記全部拿掉');
 });
 
-test('桌機（≥1000px）是側板、其餘全螢幕：模式由寬度決定，切換時 aria-modal 跟著換', () => {
-  for (const [mode, expected] of [['panel', 'panel'], ['page', 'page']]) {
+test('三種詳細頁模式（wide／panel／page）：由視窗尺寸決定，切換時 role 與 aria-modal 跟著換', () => {
+  for (const [mode, expected] of [['wide', 'wide'], ['panel', 'panel'], ['page', 'page']]) {
     const h = harness({ fetch: () => deferred().promise, mode });
     assert.equal(h.run('window.detailMode()'), expected);
     assert.equal(h.byId.get('modal').dataset.mode, expected);
     const dialog = h.byId.get('modal').querySelector('.dialog');
-    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊、全螢幕才是對話框（體檢 HCI-02）');
+    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊；全螢幕與寬螢幕置中對話框都是 dialog');
     assert.equal(dialog.getAttribute('aria-modal'), expected === 'panel' ? null : 'true');
     assert.equal(h.byId.get('modal').getAttribute('role'), null, '外層 #modal 不再重複一層 dialog');
   }
-  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側');
+  // 視窗跨過斷點時即時切換 wide / panel / page，並同步呼叫 syncDialogFocus
+  const dom = makeDom();
+  const mqState = { wide: false, panel: false };
+  const mqListeners = [];
+  let focusSynced = 0;
+  dom.byId.get('modal').syncDialogFocus = () => { focusSynced++; };
+  const ctx = vm.createContext({
+    document: dom.document, console, fetch: () => deferred().promise,
+    matchMedia: query => ({
+      get matches() { return query === '(min-width:1200px) and (min-height:600px)' ? mqState.wide : query === '(min-width:1000px) and (min-height:501px)' ? mqState.panel : false; },
+      addEventListener: (_ev, fn) => mqListeners.push(fn)
+    }),
+    setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
+    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: 375, innerHeight: 800,
+    scrollBy() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
+  });
+  ctx.window = ctx;
+  vm.runInContext(appSource, ctx);
+  vm.runInContext(ui, ctx);
+  const modal = dom.byId.get('modal'), dialog = modal.querySelector('.dialog');
+  assert.equal(ctx.detailMode(), 'page');
+  mqState.panel = true; mqListeners.forEach(fn => fn());
+  assert.equal(ctx.detailMode(), 'panel');
+  assert.equal(modal.dataset.mode, 'panel');
+  assert.equal(dialog.getAttribute('role'), 'complementary');
+  assert.equal(dialog.getAttribute('aria-modal'), null);
+  mqState.wide = true; mqListeners.forEach(fn => fn());
+  assert.equal(ctx.detailMode(), 'wide');
+  assert.equal(modal.dataset.mode, 'wide');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  assert.ok(focusSynced >= 2, '跨過斷點時同步呼叫 syncDialogFocus');
+
+  assert.match(css, /@media \(min-width:1000px\) and \(max-width:1199px\) and \(min-height:501px\),\(min-width:1200px\) and \(min-height:501px\) and \(max-height:599px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側（僅 1000–1199px 或高 501–599px）');
   assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕，不讓側板蓋住卡牆（體檢 HCI-07）');
-  assert.match(css, /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆讓出側板的寬度');
-  assert.match(css, /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '欄數自動變少');
   assert.match(css, /--panel-w:clamp\(360px,34vw,440px\)/);
+  assert.match(ui, /wideQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1200×600 時即時切換模式');
   assert.match(ui, /panelQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000px 時即時切換模式');
 });
 
-test('寬螢幕（L4、L5 修正）：≥1800px 側板加寬成「卡圖｜資料與價格」兩欄；<1800px 維持單欄，卡牆仍用 --panel-w 讓位', () => {
-  const m = css.match(/@media \(min-width:1800px\)\{([\s\S]*?)\r?\n\}/);
-  assert.ok(m, '有 ≥1800px 區段');
-  assert.match(m[1], /:root\{--panel-w:760px\}/, '只在寬螢幕改側板寬度');
-  assert.match(m[1], /#modal \.detail\{grid-template-columns:288px minmax\(0,1fr\)/, '左欄卡圖、右欄資料與價格');
-  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{[^@]*#modal \.detail\{grid-template-columns:minmax\(0,1fr\)/, '1000–1799px 仍是單欄');
-  assert.ok(css.indexOf('--panel-w:760px') > css.indexOf('--panel-w:clamp(360px,34vw,440px)'), '寬螢幕覆寫排在預設之後');
+test('寬螢幕（≥1200×600px）：置中三欄對話框取代舊 1800px 側板，卡牆只在側板範圍讓位', () => {
+  const panelBlock = css.match(/@media \(min-width:1000px\) and \(max-width:1199px\) and \(min-height:501px\),\(min-width:1200px\) and \(min-height:501px\) and \(max-height:599px\)\{([\s\S]*?)\r?\n\}/);
+  assert.ok(panelBlock, '有側板媒體查詢區段');
+  assert.match(panelBlock[1], /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆只在側板範圍讓出寬度');
+  assert.match(panelBlock[1], /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '側板範圍欄數自動變少');
+  assert.match(panelBlock[1], /#modal \.detail\{grid-template-columns:minmax\(0,1fr\)/, '側板維持單欄');
+
+  const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
+  assert.ok(wideBlock, '有 ≥1200×600 寬螢幕對話框區段');
+  assert.match(wideBlock[1], /background:rgba\(20,16,10,\.45\)/, '寬螢幕暗幕');
+  assert.match(wideBlock[1], /width:min\(1360px,calc\(100vw - 48px\)\)/, '置中對話框寬度');
+  assert.match(wideBlock[1], /height:calc\(100vh - 48px\)/, '置中對話框高度');
+  assert.match(wideBlock[1], /border-radius:18px/, '圓角 18px');
+  assert.match(wideBlock[1], /background:var\(--v2-page\)/, '使用頁面底色');
+  assert.match(wideBlock[1], /#modal \.detail\{grid-template-columns:300px minmax\(0,1fr\) 380px;/, '三欄網格');
+  assert.match(wideBlock[1], /#modal \.detail-flow-main\{display:contents\}/, '不複製 DOM，攤平主欄放進三欄網格');
+  assert.match(wideBlock[1], /#modal \.detail-flow-main>\.detail-related\{grid-column:3;/, '相關推薦在第三欄');
+  assert.match(wideBlock[1], /\.detail-related \.strip-pair\{grid-template-columns:1fr;/, '第三欄連圖對卡改單欄');
+  assert.match(wideBlock[1], /\.detail-related \.shelf\{flex-wrap:wrap;/, '第三欄卡片架換行');
+  assert.doesNotMatch(wideBlock[1], /body\[data-side\]:has\(#modal\.open\) #main/, '寬螢幕模式不讓卡牆退位');
+  assert.doesNotMatch(css, /--panel-w:760px/, '舊 ≥1800px 760px 雙欄側板已由 wide 取代');
+
   const visual = ui.indexOf('class="detail-visual"', ui.indexOf('detail-flow" data-ip'));
   assert.ok(visual > 0 && visual < ui.indexOf('class="detail-flow-main"', visual), '卡圖欄先於資料欄：DOM 順序就是 Tab 順序，不用 order 重排');
 });
