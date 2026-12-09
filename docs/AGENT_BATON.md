@@ -7,6 +7,13 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 怪價格與匯率正確性（2026-12-09，分支 `price-sanity`，待合併）
+- 起因：拉魯拉絲日版 SV1S-083 對照表出現 NT$1。TCGdex 轉來的 Cardmarket `trend` 是 €0.02（最低賣價 €9、平均 €10.76），兩週內從 €14.54 掉到 €0.02，€0.02 是 Cardmarket 最低價格單位。TCGplayer 沒有這個問題。
+- 修：`providers/tcgdex-pricing.mjs` 解析時 `trend` 低於同筆 `low` 的 10% 就不存成市場價（普卡兩者都在 €0.02 不受影響）；前端 `versionPriceTable` 和 index.html `marketBlock` 補上 `plausibleTwdFilter`。
+- **主庫已清**：`price_snapshots` 刪 56 列（47 張卡，全部 €0.02、低於該卡 60 天中位數 10%），備份在 `private.price_snapshots_bad_trend_20261209`。還原：從備份表 insert 回去。卡牆的參考價要等下次 kv-snapshots 排程才更新。
+- 匯率：即時匯率（open.er-api）跟歐洲央行交叉核對，日圓、美元、韓圓、人民幣都在 0.2% 以內。`exchange_rates` 表停在 12-03（寫入者已停用），kv-snapshots 卡牆換算用它；改成表超過 36 小時就抓即時匯率（不寫回資料庫）。
+- 抽查 12 張日版卡：主庫快照與 TCGdex 原始趨勢價完全一致。`npm test` 1428/1428。
+
 ## 價格依語系換幣值（2026-12-09，分支 `locale-currency`，待使用者看過再合併）
 - 日文顯示日圓、英文美元、韓文韓圓、簡中人民幣；繁中完全不變。漲跌顏色全站維持紅漲綠跌。
 - `i18n.js` 新增 `makeMoney`／`loadRates`：非繁中時同步讀 `/api/exchange-rates`，存 localStorage `cardseek-fx` 一天（缺該幣別就重抓）；抓不到匯率就照舊顯示 NT$。各檔案用 `localPrice(v,tight)`（退回版在 `t()` 旁，測試替身在 `test/helpers/t-stub.mjs` 的 `localPriceStub`）。

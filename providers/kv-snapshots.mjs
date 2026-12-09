@@ -397,6 +397,20 @@ export function createSnapshotGenerator({
           if (Number.isFinite(r) && r > 0) rates[row.currency] = r;
         }
       }
+      // exchange_rates 的寫入者（Render server.mjs）已停用，表停在 2026-12-03；超過 36 小時就改用即時匯率，同 Worker 的來源，不寫回資料庫。
+      const newest = Date.parse(rows?.[0]?.fetched_at);
+      if (!(now() - newest < 36 * 3600e3)) {
+        try {
+          const res = await fetchFn('https://open.er-api.com/v6/latest/TWD', { signal: AbortSignal.timeout(12000) });
+          const body = res.ok ? await res.json() : null;
+          if (body?.result === 'success') {
+            for (const currency of ['JPY', 'USD', 'EUR', 'KRW', 'HKD', 'CNY']) {
+              const value = Number(body.rates?.[currency]);
+              if (Number.isFinite(value) && value > 0) rates[currency] = 1 / value;
+            }
+          }
+        } catch { /* 抓不到就用表裡最後一筆 */ }
+      }
       return rates;
     } catch {
       return { TWD: 1, JPY: jpyToTwdFallback, USD: usdToTwdFallback, EUR: 35 };
@@ -1110,6 +1124,7 @@ export function createSnapshotGenerator({
   }
 
   return {
+    loadRates,
     loadCatalogForSnapshot,
     computePackPrizesSnapshot,
     computeSeriesHitsSnapshot,
