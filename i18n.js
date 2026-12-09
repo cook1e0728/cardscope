@@ -33,7 +33,41 @@
     return {};
   }
 
-  function create({ lang = DEFAULT, dict = {} } = {}) {
+  // 價格依語系顯示幣值（使用者 12-09 決定；漲跌顏色全站維持紅漲綠跌）。rates 是 /api/exchange-rates 的「1 單位外幣＝幾元新台幣」。
+  const CURRENCY = { ja: ['JPY', 'ja-JP', 0], en: ['USD', 'en-US', 2], ko: ['KRW', 'ko-KR', 0], 'zh-CN': ['CNY', 'zh-CN', 0] };
+  function makeMoney(lang, rates) {
+    const [code, locale, digits] = CURRENCY[lang] || [];
+    const rate = code ? Number(rates && rates[code]) : 0;
+    const fmt = rate > 0 ? new Intl.NumberFormat(locale, { style: 'currency', currency: code, minimumFractionDigits: digits, maximumFractionDigits: digits }) : null;
+    // 沒有匯率（繁中、或抓不到）就照舊顯示新台幣；tight＝NT$ 與數字之間不空格（沿用各處原本的寫法）。
+    return (twd, tight) => {
+      const n = Number(twd);
+      if (twd == null || !Number.isFinite(n)) return '';
+      return fmt ? fmt.format(n / rate) : `NT$${tight ? '' : ' '}${Math.round(n).toLocaleString('en-US')}`;
+    };
+  }
+
+  // shortcut: 和字典一樣用同步 XHR，匯率存 localStorage 一天；第三階段由伺服器內嵌時一起拿掉。
+  const FX_KEY = 'cardseek-fx';
+  function loadRates(lang, storage, Xhr, nowMs) {
+    if (!CURRENCY[lang]) return null;
+    try {
+      const saved = JSON.parse(storage.getItem(FX_KEY) || 'null');
+      if (saved && saved.rates && saved.rates[CURRENCY[lang][0]] && nowMs - saved.at < 864e5) return saved.rates;
+    } catch { /* 沒存過或壞掉：重抓 */ }
+    if (!Xhr) return null;
+    try {
+      const xhr = new Xhr();
+      xhr.open('GET', '/api/exchange-rates', false);
+      xhr.send();
+      const rates = xhr.status === 200 && JSON.parse(xhr.responseText)?.data?.rates;
+      if (!rates) return null;
+      try { storage.setItem(FX_KEY, JSON.stringify({ rates, at: nowMs })); } catch { /* 存不了下次再抓 */ }
+      return rates;
+    } catch { return null; }
+  }
+
+  function create({ lang = DEFAULT, dict = {}, rates = null } = {}) {
     const has = Object.prototype.hasOwnProperty;
     function t(key, vars) {
       let text = has.call(dict, key) && typeof dict[key] === 'string' && dict[key] ? dict[key] : key;
@@ -57,7 +91,7 @@
         }
       }
     }
-    return { lang, t, apply, langs: LANGS, defaultLang: DEFAULT };
+    return { lang, t, apply, money: makeMoney(lang, rates), langs: LANGS, defaultLang: DEFAULT };
   }
 
   function setLang(lang, storage, reload) {
@@ -86,15 +120,16 @@
     doc.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   }
 
-  const api = { LANGS, DEFAULT, STORE_KEY, detect, loadDict, create, setLang, bindMenu };
+  const api = { LANGS, DEFAULT, STORE_KEY, detect, loadDict, loadRates, makeMoney, create, setLang, bindMenu };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   let storage = null;
   try { storage = root.localStorage; } catch { /* 讀不到就用預設 */ }
   const lang = detect(storage);
-  const i18n = create({ lang, dict: loadDict(lang, root.XMLHttpRequest) });
+  const i18n = create({ lang, dict: loadDict(lang, root.XMLHttpRequest), rates: loadRates(lang, storage, root.XMLHttpRequest, Date.now()) });
   root.I18N = Object.assign(i18n, { setLang: next => setLang(next, storage, () => root.location.reload()) });
   root.t = i18n.t;
+  root.money = i18n.money;
   const doc = root.document;
   if (doc) {
     if (lang !== DEFAULT) {
