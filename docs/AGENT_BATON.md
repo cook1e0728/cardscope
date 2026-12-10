@@ -7,6 +7,10 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 上一張／下一張稀有度、分享連結開卡（2026-12-10，PR #138 已合併 4f32ef5，Worker 8426dd9c，未跑 kv-snapshots）
+- recs-nav 稀有度自成一行，長的只在空格處換行；320 寬測中日韓英最長組合不溢出。
+- 分享連結 `/?game=&card=` 沒帶系列：navigation-state restore 先讀 /api/cards/:id 的 seriesId／region 再開卡表，不再載預設最新日版系列。正式站驗 sm7-107 → region=US&series=sm7。
+
 ## 手機巡檢修正與 agy 討論小修（2026-12-10，PR #137 已合併 2bc37bd，Worker f797fd24，未跑 kv-snapshots）
 - 手機測試員回報：底部導覽不蓋首頁、同系列上下張標題、傾斜卡片／無標記翻譯、詞中不斷行、插畫單數、航海王多餘「•」。
 - 在遊戲頁搜尋＝跨遊戲：網址不帶舊 game/series/region；side-nav `sideState(view,hasResults,searching)` 有搜尋結果時是 results。
