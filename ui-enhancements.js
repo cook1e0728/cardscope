@@ -1519,9 +1519,9 @@ document.addEventListener('click',event=>{
 if($('cards')&&typeof MutationObserver==='function'){let frame=0;new MutationObserver(()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;syncWall()})}).observe($('cards'),{childList:true,subtree:true})}
 // 手機／平板的全螢幕詳細頁：左右滑換卡（走勢圖、表格、輸入元件上的橫向手勢、螢幕邊緣的返回手勢不算）
 (()=>{let start=null;
-  // 手指落在卡片列、插畫列（就算目前沒超出寬度）或任何可左右捲動的區塊：橫向手勢是捲那一列，不換卡。外層 .dialog 不算，否則展開說明氣泡撐寬時整頁都不能滑
+  // 手指落在「你可能有興趣」整區（含上一張／下一張那排）、卡片列、插畫列（就算目前沒超出寬度）或任何可左右捲動的區塊：橫向手勢是捲那一列，不換卡。外層 .dialog 不算，否則展開說明氣泡撐寬時整頁都不能滑
   const inScrollX=el=>{for(;el&&el.id!=='modal'&&!el.classList.contains('dialog');el=el.parentElement){if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true}return false};
-  document.addEventListener('touchstart',event=>{const t=event.touches[0];start=!event.target.closest?.('#modal')||window.detailMode()!=='page'||event.touches.length!==1||$('cardZoom')?.classList.contains('open')||$('stripShowcase')?.classList.contains('open')||t.clientX<24||t.clientX>innerWidth-24||event.target.closest?.('.shelf,.art-strip,.ptl-chart,.version-prices,.ptl-table,input,select,textarea,[role="slider"],[role="region"]')||inScrollX(event.target)?null:{x:t.clientX,y:t.clientY}},{passive:true});
+  document.addEventListener('touchstart',event=>{const t=event.touches[0];start=!event.target.closest?.('#modal')||window.detailMode()!=='page'||event.touches.length!==1||$('cardZoom')?.classList.contains('open')||$('stripShowcase')?.classList.contains('open')||t.clientX<24||t.clientX>innerWidth-24||event.target.closest?.('.detail-related,.shelf,.art-strip,.ptl-chart,.version-prices,.ptl-table,input,select,textarea,[role="slider"],[role="region"]')||inScrollX(event.target)?null:{x:t.clientX,y:t.clientY}},{passive:true});
   document.addEventListener('touchend',event=>{if(!start)return;const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)>=64&&Math.abs(dx)>Math.abs(dy)*1.6)openAdjacentCard(dx<0?1:-1)},{passive:true});
 })();
 installViewToggle();
