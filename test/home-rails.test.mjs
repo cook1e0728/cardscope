@@ -65,6 +65,9 @@ test('最夯＝本彈大獎：每個遊戲一排、標題寫遊戲與系列；�
   assert.ok(out.indexOf('精選')<out.indexOf('世界最強的戰士')&&out.indexOf('置頂卡')<out.indexOf('大獎卡 1'),'置頂在自動挑選之前');
   assert.match(out,/<span class="trend-card-meta"><span class="tc-no" title="OP17-111">OP17-111<\/span><span class="card-rarity" data-tier="top">SEC<\/span><\/span>/,'同卡牆：卡號＋稀有度膠囊同一行');
   assert.match(out,/<span class="tc-alt">異圖<\/span>/,'異圖標在卡圖角上');
+  const numberedAlt=rails.trendingPanel(prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1,{cardId:'onepiece-official-op17-118-p2',altArt:true}),prizeRow(2,{cardId:'onepiece-official-op17-119-p1',altArt:false})]}]));
+  assert.match(numberedAlt,/<span class="tc-alt">異圖 2<\/span>/,'cardId 結尾 -p2 顯示異圖 2');
+  assert.match(numberedAlt,/<span class="tc-alt">異圖 1<\/span>/,'cardId 結尾 -p1 顯示異圖 1');
   assert.match(out,/置頂卡<\/b><\/div><span class="trend-card-meta">.*?<\/span><\/span><small>OP-17<\/small>/,'精選那排卡上寫遊戲與系列');
   assert.doesNotMatch(out.slice(out.indexOf('世界最強的戰士')),/<small>OP-17/,'各遊戲那排已有標題，卡上不重複');
   assert.match(out,/<strong class="trend-price">NT\$1,234<\/strong><small>參考價（約）<\/small>/,'寶可夢有參考價才顯示，金額獨立放大');

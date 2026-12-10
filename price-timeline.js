@@ -362,19 +362,22 @@
     const black=key==='bgs10'&&first.blackLabel===true?` <span class="ebay-tier-tag">${t('黑標')}</span>`:'';
     return `<div class="ebay-tier"><h5>${esc(label)}</h5><a class="ebay-tier-price" href="${esc(ebayLink(first.itemWebUrl))}" target="_blank" rel="${first.affiliate===true?'sponsored noopener noreferrer':'noopener noreferrer'}">${esc(ebayMoney(first.price))}<span class="sr-only">${t('（eBay 外部網站，另開分頁）')}</span></a>${black}<span class="ebay-ship">${esc(shipText(first))}</span><details><summary>${t('看 {count} 筆掛單',{count:items.length})}</summary><ol class="ebay-list">${items.map(ebayRow).join('')}</ol></details></div>`;
   }
+  // 共用查詢時間文字：eBay 與日本網購共用同一格式並依頁面語系排版
+  const fetchedTimeText=fetchedAt=>Date.parse(fetchedAt)?esc(t('查詢時間 {time}',{time:new Date(Date.parse(fetchedAt)).toLocaleString(globalThis.document?.documentElement?.lang||undefined,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})})):'';
   function ebayMarkup(data){
     const tiered=Boolean(data?.tiers),items=data?.status==='ok'?(tiered?tierItems(data):ebayItems(data.items)):[],note=items.length?'':ebayNote(data?.status==='ok'?'no-match':data?.status);
     const retry=!items.length&&(!data||data.status==='rate-limited'||data.status==='error')?` <button type="button" class="ptl-retry" data-ebay-retry>${t('重試')}</button>`:'';
     const rows=tiered?'':items.map(ebayRow).join('');
-    const body=items.length&&tiered?`<div class="ebay-tiers">${EBAY_TIERS.map(tier=>tierCell(tier,data)).join('')}</div><p class="meta">${t('每格是 eBay 依價格（含運費）排序後最便宜的一筆掛單，不是成交價，也不是行情平均，可能有誤。裸卡 A≈／B≈ 是 eBay 的品相分類，不是日本店家的狀態 A／B。')}${Date.parse(data.fetchedAt)?` ${esc(t('查詢時間 {time}',{time:new Date(Date.parse(data.fetchedAt)).toLocaleString(globalThis.document?.documentElement?.lang||undefined,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}))}`:''}</p>`:rows?`<ol class="ebay-list">${rows}</ol>`:`<p class="ebay-note" role="status">${esc(note)}${retry}</p>`;
+    const fetched=fetchedTimeText(data?.fetchedAt);
+    const body=items.length&&tiered?`<div class="ebay-tiers">${EBAY_TIERS.map(tier=>tierCell(tier,data)).join('')}</div><p class="meta">${t('每格是 eBay 依價格（含運費）排序後最便宜的一筆掛單，不是成交價，也不是行情平均，可能有誤。裸卡 A≈／B≈ 是 eBay 的品相分類，不是日本店家的狀態 A／B。')}${fetched?` ${fetched}`:''}</p>`:rows?`<ol class="ebay-list">${rows}</ol>`:`<p class="ebay-note" role="status">${esc(note)}${retry}</p>`;
     return `<section class="ptl-now ebay-listings"><h4>${t('eBay 現售掛牌價')}</h4><p class="meta">${t('現售掛牌，不是成交價；依 eBay 搜尋結果，不保證就是這張卡。')}${items.some(item=>item.affiliate===true)?`<span class="ebay-aff">${t('含聯盟連結：從這裡購買，本站可能獲得分潤，價格不變。')}</span>`:''}</p>${body}<p class="ebay-foot">${t('資料來源：{source}。',{source:'<span class="ebay-word">eBay</span>'})}<a href="${EBAY_AGREEMENT}" target="_blank" rel="noopener noreferrer">${t('eBay 使用者協議')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></p></section>`;
   }
   // 英文名＋卡號；沒有英文名、或字元不合伺服器的白名單就不查（省一次 400）。
   // 卡號只對得上日版印刷、沒有美版或歐版時，是用日版卡號查：後端改成只收日文版掛單（ADR 0063）。
   const jpOnly=(card,printed)=>{const has=regions=>(card?.printings||[]).some(p=>regions.includes(p?.region)&&String(p?.localCardNumber||'').trim()===printed);return !has(['US','EU'])&&has(['JP'])};
   function ebayQueryString(card){
-    // 與後端一致：黑白雙翼美版等卡名常含引號，先轉空白再驗證。
-    const name=String(card?.nameEn||'').replace(/["“”「」]/g,' ').replace(/\s+/g,' ').trim(),printed=printedNumber(card,['US','EU']);
+    // 與後端一致：黑白雙翼美版等卡名常含引號，先轉空白再驗證；日版寶可夢無英文名時改用動態對照的 ebayQueryName。
+    const name=String(card?.nameEn||card?.ebayQueryName||'').replace(/["“”「」]/g,' ').replace(/\s+/g,' ').trim(),printed=printedNumber(card,['US','EU']);
     // 卡片 id 結尾 -p1 是異圖（平行）版：alt=1 讓 eBay 只留異圖掛牌，普通版則排除異圖。
     // 全字母卡號（30th 夢幻 R／G／B）卡面印「R/RGB」：補上稀有度才查得準
     const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
@@ -435,7 +438,8 @@
     const note=total?'':shopNote(ok?'empty':data?.status);
     const retry=!total&&(!data||data.status==='rate-limited'||data.status==='error')?` <button type="button" class="ptl-retry" data-shop-retry>${t('重試')}</button>`:'';
     const cols=total?`<div class="shop-columns">${[['rakuten',t('樂天市場'),rakuten],['yahoo','Yahoo!ショッピング',yahoo]].map(([key,label,items])=>`<div class="shop-col" data-shop="${key}"><h5 class="shop-col-title">${label}</h5>${items.length?`<ol class="shop-list">${items.map(renderItem).join('')}</ol>`:`<p class="shop-col-empty">${hasErr(key)?t('暫時讀不到'):t('沒有對得上的商品')}</p>`}</div>`).join('')}</div>`:`<p class="shop-note" role="status">${esc(note)}${retry}</p>`;
-    const foot=`<p class="shop-foot">${t('資料來源：')}<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>${data?.affiliate===true?`・<span>${t('含聯盟連結')}</span>`:''}</p>`;
+    const fetched=fetchedTimeText(data?.fetchedAt);
+    const foot=`<p class="shop-foot">${t('資料來源：')}<a href="https://developer.yahoo.co.jp/sitemap/" target="_blank" rel="noopener noreferrer">Webサービス by Yahoo! JAPAN</a>・<a href="https://developers.rakuten.com/" target="_blank" rel="noopener noreferrer">Supported by Rakuten Developers</a>${data?.affiliate===true?`・<span>${t('含聯盟連結')}</span>`:''}${fetched?`・<span>${fetched}</span>`:''}</p>`;
     return `<section class="ptl-now shop-listings"><h4>${t('日本網購現售價（樂天・Yahoo!ショッピング）')}</h4><p class="meta">${t('網購現售價（含稅日圓，不含運費）；依商品標題比對卡號，不保證就是這張卡')}</p>${lowestLine}${cols}${foot}</section>`;
   }
   const shopState=data=>data?.status==='ok'?(shopItems(data?.shops?.rakuten).length||shopItems(data?.shops?.yahoo).length)?'yes':'no':data?.status==='empty'||data?.status==='not-configured'?'no':'error';

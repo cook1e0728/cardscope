@@ -223,7 +223,7 @@ test('前端 index.html：別名展開後載入更多改搜展開詞並顯示「
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /aliasExpanded:null/);
   assert.match(html, /requestQ=more&&previous\?\.aliasExpanded\?\.to\?previous\.aliasExpanded\.to:q/);
-  assert.match(html, /if\(more&&previous\?\.aliasExpanded\?\.to\)params\.set\('noAlias','1'\)/);
+  assert.match(html, /if\((?:!illustrator&&)?more&&previous\?\.aliasExpanded\?\.to\)params\.set\('noAlias','1'\)/);
   assert.match(html, /activeSearch\.aliasExpanded=meta\.aliasExpanded\?\.to\?meta\.aliasExpanded:null/);
   assert.match(html, /t\('已改搜「\{q\}」',\{q:activeSearch\.aliasExpanded\.to\}\)/);
 });

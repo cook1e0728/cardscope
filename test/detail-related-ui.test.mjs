@@ -98,14 +98,14 @@ test('mountRelatedCards：依序繪製 7 個區塊標題、目前卡標記這張
   const expectedOrder = [
     '你可能有興趣',
     '同一組插畫',
-    '畫家 miki kudo · 3 張',
+    '畫家 <button type="button" class="illustrator-link" data-illustrator-search="miki kudo">miki kudo</button> · 3 張',
     '整組展示',
     '←\u00A0上一張\u00A0200',
     '下一張\u00A0202\u00A0→',
     '這套還有2組插畫',
     '同一套裡其他畫家的連圖插畫',
-    '畫家 Yoriyuki Ikegami',
-    '畫家 Mitsuhiro Arita',
+    '畫家 <button type="button" class="illustrator-link" data-illustrator-search="Yoriyuki Ikegami">Yoriyuki Ikegami</button>',
+    '畫家 <button type="button" class="illustrator-link" data-illustrator-search="Mitsuhiro Arita">Mitsuhiro Arita</button>',
     '社群公認對卡',
     '151 關都圖鑑',
     '同稀有度',
@@ -226,7 +226,7 @@ test('整組展示鈕：只在有 ≥2 張含有效圖片的連圖出現（單�
     { id: 'c1', game: 'pokemon', officialCardNumber: '1', nameZh: '單卡', rarity: 'AR', imageUrl: 'https://img.test/1.jpg', reason: 'strip', illustrator: 'X', current: true }
   ]);
   assert.doesNotMatch(single, /strip-showcase-btn/, '1-card strip has no showcase button');
-  assert.match(single, /畫家 X · 1 張/);
+  assert.match(single, /畫家 <button type="button" class="illustrator-link" data-illustrator-search="X">X<\/button> · 1 張/);
 
   const oneImg = await makeCase([
     { id: 'c1', game: 'pokemon', officialCardNumber: '1', nameZh: '有圖', rarity: 'AR', imageUrl: 'https://img.test/1.jpg', reason: 'strip', current: true },

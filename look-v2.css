@@ -591,6 +591,9 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
 @media (max-width:999px),(max-height:500px){
   html.look-clean #modal.open{padding:0;place-items:stretch;overflow:hidden;background:var(--v2-surface)}
   html.look-clean #modal .dialog{width:100%;max-width:none;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;border-radius:0}
+  /* 避免手機長按卡名選取文字或橫向手勢被系統吞掉，保留垂直捲動 */
+  html.look-clean #modal .detail-head,html.look-clean #modal .detail-head h2,html.look-clean #modal .detail-subname,html.look-clean #modal .detail-key-facts{touch-action:pan-y}
+  html.look-clean #modal .detail-head>h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 @media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s4) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s4)}}
 
@@ -1660,7 +1663,10 @@ body.strip-showcase-open{overflow:hidden}
 .strip-caption-cards b{font-weight:700;color:#fff}
 .strip-cap-meta{font-size:12px;color:#CFC8BA;font-family:var(--lc-num);font-variant-numeric:tabular-nums}
 .strip-caption-by{margin:0;font-size:13px;color:#CFC8BA}
+html.look-clean body[data-view] .illustrator-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 4px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--v2-ink);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html.look-clean body[data-view] .illustrator-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] .illustrator-link:hover{background:var(--v2-well)}
   html.look-clean .detail-key-facts a.dkf-series:hover{border-color:var(--v2-ink);box-shadow:var(--v2-shadow-up)}
   html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch:hover{border-color:var(--v2-ink);box-shadow:var(--v2-shadow-up)}
   html.look-clean body[data-view] .strip-showcase-btn:hover{background:var(--v2-surface);border-color:var(--v2-line);box-shadow:var(--v2-shadow-up)}
