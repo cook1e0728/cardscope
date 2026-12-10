@@ -428,7 +428,7 @@ function currentTitleView(){
   const row=browse.seriesId&&(C.series||[]).find(item=>item.id===browse.seriesId);
   if(!row)return{kind:'game',game:label(game)};
   const count=seriesTotals.get(row.id)||(cardFilters.rarity==='all'&&browse.total>0?browse.total:null);
-  return{kind:'series',name:row.nameZh||row.nameJa||row.nameEn||row.nameKo||row.officialCode,region:TITLE_REGIONS[row.region]||'',game:label(game),count};
+  return{kind:'series',name:row.nameZh||row.nameJa||row.nameEn||row.nameKo||row.officialCode,region:(row.region==='TW'&&game==='onepiece'?'亞洲日文版':TITLE_REGIONS[row.region])||'',game:label(game),count};
 }
 function syncHeadingHierarchy(){
   if(typeof document==='undefined')return;

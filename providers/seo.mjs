@@ -46,7 +46,11 @@ export function canonicalUrl(baseUrl, { game, card, series, region, view } = {})
 }
 
 export const gameName = (gameId, game) => pickFirst(game?.nameZh, GAME_NAMES[gameId], game?.nameEn, game?.nameJa, gameId);
-export const regionLabel = region => REGION_LABELS[String(region || '').toUpperCase()] || '';
+// 航海王台灣官方站是日文印刷，站內一律叫「亞洲日文版」（index.html 的 rn()），標題要同名。
+export const regionLabel = (region, gameId = '') => {
+  const code = String(region || '').toUpperCase();
+  return code === 'TW' && gameId === 'onepiece' ? '亞洲日文版' : REGION_LABELS[code] || '';
+};
 export const seriesName = series => pickFirst(series?.nameZh, series?.nameJa, series?.nameEn, series?.nameKo, series?.officialCode);
 
 const clamp = (value, max) => { const chars = Array.from(value); return chars.length <= max ? value : `${chars.slice(0, max - 1).join('')}…`; };
@@ -107,7 +111,7 @@ export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BA
   const names = cardNames(card, printing);
   if (!names.primary) return null;
   const gameId = card.game || game?.id || '', gameLabel = gameName(gameId, game);
-  const region = regionLabel(printing?.region || card.region), setCode = pickFirst(printing?.localSetCode, series?.officialCode);
+  const region = regionLabel(printing?.region || card.region, gameId), setCode = pickFirst(printing?.localSetCode, series?.officialCode);
   const number = pickFirst(printing?.localCardNumber, card.officialCardNumber);
   const rawRarity = pickFirst(printing?.rarityCode, printing?.rarity, card.rarity);
   let rarity = rawRarity && rawRarity.toUpperCase() !== 'NONE' ? pickFirst(rarityLabel(gameId, rawRarity), printing?.rarityLabel, rawRarity) : '';
@@ -183,7 +187,7 @@ export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, pri
   if (!series?.id) return null;
   const base = normalizeBaseUrl(baseUrl), label = seriesName(series);
   if (!label) return null;
-  const gameId = series.game || game?.id || '', gameLabel = gameName(gameId, game), region = regionLabel(series.region), code = text(series.officialCode);
+  const gameId = series.game || game?.id || '', gameLabel = gameName(gameId, game), region = regionLabel(series.region, gameId), code = text(series.officialCode);
   const release = text(series.releaseDate).slice(0, 10), count = Number(printingCount);
   const hasCount = Number.isFinite(count) && count > 0;
   const title = [`${label} 卡表`, `${joinZh(region, gameLabel)}${hasCount ? `・共 ${count} 張` : ''}`, SITE_NAME].filter(Boolean).join('｜');

@@ -32,6 +32,8 @@ test('側欄只在遊戲頁與全部遊戲的搜尋結果出現',()=>{
   const s=side.sideState;
   assert.equal(s('game',false),'game');
   assert.equal(s('game',true),'game');
+  assert.equal(s('game',true,true),'results','在遊戲頁搜尋（跨遊戲）有結果時是搜尋結果，不是原遊戲的選系列');
+  assert.equal(s('game',false,true),'game');
   assert.equal(s('landing',true),'results');
   assert.equal(s('landing',false),'');
   assert.equal(s('about',false),'');
