@@ -162,3 +162,13 @@ test('loadEbay ask：先只放按鈕不查 eBay，點了才查一次', async () 
   assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165&tiers=1']);
   assert.equal(states.at(-1), 'yes');
 });
+
+test('eBay 查詢只留給站內：爬蟲 UA 與跨站請求回 403，不扣額度',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const src=readFileSync(new URL('../providers/read-api.mjs',import.meta.url),'utf8');
+  const start=src.indexOf("case 'ebay-listings': {");
+  const head=src.slice(start,start+700);
+  assert.match(head,/isBot\(ebayUa\)/);
+  assert.match(head,/fetchSite && fetchSite !== 'same-origin'/);
+  assert.match(head,/jsonRes\(403/);
+});
