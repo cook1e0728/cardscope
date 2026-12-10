@@ -72,7 +72,7 @@ test('S3: graded-prices 補 Edge Cache、no-sales 不寫 KV、配額節流且不
     throw new Error(`unexpected fetch: ${url}`);
   };
 
-  const env = { SNAPSHOT_KV: kv, POKEMONPRICETRACKER_API_KEY: 'key', GRADED_DAILY_LOOKUPS: '15' };
+  const env = { SNAPSHOT_KV: kv, POKEMONPRICETRACKER_API_KEY: 'key', GRADED_DAILY_LOOKUPS: '60' };
   const api = createReadApi({ env, fetchFn, edgeCache, now: () => clock });
   const call = async (path, runtimeEnv = env) => {
     const res = await api.handle('graded-prices', new Request(`https://cardseektcg.com${path}`), new URL(`https://cardseektcg.com${path}`), ctx, runtimeEnv);
@@ -93,17 +93,17 @@ test('S3: graded-prices 補 Edge Cache、no-sales 不寫 KV、配額節流且不
   assert.equal((await resEdge.json()).data.status, 'no-sales');
   assert.equal(upstreamHits, 1, '應命中 Edge Cache');
 
-  // 3) 連續查 9 張不同卡（第 2..10 次）：配額不應每次寫 KV
-  for (let i = 2; i <= 10; i++) {
-    const d = await call(`/api/graded-prices?tcgPlayerId=20000${i}`);
+  // 3) 連續查 49 張不同卡（第 2..50 次）：配額不應每次寫 KV
+  for (let i = 2; i <= 50; i++) {
+    const d = await call(`/api/graded-prices?tcgPlayerId=${200000 + i}`);
     assert.equal(d.status, 'ok');
   }
-  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 1, '累計未滿 10 次且未滿 1 分鐘不重寫配額');
+  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 1, '累計未滿 50 次且未滿 30 分鐘不重寫配額');
 
-  // 第 11 次（距離上次寫入滿 10 次）觸發寫入
-  const d11 = await call('/api/graded-prices?tcgPlayerId=200011');
+  // 第 51 次（距離上次寫入滿 50 次）觸發寫入
+  const d11 = await call('/api/graded-prices?tcgPlayerId=200051');
   assert.equal(d11.status, 'ok');
-  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 2, '每累計 10 次寫入一次配額');
+  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 2, '每累計 50 次寫入一次配額');
 
   // 4) MONETIZATION=on 與未設定 key 仍直接回 not-configured，不讀 Edge Cache
   const mon = await call('/api/graded-prices?tcgPlayerId=100001', { ...env, MONETIZATION: 'on' });
@@ -130,7 +130,7 @@ test('S3: ebay-listings 冷 isolate 從 KV 既有配額起算不放大寫入，�
     return (await res.json()).data;
   };
 
-  // used 16, 17 不寫 KV（距離同步值 15 不足 10 次且未滿 1 分鐘）
+  // used 16, 17 不寫 KV（距離同步值 15 不足 50 次且未滿 30 分鐘）
   assert.equal((await call('001')).status, 'no-match');
   assert.equal((await call('002')).status, 'no-match');
   assert.equal(puts.filter(p => p.key === KV_KEYS.ebayQuota).length, 0);

@@ -2597,8 +2597,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const epnCampaign = () => { const id = String(currentEnv?.EPN_CAMPAIGN_ID || '').trim(); return monetized() && /^\d{5,12}$/.test(id) ? id : ''; };
   // 查無結果／無成交只留記憶體與 Edge 快取，不寫進 KV，避免耗盡每日 1,000 次 KV 寫入額度。
   const KV_SKIP_EMPTY_STATUSES = new Set(['no-match', 'no-sales', 'empty', 'unsupported']);
-  const QUOTA_WRITE_BATCH = 10;
-  const QUOTA_WRITE_INTERVAL_MS = 60_000;
+  // 免費方案 KV 一天只能寫 1000 次：每分鐘同步一次光一個 isolate 就可能寫上千次，放寬成每 50 次或 30 分鐘。
+  const QUOTA_WRITE_BATCH = 50;
+  const QUOTA_WRITE_INTERVAL_MS = 30 * 60_000;
   function shouldFlushQuota(quota, dailyLimit, current) {
     return quota.used >= dailyLimit
       || (quota.lastWriteUsed === 0 && quota.used === 1)
@@ -2643,7 +2644,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
     if (gradedQuota.used >= dailyLimit) return { status: 'daily-limit' };
     gradedQuota.used++;
-    // 節流 KV 配額寫入：首筆、每累計 10 次、滿 1 分鐘或達上限才同步，避免冷 isolate 每次請求寫 KV。
+    // 節流 KV 配額寫入：首筆、每累計 50 次、滿 30 分鐘或達上限才同步，避免冷 isolate 每次請求寫 KV。
     if (shouldFlushQuota(gradedQuota, dailyLimit, current)) {
       gradedQuota.lastWriteUsed = gradedQuota.used;
       gradedQuota.lastWriteAt = current;
@@ -2758,7 +2759,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         return { status: 'limited', enabled: true, limited: true, items: [], ...(tiered ? { tiers: {} } : {}) };
       }
       ebayQuota.used += cost;
-      // 節流 KV 配額寫入：首筆、每累計 10 次、滿 1 分鐘或達上限才同步，避免冷 isolate 放大寫入。
+      // 節流 KV 配額寫入：首筆、每累計 50 次、滿 30 分鐘或達上限才同步，避免冷 isolate 放大寫入。
       if (shouldFlushQuota(ebayQuota, dailyLimit, current)) {
         ebayQuota.lastWriteUsed = ebayQuota.used;
         ebayQuota.lastWriteAt = current;
