@@ -78,6 +78,19 @@
       return text;
     }
     // data-i18n：值留空就以目前文字為鍵；data-i18n-attr 列出要翻譯的屬性（空白分隔），以屬性原值為鍵。
+    function translateTextNodes(node) {
+      if (!node) return;
+      if (node.nodeType === 3) {
+        const raw = node.nodeValue || '';
+        const trimmed = raw.trim();
+        if (trimmed && /[\u4e00-\u9fff]/.test(trimmed)) {
+          const next = t(trimmed);
+          if (next !== trimmed) node.nodeValue = raw.replace(trimmed, () => next);
+        }
+        return;
+      }
+      for (const child of node.childNodes || []) translateTextNodes(child);
+    }
     function apply(scope) {
       if (lang === DEFAULT || !scope) return;
       for (const el of scope.querySelectorAll('[data-i18n]')) {
@@ -87,6 +100,10 @@
       // 首頁大標不能加 data-i18n：providers/seo.mjs 的 HERO_H1 靠原樣標記把它換成卡名（此時有 data-home，交給 look-showcase.js）。
       const h1 = scope.querySelector('.hero-intro h1');
       if (h1 && !h1.hasAttribute('data-home')) h1.textContent = t(h1.textContent.trim());
+      // 關於頁與隱私／資料來源頁不能改 index.html 標記結構，直接走訪區塊內文字節點以原文為鍵翻譯。
+      for (const el of scope.querySelectorAll('.info-page, #aboutIntro, .beta-guidance, #coverageStatus')) {
+        translateTextNodes(el);
+      }
       for (const el of scope.querySelectorAll('[data-i18n-attr]')) {
         for (const name of el.getAttribute('data-i18n-attr').split(/\s+/)) {
           const value = name && el.getAttribute(name);

@@ -1427,6 +1427,8 @@ html[data-cs-paused] .detail-related a:active{transform:none}
 @media (min-width:761px){html.look-clean body[data-view="landing"] header.top .lang-menu>summary:focus-visible{outline-color:#F6F1E6}}
 .lang-globe{font-size:18px;line-height:1}
 .lang-list{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;min-width:210px;padding:6px;border:1px solid var(--line,#e5e5e5);border-radius:12px;background:#fff;color:var(--v2-ink,#171717);box-shadow:0 10px 28px rgba(0,0,0,.14)}
+/* 頂欄 z-index 5 低於桌機側板（#modal.open，z-index 6），展開的語言選單會被側板蓋住：選單開著時頂欄才升到側板之上（不動側板版面）。 */
+header.top:has(.lang-menu[open]){z-index:7}
 .lang-list button{display:block;width:100%;height:var(--btn-h);padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font-size:var(--fs-14,14px);cursor:pointer;white-space:nowrap}
 .lang-list button[aria-current="true"]{font-weight:900;background:var(--soft,#f3f4f5)}
 @media (hover:hover) and (pointer:fine){.lang-list button:hover{background:var(--soft,#f3f4f5)}}

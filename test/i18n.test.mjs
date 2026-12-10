@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
-import { LOCALES, collectKeys, keysFromHtml, keysFromJs, readLocale } from '../scripts/i18n-keys.mjs';
+import { LOCALES, collectKeys, keysFromHtml, keysFromInfoPages, keysFromJs, readLocale } from '../scripts/i18n-keys.mjs';
 import { isPublicStaticPath } from '../providers/http-security.mjs';
 
 // package.json 是 type:module，i18n.js 是瀏覽器腳本：用 vm 給它 module 物件取出內部函式。
@@ -103,6 +103,29 @@ test('選單：標出目前語系；點別的語系會存起來並重新整理�
   en.apply(doc);
   assert.equal(label.textContent, 'Search');
   assert.equal(input.attrs.placeholder, 'Search card names');
+});
+
+test('關於頁與隱私頁：不改 index.html 結構，以文字節點翻譯並保留內部連結與英文專有名詞', () => {
+  assert.deepEqual(
+    keysFromInfoPages('<section class="info-page"><h2>隱私說明</h2><p>請寄信到 <a href="mailto:a@b.c">a@b.c</a>。</p></section>'),
+    ['隱私說明', '請寄信到']
+  );
+  const titleText = { nodeType: 3, nodeValue: '隱私說明' };
+  const leadText = { nodeType: 3, nodeValue: '請寄信到 ' };
+  const mailText = { nodeType: 3, nodeValue: 'contact@cardseektcg.com' };
+  const link = { nodeType: 1, childNodes: [mailText] };
+  const p = { nodeType: 1, childNodes: [leadText, link, { nodeType: 3, nodeValue: '。' }] };
+  const section = { nodeType: 1, childNodes: [{ nodeType: 1, childNodes: [titleText] }, p] };
+  const doc = {
+    querySelector: () => null,
+    querySelectorAll: sel => (sel === '.info-page, #aboutIntro, .beta-guidance, #coverageStatus' ? [section] : [])
+  };
+  const sc = i18n.create({ lang: 'zh-CN', dict: { 隱私說明: '隐私说明', 請寄信到: '请发邮件至' } });
+  sc.apply(doc);
+  assert.equal(titleText.nodeValue, '隐私说明');
+  assert.equal(leadText.nodeValue, '请发邮件至 ');
+  assert.equal(mailText.nodeValue, 'contact@cardseektcg.com');
+  assert.equal(p.childNodes[1], link);
 });
 
 test('index.html：i18n.js 在其他程式之前載入，頁首有五個語言選項，/locales/ 在白名單內', () => {
