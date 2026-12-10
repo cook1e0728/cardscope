@@ -7,6 +7,15 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 手機巡檢修正與 agy 討論小修（2026-12-10，PR #137 已合併 2bc37bd，Worker f797fd24，未跑 kv-snapshots）
+- 手機測試員回報：底部導覽不蓋首頁、同系列上下張標題、傾斜卡片／無標記翻譯、詞中不斷行、插畫單數、航海王多餘「•」。
+- 在遊戲頁搜尋＝跨遊戲：網址不帶舊 game/series/region；side-nav `sideState(view,hasResults,searching)` 有搜尋結果時是 results。
+- 版本選單 TW 在航海王顯示「亞洲日文版」（index.html render()）。
+- `/api/ebay-listings` 擋 isBot UA 與跨站（Sec-Fetch-Site）→403；Edge Cache 3 小時。正式站驗：bot/cross 403。
+- 航海王卡圖代理逾時 8 秒；重測未快取圖都 200，502 是偶發，不是官方封鎖 Cloudflare。
+- 滑動換卡加 touchcancel、邊緣 32px。iPhone 只做過 Playwright WebKit 假觸控測試，未真機。
+- 待辦（agy 討論的較大項）：日版寶可夢 eBay 用英文名對照（不寫 name_en）；遊戲王 Coming Soon 佔位圖（固定 40,067 bytes）排除與詳細頁切換印刷；KV 配額寫前先讀。
+
 ## 手機滑動與 eBay 點了才查（2026-12-10，#134 #135 #136 已合併上線，最後 Worker f69ac1f6）
 - 手機詳細頁：「你可能有興趣」整區、卡片列、插畫列、任何可橫向捲動區塊左右滑不換卡；上一張／下一張靠上對齊。
 - 手機測試員：cardseek-testers 新 brief `briefs/cardseek-full.md`（全站＋滑動），run 48454592659，tom（iPhone SE）／amelie（Pixel 7），30 條回報，報告在 `~/Documents/cardseek-testers/runs/48454592659/`。iPhone（WebKit）工具只送 pointer 不送 touch，滑動換卡要真機確認。
