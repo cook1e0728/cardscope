@@ -160,3 +160,11 @@ test('an empty US series fails the whole One Piece run before any card is writte
     globalThis.fetch=originalFetch;globalThis.setTimeout=originalSetTimeout;
   }
 });
+
+test('US list rows: same file name but different rarity becomes its own US card instead of joining the Asia card',()=>{
+  const lists=[{option:{providerId:'x'},cards:[{providerId:'OP13-118',number:'OP13-118',name:'Monkey.D.Luffy',rarity:'SEC',imageUrl:'https://en.onepiece-cardgame.com/images/cardlist/card/OP13-118.png',cardType:'CHARACTER'},{providerId:'OP13-119',number:'OP13-119',name:'Portgas.D.Ace',rarity:'SP CARD',imageUrl:'https://en.onepiece-cardgame.com/images/cardlist/card/OP13-119.png',cardType:'CHARACTER'}]}];
+  const known=new Map([['onepiece-official-op13-118',{rarity:'SP卡'}],['onepiece-official-op13-119',{rarity:'SP卡'}]]);
+  const {printings,newCards}=onePieceUsRows(lists,known);
+  assert.deepEqual(printings.map(p=>p.card_id),['onepiece-official-us-op13-118','onepiece-official-op13-119'],'SEC 不掛到亞洲 SP 卡；SP CARD 與 SP卡 視為同級');
+  assert.deepEqual(newCards.map(c=>c.id),['onepiece-official-us-op13-118']);
+});

@@ -105,3 +105,43 @@ test('卡圖失敗處理：/api/images/onepiece 代理網址不排程 retry，�
   assert.match(ui, /if\(!isProxy&&!img\.dataset\.retried\)\{img\.dataset\.retried='1';img\.style\.visibility='hidden';setTimeout\(\(\)=>\{[^}]*retry=1'\},1500\);return\}/);
   assert.match(ui, /<b>\$\{fallbackTitle\?e\(fallbackTitle\):t\('圖片待補'\)\}<\/b><small>\$\{e\(message\|\|t\('圖片來源尚未收錄'\)\)\}<\/small>/);
 });
+
+test('手機詳細頁：卡名區塊禁用選取並保留垂直捲動，touchend 缺 changedTouches 時改用 touchmove 最後座標判斷換卡', async () => {
+  const v2 = await readFile(new URL('../look-v2.css', import.meta.url), 'utf8');
+  assert.match(v2, /html\.look-clean #modal \.detail-head,html\.look-clean #modal \.detail-head h2,html\.look-clean #modal \.detail-subname,html\.look-clean #modal \.detail-key-facts\{touch-action:pan-y\}/);
+  assert.match(v2, /html\.look-clean #modal \.detail-head>h2\{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none\}/);
+
+  const listeners = {};
+  const steps = [];
+  const block = slice(ui, '(()=>{let start=null,last=null;', 'installViewToggle();');
+  const titleTarget = {
+    nodeType: 1,
+    scrollWidth: 200,
+    clientWidth: 200,
+    classList: { contains: () => false },
+    closest: sel => (sel === '#modal' ? {} : null),
+    parentElement: { id: 'modal', classList: { contains: () => false } }
+  };
+  const ctx = vm.createContext({
+    document: { addEventListener: (type, fn) => { listeners[type] = fn; } },
+    window: { detailMode: () => 'page' },
+    $: () => null,
+    innerWidth: 390,
+    getComputedStyle: () => ({ overflowX: 'visible' }),
+    openAdjacentCard: step => steps.push(step)
+  });
+  vm.runInContext(block, ctx);
+
+  // touchend 無 changedTouches 時退回 touchmove 最後座標（dx = -60, |dx| >= 56 且 > |dy| * 1.4）
+  listeners.touchstart({ touches: [{ clientX: 200, clientY: 120 }], target: titleTarget });
+  listeners.touchmove({ touches: [{ clientX: 140, clientY: 135 }] });
+  listeners.touchend({ changedTouches: [] });
+  assert.deepEqual(steps, [1]);
+
+  // touchcancel 清空狀態後不應誤觸發換卡
+  listeners.touchstart({ touches: [{ clientX: 140, clientY: 120 }], target: titleTarget });
+  listeners.touchmove({ touches: [{ clientX: 210, clientY: 120 }] });
+  listeners.touchcancel({});
+  listeners.touchend({ changedTouches: [] });
+  assert.deepEqual(steps, [1]);
+});

@@ -1,0 +1,20 @@
+{
+ "license": "Sample test fixture for Pokemon JA->EN resolution",
+ "species": {
+  "オオニューラ": "Sneasler",
+  "ギャラドス": "Gyarados",
+  "ゲッコウガ": "Greninja",
+  "ゼクロム": "Zekrom",
+  "ピカチュウ": "Pikachu",
+  "メガニウム": "Meganium",
+  "リザードン": "Charizard",
+  "ロコン": "Vulpix"
+ },
+ "items": {
+  "ハイパーボール": "Ultra Ball"
+ },
+ "trainers": {
+  "ナンジャモ": "Iono",
+  "ネモ": "Nemona"
+ }
+}

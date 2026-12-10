@@ -10,7 +10,8 @@ export const EBAY_TTL_MS = 60 * 60 * 1000;
 export const EBAY_DAILY_LOOKUPS = 3000;
 export const EBAY_MAX_ITEMS = 10;
 
-const NAME_PATTERN = /^[\p{L}\p{N} '.:&,!-]{1,60}$/u, SET_PATTERN = /^[A-Za-z0-9-]{1,12}$/, NUMBER_PATTERN = /^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5})$/;
+export const NAME_PATTERN = /^[\p{L}\p{N} '.:&,!-]{1,60}$/u;
+const SET_PATTERN = /^[A-Za-z0-9-]{1,12}$/, NUMBER_PATTERN = /^(?:[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5})$/;
 // 有連字號的卡號：航海王 OP05-060、P-045，七龍珠 FB01-001，黑白雙翼 SFN/S108-001，排球少年 HV-P02-005，遊戲王 LOB-JP001。
 export const HYPHEN_NUMBER = /^[A-Za-z]{1,5}\d{0,3}[A-Za-z]?(?:\/[A-Za-z]{1,3}\d{1,4})?(?:-[A-Za-z]{0,3}\d{1,4}[A-Za-z]{0,4}){1,2}$/;
 // 標題要有完整卡號，不分大小寫；卡號裡的 - 與 / 在標題可寫成 -、/、空白或不寫（OP05 060）。

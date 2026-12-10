@@ -90,3 +90,17 @@ test('all observed Pokemon US/JP rarities resolve as known and sort in order', (
   assert.ok(rarityRank('pokemon', 'Rare Secret') < rarityRank('pokemon', 'Rare Holo'), 'Rare Secret ranks before Rare Holo');
   assert.ok(rarityRank('pokemon', 'Rare Holo') < rarityRank('pokemon', 'Uncommon'), 'Rare Holo ranks before Uncommon');
 });
+
+test('ONE PIECE parallels (-p1) sort ahead of the base card within the same rarity', () => {
+  const cards = [
+    { id: 'onepiece-official-op13-007', canonicalId: 'x-007', game: 'onepiece', officialCardNumber: 'OP13-007', rarity: 'SR' },
+    { id: 'onepiece-official-op13-007-p1', canonicalId: 'x-007-p1', game: 'onepiece', officialCardNumber: 'OP13-007', rarity: 'SR' },
+    { id: 'onepiece-official-op13-012', canonicalId: 'x-012', game: 'onepiece', officialCardNumber: 'OP13-012', rarity: 'R' },
+    { id: 'onepiece-official-op13-001-p1', canonicalId: 'x-001-p1', game: 'onepiece', officialCardNumber: 'OP13-001', rarity: 'L' },
+    { id: 'onepiece-official-op13-037-p1', canonicalId: 'x-037-p1', game: 'onepiece', officialCardNumber: 'OP13-037', rarity: 'TR' }
+  ];
+  const desc = buildBrowsePage(cards, { sort: 'rarity-desc', limit: 100, printingByCard: new Map() }).data.map(card => card.id.replace('onepiece-official-', ''));
+  assert.deepEqual(desc, ['op13-037-p1', 'op13-007-p1', 'op13-007', 'op13-012', 'op13-001-p1']);
+  const asc = buildBrowsePage(cards, { sort: 'rarity-asc', limit: 100, printingByCard: new Map() }).data.map(card => card.id.replace('onepiece-official-', ''));
+  assert.deepEqual(asc, ['op13-001-p1', 'op13-012', 'op13-007', 'op13-007-p1', 'op13-037-p1']);
+});

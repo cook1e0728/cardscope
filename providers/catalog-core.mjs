@@ -394,6 +394,8 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
       const firstRarity = browseValues(card, printings, 'rarity')[0];
       item.rarityRank = browseRarityRank(card?.game, firstRarity);
       item.rarityText = String(firstRarity || '');
+      // 航海王、七龍珠的異圖（id 結尾 -p1、-p2…）沿用原卡稀有度代碼，但更難抽：同級時異圖排在原卡前面
+      item.parallel = /-p\d+$/.test(item.id) ? 1 : 0;
     }
     if (isNameSort) item.name = String(card.nameZh || card.nameEn || card.nameJa || card.id);
     return item;
@@ -428,7 +430,7 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
       } else {
         cmp = browseNumberCollator.compare(a.rarityText, b.rarityText);
       }
-      return cmp || cmpNumber(a, b);
+      return cmp || (rarityDir === 'desc' ? b.parallel - a.parallel : a.parallel - b.parallel) || cmpNumber(a, b);
     }
     if (isNameSort) {
       const value = browseNameCollator.compare(a.name, b.name) || cmpNumber(a, b);

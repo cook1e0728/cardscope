@@ -7,6 +7,32 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 待決事項討論後一次實作（2026-12-10，PR #140 CI 通過，待合併部署）
+- agy gemini-4-hydrogen-high 給建議，Claude 核對後定案並實作。
+- 做：
+  - 卡牆預載：手機 eager 6／高優先 3，桌機 8／6。
+  - iPhone 卡名防選字、touch-action:pan-y、touchmove。
+  - 本彈大獎異圖編號。
+  - `/api/search?illustrator=`（目前只有 tcgdex 日版 1,157 張、pokemontcg 711 張有繪師資料）。
+  - 日本網購／YGOPRODeck 更新時間；收藏總值跟分頁。
+  - data/pokemon-ja-en.json（PokeAPI BSD-3）→ card-detail 回傳 ebayQueryName。
+- 不做：
+  - CF Image Transformations（額度 5,000 < 12,297，且違反 ADR 0031）。
+  - 航海王英文圖備援（en 一樣 502）。
+  - 收藏鈕放大（已 44px）。
+  - 搜尋俗稱表（資料正確性風險）。
+- 稀有度排序：同級時異圖（id 結尾 -p\d+）排在原卡前面，前後端一致。領袖異圖要不要升到 R／SR 之上沒有定案（各角色市價差很多）。
+- **待查資料錯誤（航海王）**：OP13-118／119／120 的亞洲官網（asia-tc、asia-en）`OP13-118.png` 是 SP 版，英文官網 `OP13-118.png` 是 SEC 原版。同步時兩者掛在同一個 card id，所以原卡顯示「SP卡」，SEC 異圖反而排在 SP 後面。
+  - 其他有 SP 或多張異圖的系列可能有同樣問題。
+  - 範圍：約 40 張（亞洲與美版稀有度不同）。分布在 EB01–05、OP01–18、ST、P，例如亞洲 SP／美版 R、亞洲 SEC／美版 SP、亞洲 SR／美版 TR。
+  - 原因：`onePieceUsRows` 假設美版與亞洲版的圖檔名一一對應，但異圖 _pN 編號兩邊不一定相同。
+  - 修正（#140）：稀有度不同時，美版另建 `onepiece-official-us-<編號>` 卡，不再掛到亞洲卡上。下次排程的 catalog-sync 真的同步航海王時（超過 72 小時才同步），會靠 upsert(source,provider_id) 自動把錯掛的美版版本搬走，不必手動刪資料。
+  - 已知副作用：被搬出的美版卡在「全部版本」裡可能和亞洲某張同圖異圖並列。亞洲 SEC 異圖有好幾張，無法確定是哪一張，所以不猜。
+  - 另外 ST05-004／ST05-012 是亞洲英文與繁中官網自己就標不同（C／SR），不在這次範圍內。
+- 已知小限制：
+  - 繪師搜尋網址只寫 ?q=名稱，重新整理會變成一般名稱搜尋。
+  - 繪師搜尋冷查詢約 3 秒（metadata 沒有索引）。
+
 ## 全站巡檢修正（2026-12-10，PR #139 已合併 f4bc6c0，Worker bdad4548，未跑 kv-snapshots）
 - 巡檢來源：agy gemini-4-hydrogen-high 唯讀審核、cardseek-testers 執行 48490887378（tom／amelie）、本機 Pixel 7／iPhone SE 模擬、效能、資料庫、卡圖抽測，另有 gemini-4-neon-high 做 17 站競品比較。
 - 已修並上線：

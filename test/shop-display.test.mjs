@@ -340,3 +340,20 @@ test('shopsMarkup 的 Yahoo／樂天來源外連皆帶 target="_blank" 與 rel="
   assert.match(html, /<a href="https:\/\/developer\.yahoo\.co\.jp\/sitemap\/" target="_blank" rel="noopener noreferrer">/);
   assert.match(html, /<a href="https:\/\/developers\.rakuten\.com\/" target="_blank" rel="noopener noreferrer">/);
 });
+
+test('shopsMarkup 底部在 fetchedAt 有效時顯示查詢時間，無效或缺少時不顯示', () => {
+  const withTime = T.shopsMarkup({
+    status: 'ok',
+    shops: { rakuten: [rakutenItem(1)], yahoo: [] },
+    lowest: null,
+    fetchedAt: '2026-12-10T08:15:00.000Z'
+  });
+  assert.match(withTime, /<p class="shop-foot">[^<]*.*查詢時間 \d{2}\/\d{2}/);
+  const withoutTime = T.shopsMarkup({
+    status: 'ok',
+    shops: { rakuten: [rakutenItem(1)], yahoo: [] },
+    lowest: null,
+    fetchedAt: 'not-a-date'
+  });
+  assert.doesNotMatch(withoutTime, /查詢時間/);
+});

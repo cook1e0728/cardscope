@@ -530,3 +530,48 @@ test('copyTradeList uses cardParallelLabel, tradeListText and reports via collec
   ].join('\n'));
   assert.match(statuses[0], /已複製收換清單（徵 1 款、可換 2 張）/);
 });
+
+test('collectionValuation 依目前分頁（全部／願望單／可換）重算參考總值，包含數量為 0 的願望單卡', () => {
+  const storage = new Map();
+  const owned = [item({ id: 'o1', quantity: 2, trade: 1, cost: 300 }), item({ id: 'o2', quantity: 1, trade: 0 })];
+  const entries = [...owned, item({ id: 'w1', quantity: 0, wish: true })];
+  const sandbox = vm.createContext({
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
+    CS,
+    e: esc,
+    watchlistMeta: {},
+    collectionItems: () => owned,
+    collectionEntries: () => entries,
+    collectionUi: {
+      pricesState: 'ready',
+      filter: { list: '' },
+      priceMeta: { note: '參考價不是成交價。' },
+      prices: {
+        o1: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 10, amountTwd: 400, snapshotDate: '2026-12-10' }],
+        o2: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 25, amountTwd: 900, snapshotDate: '2026-12-10' }],
+        w1: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 15, amountTwd: 550, snapshotDate: '2026-12-10' }]
+      }
+    },
+    uiLocal: { get: (k, fb) => storage.get(k) ?? fb, set: (k, v) => { storage.set(k, v); return true; } }
+  });
+  vm.runInContext(between('function collectionValuation', 'function panelPriceHtml'), sandbox);
+
+  // 全部收藏：400 + 900 = 1,300
+  assert.equal(sandbox.collectionValuation().byProvider.cardmarket.twd, 1300);
+  assert.match(sandbox.collectionValueLine(sandbox.collectionValuation()), /NT\$ 1,300/);
+
+  // 願望單：w1（數量 0 仍計 1 張）= 550
+  sandbox.collectionUi.filter.list = 'wish';
+  const wishVal = sandbox.collectionValuation();
+  assert.equal(wishVal.total, 1);
+  assert.equal(wishVal.byProvider.cardmarket.twd, 550);
+  assert.match(sandbox.collectionValueLine(wishVal), /NT\$ 550/);
+  assert.match(sandbox.valueHtml(wishVal), /約 NT\$ 550/);
+
+  // 可換：只含 o1 = 400
+  sandbox.collectionUi.filter.list = 'trade';
+  const tradeVal = sandbox.collectionValuation();
+  assert.equal(tradeVal.total, 1);
+  assert.equal(tradeVal.byProvider.cardmarket.twd, 400);
+  assert.match(sandbox.collectionValueLine(tradeVal), /NT\$ 400/);
+});

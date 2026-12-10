@@ -319,7 +319,9 @@ export function onePieceUsRows(lists,knownCards,seriesIdFor=()=>null,now=new Dat
   const printings=[],newCards=[],seen=new Set();
   for(const {option,cards} of lists)for(const c of cards){
     if(seen.has(c.providerId))continue;seen.add(c.providerId);
-    const id=`onepiece-official-${slug(c.providerId)}`,seriesId=seriesIdFor(c.number);
+    // 異圖的 _pN 編號亞洲與美版官網不一定相同（OP13-118 亞洲是 SP、美版是 SEC 原版）：同 id 但稀有度不同就不是同一張圖，另建美版獨有卡，不掛到亞洲卡上
+    const sameId=`onepiece-official-${slug(c.providerId)}`,known=knownCards.get(sameId),rarityCode=value=>normalizeRarityValue('onepiece',value).code;
+    const id=known?.rarity&&c.rarity&&rarityCode(known.rarity)!==rarityCode(c.rarity)?`onepiece-official-us-${slug(c.providerId)}`:sameId,seriesId=seriesIdFor(c.number);
     if(!knownCards.has(id))newCards.push({id,canonical_id:`onepiece-${slug(c.number)}`,game_id:'onepiece',series_id:seriesId,official_card_number:c.number,...cardRarityFields('onepiece',c.rarity),name_zh:null,name_ja:null,name_en:c.name,name_ko:null,aliases:[],source:'onepiece-official',provider_id:`us:${c.providerId}`,search_text:searchText(c.name,c.number,c.rarity,c.cardType),metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType,englishOnly:true,displayNameLanguage:'en'}),updated_at:now});
     printings.push({card_id:id,series_id:seriesId,region:'US',language:'en-US',local_set_code:c.number.split('-')[0]||'unknown',local_card_number:c.number,...rarityFields('onepiece',c.rarity),image_url:c.imageUrl,source_url:`${ONEPIECE_US_BASE}?search=true&series=${option.providerId}`,release_date:null,source:'onepiece-official',provider_id:`us:${c.providerId}`,image_rehost_required:false,metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType,imageLanguage:'en'}),updated_at:now});
   }

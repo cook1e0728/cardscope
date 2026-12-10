@@ -14,6 +14,8 @@ import {
   ebayQuery,
   pickListings
 } from './ebay-listings.mjs';
+import defaultPokemonJaEn from '../data/pokemon-ja-en.json' with { type: 'json' };
+import { resolvePokemonJaToEn } from './pokemon-ja-en.mjs';
 import {
   SHOP_TTL_MS,
   createShopListings,
@@ -642,7 +644,7 @@ async function readJsonBodyBounded(request, maxBytes) {
 /**
  * 建立 Worker 讀取 API 引擎，綁定 env、fetchFn、now 與選用的 Edge Cache，完全不使用 Node 專屬 API。
  */
-export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date.now, edgeCache = undefined } = {}) {
+export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date.now, edgeCache = undefined, pokemonJaEnDict = defaultPokemonJaEn } = {}) {
   let currentEnv = env;
   const db = createSupabaseClient({ env, fetchFn });
   const authSync = createAuthSyncController({
@@ -2129,6 +2131,78 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return mergeSecond(main, second, mainTotal, secondOffset);
   }
 
+  // 繪師精確查詢：因既有搜尋 RPC 只比對卡名與系列，改直接以 PostgREST 查詢 metadata->art->>illustrator
+  async function searchIllustratorIn(illustrator, region, limit, offset, budget, targetDb) {
+    const plainSelect = 'id,canonicalId:canonical_id,game:game_id,seriesId:series_id,officialCardNumber:official_card_number,rarity,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,aliases,metadata,searchText:search_text';
+    let select = `${plainSelect},printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT})`;
+    const dbTimeoutOpt = targetDb === 'ip2' ? { timeoutMs: db.secondDbTimeoutMs } : {};
+    const dbPage = async params => {
+      if (budget && !budget.consume()) {
+        throw Object.assign(new Error('SEARCH_SUBREQUEST_BUDGET'), { code: 'SEARCH_BUDGET_EXCEEDED' });
+      }
+      return db.fetchPage(`/tcg_cards?${new URLSearchParams({ select, ...params })}`, { db: targetDb, ...dbTimeoutOpt });
+    };
+    const queryParams = { 'metadata->art->>illustrator': `eq.${illustrator}`, order: 'id.asc', limit: String(limit), offset: String(offset) };
+    let page;
+    try {
+      page = await dbPage(queryParams);
+    } catch (error) {
+      if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
+      select = plainSelect;
+      page = await dbPage(queryParams);
+    }
+    const rows = Array.isArray(page?.data) ? page.data : [];
+    const total = page?.total ?? (offset + rows.length);
+    const unembedded = rows.filter(c => !Array.isArray(c.printings));
+    let extraPrintings = [];
+    if (unembedded.length && (!budget || budget.consume())) {
+      const ids = unembedded.map(c => `"${String(c.id).replaceAll('"', '')}"`).join(',');
+      extraPrintings = await db.fetchJson(`/tcg_printings?${new URLSearchParams({ select: BROWSE_PRINTING_SELECT, card_id: `in.(${ids})`, limit: '1000' })}`, { db: targetDb, ...dbTimeoutOpt }) || [];
+    }
+    const byCard = new Map();
+    for (const p of [...rows.flatMap(c => (Array.isArray(c.printings) ? c.printings : [])), ...extraPrintings]) {
+      if (region !== 'ALL' && p.region !== region) continue;
+      const list = byCard.get(p.cardId) || [];
+      list.push(p);
+      byCard.set(p.cardId, list);
+    }
+    const filtered = region !== 'ALL';
+    const hydrated = rows.filter(c => !filtered || byCard.has(c.id)).map(c => ({
+      ...c,
+      printings: byCard.get(c.id) || [],
+      region: byCard.get(c.id)?.[0]?.region || null,
+      language: byCard.get(c.id)?.[0]?.language || null,
+      ...cardImageFields(c, byCard.get(c.id))
+    }));
+    return { cards: canonicalizeCatalog({ cards: hydrated }).cards, total, rawCount: rows.length };
+  }
+
+  async function searchIllustratorDatabase(illustrator, region, limit, offset, budget) {
+    const main = await searchIllustratorIn(illustrator, region, limit, offset, budget, 'main');
+    if (!db.secondDbConfigured() || budget?.exhausted()) {
+      return { cards: main.cards, total: main.total, rawCount: main.rawCount, secondFailed: false };
+    }
+    const secondOffset = Math.max(offset - main.total, 0);
+    const secondLimit = Math.max(limit - main.rawCount, 1);
+    const probeOnly = main.rawCount >= limit;
+    try {
+      const second = await withTimeout(
+        searchIllustratorIn(illustrator, region, probeOnly ? 1 : secondLimit, probeOnly ? 0 : secondOffset, budget, 'ip2'),
+        db.secondDbTimeoutMs,
+        'SECOND_DB_TIMEOUT'
+      );
+      if (probeOnly) {
+        return { cards: main.cards, total: main.total + second.total, rawCount: main.rawCount, secondFailed: false };
+      }
+      const seen = new Set(main.cards.map(c => c.id));
+      const merged = [...main.cards, ...second.cards.filter(c => !seen.has(c.id))];
+      return { cards: merged, total: main.total + second.total, rawCount: main.rawCount + second.rawCount, secondFailed: false };
+    } catch (error) {
+      console.error('second database illustrator search failed; main results only', error?.message || error);
+      return { cards: main.cards, total: main.total, rawCount: main.rawCount, secondFailed: true };
+    }
+  }
+
   // ---- Card Detail & Market ----
   async function loadCardDetailRpc(cardId, targetDb) {
     let detail = null;
@@ -2277,6 +2351,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (card.game === 'yugioh') {
       tasks.push(['ygoprodeck', async () => {
         // 優先用卡片密碼 id= 精確查，無密碼時退回 name= 精確查，避免 fname=&num=20 把短名經典卡擠出前 20 筆。
+        const observedAt = new Date(now()).toISOString();
         const passcode = yugiohPasscode(card);
         const wanted = String(card.nameEn || '').trim().toLowerCase();
         let match = null;
@@ -2313,7 +2388,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               priceType: 'market',
               amount: set.setPriceUsd,
               currency: 'USD',
-              observedAt: match.observedAt
+              observedAt
             }), fx),
             region: p.region || null,
             scope: 'printing-set-price'
@@ -2333,7 +2408,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                   priceType: 'market',
                   amount: price.amount,
                   currency: price.currency,
-                  observedAt: match.observedAt
+                  observedAt
                 }), fx),
                 scope: 'cross-version-lowest'
               });
@@ -3561,12 +3636,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const regionParam = !rawRegion || rawRegion === 'ALL' ? 'ALL' : rawRegion;
           if (regionParam !== 'ALL' && !CATALOG_REGION_IDS.has(regionParam)) return jsonRes(400, { error: '不支援的版本地區' });
           const rawQ = (url.searchParams.get('q') || '').trim().slice(0, 100);
+          const illustrator = (url.searchParams.get('illustrator') || '').trim().slice(0, 100);
           const limit = Math.min(Math.max(Math.floor(Number(url.searchParams.get('limit'))) || SEARCH_RESULT_LIMIT, 1), SEARCH_PAGE_MAX);
           const offset = Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset'))) || 0, 0), 200000);
           const suggestOnly = url.searchParams.get('fields') === 'suggest';
           const noAlias = url.searchParams.get('noAlias') === '1';
           const cacheReq = canonicalEdgeKeyRequest('search', '/api/search', {
             q: rawQ,
+            ...(illustrator ? { illustrator } : {}),
             region: regionParam,
             limit,
             offset,
@@ -3577,6 +3654,54 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (edgeHit) return edgeHit;
 
           const budget = reqState?.searchBudget || createSearchBudget();
+
+          if (illustrator) {
+            const slimBody = body => (suggestOnly ? suggestBody(body, regionParam) : body);
+            const illCacheKey = ['illustrator', regionParam, illustrator, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
+            const cachedIll = recallSearch(illCacheKey);
+            if (cachedIll) {
+              return jsonRes(200, slimBody(cachedIll), { ...SHORT_CACHE, 'Server-Timing': 'cache;desc="hit", total;dur=0' });
+            }
+            const parsedIll = { q: rawQ || illustrator, name: '', rarities: [], region: regionParam !== 'ALL' ? regionParam : null, illustrator };
+            if (!db.supabaseConfigured()) {
+              const localCatalog = canonicalizeCatalog({ ...getFallbackCatalogCopy(), source: 'catalog.json' });
+              const matched = localCatalog.cards.filter(c => {
+                if (String(c.metadata?.art?.illustrator || '').trim() !== illustrator) return false;
+                if (regionParam === 'ALL') return true;
+                return c.region === regionParam || (c.printings || []).some(p => p.region === regionParam);
+              }).map(c => regionParam === 'ALL' ? c : { ...c, printings: (c.printings || []).filter(p => p.region === regionParam) });
+              const page = matched.slice(offset, offset + limit).map(c => ({ ...c, matchRank: 0 }));
+              const hasMore = offset + page.length < matched.length;
+              return jsonRes(200, slimBody({
+                data: page,
+                meta: { source: localCatalog.source, architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: hasMore, queryTerms: [], total: matched.length, offset, limit, hasMore, parsed: parsedIll, suggestion: null }
+              }));
+            }
+            try {
+              const resDb = await searchIllustratorDatabase(illustrator, regionParam, limit, offset, budget);
+              const data = resDb.cards.map(c => ({ ...c, matchRank: 0 }));
+              if (!suggestOnly && data.length && !budget.exhausted()) {
+                const pokemonCards = data.filter(card => card?.game === 'pokemon');
+                if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards);
+              }
+              const total = regionParam !== 'ALL' && offset === 0 && resDb.rawCount < limit ? data.length : Math.max(resDb.total, offset + data.length);
+              const hasMore = resDb.rawCount > 0 && offset + resDb.rawCount < resDb.total;
+              const body = {
+                data,
+                meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: hasMore, queryTerms: [], total, offset, limit, hasMore, parsed: parsedIll, suggestion: null }
+              };
+              if (!resDb.secondFailed) rememberSearch(illCacheKey, body);
+              const res = jsonRes(200, slimBody(body), resDb.secondFailed ? {} : SHORT_CACHE);
+              if (!resDb.secondFailed) writeEdgeCache(ctx, cacheReq, res);
+              return res;
+            } catch (error) {
+              console.error('illustrator search failed', error?.message || error);
+              return jsonRes(200, slimBody({
+                data: [],
+                meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: false, queryTerms: [], total: 0, offset, limit, hasMore: false, parsed: parsedIll, suggestion: null, databaseSearch: 'unavailable' }
+              }));
+            }
+          }
 
           // 社群縮寫只當後備：先用原查詢搜，0 筆才換成 expandsTo 再搜一次（「博士」「老大」這類縮寫本身就是卡名的一部分，直接取代會讓原本搜得到的卡消失）。
           // 兩次都走同一條路（noAlias=1 不再展開），共用外層同一個 subrequest budget，最終回應以原查詢為鍵快取。
@@ -4083,6 +4208,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           // 各版本的系列一起附上：深連結開詳細頁時前端系列清單可能還沒載入（ADR 0062 美版連結後必然遇到）。
           const seriesIds = new Set([card.seriesId, ...(card.printings || []).map(p => p.seriesId)].filter(Boolean));
           const data = { ...card, series, game, printingSeries: catalog.series.filter(s => seriesIds.has(s.id)) };
+          // 無英文名的日版寶可夢卡僅動態附加 eBay 查詢名，不覆蓋 nameEn 也不寫回資料庫
+          if (card.game === 'pokemon' && !card.nameEn && card.nameJa) {
+            const ebayQueryName = resolvePokemonJaToEn(card.nameJa, pokemonJaEnDict);
+            if (ebayQueryName) data.ebayQueryName = ebayQueryName;
+          }
           const priced = card.game === 'pokemon' ? await attachReferencePrices([data]) : null;
           if (priced?.referenceFailed) data.referencePriceFailed = true;
           if (data.referencePrice) {

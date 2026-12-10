@@ -43,7 +43,7 @@ test('a region-limited search offers the IP\'s other regions and survives a regi
   assert.ok(band.includes('沒有符合的系列或商品'),'an empty region still explains itself inside the search tab');
   assert.ok(band.includes('found.length||elsewhere.length'),'the search tab stays when only other regions match');
   assert.ok(band.includes("closest('[data-region],[data-search-region]')"),'both button kinds switch region the same way');
-  assert.ok(html.includes("else if(activeSearch?.game===game&&activeSearch.state===browse)search(activeSearch.q)"),'a region change re-runs the active search');
+  assert.ok(html.includes("else if(activeSearch?.game===game&&activeSearch.state===browse)search(activeSearch.q,false,{illustrator:activeSearch.illustrator})"),'a region change re-runs the active search');
   assert.ok(html.includes('沒有符合的卡；'),'the notice names the other regions');
   assert.match(theme,/\.series-band-regions button\{[^}]*min-height:44px/,'the switch buttons share the 44px region button style');
 });

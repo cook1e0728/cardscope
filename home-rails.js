@@ -47,7 +47,9 @@
   // 卡號那行可換行（手機上 EB05-006、SFN/S136-002SSP 會被截掉）；遊戲與系列已寫在每排標題，只有「精選」那排才在卡上寫。
   function prizeCard(row,mixed,tier='top'){
     const name=row.name||row.cardNumber||t('未命名卡片'),twd=row.game==='pokemon'?Number(row.referencePrice?.amountTwd):0,priceReg=regionLabel(row.priceRegion);
-    return cell(row,name,`<a class="trend-card" href="${esc(window.cardHref?.(row.game,row.cardId))}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${shared().image(row.imageUrl,'',{rgb:shared().rgbLetter?.(row.rarity,row.cardNumber)})}${row.altArt?`<span class="tc-alt">${t('異圖')}</span>`:''}</div>`+
+    // 依 cardId 尾碼 -pN 區分同卡號多張異圖，與卡牆一致
+    const altMatch=/-p(\d+)$/i.exec(String(row.cardId||'')),altLabel=row.altArt||altMatch?(altMatch?t('異圖 {n}',{n:Number(altMatch[1])}):t('異圖')):'';
+    return cell(row,name,`<a class="trend-card" href="${esc(window.cardHref?.(row.game,row.cardId))}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${shared().image(row.imageUrl,'',{rgb:shared().rgbLetter?.(row.rarity,row.cardNumber)})}${altLabel?`<span class="tc-alt">${altLabel}</span>`:''}</div>`+
       `<div class="trend-card-head"><b>${esc(name)}</b></div>`+
       // 同卡牆：同一行左邊卡號、右邊稀有度膠囊（顏色依這一排的稀有度高低，見 prizeRail）；放不下時膠囊整顆換行，不留「·」。
       // 卡號去掉斜線前的系列前綴（UA「EX17BT/」、黑白雙翼「SFN/」，排標題已寫系列），完整卡號放 title；異圖改成卡圖角上的小標。

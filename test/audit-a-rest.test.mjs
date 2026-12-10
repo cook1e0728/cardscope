@@ -397,12 +397,15 @@ test('D1: 遊戲王即時市價優先 id=<passcode> 精確查詢，無密碼退�
   assert.equal(resId.status, 200);
   const bodyId = await resId.json();
   assert.equal(bodyId.data.records.some(r => r.provider === 'ygoprodeck' && r.amount === 42.5), true);
+  assert.equal(bodyId.data.records.find(r => r.provider === 'ygoprodeck').observedAt, new Date(clock).toISOString());
   assert.ok(apiUrls[0].includes('id=46986414'));
 
+  clock += 60 * 60 * 1000;
   const resName = await api.handle('card-market', new Request('https://cardseektcg.com/api/cards/yugioh-nonpass-traphole/market'), new URL('https://cardseektcg.com/api/cards/yugioh-nonpass-traphole/market'), ctx, env, 'yugioh-nonpass-traphole');
   assert.equal(resName.status, 200);
   const bodyName = await resName.json();
   assert.equal(bodyName.data.records.some(r => r.provider === 'ygoprodeck' && r.amount === 3.2), true);
+  assert.equal(bodyName.data.records.find(r => r.provider === 'ygoprodeck').observedAt, new Date(clock).toISOString());
   assert.ok(apiUrls[1].includes('name=Trap+Hole'));
 });
 
