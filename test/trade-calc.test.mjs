@@ -165,5 +165,5 @@ test('mobile tester fixes: menu is a bottom sheet on phones, search shows rarity
   assert.match(ui, /if\(keep\)listEl\.querySelector\(`\[data-tc-item="\$\{keep\}"\]`\)\?\.focus\(\{preventScroll:true\}\)/);
   assert.match(ui, /const before=tradeCalc\[side\]\.length;addTradeCalcCard\(side,card\);if\(tradeCalc\[side\]\.length===before\)return;/);
   assert.match(ui, /Date\.parse\(ref\.snapshotDate\+'T00:00:00\+08:00'\)/);
-  assert.match(css, /padding:2px 56px 2px 0;scroll-snap-type/);
+  assert.doesNotMatch(css, /#cardControls\{[^}]*scroll-snap-type/, 'the card toolbar no longer scrolls sideways on phones');
 });
