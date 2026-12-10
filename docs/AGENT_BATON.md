@@ -7,6 +7,13 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 手機滑動與 eBay 點了才查（2026-12-10，#134 #135 #136 已合併上線，最後 Worker f69ac1f6）
+- 手機詳細頁：「你可能有興趣」整區、卡片列、插畫列、任何可橫向捲動區塊左右滑不換卡；上一張／下一張靠上對齊。
+- 手機測試員：cardseek-testers 新 brief `briefs/cardseek-full.md`（全站＋滑動），run 48454592659，tom（iPhone SE）／amelie（Pixel 7），30 條回報，報告在 `~/Documents/cardseek-testers/runs/48454592659/`。iPhone（WebKit）工具只送 pointer 不送 touch，滑動換卡要真機確認。
+- eBay 全站 429（額度用光，疑似爬蟲開卡片頁自動查）：改成點「查 eBay 掛單」才查。
+- 修了 flaky 測試：hot-cards 的 generatedAt 毫秒含 99 會誤判。
+- 未處理：航海王圖片代理 502、切遊戲後搜尋殘留 OP-18 篩選、底部導覽蓋住首頁內容、1/1 時仍顯示上一張、「傾斜卡片」未翻譯、詞中斷行。
+
 ## KV 免費方案寫入上限（2026-12-10，PR #133 已合併 0347de0，已上線 Worker 08fa96ee）
 - Cloudflare 通知 12-09 UTC KV put 超過每日 1,000 次。主因推測是 eBay／鑑定價每日配額計數每 10 次或每 1 分鐘寫 KV；改成每 50 次或 30 分鐘。
 - 未改：鑑定價結果 KV 快取、eBay token、last-good。若再收到通知，下一步處理鑑定價 KV 快取（已有 Edge Cache）。
