@@ -476,15 +476,18 @@ html.look-clean body[data-view] .cards .card.card-list .card-list-facts strong{c
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference{min-height:0;width:100%;max-width:100%;flex-wrap:wrap;white-space:normal;overflow:hidden}
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   html.look-clean body[data-view] .cards .card .favorite-toggle{margin:0 -4px 0 0}
-  html.look-clean body[data-view] #cardControls{flex-wrap:nowrap;overflow-x:auto;padding:2px 56px 2px 0;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
+  /* 手機不再橫向捲動（使用者回報要滑才找得到排序、圖鑑／清單）：排序與稀有度同一行，依目前選項字寬（--fit 由 ui-enhancements.js 算）當基準寬，放得下就同一行、放不下第二個自動換行，不截斷，三組切換鈕縮小後往下折行，全部看得到 */
+  html.look-clean body[data-view] #cardControls{flex-wrap:wrap;overflow-x:visible;padding:2px 0;gap:8px}
+  html.look-clean body[data-view] #cardControls .filter-field{flex:1 1 calc(var(--fit,140) * 1px);min-width:0}
+  html.look-clean body[data-view] #cardControls .filter-field select{width:100%;min-width:0;max-width:none;padding-inline:10px 6px;text-overflow:ellipsis}
+  html.look-clean body[data-view] #cardControls>.view-switch{flex:1 1 auto;min-width:0}
+  html.look-clean body[data-view] #cardControls>.view-switch button{flex:1 1 auto;min-width:0;padding-inline:10px}
   html.look-clean body[data-view] #cardControls .filter-field{order:2}
   html.look-clean body[data-view] #cardControls .filter-field:has(#cardSort){order:1}
   html.look-clean body[data-view] #cardControls .filter-field:has(#rarityFilter){order:2}
   html.look-clean body[data-view] #cardControls #collectionState{order:3}
   html.look-clean body[data-view] #cardControls #cardViewSwitch{order:4}
   html.look-clean body[data-view] #cardControls #cardGroupSwitch{order:5}
-  html.look-clean body[data-view] #cardControls::-webkit-scrollbar{display:none}
-  html.look-clean body[data-view] #cardControls>*{scroll-snap-align:start}
   html.look-clean body[data-view] #watchlistSummary{margin-left:0;justify-content:flex-start}
   html.look-clean body[data-view] .cards .card.card-list{grid-template-columns:58px minmax(0,1fr) auto;column-gap:10px}
   html.look-clean body[data-view] .cards .card.card-list .card-list-main{grid-column:2;grid-row:1}
@@ -973,7 +976,7 @@ html.look-clean body[data-side] #main :is(#seriesCrumbs,#cardsTitle,#cardsMeta,#
 #sideNav .series-band:has(.band-tile-art img) .band-tile:not(:has(.band-tile-art img)){padding-left:calc(var(--keyline-off) + 56px)}
 html.look-clean body[data-view] #cards{padding:0}
 html.look-clean body[data-view] .cards .card:not(.card-list){padding-inline:var(--keyline-off)}
-html.look-clean body[data-view] #cardControls .view-switch button{padding-inline:18px}
+@media (min-width:761px){html.look-clean body[data-view] #cardControls .view-switch button{padding-inline:18px}}
 .side-sheet-btn{padding-inline:var(--keyline-off)}
 
 /* ---- 一-8 行情、資料收錄狀態（about）、隱私與來源（info-page）：全站單線外緣對齊 0，清單項目用標準 20px 縮排。 ---- */

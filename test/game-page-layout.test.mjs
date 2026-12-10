@@ -24,7 +24,9 @@ test('the card toolbar is one row for every width: no phone bottom sheet, no sec
   assert.match(ui,/controls\.id='cardControls'/,'display | grouping | rarity | sort | collection state live in one container');
   assert.match(ui,/controls\.append\(display,group,\.\.\.tools\.querySelectorAll\(':scope > \.filter-field'\)\)/,'the existing rarity and sort selects are moved, not copied');
   assert.match(ui,/\(\$\('cardControls'\)\|\|tools\)\.append\(state\)/,'the collection state group is the last item of the same row');
-  assert.match(v2,/@media \(max-width:760px\)\{[\s\S]*#cardControls\{flex-wrap:nowrap;overflow-x:auto/,'phones scroll the one row sideways instead of wrapping into a second set');
+  assert.match(v2,/@media \(max-width:760px\)\{[\s\S]*#cardControls\{flex-wrap:wrap;overflow-x:visible/,'phones wrap the row so sort and 圖鑑／清單 are visible without sideways scrolling');
+  assert.match(v2,/#cardControls \.filter-field\{flex:1 1 calc\(var\(--fit,140\) \* 1px\)/,'sort and rarity widths follow the selected text in each language');
+  assert.match(ui,/function fitCardFilters\(\)/,'--fit is measured from the selected option');
 });
 
 test('the series band replaces the old title band and the game-page 商品圖鑑',async()=>{
