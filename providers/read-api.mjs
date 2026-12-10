@@ -729,6 +729,83 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const shopCache = new Map();
   const shopPending = new Map();
   const shopLookups = new Map();
+  const ONEPIECE_IMG_CONCURRENCY = 4;
+  const ONEPIECE_IMG_QUEUE_TIMEOUT_MS = 4000;
+  let onePieceImgActive = 0;
+  const onePieceImgQueue = [];
+  const onePieceImgPending = new Map();
+
+  function acquireOnePieceSlot() {
+    if (onePieceImgActive < ONEPIECE_IMG_CONCURRENCY) {
+      onePieceImgActive++;
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      const entry = {
+        settled: false,
+        resolve,
+        timer: setTimeout(() => {
+          if (entry.settled) return;
+          entry.settled = true;
+          const idx = onePieceImgQueue.indexOf(entry);
+          if (idx !== -1) onePieceImgQueue.splice(idx, 1);
+          reject(new Error('ONEPIECE_QUEUE_TIMEOUT'));
+        }, ONEPIECE_IMG_QUEUE_TIMEOUT_MS)
+      };
+      onePieceImgQueue.push(entry);
+    });
+  }
+
+  function releaseOnePieceSlot() {
+    onePieceImgActive--;
+    while (onePieceImgQueue.length && onePieceImgActive < ONEPIECE_IMG_CONCURRENCY) {
+      const next = onePieceImgQueue.shift();
+      if (next.settled) continue;
+      next.settled = true;
+      clearTimeout(next.timer);
+      onePieceImgActive++;
+      next.resolve();
+    }
+  }
+
+  async function fetchOnePieceImageBytes(targetHref) {
+    // 排隊超過 4 秒直接放棄，避免卡住 Worker 並減輕官方圖床堆積壓力。
+    try {
+      await acquireOnePieceSlot();
+    } catch {
+      return { ok: false, error: '官方卡圖暫時無法讀取' };
+    }
+    try {
+      let response;
+      try {
+        response = await fetchFn(targetHref, {
+          redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
+          headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
+          signal: AbortSignal.timeout(8000) // 取得並行名額進入 fetchFn 才計時，避免排隊消耗請求逾時額度
+        });
+      } catch {
+        return { ok: false, error: '官方卡圖暫時無法讀取' };
+      }
+      if (response.status >= 300 && response.status < 400) {
+        response.body?.cancel?.().catch(() => {});
+        return { ok: false, error: '官方卡圖暫時無法讀取' };
+      }
+      const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      const length = Number(response.headers.get('content-length') || 0);
+      if (!response.ok || !ONEPIECE_IMAGE_MIMES.has(contentType) || (length && length > ONEPIECE_IMAGE_MAX_BYTES)) {
+        response.body?.cancel?.().catch(() => {});
+        return { ok: false, error: '官方卡圖回應無效' };
+      }
+      try {
+        const body = await readBoundedBytes(response, ONEPIECE_IMAGE_MAX_BYTES);
+        return { ok: true, body, contentType };
+      } catch (error) {
+        return { ok: false, error: error?.code === 'IMAGE_TOO_LARGE' ? '官方卡圖超過大小限制' : '官方卡圖暫時無法讀取' };
+      }
+    } finally {
+      releaseOnePieceSlot();
+    }
+  }
 
   function publicReason(label, error) {
     console.error(label, error?.message || error);
@@ -2097,7 +2174,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       printings: byCard.get(c.id) || [],
       region: byCard.get(c.id)?.[0]?.region || null,
       language: byCard.get(c.id)?.[0]?.language || null,
-      imageUrl: byCard.get(c.id)?.find(p => p.imageUrl && !p.imageRehostRequired)?.imageUrl || null
+      ...cardImageFields(c, byCard.get(c.id))
     }));
     const canonicalList = canonicalizeCatalog({ cards: hydrated }).cards;
     const canonical = canonicalList.find(c => c.id === cardId) || canonicalList[0];
@@ -2602,9 +2679,30 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const QUOTA_WRITE_INTERVAL_MS = 30 * 60_000;
   function shouldFlushQuota(quota, dailyLimit, current) {
     return quota.used >= dailyLimit
-      || (quota.lastWriteUsed === 0 && quota.used === 1)
+      || (quota.lastWriteUsed === 0 && quota.used > 0)
       || quota.used - quota.lastWriteUsed >= QUOTA_WRITE_BATCH
       || (quota.used > quota.lastWriteUsed && current - quota.lastWriteAt >= QUOTA_WRITE_INTERVAL_MS);
+  }
+
+  // 寫配額前先讀 KV，避免多個冷 isolate 交錯寫入把較高的已用次數覆蓋倒退。
+  function flushQuota(kvKey, quota, day, current) {
+    const localUsed = quota.used;
+    const prevLastWriteUsed = quota.lastWriteUsed;
+    const delta = Math.max(0, localUsed - prevLastWriteUsed);
+    quota.lastWriteUsed = localUsed;
+    quota.lastWriteAt = current;
+    return (async () => {
+      const kvQuota = parseKvJson(await readKvRaw(currentEnv, kvKey));
+      const kvUsed = kvQuota && kvQuota.day === day && Number.isFinite(Number(kvQuota.used)) ? Number(kvQuota.used) : 0;
+      const nextUsed = kvUsed > prevLastWriteUsed ? Math.max(localUsed, kvUsed + delta) : localUsed;
+      if (quota.day === day) {
+        const extraSinceSnap = Math.max(0, quota.used - localUsed);
+        quota.used = Math.max(quota.used, nextUsed + extraSinceSnap);
+        quota.lastWriteUsed = Math.max(quota.lastWriteUsed, nextUsed);
+      }
+      if (nextUsed <= kvUsed) return;
+      await writeKvRaw(currentEnv, kvKey, { day, used: nextUsed }, 172800);
+    })();
   }
 
   async function lookupGradedPrices(input, ctx) {
@@ -2646,9 +2744,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     gradedQuota.used++;
     // 節流 KV 配額寫入：首筆、每累計 50 次、滿 30 分鐘或達上限才同步，避免冷 isolate 每次請求寫 KV。
     if (shouldFlushQuota(gradedQuota, dailyLimit, current)) {
-      gradedQuota.lastWriteUsed = gradedQuota.used;
-      gradedQuota.lastWriteAt = current;
-      const quotaWrite = writeKvRaw(currentEnv, KV_KEYS.gradedQuota, { day: today, used: gradedQuota.used }, 172800);
+      const quotaWrite = flushQuota(KV_KEYS.gradedQuota, gradedQuota, today, current);
       if (ctx?.waitUntil) ctx.waitUntil(quotaWrite);
     }
 
@@ -2713,8 +2809,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         throw new Error('EBAY_TOKEN_INVALID');
       }
       const expiresInSec = Number(body.expires_in);
-      ebayToken = { value: body.access_token, expiresAt: now() + expiresInSec * 1000 };
-      const tokenWrite = writeKvRaw(currentEnv, KV_KEYS.ebayToken, ebayToken, Math.max(60, expiresInSec - 60));
+      const freshToken = { value: body.access_token, expiresAt: now() + expiresInSec * 1000 };
+      ebayToken = freshToken;
+      // 寫入 KV 前再讀一次，若已有其他 isolate 寫入未過期 token 就不重複寫入以節省額度。
+      const tokenWrite = (async () => {
+        const existing = parseKvJson(await readKvRaw(currentEnv, KV_KEYS.ebayToken));
+        if (existing && typeof existing.value === 'string' && Number(existing.expiresAt) - 60000 > now()) return;
+        await writeKvRaw(currentEnv, KV_KEYS.ebayToken, freshToken, Math.max(60, expiresInSec - 60));
+      })();
       if (ctx?.waitUntil) ctx.waitUntil(tokenWrite);
       return ebayToken.value;
     })().finally(() => {
@@ -2761,9 +2863,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       ebayQuota.used += cost;
       // 節流 KV 配額寫入：首筆、每累計 50 次、滿 30 分鐘或達上限才同步，避免冷 isolate 放大寫入。
       if (shouldFlushQuota(ebayQuota, dailyLimit, current)) {
-        ebayQuota.lastWriteUsed = ebayQuota.used;
-        ebayQuota.lastWriteAt = current;
-        const quotaWrite = writeKvRaw(currentEnv, KV_KEYS.ebayQuota, { day: today, used: ebayQuota.used }, 172800);
+        const quotaWrite = flushQuota(KV_KEYS.ebayQuota, ebayQuota, today, current);
         if (ctx?.waitUntil) ctx.waitUntil(quotaWrite);
       }
 
@@ -3268,42 +3368,36 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const cacheReq = canonicalEdgeKeyRequest('onepiece-img', '/api/images/onepiece', { url: target.href });
           const cached = await matchEdgeCache(cacheReq);
           if (cached) return cached;
-          let response;
-          try {
-            response = await fetchFn(target.href, {
-              redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
-              headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
-              signal: AbortSignal.timeout(8000) // 官方站偶爾對部分 Cloudflare 機房不回應；早點放棄，前端改顯示卡名佔位（502 不快取）
+          let isInitiator = false;
+          // 合併同 isolate 同網址的並行請求，並由單一發起者寫入 Edge Cache。
+          const load = () => {
+            const shared = onePieceImgPending.get(target.href);
+            if (shared) {
+              return joinInFlight(
+                shared,
+                () => { if (onePieceImgPending.get(target.href) === shared) onePieceImgPending.delete(target.href); },
+                load
+              );
+            }
+            isInitiator = true;
+            const task = fetchOnePieceImageBytes(target.href).finally(() => {
+              if (onePieceImgPending.get(target.href) === task) onePieceImgPending.delete(target.href);
             });
-          } catch {
-            return jsonRes(502, { error: '官方卡圖暫時無法讀取' });
-          }
-          if (response.status >= 300 && response.status < 400) {
-            response.body?.cancel?.().catch(() => {});
-            return jsonRes(502, { error: '官方卡圖暫時無法讀取' });
-          }
-          const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-          const length = Number(response.headers.get('content-length') || 0);
-          if (!response.ok || !ONEPIECE_IMAGE_MIMES.has(contentType) || (length && length > ONEPIECE_IMAGE_MAX_BYTES)) {
-            response.body?.cancel?.().catch(() => {});
-            return jsonRes(502, { error: '官方卡圖回應無效' });
-          }
-          let body;
-          try {
-            body = await readBoundedBytes(response, ONEPIECE_IMAGE_MAX_BYTES);
-          } catch (error) {
-            return jsonRes(502, { error: error?.code === 'IMAGE_TOO_LARGE' ? '官方卡圖超過大小限制' : '官方卡圖暫時無法讀取' });
-          }
-          const res = new Response(body, {
+            onePieceImgPending.set(target.href, task);
+            return task;
+          };
+          const result = await load();
+          if (!result.ok) return jsonRes(502, { error: result.error });
+          const res = new Response(result.body, {
             status: 200,
             headers: {
-              'Content-Type': contentType,
-              'Content-Length': String(body.byteLength),
-              'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+              'Content-Type': result.contentType,
+              'Content-Length': String(result.body.byteLength),
+              'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=604800',
               'X-Content-Type-Options': 'nosniff'
             }
           });
-          writeEdgeCache(ctx, cacheReq, res);
+          if (isInitiator) writeEdgeCache(ctx, cacheReq, res);
           return res;
         }
 

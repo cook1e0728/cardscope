@@ -347,8 +347,8 @@ test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP 
   assert.match(ui, /<button type="button" class="detail-wish" data-collect-act="wish" aria-pressed="\$\{wished\?'true':'false'\}"/);
   assert.match(ui, /wished\?t\('在願望單'\):t\('加入願望單'\)/);
   // 可換張數用 − ＋ 加減鈕，按了走 setTrade（會夾在 0..持有數）
-  assert.match(ui, /data-collect-act="trade-dec" aria-label="可換少一張"/);
-  assert.match(ui, /data-collect-act="trade-inc" aria-label="可換多一張"/);
+  assert.match(ui, /data-collect-act="trade-dec" aria-label="\$\{e\(t\('可換少一張'\)\)\}"/);
+  assert.match(ui, /data-collect-act="trade-inc" aria-label="\$\{e\(t\('可換多一張'\)\)\}"/);
   assert.match(ui, /act==='trade-inc'\|\|act==='trade-dec'\)\{setTrade\(key,tradeQuantity\(key\)\+\(act==='trade-inc'\?1:-1\)\)/);
   assert.doesNotMatch(ui, /data-coll-field="trade"/);
 
@@ -357,10 +357,10 @@ test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP 
   assert.match(ui, /\$\('cardTools'\)\?\.before\(sw\)/, 'tabs sit above the toolbar, apart from the view toggles');
   assert.match(ui, /'':\['全部收藏',ownedCount\],wish:\['願望單',wishCount\],trade:\['可換',tradeCount\]/);
   assert.match(ui, /<div class="art">\$\{picture\}\$\{altBadge\}\$\{collTags\}<\/div>/, 'grid tags overlay the card art');
-  assert.match(ui, /list==='wish'\?`徵 \$\{/, 'summary count follows the current tab');
+  assert.match(ui, /list==='wish'\?t\('徵 \{n\} 張',/);
   assert.match(ui, /在卡片詳細資料按「加入願望單」，想收的卡會列在這裡。/);
-  assert.match(ui, /class="coll-wish-tag">徵</);
-  assert.match(ui, /class="coll-trade-tag">可換 ×\$\{tr\}</);
+  assert.match(ui, /class="coll-wish-tag">\$\{t\('徵'\)\}</);
+  assert.match(ui, /class="coll-trade-tag">\$\{t\('可換 ×\{n\}',\{n:tr\}\)\}</);
   assert.match(ui, /data-coll-copy-trade[^>]*>複製收換清單</);
   assert.match(ui, /body\[data-view="collection"\] \.coll-list-switch button[^{]*\{[^}]*min-height:4[4-8]px/);
 

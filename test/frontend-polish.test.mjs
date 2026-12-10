@@ -90,8 +90,18 @@ test('清除搜尋留在目前遊戲的卡表，首頁搜尋才回首頁', () =>
   assert.equal(calls.at(-1), 'landing');
 });
 
-test('手機詳細頁：在可橫向捲動的區塊裡左右滑不換卡', () => {
-  assert.match(ui, /const inScrollX=el=>\{for\(;el&&el\.id!=='modal'&&!el\.classList\.contains\('dialog'\);el=el\.parentElement\)\{if\(el\.scrollWidth>el\.clientWidth\+1&&\/auto\|scroll\/\.test\(getComputedStyle\(el\)\.overflowX\)\)return true\}return false\}/);
-  assert.match(ui, /closest\?\.\('\.detail-related,\.shelf,\.art-strip,\.ptl-chart,/);
-  assert.match(ui, /\[role="region"\]'\)\|\|inScrollX\(event\.target\)\?null:\{x:t\.clientX,y:t\.clientY\}/);
+test('手機詳細頁：在可橫向捲動的區塊裡左右滑不換卡（含 Text 節點目標）', () => {
+  assert.match(ui, /const inScrollX=el=>\{if\(el\?\.nodeType===3\)el=el\.parentElement;for\(;el&&el\.id!=='modal'&&!el\.classList\?\.contains\('dialog'\);el=el\.parentElement\)\{if\(el\.scrollWidth>el\.clientWidth\+1&&\/auto\|scroll\/\.test\(getComputedStyle\(el\)\.overflowX\)\)return true\}return false\}/);
+  assert.match(ui, /target=event\.target\?\.nodeType===3\?event\.target\.parentElement:event\.target/);
+  assert.match(ui, /target\.closest\?\.\('\.detail-related,\.shelf,\.art-strip,\.ptl-chart,/);
+  assert.match(ui, /\[role="region"\]'\)\|\|inScrollX\(target\)\?null:\{x:t\.clientX,y:t\.clientY\}/);
+  const inScrollX = new Function('getComputedStyle', `${slice(ui, 'const inScrollX=', 'document.addEventListener(\'touchstart\'')}; return inScrollX;`)(() => ({ overflowX: 'auto' }));
+  const box = { id: 'strip', scrollWidth: 400, clientWidth: 200, classList: { contains: () => false }, parentElement: { id: 'modal', classList: { contains: () => false } } };
+  assert.equal(inScrollX({ nodeType: 3, parentElement: box }), true);
+});
+
+test('卡圖失敗處理：/api/images/onepiece 代理網址不排程 retry，其他網址仍會重試一次；佔位顯示卡名', () => {
+  assert.match(ui, /const isProxy=[^;]*\/api\\\/images\\\/onepiece[^;]*\.test\(String\(img\.src\|\|''\)\)/);
+  assert.match(ui, /if\(!isProxy&&!img\.dataset\.retried\)\{img\.dataset\.retried='1';img\.style\.visibility='hidden';setTimeout\(\(\)=>\{[^}]*retry=1'\},1500\);return\}/);
+  assert.match(ui, /<b>\$\{fallbackTitle\?e\(fallbackTitle\):t\('圖片待補'\)\}<\/b><small>\$\{e\(message\|\|t\('圖片來源尚未收錄'\)\)\}<\/small>/);
 });

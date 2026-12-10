@@ -502,3 +502,63 @@ test('version table drops a price far below the others (Cardmarket trend stuck a
   assert.match(html, /NT\$ 322/);
   assert.match(html, /NT\$ 918/);
 });
+
+test('syncWallCardPrice updates currentCardRows and matching #cards tile when live reference price arrives', () => {
+  const refSection = slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel(');
+  const priceNode = { innerHTML: '', textContent: 'NT$ 1,000', replacedWith: null, replaceWith(next) { this.replacedWith = next; }, querySelector(sel) { return sel === '.cr-amount' ? this : null; } };
+  const openHit = { dataset: { cardOpen: 'sv2-025' }, closest: () => tileNode };
+  const tileNode = {
+    querySelector(sel) { return sel === '.card-reference' ? priceNode : null; }
+  };
+  const renderedCards = new Map();
+  const row = {
+    id: 'sv2-025', game: 'pokemon',
+    referencePrice: { source: 'cardmarket', currency: 'EUR', variant: 'normal', amount: 25, amountTwd: 900, observedAt: '2026-10-19T12:00:00Z', snapshotDate: '2026-10-19' }
+  };
+  const currentCardRows = [row];
+  const sandbox = vm.createContext({
+    t: tStub,
+    localPrice: localPriceStub,
+    e: esc,
+    cardGameId: c => c?.game || '',
+    cardOpenId: c => c?.id || '',
+    rn: r => r,
+    marketDate: d => String(d || '').slice(0, 10),
+    MARKET_VARIANTS: { normal: '一般' },
+    plausibleTwdFilter: () => () => true,
+    detailTile: id => String(id) === 'sv2-025' ? tileNode : null,
+    currentCardRows,
+    renderedCards,
+    document: {
+      querySelectorAll: sel => sel === '#cards .card-open-hit' ? [openHit] : [],
+      createElement: () => {
+        const box = { _html: '', firstElementChild: null };
+        Object.defineProperty(box, 'innerHTML', {
+          set(v) { box._html = v; box.firstElementChild = { outerHTML: v }; },
+          get() { return box._html; }
+        });
+        return box;
+      }
+    },
+    window: {}
+  });
+  vm.runInContext(refSection, sandbox);
+
+  // 1) 同來源有較新即時價與台幣換算：同時更新 currentCardRows 與卡牆 DOM 節點
+  const changed = sandbox.syncWallCardPrice(
+    'sv2-025',
+    row,
+    { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', currency: 'EUR', cardId: 'sv2-025', amount: 28, priceTwd: 1020, observedAt: '2026-10-20T14:00:00Z' }] },
+    { provider: 'cardmarket', variant: 'normal', twdNum: 1025, cardId: 'sv2-025' }
+  );
+  assert.equal(changed, 1);
+  assert.equal(row.referencePrice.amount, 28);
+  assert.equal(row.referencePrice.amountTwd, 1025);
+  assert.equal(row.referencePrice.observedAt, '2026-10-20T14:00:00Z');
+  assert.equal(row.referencePrice.snapshotDate, '2026-10-20');
+  assert.match(priceNode.replacedWith.outerHTML, /NT\$1,025/);
+
+  // 2) 不在卡牆上的卡片不應拋錯也不回傳更新數
+  assert.equal(sandbox.syncWallCardPrice('other-id', { id: 'other-id', game: 'pokemon' }, { records: [] }, null), 0);
+  assert.match(ui, /syncWallCardPrice\(id,c,m,p\);/);
+});

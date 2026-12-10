@@ -17,8 +17,11 @@ test('mobile: body keeps room for the fixed bottom nav (62px + safe area)', () =
 });
 
 test('short CJK titles and buttons do not break inside a word', () => {
+  assert.match(v2Css, /#cardsTitle\{[^}]*text-wrap:pretty/);
   assert.match(v2Css, /#cardsTitle\{[^}]*word-break:keep-all/);
   assert.match(v2Css, /\.ptl-ext-link\{[^}]*word-break:keep-all/);
+  assert.match(v2Css, /:lang\(ko\)[^{]*\.listing-badge[^{]*\.listing-note[^{]*\{[^}]*word-break:keep-all/);
+  assert.match(v2Css, /:lang\(ko\)[^{]*\.cards \.card h3[^{]*button[^{]*\{[^}]*word-break:keep-all/);
 });
 
 test('single-result detail: prev/next recommendations are labelled as same-series', () => {
@@ -36,8 +39,10 @@ test('rarity filter options translate the canonical label (無標記)', () => {
 test('game view hides the separator dot together with the hidden game badge', () => {
   assert.match(cleanCss, /\.ip-badge\+\.card-dot\{display:none\}/);
 });
-test('上一張／下一張的稀有度自成一行',async()=>{
+test('上一張／下一張的稀有度自成一行，且窄欄兩側不溢出',async()=>{
   const {readFileSync}=await import('node:fs');
   const css=readFileSync(new URL('../look-v2.css',import.meta.url),'utf8');
-  assert.match(css,/\.recs-nav b \.rarity-code\{display:block;[^}]*overflow-wrap:break-word/);
+  assert.match(css,/\.detail-related \.recs-nav\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(0,1fr\)/);
+  assert.match(css,/\.recs-nav small\{[^}]*overflow-wrap:anywhere/);
+  assert.match(css,/\.recs-nav b \.rarity-code\{display:block;width:fit-content;max-width:100%;[^}]*overflow-wrap:break-word/);
 });

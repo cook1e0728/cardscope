@@ -100,8 +100,8 @@ test('mountRelatedCards：依序繪製 7 個區塊標題、目前卡標記這張
     '同一組插畫',
     '畫家 miki kudo · 3 張',
     '整組展示',
-    '← 上一張 200',
-    '下一張 202 →',
+    '←\u00A0上一張\u00A0200',
+    '下一張\u00A0202\u00A0→',
     '這套還有2組插畫',
     '同一套裡其他畫家的連圖插畫',
     '畫家 Yoriyuki Ikegami',
@@ -172,7 +172,7 @@ test('mountRelatedCards：全空時不畫；只有一側上下張時只畫有資
   const out = host2.innerHTML;
   assert.ok(!out.includes('<img src=x'), 'hostile markup escaped');
   assert.ok(!/javascript:/i.test(out), 'javascript URL rejected');
-  assert.ok(out.includes('← 上一張 001'));
+  assert.ok(out.includes('←\u00A0上一張\u00A0001'));
   assert.ok(!out.includes('下一張'));
 });
 

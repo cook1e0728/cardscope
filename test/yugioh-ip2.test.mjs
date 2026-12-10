@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { hotCardRowsFromIds, loadHotCardRows, loadSecondHealthSnapshot, mergeHealthSnapshots } from '../providers/catalog-core.mjs';
+import { canonicalizeCatalog, cardImageFields, hotCardRowsFromIds, loadHotCardRows, loadSecondHealthSnapshot, mergeHealthSnapshots } from '../providers/catalog-core.mjs';
 import { syncCatalog } from '../providers/catalog-sync.mjs';
 import { cacheYugiohImages, yugiohImageStatus } from '../providers/image-cache.mjs';
 import { createSnapshotGenerator } from '../providers/kv-snapshots.mjs';
@@ -302,4 +302,54 @@ test('sitemaps: a failing second project fails the whole snapshot (the stored on
     const ok = await make(false).computeSitemapsSnapshot();
     assert.equal(ok.series.split('<loc>').length - 1, 1, 'one URL for the shared series');
   } finally { console.error = saver; }
+});
+
+test('遊戲王主圖優先用 card_images 快取圖，寶可夢維持 printing 圖優先', async () => {
+  const cacheUrl = 'https://main.example.supabase.co/storage/v1/object/public/card-images/yugioh/89631139.jpg';
+  const konamiUrl = 'https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=4007&ciid=18&enc=x';
+  const ygoCard = {
+    id: 'yugioh-ygoprodeck-89631139',
+    canonicalId: 'yugioh-ygoprodeck-89631139',
+    game: 'yugioh',
+    seriesId: 'yugioh-ygoprodeck-lob',
+    officialCardNumber: 'LOB-001',
+    images: [{ imageUrl: cacheUrl, source: 'cardscope-yugioh-cache', imageRightsStatus: 'not-provided' }],
+    printings: [{ id: 'p1', cardId: 'yugioh-ygoprodeck-89631139', region: 'JP', language: 'ja', source: 'yugioh-neuron', imageUrl: konamiUrl, imageRightsStatus: 'not-provided' }]
+  };
+  assert.equal(cardImageFields(ygoCard, ygoCard.printings).imageUrl, cacheUrl);
+  assert.equal(canonicalizeCatalog({ cards: [ygoCard] }).cards[0].imageUrl, cacheUrl);
+
+  const pkmPrinting = 'https://assets.tcgdex.net/jp/sv2a/001/low.webp';
+  const pkmCard = {
+    id: 'pokemon-sv2a-001',
+    canonicalId: 'pokemon-sv2a-001',
+    game: 'pokemon',
+    seriesId: 'pokemon-jp-sv2a',
+    officialCardNumber: '001/165',
+    images: [{ imageUrl: 'https://cache.example/pkm.jpg', source: 'tcgdex', imageRightsStatus: 'not-provided' }],
+    printings: [{ id: 'p2', cardId: 'pokemon-sv2a-001', region: 'JP', language: 'ja', source: 'tcgdex', imageUrl: pkmPrinting, imageRightsStatus: 'not-provided' }]
+  };
+  assert.equal(cardImageFields(pkmCard, pkmCard.printings).imageUrl, pkmPrinting);
+  assert.equal(canonicalizeCatalog({ cards: [pkmCard] }).cards[0].imageUrl, pkmPrinting);
+
+  const hotRows = await hotCardRowsFromIds(['yugioh-ygoprodeck-89631139', 'pokemon-sv2a-001'], async (path) => {
+    if (path.startsWith('/tcg_cards')) {
+      return path.includes('yugioh')
+        ? [{ id: 'yugioh-ygoprodeck-89631139', name_zh: '青眼白龍', name_ja: null, name_en: 'Blue-Eyes White Dragon', official_card_number: 'LOB-001', game_id: 'yugioh', series_id: null }]
+        : [{ id: 'pokemon-sv2a-001', name_zh: '妙蛙種子', name_ja: null, name_en: 'Bulbasaur', official_card_number: '001/165', game_id: 'pokemon', series_id: null }];
+    }
+    if (path.startsWith('/tcg_printings')) {
+      return path.includes('yugioh')
+        ? [{ card_id: 'yugioh-ygoprodeck-89631139', local_card_number: 'LOB-001', image_url: konamiUrl }]
+        : [{ card_id: 'pokemon-sv2a-001', local_card_number: '001/165', image_url: pkmPrinting }];
+    }
+    if (path.startsWith('/card_images')) {
+      return path.includes('yugioh')
+        ? [{ card_id: 'yugioh-ygoprodeck-89631139', image_url: cacheUrl }]
+        : [{ card_id: 'pokemon-sv2a-001', image_url: 'https://cache.example/pkm.jpg' }];
+    }
+    return [];
+  }, { secondDbConfigured: true });
+  assert.equal(hotRows.find(r => r.card_id === 'yugioh-ygoprodeck-89631139').image_url, cacheUrl);
+  assert.equal(hotRows.find(r => r.card_id === 'pokemon-sv2a-001').image_url, pkmPrinting);
 });

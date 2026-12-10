@@ -42,9 +42,11 @@ function setNoticeState(kind,message,retry){
   notice.retry=typeof retry==='function'?retry:null;
   notice.onclick=event=>{if(event.target?.closest?.('[data-action="retry"]')&&typeof notice.retry==='function')notice.retry()};
 }
-// 斷線或伺服器冷啟動時瀏覽器丟的是英文 TypeError（Failed to fetch）或 JSON 解析錯誤：換成白話繁中；後端自己回的中文錯誤照舊顯示。
-function failText(prefix,error){return['TypeError','SyntaxError','AbortError'].includes(error?.name)?t('連線失敗，請稍後再試'):prefix+(error?.message||'')}
+// 斷線、逾時或伺服器冷啟動時瀏覽器丟的是英文 TypeError／TimeoutError 或 JSON 解析錯誤：換成白話繁中；後端自己回的中文錯誤照舊顯示。
+function failText(prefix,error){return['TypeError','SyntaxError','AbortError','TimeoutError'].includes(error?.name)?t('連線失敗，請稍後再試'):prefix+(error?.message||'')}
 window.failText=failText;
+// 卡牆與搜尋 API 加上 20 秒請求逾時，避免卡在骨架畫面；不支援 AbortSignal.timeout 的環境略過
+const fetchTimeoutOpts=()=>typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?{signal:AbortSignal.timeout(20000)}:null;
 // 篩選摘要的價格說明：寶可夢卡牆顯示的是 Cardmarket 歐元參考價（不是台灣店家收購價）；其餘 IP 只採可驗證買取資料。
 function setFilterSummary(text){$('filterSummary').textContent=text;const tip=$('priceInfoBody');if(tip)tip.textContent=priceScopeNote()}
 function priceScopeNote(){return (game==='pokemon'?t('卡牆價格為 Cardmarket 歐元參考價（沒有歐洲行情的日版系列改用 TCGplayer 美元市價），不是台灣店家收購價'):t('價格只採可查證的店家收購價'))+referenceSortHint()}
@@ -94,6 +96,8 @@ function rarityCanonicalInfo(gameId,item){
   return{key,label,apiValue:apiValue||key,raw,count:Number.isFinite(count)?count:null}
 }
 function canonicalRarityOptions(gameId,entries=[],rows=[]){const map=new Map(),add=item=>{const info=rarityCanonicalInfo(gameId,item);if(!info.key||rarityCanonicalToken(info.key)==='UNKNOWN')return;const mapKey=rarityCanonicalToken(info.key)||info.key;const current=map.get(mapKey);if(!current)map.set(mapKey,info);else{if(info.count!==null)current.count=current.count===null?info.count:Math.max(current.count,info.count);if(info.label&&(!current.label||current.label===current.raw))current.label=info.label;if(info.apiValue&&info.apiValue.length<current.apiValue.length)current.apiValue=info.apiValue}};for(const item of entries||[])add(item);for(const row of rows||[])for(const value of cardRarities(row))add(value);return[...map.values()].sort((a,b)=>compareRarityLabels(gameId,a.key,b.key,'desc')||a.label.localeCompare(b.label,undefined,{numeric:true,sensitivity:'base'}))}
+// 供語系鍵收集器收錄 data/rarity-rankings.json 的 canonicalLabels。
+const RARITY_CANONICAL_LABELS={'Rare Holo':t('Rare Holo'),'Prism Star':t('Prism Star'),'無標記':t('無標記'),'SP 卡':t('SP 卡'),'Quarter Century Secret Rare':t('Quarter Century Secret Rare'),"Collector's Rare":t("Collector's Rare"),'Prismatic Secret Rare':t('Prismatic Secret Rare')};
 function renderRarityOptions(options=[]){const select=$('rarityFilter');if(!select)return;const selected=cardFilters.rarity,match=options.find(option=>option.key===selected||option.apiValue===selected||rarityCanonicalToken(option.key)===rarityCanonicalToken(selected));if(selected!=='all'&&!match)options=[{key:selected,label:selected,apiValue:selected,count:null},...options];const selectedOption=options.find(option=>option.key===selected||option.apiValue===selected||rarityCanonicalToken(option.key)===rarityCanonicalToken(selected));select.innerHTML='<option value="all">'+t('全部稀有度')+'</option>'+options.map(option=>`<option value="${e(option.key)}">${e(t(option.label))}${option.count===null?'':`（${Number(option.count).toLocaleString()}）`}</option>`).join('');select.value=selectedOption?.key||'all';cardFilters.rarity=select.value}
 function refreshRarityOptions(rows){const select=$('rarityFilter'),value=cardFilters.rarity,options=canonicalRarityOptions(game,[],rows);if(!options.length&&value!=='all'){select.innerHTML='<option value="all">'+t('全部稀有度')+'</option>'+`<option value="${e(value)}">${e(value)}</option>`;select.value=value;return}renderRarityOptions(options)}
 function rarityMatches(gameId,raw,selected){return selected==='all'||rarityCanonicalToken(raw)===rarityCanonicalToken(selected)||rarityCanonicalInfo(gameId,raw).key===selected}
@@ -151,7 +155,7 @@ async function loadCardsPage(reset=false){
   try{
     const params=new URLSearchParams({game:selectedGame,limit:String(CARDS_PAGE_SIZE),offset:String(state.offset),region:selectedRegion,rarity:selectedRarity,sort:selectedSort});
     if(state.seriesId)params.set('series',state.seriesId);
-    const response=await fetch('/api/cards?'+params),body=await response.json();
+    const opts=fetchTimeoutOpts(),response=await (opts?fetch('/api/cards?'+params,opts):fetch('/api/cards?'+params)),body=await response.json();
     if(!browseRequestIsCurrent(state,requestVersion,selectedGame,selectedRegion,selectedRarity,selectedPrice,selectedSort))return;
     if(!response.ok)throw Error(body.error||t('載入失敗'));
     state.rows.push(...(body.data||[]).filter(c=>c.game===selectedGame));
@@ -239,7 +243,7 @@ async function openProduct(id){let p=P.find(x=>x.id===id);if(!p)return;if(game!=
     try{
       const requestQ=more&&previous?.aliasExpanded?.to?previous.aliasExpanded.to:q;
       /* 搜尋一律跨遊戲：在遊戲頁時地區是 series-band 依該遊戲自動設的（七龍珠 TW、寶可夢 JP），不能拿來限制別的遊戲，所以只有首頁的「版本」選擇才帶進搜尋 */const params=new URLSearchParams({q:requestQ,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)});if(offset)params.set('offset',String(offset));if(more&&previous?.aliasExpanded?.to)params.set('noAlias','1');
-      const r=await fetch('/api/search?'+params),x=await r.json();
+      const opts=fetchTimeoutOpts(),r=await (opts?fetch('/api/search?'+params,opts):fetch('/api/search?'+params)),x=await r.json();
       if(!current())return;
       if(!r.ok)throw Error(x.error||t('搜尋失敗'));
       const meta=x.meta||{},fresh=x.data||[],known=new Set(more?currentCardRows.map(row=>row.id):[]),rows=more?[...currentCardRows,...fresh.filter(row=>!known.has(row.id))]:fresh,total=Number.isFinite(Number(meta.total))&&meta.total!==null&&meta.total!==''?Number(meta.total):rows.length,hasMore=Boolean(meta.hasMore)&&fresh.length>0,step=Number(meta.limit)||fresh.length;

@@ -181,3 +181,49 @@ test('a filter changed while a page is loading reloads with the latest filter; o
   assert.equal(h.run('browse.loading'),false);
   assert.equal(h.node('loadMore').disabled,false);
 });
+test('cards and search fetch attach AbortSignal.timeout(20000) when available, omit when missing, and surface error + retry UI on TimeoutError',async()=>{
+  const calls=[];
+  const nodes=new Map();
+  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'',style:{},classList:{add(){},remove(){}},scrollIntoView(){}});return nodes.get(id)};
+  const fakeSignal={aborted:false,reason:'timeout'};
+  let timeoutMs=null;
+  const states=[],notices=[];
+  const context=vm.createContext({
+    document:{getElementById:node},
+    window:{},
+    console,
+    URLSearchParams,
+    AbortSignal:{timeout:ms=>{timeoutMs=ms;return fakeSignal}},
+    fetch:async(url,opts)=>{calls.push([String(url),opts]);return {ok:true,json:async()=>({data:[],meta:{hasMore:false,total:0}})}}
+  });
+  vm.runInContext(source,context);
+  context.__pushState=(s,m)=>states.push([s,m]);
+  context.__pushNotice=(s,m,r)=>notices.push([s,m,typeof r]);
+  vm.runInContext("setCardDisplayState=__pushState;setNoticeState=__pushNotice;window.syncQuery=()=>'';t=k=>k;",context);
+  nodes.set('browseRegion',{value:'all',style:{},classList:{add(){},remove(){}},scrollIntoView(){}});
+
+  await vm.runInContext("game='pokemon';loadCardsPage(true)",context);
+  await vm.runInContext("$('q').value='皮卡丘';search()",context);
+  assert.equal(timeoutMs,20000);
+  assert.equal(calls.length,2);
+  assert.match(calls[0][0],/^\/api\/cards\?/);
+  assert.equal(calls[0][1]?.signal,fakeSignal);
+  assert.match(calls[1][0],/^\/api\/search\?/);
+  assert.equal(calls[1][1]?.signal,fakeSignal);
+
+  // 沒有 AbortSignal.timeout 時不傳多餘的 options 物件
+  calls.length=0;
+  context.AbortSignal=undefined;
+  await vm.runInContext("loadCardsPage(true)",context);
+  await vm.runInContext("$('q').value='超夢';search()",context);
+  assert.equal(calls[0][1],undefined);
+  assert.equal(calls[1][1],undefined);
+
+  // 請求逾時（TimeoutError）要從 loading 切換成連線失敗與重試，而不是停在骨架
+  states.length=0;notices.length=0;
+  context.fetch=async()=>{const err=new Error('signal timed out');err.name='TimeoutError';throw err};
+  await vm.runInContext("loadCardsPage(true)",context);
+  await vm.runInContext("$('q').value='噴火龍';search()",context);
+  assert.deepEqual(states,[['loading','正在載入{game}卡片與圖片…'],['error','連線失敗，請稍後再試'],['loading','正在搜尋完整圖鑑…'],['error','連線失敗，請稍後再試']]);
+  assert.deepEqual(notices.filter(n=>n[0]==='error'),[['error','連線失敗，請稍後再試','function'],['error','連線失敗，請稍後再試','function']]);
+});

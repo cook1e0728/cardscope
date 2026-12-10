@@ -116,8 +116,8 @@ test('wiring: store loads before the UI, keys are the physical card id, the dial
   assert.match(ui, /function toggleFavorite\(id\)\{[\s\S]*?confirm\(t\('從「我的收藏」移除/, 'removal asks first (the star, ± and the side panel all go through toggleFavorite)');
   assert.doesNotMatch(ui, /api\.tcgdex\.net/, 'no external price call from the browser');
   for (const field of ['condition', 'finish', 'note']) assert.match(ui, new RegExp(`data-coll-field="${field}"`));
-  assert.match(ui, /<label>品況<select/);
-  assert.match(ui, /<label>閃卡版本<select/);
+  assert.match(ui, /<label>\$\{t\('品況'\)\}<select/);
+  assert.match(ui, /<label>\$\{t\('閃卡版本'\)\}<select/);
   assert.match(ui, /filename=`cardscope-collection-[^`]*\.json`;downloadFile\(filename,/, 'JSON export');
   assert.match(ui, /id="collectionCsv"/, 'CSV export stays');
   assert.match(ui, /type="file" id="collFile" accept="application\/json,\.json,text\/csv,\.csv" hidden/);
@@ -155,7 +155,7 @@ test('collection page: the 管理 menu holds backup, import, CSV and series prog
   for (const attr of ['data-coll-export', 'data-coll-import', 'id="collectionCsv"', 'data-coll-series-toggle']) assert.ok(ui.includes(attr), attr);
   assert.ok(ui.indexOf('id="collStatus"') < ui.indexOf('id="collImportHost"'), 'the status line comes before the import preview');
   assert.match(ui, /collectionStatus\(`已匯出 \$\{items\.length\} 張，備份檔 \$\{filename\}/);
-  assert.match(ui, /<label>品況<select data-coll-field="condition">/, 'condition, finish and note are edited in the side panel');
+  assert.match(ui, /<label>\$\{t\('品況'\)\}<select data-coll-field="condition">/, 'condition, finish and note are edited in the side panel');
   assert.doesNotMatch(ui, /collectionDialog|collectionUi\.editOpen/, 'the old dialog is gone (cloud sync has its own native dialog)');
 });
 

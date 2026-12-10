@@ -114,8 +114,13 @@ test('card images: the first failure waits 1.5 s and retries with retry=1, then 
   fail(img); assert.equal(img.src, '/jp.png', 'the retry failed too: the fallback list takes over'); assert.equal(timers.length, 1, 'no second retry');
   fail(img); assert.equal(img.src, '/jp2.png');
   fail(img); assert.deepEqual([img.hidden, img.nextElementSibling.hidden, sample.hidden], [true, false, true], 'everything failed: 圖片待補 is shown and the SAMPLE mark is hidden');
-  const withQuery = { dataset: { imgError: 'card' }, src: 'https://x/api/images/onepiece?url=a', style: {}, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
-  fail(withQuery); timers.at(-1)[0](); assert.equal(withQuery.src, 'https://x/api/images/onepiece?url=a&retry=1');
+  const withQuery = { dataset: { imgError: 'card' }, src: 'https://x/api/images/other?url=a', style: {}, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
+  fail(withQuery); timers.at(-1)[0](); assert.equal(withQuery.src, 'https://x/api/images/other?url=a&retry=1');
+  const proxyImg = { dataset: { imgError: 'card' }, src: 'https://x/api/images/onepiece?url=a', style: {}, hidden: false, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
+  const timersBeforeProxy = timers.length;
+  fail(proxyImg);
+  assert.equal(timers.length, timersBeforeProxy, '航海王代理網址不再排程 1.5 秒重試');
+  assert.deepEqual([proxyImg.hidden, proxyImg.nextElementSibling.hidden], [true, false]);
   const other = { dataset: {}, style: { visibility: 'hidden' } }; settle(other); fail(other); assert.equal(other.style.visibility, 'hidden', 'other images are left alone');
 });
 

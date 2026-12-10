@@ -5,7 +5,7 @@
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const DAY_MS=86400000,STALE_DAYS=7,MIN_LOW=0.1,GAP_RATIO=3;let seq=0;
-  const SOURCES={cardmarket:{market:'Cardmarket',seller:'歐洲',plain:'歐洲 Cardmarket'},tcgplayer:{market:'TCGplayer',seller:'美國',plain:'美國 TCGplayer'}};
+  const SOURCES={cardmarket:{market:'Cardmarket',seller:t('歐洲'),plain:t('歐洲 Cardmarket')},tcgplayer:{market:'TCGplayer',seller:t('美國'),plain:t('美國 TCGplayer')}};
   const sourceInfo=p=>p==='cardmarket'?{market:'Cardmarket',seller:t('歐洲'),plain:t('歐洲 Cardmarket')}:p==='tcgplayer'?{market:'TCGplayer',seller:t('美國'),plain:t('美國 TCGplayer')}:{market:p,seller:'',plain:p};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const ms=date=>{const match=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(date||''));return match?Date.UTC(+match[1],+match[2]-1,+match[3]):NaN};
@@ -22,9 +22,12 @@
     for(const point of Array.isArray(item?.points)?item.points:[]){const time=ms(point?.date),twd=Number(point?.amountTwd);if(Number.isFinite(time)&&point?.amountTwd!=null&&Number.isFinite(twd)&&twd>0)byDate.set(time,{time,twd,amount:Number(point.amount),observedAt:point.observedAt||null})}
     // 即時價的日期算台北時間，才會和畫面上的來源更新時間同一天
     const observed=new Date(live?.observedAt||NaN).getTime(),liveTime=Number.isNaN(observed)?NaN:ms(new Date(observed+8*3600000).toISOString()),liveTwd=Number(live?.priceTwd),top=Math.max(0,...byDate.keys());
-    // 快照日期是 UTC、即時價是台北日：同一筆觀測會差一天，價格相同就不另加一個平盤點
+    // 快照日期是 UTC、即時價是台北日：同一筆觀測會差一天，價格相同就不另加一個平盤點，但更新最後一點台幣換算價讓圖表與頭條一致
     const repeat=top>0&&liveTime-top===DAY_MS&&Math.abs(byDate.get(top).amount-Number(live?.amount))<.005;
-    if(live&&Number.isFinite(liveTime)&&Number.isFinite(liveTwd)&&liveTwd>0&&!(top>liveTime)&&!repeat)byDate.set(liveTime,{time:liveTime,twd:liveTwd,amount:Number(live.amount),observedAt:live.observedAt});
+    if(live&&Number.isFinite(liveTime)&&Number.isFinite(liveTwd)&&liveTwd>0){
+      const targetTime=repeat?top:(top>liveTime?NaN:liveTime);
+      if(Number.isFinite(targetTime))byDate.set(targetTime,{...(byDate.get(targetTime)||{}),time:targetTime,twd:liveTwd,amount:Number(live.amount),observedAt:live.observedAt});
+    }
     return [...byDate.values()].sort((a,b)=>a.time-b.time);
   }
   const findRecord=(records,item,type)=>records.find(r=>r.priceType===type&&r.market===SOURCES[item.provider]?.market&&(r.variant||'')===(item.variant||'')&&(!r.cardId||r.cardId===item.cardId));
@@ -131,11 +134,11 @@
   // 到其他賣場搜這張卡：只放搜尋連結，不讀對方資料（條款查證見 docs/research/shop-scraping-terms-20261201.md）；日本賣場用日文名，台灣賣場用中文名，都加卡號。
   const SHOP_SEARCH=[
     ['jp','メルカリ',q=>`https://jp.mercari.com/search?keyword=${q}`],
-    ['jp','駿河屋',q=>`https://www.suruga-ya.jp/search?search_word=${q}`],
+    ['jp',t('駿河屋'),q=>`https://www.suruga-ya.jp/search?search_word=${q}`],
     ['jp','晴れる屋2',q=>`https://www.hareruya2.com/search?q=${q}`,'pokemon'],
-    ['tw','露天',q=>`https://www.ruten.com.tw/find/?q=${q}`],
-    ['tw','蝦皮',q=>`https://shopee.tw/search?keyword=${q}`],
-    ['tw','Yahoo拍賣',q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
+    ['tw',t('露天'),q=>`https://www.ruten.com.tw/find/?q=${q}`],
+    ['tw',t('蝦皮'),q=>`https://shopee.tw/search?keyword=${q}`],
+    ['tw',t('Yahoo拍賣'),q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
   ];
   function shopSearchLinks(card,gameId){
     const number=printedNumber(card),game=String(gameId?.id||gameId||card?.game?.id||card?.game||'');
@@ -345,7 +348,7 @@
   const ebayMoney=amount=>Number.isFinite(Number(amount?.value))?`${amount.currency==='USD'?'US$':`${amount.currency} `}${Number(amount.value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`:'';
   // 純函式：可畫的掛牌（連結要合格、已結束的不列），順序不動。
   const ebayItems=(items,now=Date.now())=>(Array.isArray(items)?items:[]).filter(item=>ebayLink(item?.itemWebUrl)&&item.title&&ebayMoney(item.price)&&!(Date.parse(item.itemEndDate)<now)).slice(0,EBAY_SHOWN);
-  const ebayNote=status=>({'no-match':t('目前沒有對得上這張卡的掛牌。'),limited:t('今天的 eBay 查詢次數已用完，明天再試。'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。'),'not-configured':t('eBay 掛牌資料目前沒有開放。'),loading:t('正在讀取 eBay 掛牌…')})[status]||t('暫時讀不到。');
+  const ebayNote=status=>({'no-match':t('目前沒有對得上這張卡的掛牌。'),limited:t('今天的 eBay 查詢次數已用完，明天再試。'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。'),'not-configured':t('eBay 掛牌資料目前沒有開放。'),forbidden:t('這項查詢只在本站頁面提供'),loading:t('正在讀取 eBay 掛牌…')})[status]||t('暫時讀不到。');
   // ADR 0063 品相四格：每格是 eBay 依「價格＋運費」排序、過濾後的第一筆真實掛單，不是算出來的參考價（eBay API 條款禁止推算價格）。
   const EBAY_TIERS=[['nm',t('裸卡 A≈（Near Mint）')],['lp',t('裸卡 B≈（Lightly Played）')],['psa10','PSA 10'],['bgs10','BGS 10']];
   const tierItems=data=>EBAY_TIERS.flatMap(([key])=>ebayItems(data?.tiers?.[key]));
@@ -390,7 +393,8 @@
     if(!slot.isConnected)return;
     // 400＝伺服器認為這張卡的名稱或卡號不能查：整區不顯示，不寫「讀不到」
     if(status===400){slot.innerHTML='';return onState?.('na')}
-    const data=status===429?{status:'rate-limited'}:body?.data||null;
+    // 403 表示跨站或非本站頁面請求被擋下，改顯示提示文字且不提供重試鈕。
+    const data=status===403?{status:'forbidden'}:status===429?{status:'rate-limited'}:body?.data||null;
     slot.dataset.ebayState=body?'done':'';slot.innerHTML=ebayMarkup(data);
     slot.querySelector?.('[data-ebay-retry]')?.addEventListener?.('click',()=>{slot.dataset.ebayState='';loadEbay(slot,opts)},{once:true});
     onState?.(body?ebayState(body.data):'error');
@@ -446,7 +450,8 @@
     if(!slot.isConnected)return;
     // 還沒設定金鑰時整塊不顯示，避免每張卡都多一個「目前沒有開放」
     if(status===400||body?.data?.status==='not-configured'){slot.innerHTML='';return onState?.('na')}
-    const data=status===429?{status:'rate-limited'}:body?.data||null;
+    // 403 表示跨站或非本站頁面請求被擋下，改顯示提示文字且不提供重試鈕。
+    const data=status===403?{status:'forbidden'}:status===429?{status:'rate-limited'}:body?.data||null;
     slot.dataset.shopState=body?'done':'';slot.innerHTML=shopsMarkup(data);
     slot.querySelector?.('[data-shop-retry]')?.addEventListener?.('click',()=>{slot.dataset.shopState='';loadShops(slot,opts)},{once:true});
     onState?.(body?shopState(body.data):'error');
@@ -460,7 +465,8 @@
     let body=null,status=0;
     try{const response=await fetchFn(`/api/graded-prices?${query}`);status=response.status;if(response.ok)body=await response.json()}catch{body=null}
     if(!slot.isConnected)return;
-    const data=status===429?{status:'rate-limited'}:body?.data||null;
+    // 403 表示跨站或非本站頁面請求被擋下，改顯示提示文字且不提供重試鈕。
+    const data=status===403?{status:'forbidden'}:status===429?{status:'rate-limited'}:body?.data||null;
     slot.dataset.gradedState=body?'done':'';
     const link=gradedSearchLink(card);
     const gradedHtml=gradedMarkup(data,card)||gradedSection(body?t('目前沒有成交資料來源。'):t('暫時讀不到。'),(body?'':`<button type="button" class="ptl-retry" data-graded-retry>${t('重試')}</button>`)+link);

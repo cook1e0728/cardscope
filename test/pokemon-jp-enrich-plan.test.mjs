@@ -13,7 +13,7 @@ function input(overrides = {}) {
     jpSeries: { id: 'pokemon-tcgdex-ja-svt', providerId: 'SVT', nameZh: null },
     jpCards: [jp('001', 'モモワロウex', { rarity: 'RR' }), jp('002', 'デンジャラス光線'), jp('090', 'モモワロウex'), jp('093', '大地の器')],
     archiveSet: { zhTw: '測試系列' },
-    archiveCards: [arc('001', 'モモワロウex', '桃歹郎ex', 'Double rare'), arc('002', 'デンジャラス光線', '危險光線', 'ACE SPEC Rare'), arc('090', 'モモワロウex', null, 'None'), arc('093', '大地の器', null, 'Mega Hyper Rare')],
+    archiveCards: [arc('001', 'モモワロウex', '桃歹郎ex', 'Double rare'), arc('002', 'デンジャラス光線', '危險光線', 'ACE SPEC Rare'), arc('090', 'モモワロウex', null, 'None'), arc('093', '大地の器', null, 'Unmapped Rare')],
     twSeries: { id: 'pokemon-tcgdex-tw-svt', official_code: 'SVT', name_zh: '測試系列' },
     twCards: [tw('001', '桃歹郎ex'), tw('002', '危險光線')],
     sourceArchive: { repository: 'tcgdex/cards-database', commit: COMMIT },

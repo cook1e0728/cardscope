@@ -11,6 +11,8 @@
   // 側欄在遊戲頁、全部遊戲的搜尋結果、我的收藏（收藏篩選）出現；首頁 landing、行情與 about／privacy 維持滿版
   // searching：在遊戲頁搜尋是跨遊戲（index.html search()），有結果時要當成搜尋結果，不能還顯示原本遊戲的「選系列」
   const sideState=(view,hasResults,searching=false)=>searching&&hasResults&&(view==='game'||view==='landing')?'results':view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
+  // 只有首頁搜尋（game==='all'）才顯示側欄版本選單；遊戲頁搜尋為跨遊戲且不分版本，隱藏無效選單。
+  const showSearchRegion=(side,search)=>side==='results'&&!(search&&search.game!=='all');
   // localStorage 在無痕、封鎖網站資料時會丟例外：讀不到就當展開、寫不進去就只在這個分頁記
   const collapsedStore=storage=>({
     read(){try{return storage.getItem(COLLAPSE_KEY)==='1'}catch{return false}},
@@ -38,7 +40,7 @@
     if(type==='tile'){const [kind,...id]=rest;return`.band-tile[data-kind="${q(kind)}"][data-id="${q(id.join(':'))}"]`}
     return{filter:'.series-band-filter',expand:'[data-band-expand]',more:'[data-band-more]'}[type]||'';
   };
-  scope.CardScopeSide={sideMode,sideState,collapsedStore,focusKey,keySelector,COLLAPSE_KEY};
+  scope.CardScopeSide={sideMode,sideState,showSearchRegion,collapsedStore,focusKey,keySelector,COLLAPSE_KEY};
 
   const doc=scope.document;
   const side=doc?.getElementById('sideNav');
@@ -69,7 +71,10 @@
   }
   function dock(){
     place($('channels'),slots.games,(sideOn()||isOpen())&&body.dataset.side!=='collection');
-    place(doc.querySelector('.browse-regions'),slots.region,body.dataset.side==='results');
+    const wantRegion=showSearchRegion(body.dataset.side,typeof activeSearch!=='undefined'?activeSearch:null);
+    place(doc.querySelector('.browse-regions'),slots.region,wantRegion);
+    const regionSec=slots.region?.closest?.('.side-sec-region');
+    if(regionSec)regionSec.hidden=!wantRegion;
     // #gameContext 是 series-band.js 放系列橫幅的錨點（anchor.after(band)）：搬一次，橫幅之後重建也都落在側欄裡
     const anchor=$('gameContext');if(anchor&&anchor.parentNode!==slots.series)slots.series.prepend(anchor);
     // 系列資料比本腳本早到時，橫幅已經接在舊位置的錨點後面：跟著錨點搬過來，否則側欄沒有版本與系列
@@ -204,6 +209,8 @@
   const watch=(node,options)=>{if(node&&typeof scope.MutationObserver==='function')new scope.MutationObserver(()=>{syncSide()}).observe(node,options)};
   watch(body,{attributes:true,attributeFilter:['data-view','data-game']});
   watch($('cardsSection'),{attributes:true,attributeFilter:['class']});
+  watch($('cardsTitle'),{childList:true});
+  doc.addEventListener('cardscope:search',syncSide);
   if(typeof scope.MutationObserver==='function'){
     const sideBody=$('sideBody');
     if(sideBody)new scope.MutationObserver(()=>{decorate();restoreFocus()}).observe(sideBody,{childList:true,subtree:true});
@@ -217,5 +224,5 @@
   scope.installDialogFocus?.(side,{doc,initialFocus:()=>side.querySelector('.channel.on')||closeBtn,returnTarget:()=>opener});
 
   reflectCollapse();syncSide();setTop();decorate();
-  scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext};
+  scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext,sync:syncSide};
 })(window);

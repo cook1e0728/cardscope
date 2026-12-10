@@ -166,3 +166,13 @@ test('Weiß Schwarz 在導覽顯示為「黑白雙翼」（不是作品名芙莉
   assert.match(switcher, /name:gameChoiceName\(system\.displayNameZh\|\|singleWork\?\.nameZh/);
   assert.match(switcher, /id:'weiss-schwarz'[^}]*displayNameZh:'黑白雙翼'/);
 });
+
+test('遊戲頁跨遊戲搜尋時隱藏側欄與手機頂欄的版本選單，首頁搜尋維持顯示', ()=>{
+  assert.equal(side.showSearchRegion('results', { q: '皮卡丘', game: 'all' }), true);
+  assert.equal(side.showSearchRegion('results', { q: '皮卡丘', game: 'pokemon' }), false);
+  assert.equal(side.showSearchRegion('game', null), false);
+  assert.match(source, /const wantRegion=showSearchRegion\(body\.dataset\.side,typeof activeSearch!=='undefined'\?activeSearch:null\)/);
+  assert.match(source, /if\(regionSec\)regionSec\.hidden=!wantRegion/);
+  assert.match(ui, /const hideRegion=typeof activeSearch!=='undefined'&&Boolean\(activeSearch\)&&activeSearch\.game!=='all'/);
+  assert.match(ui, /if\(regPill\)\{regPill\.hidden=hideRegion;regPill\.style\.display=hideRegion\?'none':''\}/);
+});

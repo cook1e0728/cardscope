@@ -143,6 +143,56 @@ test('S3: ebay-listings 冷 isolate 從 KV 既有配額起算不放大寫入，�
   assert.equal(limited.limited, true);
 });
 
+test('KV 配額：cost=3 第一筆寫 KV；雙 isolate 交錯不倒退；token 已存在不重寫', async () => {
+  const clock = Date.UTC(2026, 11, 2, 8, 0, 0);
+  const today = new Date(clock + 8 * 3600e3).toISOString().slice(0, 10);
+  const { kv, store, puts } = makeMockKv();
+  const ctx = makeMockCtx();
+  let tokenCalls = 0;
+  let releaseToken;
+  const tokenGate = new Promise(resolve => { releaseToken = resolve; });
+  const fetchFn = async input => {
+    const url = String(input?.url || input);
+    if (url.includes('oauth2/token')) {
+      tokenCalls++;
+      if (tokenCalls === 2) await tokenGate;
+      return new Response(JSON.stringify({ access_token: `tok-${tokenCalls}`, expires_in: 7200 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ itemSummaries: [] }), { status: 200 });
+  };
+  const env = { SNAPSHOT_KV: kv, EBAY_CLIENT_ID: 'cid', EBAY_CLIENT_SECRET: 'csec', EBAY_DAILY_LOOKUPS: '200' };
+
+  // 1) cost=3 (tiers=1) 第一筆就會寫 KV，且雙冷 isolate 並行拿 token 時第二個看到 KV 已有 token 不覆寫
+  const iso1 = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
+  const iso2 = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
+  const callIso = async (api, num, tiers = false) => {
+    const u = `https://cardseektcg.com/api/ebay-listings?name=Pikachu&number=${num}/165${tiers ? '&tiers=1' : ''}`;
+    const res = await api.handle('ebay-listings', new Request(u), new URL(u), ctx, env);
+    await ctx.flush();
+    return (await res.json()).data;
+  };
+
+  const p1 = callIso(iso1, '001', true);
+  // 讓 iso2 先讀完空白 KV 再卡在 tokenGate，等 iso1 寫完 KV 後再醒來檢查寫前先讀
+  const p2 = iso2.handle('ebay-listings', new Request('https://cardseektcg.com/api/ebay-listings?name=Pikachu&number=002/165&tiers=1'), new URL('https://cardseektcg.com/api/ebay-listings?name=Pikachu&number=002/165&tiers=1'), ctx, env);
+  await p1;
+  assert.equal(JSON.parse(store.get(KV_KEYS.ebayQuota)).used, 3, 'cost=3 第一筆就應寫入 KV');
+  assert.equal(puts.filter(p => p.key === KV_KEYS.ebayToken).length, 1);
+
+  releaseToken();
+  await p2;
+  await ctx.flush();
+  assert.equal(puts.filter(p => p.key === KV_KEYS.ebayToken).length, 1, 'KV 已有未過期 token 時不重複寫入');
+
+  // 2) 兩個 isolate 交錯：iso3 讀到 KV 後累積未寫的增量，期間外部/另一 isolate 已把 KV 推高，iso3 寫入時不把 KV 倒退回較小值
+  const iso3 = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
+  store.set(KV_KEYS.ebayQuota, JSON.stringify({ day: today, used: 6 }));
+  await callIso(iso3, '003', false); // used 6 -> 7 (lastWriteUsed=6)
+  store.set(KV_KEYS.ebayQuota, JSON.stringify({ day: today, used: 60 }));
+  for (let i = 4; i <= 52; i++) await callIso(iso3, String(i).padStart(3, '0'), false); // 累積 +50 次觸發寫入
+  assert.equal(JSON.parse(store.get(KV_KEYS.ebayQuota)).used, 110, 'KV 值由 60 加上本地增量 50 成 110，不倒退');
+});
+
 test('S4: getTwdRates 與 ebayPending 單飛去重，sync-status 與 /?card= SEO 命中 Edge Cache', async () => {
   let fxCalls = 0;
   let ebaySearchCalls = 0;

@@ -432,3 +432,21 @@ test('同期時事、這個版本的行情、每筆價格紀錄預設皆收合�
   await M.load(slot2, { fetchFn: fetchHistory, market: marketWithAvg });
   assert.equal(slot2.nodes.get('market').open, false, '有額外平均價時行情區塊也預設收合');
 });
+
+test('同日或跨台北日重複的即時價會更新走勢最後一點台幣價格而不新增平盤點', () => {
+  const last = line().points.at(-1);
+  const baseCount = T.model({ series: [line()] }, { records: [] })[0].days.length;
+  // 同日即時價匯率不同：更新最後一點 twd，維持原本天數與日期
+  const sameDay = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: last.amount, priceTwd: 3005, observedAt: '2026-10-20T01:00:00Z' }] };
+  const modelSameDay = T.model({ series: [line()] }, sameDay)[0];
+  assert.equal(modelSameDay.days.length, baseCount);
+  assert.equal(modelSameDay.days.at(-1).time, Date.UTC(2026, 9, 20));
+  assert.equal(modelSameDay.days.at(-1).twd, 3005);
+
+  // UTC/台北差一天且原幣金額相同（repeat）：不新增點，但更新最後一點的台幣價與頭條一致
+  const repeatDay = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: last.amount, priceTwd: 3012, observedAt: '2026-10-20T20:00:00Z' }] };
+  const modelRepeat = T.model({ series: [line()] }, repeatDay)[0];
+  assert.equal(modelRepeat.days.length, baseCount);
+  assert.equal(modelRepeat.days.at(-1).time, Date.UTC(2026, 9, 20));
+  assert.equal(modelRepeat.days.at(-1).twd, 3012);
+});

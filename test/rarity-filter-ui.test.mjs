@@ -60,3 +60,14 @@ test('mobile rarity controls stay within the card tools width',async()=>{
   assert.match(css,/\.card-tools \.filter-field select\{width:100%;min-width:0;max-width:100%;/);
   assert.match(css,/\.card-tools \.filter-field:first-child\{flex-basis:100%\}/);
 });
+
+test('frontend pokemon rarity rank resolves all observed strings and orders Rare Secret < Rare Holo < Uncommon',()=>{
+  const h=harness([]);
+  h.run(`rarityRankings=${JSON.stringify(rankings)}`);
+  const observed=['NONE','C','U','Common','Uncommon','Rare','R','SR','RR','Rare Holo','Promo','AR','Rare Ultra','SAR','Illustration Rare','S','Ultra Rare','Double Rare','Rare Secret','Rare Rainbow','Rare Holo EX','Rare Holo V','RRR','HR','Special Illustration Rare','UR','Rare Holo GX','Rare Shiny','Shiny Rare','Rare Holo VMAX','SSR','Trainer Gallery Rare Holo','Hyper Rare','TR','ACE','Rare Prism Star','CHR','Rare Holo LV.X','K','CSR','Rare Holo VSTAR','Rare Shiny GX','ACE SPEC Rare','Pikachu Rare','Rare BREAK','Rare Prime','PR','Classic Collection','Rare Holo Star','LEGEND','MA','MUR','Rare Shining','Radiant Rare','Rare ACE','Shiny Ultra Rare','Amazing Rare','Mega Hyper Rare','MEGA_ATTACK_RARE','BWR','RGB','FUR','Futuristic Rare','Black White Rare','Holo Rare VSTAR','Rare Holo ex','Holo Rare V','Holo Rare VMAX'];
+  for(const r of observed){
+    assert.ok(h.run(`rarityRank('pokemon',${JSON.stringify(r)})`)<Number.MAX_SAFE_INTEGER,`frontend rank missing for ${r}`);
+  }
+  assert.ok(h.run("rarityRank('pokemon','Rare Secret')<rarityRank('pokemon','Rare Holo')"));
+  assert.ok(h.run("rarityRank('pokemon','Rare Holo')<rarityRank('pokemon','Uncommon')"));
+});

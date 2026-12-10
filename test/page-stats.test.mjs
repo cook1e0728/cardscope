@@ -13,8 +13,8 @@ test('page kinds: the most specific parameter wins', () => {
 });
 
 test('bots are recognised by a simple user-agent pattern', () => {
-  for (const ua of ['Googlebot/2.1', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'facebookexternalhit/1.1', 'curl/8.4', 'Wget/1.21', 'python-requests/2.31', 'Mozilla/5.0 HeadlessChrome/120', 'Slackbot-LinkExpanding', 'UptimeRobot/2.0', 'Mozilla/5.0 (Windows) Preview', 'Baiduspider', 'Yahoo! Slurp']) assert.equal(isBot(ua), true, ua);
-  for (const ua of [BROWSER, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', '', undefined]) assert.equal(isBot(ua), false, String(ua));
+  for (const ua of ['Googlebot/2.1', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'Mozilla/5.0 (compatible; AhrefsBot/7.0)', 'facebookexternalhit/1.1', 'curl/8.4', 'Wget/1.21', 'python-requests/2.31', 'Mozilla/5.0 HeadlessChrome/120', 'Slackbot-LinkExpanding', 'UptimeRobot/2.0', 'Mozilla/5.0 (Windows) Preview', 'Baiduspider', 'Yahoo! Slurp']) assert.equal(isBot(ua), true, ua);
+  for (const ua of [BROWSER, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', 'Mozilla/5.0 (Linux; Android 13; CUBOT P80) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 12; Cubot KingKong 7) AppleWebKit/537.36 Chrome/118.0.0.0 Mobile Safari/537.36', '', undefined]) assert.equal(isBot(ua), false, String(ua));
 });
 
 test('the day key is the Asia/Taipei calendar date', () => {
