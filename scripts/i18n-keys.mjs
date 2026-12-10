@@ -39,12 +39,26 @@ export function keysFromHtml(html) {
   return keys;
 }
 
+const INFO_SECTION_RE = /<section\b[^<>]*?(?:class="[^"]*\b(?:info-page|about-intro|beta-guidance|coverage-status)\b[^"]*"|id="aboutIntro")[^<>]*>[\s\S]*?<\/section>/g;
+
+export function keysFromInfoPages(html) {
+  const keys = [];
+  for (const section of html.matchAll(INFO_SECTION_RE)) {
+    for (const m of section[0].matchAll(/>([^<]+)</g)) {
+      const text = decodeHtml(m[1]).trim();
+      if (text && /[\u4e00-\u9fff]/.test(text)) keys.push(text);
+    }
+  }
+  return keys;
+}
+
 export async function collectKeys(root = ROOT) {
   const files = (await readdir(root)).filter(name => name.endsWith('.js') && name !== 'i18n.js' && name !== 'sw.js');
   const keys = new Set(EXTRA_KEYS);
   for (const name of files) for (const key of keysFromJs(await readFile(join(root, name), 'utf8'))) keys.add(key);
   const html = await readFile(join(root, 'index.html'), 'utf8');
   for (const key of keysFromHtml(html)) keys.add(key);
+  for (const key of keysFromInfoPages(html)) keys.add(key);
   for (const key of keysFromJs(html)) keys.add(key);
   return [...keys].sort();
 }
