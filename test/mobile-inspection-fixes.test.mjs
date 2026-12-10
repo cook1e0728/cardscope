@@ -36,8 +36,8 @@ test('rarity filter options translate the canonical label (無標記)', () => {
 test('game view hides the separator dot together with the hidden game badge', () => {
   assert.match(cleanCss, /\.ip-badge\+\.card-dot\{display:none\}/);
 });
-test('上一張／下一張的稀有度自成一行且不拆行',async()=>{
+test('上一張／下一張的稀有度自成一行',async()=>{
   const {readFileSync}=await import('node:fs');
   const css=readFileSync(new URL('../look-v2.css',import.meta.url),'utf8');
-  assert.match(css,/\.recs-nav b \.rarity-code\{display:block;[^}]*white-space:nowrap/);
+  assert.match(css,/\.recs-nav b \.rarity-code\{display:block;[^}]*overflow-wrap:break-word/);
 });

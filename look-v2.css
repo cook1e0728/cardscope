@@ -1366,8 +1366,8 @@ html.look-clean .detail-related .recs-nav a>span{min-width:0}
 html.look-clean .detail-related .recs-nav img{display:block;width:40px;height:auto;flex:none}
 html.look-clean .detail-related .recs-nav small{display:block;font-size:var(--fs-note);color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums}
 html.look-clean .detail-related .recs-nav b{font-size:var(--fs-14);font-weight:600;color:var(--v2-ink);overflow-wrap:anywhere}
-/* 稀有度自成一行、整段不拆（「Rare Prism Star」不會半截跟在卡名後面），左右兩張排法一致 */
-html.look-clean .detail-related .recs-nav b .rarity-code{display:block;width:fit-content;margin-top:2px;white-space:nowrap;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
+/* 稀有度自成一行（「Rare Prism Star」不會半截跟在卡名後面）；太長才在空格處換行，不撐破窄欄，左右兩張排法一致 */
+html.look-clean .detail-related .recs-nav b .rarity-code{display:block;width:fit-content;margin-top:2px;overflow-wrap:break-word;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
 html.look-clean .detail-related .recs-nav-next b .rarity-code{margin-left:auto}
 html.look-clean .detail-related .rec-block{padding:28px 0;border-bottom:1px solid var(--v2-line)}
 html.look-clean .detail-related .rec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
