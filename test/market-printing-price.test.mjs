@@ -67,7 +67,7 @@ test('collection rows: a price older than 7 days is shown as 已過期 and left 
   const CS = context.window.CollectionStore;
   const items = [{ id: 'fresh', quantity: 2, condition: '', finish: '' }, { id: 'old', quantity: 1, condition: '', finish: '' }, { id: 'mixed', quantity: 1, condition: '', finish: '' }];
   const price = (provider, snapshotDate, amountTwd, extra = {}) => ({ provider, variant: '', currency: provider === 'cardmarket' ? 'EUR' : 'USD', amount: 1, amountTwd, snapshotDate, ...extra });
-  const sandbox = vm.createContext({ CS, e: escapeHtml, watchlistMeta: {}, collectionItems: () => items,
+  const sandbox = vm.createContext({ t: tStub, CS, e: escapeHtml, watchlistMeta: {}, collectionItems: () => items,
     collectionUi: { pricesState: 'ready', prices: { fresh: [price('cardmarket', '2026-10-22', 100)], old: [price('cardmarket', '2026-10-01', 500, { stale: true })], mixed: [price('cardmarket', '2026-10-22', 50), price('tcgplayer', '2026-10-01', 900, { stale: true })] } },
     COLLECTION_REASONS: { none: '尚無參考價快照' } });
   vm.runInContext(slice(ui, 'function collectionValuation', 'function valueHtml'), sandbox);

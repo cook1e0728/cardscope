@@ -95,7 +95,7 @@ test('collection page: wall rows keep the saved snapshot, the side list counts o
   assert.match(ui, /bindPriceTrend\(c\.game,m,c/);
   assert.doesNotMatch(ui, /最近瀏覽系列|collStatRecent|recentSeriesCount|collectionGameCount/);
   const meta = { a: { v: 1, game: 'pokemon', region: 'JP', seriesId: 's1', nameZh: '皮卡丘', officialCardNumber: '025', rarity: 'RR', image: 'https://x.test/a.png', version: '版本 2' }, b: { v: 1, game: 'onepiece' }, c: {} };
-  const sandbox = vm.createContext({ collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });
+  const sandbox = vm.createContext({ t: tStub, collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });
   vm.runInContext(between('const collectionGameName', 'window.collectionFilterLabel'), sandbox);
   const run = code => vm.runInContext(code, sandbox);
   const rows = ['a', 'b', 'c'].map(id => run(`collectionWallRow({id:'${id}'})`));

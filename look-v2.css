@@ -1143,7 +1143,7 @@ html.look-clean body[data-view] .unified-image-fallback b{color:var(--v2-ink-2);
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback{padding:4px 2px}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback b{font-size:var(--fs-note);line-height:1.25;word-break:keep-all}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback small{display:none}
-html.look-clean body[data-view] #cardsTitle{text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+html.look-clean body[data-view] #cardsTitle{text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
 html.look-clean #detail .detail-position{justify-content:center;padding-left:0;margin-top:8px}
 html.look-clean .detail-visual .detail-ver-switch{order:1;display:flex;justify-content:center;margin:12px 0 4px}
 html.look-clean #detail .detail-ver-switch .view-switch{flex-wrap:wrap;justify-content:center}
@@ -1381,7 +1381,8 @@ html.look-clean .detail-related .art-strip>*{display:block;position:relative;fle
 html.look-clean .detail-related .art-strip img{display:block;width:100%;height:auto}
 html.look-clean .detail-related .art-strip .cap{display:block;padding:6px 8px 0 0;font-size:var(--fs-note);color:var(--v2-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.look-clean .detail-related .art-strip .cap b{color:var(--v2-ink);font-weight:600;font-size:var(--fs-sub)}
-html.look-clean .detail-related .art-strip .here .cap::before{content:'這張';display:inline-block;margin-right:6px;padding:0 5px;background:var(--v2-ink);color:var(--v2-page);font-size:var(--fs-note);font-weight:700;border-radius:0}
+/* 由 JS 依語系設定 data-here-label（t('這張')），避免 CSS 寫死中文 */
+html.look-clean .detail-related .art-strip .here .cap::before{content:attr(data-here-label);display:inline-block;margin-right:6px;padding:0 5px;background:var(--v2-ink);color:var(--v2-page);font-size:var(--fs-note);font-weight:700;border-radius:0}
 html.look-clean .detail-related .strip-pair{display:grid;grid-template-columns:1fr;gap:14px}
 html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
 html.look-clean .detail-related .strip-pair .art-strip>*{flex:0 1 72px;max-width:76px}
@@ -1448,6 +1449,8 @@ html[lang="zh-Hans"]{--font-cjk:'Noto Sans SC';--font-title:'Noto Sans SC'}
 html[lang="en"]{--font-title:'Space Grotesk',var(--font-cjk)}
 html.look-clean[lang="ja"],html.look-clean[lang="ko"],html.look-clean[lang="zh-Hans"]{--lc-display:var(--font-cjk),sans-serif}
 html[lang="ja"] .hero-intro h1,html[lang="ko"] .hero-intro h1{word-break:keep-all}
+/* 韓文介面不依音節硬切狀態標籤、卡名與按鈕文字，保留詞間換行 */
+:lang(ko) :is(.badge,.listing-badge,.listing-note,.card-alt-badge,.card-lang-note,.coll-wish-tag,.coll-trade-tag,.beta-chip,.coverage-baseline-status,.channel-tag,.pov-state,.ebay-tier-tag,.dkf-chip,.series-index-badge,.band-tile-flag,.card-rarity,.cards .card h3,.detail-head>h2,.detail-related .recs-nav b,.detail-related .shelf .cap,.detail-related .art-strip .cap,.band-tile-name,.series-card h3,.selected-product h2,.trend-card-head>b,.mover-name b,button,.load-more,.source-link,.notice-retry,.strip-showcase-btn,.ptl-ext-link,.suggest-chip,.applied-chip,.recs-nav small){word-break:keep-all}
 /* 外語字比繁中長：遊戲卡名稱維持一行（ヴァイスシュヴァルツ會折行）；卡片資料的標籤欄依最長標籤對齊，不讓 Card number 折成兩行 */
 html:not([lang="zh-Hant"]) body[data-view="landing"] .channel b{max-width:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.look-clean:not([lang="zh-Hant"]) .card-identity{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);column-gap:var(--s3)}

@@ -17,8 +17,11 @@ test('mobile: body keeps room for the fixed bottom nav (62px + safe area)', () =
 });
 
 test('short CJK titles and buttons do not break inside a word', () => {
+  assert.match(v2Css, /#cardsTitle\{[^}]*text-wrap:pretty/);
   assert.match(v2Css, /#cardsTitle\{[^}]*word-break:keep-all/);
   assert.match(v2Css, /\.ptl-ext-link\{[^}]*word-break:keep-all/);
+  assert.match(v2Css, /:lang\(ko\)[^{]*\.listing-badge[^{]*\.listing-note[^{]*\{[^}]*word-break:keep-all/);
+  assert.match(v2Css, /:lang\(ko\)[^{]*\.cards \.card h3[^{]*button[^{]*\{[^}]*word-break:keep-all/);
 });
 
 test('single-result detail: prev/next recommendations are labelled as same-series', () => {

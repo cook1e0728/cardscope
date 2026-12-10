@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { tStub } from './helpers/t-stub.mjs';
 
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 const storeSource = read('collection-store.js');
@@ -165,6 +166,7 @@ test('recordValueHistory: same-day overwrite, 400-day cap, corrupt data safe, 0 
   const storage = new Map();
   let failWrite = false;
   const sandbox = vm.createContext({
+    t: tStub,
     CS, e: esc,
     uiLocal: {
       get: (k, fb) => storage.get(k) ?? fb,
@@ -254,6 +256,7 @@ test('onCollectionField("cost"): strips non-digits, clamps to costMax, 0 deletes
 test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs, 1-day tip, 2-day SVG chart', () => {
   const storage = new Map();
   const sandbox = vm.createContext({
+    t: tStub,
     CS, e: esc,
     collectionUi: { pricesState: 'ready', priceMeta: { note: '參考價不是成交價。' } },
     collectionItems: () => [item({ id: 'a', cost: 1000 }), item({ id: 'b', cost: 500 })],
@@ -308,7 +311,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
 
 test('loadCollectionPrices records history on ready and skips on error; detail editor has cost field; sync carries cost', async () => {
   // Static checks on editor markup and wiring
-  assert.match(ui, /<label>購入成本（NT\$，這張卡總共）<input type="text" inputmode="numeric" pattern="\[0-9\]\*" maxlength="8" value="\$\{item\.cost>0\?e\(item\.cost\):''\}" data-coll-field="cost" autocomplete="off"><\/label>/);
+  assert.match(ui, /<label>\$\{t\('購入成本（NT\$，這張卡總共）'\)\}<input type="text" inputmode="numeric" pattern="\[0-9\]\*" maxlength="8" value="\$\{item\.cost>0\?e\(item\.cost\):''\}" data-coll-field="cost" autocomplete="off"><\/label>/);
   assert.ok(ui.indexOf('coll-trade') < ui.indexOf('data-coll-field="cost"'), 'cost field sits under trade row');
   assert.match(ui, /'願望單','可換張數','購入成本'/);
   assert.doesNotMatch(ui, /[\s"'`]on[a-z]+\s*=\s*\\?["']/);

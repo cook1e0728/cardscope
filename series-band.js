@@ -268,7 +268,7 @@
       const scope=band.querySelector('.series-band-scope');if(scope)scope.hidden=!filtering;
       const current=browse.product?.id||browse.seriesId;if(current)rail.querySelector(`.band-tile[data-id="${CSS.escape(String(current))}"]`)?.setAttribute('aria-current','true');
     };
-    const filterExample={pokemon:'SV6a、151',onepiece:'OP05、雙璧',yugioh:'LOB、RA01、Blue-Eyes','weiss-schwarz':'芙莉蓮、S108',haikyuu:'烏野、音駒','dragonball-fw':'FB01、悟空','union-arena':'UA、HUNTER、BLEACH'}[game]||t('系列名稱或代號');
+    const filterExample={pokemon:'SV6a、151',onepiece:t('OP05、雙璧'),yugioh:'LOB、RA01、Blue-Eyes','weiss-schwarz':t('芙莉蓮、S108'),haikyuu:t('烏野、音駒'),'dragonball-fw':t('FB01、悟空'),'union-arena':'UA、HUNTER、BLEACH'}[game]||t('系列名稱或代號');
     band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="${esc(t('地區版本'))}">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${id===region}" class="${id===region?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}</div>`
       +(tools?`<div class="series-band-tools"><input type="search" class="series-band-filter" placeholder="${esc(t('篩選系列：{example}…',{example:filterExample}))}" aria-label="${esc(t('篩選系列名稱或代號'))}" enterkeyhint="search" value="${esc(bandFilter[game]||'')}"><button type="button" class="series-band-expand" data-band-expand aria-expanded="false">${t('展開全部')}</button></div>`:'')+`</div>`
       +(extraEras.length?'<div class="series-band-tabrow">':'')

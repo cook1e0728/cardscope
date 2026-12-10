@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { importTestServer } from './helpers/test-server.mjs';
+import { normalizeRarityValue, rarityRank } from '../providers/normalize.mjs';
 
 const imported = await importTestServer('rarity-normalization-contract');
 const { buildBrowsePage, rarityCanonicalCode, rarityDisplayLabel } = imported.mod;
@@ -67,4 +68,25 @@ test('cards that print no number keep the official list order they arrive in (AD
   assert.deepEqual(page.data.map(row => row.id), ['pokemon-official-ja-dp1-c1013', 'pokemon-official-ja-dp1-c1000', 'pokemon-official-ja-dp1-c1005']);
   const desc = buildBrowsePage(rows, { limit: 10, sort: 'number-desc' });
   assert.deepEqual(desc.data.map(row => row.id), ['pokemon-official-ja-dp1-c1005', 'pokemon-official-ja-dp1-c1000', 'pokemon-official-ja-dp1-c1013']);
+});
+
+test('all observed Pokemon US/JP rarities resolve as known and sort in order', () => {
+  const observed = [
+    'NONE', 'C', 'U', 'Common', 'Uncommon', 'Rare', 'R', 'SR', 'RR', 'Rare Holo', 'Promo', 'AR', 'Rare Ultra', 'SAR',
+    'Illustration Rare', 'S', 'Ultra Rare', 'Double Rare', 'Rare Secret', 'Rare Rainbow', 'Rare Holo EX', 'Rare Holo V',
+    'RRR', 'HR', 'Special Illustration Rare', 'UR', 'Rare Holo GX', 'Rare Shiny', 'Shiny Rare', 'Rare Holo VMAX', 'SSR',
+    'Trainer Gallery Rare Holo', 'Hyper Rare', 'TR', 'ACE', 'Rare Prism Star', 'CHR', 'Rare Holo LV.X', 'K', 'CSR',
+    'Rare Holo VSTAR', 'Rare Shiny GX', 'ACE SPEC Rare', 'Pikachu Rare', 'Rare BREAK', 'Rare Prime', 'PR',
+    'Classic Collection', 'Rare Holo Star', 'LEGEND', 'MA', 'MUR', 'Rare Shining', 'Radiant Rare', 'Rare ACE',
+    'Shiny Ultra Rare', 'Amazing Rare', 'Mega Hyper Rare', 'MEGA_ATTACK_RARE', 'BWR', 'RGB', 'FUR', 'Futuristic Rare',
+    'Black White Rare', 'Holo Rare VSTAR', 'Rare Holo ex', 'Holo Rare V', 'Holo Rare VMAX'
+  ];
+  for (const rarity of observed) {
+    const res = normalizeRarityValue('pokemon', rarity);
+    assert.equal(res.known, true, `expected known rarity: ${rarity}`);
+    assert.notEqual(res.code, 'unknown', `expected non-unknown code: ${rarity}`);
+    assert.ok(Number.isInteger(res.rank), `expected integer rank: ${rarity}`);
+  }
+  assert.ok(rarityRank('pokemon', 'Rare Secret') < rarityRank('pokemon', 'Rare Holo'), 'Rare Secret ranks before Rare Holo');
+  assert.ok(rarityRank('pokemon', 'Rare Holo') < rarityRank('pokemon', 'Uncommon'), 'Rare Holo ranks before Uncommon');
 });

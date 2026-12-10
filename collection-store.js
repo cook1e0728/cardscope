@@ -1,7 +1,10 @@
 // 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
 // 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?}；價格不存，只在看總值時向 /api/prices/reference 查。
 (root=>{
-  const CONDITIONS=[['','未指定'],['NM','近全新 NM'],['LP','輕微使用痕跡 LP'],['MP','中度使用痕跡 MP'],['HP','明顯使用痕跡 HP'],['DMG','損傷 DMG'],['SLAB','鑑定卡（不計入參考總值）']];
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+  // 保留繁中原文供 CSV 匯入相容，畫面顯示走翻譯。
+  const RAW_CONDITIONS=[['','未指定'],['NM','近全新 NM'],['LP','輕微使用痕跡 LP'],['MP','中度使用痕跡 MP'],['HP','明顯使用痕跡 HP'],['DMG','損傷 DMG'],['SLAB','鑑定卡（不計入參考總值）']];
+  const CONDITIONS=[['',t('未指定')],['NM',t('近全新 NM')],['LP',t('輕微使用痕跡 LP')],['MP',t('中度使用痕跡 MP')],['HP',t('明顯使用痕跡 HP')],['DMG',t('損傷 DMG')],['SLAB',t('鑑定卡（不計入參考總值）')]];
   const LIMITS={itemsMax:10000,fileMaxChars:2097152,idMax:128,finishMax:60,noteMax:200,quantityMax:999,costMax:10000000};
   const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,BACKUP_VERSIONS=[1,2]; // v2 adds the optional seriesId／game／region hints; v1 files still import
   const PROVIDER_LABELS={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'};
@@ -104,7 +107,7 @@
       const raw={};cols.forEach((key,at)=>{if(key)raw[key]=unquote(cells[at]??'')});
       // quantity is text in a CSV: digits only; anything else stays a string so the shared check rejects it
       if(/^\d+$/.test(raw.quantity))raw.quantity=Number(raw.quantity);
-      const label=raw.condition;if(label)raw.condition=CONDITIONS.find(([key,name])=>key===label||name===label)?.[0]??label;else raw.condition='';
+      const label=raw.condition;if(label)raw.condition=(CONDITIONS.find(([key,name])=>key===label||name===label)||RAW_CONDITIONS.find(([key,name])=>name===label))?.[0]??label;else raw.condition='';
       if('wish' in raw){const w=String(raw.wish).trim();if(w===''||/^(否|false|0|no|n)$/i.test(w))delete raw.wish;else if(/^(是|true|1|yes|y)$/i.test(w))raw.wish=true}
       if('trade' in raw){const t=String(raw.trade).trim();if(t==='')delete raw.trade;else if(/^\d+$/.test(t))raw.trade=Number(t)}
       if('cost' in raw){const c=String(raw.cost).trim();if(c==='')delete raw.cost;else if(/^\d+$/.test(c))raw.cost=Number(c)}

@@ -5,7 +5,7 @@
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const DAY_MS=86400000,STALE_DAYS=7,MIN_LOW=0.1,GAP_RATIO=3;let seq=0;
-  const SOURCES={cardmarket:{market:'Cardmarket',seller:'歐洲',plain:'歐洲 Cardmarket'},tcgplayer:{market:'TCGplayer',seller:'美國',plain:'美國 TCGplayer'}};
+  const SOURCES={cardmarket:{market:'Cardmarket',seller:t('歐洲'),plain:t('歐洲 Cardmarket')},tcgplayer:{market:'TCGplayer',seller:t('美國'),plain:t('美國 TCGplayer')}};
   const sourceInfo=p=>p==='cardmarket'?{market:'Cardmarket',seller:t('歐洲'),plain:t('歐洲 Cardmarket')}:p==='tcgplayer'?{market:'TCGplayer',seller:t('美國'),plain:t('美國 TCGplayer')}:{market:p,seller:'',plain:p};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const ms=date=>{const match=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(date||''));return match?Date.UTC(+match[1],+match[2]-1,+match[3]):NaN};
@@ -22,9 +22,12 @@
     for(const point of Array.isArray(item?.points)?item.points:[]){const time=ms(point?.date),twd=Number(point?.amountTwd);if(Number.isFinite(time)&&point?.amountTwd!=null&&Number.isFinite(twd)&&twd>0)byDate.set(time,{time,twd,amount:Number(point.amount),observedAt:point.observedAt||null})}
     // 即時價的日期算台北時間，才會和畫面上的來源更新時間同一天
     const observed=new Date(live?.observedAt||NaN).getTime(),liveTime=Number.isNaN(observed)?NaN:ms(new Date(observed+8*3600000).toISOString()),liveTwd=Number(live?.priceTwd),top=Math.max(0,...byDate.keys());
-    // 快照日期是 UTC、即時價是台北日：同一筆觀測會差一天，價格相同就不另加一個平盤點
+    // 快照日期是 UTC、即時價是台北日：同一筆觀測會差一天，價格相同就不另加一個平盤點，但更新最後一點台幣換算價讓圖表與頭條一致
     const repeat=top>0&&liveTime-top===DAY_MS&&Math.abs(byDate.get(top).amount-Number(live?.amount))<.005;
-    if(live&&Number.isFinite(liveTime)&&Number.isFinite(liveTwd)&&liveTwd>0&&!(top>liveTime)&&!repeat)byDate.set(liveTime,{time:liveTime,twd:liveTwd,amount:Number(live.amount),observedAt:live.observedAt});
+    if(live&&Number.isFinite(liveTime)&&Number.isFinite(liveTwd)&&liveTwd>0){
+      const targetTime=repeat?top:(top>liveTime?NaN:liveTime);
+      if(Number.isFinite(targetTime))byDate.set(targetTime,{...(byDate.get(targetTime)||{}),time:targetTime,twd:liveTwd,amount:Number(live.amount),observedAt:live.observedAt});
+    }
     return [...byDate.values()].sort((a,b)=>a.time-b.time);
   }
   const findRecord=(records,item,type)=>records.find(r=>r.priceType===type&&r.market===SOURCES[item.provider]?.market&&(r.variant||'')===(item.variant||'')&&(!r.cardId||r.cardId===item.cardId));
@@ -131,11 +134,11 @@
   // 到其他賣場搜這張卡：只放搜尋連結，不讀對方資料（條款查證見 docs/research/shop-scraping-terms-20261201.md）；日本賣場用日文名，台灣賣場用中文名，都加卡號。
   const SHOP_SEARCH=[
     ['jp','メルカリ',q=>`https://jp.mercari.com/search?keyword=${q}`],
-    ['jp','駿河屋',q=>`https://www.suruga-ya.jp/search?search_word=${q}`],
+    ['jp',t('駿河屋'),q=>`https://www.suruga-ya.jp/search?search_word=${q}`],
     ['jp','晴れる屋2',q=>`https://www.hareruya2.com/search?q=${q}`,'pokemon'],
-    ['tw','露天',q=>`https://www.ruten.com.tw/find/?q=${q}`],
-    ['tw','蝦皮',q=>`https://shopee.tw/search?keyword=${q}`],
-    ['tw','Yahoo拍賣',q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
+    ['tw',t('露天'),q=>`https://www.ruten.com.tw/find/?q=${q}`],
+    ['tw',t('蝦皮'),q=>`https://shopee.tw/search?keyword=${q}`],
+    ['tw',t('Yahoo拍賣'),q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
   ];
   function shopSearchLinks(card,gameId){
     const number=printedNumber(card),game=String(gameId?.id||gameId||card?.game?.id||card?.game||'');
