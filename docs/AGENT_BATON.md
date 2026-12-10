@@ -7,7 +7,7 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
-## 待決事項討論後一次實作（2026-12-10，PR #140 CI 通過，待合併部署）
+## 待決事項討論後一次實作（2026-12-10，PR #140 已合併 e3f6c26，Worker d7bb1dcb，未跑 kv-snapshots）
 - agy gemini-4-hydrogen-high 給建議，Claude 核對後定案並實作。
 - 做：
   - 卡牆預載：手機 eager 6／高優先 3，桌機 8／6。
