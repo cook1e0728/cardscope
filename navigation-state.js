@@ -177,7 +177,10 @@
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
       if(state.card&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
-      if(node('browseRegion'))node('browseRegion').value=state.region!=='all'?state.region:(state.series&&(C.series||[]).find(row=>row.id===state.series)?.region)||'all';
+      // 網址的 region 與系列不符（舊連結、手打）：該遊戲替這個版本另建了系列（航海王亞洲日文版是 tw- 系列）時，這個系列在該版本一定是 0 張，改用系列自己的版本；遊戲王等共用系列的遊戲照網址
+      const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
+      if(ownSeries?.region&&state.region!=='all'&&state.region!==ownSeries.region&&(C.series||[]).some(row=>row.game===ownSeries.game&&row.region===state.region))state.region=ownSeries.region;
+      if(node('browseRegion'))node('browseRegion').value=state.region!=='all'?state.region:ownSeries?.region||'all';
       cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort;
       if(node('priceFilter'))node('priceFilter').value=state.price;
       if(node('cardSort'))node('cardSort').value=state.sort;

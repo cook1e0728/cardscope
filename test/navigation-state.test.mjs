@@ -160,6 +160,18 @@ test('a series deep link without region takes the series own region from the cat
   assert.equal(unknown.nodes.get('browseRegion').value,'all','a series the catalog does not know leaves the region alone');
 });
 
+test('a region that has its own series for that game never shows another region\'s series as 0 cards',async()=>{
+  const op=[{id:'onepiece-official-eb-05',game:'onepiece',region:'ASIA'},{id:'onepiece-official-tw-eb-05',game:'onepiece',region:'TW'}];
+  const stale=navigationHarness('?game=onepiece&region=TW&series=onepiece-official-eb-05',op);
+  await stale.flush();
+  assert.equal(stale.nodes.get('browseRegion').value,'ASIA','亞洲日文版有自己的 tw- 系列，英文版系列配 TW 一定是 0 張');
+  assert.equal(new URL(stale.historyCalls.at(-1).url,'http://localhost').searchParams.get('region'),'ASIA');
+  const yg=[{id:'yugioh-ygoprodeck-glvi',game:'yugioh',region:'US'}];
+  const shared=navigationHarness('?game=yugioh&region=JP&series=yugioh-ygoprodeck-glvi',yg);
+  await shared.flush();
+  assert.equal(shared.nodes.get('browseRegion').value,'JP','遊戲王各版本共用系列，網址的 JP 照用');
+});
+
 test('opening a card from the list pushes one history entry; next/previous replace it, switching version replaces the card in the URL, and closing steps back once',async()=>{
   const h=navigationHarness('?game=pokemon&region=JP&series=s1');
   await h.flush();
