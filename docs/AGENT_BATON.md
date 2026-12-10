@@ -1,11 +1,32 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-09（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-10（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## 全站巡檢修正（2026-12-10，PR #139 已合併 f4bc6c0，Worker bdad4548，未跑 kv-snapshots）
+- 巡檢來源：agy gemini-4-hydrogen-high 唯讀審核、cardseek-testers 執行 48490887378（tom／amelie）、本機 Pixel 7／iPhone SE 模擬、效能、資料庫、卡圖抽測，另有 gemini-4-neon-high 做 17 站競品比較。
+- 已修並上線：
+  - 航海王／UA 代理：成功圖快取 30 天、同網址合併、並行上限 4、排隊 4 秒放棄；前端代理失敗不重試，改顯示卡名佔位。
+  - 遊戲王主圖優先用轉存圖。正式站驗 89631139 → supabase card-images。
+  - KV 配額寫前先讀；cost=3 第一筆也寫；eBay token 已存在不重寫。
+  - 遊戲頁跨遊戲搜尋隱藏版本選單；eBay 403 提示；BOT_PATTERN 不誤中 Cubot。
+  - 寶可夢美版稀有度 68 種全進排序。
+  - 107 個寫死中文鍵 × 5 語：語系檔要維持 indent=1＋sort_keys 格式，agy 會改成 2 格，要還原。
+  - 詳細頁即時參考價同步到走勢最後一點與卡牆；卡表／搜尋 20 秒逾時；韓文 keep-all。
+- 部署後觀察：
+  - eBay 搜尋回 EBAY_SEARCH_429，是 eBay 端限流，不是這次改動造成；明天再確認是否恢復。
+  - 航海王官方圖經 CF 仍多為 502（官方限制，不繞過）。
+- 待使用者決定：
+  - 卡圖縮圖（CF Image Transformations）。台版寶可夢 PNG 每張約 1.6 MB，系列頁一次載入 48–114 MB。
+  - 航海王英文官網圖備援。
+  - 收藏鈕放大到 44px。
+  - 競品建議的先後順序。
+  - iPhone 真機確認卡名左滑。
+- 仍待辦：日版寶可夢 eBay 英文名對照（agy 規格在 2026-12-10 對話：data/pokemon-ja-en.json＋resolvePokemonJaToEn，只進 ebayQueryName）；七龍珠 FB11-121 SCR 重複待查。
 
 ## 上一張／下一張稀有度、分享連結開卡（2026-12-10，PR #138 已合併 4f32ef5，Worker 8426dd9c，未跑 kv-snapshots）
 - recs-nav 稀有度自成一行，長的只在空格處換行；320 寬測中日韓英最長組合不溢出。
