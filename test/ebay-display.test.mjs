@@ -111,7 +111,7 @@ test('the CSP lets the listing thumbnails load from eBay and nothing else new', 
 
 test('bindPriceTrend puts the eBay block right above the graded block, inside the same lazy trigger', async () => {
   const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
-  assert.match(ui, /graded\.before\(ebay\);window\.PriceTimeline\.loadEbay\?\.\(ebay,\{card,onState:/);
+  assert.match(ui, /graded\.before\(ebay\);window\.PriceTimeline\.loadEbay\?\.\(ebay,\{card,ask:true,onState:/);
   assert.ok(ui.indexOf('graded.before(ebay)') > ui.indexOf("slot.dataset.loaded='1'") && ui.indexOf('graded.before(ebay)') < ui.indexOf('PriceTimeline.load(slot'));
 });
 
@@ -145,4 +145,20 @@ test('ADR 0063: a tier that failed to load says so, and Japan-only numbers add j
   assert.match(html, /查詢時間/);
   assert.match(T.ebayQueryString({ nameEn: 'Ralts', officialCardNumber: '083', printings: [{ region: 'JP', localCardNumber: '083' }, { region: 'US', localCardNumber: '211' }] }), /&jp=1$/);
   assert.doesNotMatch(T.ebayQueryString({ nameEn: 'Glaceon ex', officialCardNumber: '150', printings: [{ region: 'JP', localCardNumber: '206' }, { region: 'US', localCardNumber: '150' }] }), /jp=1/);
+});
+
+test('loadEbay ask：先只放按鈕不查 eBay，點了才查一次', async () => {
+  const urls = [], states = [];
+  let onClick = null;
+  const slot = { dataset: {}, innerHTML: '', isConnected: true, querySelector: sel => sel === '[data-ebay-ask]' ? { addEventListener: (type, fn) => { onClick = fn; } } : null };
+  const fetchFn = async url => { urls.push(url); return { ok: true, status: 200, json: async () => ({ data: { status: 'ok', items: [item(1)] } }) }; };
+  const card = { nameEn: 'Pikachu ex', printings: [{ localCardNumber: '025/165' }] };
+  await T.loadEbay(slot, { card, fetchFn, ask: true, onState: s => states.push(s) });
+  assert.deepEqual(urls, []);
+  assert.match(slot.innerHTML, /data-ebay-ask/);
+  assert.deepEqual(states, ['ask']);
+  onClick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165&tiers=1']);
+  assert.equal(states.at(-1), 'yes');
 });

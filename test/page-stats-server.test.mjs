@@ -255,7 +255,7 @@ test('/api/hot-cards: not-configured answer, row shape without open counts, one-
     assert.equal(body.meta.windowDays,7);
     assert.equal(body.meta.minOpens,3);
     assert.ok(!Number.isNaN(Date.parse(body.meta.generatedAt)));
-    assert.equal(JSON.stringify(body).includes('99'),false,'no open counts');
+    assert.equal(JSON.stringify({...body,meta:{...body.meta,generatedAt:''}}).includes('99'),false,'no open counts'); // generatedAt 的毫秒可能剛好含 99
     assert.deepEqual(JSON.parse(state.requests.find(r=>r.path==='/rest/v1/rpc/card_hot_top').body),{p_days:7,p_limit:12,p_min:3});
     for(let i=0;i<3;i++)await fetch(base+'/api/hot-cards');
     assert.equal(state.hotTopCalls,1,'cached for an hour');

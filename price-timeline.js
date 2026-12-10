@@ -382,6 +382,8 @@
     const query=ebayQueryString(card);
     if(!slot||slot.dataset.ebayState)return;
     if(!query)return onState?.('na');
+    // ask：先只放按鈕，使用者點了才查。爬蟲打開卡片頁會自動查 eBay，把每日額度用光（2026-12-10 eBay 回 429）
+    if(opts.ask){slot.dataset.ebayState='ask';slot.innerHTML=`<section class="ptl-now ebay-listings"><h4>${t('eBay 現售掛牌價')}</h4><p class="meta">${t('點了才向 eBay 查詢，避免每日查詢額度被自動用完。')} <button type="button" class="ptl-retry" data-ebay-ask>${t('查 eBay 掛單')}</button></p></section>`;slot.querySelector?.('[data-ebay-ask]')?.addEventListener?.('click',()=>{slot.dataset.ebayState='';loadEbay(slot,{...opts,ask:false})},{once:true});return onState?.('ask')}
     slot.dataset.ebayState='loading';slot.innerHTML=ebayMarkup({status:'loading'});
     let body=null,status=0;
     try{const response=await fetchFn(`/api/ebay-listings?${query}&tiers=1`);status=response.status;if(response.ok)body=await response.json()}catch{body=null}
@@ -474,7 +476,7 @@
   const ebayState=data=>data?.status==='ok'?(data.tiers?tierItems(data):ebayItems(data.items)).length?'yes':'no':data?.status==='no-match'||data?.status==='not-configured'?'no':'error';
   const gradedState=data=>data?.status==='ok'?'yes':data?.status==='daily-limit'?'error':'no';
   const ovNature=p=>({cardmarket:t('參考價'),tcgplayer:t('市價')})[p]||t('參考價');
-  const ovState=s=>({loading:[t('讀取中…'),'wait'],yes:[t('有'),'yes'],no:[t('沒有'),'no'],error:[t('查不到'),'no'],na:[t('不查詢'),'no']})[s]||[t('查不到'),'no'];
+  const ovState=s=>({loading:[t('讀取中…'),'wait'],yes:[t('有'),'yes'],no:[t('沒有'),'no'],error:[t('查不到'),'no'],na:[t('不查詢'),'no'],ask:[t('點了才查'),'wait']})[s]||[t('查不到'),'no'];
   const OV_EBAY_ID='ebay-listings',OV_GRADED_ID='graded-prices';
   function platformsBlock(platforms,searchName){
     if(platforms===undefined)return `<p class="meta" role="status">${t('正在讀取價格紀錄…通常幾秒內完成')}</p>`;
