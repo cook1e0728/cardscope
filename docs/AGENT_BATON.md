@@ -7,6 +7,24 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 待決事項討論後一次實作（2026-12-10，PR #140 CI 通過，待合併部署）
+- agy gemini-4-hydrogen-high 給建議，Claude 核對後定案並實作。
+- 做：
+  - 卡牆預載：手機 eager 6／高優先 3，桌機 8／6。
+  - iPhone 卡名防選字、touch-action:pan-y、touchmove。
+  - 本彈大獎異圖編號。
+  - `/api/search?illustrator=`（目前只有 tcgdex 日版 1,157 張、pokemontcg 711 張有繪師資料）。
+  - 日本網購／YGOPRODeck 更新時間；收藏總值跟分頁。
+  - data/pokemon-ja-en.json（PokeAPI BSD-3）→ card-detail 回傳 ebayQueryName。
+- 不做：
+  - CF Image Transformations（額度 5,000 < 12,297，且違反 ADR 0031）。
+  - 航海王英文圖備援（en 一樣 502）。
+  - 收藏鈕放大（已 44px）。
+  - 搜尋俗稱表（資料正確性風險）。
+- 已知小限制：
+  - 繪師搜尋網址只寫 ?q=名稱，重新整理會變成一般名稱搜尋。
+  - 繪師搜尋冷查詢約 3 秒（metadata 沒有索引）。
+
 ## 全站巡檢修正（2026-12-10，PR #139 已合併 f4bc6c0，Worker bdad4548，未跑 kv-snapshots）
 - 巡檢來源：agy gemini-4-hydrogen-high 唯讀審核、cardseek-testers 執行 48490887378（tom／amelie）、本機 Pixel 7／iPhone SE 模擬、效能、資料庫、卡圖抽測，另有 gemini-4-neon-high 做 17 站競品比較。
 - 已修並上線：
