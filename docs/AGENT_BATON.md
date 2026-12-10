@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 手機卡片工具列改折行（2026-12-10，PR #141 已合併 500e796，Worker a2d72368，純前端未跑 kv-snapshots）
+- 手機（≤760px）#cardControls 不再橫向捲動，改折行；排序、圖鑑／清單不用滑就看得到。
+- 排序與稀有度寬度依目前選項實際字寬：ui-enhancements.js `fitCardFilters` 寫 `--fit`，CSS 當 flex-basis；放不下第二個換行、不截斷。原生下拉箭頭不吃 padding，右內距 6px。桌機不變。
+- 日文「すべてのレアリティ」改「全レアリティ」。五語系 × 320／375 實測、正式站 375 實測通過；未經 iPhone 實機。
+
 ## 待決事項討論後一次實作（2026-12-10，PR #140 已合併 e3f6c26，Worker d7bb1dcb，未跑 kv-snapshots）
 - agy gemini-4-hydrogen-high 給建議，Claude 核對後定案並實作。
 - 做：
