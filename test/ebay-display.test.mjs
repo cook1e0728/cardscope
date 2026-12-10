@@ -75,10 +75,13 @@ test('loadEbay queries by English name and card number only, once, and skips car
   assert.equal(urls.at(-1), '/api/ebay-listings?name=Luffy&number=OP05-060&tiers=1');
 });
 
-test('loadEbay hides the block on 400 and shows a short message on any other failure', async () => {
+test('loadEbay hides the block on 400, shows site-only note without retry on 403, and shows a short message on any other failure', async () => {
   const card = { nameEn: 'Pikachu', officialCardNumber: '25' };
   const run = async fetchFn => { const slot = { dataset: {}, innerHTML: '', isConnected: true }; await T.loadEbay(slot, { card, fetchFn }); return slot.innerHTML; };
   assert.equal(await run(async () => ({ ok: false, status: 400 })), '');
+  const forbiddenHtml = await run(async () => ({ ok: false, status: 403 }));
+  assert.match(forbiddenHtml, /這項查詢只在本站頁面提供/);
+  assert.doesNotMatch(forbiddenHtml, /data-ebay-retry/);
   assert.match(await run(async () => ({ ok: false, status: 502 })), /暫時讀不到/);
   assert.match(await run(async () => { throw new Error('offline'); }), /暫時讀不到/);
   assert.match(await run(async () => ({ ok: true, status: 200, json: async () => ({ data: { status: 'no-match', items: [] } }) })), /目前沒有對得上這張卡的掛牌/);

@@ -257,6 +257,8 @@ html.side-open{overflow:hidden}
 /* 版本選單只在「全部遊戲」的搜尋結果出現（遊戲頁用系列橫幅裡的版本按鈕）；沒有的時候整段不顯示 */
 #sideNav .side-sec-region{display:none}
 body[data-side="results"] #sideNav .side-sec-region{display:block}
+/* 跨遊戲搜尋隱藏版本選單時，確保 hidden 屬性不被 display:block／inline-flex 蓋過 */
+body[data-side="results"] #sideNav .side-sec-region[hidden],html.look-clean body[data-view] :is(.mobile-region-pill,.mobile-scope-sep)[hidden]{display:none}
 /* 遊戲：一列一個，Logo 在左；手機選單改兩欄 */
 #sideNav #channels{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;overflow:visible;min-height:0}
 #sideNav .channel[data-ip]{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-width:0;min-height:var(--btn-h);margin:0;padding:4px 10px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:var(--v2-ink);text-align:left;animation:none;transform:none;transition:transform .14s var(--ease),background-color .14s var(--ease)}
@@ -1357,17 +1359,18 @@ html.look-clean body[data-view] a.load-more{line-height:var(--btn-h,44px)}
 html.look-clean .detail-related{margin:40px 0 0;padding:28px 0 0;border:0;border-top:2px solid var(--v2-ink);border-radius:0;background:transparent;box-shadow:none}
 html.look-clean .detail-related .recs-title{margin:0 0 4px;font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--v2-ink)}
 html.look-clean .detail-related .recs-lede{margin:0 0 24px;font-size:var(--fs-sub);color:var(--v2-ink-2)}
-html.look-clean .detail-related .recs-nav{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--v2-line);border-bottom:1px solid var(--v2-line)}
+/* 兩欄維持等寬不因長卡名／長稀有度撐寬，並讓數字與稀有度可在窄欄內安全折行 */
+html.look-clean .detail-related .recs-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--v2-line);border-bottom:1px solid var(--v2-line)}
 html.look-clean .detail-related .recs-nav a{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:12px 0;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
 html.look-clean .detail-related .recs-nav-next{grid-column:2;justify-content:flex-end;text-align:right}
 html.look-clean .detail-related .recs-nav-prev+.recs-nav-next{border-left:1px solid var(--v2-line);padding-left:16px}
 html.look-clean .detail-related .recs-nav-prev{padding-right:16px}
 html.look-clean .detail-related .recs-nav a>span{min-width:0}
 html.look-clean .detail-related .recs-nav img{display:block;width:40px;height:auto;flex:none}
-html.look-clean .detail-related .recs-nav small{display:block;font-size:var(--fs-note);color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+html.look-clean .detail-related .recs-nav small{display:block;font-size:var(--fs-note);color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 html.look-clean .detail-related .recs-nav b{font-size:var(--fs-14);font-weight:600;color:var(--v2-ink);overflow-wrap:anywhere}
 /* 稀有度自成一行（「Rare Prism Star」不會半截跟在卡名後面）；太長才在空格處換行，不撐破窄欄，左右兩張排法一致 */
-html.look-clean .detail-related .recs-nav b .rarity-code{display:block;width:fit-content;margin-top:2px;overflow-wrap:break-word;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
+html.look-clean .detail-related .recs-nav b .rarity-code{display:block;width:fit-content;max-width:100%;margin-top:2px;overflow-wrap:break-word;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
 html.look-clean .detail-related .recs-nav-next b .rarity-code{margin-left:auto}
 html.look-clean .detail-related .rec-block{padding:28px 0;border-bottom:1px solid var(--v2-line)}
 html.look-clean .detail-related .rec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}

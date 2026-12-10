@@ -78,6 +78,8 @@ test('card image falls back to the other versions before showing 圖片待補',(
   assert.match(standIn,/data-fallbacks="\[&quot;\/en\.png&quot;\]"/);
   assert.match(standIn,/其他版本卡圖/);
   assert.match(h.run("resilientImage(null,'測試卡','圖片待補')"),/<b>圖片待補<\/b>/);
+  assert.match(h.run("resilientImage('/x.png','測試卡','圖片待補')"),/<b>測試卡<\/b><small>圖片待補<\/small>/);
+  assert.match(h.run("resilientImage('/x.png','','圖片待補')"),/<b>圖片待補<\/b><small>圖片待補<\/small>/);
   assert.match(h.run("resilientImage('https://product-images.tcgplayer.com/fit-in/400x400/1.jpg','測試卡','圖片待補')"),/TCGplayer 卡圖/);
 });
 
@@ -91,6 +93,11 @@ test('card detail prefers provider high-resolution images before thumbnails',()=
   assert.ok(sources.indexOf('https://images.pokemontcg.io/swsh10/001.png')>0);
   const derived=h.run("cardImageSourceCandidates({images:[],printings:[]},{imageUrl:'https://images.ygoprodeck.com/images/cards_small/46986414.jpg'})");
   assert.equal(derived[0],'https://images.ygoprodeck.com/images/cards/46986414.jpg');
+  const ygo=h.run("cardImageSourceCandidates({game:'yugioh',images:[{imageUrl:'https://example.supabase.co/storage/v1/object/public/card-images/yugioh/89631139.jpg'}],printings:[{imageUrl:'https://www.db.yugioh-card.com/yugiohdb/get_image.action?cid=4007&ciid=18'}]},{imageUrl:'https://www.db.yugioh-card.com/yugiohdb/get_image.action?cid=4007&ciid=18'})");
+  assert.equal(ygo[0],'https://example.supabase.co/storage/v1/object/public/card-images/yugioh/89631139.jpg');
+  assert.equal(ygo[1],'https://www.db.yugioh-card.com/yugiohdb/get_image.action?cid=4007&ciid=18');
+  const pkm=h.run("cardImageSourceCandidates({game:'pokemon',images:[{imageUrl:'https://cache.example/x.jpg'}],printings:[{imageUrl:'https://assets.tcgdex.net/jp/sv2a/001/low.webp'}]},{imageUrl:'https://assets.tcgdex.net/jp/sv2a/001/low.webp'})");
+  assert.equal(pkm[0],'https://assets.tcgdex.net/jp/sv2a/001/high.webp');
 });
 
 test('mobile layout constrains header, dialogs, filters, and long text to the viewport',async()=>{

@@ -832,12 +832,12 @@ globalThis.fetch = async (input, init) => {
   const workerHandler = createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache });
   const env = createWorkerEnv(mockPort, { supabase: true, supabase2: true });
 
-  async function callBoth(path, { method = 'GET', headers = {}, body, compareJson = true, stripKeys = [] } = {}) {
+  async function callBoth(path, { method = 'GET', headers = {}, body, compareJson = true, stripKeys = [], expectedCacheControl } = {}) {
     const nodeRes = await fetch(`${nodeServer.baseUrl}${path}`, { method, headers, body });
     const workerReq = new Request(`https://cardseektcg.com${path}`, { method, headers, body });
     const workerRes = await workerHandler.fetch(workerReq, env);
     assert.equal(workerRes.status, nodeRes.status, `${method} ${path} status mismatch`);
-    assertApiSecurityHeaders(workerRes, nodeRes.headers.get('cache-control'));
+    assertApiSecurityHeaders(workerRes, expectedCacheControl ?? nodeRes.headers.get('cache-control'));
     if (method === 'HEAD') {
       assert.equal(await workerRes.text(), '');
       return { nodeRes, workerRes };
@@ -874,7 +874,7 @@ globalThis.fetch = async (input, init) => {
 
   // 7. images-onepiece (200 bytes + edgeCache 命中 + 400 + 502 + >5MB)
   const opImgUrl = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP05-001.png');
-  const opResPair = await callBoth(`/api/images/onepiece?url=${opImgUrl}`, { compareJson: false });
+  const opResPair = await callBoth(`/api/images/onepiece?url=${opImgUrl}`, { compareJson: false, expectedCacheControl: 'public, max-age=2592000, stale-while-revalidate=604800' });
   assert.deepEqual(Buffer.from(await opResPair.workerRes.arrayBuffer()), Buffer.from(await opResPair.nodeRes.arrayBuffer()));
   const extBeforeCache = state.extCalls.filter(x => x === 'onepiece').length;
   const cachedOpRes = await workerHandler.fetch(new Request(`https://cardseektcg.com/api/images/onepiece?url=${opImgUrl}`), env);

@@ -273,12 +273,15 @@ export function browseHasUsableImage(row) {
 }
 
 export function cardImageFields(card, printings) {
+  const image = (card?.images || []).find(browseHasUsableImage);
+  const imageFields = image
+    ? { imageUrl: image.imageUrl, imageSource: image.source, imageRightsStatus: image.imageRightsStatus, imageLicenseExpiresAt: image.imageLicenseExpiresAt || null }
+    : null;
+  // 遊戲王官方印刷圖常出現 Coming Soon 佔位，有可用快取圖時優先採用。
+  if (card?.game === 'yugioh' && imageFields) return imageFields;
   const printing = (printings || []).find(p => p.imageUrl && !p.imageRehostRequired);
   if (printing) return { imageUrl: printing.imageUrl };
-  const image = (card?.images || []).find(browseHasUsableImage);
-  return image
-    ? { imageUrl: image.imageUrl, imageSource: image.source, imageRightsStatus: image.imageRightsStatus, imageLicenseExpiresAt: image.imageLicenseExpiresAt || null }
-    : { imageUrl: null };
+  return imageFields || { imageUrl: null };
 }
 
 export const REGION_PRIORITY = { JP: 0, TW: 1, US: 2, KR: 3, ASIA: 4 };
@@ -1261,11 +1264,13 @@ export function canonicalizeCatalog(catalog) {
     }).sort(comparePrintings);
     const preferred = card.printings[0];
     const usable = card.printings.find(browseHasUsableImage);
+    // 遊戲王主圖優先改用快取卡圖，避免 Konami 官方圖床回傳 Coming Soon 佔位圖。
+    const usableCardImage = card.game === 'yugioh' ? (card.images || []).find(browseHasUsableImage) : null;
     card.region = preferred?.region || card.region || null;
     card.language = preferred?.language || card.language || null;
     card.referenceRegion = preferred?.region || null;
     card.referencePrintingId = preferred?.id || preferred?.cardId || null;
-    card.imageUrl = usable?.imageUrl || (imageRightsAllowDisplay(card.imageRightsStatus, card.imageLicenseExpiresAt, imageSourceOf(card)) ? card.imageUrl : null);
+    card.imageUrl = usableCardImage?.imageUrl || usable?.imageUrl || (imageRightsAllowDisplay(card.imageRightsStatus, card.imageLicenseExpiresAt, imageSourceOf(card)) ? card.imageUrl : null);
     card.printings = card.printings.map(printing => (browseHasUsableImage(printing) ? printing : { ...printing, imageUrl: null }));
     card.images = (card.images || []).map(item => (browseHasUsableImage(item) ? item : { ...item, imageUrl: null }));
   }
@@ -1491,7 +1496,8 @@ export async function hotCardRowsFromIds(ids, fetchRows, { secondDbConfigured = 
         card_id: card.id, name_zh: card.name_zh, name_ja: card.name_ja, name_en: card.name_en,
         card_number: firstPrinting.get(card.id)?.local_card_number || card.official_card_number || null,
         series_code: serie?.official_code || null, series_name: serie?.name_zh || serie?.name_ja || serie?.name_en || null,
-        game: card.game_id, image_url: printingImage.get(card.id) || cardImage.get(card.id) || null
+        // 遊戲王熱門卡優先用 card_images 快取圖，避開 Konami 官方 Coming Soon 佔位圖。
+        game: card.game_id, image_url: (card.game_id === 'yugioh' ? cardImage.get(card.id) || printingImage.get(card.id) : printingImage.get(card.id) || cardImage.get(card.id)) || null
       };
     });
   };

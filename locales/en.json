@@ -891,6 +891,7 @@
  "這裡列出每個遊戲的資料從哪裡來。卡圖的著作權屬於各權利人，CardSeek 沒有取得授權，只依各來源的使用條件顯示。價格都是參考價，不是成交價，也不是台灣店家的價格；只供參考，不是買賣或投資建議，交易請以賣場實際價格為準，本站不負擔交易損益。": "Here is where each game's data comes from. Card artwork belongs to its respective rights holders; CardSeek is not officially licensed and displays images under each source's terms. All prices are reference prices—not sold prices or local store prices—for reference only and not financial advice. Always check actual marketplace prices; CardSeek is not responsible for any trading gains or losses.",
  "這週 {from} 到 {to}": "This week {from} to {to}",
  "這週 {from} 到 {to}，{amount}": "This week {from} to {to}, {amount}",
+ "這項查詢只在本站頁面提供": "This lookup is only available on this site",
  "連到別人的伺服器": "Connections to Third-Party Servers",
  "連線失敗，請稍後再試": "Connection failed, please try again later",
  "連續 180 天沒有任何裝置更新，雲端的收藏資料會自動刪除。": "Cloud collections with no device updates for 180 consecutive days are automatically deleted.",

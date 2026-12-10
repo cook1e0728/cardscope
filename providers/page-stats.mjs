@@ -3,7 +3,8 @@
 // Counts live in memory and are added into one database row per Taipei day by the page_stats_add RPC.
 
 export const PAGE_KINDS = ['home', 'game', 'series', 'card', 'search', 'other', 'bot'];
-const BOT_PATTERN = /bot|crawl|spider|slurp|facebookexternalhit|preview|uptimerobot|curl|wget|python|headless/i;
+// bot 採詞界比對並排除 Cubot 手機型號，避免把一般 Android 瀏覽器誤算成爬蟲。
+const BOT_PATTERN = /\b(?!cubot\b)[a-z]*bot(?:\b|\/)|crawl|spider|slurp|facebookexternalhit|preview|uptimerobot|curl|wget|python|headless/i;
 
 export const isBot = userAgent => BOT_PATTERN.test(String(userAgent || ''));
 

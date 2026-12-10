@@ -247,7 +247,9 @@ function cardWatermarkOptions(card,src){const embeddedSample=cardHasEmbeddedSamp
 
 // 卡圖載入事件（markup 的 data-img-error="card"）：error／load 不冒泡，用 document 的 capture 監聽；其他種類的圖在 ui-actions.js。
 function cardImageFailed(img){
-  if(!img.dataset.retried){img.dataset.retried='1';img.style.visibility='hidden';setTimeout(()=>{img.src=img.src+(img.src.includes('?')?'&':'?')+'retry=1'},1500);return}
+  // 本站圖片代理已在 Worker 等過逾時，不再延遲 1.5 秒重試同一網址，直接進備援或佔位。
+  const isProxy=/(?:^|\/\/[^/]+)\/api\/images\/onepiece(?:[?#]|$)/.test(String(img.src||''));
+  if(!isProxy&&!img.dataset.retried){img.dataset.retried='1';img.style.visibility='hidden';setTimeout(()=>{img.src=img.src+(img.src.includes('?')?'&':'?')+'retry=1'},1500);return}
   const next=JSON.parse(img.dataset.fallbacks||'[]');
   if(next.length){img.dataset.fallbacks=JSON.stringify(next.slice(1));img.src=next[0];return}
   img.hidden=true;img.nextElementSibling.hidden=false;const sample=img.parentElement.querySelector('.card-sample-watermark');if(sample)sample.hidden=true;
@@ -265,7 +267,8 @@ function resilientImage(src,alt,message,options={}){
   if(!src)return missingImageMarkup(message,options.rgb);
   const sample=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark" aria-hidden="true">SAMPLE</span>`;
   const note=/^https:\/\/product-images\.tcgplayer\.com\//.test(src)?`<span class="card-lang-note" title="${e(t('官方與 TCGdex 都沒有這張卡的圖，暫用 TCGplayer 的商品圖'))}">${t('TCGplayer 卡圖')}</span>`:options.englishStandIn?`<span class="card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用英文版同一張卡的圖；卡面文字不同'))}">${t('英文版卡圖')}</span>`:otherVersion?`<span class="card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(options.otherVersionLabel||t('其他版本卡圖'))}</span>`:'';
-  return `<img src="${e(src)}" alt="${e(alt)}" loading="lazy"${fallbacks.length?` data-fallbacks="${e(JSON.stringify(fallbacks))}"`:''} data-img-error="card"><span class="image-fallback unified-image-fallback" hidden><b>${t('圖片待補')}</b><small>${e(message||t('圖片來源尚未收錄'))}</small></span>${sample}${note}`;
+  const fallbackTitle=String(alt||'').trim();
+  return `<img src="${e(src)}" alt="${e(alt)}" loading="lazy"${fallbacks.length?` data-fallbacks="${e(JSON.stringify(fallbacks))}"`:''} data-img-error="card"><span class="image-fallback unified-image-fallback" hidden><b>${fallbackTitle?e(fallbackTitle):t('圖片待補')}</b><small>${e(message||t('圖片來源尚未收錄'))}</small></span>${sample}${note}`;
 }
 
 function installViewToggle(){
@@ -450,6 +453,8 @@ function syncPageTitle(){
   try{const title=pageTitleFor(currentTitleView());if(document.title!==title)document.title=title}catch{/* 標題只是輔助：算不出來就保留原標題 */}
   try{syncSeriesCrumbs()}catch{/* 麵包屑也是輔助 */}
   try{syncHeadingHierarchy()}catch{}
+  // 搜尋與切頁時同步側欄與手機頂欄版本選單的顯示狀態。
+  try{window.syncMobileHeaderScope?.();window.cardscopeSideNav?.sync?.()}catch{}
 }
 window.syncPageTitle=syncPageTitle;
 // 麵包屑：系列頁卡牆上方「遊戲 › 版本 › 系列」，詳細頁頂端再加卡名。前面幾格是站內連結（data-spa，由 navigation-state.js 以 pushState 導覽；詳細頁開著時先關掉）；最後一格是目前頁（aria-current，不是連結）。
@@ -743,11 +748,14 @@ const sameLang=(a,b)=>{const k=v=>{const x=String(v||'').split('-');return `${x[
 function cardImageSourceCandidates(card,selectedPrinting){
   const candidates=[];
   const add=value=>collectImageSources(value).forEach(source=>{for(const candidate of [providerHighResolutionSource(source),source]){if(!candidate)continue;const displaySource=typeof displayImageUrl==='function'?displayImageUrl(candidate):candidate;if(!candidates.includes(displaySource))candidates.push(displaySource)}});
+  // 遊戲王官方印刷圖常是 Coming Soon 佔位，若有快取卡圖則優先作為主圖候選。
+  const ygoCachedFirst=cardGameId(card)==='yugioh'&&Array.isArray(card?.images)&&card.images.some(item=>collectImageSources(item).length>0);
+  if(ygoCachedFirst)add(card.images);
   // Keep the selected region/language first. The API may provide explicit high-resolution
   // fields on either the printing or its card_images record; use those when available.
   add(selectedPrinting?.metadata);
   add(selectedPrinting);
-  if(selectedPrinting&&Array.isArray(card?.images)){
+  if(!ygoCachedFirst&&selectedPrinting&&Array.isArray(card?.images)){
     const sameLanguage=card.images.filter(item=>!selectedPrinting.language||!item.language||item.language===selectedPrinting.language);
     add(sameLanguage);
   }
@@ -1487,7 +1495,12 @@ function installMobileCompactHeader(){
     gameSel.value=currentGame;
     const visual=typeof window.gameNavImage==='function'?window.gameNavImage(currentGame):'/assets/brand/web/cardscope-rabbit-mark-96.webp';
     if(logo&&visual)logo.src=visual;
-    if(regionSelect){
+    // 在遊戲頁搜尋是跨遊戲、不分版本，隱藏無效的版本下拉避免誤導切換。
+    const hideRegion=typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all';
+    const regPill=regSel?.closest?.('.mobile-region-pill'),sep=host.querySelector('.mobile-scope-sep');
+    if(regPill){regPill.hidden=hideRegion;regPill.style.display=hideRegion?'none':''}
+    if(sep){sep.hidden=hideRegion;sep.style.display=hideRegion?'none':''}
+    if(!hideRegion&&regionSelect){
       const opts=[...regionSelect.options].map(o=>`<option value="${e(o.value)}">${e(o.value==='all'?t('全版本'):o.textContent)}</option>`).join('');
       if(regSel.innerHTML!==opts)regSel.innerHTML=opts;
       regSel.value=regionSelect.value||'all';
@@ -1497,6 +1510,7 @@ function installMobileCompactHeader(){
   regSel.onchange=()=>{if(!regionSelect)return;regionSelect.value=regSel.value;regionSelect.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(sync,30)};
   if(regionSelect)regionSelect.addEventListener('change',sync);
   document.addEventListener('cardscope:browse',sync);
+  document.addEventListener('cardscope:search',sync);
   if(typeof MutationObserver!=='undefined'&&document.body)new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['data-game','data-view']});
   sync();
   window.syncMobileHeaderScope=sync;
@@ -1520,8 +1534,9 @@ if($('cards')&&typeof MutationObserver==='function'){let frame=0;new MutationObs
 // 手機／平板的全螢幕詳細頁：左右滑換卡（走勢圖、表格、輸入元件上的橫向手勢、螢幕邊緣的返回手勢不算）
 (()=>{let start=null;
   // 手指落在「你可能有興趣」整區（含上一張／下一張那排）、卡片列、插畫列（就算目前沒超出寬度）或任何可左右捲動的區塊：橫向手勢是捲那一列，不換卡。外層 .dialog 不算，否則展開說明氣泡撐寬時整頁都不能滑
-  const inScrollX=el=>{for(;el&&el.id!=='modal'&&!el.classList.contains('dialog');el=el.parentElement){if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true}return false};
-  document.addEventListener('touchstart',event=>{const t=event.touches[0];start=!event.target.closest?.('#modal')||window.detailMode()!=='page'||event.touches.length!==1||$('cardZoom')?.classList.contains('open')||$('stripShowcase')?.classList.contains('open')||t.clientX<32||t.clientX>innerWidth-32||event.target.closest?.('.detail-related,.shelf,.art-strip,.ptl-chart,.version-prices,.ptl-table,input,select,textarea,[role="slider"],[role="region"]')||inScrollX(event.target)?null:{x:t.clientX,y:t.clientY}},{passive:true});
+  // 觸控目標若是文字節點，先轉回父元素才不會因缺少 closest／classList 而失敗或漏判。
+  const inScrollX=el=>{if(el?.nodeType===3)el=el.parentElement;for(;el&&el.id!=='modal'&&!el.classList?.contains('dialog');el=el.parentElement){if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true}return false};
+  document.addEventListener('touchstart',event=>{const t=event.touches[0],target=event.target?.nodeType===3?event.target.parentElement:event.target;start=!target?.closest?.('#modal')||window.detailMode()!=='page'||event.touches.length!==1||$('cardZoom')?.classList.contains('open')||$('stripShowcase')?.classList.contains('open')||t.clientX<32||t.clientX>innerWidth-32||target.closest?.('.detail-related,.shelf,.art-strip,.ptl-chart,.version-prices,.ptl-table,input,select,textarea,[role="slider"],[role="region"]')||inScrollX(target)?null:{x:t.clientX,y:t.clientY}},{passive:true});
   document.addEventListener('touchend',event=>{if(!start)return;const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)>=64&&Math.abs(dx)>Math.abs(dy)*1.6)openAdjacentCard(dx<0?1:-1)},{passive:true});
   // iOS 系統接管手勢（邊緣返回等）時只送 touchcancel，不清起點會讓下一次觸控誤判成滑動
   document.addEventListener('touchcancel',()=>{start=null},{passive:true});
