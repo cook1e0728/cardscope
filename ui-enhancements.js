@@ -428,7 +428,7 @@ function currentTitleView(){
   const row=browse.seriesId&&(C.series||[]).find(item=>item.id===browse.seriesId);
   if(!row)return{kind:'game',game:label(game)};
   const count=seriesTotals.get(row.id)||(cardFilters.rarity==='all'&&browse.total>0?browse.total:null);
-  return{kind:'series',name:row.nameZh||row.nameJa||row.nameEn||row.nameKo||row.officialCode,region:TITLE_REGIONS[row.region]||'',game:label(game),count};
+  return{kind:'series',name:row.nameZh||row.nameJa||row.nameEn||row.nameKo||row.officialCode,region:(row.region==='TW'&&game==='onepiece'?'亞洲日文版':TITLE_REGIONS[row.region])||'',game:label(game),count};
 }
 function syncHeadingHierarchy(){
   if(typeof document==='undefined')return;
@@ -1203,10 +1203,10 @@ async function mountRelatedCards(box,id,stale,ctx={}){
         const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',label=dir==='prev'?(num?t('← 上一張 {num}',{num}):t('← 上一張')):(num?t('下一張 {num} →',{num}):t('下一張 →')),text=`<span><small>${label}</small><b>${e(name(item))}${r?' '+r:''}</b></span>`;
         return `<a class="recs-nav-${dir}" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${dir==='prev'?recImg(item,40)+text:text+recImg(item,40)}</a>`;
       };
-      parts.push(`<nav class="recs-nav" aria-label="${e(t('同系列上下張'))}">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
+      parts.push(`<p class="rec-why recs-nav-cap">${t('同系列上下張')}</p><nav class="recs-nav" aria-label="${e(t('同系列上下張'))}">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
     }
     if(otherStrips.length){
-      parts.push(block(t('這套還有{n}組插畫',{n:otherStrips.length}),t('同一套裡其他畫家的連圖插畫'),`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'',btn=showcaseBtn(s),foot=il||btn?`<div class="strip-pair-foot">${il?`<p class="strip-by">${t('畫家 {il}',{il:e(il)})}</p>`:''}${btn}</div>`:'';return `<div class="strip-pair-col">${renderStrip(s,76)}${foot}</div>`}).join('')}</div>`));
+      parts.push(block(otherStrips.length===1?t('這套還有1組插畫'):t('這套還有{n}組插畫',{n:otherStrips.length}),t('同一套裡其他畫家的連圖插畫'),`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'',btn=showcaseBtn(s),foot=il||btn?`<div class="strip-pair-foot">${il?`<p class="strip-by">${t('畫家 {il}',{il:e(il)})}</p>`:''}${btn}</div>`:'';return `<div class="strip-pair-col">${renderStrip(s,76)}${foot}</div>`}).join('')}</div>`));
     }
     if(groupItems.length){
       const why=e([...new Set(groupItems.map(x=>x.groupLabel).filter(Boolean))].join('、'));
@@ -1521,8 +1521,10 @@ if($('cards')&&typeof MutationObserver==='function'){let frame=0;new MutationObs
 (()=>{let start=null;
   // 手指落在「你可能有興趣」整區（含上一張／下一張那排）、卡片列、插畫列（就算目前沒超出寬度）或任何可左右捲動的區塊：橫向手勢是捲那一列，不換卡。外層 .dialog 不算，否則展開說明氣泡撐寬時整頁都不能滑
   const inScrollX=el=>{for(;el&&el.id!=='modal'&&!el.classList.contains('dialog');el=el.parentElement){if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true}return false};
-  document.addEventListener('touchstart',event=>{const t=event.touches[0];start=!event.target.closest?.('#modal')||window.detailMode()!=='page'||event.touches.length!==1||$('cardZoom')?.classList.contains('open')||$('stripShowcase')?.classList.contains('open')||t.clientX<24||t.clientX>innerWidth-24||event.target.closest?.('.detail-related,.shelf,.art-strip,.ptl-chart,.version-prices,.ptl-table,input,select,textarea,[role="slider"],[role="region"]')||inScrollX(event.target)?null:{x:t.clientX,y:t.clientY}},{passive:true});
+  document.addEventListener('touchstart',event=>{const t=event.touches[0];start=!event.target.closest?.('#modal')||window.detailMode()!=='page'||event.touches.length!==1||$('cardZoom')?.classList.contains('open')||$('stripShowcase')?.classList.contains('open')||t.clientX<32||t.clientX>innerWidth-32||event.target.closest?.('.detail-related,.shelf,.art-strip,.ptl-chart,.version-prices,.ptl-table,input,select,textarea,[role="slider"],[role="region"]')||inScrollX(event.target)?null:{x:t.clientX,y:t.clientY}},{passive:true});
   document.addEventListener('touchend',event=>{if(!start)return;const t=event.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;if(Math.abs(dx)>=64&&Math.abs(dx)>Math.abs(dy)*1.6)openAdjacentCard(dx<0?1:-1)},{passive:true});
+  // iOS 系統接管手勢（邊緣返回等）時只送 touchcancel，不清起點會讓下一次觸控誤判成滑動
+  document.addEventListener('touchcancel',()=>{start=null},{passive:true});
 })();
 installViewToggle();
 installCardUtilities();

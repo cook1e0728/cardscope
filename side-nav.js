@@ -9,7 +9,8 @@
   const COLLAPSE_KEY='cardscope-side-collapsed';
   const sideMode=(width,height)=>width<=760?'sheet':width>=1000&&height>=501?'inline':'drawer';
   // 側欄在遊戲頁、全部遊戲的搜尋結果、我的收藏（收藏篩選）出現；首頁 landing、行情與 about／privacy 維持滿版
-  const sideState=(view,hasResults)=>view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
+  // searching：在遊戲頁搜尋是跨遊戲（index.html search()），有結果時要當成搜尋結果，不能還顯示原本遊戲的「選系列」
+  const sideState=(view,hasResults,searching=false)=>searching&&hasResults&&(view==='game'||view==='landing')?'results':view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
   // localStorage 在無痕、封鎖網站資料時會丟例外：讀不到就當展開、寫不進去就只在這個分頁記
   const collapsedStore=storage=>({
     read(){try{return storage.getItem(COLLAPSE_KEY)==='1'}catch{return false}},
@@ -108,7 +109,7 @@
     side.classList.remove('open');dock();reflectOpen();
   }
   function syncSide(){
-    const results=Boolean($('cardsSection')?.classList.contains('has-results')),next=sideState(body.dataset.view,results);
+    const results=Boolean($('cardsSection')?.classList.contains('has-results')),next=sideState(body.dataset.view,results,typeof activeSearch!=='undefined'&&Boolean(activeSearch?.q));
     if(next)body.dataset.side=next;else delete body.dataset.side;
     dock();
     if(isOpen()&&(!usable()||mode()==='inline'))close();
@@ -121,7 +122,7 @@
     if(body.dataset.view==='collection'){label.textContent=scope.collectionFilterLabel?.()||t('全部收藏');const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('篩選收藏');return}
     if(body.dataset.side==='results'){
       const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('篩選結果');
-      const q=$('q')?.value?.trim(),select=$('browseRegion'),region=select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',game=(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game);
+      const crossGame=typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all'/* 在遊戲頁搜尋是跨遊戲、不帶地區（index.html search()）：標籤不能還掛著舊遊戲與版本 */,q=$('q')?.value?.trim(),select=$('browseRegion'),region=!crossGame&&select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',game=crossGame?null:(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game);
       label.textContent=[q?t('「{q}」',{q}):'',game?.name?t(game.name):'',region].filter(Boolean).join('・')||t('搜尋結果');
       return;
     }

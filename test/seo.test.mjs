@@ -546,3 +546,11 @@ test('escapeHtml leaves safe text alone', () => {
   assert.equal(escapeHtml(null), '');
   assert.equal(escapeHtml('a&b<c>"d\'e'), 'a&amp;b&lt;c&gt;&quot;d&#39;e');
 });
+
+test('One Piece Taiwan titles say 亞洲日文版 like the site labels; other games keep 台版', () => {
+  const op = seriesSeo({ series: { id: 'op18', game: 'onepiece', region: 'TW', nameZh: 'OP-18' }, baseUrl: BASE, printingCount: 106 });
+  assert.match(op.title, /亞洲日文版/);
+  assert.doesNotMatch(op.title, /台版/);
+  const pk = seriesSeo({ series: { id: 'pk', game: 'pokemon', region: 'TW', nameZh: '151' }, baseUrl: BASE, printingCount: 106 });
+  assert.match(pk.title, /台版/);
+});

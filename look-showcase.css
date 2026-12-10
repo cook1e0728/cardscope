@@ -164,7 +164,7 @@ html.look-clean nav.bottom button[aria-current="page"]::after{content:"";positio
   html.look-clean .cs1-strip-rabbit{cursor:default}
   html.look-clean .cs1-strip-rabbit img{object-position:50% 36%}
   html.look-clean body[data-view="landing"] .cs1-replay.cs1-replay-m{display:inline-flex;margin:0 0 8px}
-  html.look-clean body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+  html.look-clean body{padding-bottom:calc(62px + 32px + env(safe-area-inset-bottom))}
   html.look-clean nav.bottom{left:0;right:0;bottom:0;width:auto;height:calc(62px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);transform:none;border-width:1px 0 0;border-radius:20px 20px 0 0;background:rgba(27,23,51,.9)}
 }
 

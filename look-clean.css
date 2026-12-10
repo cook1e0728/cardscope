@@ -193,7 +193,7 @@ html.look-clean .cards .card:not(.card-list) .card-price{order:4;flex:0 0 100%;m
 html.look-clean .cards .card:not(.card-list)>.badge:not(.ip-badge){order:5;margin:0;padding:1px var(--s2);border-radius:4px;background:#ECE6D8;border:0;font-size:11px;font-weight:500;color:var(--lc-ink-2)}
 html.look-clean .cards .card:not(.card-list)>.badge:not(.ip-badge):before{content:none}
 html.look-clean .cards .card:not(.card-list)>.ip-badge{order:1;flex:0 0 100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;font-size:12px;font-weight:500;color:var(--lc-ink-2)}
-html.look-clean body[data-view="game"] .cards .card .ip-badge{display:none}
+html.look-clean body[data-view="game"] .cards .card .ip-badge,html.look-clean body[data-view="game"] .cards .card .ip-badge+.card-dot{display:none}
 html.look-clean .card-rarity{clip-path:none;border-radius:999px;padding:1px var(--s2);font-family:var(--lc-num);font-size:12px;font-weight:700;background:#ECE6D8;color:#4A443A}
 html.look-clean .card-rarity[data-tier="high"]{background:#D6D9DE;color:#22252A}
 html.look-clean .card-rarity[data-tier="top"],html.look-clean body[data-view="game"] .card-rarity[data-tier="top"]{background:#C9A227;color:#2B2105}

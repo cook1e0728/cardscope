@@ -806,7 +806,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 /* === wave1 lane B: sources/footer === */
 .ptl-snkrdunk{display:grid;gap:8px;justify-items:start}
 .ptl-snkrdunk h4,.ptl-snkrdunk p{margin:0}
-.ptl-ext-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 18px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-weight:700;text-decoration:none}
+.ptl-ext-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 18px;word-break:keep-all;overflow-wrap:anywhere;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-weight:700;text-decoration:none}
 .ptl-ext-link::after{content:"↗";margin-left:6px}
 @media (hover:hover) and (pointer:fine){.ptl-ext-link:hover{border-color:var(--v2-ink)}}
 .ptl-ext-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
@@ -1141,7 +1141,7 @@ html.look-clean body[data-view] .unified-image-fallback b{color:var(--v2-ink-2);
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback{padding:4px 2px}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback b{font-size:var(--fs-note);line-height:1.25;word-break:keep-all}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback small{display:none}
-html.look-clean body[data-view] #cardsTitle{text-wrap:balance}
+html.look-clean body[data-view] #cardsTitle{text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
 html.look-clean #detail .detail-position{justify-content:center;padding-left:0;margin-top:8px}
 html.look-clean .detail-visual .detail-ver-switch{order:1;display:flex;justify-content:center;margin:12px 0 4px}
 html.look-clean #detail .detail-ver-switch .view-switch{flex-wrap:wrap;justify-content:center}

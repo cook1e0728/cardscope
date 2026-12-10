@@ -309,3 +309,21 @@ test('離線直開 ?view=collection 不等待目錄載入，其他 view 仍會�
   assert.equal(market.context.siteView, 'market');
   assert.deepEqual(market.context.chooseCalls, ['all']);
 });
+
+test('a search started on a game page is cross-game: the URL and the results label drop the old game, series and region',async()=>{
+  const h=navigationHarness('?game=onepiece&region=TW&series=op18',[{id:'op18',region:'TW'}],[{id:'onepiece',nameZh:'航海王'}]);
+  await h.flush();
+  h.run("activeSearch={q:'皮卡丘',game:'onepiece'}");
+  h.nodes.get('q').value='皮卡丘';
+  h.dispatchDocument('cardscope:search',{type:'cardscope:search',detail:{q:'皮卡丘'}});
+  const params=new URL(h.historyCalls.at(-1).url,'http://localhost').searchParams;
+  assert.equal(params.get('q'),'皮卡丘');
+  for(const key of ['game','series','region'])assert.equal(params.has(key),false,`${key} must not outlive a cross-game search`);
+  h.run("activeSearch=null");
+  h.dispatchDocument('cardscope:search',{type:'cardscope:search',detail:{q:''}});
+  assert.equal(new URL(h.historyCalls.at(-1).url,'http://localhost').searchParams.get('game'),'onepiece','clearing the search keeps the game page');
+  const side=await readFile(new URL('../side-nav.js',import.meta.url),'utf8');
+  assert.match(side,/crossGame=typeof activeSearch!=='undefined'&&Boolean\(activeSearch\)&&activeSearch\.game!=='all'/);
+  assert.match(side,/region=!crossGame&&/);
+  assert.match(side,/game=crossGame\?null:/);
+});

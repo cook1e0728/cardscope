@@ -3273,7 +3273,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             response = await fetchFn(target.href, {
               redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
               headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
-              signal: AbortSignal.timeout(20000)
+              signal: AbortSignal.timeout(8000) // 官方站偶爾對部分 Cloudflare 機房不回應；早點放棄，前端改顯示卡名佔位（502 不快取）
             });
           } catch {
             return jsonRes(502, { error: '官方卡圖暫時無法讀取' });
@@ -3810,6 +3810,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'ebay-listings': {
+          // 查詢額度只留給站內點按鈕的人：爬蟲（UA 含 bot／curl／python 等）、從別的網站發出的請求都不查（瀏覽器會帶 Sec-Fetch-Site）
+          const ebayUa = request.headers.get('user-agent') || '';
+          const fetchSite = request.headers.get('sec-fetch-site');
+          if (isBot(ebayUa) || (fetchSite && fetchSite !== 'same-origin')) return jsonRes(403, { error: '只接受站內查詢' });
           const input = {
             name: url.searchParams.get('name') || '',
             set: url.searchParams.get('set') || '',
@@ -3833,7 +3837,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             const res = jsonRes(200, { data });
             // 品相四格有任一格讀失敗（null）就不進邊緣快取。
             if ((data.status === 'ok' || data.status === 'no-match') && !Object.values(data.tiers || {}).includes(null)) {
-              writeEdgeCache(ctx, cacheReq, res, 'public, max-age=3600');
+              // 3 小時：eBay 條款要求顯示的掛單不比 eBay 舊超過 6 小時（ADR 0063）
+              writeEdgeCache(ctx, cacheReq, res, 'public, max-age=10800');
             }
             return res;
           } catch (error) {

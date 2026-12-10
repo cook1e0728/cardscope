@@ -3,6 +3,7 @@
 // prefers-reduced-motion、(hover:hover) and (pointer:fine)（桌面懸停）、html[data-cs-paused]（使用者的暫停開關）。
 (() => {
   const doc = document, root = doc.documentElement;
+  const t = key => (typeof I18N !== 'undefined' && I18N.t ? I18N.t(key) : key);
   const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)'), fineMQ = matchMedia('(hover: hover) and (pointer: fine)');
   const coarseMQ = matchMedia('(pointer: coarse)'), touchMQ = matchMedia('(hover: none)');
   const motionOK = () => !reduceMQ.matches && !root.hasAttribute('data-cs-paused');
@@ -238,14 +239,14 @@
     const art = doc.querySelector('#detail .detail-art');
     if (!art) return;
     const button = doc.createElement('button');
-    button.type = 'button'; button.className = 'fx-tilt-btn'; button.textContent = '傾斜卡片'; button.setAttribute('aria-pressed', String(!!gyro));
+    button.type = 'button'; button.className = 'fx-tilt-btn'; button.textContent = t('傾斜卡片'); button.setAttribute('aria-pressed', String(!!gyro));
     // requestPermission（iOS）必須在使用者點擊的同一次事件裡呼叫，所以只出現在這個 click 處理器內
     button.addEventListener('click', async () => {
       if (gyro) return gyroStop();
       if (typeof DeviceOrientationEvent.requestPermission === 'function') {
         let answer = 'denied';
         try { answer = await DeviceOrientationEvent.requestPermission(); } catch {}
-        if (answer !== 'granted') { button.textContent = '未取得傾斜權限'; return; }
+        if (answer !== 'granted') { button.textContent = t('未取得傾斜權限'); return; }
       }
       gyroStart();
     });

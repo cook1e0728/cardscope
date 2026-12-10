@@ -128,3 +128,12 @@ test('openCard sets the title from the loaded card, resets it on a new open, and
   assert.match(ui, /new MutationObserver\(syncPageTitle\)/, 'closing the modal or switching view re-syncs');
   assert.match(ui, /watch\(document\.body,\['data-view','data-game'\]\)/, 'entering or leaving the collection or market page re-syncs');
 });
+
+test('One Piece Taiwan series title uses the in-site name 亞洲日文版, other games keep 台版', () => {
+  const h = load("C={series:[{id:'op18',nameZh:'OP-18',region:'TW'},{id:'pk',nameZh:'151',region:'TW'}]};game='onepiece';browse.seriesId='op18';");
+  h.run('syncPageTitle()');
+  assert.equal(h.document.title, 'OP-18 卡表｜亞洲日文版航海王｜好卡在 CardSeek');
+  h.run("game='pokemon';browse.seriesId='pk'");
+  h.run('syncPageTitle()');
+  assert.equal(h.document.title, '151 卡表｜台版寶可夢｜好卡在 CardSeek');
+});
