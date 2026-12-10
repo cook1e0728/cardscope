@@ -1213,8 +1213,9 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       parts.push(block(t('社群公認對卡'),why,renderShelf(groupItems)));
     }
     if(sameRarityItems.length){
-      const seriesLabel=ctx.seriesName||t('同系列'),gid=ctx.card?cardGameId(ctx.card):sameRarityItems[0]?.game,rarityLabel=rarityInfo(ctx.rarity||sameRarityItems[0]?.rarity||'',gid).text||sameRarityItems[0]?.rarity||'';
-      const why=rarityLabel?t('{series} 的其他 {rarity}',{series:e(seriesLabel),rarity:e(rarityLabel)}):t('{series} 的其他同稀有度卡片',{series:e(seriesLabel)});
+      // 標題的稀有度要和下面列出的卡一致：後端挑的是這張卡所有版本裡最高的稀有度（可能不是目前顯示版本的稀有度），所以以列出的卡為準。系列名取不到（例如日版印刷沿用美版系列）就不寫系列字樣。
+      const seriesLabel=ctx.seriesName||'',gid=ctx.card?cardGameId(ctx.card):sameRarityItems[0]?.game,rarityLabel=rarityInfo(sameRarityItems[0]?.rarity||ctx.rarity||'',gid).text||sameRarityItems[0]?.rarity||ctx.rarity||'';
+      const why=seriesLabel?(rarityLabel?t('{series} 的其他 {rarity}',{series:e(seriesLabel),rarity:e(rarityLabel)}):t('{series} 的其他同稀有度卡片',{series:e(seriesLabel)})):(rarityLabel?t('其他 {rarity}',{rarity:e(rarityLabel)}):'');
       parts.push(block(t('同稀有度'),why,renderShelf(sameRarityItems)));
     }
     if(sameNameItems.length){
