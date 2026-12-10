@@ -1203,10 +1203,10 @@ async function mountRelatedCards(box,id,stale,ctx={}){
         const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',label=dir==='prev'?(num?t('← 上一張 {num}',{num}):t('← 上一張')):(num?t('下一張 {num} →',{num}):t('下一張 →')),text=`<span><small>${label}</small><b>${e(name(item))}${r?' '+r:''}</b></span>`;
         return `<a class="recs-nav-${dir}" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${dir==='prev'?recImg(item,40)+text:text+recImg(item,40)}</a>`;
       };
-      parts.push(`<nav class="recs-nav" aria-label="${e(t('同系列上下張'))}">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
+      parts.push(`<p class="rec-why recs-nav-cap">${t('同系列上下張')}</p><nav class="recs-nav" aria-label="${e(t('同系列上下張'))}">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
     }
     if(otherStrips.length){
-      parts.push(block(t('這套還有{n}組插畫',{n:otherStrips.length}),t('同一套裡其他畫家的連圖插畫'),`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'',btn=showcaseBtn(s),foot=il||btn?`<div class="strip-pair-foot">${il?`<p class="strip-by">${t('畫家 {il}',{il:e(il)})}</p>`:''}${btn}</div>`:'';return `<div class="strip-pair-col">${renderStrip(s,76)}${foot}</div>`}).join('')}</div>`));
+      parts.push(block(otherStrips.length===1?t('這套還有1組插畫'):t('這套還有{n}組插畫',{n:otherStrips.length}),t('同一套裡其他畫家的連圖插畫'),`<div class="strip-pair">${otherStrips.map(s=>{const il=s.find(x=>x.illustrator)?.illustrator||'',btn=showcaseBtn(s),foot=il||btn?`<div class="strip-pair-foot">${il?`<p class="strip-by">${t('畫家 {il}',{il:e(il)})}</p>`:''}${btn}</div>`:'';return `<div class="strip-pair-col">${renderStrip(s,76)}${foot}</div>`}).join('')}</div>`));
     }
     if(groupItems.length){
       const why=e([...new Set(groupItems.map(x=>x.groupLabel).filter(Boolean))].join('、'));

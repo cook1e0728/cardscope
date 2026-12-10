@@ -71,3 +71,9 @@ test('card peek: desktop mouse only, never blocks clicks, hidden from screen rea
   assert.ok(/\.card-peek\{[^}]*pointer-events:none/.test(css));
   assert.ok(css.includes('@media (hover:none),(pointer:coarse){.card-peek{display:none}}'));
 });
+
+test('tilt button labels go through t() so English and Korean are translated', () => {
+  assert.doesNotMatch(js, /textContent = '傾斜卡片'|textContent = '未取得傾斜權限'/);
+  assert.match(js, /textContent = t\('傾斜卡片'\)/);
+  assert.match(js, /textContent = t\('未取得傾斜權限'\)/);
+});
