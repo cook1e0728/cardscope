@@ -89,3 +89,8 @@ test('清除搜尋留在目前遊戲的卡表，首頁搜尋才回首頁', () =>
   vm.runInContext("game='all';leaveSearch()", context);
   assert.equal(calls.at(-1), 'landing');
 });
+
+test('手機詳細頁：在可橫向捲動的區塊裡左右滑不換卡', () => {
+  assert.match(ui, /const inScrollX=el=>\{for\(;el&&el\.id!=='modal';el=el\.parentElement\)\{if\(el\.scrollWidth>el\.clientWidth\+1&&\/auto\|scroll\/\.test\(getComputedStyle\(el\)\.overflowX\)\)return true\}return false\}/);
+  assert.match(ui, /\[role="region"\]'\)\|\|inScrollX\(event\.target\)\?null:\{x:t\.clientX,y:t\.clientY\}/);
+});
