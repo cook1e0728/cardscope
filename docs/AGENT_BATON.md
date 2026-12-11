@@ -13,6 +13,11 @@
 - 仍不符：亞洲英文 ST-16 少 P-029_r1——官方同一張圖同時列在 ST-16 與 PRB-01 兩個商品頁，版本表一張圖只能掛一個系列，先讀到 PRB-01；屬資料模型限制，未處理。
 - GTM 已決定不裝，改用 Cloudflare Web Analytics（見下節）。
 
+## 對卡同版本＋美版↔日版系列對照（2026-12-11，PR #153 e8e11b8、#154 c1d2f11，Worker ffa317bb）
+- #153：relatedForCard 多查 canonical_id in (策展成員)，社群公認對卡挑同版本（日版白龍→日版黑龍）。正式站 JP／TW／US 三版都驗過。
+- #154：data/pokemon-us-jp-series-map.json 20 對一對一（agy 整理＋Claude 補 SM3p、SM6a）；series-band.js 有同一份常數，測試檢查一致。sv3／sv7／sv9／swsh9 列 uncertain 未收。
+- 美版 White Flare／Black Bolt 中文名改「純白閃焰」「漆黑伏特」（catalog-sync＋資料庫 2 筆直接 update）。正式站 /api/catalog 已是新名，沒跑 kv-snapshots。
+
 ## 麵包屑打開系列目錄（2026-12-11，PR #152 222a1e2，Worker 84bdc8f8）
 - 第一格「寶可夢（台版）」帶 data-crumb-directory：同遊戲同版本不換網址、呼叫 cardscopeSideNav.showSeries（桌機展開左欄聚焦目前系列；手機開系列面板）；不同版本先 SPA 導覽再開目錄。href 保留給新分頁。
 - agy（gemini-4-neon-medium）實作，Claude 審 diff、改字面 t() 鍵、補五語系。桌機與手機預覽驗證；「詳細頁切別版本」只有測試涵蓋。
