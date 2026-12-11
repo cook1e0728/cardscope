@@ -444,7 +444,11 @@ html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .ra
 /* 詳細頁：寶箱鈕在卡名右側，卡名長時換行也不擠掉它 */
 html.look-clean #detail .detail-title-row{display:flex;align-items:center;gap:8px}
 html.look-clean #detail .detail-title-row h2{flex:1 1 auto;min-width:0;margin:0}
-html.look-clean #detail .detail-head-collect{flex:none;width:44px;height:44px;min-width:44px;margin:0 -6px 0 0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;cursor:pointer}
+html.look-clean #detail .detail-head-collect{flex:none;width:auto;height:44px;min-width:44px;margin:0 -6px 0 0;padding:0 0 0 10px;border:0;border-radius:999px;background:transparent;box-shadow:none;cursor:pointer}
+/* 寶箱旁邊寫「點我加入收藏／已收藏」：文字在寶箱左邊，不換行 */
+html.look-clean body[data-view] #detail .detail-head-collect{display:inline-flex;flex-direction:row-reverse;align-items:center;gap:2px}
+html.look-clean #detail .detail-head-collect-text{font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2);white-space:nowrap}
+html.look-clean #detail .detail-head-collect[aria-pressed="true"] .detail-head-collect-text{color:var(--v2-ink)}
 html.look-clean #detail .detail-head-collect:focus-visible{outline:2px solid var(--v2-ink);outline-offset:-2px}
 html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect)::before,.fx-chest-base,.fx-chest-lid{content:"";width:32px;height:32px;background:url(/assets/pixel/chest.png) 0 0/32px 32px no-repeat;image-rendering:pixelated}
 html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect)[aria-pressed="false"]::before{filter:grayscale(1) brightness(1.12);opacity:.55}
