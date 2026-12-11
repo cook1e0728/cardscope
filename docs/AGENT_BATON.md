@@ -7,6 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## SEO 重複網頁修正（2026-12-11，PR #143 已合併 fcf8085，Worker d21b716e）
+- Search Console「重複網頁；使用者未選取標準網頁」82 頁（cardseektcg.com 網域資源）全是系列頁：SEO 查詢逾時／失敗時送無 canonical 的 index.html。
+- 爬蟲（isBot）改回 503＋Retry-After 120；一般訪客照常。Worker 直查與舊 origin 兩條路徑都套用。
+- 使用者收到的「robots.txt 封鎖」信是舊網址 cardscope.onrender.com（Render 已停用，只擋 /api/），不用處理；建議移除該 Search Console 資源。
+- 待觀察：數天到數週後 Search Console 重複網頁數是否下降（可按「驗證修正結果」）。
+
 ## 系列頁版本不符與標題張數（2026-12-11，PR #142 已合併 911050d，Worker e13f83e7）
 - 網址 region 與系列不符（英文版 onepiece-official-eb-05 配 TW）且該遊戲有那個版本自己的系列時，改用系列的版本；遊戲王共用系列照網址。
 - SEO 標題／描述張數改數 tcg_cards（原數 tcg_printings，亞洲＋美版官網重複，EB-05 172→87）。SEO 邊緣快取 10 分鐘。
