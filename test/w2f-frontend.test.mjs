@@ -106,13 +106,15 @@ test('D3: crumbsMarkup 輸出 nav＞ol，前面是連結、最後一格 aria-cur
   const markup = vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','JP',{id:'pokemon-jp-m6a',nameZh:'<b>M6a</b>'}).concat([{label:'<img src=x onerror=1>'}]))`, context);
   assert.match(markup, /^<nav class="crumbs" aria-label="麵包屑"><ol>/);
   assert.deepEqual([...markup.matchAll(/<li><a href="([^"]+)" data-spa>([^<]+)<\/a><\/li>/g)].map(m => [m[1], m[2]]), [
-    ['/?game=pokemon', '寶可夢'], ['/?game=pokemon&amp;region=JP', '日版'], ['/?game=pokemon&amp;series=pokemon-jp-m6a', '&lt;b&gt;M6a&lt;/b&gt;']
+    ['/?game=pokemon&amp;region=JP', '寶可夢（日版）'], ['/?game=pokemon&amp;series=pokemon-jp-m6a', '&lt;b&gt;M6a&lt;/b&gt;']
   ]);
   assert.match(markup, /<li><span aria-current="page">&lt;img src=x onerror=1&gt;<\/span><\/li><\/ol><\/nav>$/);
   assert.equal((markup.match(/aria-current/g) || []).length, 1);
   assert.doesNotMatch(markup, /<img|<b>/, '外部字串不得以標籤出現');
   // 版本用既有地區名稱（航海王台版叫亞洲日文版）；沒有地區或系列就省略那一格，不留死連結
-  assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('onepiece','TW',null).concat([{label:'卡'}]))`, context), /亞洲日文版/);
+  assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('onepiece','TW',null).concat([{label:'卡'}]))`, context), /航海王（亞洲日文版）/);
+  // 台版、美版點遊戲那一格要回到自己的版本，不能落回預設的日版
+  for (const region of ['TW', 'US']) assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','${region}',{id:'s',nameZh:'S'}))`, context), new RegExp(`<a href="/\\?game=pokemon&amp;region=${region}" data-spa>寶可夢（`));
   const bare = vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','',null).concat([{label:'卡'}]))`, context);
   assert.equal((bare.match(/<a /g) || []).length, 1);
 });
@@ -127,7 +129,7 @@ test('D3: 系列頁卡牆上方才有麵包屑；首頁、搜尋、全部卡片�
   sync();
   assert.ok(host && host.id === 'seriesCrumbs');
   assert.match(host.innerHTML, /寶可夢[\s\S]*日版[\s\S]*<span aria-current="page">M6a 系列<\/span>/);
-  assert.equal((host.innerHTML.match(/<a /g) || []).length, 2);
+  assert.equal((host.innerHTML.match(/<a /g) || []).length, 1, '遊戲（版本）合成一格');
   const first = host; sync(); assert.equal(host, first, '內容沒變不重畫');
   for (const [label, setup] of [['首頁', "document.body.dataset.view='landing'"], ['搜尋', "document.body.dataset.view='game';activeSearch={q:'x'}"], ['全部卡片', "activeSearch=null;browse.all=true"], ['沒選系列', "browse.all=false;browse.seriesId=''"]]) {
     vm.runInContext("document.body.dataset.view='game';game='pokemon';activeSearch=null;browse.all=false;browse.seriesId='pokemon-jp-m6a'", context); sync(); assert.ok(host, `${label} 前置`);
