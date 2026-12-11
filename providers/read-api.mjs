@@ -735,15 +735,26 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const shopLookups = new Map();
   const ONEPIECE_IMG_CONCURRENCY = 4;
   const ONEPIECE_IMG_QUEUE_TIMEOUT_MS = 4000;
-  let onePieceImgActive = 0;
+  // 名額以租約記錄：Workers 裡請求被取消時 finally 可能永遠不跑，舊租約逾時就收回，避免 4 個名額全卡死。
+  const ONEPIECE_IMG_LEASE_MS = 30000;
+  const onePieceImgLeases = new Set();
   const onePieceImgQueue = [];
   const onePieceImgPending = new Map();
 
+  function reclaimStaleOnePieceLeases() {
+    const cutoff = now() - ONEPIECE_IMG_LEASE_MS;
+    for (const lease of onePieceImgLeases) if (lease.at < cutoff) onePieceImgLeases.delete(lease);
+  }
+
+  function takeOnePieceLease() {
+    const lease = { at: now() };
+    onePieceImgLeases.add(lease);
+    return lease;
+  }
+
   function acquireOnePieceSlot() {
-    if (onePieceImgActive < ONEPIECE_IMG_CONCURRENCY) {
-      onePieceImgActive++;
-      return Promise.resolve();
-    }
+    reclaimStaleOnePieceLeases();
+    if (onePieceImgLeases.size < ONEPIECE_IMG_CONCURRENCY) return Promise.resolve(takeOnePieceLease());
     return new Promise((resolve, reject) => {
       const entry = {
         settled: false,
@@ -760,54 +771,64 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     });
   }
 
-  function releaseOnePieceSlot() {
-    onePieceImgActive--;
-    while (onePieceImgQueue.length && onePieceImgActive < ONEPIECE_IMG_CONCURRENCY) {
+  function releaseOnePieceSlot(lease) {
+    onePieceImgLeases.delete(lease);
+    reclaimStaleOnePieceLeases();
+    while (onePieceImgQueue.length && onePieceImgLeases.size < ONEPIECE_IMG_CONCURRENCY) {
       const next = onePieceImgQueue.shift();
       if (next.settled) continue;
       next.settled = true;
       clearTimeout(next.timer);
-      onePieceImgActive++;
-      next.resolve();
+      next.resolve(takeOnePieceLease());
+    }
+  }
+
+  async function fetchOnePieceImageOnce(href, timeoutMs) {
+    let response;
+    try {
+      response = await fetchFn(href, {
+        redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
+        headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
+        signal: AbortSignal.timeout(timeoutMs) // 取得並行名額進入 fetchFn 才計時，避免排隊消耗請求逾時額度
+      });
+    } catch {
+      return { ok: false, retryable: true, error: '官方卡圖暫時無法讀取' };
+    }
+    if (response.status >= 300 && response.status < 400) {
+      response.body?.cancel?.().catch(() => {});
+      return { ok: false, error: '官方卡圖暫時無法讀取' };
+    }
+    const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    const length = Number(response.headers.get('content-length') || 0);
+    if (!response.ok || !ONEPIECE_IMAGE_MIMES.has(contentType) || (length && length > ONEPIECE_IMAGE_MAX_BYTES)) {
+      response.body?.cancel?.().catch(() => {});
+      return { ok: false, error: '官方卡圖回應無效' };
+    }
+    try {
+      const body = await readBoundedBytes(response, ONEPIECE_IMAGE_MAX_BYTES);
+      return { ok: true, body, contentType };
+    } catch (error) {
+      return { ok: false, retryable: error?.code !== 'IMAGE_TOO_LARGE', error: error?.code === 'IMAGE_TOO_LARGE' ? '官方卡圖超過大小限制' : '官方卡圖暫時無法讀取' };
     }
   }
 
   async function fetchOnePieceImageBytes(targetHref) {
     // 排隊超過 4 秒直接放棄，避免卡住 Worker 並減輕官方圖床堆積壓力。
+    let lease;
     try {
-      await acquireOnePieceSlot();
+      lease = await acquireOnePieceSlot();
     } catch {
       return { ok: false, error: '官方卡圖暫時無法讀取' };
     }
     try {
-      let response;
-      try {
-        response = await fetchFn(targetHref, {
-          redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
-          headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
-          signal: AbortSignal.timeout(8000) // 取得並行名額進入 fetchFn 才計時，避免排隊消耗請求逾時額度
-        });
-      } catch {
-        return { ok: false, error: '官方卡圖暫時無法讀取' };
-      }
-      if (response.status >= 300 && response.status < 400) {
-        response.body?.cancel?.().catch(() => {});
-        return { ok: false, error: '官方卡圖暫時無法讀取' };
-      }
-      const contentType = String(response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-      const length = Number(response.headers.get('content-length') || 0);
-      if (!response.ok || !ONEPIECE_IMAGE_MIMES.has(contentType) || (length && length > ONEPIECE_IMAGE_MAX_BYTES)) {
-        response.body?.cancel?.().catch(() => {});
-        return { ok: false, error: '官方卡圖回應無效' };
-      }
-      try {
-        const body = await readBoundedBytes(response, ONEPIECE_IMAGE_MAX_BYTES);
-        return { ok: true, body, contentType };
-      } catch (error) {
-        return { ok: false, error: error?.code === 'IMAGE_TOO_LARGE' ? '官方卡圖超過大小限制' : '官方卡圖暫時無法讀取' };
-      }
+      const first = await fetchOnePieceImageOnce(targetHref, 6000);
+      // 官方圖床偶爾對某個「?版本號」網址在部分 Cloudflare 節點卡住不回應；同一張圖不帶版本號通常立刻回來，只重試這一次。
+      const bare = new URL(targetHref);
+      if (first.ok || !first.retryable || !bare.search) return first;
+      bare.search = '';
+      return await fetchOnePieceImageOnce(bare.href, 8000);
     } finally {
-      releaseOnePieceSlot();
+      releaseOnePieceSlot(lease);
     }
   }
 

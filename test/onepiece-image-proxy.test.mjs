@@ -76,3 +76,66 @@ test('images-onepiece: 10 個不同 URL 並行時 fetchFn 同時進行數不超�
   assert.ok(maxActive <= 4, `同時進行數應 <= 4，實際為 ${maxActive}`);
   for (const res of responses) assert.equal(res.status, 200);
 });
+
+test('images-onepiece: 4 個名額被卡死的請求佔住，租約逾時後新請求仍能取圖', async () => {
+  let clock = 1_000_000;
+  let calls = 0;
+  const api = createReadApi({
+    edgeCache: null,
+    now: () => clock,
+    fetchFn: async () => {
+      calls++;
+      // 前 4 次模擬 Workers 取消請求後永遠不回來的 fetch
+      if (calls <= 4) return new Promise(() => {});
+      return new Response(pngBytes, {
+        status: 200,
+        headers: { 'Content-Type': 'image/png', 'Content-Length': String(pngBytes.byteLength) }
+      });
+    }
+  });
+  const ctx = makeCtx();
+  const call = idx => {
+    const target = encodeURIComponent(`https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP06-00${idx}.png`);
+    const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${target}`;
+    return api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), ctx, {});
+  };
+  for (let i = 0; i < 4; i++) call(i);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(calls, 4);
+  clock += 31000;
+  const res = await call(9);
+  assert.equal(res.status, 200);
+});
+
+test('images-onepiece: 帶版本號的網址卡住時，改抓不帶版本號的同一張圖', async () => {
+  const seen = [];
+  const api = createReadApi({
+    edgeCache: null,
+    fetchFn: async href => {
+      seen.push(href);
+      if (new URL(href).search) throw new Error('TimeoutError');
+      return new Response(pngBytes, {
+        status: 200,
+        headers: { 'Content-Type': 'image/png', 'Content-Length': String(pngBytes.byteLength) }
+      });
+    }
+  });
+  const target = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png?261016');
+  const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${target}`;
+  const res = await api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), makeCtx(), {});
+  assert.equal(res.status, 200);
+  assert.deepEqual(seen, [
+    'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png?261016',
+    'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png'
+  ]);
+});
+
+test('images-onepiece: 官方回 404 不重試', async () => {
+  let calls = 0;
+  const api = createReadApi({ edgeCache: null, fetchFn: async () => { calls++; return new Response('x', { status: 404, headers: { 'Content-Type': 'text/html' } }); } });
+  const target = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-999.png?261016');
+  const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${target}`;
+  const res = await api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), makeCtx(), {});
+  assert.equal(res.status, 502);
+  assert.equal(calls, 1);
+});
