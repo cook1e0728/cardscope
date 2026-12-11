@@ -13,6 +13,12 @@
 - 仍不符：亞洲英文 ST-16 少 P-029_r1——官方同一張圖同時列在 ST-16 與 PRB-01 兩個商品頁，版本表一張圖只能掛一個系列，先讀到 PRB-01；屬資料模型限制，未處理。
 - GTM 已決定不裝，改用 Cloudflare Web Analytics（見下節）。
 
+## SEO 爬蟲連結（2026-12-11，PR #149 ca509bc，Worker 91a320ab）
+- 背景：Search Console 已索引 75 頁，「已找到－尚未建立索引」77,808 頁；伺服器 HTML 系列頁無卡片連結、卡片頁只有幾行規格。
+- 系列頁 noscript 列每張卡（canonical id）連結，上限 1000，與張數同一次查詢（SERIES_SEO_SELECT，逾時 1 秒）；卡片頁加「其他名稱」「收錄版本」（連到各版本系列頁）。
+- sitemap lastmod 不早於 PAGE_TEMPLATE_REVISED=2026-12-11；kv-snapshots sitemaps 已跑（run 48727789446），KV 內容已是新日期，正式站 sitemap 邊緣快取 max-age 4 小時，約 10:15 UTC 後才換新。
+- 正式站驗證：OP-11 127、OP-10 126、M6a 176 條卡片連結。下次看 Search Console 一到兩週後。
+
 ## Cloudflare Web Analytics（2026-12-11，PR #148 99c6ea1，Worker 81ba200a）
 - 使用者原想裝 GTM（GTM-5TW52H97），因違反隱私說明「不放 cookie、不追蹤」改用 Cloudflare Web Analytics（使用者同意）。
 - 後台用自動安裝建立 cardseektcg.com，Cloudflare 在邊緣自動插入 beacon，網站程式碼不放追蹤碼。
