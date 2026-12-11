@@ -191,7 +191,7 @@ export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, pri
   const release = text(series.releaseDate).slice(0, 10), count = Number(printingCount);
   const hasCount = Number.isFinite(count) && count > 0;
   const title = [`${label} 卡表`, `${joinZh(region, gameLabel)}${hasCount ? `・共 ${count} 張` : ''}`, SITE_NAME].filter(Boolean).join('｜');
-  const facts = [release ? `發售日 ${release}` : '', hasCount ? `共收錄 ${count} 個卡片版本` : ''].filter(Boolean).join('，');
+  const facts = [release ? `發售日 ${release}` : '', hasCount ? `共收錄 ${count} 張卡` : ''].filter(Boolean).join('，');
   const description = describe(`${label}${code && code !== label ? `（${code}）` : ''}${joinZh('是', joinZh(gameLabel, region))}的卡牌系列${facts ? `，${facts}` : ''}。`);
   const canonical = canonicalUrl(base, { game: gameId || undefined, series: series.id, region: text(series.region) || undefined });
   const crumbs = [{ name: '首頁', url: `${base}/` }];

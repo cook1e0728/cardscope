@@ -137,7 +137,7 @@ test('series pages get a title, description, canonical and breadcrumb of their o
   assert.equal(result.title, '黑夜漫遊者 卡表｜日版寶可夢・共 106 張｜好卡在 CardSeek');
   assert.equal(seriesSeo({ series, baseUrl: BASE }).title, '黑夜漫遊者 卡表｜日版寶可夢｜好卡在 CardSeek', 'no count: the count is left out');
   assert.equal(result.canonical, `${BASE}/?game=pokemon&series=pokemon-tcgdex-ja-sv6a&region=JP`);
-  assert.match(result.description, /黑夜漫遊者（SV6a）是寶可夢日版的卡牌系列，發售日 2024-06-07，共收錄 106 個卡片版本/);
+  assert.match(result.description, /黑夜漫遊者（SV6a）是寶可夢日版的卡牌系列，發售日 2024-06-07，共收錄 106 張卡/);
   assert.ok(chars(result.description) >= 80 && chars(result.description) <= 150);
   assert.deepEqual(result.jsonLd[0].itemListElement.map(item => item.name), ['首頁', '寶可夢', '黑夜漫遊者']);
   assert.equal(seriesSeo({ series: { ...series, nameZh: null, nameJa: null, officialCode: null }, baseUrl: BASE }), null);
@@ -247,6 +247,7 @@ before(async () => {
         assert.ok(limit <= 1000, 'pages are at most 1000 rows');
         return reply(200, cardRows.filter(row => row.id > after).slice(0, limit));
       }
+      if (table === 'tcg_cards' && url.searchParams.get('series_id')) return reply(200, [{ id: 'p' }], { 'content-range': '0-0/106' });
       if (table === 'tcg_cards') return reply(500, { message: 'broken' });
       if (table === 'tcg_series' && url.searchParams.get('id')?.startsWith('eq.')) {
         const row = seriesRows.find(item => `eq.${item.id}` === url.searchParams.get('id'));
@@ -256,7 +257,6 @@ before(async () => {
         const after = (url.searchParams.get('id') || '').replace(/^gt\./, '');
         return reply(200, seriesRows.filter(row => row.id > after).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, Number(url.searchParams.get('limit'))));
       }
-      if (table === 'tcg_printings' && url.searchParams.get('series_id')) return reply(200, [{ id: 'p' }], { 'content-range': '0-0/106' });
       reply(200, []);
     });
   });
@@ -315,7 +315,7 @@ test('HTTP: a series URL gets a series title and canonical', async () => {
   assert.match(head(page.body), /<title>黑夜漫遊者 卡表｜日版寶可夢・共 106 張｜好卡在 CardSeek<\/title>/);
   assert.match(page.body, /<div class="hero-intro"><h1 data-home="跨版本卡牌圖鑑">黑夜漫遊者<\/h1>/, 'the hero h1 carries the series name');
   assert.match(head(page.body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/\?game=pokemon&amp;series=pokemon-tcgdex-ja-sv6a&amp;region=JP">/);
-  assert.match(head(page.body), /共收錄 106 個卡片版本/);
+  assert.match(head(page.body), /共收錄 106 張卡/);
   assert.match(page.body, /<noscript><section aria-label="系列摘要">/);
 });
 

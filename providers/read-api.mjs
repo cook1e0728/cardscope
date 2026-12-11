@@ -3093,7 +3093,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       series = rows?.[0] || null;
       if (series) {
         printingCount = await withTimeout(
-          db.fetchPage(`/tcg_printings?${new URLSearchParams({ select: 'id', series_id: `eq.${seriesId}`, limit: '1' })}`, { db: targetDb }).then(page => page.total),
+          db.fetchPage(`/tcg_cards?${new URLSearchParams({ select: 'id', series_id: `eq.${seriesId}`, limit: '1' })}`, { db: targetDb }).then(page => page.total),
           800,
           'SEO_TIMEOUT'
         ).catch(() => null);
