@@ -47,12 +47,12 @@ export function buildPageCsp(inlineScriptSources = []) {
   const sources = ["'self'", ...inlineScriptSources].filter(Boolean);
   return [
     "default-src 'self'",
-    `script-src ${sources.join(' ')}`,
+    `script-src ${[...sources, 'https://static.cloudflareinsights.com'].join(' ')}`,
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     `img-src ${PAGE_IMG_SOURCES.join(' ')}`,
-    "connect-src 'self'",
+    "connect-src 'self' https://cloudflareinsights.com",
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "object-src 'none'",
