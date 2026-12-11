@@ -1015,7 +1015,8 @@ function renderDetailCollect(){
   const slot=document.querySelector('#detail [data-detail-collect]');if(!slot)return;
   const key=slot.dataset.detailCollect,quantity=watchQuantity(key),wished=isWish(key),focused=slot.contains(document.activeElement)?document.activeElement.dataset.collectAct:'';
   const head=document.querySelector('#detail [data-head-collect]');
-  if(head){const label=quantity?t('已收藏，按一下取消'):t('加入收藏');head.setAttribute('aria-pressed',quantity?'true':'false');head.setAttribute('aria-label',label);head.title=label;head.onclick=()=>toggleFavorite(key)}
+  // 看得到的字就是按鈕名稱（不另設 aria-label，免得唸出來和畫面不同），收藏狀態靠 aria-pressed
+  if(head){head.setAttribute('aria-pressed',quantity?'true':'false');head.removeAttribute('aria-label');head.title=quantity?t('已收藏，按一下取消'):t('加入收藏');head.innerHTML=`<span class="detail-head-collect-text">${e(quantity?t('已收藏'):t('點我加入收藏'))}</span>`;head.onclick=()=>toggleFavorite(key)}
   const wishBtn=`<button type="button" class="detail-wish" data-collect-act="wish" aria-pressed="${wished?'true':'false'}"${wished?` title="${e(t('在願望單，按一下移除'))}"`:''}>${wished?t('在願望單'):t('加入願望單')}</button>`;
   slot.innerHTML=wishBtn;
   if(quantity)slot.innerHTML+=collectionEditorHtml(key);
