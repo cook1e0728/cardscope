@@ -32,3 +32,20 @@ test('sameSeries：寶可夢美版只照對照表連日／台版；不在表上�
   assert.equal(same('us-sv1', 'JP'), null);
   assert.equal(same('jp-1s', 'US'), null);
 });
+
+test('cover：同系列有卡冊組和補充包時，封面用補充包', () => {
+  const s = band.indexOf('  const BOOSTER_TYPE='), e = band.indexOf('\n  }', band.indexOf('function cover(')) + 4;
+  const ctx = vm.createContext({
+    productMatchesCategory: (row, id) => row.cat === id,
+    P: [
+      { seriesId: 'jp-151', imageUrl: 'file.jpg', imageKind: 'sealed-product', cat: 'sealed', productType: 'その他の商品' },
+      { seriesId: 'jp-151', imageUrl: 'deck.jpg', imageKind: 'sealed-product', cat: 'decks', productType: '構築デッキ' },
+      { seriesId: 'jp-151', imageUrl: 'pack.jpg', imageKind: 'sealed-product', cat: 'sealed', productType: '拡張パック' },
+      { seriesId: 'tw-x', imageUrl: 'tw-deck.jpg', imageKind: 'sealed-product', cat: 'decks', productType: '構築牌組' },
+      { seriesId: 'tw-x', imageUrl: 'tw-other.jpg', imageKind: 'sealed-product', cat: 'sealed', productType: '其他商品' }
+    ]
+  });
+  vm.runInContext(band.slice(s, e), ctx);
+  assert.equal(vm.runInContext(`cover({id:'jp-151'})`, ctx), 'pack.jpg');
+  assert.equal(vm.runInContext(`cover({id:'tw-x'})`, ctx), 'tw-other.jpg', '沒有補充包時照舊：密封商品優先於牌組');
+});

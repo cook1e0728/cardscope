@@ -59,10 +59,12 @@
   // Pokémon eras already come newest first; other IPs' groups are often undated, so order them by their newest series.
   function orderBuckets(buckets){return game==='pokemon'?buckets:[...buckets].sort((a,b)=>compare(byDate(a.items)[0],byDate(b.items)[0]))}
   // A series has no picture of its own, so it borrows the box art of the sealed product linked to it (same region).
+  const BOOSTER_TYPE=/パック|擴充包|補充包|booster/i;
   function cover(item){
     if(item.imageUrl)return item.imageUrl;
     // Prefer the booster box over a deck, and either over sleeves or playmats that share the series link.
-    const rank=row=>productMatchesCategory(row,'sealed')?0:productMatchesCategory(row,'decks')?1:2;
+    // 卡冊組、禮盒也算密封商品；類型是補充包的才是這一彈的封面（151 曾被卡冊組搶走）。
+    const rank=row=>BOOSTER_TYPE.test(String(row.productType||''))?0:productMatchesCategory(row,'sealed')?1:productMatchesCategory(row,'decks')?2:3;
     return (P||[]).filter(row=>row.seriesId===item.id&&row.imageUrl&&row.imageKind==='sealed-product').sort((a,b)=>rank(a)-rank(b))[0]?.imageUrl||null;
   }
   function tile(kind,item,extra=''){
