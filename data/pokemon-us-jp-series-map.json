@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "note": "寶可夢美版↔日版一對一系列對照；只收一對一，供系列頁「其他版本」連結。",
+  "pairs": [
+    {
+      "us": "det1",
+      "jp": "SMP2",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Detective_Pikachu_(TCG)",
+      "why": "美版 Detective Pikachu（18 張）直接對應日版電影特別包 SMP2 名探偵ピカチュウ（24 張），未收錄的少數卡改以美版促銷卡發行。"
+    },
+    {
+      "us": "swsh45",
+      "jp": "S4a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Shining_Fates_(TCG)",
+      "why": "美版 Shining Fates 以日版高階擴充包 S4a シャイニースターV 為單一對應來源，另含少量 VMAX 起始牌組卡（色違卡在美版另拆為 Shiny Vault 子系列）。"
+    },
+    {
+      "us": "cel25",
+      "jp": "S8a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Celebrations_(TCG)",
+      "why": "美版 Celebrations 主系列（25 張）一對一對應日版 S8a 25th アニバーサリーコレクション（Classic Collection 子系列另計）。"
+    },
+    {
+      "us": "pgo",
+      "jp": "S10b",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_GO_(TCG)",
+      "why": "美版 Pokémon GO（88 張）一對一對應日版強化擴充包 S10b Pokémon GO，收錄內容幾乎完全一致。"
+    },
+    {
+      "us": "swsh12pt5",
+      "jp": "S12a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Crown_Zenith_(TCG)",
+      "why": "美版 Crown Zenith 以日版高階擴充包 S12a VSTARユニバース 為核心對應系列，另補少量特別組與前期剩餘卡（AR/SAR 類在美版另拆為 Galarian Gallery 子系列）。"
+    },
+    {
+      "us": "sv3pt5",
+      "jp": "SV2a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/151_(TCG)",
+      "why": "美版 151（207 張）一對一對應日版強化擴充包 SV2a ポケモンカード151。"
+    },
+    {
+      "us": "sv4pt5",
+      "jp": "SV4a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Paldean_Fates_(TCG)",
+      "why": "美版 Paldean Fates（245 張）一對一對應日版高階擴充包 SV4a Shiny Treasure ex（シャイニートレジャーex），僅精簡部分重印普卡。"
+    },
+    {
+      "us": "sv6pt5",
+      "jp": "SV6a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Shrouded_Fable_(TCG)",
+      "why": "美版 Shrouded Fable（99 張）一對一對應日版強化擴充包 SV6a ナイトワンダラー。"
+    },
+    {
+      "us": "sv8pt5",
+      "jp": "SV8a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Prismatic_Evolutions_(TCG)",
+      "why": "美版 Prismatic Evolutions（180 張）一對一對應日版高階擴充包 SV8a テラスタルフェスex。"
+    },
+    {
+      "us": "rsv10pt5",
+      "jp": "SV11W",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/White_Flare_(TCG)",
+      "why": "美版雙子獨立系列 White Flare（173 張）一對一對應日版 SV11W ホワイトフレア。"
+    },
+    {
+      "us": "zsv10pt5",
+      "jp": "SV11B",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Black_Bolt_(TCG)",
+      "why": "美版雙子獨立系列 Black Bolt（172 張）一對一對應日版 SV11B ブラックボルト。"
+    },
+    {
+      "us": "me2",
+      "jp": "M2",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Phantasmal_Flames_(TCG)",
+      "why": "美版 Phantasmal Flames（130 張）主體一對一對應日版 M2 インフェルノX，另附少量 Mega Gengar ex／Mega Diancie ex 起始牌組卡。"
+    },
+    {
+      "us": "me2pt5",
+      "jp": "M2a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Ascended_Heroes_(TCG)",
+      "why": "美版 Ascended Heroes（295 張）一對一對應日版高階擴充包 M2a MEGAドリームex。"
+    },
+    {
+      "us": "me3",
+      "jp": "M3",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Perfect_Order_(TCG)",
+      "why": "美版 Perfect Order（124 張）一對一對應日版 M3 ムニキスゼロ（Nihil Zero）。"
+    },
+    {
+      "us": "me4",
+      "jp": "M4",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Chaos_Rising_(TCG)",
+      "why": "美版 Chaos Rising（122 張）一對一對應日版 M4 ニンジャスピナー（Ninja Spinner）。"
+    },
+    {
+      "us": "me5",
+      "jp": "M5",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Pitch_Black_(TCG)",
+      "why": "美版 Pitch Black（120 張）一對一對應日版 M5 アビスアイ（Abyss Eye）。"
+    },
+    {
+      "us": "me55",
+      "jp": "M6a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/30th_Celebration_(TCG)",
+      "why": "全球同步發售的 30 週年特別擴充包，美版 30th Celebration（161 張）一對一對應日版 M6a 30th CELEBRATION。"
+    },
+    {
+      "us": "me6",
+      "jp": "M6",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Delta_Reign_(TCG)",
+      "why": "美版 Delta Reign（141 張）主體一對一對應日版 M6 ストームエメラルダ（Storm Emeralda），另含少量 2026 起始牌組卡。"
+    },
+    {
+      "us": "sm35",
+      "jp": "SM3p",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Shining_Legends_(TCG)",
+      "why": "美版 Shining Legends 對應日版強化擴充包 SM3+ ひかる伝説（本站代碼 SM3p）。Claude 補上：agy 誤以為本站沒有 SM3+。"
+    },
+    {
+      "us": "sm75",
+      "jp": "SM6a",
+      "evidence": "https://bulbapedia.bulbagarden.net/wiki/Dragon_Majesty_(TCG)",
+      "why": "美版 Dragon Majesty 主體對應日版強化擴充包 SM6a ドラゴンストーム。Claude 補上：agy 誤以為本站沒有 SM6a。"
+    }
+  ],
+  "uncertain": [
+    {
+      "us": "sm115",
+      "candidates": [
+        "SM8b"
+      ],
+      "why": "對應日版 SM8b（GXウルトラシャイニー）的內容主要落在美版 Shiny Vault 子系列（不收）；主系列 69 張混自 Family Pokémon Card Game、起始牌組與剩餘卡，非單一對應且未列 SM8b。"
+    },
+    {
+      "us": "swsh9",
+      "candidates": [
+        "S9"
+      ],
+      "why": "雖以日版單一主彈 S9（スターバース，126 張）為核心，但併入大量 Start Deck 100 與 VMAX Climax 卡使主系列達 186 張，超出少量差異範圍。"
+    },
+    {
+      "us": "sv3",
+      "candidates": [
+        "SV3"
+      ],
+      "why": "雖以日版單一主彈 SV3（黒炎の支配者，141 張）為核心，但併入約 89 張 ex Starter Decks 起始牌組卡使總數達 230 張，外來牌組卡佔比偏高。"
+    },
+    {
+      "us": "sv7",
+      "candidates": [
+        "SV7"
+      ],
+      "why": "以日版單一主彈 SV7（ステラミラクル，135 張）為核心，另併入約 40 張起始牌組與 Battle Academy 卡使總數達 175 張，介於少量差異的邊界。"
+    },
+    {
+      "us": "sv9",
+      "candidates": [
+        "SV9"
+      ],
+      "why": "以日版單一主彈 SV9（バトルパートナーズ，132 張）為核心，另併入約 58 張 Generations Start Decks 等牌組卡使總數達 190 張，外來牌組卡佔比偏高。"
+    }
+  ]
+}
