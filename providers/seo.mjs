@@ -201,7 +201,7 @@ export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, pri
   return {
     kind: 'series', title, description, canonical, maxPages, image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false,
     jsonLd: [breadcrumbList(crumbs)],
-    summary: { heading: label, lines: [['遊戲', gameLabel], ['版本', region], ['系列代碼', code && code !== label ? code : ''], ['發售日', release], ['收錄版本數', hasCount ? String(count) : '']].filter(([, value]) => value) }
+    summary: { heading: label, lines: [['遊戲', gameLabel], ['版本', region], ['系列代碼', code && code !== label ? code : ''], ['發售日', release], ['收錄卡數', hasCount ? String(count) : '']].filter(([, value]) => value) }
   };
 }
 

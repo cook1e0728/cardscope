@@ -154,7 +154,7 @@ test('a series deep link without region takes the series own region from the cat
   assert.equal(new URL(tw.historyCalls.at(-1).url,'http://localhost').searchParams.get('region'),'TW','the rewritten URL carries the region');
   const explicit=navigationHarness('?game=pokemon&region=JP&series=pokemon-tcgdex-tw-sv8a',[{id:'pokemon-tcgdex-tw-sv8a',region:'TW'}]);
   await explicit.flush();
-  assert.equal(explicit.nodes.get('browseRegion').value,'JP','an explicit region wins');
+  assert.equal(explicit.nodes.get('browseRegion').value,'TW','a region the series is not in would show 0 cards: the series own region wins');
   const unknown=navigationHarness('?game=pokemon&series=nope',[{id:'pokemon-tcgdex-tw-sv8a',region:'TW'}]);
   await unknown.flush();
   assert.equal(unknown.nodes.get('browseRegion').value,'all','a series the catalog does not know leaves the region alone');
@@ -169,7 +169,7 @@ test('a region that has its own series for that game never shows another region\
   const yg=[{id:'yugioh-ygoprodeck-glvi',game:'yugioh',region:'US'}];
   const shared=navigationHarness('?game=yugioh&region=JP&series=yugioh-ygoprodeck-glvi',yg);
   await shared.flush();
-  assert.equal(shared.nodes.get('browseRegion').value,'JP','遊戲王各版本共用系列，網址的 JP 照用');
+  assert.equal(shared.nodes.get('browseRegion').value,'US','遊戲王版本選單只有美版：留著 JP 會被 ensureRegion 換掉，直接用系列的版本');
 });
 
 test('opening a card from the list pushes one history entry; next/previous replace it, switching version replaces the card in the URL, and closing steps back once',async()=>{

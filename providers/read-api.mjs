@@ -3093,7 +3093,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       series = rows?.[0] || null;
       if (series) {
         printingCount = await withTimeout(
-          db.fetchPage(`/tcg_cards?${new URLSearchParams({ select: 'id', series_id: `eq.${seriesId}`, limit: '1' })}`, { db: targetDb }).then(page => page.total),
+          // 卡表以 tcg_printings 的不重複 card_id 為準（航海王 tw- 系列、遊戲王再錄彈的 tcg_cards.series_id 在別的系列）；超過一次撈得完的量就不報張數
+          db.fetchPage(`/tcg_printings?${new URLSearchParams({ select: 'card_id', series_id: `eq.${seriesId}`, limit: '3000' })}`, { db: targetDb }).then(page => page.data.length >= page.total ? new Set(page.data.map(row => row.card_id)).size : null),
           800,
           'SEO_TIMEOUT'
         ).catch(() => null);
