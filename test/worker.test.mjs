@@ -529,6 +529,11 @@ test('worker degrades gracefully when origin is unreachable or returns Render 50
   assert.equal(seoFallback.status, 200);
   assert.equal(seoFallback.headers.get('cache-control'), 'no-cache');
   assert.equal(await seoFallback.text(), indexHtml);
+  // 爬蟲收到沒有 canonical 的外殼會判成重複頁：改回 503＋Retry-After
+  const botFallback = await handler.fetch(new Request('https://cardseektcg.com/?card=pokemon-a', { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' } }), { ...env, MIGRATED_API: '-seo-db' });
+  assert.equal(botFallback.status, 503);
+  assert.equal(botFallback.headers.get('retry-after'), '120');
+  assert.equal((await botFallback.text()).includes('<title>'), false, 'no duplicate shell is served to crawlers');
 
   // 當 Render 回傳 503 HTML 停權頁時，Worker 亦必須攔截並回傳標準 JSON 降級，絕不把 HTML 503 傳給前端
   const html503Handler = createWorkerHandler({

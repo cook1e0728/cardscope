@@ -37,3 +37,19 @@ test('read-api counts a card open only for ?open=1 from a person, on a cache hit
   assert.match(src, /recordCardOpen\(request, url, card\.id, ctx\);/);
   assert.match(src, /url\.searchParams\.get\('open'\) !== '1' \|\| isBot\(/);
 });
+
+// SEO 查詢失敗時的外殼沒有 canonical：爬蟲收到會把系列／卡片頁判成重複（Search Console「使用者未選取標準網頁」），改給 503 請它稍後重抓
+test('Worker answers crawlers with 503 Retry-After when series SEO cannot load, people still get the page', async () => {
+  const { createWorkerHandler } = await import('../worker/index.mjs');
+  const shell = '<!doctype html><title>好卡在 CardSeek</title>';
+  const handler = createWorkerHandler({ fetchFn: async () => { throw new Error('db down'); }, edgeCache: null });
+  const env = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_KEY: 'k', ASSETS: { fetch: async () => new Response(shell) } };
+  const ctx = { waitUntil() {} };
+  const open = ua => handler.fetch(new Request('https://cardseektcg.com/?game=onepiece&series=onepiece-official-eb-05', { headers: { 'user-agent': ua, 'cf-connecting-ip': '203.0.113.7' } }), env, ctx);
+  const bot = await open('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
+  assert.equal(bot.status, 503);
+  assert.equal(bot.headers.get('retry-after'), '120');
+  const person = await open('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+  assert.equal(person.status, 200);
+  assert.equal(await person.text(), shell);
+});
