@@ -7,7 +7,7 @@
   const allowedSorts=new Set(['number-asc','number-desc','rarity-desc','rarity-asc','price-asc','price-desc','release-desc']);
   const allowedPrices=new Set(['all','priced','unpriced']);
   const SITE_VIEWS=['about','privacy','collection','market'];
-  let restoring=false,pendingSpaUrl=null;
+  let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
 
   const node=id=>document.getElementById(id);
   const clean=value=>String(value||'').trim();
@@ -205,8 +205,8 @@
       }
     }finally{
       window.cardscopeKeepScroll=false;restoring=false;writeUrl('replace',{card:state.card||''});
-      const nextSpa=pendingSpaUrl;
-      if(nextSpa){pendingSpaUrl=null;await navigateSpa(nextSpa)}
+      const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
+      if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
     }
   }
 
@@ -226,19 +226,43 @@
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
   document.addEventListener('cardscope:browse',event=>{if(!restoring)writeUrl(event.detail?.push?'push':'replace',{pages:1,query:''})});
   document.addEventListener('cardscope:search',event=>{if(!restoring)writeUrl('push',{...searchScope(event.detail?.q),query:event.detail?.q||'',pages:1})});
-  function navigateSpa(url){
+  function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
     history.pushState({},'',url.pathname+url.search+url.hash);
     // restore() 結束前排了一個 rAF 把捲動拉回 scrollY；錨點的捲動排在它後面
-    return restore(readLocation()).then(()=>requestAnimationFrame(()=>{const target=findHashTarget(url.hash);if(target)scrollToTarget(target);/* 焦點跟著移到新內容（錨點目標或主內容），不留在已關掉的詳細頁或被重畫掉的節點上 */focusTarget(target||node('main'))}));
+    return restore(readLocation()).then(()=>requestAnimationFrame(()=>{
+      if(typeof after==='function'){after();return}
+      const target=findHashTarget(url.hash);if(target)scrollToTarget(target);/* 焦點跟著移到新內容（錨點目標或主內容），不留在已關掉的詳細頁或被重畫掉的節點上 */focusTarget(target||node('main'));
+    }));
+  }
+  const isCrumbDirectory=el=>Boolean(el?.hasAttribute?.('data-crumb-directory')||(el?.dataset&&'crumbDirectory'in el.dataset));
+  function sameDirectoryScope(url){
+    if(crossGameSearch())return false;
+    const view=document.body?.dataset?.view;
+    if(view&&view!=='game')return false;
+    const targetGame=clean(url.searchParams.get('game'))||'all',targetRegion=clean(url.searchParams.get('region'))||'all';
+    const currentGame=clean(typeof game!=='undefined'?game:'')||'all',currentRegion=clean(node('browseRegion')?.value)||'all';
+    if(targetGame==='all'||targetGame!==currentGame)return false;
+    return targetRegion==='all'||targetRegion===currentRegion;
   }
   // 站內連結（頁尾、麵包屑；標記 data-spa）：不整頁重載，存下捲動位置後 pushState 再依新網址還原。詳細頁開著時先關掉（不用 history.back，新網址是新的一步）。帶修飾鍵、非左鍵、別的網域照瀏覽器預設。
+  // 麵包屑第一格（data-crumb-directory）：同遊戲同版本不換網址，直接打開系列目錄；不同版本先導覽再打開系列目錄。
   document.addEventListener('click',event=>{
     const link=event.target.closest?.('a[data-spa]');
     if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     const url=new URL(link.getAttribute('href'),location.href);if(url.origin!==location.origin)return;
     event.preventDefault();
-    if(restoring){pendingSpaUrl=url;return}
+    if(isCrumbDirectory(link)){
+      if(restoring){pendingSpaUrl=url;pendingSpaAfter=()=>window.cardscopeSideNav?.showSeries?.(link);return}
+      if(sameDirectoryScope(url)){
+        if(node('modal')?.classList.contains('open'))closeDetail();
+        window.cardscopeSideNav?.showSeries?.(link);
+        return;
+      }
+      navigateSpa(url,()=>window.cardscopeSideNav?.showSeries?.(link));
+      return;
+    }
+    if(restoring){pendingSpaUrl=url;pendingSpaAfter=null;return}
     navigateSpa(url);
   });
   // 頂欄、底部導覽的「我的收藏」：不整頁重載，pushState 後依新網址還原（上一頁回到原本那頁）。已經在該頁就只回到頁首。
