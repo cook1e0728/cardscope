@@ -16,6 +16,7 @@ import { KV_KEYS } from '../providers/kv-snapshots.mjs';
 import { SECOND_DB_GAMES } from '../providers/supabase-client.mjs';
 import { googleCallbackLocation } from '../providers/auth-sync.mjs';
 import { createReadApi, priceHistoryNote } from '../providers/read-api.mjs';
+import { isBot } from '../providers/page-stats.mjs';
 import { shopQuery } from '../providers/shop-listings.mjs';
 import { applyNoindexToHtml, applySeoToHtml, homeSeo, normalizeBaseUrl, renderRobotsTxt, viewSeo, withSeriesPages } from '../providers/seo.mjs';
 
@@ -486,8 +487,16 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
     return respondText(pathname, 404, NOT_FOUND_HTML, 'text/html; charset=utf-8', 'no-store', pageCsp, method);
   }
 
+  // 查不到 SEO 資料時的 index.html 沒有 canonical：給爬蟲 503 請它稍後重抓，免得收錄成重複頁
+  function crawlerRetryLater(request, url, pageCsp) {
+    const headers = new Headers({ 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '120' });
+    applyHeaders(headers, url.pathname, pageCsp);
+    return new Response(request.method === 'HEAD' ? null : 'Temporarily unavailable, please retry later.', { status: 503, headers });
+  }
+
   function fallbackForUnavailableOrigin(request, url, proxyKind, indexHtml, pageCsp) {
     if (proxyKind === 'seo-db' && indexHtml !== null) {
+      if (isBot(request.headers.get('user-agent'))) return crawlerRetryLater(request, url, pageCsp);
       return respondText(url.pathname, 200, indexHtml, 'text/html; charset=utf-8', 'no-cache', pageCsp, request.method);
     }
     if (proxyKind === 'sitemap') {
@@ -805,6 +814,9 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
               request.method
             );
           }
+          // SEO 查詢逾時／失敗時的 index.html 沒有 canonical、標題也是通用的：爬蟲收到會把一堆系列／卡片頁判成同一頁（Search Console「重複網頁；使用者未選取標準網頁」）。
+          // 爬蟲改回 503＋Retry-After 請它稍後重抓；一般訪客照常拿到頁面，前端自己載入資料。
+          if (!entry?.seo && isBot(request.headers.get('user-agent'))) return crawlerRetryLater(request, url, pageCsp);
           const body = entry?.seo ? applySeoToHtml(indexHtml, withSeriesPages(entry.seo, seoTarget.pages)) : indexHtml;
           const etag = `"${await sha1Hex(body)}"`;
           if (etagMatches(request, etag)) {
