@@ -505,13 +505,15 @@ window.syncPageTitle=syncPageTitle;
 function crumbTrail(gid,region,series,gameRow=null){
   // 遊戲和版本合成一格「寶可夢（台版）」並帶著版本：只連 ?game= 會落回預設的日版，台版、美版的人點了會被換版本
   const gName=G(gid).nameZh||gameRow?.nameZh,to=params=>'/?'+new URLSearchParams(params),label=gName?t(gName):gid;
-  const trail=[region?{label:`${label}（${rn(region,gid)}）`,href:to({game:gid,region})}:{label,href:to({game:gid})}];
+  // 網站沒有「遊戲版本總覽」頁，點這格打開該版本的系列目錄（navigation-state.js 依 data-crumb-directory 攔截；href 留給新分頁）
+  const firstLabel=region?`${label}（${rn(region,gid)}）`:label;
+  const trail=[{label:firstLabel,href:region?to({game:gid,region}):to({game:gid}),directory:true,title:t('打開{version}的系列目錄',{version:firstLabel})}];
   if(series?.id)trail.push({label:titleName(series),href:to({game:gid,series:series.id})});
   return trail;
 }
 function crumbsMarkup(trail){
   const last=trail.length-1;
-  return `<nav class="crumbs" aria-label="${e(t('麵包屑'))}"><ol>${trail.map((item,i)=>i===last?`<li><span aria-current="page">${e(item.label)}</span></li>`:`<li><a href="${e(item.href)}" data-spa>${e(item.label)}</a></li>`).join('')}</ol></nav>`;
+  return `<nav class="crumbs" aria-label="${e(t('麵包屑'))}"><ol>${trail.map((item,i)=>i===last?`<li><span aria-current="page">${e(item.label)}</span></li>`:`<li><a href="${e(item.href)}" data-spa${item.directory?' data-crumb-directory':''}${item.title?` title="${e(item.title)}"`:''}>${e(item.label)}</a></li>`).join('')}</ol></nav>`;
 }
 function syncSeriesCrumbs(){
   const section=$('cardsSection');if(!section)return;

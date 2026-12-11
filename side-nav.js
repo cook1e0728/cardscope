@@ -57,7 +57,15 @@
   // 手機的選單在任何頁都能開（首頁沒有側欄，選單裡只有遊戲）；其他寬度只在遊戲頁與搜尋結果
   const usable=()=>sideOn()||mode()==='sheet';
   const isOpen=()=>side.classList.contains('open');
-  let opener=null;
+  let opener=null,nextFocus=null;
+  const seriesTarget=()=>side.querySelector('.band-tile[aria-current="true"],.band-tile[aria-current="page"],.band-tile.on')||side.querySelector('.series-band-filter');
+  function focusSeries(){
+    const target=seriesTarget();
+    if(!target)return null;
+    target.scrollIntoView?.({block:'nearest'});
+    target.focus?.();
+    return target;
+  }
 
   // ---- 搬位置：每個節點只留一處。首頁（桌機）的遊戲列與版本選單留在夜空展示區，進內頁才搬進側欄 ----
   const slots={games:$('sideGames'),region:$('sideRegion'),series:$('sideSeries')},homes=new Map();
@@ -104,10 +112,22 @@
       else if(button.dataset.nav){button.removeAttribute('aria-haspopup');button.removeAttribute('aria-controls');button.removeAttribute('aria-expanded')}
     }
   }
-  function open(from){
+  function open(from,focusFn=null){
     if(!usable()||mode()==='inline')return false;
+    nextFocus=focusFn;
     opener=from||doc.activeElement;
     side.classList.add('open');dock();reflectOpen();return true;
+  }
+  function showSeries(from){
+    if(mode()==='inline'){
+      if(!sideOn())return false;
+      if(root.dataset.sideCollapsed==='1')toggle?.click();
+      focusSeries();
+      return true;
+    }
+    if(!open(from,seriesTarget))return false;
+    focusSeries();
+    return true;
   }
   function close(){
     if(!isOpen())return;
@@ -221,8 +241,8 @@
   if(typeof scope.ResizeObserver==='function'&&topBar)new scope.ResizeObserver(setTop).observe(topBar);
 
   // overlay 模式的焦點鎖、Tab 循環與關閉後回到開啟它的按鈕，沿用卡片詳細視窗那一份（dialog-focus.js，看的是 .open）
-  scope.installDialogFocus?.(side,{doc,initialFocus:()=>side.querySelector('.channel.on')||closeBtn,returnTarget:()=>opener});
+  scope.installDialogFocus?.(side,{doc,initialFocus:()=>{const fn=nextFocus;nextFocus=null;return fn?.()||side.querySelector('.channel.on')||closeBtn},returnTarget:()=>opener});
 
   reflectCollapse();syncSide();setTop();decorate();
-  scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext,sync:syncSide};
+  scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext,sync:syncSide,showSeries};
 })(window);

@@ -512,6 +512,7 @@
  "或從下方選遊戲開始翻閱。": "or pick a game below to browse.",
  "所選版本沒有對應的參考價": "No reference price for the selected edition",
  "才剛開始記錄這張卡的價格，還看不出漲跌。": "Price tracking just started for this card; not enough data yet to show a trend.",
+ "打開{version}的系列目錄": "Open the {version} series list",
  "打開「我的收藏」，按「匯出備份」，會下載一個": "Open \"My Collection\" and click \"Export backup\" to download a",
  "找不到「{q}」的結果": "No results for \"{q}\"",
  "找不到「{q}」，按 Enter 用完整搜尋": "No matches for \"{q}\" — press Enter for full search",

@@ -105,8 +105,9 @@ test('D3: crumbsMarkup 輸出 nav＞ol，前面是連結、最後一格 aria-cur
   const context = crumbContext();
   const markup = vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','JP',{id:'pokemon-jp-m6a',nameZh:'<b>M6a</b>'}).concat([{label:'<img src=x onerror=1>'}]))`, context);
   assert.match(markup, /^<nav class="crumbs" aria-label="麵包屑"><ol>/);
-  assert.deepEqual([...markup.matchAll(/<li><a href="([^"]+)" data-spa>([^<]+)<\/a><\/li>/g)].map(m => [m[1], m[2]]), [
-    ['/?game=pokemon&amp;region=JP', '寶可夢（日版）'], ['/?game=pokemon&amp;series=pokemon-jp-m6a', '&lt;b&gt;M6a&lt;/b&gt;']
+  assert.deepEqual([...markup.matchAll(/<li><a href="([^"]+)" data-spa([^>]*)>([^<]+)<\/a><\/li>/g)].map(m => [m[1], m[2], m[3]]), [
+    ['/?game=pokemon&amp;region=JP', ' data-crumb-directory title="打開寶可夢（日版）的系列目錄"', '寶可夢（日版）'],
+    ['/?game=pokemon&amp;series=pokemon-jp-m6a', '', '&lt;b&gt;M6a&lt;/b&gt;']
   ]);
   assert.match(markup, /<li><span aria-current="page">&lt;img src=x onerror=1&gt;<\/span><\/li><\/ol><\/nav>$/);
   assert.equal((markup.match(/aria-current/g) || []).length, 1);
@@ -114,7 +115,7 @@ test('D3: crumbsMarkup 輸出 nav＞ol，前面是連結、最後一格 aria-cur
   // 版本用既有地區名稱（航海王台版叫亞洲日文版）；沒有地區或系列就省略那一格，不留死連結
   assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('onepiece','TW',null).concat([{label:'卡'}]))`, context), /航海王（亞洲日文版）/);
   // 台版、美版點遊戲那一格要回到自己的版本，不能落回預設的日版
-  for (const region of ['TW', 'US']) assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','${region}',{id:'s',nameZh:'S'}))`, context), new RegExp(`<a href="/\\?game=pokemon&amp;region=${region}" data-spa>寶可夢（`));
+  for (const region of ['TW', 'US']) assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','${region}',{id:'s',nameZh:'S'}))`, context), new RegExp(`<a href="/\\?game=pokemon&amp;region=${region}" data-spa data-crumb-directory title="打開寶可夢（[^"]+）的系列目錄">寶可夢（`));
   const bare = vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','',null).concat([{label:'卡'}]))`, context);
   assert.equal((bare.match(/<a /g) || []).length, 1);
 });
