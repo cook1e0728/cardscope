@@ -7,6 +7,10 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 系列頁版本不符與標題張數（2026-12-11，PR #142 已合併 911050d，Worker e13f83e7）
+- 網址 region 與系列不符（英文版 onepiece-official-eb-05 配 TW）且該遊戲有那個版本自己的系列時，改用系列的版本；遊戲王共用系列照網址。
+- SEO 標題／描述張數改數 tcg_cards（原數 tcg_printings，亞洲＋美版官網重複，EB-05 172→87）。SEO 邊緣快取 10 分鐘。
+
 ## 手機卡片工具列改折行（2026-12-10，PR #141 已合併 500e796，Worker a2d72368，純前端未跑 kv-snapshots）
 - 手機（≤760px）#cardControls 不再橫向捲動，改折行；排序、圖鑑／清單不用滑就看得到。
 - 排序與稀有度寬度依目前選項實際字寬：ui-enhancements.js `fitCardFilters` 寫 `--fit`，CSS 當 flex-basis；放不下第二個換行、不截斷。原生下拉箭頭不吃 padding，右內距 6px。桌機不變。
