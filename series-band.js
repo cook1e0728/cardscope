@@ -119,10 +119,13 @@
     wrap.querySelector('.is-prev').disabled=rail.scrollLeft<=4;
     wrap.querySelector('.is-next').disabled=rail.scrollLeft>=max-4;
   }
-  // 同一系列在其他版本的對應列：同遊戲、同代號（不分大小寫）。寶可夢美版的系列切法與日／台版不同，代號相同也不一定是同一彈，所以不和美版互相對應。
+  // 同一系列在其他版本的對應列：同遊戲、同代號（不分大小寫）。寶可夢美版的系列切法與日／台版不同，只用一對一對照表（data/pokemon-us-jp-series-map.json，改那份要同步這裡）。
+  const POKEMON_US_JP={det1:'SMP2',swsh45:'S4a',cel25:'S8a',pgo:'S10b',swsh12pt5:'S12a',sv3pt5:'SV2a',sv4pt5:'SV4a',sv6pt5:'SV6a',sv8pt5:'SV8a',rsv10pt5:'SV11W',zsv10pt5:'SV11B',me2:'M2',me2pt5:'M2a',me3:'M3',me4:'M4',me5:'M5',me55:'M6a',me6:'M6',sm35:'SM3p',sm75:'SM6a'};
+  const POKEMON_JP_US=Object.fromEntries(Object.entries(POKEMON_US_JP).map(([us,jp])=>[jp.toUpperCase(),us.toUpperCase()]));
   function sameSeries(item,region){
-    const code=String(item?.officialCode||'').toUpperCase();
-    if(!code||(item.game==='pokemon'&&(item.region==='US'||region==='US')))return null;
+    let code=String(item?.officialCode||'').toUpperCase();
+    if(code&&item.game==='pokemon'&&(item.region==='US')!==(region==='US'))code=item.region==='US'?String(POKEMON_US_JP[code.toLowerCase()]||'').toUpperCase():POKEMON_JP_US[code]||'';
+    if(!code)return null;
     return (C.series||[]).find(row=>row.game===item.game&&row.region===region&&String(row.officialCode||'').toUpperCase()===code)||null;
   }
   // 切換版本時留在同一系列：change 事件在 capture 階段先記下對應系列（此時 browse.seriesId 還是舊的），
