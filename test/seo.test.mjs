@@ -247,7 +247,7 @@ before(async () => {
         assert.ok(limit <= 1000, 'pages are at most 1000 rows');
         return reply(200, cardRows.filter(row => row.id > after).slice(0, limit));
       }
-      if (table === 'tcg_cards' && url.searchParams.get('series_id')) return reply(200, [{ id: 'p' }], { 'content-range': '0-0/106' });
+      if (table === 'tcg_printings' && url.searchParams.get('series_id')) { const rows = Array.from({ length: 120 }, (_, i) => ({ card_id: `c${i % 106}` })); return reply(200, rows, { 'content-range': '0-119/120' }); }
       if (table === 'tcg_cards') return reply(500, { message: 'broken' });
       if (table === 'tcg_series' && url.searchParams.get('id')?.startsWith('eq.')) {
         const row = seriesRows.find(item => `eq.${item.id}` === url.searchParams.get('id'));

@@ -1204,7 +1204,7 @@ async function loadSeoForSeries(seriesId){
   if(supabaseConfigured())await withDb(db,async()=>{
     const rows=await supabaseFetch(`/tcg_series?${new URLSearchParams({select:'id,game:game_id,officialCode:official_code,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,region,releaseDate:release_date',id:`eq.${seriesId}`,limit:'1'})}`);series=rows?.[0]||null;
     // The count is a nicety: never let it hold the page back or fail it.
-    if(series)printingCount=await withTimeout(supabaseFetchPage(`/tcg_cards?${new URLSearchParams({select:'id',series_id:`eq.${seriesId}`,limit:'1'})}`).then(page=>page.total),800).catch(()=>null);
+    if(series)printingCount=await withTimeout(supabaseFetchPage(`/tcg_printings?${new URLSearchParams({select:'card_id',series_id:`eq.${seriesId}`,limit:'3000'})}`).then(page=>page.data.length>=page.total?new Set(page.data.map(row=>row.card_id)).size:null),800).catch(()=>null);
   });else series=(await loadCatalog()).series.find(s=>s.id===seriesId)||null;
   return series?seriesSeo({series,baseUrl:PUBLIC_BASE_URL,printingCount}):null;
 }
