@@ -164,7 +164,7 @@ test('artStrips / stripFor：151 御三家進化連圖（166-167-200、168-169-2
 });
 
 // 假資料庫：依請求路徑回傳對應的 mock 資料。
-const fakeDb = ({ printings = [], cards = {}, artCards = [], prevNextCards = [], sameNameCards = [], failCards = false, failArt = false, failPrevNext = false, failSameName = false } = {}) => {
+const fakeDb = ({ printings = [], cards = {}, siblingCards = [], artCards = [], prevNextCards = [], sameNameCards = [], failCards = false, failArt = false, failPrevNext = false, failSameName = false } = {}) => {
   const calls = [];
   const fetchJson = async pathAndQuery => {
     calls.push(pathAndQuery);
@@ -182,6 +182,10 @@ const fakeDb = ({ printings = [], cards = {}, artCards = [], prevNextCards = [],
       if (params.has('name_zh') || params.has('name_ja')) {
         if (failSameName) throw new Error('samename boom');
         return sameNameCards;
+      }
+      if (params.has('canonical_id')) {
+        const want = new Set([...params.get('canonical_id').matchAll(/"([^"]+)"/g)].map(m => m[1]));
+        return siblingCards.filter(c => want.has(c.canonicalId));
       }
       if (failCards) throw new Error('boom');
       return [...(params.get('id') || '').matchAll(/"([^"]+)"/g)].map(m => cards[m[1]]).filter(Boolean);
@@ -229,6 +233,21 @@ test('relatedForCard：策展只留同地區（有該地區時）、自動補 sa
     resolved: { cards: { 'tw-b-174': [{ groupId: 'g', label: 'G', cardIds: Object.keys(many) }] } }
   });
   assert.equal(big.data.filter(c => c.reason === 'group').length, 8);
+});
+
+// 策展成員是 canonical id（日台連卡時是台版那張）：日版卡要配到同一張對卡的日版，不是台版
+test('relatedForCard：日版卡的策展對卡挑同為日版的那一張（canonical 的其他版本一起查）', async () => {
+  const self = card('ja-b-174', { canonicalId: 'tw-b-174', region: 'JP', seriesId: 's-ja-b', printings: [printing('ja-b-174', { region: 'JP', seriesId: 's-ja-b' })] });
+  const resolved = { cards: { 'ja-b-174': [{ groupId: 'bwr', label: '黑白雙龍 BWR', cardIds: ['tw-w-174', 'us-w-174'] }] } };
+  const { fetchJson } = fakeDb({
+    cards: {
+      'tw-w-174': card('tw-w-174', { seriesId: 's-w', region: 'TW' }),
+      'us-w-174': card('us-w-174', { seriesId: 's-us-w', region: 'US', printings: [printing('us-w-174', { seriesId: 's-us-w', region: 'US' })] })
+    },
+    siblingCards: [card('ja-w-174', { canonicalId: 'tw-w-174', seriesId: 's-ja-w', region: 'JP', printings: [printing('ja-w-174', { region: 'JP', seriesId: 's-ja-w' })] })]
+  });
+  const result = await relatedForCard({ card: self, seriesList: [], fetchJson, resolved });
+  assert.deepEqual(result.data.filter(c => c.reason === 'group').map(c => c.id), ['ja-w-174']);
 });
 
 test('relatedForCard：151 完整分區（strip 含 current:true 一次、set-strip、group、same-rarity、same-name）與去重優先序、prev/next 補零', async () => {

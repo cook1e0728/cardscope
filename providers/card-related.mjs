@@ -82,6 +82,13 @@ export async function loadRelatedCards(fetchJson, ids) {
   return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
 }
 
+// 策展檔解析出來的成員是 canonical id（日台連卡時常是台版那張）；同一張卡的其他版本（canonical_id 指向它）一起查回，才能挑到和目前這張同版本的對卡。
+export async function loadCanonicalSiblings(fetchJson, canonicalIds) {
+  if (!canonicalIds.length) return [];
+  const params = new URLSearchParams({ select: CARD_WITH_PRINTINGS_SELECT, canonical_id: `in.(${inList(canonicalIds)})`, limit: '100' });
+  return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
+}
+
 // card 在策展解析結果裡的群組（用 card.id 或 canonicalId 查）。
 export function curatedGroupsFor(card, resolved = RESOLVED) {
   const cards = resolved?.cards || {};
@@ -339,16 +346,19 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   ]);
 
   const ids = [...new Set([...wanted.map(w => w.id), ...autoIds])].filter(id => id !== card.id);
-  let loaded = [];
+  let loaded = [], siblings = [];
   if (ids.length) {
-    try {
-      loaded = await loadRelatedCards(fetchJson, ids);
-    } catch (error) {
-      partial = true;
-      log('related cards failed', error?.message || error);
-    }
+    const groupIds = [...new Set(wanted.map(w => w.id))];
+    const [cards, sibs] = await Promise.all([
+      loadRelatedCards(fetchJson, ids).catch(error => { partial = true; log('related cards failed', error?.message || error); return []; }),
+      loadCanonicalSiblings(fetchJson, groupIds).catch(error => { partial = true; log('related siblings failed', error?.message || error); return []; })
+    ]);
+    loaded = cards;
+    siblings = sibs;
   }
   const byId = new Map(loaded.map(c => [c.id, c]));
+  const siblingsOf = new Map();
+  for (const c of siblings) if (c.id !== card.id) (siblingsOf.get(c.canonicalId) || siblingsOf.set(c.canonicalId, []).get(c.canonicalId)).push(c);
 
   const data = [];
   const seenIds = new Set();
@@ -412,8 +422,8 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     if (groupCount >= groupLimit) break;
     const members = (group.cardIds || [])
       .filter(id => id !== card.id)
-      .map(id => byId.get(id))
-      .filter(Boolean);
+      .flatMap(id => [byId.get(id), ...(siblingsOf.get(id) || [])])
+      .filter(m => m && m.id !== card.id);
     // 同地區優先；日版、台版卡圖與卡號相同算同一層；其他地區（美版）只在前兩層都沒有成員時才用。
     const tier = m => !curRegion || cardHasRegion(m, curRegion) ? 0 : ASIA_REGIONS.has(curRegion) && [...ASIA_REGIONS].some(r => cardHasRegion(m, r)) ? 1 : 2;
     const best = Math.min(...members.map(tier));
