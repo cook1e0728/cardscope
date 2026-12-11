@@ -501,10 +501,11 @@ function syncPageTitle(){
   try{window.syncMobileHeaderScope?.();window.cardscopeSideNav?.sync?.()}catch{}
 }
 window.syncPageTitle=syncPageTitle;
-// 麵包屑：系列頁卡牆上方「遊戲 › 版本 › 系列」，詳細頁頂端再加卡名。前面幾格是站內連結（data-spa，由 navigation-state.js 以 pushState 導覽；詳細頁開著時先關掉）；最後一格是目前頁（aria-current，不是連結）。
+// 麵包屑：系列頁卡牆上方「遊戲（版本）› 系列」，詳細頁頂端再加卡名。前面幾格是站內連結（data-spa，由 navigation-state.js 以 pushState 導覽；詳細頁開著時先關掉）；最後一格是目前頁（aria-current，不是連結）。
 function crumbTrail(gid,region,series,gameRow=null){
-  const gName=G(gid).nameZh||gameRow?.nameZh,to=params=>'/?'+new URLSearchParams(params),trail=[{label:gName?t(gName):gid,href:to({game:gid})}];
-  if(region)trail.push({label:rn(region,gid),href:to({game:gid,region})});
+  // 遊戲和版本合成一格「寶可夢（台版）」並帶著版本：只連 ?game= 會落回預設的日版，台版、美版的人點了會被換版本
+  const gName=G(gid).nameZh||gameRow?.nameZh,to=params=>'/?'+new URLSearchParams(params),label=gName?t(gName):gid;
+  const trail=[region?{label:`${label}（${rn(region,gid)}）`,href:to({game:gid,region})}:{label,href:to({game:gid})}];
   if(series?.id)trail.push({label:titleName(series),href:to({game:gid,series:series.id})});
   return trail;
 }
