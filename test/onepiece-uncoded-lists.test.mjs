@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectOnePieceUsCards, onePieceUsRows, parseOnePieceCards, parseOnePieceSeries, pickOnePiecePromoOption, syncCatalog } from '../providers/catalog-sync.mjs';
+import { collectOnePieceUsCards, onePieceSeriesCode, onePieceUsRows, parseOnePieceCards, parseOnePieceSeries, pickOnePiecePromoOption, syncCatalog } from '../providers/catalog-sync.mjs';
 
 // The official card-list dropdown has three options with no bracketed set code. They are not sets, but their pages hold
 // the alt-art / promo versions of numbers already synced and the P-xxx promo numbers.
@@ -167,4 +167,17 @@ test('US list rows: same file name but different rarity becomes its own US card 
   const {printings,newCards}=onePieceUsRows(lists,known);
   assert.deepEqual(printings.map(p=>p.card_id),['onepiece-official-us-op13-118','onepiece-official-op13-119'],'SEC 不掛到亞洲 SP 卡；SP CARD 與 SP卡 視為同級');
   assert.deepEqual(newCards.map(c=>c.id),['onepiece-official-us-op13-118']);
+});
+
+// ST-28 官方卡表 15 張裡有 10 張是舊卡再錄（OP06-100_r2、領袖 OP06-022_p3…）：以前照卡號開頭全掛到 OP-06，ST-28 只剩 5 張
+test('reprints and alt arts belong to the product page they are listed on; originals and uncoded pages keep the number prefix',()=>{
+  assert.equal(onePieceSeriesCode({number:'OP06-100',providerId:'OP06-100_r2',pageCode:'ST-28'}),'ST28');
+  assert.equal(onePieceSeriesCode({number:'OP06-022',providerId:'OP06-022_p3',pageCode:'ST-28'}),'ST28');
+  assert.equal(onePieceSeriesCode({number:'ST28-001',providerId:'ST28-001',pageCode:'ST-28'}),'ST28');
+  assert.equal(onePieceSeriesCode({number:'OP06-100',providerId:'OP06-100',pageCode:'ST-28'}),'OP06','the original print stays with its own booster');
+  assert.equal(onePieceSeriesCode({number:'OP01-001',providerId:'OP01-001_p1',pageCode:null}),'OP01','promo / limited pages have no code');
+  const lists=[{option:{providerId:'569028',code:'ST-28'},cards:[{providerId:'OP06-100_r2',number:'OP06-100',rarity:'UC',cardType:'CHARACTER',name:'x',imageUrl:'i'},{providerId:'ST28-001',number:'ST28-001',rarity:'C',cardType:'CHARACTER',name:'y',imageUrl:'j'}]}];
+  const ids={ST28:'onepiece-official-st-28',OP06:'onepiece-official-op-06'};
+  const {printings}=onePieceUsRows(lists,new Map(),(number,pageCode,providerId)=>ids[onePieceSeriesCode({number,pageCode,providerId})]||null);
+  assert.deepEqual(printings.map(p=>p.series_id),['onepiece-official-st-28','onepiece-official-st-28']);
 });
