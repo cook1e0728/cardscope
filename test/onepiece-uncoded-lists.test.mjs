@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { collectOnePieceUsCards, onePieceSeriesCode, onePieceUsRows, parseOnePieceCards, parseOnePieceSeries, pickOnePiecePromoOption, syncCatalog } from '../providers/catalog-sync.mjs';
+import { collectOnePieceUsCards, onePiecePageCards, onePieceSeriesCode, onePieceUsRows, parseOnePieceCards, parseOnePieceSeries, pickOnePiecePromoOption, syncCatalog } from '../providers/catalog-sync.mjs';
 
 // The official card-list dropdown has three options with no bracketed set code. They are not sets, but their pages hold
 // the alt-art / promo versions of numbers already synced and the P-xxx promo numbers.
@@ -180,4 +180,17 @@ test('reprints and alt arts belong to the product page they are listed on; origi
   const ids={ST28:'onepiece-official-st-28',OP06:'onepiece-official-op-06'};
   const {printings}=onePieceUsRows(lists,new Map(),(number,pageCode,providerId)=>ids[onePieceSeriesCode({number,pageCode,providerId})]||null);
   assert.deepEqual(printings.map(p=>p.series_id),['onepiece-official-st-28','onepiece-official-st-28']);
+});
+
+// P-029_r1 同時在「Promotion card」（無代號）與 ST-16 頁：先讀到促銷頁也要歸 ST-16，不能看讀取順序
+test('a card on both an uncoded page and a product page follows the product page, whichever is read first',()=>{
+  const card={providerId:'P-029_r1',number:'P-029'},options=[{providerId:'556901',code:null},{providerId:'569016',code:'ST-16'}];
+  const [row]=onePiecePageCards([[card],[card]],options);
+  assert.equal(row.pageCode,'ST-16');
+  assert.equal(onePiecePageCards([[card],[card]],[...options].reverse())[0].pageCode,'ST-16');
+  assert.equal(onePiecePageCards([[card]],[options[0]])[0].pageCode,null,'only on an uncoded page: no code');
+  const ids={ST16:'onepiece-official-st-16',P:'onepiece-official-p'};
+  const lists=options.map(option=>({option,cards:[{...card,rarity:'P',cardType:'CHARACTER',name:'x',imageUrl:'i'}]}));
+  const {printings}=onePieceUsRows(lists,new Map(),(number,pageCode,providerId)=>ids[onePieceSeriesCode({number,pageCode,providerId})]||null);
+  assert.deepEqual(printings.map(p=>p.series_id),['onepiece-official-st-16']);
 });

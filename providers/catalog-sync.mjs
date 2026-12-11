@@ -187,6 +187,13 @@ export function parseOnePieceCards(html,base='https://asia-en.onepiece-cardgame.
 // 版本歸哪個系列：原版照卡號開頭；再錄（_rN）與異圖（_pN）跟著它出現的商品卡表（ST-28 收錄的 OP06-100_r2 算 ST-28，不算 OP-06），沒有代號的頁面（促銷、限定）退回卡號開頭
 export const onePieceSeriesCode=({number,providerId,pageCode})=>String((providerId!==number&&pageCode)||String(number).split('-')[0]||'').replace('-','');
 
+// 每頁的卡去重（同一張圖只留一筆）並記下它出現在哪個商品頁：同時在促銷等無代號頁和商品頁（P-029_r1 在 ST-16）時用商品頁
+export function onePiecePageCards(pageLists,options){
+  const byId=new Map();
+  for(const [index,list] of pageLists.entries())for(const card of list){const pageCode=options[index]?.code||null,seen=byId.get(card.providerId);if(!seen)byId.set(card.providerId,{...card,pageCode});else if(!seen.pageCode&&pageCode)seen.pageCode=pageCode}
+  return [...byId.values()];
+}
+
 // Options without a bracketed set code (Family Deck Set, Promotion card, Limited Product Card) come back with code:null: their
 // pages hold alt-art and promo cards, but they are not sets, so series and product rows are built from coded options only.
 export function parseOnePieceSeries(html){
@@ -319,12 +326,13 @@ export async function collectOnePieceUsCards({fetchText=providerText,delay=ONEPI
 }
 // knownCards：id → 既有卡列（亞洲英文／繁中同步組出的）；seriesIdFor：(卡號, 頁面代號, 圖檔 id) → 系列 id。回傳美版版本列與美版獨有的新卡列。
 export function onePieceUsRows(lists,knownCards,seriesIdFor=()=>null,now=new Date().toISOString()){
-  const printings=[],newCards=[],seen=new Set();
+  const printings=[],newCards=[],seen=new Set(),codeFor=new Map();
+  for(const {option,cards} of lists)for(const c of cards)if(option.code&&!codeFor.has(c.providerId))codeFor.set(c.providerId,option.code);
   for(const {option,cards} of lists)for(const c of cards){
     if(seen.has(c.providerId))continue;seen.add(c.providerId);
     // 異圖的 _pN 編號亞洲與美版官網不一定相同（OP13-118 亞洲是 SP、美版是 SEC 原版）：同 id 但稀有度不同就不是同一張圖，另建美版獨有卡，不掛到亞洲卡上
     const sameId=`onepiece-official-${slug(c.providerId)}`,known=knownCards.get(sameId),rarityCode=value=>normalizeRarityValue('onepiece',value).code;
-    const id=known?.rarity&&c.rarity&&rarityCode(known.rarity)!==rarityCode(c.rarity)?`onepiece-official-us-${slug(c.providerId)}`:sameId,seriesId=seriesIdFor(c.number,option.code,c.providerId);
+    const id=known?.rarity&&c.rarity&&rarityCode(known.rarity)!==rarityCode(c.rarity)?`onepiece-official-us-${slug(c.providerId)}`:sameId,seriesId=seriesIdFor(c.number,codeFor.get(c.providerId)||option.code,c.providerId);
     if(!knownCards.has(id))newCards.push({id,canonical_id:`onepiece-${slug(c.number)}`,game_id:'onepiece',series_id:seriesId,official_card_number:c.number,...cardRarityFields('onepiece',c.rarity),name_zh:null,name_ja:null,name_en:c.name,name_ko:null,aliases:[],source:'onepiece-official',provider_id:`us:${c.providerId}`,search_text:searchText(c.name,c.number,c.rarity,c.cardType),metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType,englishOnly:true,displayNameLanguage:'en'}),updated_at:now});
     printings.push({card_id:id,series_id:seriesId,region:'US',language:'en-US',local_set_code:c.number.split('-')[0]||'unknown',local_card_number:c.number,...rarityFields('onepiece',c.rarity),image_url:c.imageUrl,source_url:`${ONEPIECE_US_BASE}?search=true&series=${option.providerId}`,release_date:null,source:'onepiece-official',provider_id:`us:${c.providerId}`,image_rehost_required:false,metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType,imageLanguage:'en'}),updated_at:now});
   }
@@ -341,7 +349,7 @@ async function syncOnePiece(db){
     // Parse each page as it arrives and keep only the parsed cards (copied so no string pins its page's HTML); holding every page's HTML cost 100 MB+ of Render's heap.
     const pageCards=[];for(const [index,s] of allOptions.entries()){if(index)await politePause();pageCards.push(JSON.parse(JSON.stringify(parseOnePieceCards(await providerText(`https://asia-en.onepiece-cardgame.com/cardlist/?search=true&series=${s.providerId}`)))))}
     const promoOption=pickOnePiecePromoOption(allOptions,pageCards);if(promoOption)series.push({id:'onepiece-official-p',game_id:'onepiece',official_code:'P',name_zh:null,name_ja:null,name_en:promoOption.name,name_ko:null,region:'ASIA',language:'en',release_date:null,aliases:['P'],source_url:`https://asia-en.onepiece-cardgame.com/cardlist/?search=true&series=${promoOption.providerId}`,image_url:null,image_kind:'series-logo',source:provider,provider_id:promoOption.providerId,metadata:{productType:promoOption.name},updated_at:new Date().toISOString()});
-    const cards=[],seenCards=new Set();for(const [index,pageList] of pageCards.entries())for(const card of pageList){const key=card.providerId;if(seenCards.has(key))continue;seenCards.add(key);cards.push({...card,pageCode:allOptions[index].code})}stats.seen=productCovers.length+allOptions.length+cards.length;
+    const cards=onePiecePageCards(pageCards,allOptions);stats.seen=productCovers.length+allOptions.length+cards.length;
     const cardRows=cards.map(c=>({id:`onepiece-official-${slug(c.providerId)}`,canonical_id:`onepiece-${slug(c.number)}`,game_id:'onepiece',series_id:null,official_card_number:c.number,...cardRarityFields('onepiece',c.rarity),name_zh:null,name_ja:null,name_en:c.name,name_ko:null,aliases:[],source:provider,provider_id:c.providerId,search_text:searchText(c.name,c.number,c.rarity,c.cardType),metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType}),updated_at:new Date().toISOString()}));
     const seriesByCode=new Map(series.map(s=>[s.official_code.replace('-',''),s.id])),printingRows=cards.map(c=>({card_id:`onepiece-official-${slug(c.providerId)}`,series_id:seriesByCode.get(onePieceSeriesCode(c))||null,region:'ASIA',language:'en',local_set_code:c.number.split('-')[0]||'unknown',local_card_number:c.number,...rarityFields('onepiece',c.rarity),image_url:c.imageUrl,source_url:c.sourceUrl,release_date:null,source:provider,provider_id:c.providerId,image_rehost_required:false,metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType}),updated_at:new Date().toISOString()}));
     const counts=new Map();for(const printing of printingRows)if(printing.series_id)counts.set(printing.series_id,(counts.get(printing.series_id)||0)+1);stats.written+=await upsert(db,'/tcg_series',series.map(s=>({...s,metadata:{...s.metadata,cardsCount:counts.get(s.id)||0}})));
@@ -352,7 +360,7 @@ async function syncOnePiece(db){
     const twPageCards=[];for(const [index,s] of twAllOptions.entries()){if(index)await politePause();twPageCards.push(JSON.parse(JSON.stringify(parseOnePieceCards(await providerText(`${twCardBase}?search=true&series=${s.providerId}`),twCardBase))))}
     const twPromoOption=pickOnePiecePromoOption(twAllOptions,twPageCards);if(twPromoOption)twSeries.push({id:'onepiece-official-tw-p',game_id:'onepiece',official_code:'P',name_zh:twPromoOption.name,name_ja:null,name_en:null,name_ko:null,region:'TW',language:'zh-Hant-TW',release_date:null,aliases:['P'],source_url:`${twCardBase}?search=true&series=${twPromoOption.providerId}`,image_url:null,image_kind:'series-logo',source:'onepiece-official-tw',provider_id:twPromoOption.providerId,metadata:{productType:twPromoOption.name},updated_at:new Date().toISOString()});
     const usLists=await collectOnePieceUsCards(),usByProviderId=new Map(usLists.flatMap(list=>list.cards).map(c=>[c.providerId,c]));
-    const twCards=[],seenTw=new Set();for(const [index,pageList] of twPageCards.entries())for(const card of pageList){if(seenTw.has(card.providerId))continue;seenTw.add(card.providerId);twCards.push({...card,pageCode:twAllOptions[index].code})}
+    const twCards=onePiecePageCards(twPageCards,twAllOptions);
     const englishByProviderId=new Map(cards.map(c=>[c.providerId,c])),twSeriesByCode=new Map(twSeries.map(s=>[s.official_code.replace('-',''),s.id]));
     const twCardRows=twCards.map(c=>{const en=englishByProviderId.get(c.providerId)||usByProviderId.get(c.providerId),rawRarity=c.rarity||en?.rarity||null;return {id:`onepiece-official-${slug(c.providerId)}`,canonical_id:`onepiece-${slug(c.number)}`,game_id:'onepiece',series_id:seriesByCode.get((c.number.split('-')[0]||'').replace('-',''))||null,official_card_number:c.number,...cardRarityFields('onepiece',rawRarity),name_zh:c.name,name_ja:null,name_en:en?.name||null,name_ko:null,aliases:[c.name,en?.name].filter(Boolean),source:provider,provider_id:c.providerId,search_text:searchText(c.name,en?.name,c.number,c.rarity,c.cardType),metadata:rarityMetadata('onepiece',rawRarity,{cardType:c.cardType}),updated_at:new Date().toISOString()}});
     const twPrintingRows=twCards.map(c=>({card_id:`onepiece-official-${slug(c.providerId)}`,series_id:twSeriesByCode.get(onePieceSeriesCode(c))||null,region:'TW',language:'zh-Hant-TW',local_set_code:c.number.split('-')[0]||'unknown',local_card_number:c.number,...rarityFields('onepiece',c.rarity),image_url:c.imageUrl,source_url:c.sourceUrl,release_date:null,source:'onepiece-official-tw',provider_id:c.providerId,image_rehost_required:false,metadata:rarityMetadata('onepiece',c.rarity,{cardType:c.cardType}),updated_at:new Date().toISOString()}));
