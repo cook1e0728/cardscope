@@ -11,7 +11,7 @@
 - #144（agy gemini-4-hydrogen-high 唯讀審核 #141–#143 後核對成立）：SEO 張數改數 tcg_printings 不重複 card_id（#142 數 tcg_cards 讓航海王 tw- 系列變 0）；網址版本與系列不符一律用系列版本；卡牆重畫時重算下拉寬度。
 - #145：詳細頁收藏開關改成卡名右側 44px 寶箱鈕（data-head-collect，開箱動畫共用 look-effects CHEST），下方只留願望單與收藏編輯。
 - agy 提案未做：SEO noscript 加厚（系列頁列卡片連結、卡片頁連回系列）、sitemap 分層、內部連結對齊 canonical、SEO 逾時／限流調整（先看 503／429 次數）。
-- 資料觀察：航海王亞洲日文版 ST-28 只有 5 筆印刷，起始牌組應不止，未查。
+- ST-28 只有 5 張已修（PR #146 3ca8b08）：航海王版本原本照卡號開頭歸系列，再錄（_rN）／異圖（_pN）改跟著出現的商品卡表（`onePieceSeriesCode`）。12-11 手動 catalog-sync（寫入 3559）＋ kv-snapshots（pack-prizes,series-hits,catalog-coverage,sitemaps）後，ST-28 三版本皆 15 張，卡號與官方卡表一致；舊彈張數因再錄移出而減少屬預期。
 
 ## SEO 重複網頁修正（2026-12-11，PR #143 已合併 fcf8085，Worker d21b716e）
 - Search Console「重複網頁；使用者未選取標準網頁」82 頁（cardseektcg.com 網域資源）全是系列頁：SEO 查詢逾時／失敗時送無 canonical 的 index.html。
