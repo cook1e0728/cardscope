@@ -13,6 +13,10 @@
 - 仍不符：亞洲英文 ST-16 少 P-029_r1——官方同一張圖同時列在 ST-16 與 PRB-01 兩個商品頁，版本表一張圖只能掛一個系列，先讀到 PRB-01；屬資料模型限制，未處理。
 - GTM 已決定不裝，改用 Cloudflare Web Analytics（見下節）。
 
+## 麵包屑打開系列目錄（2026-12-11，PR #152 222a1e2，Worker 84bdc8f8）
+- 第一格「寶可夢（台版）」帶 data-crumb-directory：同遊戲同版本不換網址、呼叫 cardscopeSideNav.showSeries（桌機展開左欄聚焦目前系列；手機開系列面板）；不同版本先 SPA 導覽再開目錄。href 保留給新分頁。
+- agy（gemini-4-neon-medium）實作，Claude 審 diff、改字面 t() 鍵、補五語系。桌機與手機預覽驗證；「詳細頁切別版本」只有測試涵蓋。
+
 ## 麵包屑保留版本（2026-12-11，PR #151 5c23d9f，Worker 5c6beda4）
 - 麵包屑遊戲格原本只連 ?game=，台版／美版點了會落回預設日版；改成「寶可夢（台版）」一格並帶 region，系列頁與詳細頁共用 crumbTrail。
 - 本機預覽實測台版 M6a、美版 Unified Minds 點了都留在原版本。
