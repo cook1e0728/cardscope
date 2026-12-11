@@ -13,6 +13,9 @@
 - 仍不符：亞洲英文 ST-16 少 P-029_r1——官方同一張圖同時列在 ST-16 與 PRB-01 兩個商品頁，版本表一張圖只能掛一個系列，先讀到 PRB-01；屬資料模型限制，未處理。
 - GTM 已決定不裝，改用 Cloudflare Web Analytics（見下節）。
 
+## 系列封面優先補充包（2026-12-11，PR #155 74e33ce，Worker edf11dd3）
+- series-band.js cover()：productType 符合 /パック|擴充包|補充包|booster/i 的排最前；日版 151 原本顯示卡冊組（その他の商品也被歸成原盒）。只驗了 151，其他有卡冊組／禮盒的系列會一起改成補充包圖。
+
 ## 對卡同版本＋美版↔日版系列對照（2026-12-11，PR #153 e8e11b8、#154 c1d2f11，Worker ffa317bb）
 - #153：relatedForCard 多查 canonical_id in (策展成員)，社群公認對卡挑同版本（日版白龍→日版黑龍）。正式站 JP／TW／US 三版都驗過。
 - #154：data/pokemon-us-jp-series-map.json 20 對一對一（agy 整理＋Claude 補 SM3p、SM6a）；series-band.js 有同一份常數，測試檢查一致。sv3／sv7／sv9／swsh9 列 uncertain 未收。
