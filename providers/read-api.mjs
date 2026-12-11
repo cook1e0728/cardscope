@@ -47,7 +47,9 @@ import {
   normalizeBaseUrl,
   pageSitemapEntries,
   renderUrlSet,
-  seriesSeo
+  seriesSeo,
+  seriesSeoCards,
+  SERIES_SEO_SELECT
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliases, loadSearchAliases } from './search-aliases.mjs';
@@ -3073,12 +3075,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const seriesId = card.printings?.[0]?.seriesId || card.seriesId;
     const series = (catalog.series || []).find(s => s.id === seriesId) || null;
     const game = (catalog.games || []).find(g => g.id === card.game) || null;
-    return cardSeo({ card, series, game, baseUrl: publicBaseUrl, rarityLabel: rarityDisplayLabel });
+    const seriesById = new Map([...(catalog.series || []), ...(card.printingSeries || [])].filter(s => s?.id).map(s => [s.id, s]));
+    return cardSeo({ card, series, game, baseUrl: publicBaseUrl, rarityLabel: rarityDisplayLabel, seriesById });
   }
 
   async function loadSeoForSeries(seriesId, publicBaseUrl, ctx) {
     let series = null;
     let printingCount = null;
+    let cards = [];
     const targetDb = dbForId(seriesId);
     if (targetDb === 'ip2' && !db.secondDbConfigured()) return null;
     if (db.supabaseConfigured()) {
@@ -3092,18 +3096,23 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       );
       series = rows?.[0] || null;
       if (series) {
-        printingCount = await withTimeout(
-          // 卡表以 tcg_printings 的不重複 card_id 為準（航海王 tw- 系列、遊戲王再錄彈的 tcg_cards.series_id 在別的系列）；超過一次撈得完的量就不報張數
-          db.fetchPage(`/tcg_printings?${new URLSearchParams({ select: 'card_id', series_id: `eq.${seriesId}`, limit: '3000' })}`, { db: targetDb }).then(page => page.data.length >= page.total ? new Set(page.data.map(row => row.card_id)).size : null),
-          800,
+        // 卡表以 tcg_printings 的不重複 card_id 為準（航海王 tw- 系列、遊戲王再錄彈的 tcg_cards.series_id 在別的系列）；超過一次撈得完的量就不報張數。
+        // 同一次查詢帶出卡片頁連結（canonical id），給不執行 JavaScript 的爬蟲從系列頁走到每張卡。
+        const page = await withTimeout(
+          db.fetchPage(`/tcg_printings?${new URLSearchParams({ select: SERIES_SEO_SELECT, series_id: `eq.${seriesId}`, order: 'local_card_number.asc,id.asc', limit: '3000' })}`, { db: targetDb }),
+          1000,
           'SEO_TIMEOUT'
         ).catch(() => null);
+        if (page?.data) {
+          printingCount = page.data.length >= page.total ? new Set(page.data.map(row => row.card_id)).size : null;
+          cards = seriesSeoCards(page.data);
+        }
       }
     } else {
       const catalog = await loadCatalogShared(ctx);
       series = (catalog.series || []).find(s => s.id === seriesId) || null;
     }
-    return series ? seriesSeo({ series, baseUrl: publicBaseUrl, printingCount }) : null;
+    return series ? seriesSeo({ series, baseUrl: publicBaseUrl, printingCount, cards }) : null;
   }
 
   async function loadSeo(target, publicBaseUrl, ctx = null, runtimeEnv = env) {

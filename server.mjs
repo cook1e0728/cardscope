@@ -30,7 +30,7 @@ import { aggregateCatalogBaselines } from './providers/catalog-baseline.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, createRateLimiter, imageSourceOf, summarizeImageHealth } from './providers/backend-reliability.mjs';
 import './collection-store.js'; // 瀏覽器與伺服器共用的收藏驗證與合併規則（掛在 globalThis.CollectionStore）
 import { createAuthSyncController, googleCallbackLocation } from './providers/auth-sync.mjs';
-import { SITEMAP_MAX_URLS, applyNoindexToHtml, applySeoToHtml, cardSeo, cardSitemapEntries, chunkEntries, homeSeo, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo, withSeriesPages } from './providers/seo.mjs';
+import { SERIES_SEO_SELECT, SITEMAP_MAX_URLS, seriesSeoCards, applyNoindexToHtml, applySeoToHtml, cardSeo, cardSitemapEntries, chunkEntries, homeSeo, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo, withSeriesPages } from './providers/seo.mjs';
 import { API_CSP, NOT_FOUND_HTML, PUBLIC_STATIC, REVALIDATE_EXTENSIONS, SECURITY_HEADERS, buildPageCsp, inlineScripts, mergeVaryHeader, renderSecurityTxt, seoRequestTarget } from './providers/http-security.mjs';
 import { BASE_CATALOG_GAME_IDS, CATALOG_REGION_IDS, MAIN_ONLY_PATH, SECOND_DB_GAMES, dbForGame, dbForId } from './providers/supabase-client.mjs';
 import {
@@ -1196,17 +1196,18 @@ function seoCacheSet(key,value,ttlMs){seoCache.delete(key);seoCache.set(key,{val
 async function loadSeoForCard(cardId){
   const loaded=supabaseConfigured()?await loadCardCached(cardId):await getCard(cardId);if(!loaded?.card)return null;
   const {catalog,card}=loaded,seriesId=card.printings?.[0]?.seriesId||card.seriesId,series=(catalog.series||[]).find(s=>s.id===seriesId)||null,game=(catalog.games||[]).find(g=>g.id===card.game)||null;
-  return cardSeo({card,series,game,baseUrl:PUBLIC_BASE_URL,rarityLabel:rarityDisplayLabel});
+  const seriesById=new Map([...(catalog.series||[]),...(card.printingSeries||[])].filter(s=>s?.id).map(s=>[s.id,s]));
+  return cardSeo({card,series,game,baseUrl:PUBLIC_BASE_URL,rarityLabel:rarityDisplayLabel,seriesById});
 }
 async function loadSeoForSeries(seriesId){
-  let series=null,printingCount=null;
+  let series=null,printingCount=null,cards=[];
   const db=dbForId(seriesId);if(db==='ip2'&&!secondDbConfigured())return null;
   if(supabaseConfigured())await withDb(db,async()=>{
     const rows=await supabaseFetch(`/tcg_series?${new URLSearchParams({select:'id,game:game_id,officialCode:official_code,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,region,releaseDate:release_date',id:`eq.${seriesId}`,limit:'1'})}`);series=rows?.[0]||null;
     // The count is a nicety: never let it hold the page back or fail it.
-    if(series)printingCount=await withTimeout(supabaseFetchPage(`/tcg_printings?${new URLSearchParams({select:'card_id',series_id:`eq.${seriesId}`,limit:'3000'})}`).then(page=>page.data.length>=page.total?new Set(page.data.map(row=>row.card_id)).size:null),800).catch(()=>null);
+    if(series){const page=await withTimeout(supabaseFetchPage(`/tcg_printings?${new URLSearchParams({select:SERIES_SEO_SELECT,series_id:`eq.${seriesId}`,order:'local_card_number.asc,id.asc',limit:'3000'})}`),1000).catch(()=>null);if(page?.data){printingCount=page.data.length>=page.total?new Set(page.data.map(row=>row.card_id)).size:null;cards=seriesSeoCards(page.data);}}
   });else series=(await loadCatalog()).series.find(s=>s.id===seriesId)||null;
-  return series?seriesSeo({series,baseUrl:PUBLIC_BASE_URL,printingCount}):null;
+  return series?seriesSeo({series,baseUrl:PUBLIC_BASE_URL,printingCount,cards}):null;
 }
 // 有 card／series 參數時改寫 head；查詢失敗或逾時就回原本的 index（200），查無才回 404。
 async function serveSeoIndex(req,res,target){
