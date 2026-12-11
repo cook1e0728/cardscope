@@ -11,7 +11,14 @@
 - 36 副起始牌組逐張對照官方亞洲英文卡表：16 副完全一致；ST-01～11、13、16～19、21、30、32 多出只在促銷／Family Deck Set／限定商品頁（無代號）出現的異圖與再錄，照卡號開頭歸系列，刻意保留。
 - #147：同一張圖同時在無代號頁與商品頁時歸商品頁（onepiece-page-cards）；同步時暫設 repo 變數 CATALOG_SYNC_MAX_AGE_HOURS=1、CATALOG_SYNC_PAUSE（暫停其他來源）只重跑航海王，跑完已刪除。
 - 仍不符：亞洲英文 ST-16 少 P-029_r1——官方同一張圖同時列在 ST-16 與 PRB-01 兩個商品頁，版本表一張圖只能掛一個系列，先讀到 PRB-01；屬資料模型限制，未處理。
-- 待決：使用者想安插 GTM（GTM-5TW52H97），與隱私說明「不放 cookie、不用第三方分析」衝突，已請使用者在照裝（需改隱私說明＋CSP＋同意橫幅）／改用 Cloudflare Web Analytics／先不裝之間選。
+- GTM 已決定不裝，改用 Cloudflare Web Analytics（見下節）。
+
+## Cloudflare Web Analytics（2026-12-11，PR #148 99c6ea1，Worker 81ba200a）
+- 使用者原想裝 GTM（GTM-5TW52H97），因違反隱私說明「不放 cookie、不追蹤」改用 Cloudflare Web Analytics（使用者同意）。
+- 後台用自動安裝建立 cardseektcg.com，Cloudflare 在邊緣自動插入 beacon，網站程式碼不放追蹤碼。
+- CSP：script-src 加 static.cloudflareinsights.com，connect-src 加 cloudflareinsights.com；beacon 送到同網域 /cdn-cgi/rum。
+- 隱私說明五語系寫明用途與收集內容，最後更新 2026-12-11。
+- 正式站驗證：beacon.min.js 200、/cdn-cgi/rum 204，無 CSP 錯誤。Brave Shields 會擋 beacon（ERR_BLOCKED_BY_CLIENT），屬正常，統計會少算擋廣告的使用者。
 
 ## agy 審核修正＋詳細頁收藏鈕（2026-12-11，PR #144 de6b398、#145 1414376，Worker 0609f26d）
 - #144（agy gemini-4-hydrogen-high 唯讀審核 #141–#143 後核對成立）：SEO 張數改數 tcg_printings 不重複 card_id（#142 數 tcg_cards 讓航海王 tw- 系列變 0）；網址版本與系列不符一律用系列版本；卡牆重畫時重算下拉寬度。
