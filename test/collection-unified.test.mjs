@@ -174,23 +174,28 @@ test('收錄版本: Yu-Gi-Oh! shows the printed number first with the passcode a
 });
 
 // --- detail page: 收藏按鈕
-test('詳細頁收藏按鈕: 寶箱＋「加入收藏／已收藏」一鍵切換，不顯示張數，44px targets', () => {
+test('詳細頁收藏按鈕: 卡名右側寶箱一鍵切換（aria-pressed＋名稱），下方只留願望單，不顯示張數，44px targets', () => {
   const c = collection({ watchlist: {} });
   const slot = { dataset: { detailCollect: 'k1' }, innerHTML: '', contains: () => false, querySelector: () => null };
-  Object.assign(c.sandbox, { document: { querySelector: () => slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {} });
+  const attrs = {}, head = { setAttribute: (k, v) => { attrs[k] = v; }, title: '' };
+  Object.assign(c.sandbox, { document: { querySelector: sel => sel.includes('head-collect') ? head : slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {} });
   vm.runInContext(between('function renderDetailCollect', '// ── 詳細資料（REDESIGN_PLAN'), c.sandbox);
   c.run('renderDetailCollect()');
-  assert.match(slot.innerHTML, /data-collect-act="toggle" aria-pressed="false">加入收藏</);
-  const click = act => slot.onclick({ target: { closest: () => ({ dataset: { collectAct: act } }) } });
-  click('toggle');
+  assert.equal(attrs['aria-pressed'], 'false');
+  assert.equal(attrs['aria-label'], '加入收藏');
+  assert.doesNotMatch(slot.innerHTML, /data-collect-act="toggle"/, 'the toggle moved next to the name');
+  assert.match(slot.innerHTML, /data-collect-act="wish"/);
+  head.onclick();
   assert.equal(c.run('watchQuantity("k1")'), 1);
-  assert.match(slot.innerHTML, /aria-pressed="true"[^>]*>已收藏</);
+  assert.equal(attrs['aria-pressed'], 'true');
+  assert.equal(attrs['aria-label'], '已收藏，按一下取消');
   assert.doesNotMatch(slot.innerHTML, /×|data-collect-act="(?:inc|dec)"/, 'no count, no ±');
-  click('toggle');
+  head.onclick();
   assert.equal(c.run('watchQuantity("k1")'), 0);
-  assert.match(slot.innerHTML, />加入收藏</);
-  assert.match(ui, /<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'collect actions sit in detail-actions');
-  assert.match(ui, /\.detail-collect button\{min-width:44px;min-height:44px/);
+  assert.equal(attrs['aria-pressed'], 'false');
+  assert.match(ui, /<div class="detail-head"><div class="detail-title-row"><h2>\$\{e\(name\(c\)\)\}<\/h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle"/, 'chest sits right of the card name');
+  assert.match(ui, /<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'wish and editor stay in detail-actions');
+  assert.match(readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8'), /#detail \.detail-head-collect\{flex:none;width:44px;height:44px/);
 });
 
 // --- phone quick grid

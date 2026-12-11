@@ -50,7 +50,7 @@
   const FAV = '[data-action="favorite"],[data-rail-collect],[data-watch-increment],[data-collect-act="toggle"],[data-collect-act="inc"]';
   // 卡片與首頁的收藏鈕是像素寶箱：寶箱跳一下、開蓋透出金光、五道金色光芒閃兩下（約 0.5 秒）。逐格 steps(1,end)，只動 transform／opacity。
   // 放在 body 上：卡牆收藏後按鈕會換成「− 1 ＋」，動畫不能掛在會被重畫的按鈕裡。
-  const CHEST = '[data-action="favorite"],[data-rail-collect]';
+  const CHEST = '[data-action="favorite"],[data-rail-collect],[data-head-collect]';
   const RAYS = [[-1, -20, 0], [-13, -16, -45], [11, -16, 45], [-19, -8, -75], [17, -8, 75]];
   const pix = (node, frames, duration, delay = 0) => node.animate(frames.map(([offset, keyframe]) => ({ offset, easing: 'steps(1,end)', ...keyframe })), { duration, delay, fill: 'both' });
   function chestPop(button) {
