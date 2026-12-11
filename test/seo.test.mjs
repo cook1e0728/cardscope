@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import {
   DEFAULT_BASE_URL, SITEMAP_MAX_URLS, applyNoindexToHtml, applySeoToHtml, canonicalUrl, cardSeo, cardSitemapEntries, chunkEntries, dateOnly, escapeHtml,
-  gameName, homeSeo, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo,
+  gameName, homeSeo, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seoNoscript, seriesSeo, seriesSeoCards, seriesSitemapEntries, viewSeo,
   withSeriesPages
 } from '../providers/seo.mjs';
 
@@ -197,11 +197,11 @@ test('sitemap helpers: index and url set format, escaped URLs, 40,000-URL files,
 
   const groups = mergeCardSitemapRows([
     { id: 'a', canonical_id: 'g1', game_id: 'pokemon', updated_at: '2026-10-01T00:00:00Z', name_zh: '甲', name_ja: null, name_en: null, name_ko: null },
-    { id: 'b', canonical_id: 'g1', game_id: 'pokemon', updated_at: '2026-10-14T00:00:00Z', name_zh: null, name_ja: 'ビー', name_en: null, name_ko: null },
+    { id: 'b', canonical_id: 'g1', game_id: 'pokemon', updated_at: '2027-01-14T00:00:00Z', name_zh: null, name_ja: 'ビー', name_en: null, name_ko: null },
     { id: 'c', canonical_id: 'c', game_id: 'yugioh', updated_at: '2026-09-01T00:00:00Z', name_zh: '  ', name_ja: '', name_en: null, name_ko: null },
     { id: 'd', canonical_id: null, game_id: 'yugioh', updated_at: '2026-08-01T00:00:00Z', name_zh: null, name_ja: null, name_en: 'Dee', name_ko: null }
   ]);
-  assert.deepEqual(cardSitemapEntries(BASE, groups), [{ loc: `${BASE}/?game=yugioh&card=d`, lastmod: '2026-08-01' }, { loc: `${BASE}/?game=pokemon&card=g1`, lastmod: '2026-10-14' }], 'sorted by id, one entry per canonical id');
+  assert.deepEqual(cardSitemapEntries(BASE, groups), [{ loc: `${BASE}/?game=yugioh&card=d`, lastmod: '2026-12-11' }, { loc: `${BASE}/?game=pokemon&card=g1`, lastmod: '2027-01-14' }], 'sorted by id, one entry per canonical id, newest updated_at, never before the page template revision');
   assert.equal(seriesSitemapEntries(BASE, [{ id: 's1', game_id: 'pokemon', name_zh: '一', updated_at: '2026-10-02T00:00:00Z' }, { id: 's2', game_id: 'pokemon' }, { id: 's3', name_zh: '無遊戲' }]).length, 1, 'nameless or gameless series are left out');
 });
 
@@ -530,14 +530,14 @@ test('HTTP: a failed sitemap build is a 503 and is not cached; concurrent reques
   assert.ok(urls.every(u => /^\d{4}-\d{2}-\d{2}$/.test(u.lastmod)));
   assert.equal(urls.some(u => u.loc.endsWith('card=c0003')), false, 'a card without a name is not listed');
   assert.equal(urls.some(u => u.loc.endsWith('card=c0001') || u.loc.endsWith('card=c0002')), false, 'linked cards are listed under their canonical id only');
-  assert.equal(urls.find(u => u.loc.endsWith('card=group-a')).lastmod, '2026-10-14', 'the canonical page takes the newest updated_at');
+  assert.equal(urls.find(u => u.loc.endsWith('card=group-a')).lastmod, '2026-12-11', 'older data still reports the page template revision date');
   assert.equal((await get('/sitemaps/cards-4.xml')).status, 404);
   assert.equal((await get('/sitemaps/cards-0.xml')).status, 404);
 
   const series = await get('/sitemaps/series.xml');
   assert.equal(series.status, 200);
   assert.deepEqual([...series.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&')), ['https://seo.example.test/?game=pokemon&series=pokemon-tcgdex-ja-sv6a&region=JP', 'https://seo.example.test/?game=yugioh&series=yugioh-x&region=US']);
-  assert.match(series.body, /<lastmod>2026-10-02<\/lastmod>/);
+  assert.match(series.body, /<lastmod>2026-12-11<\/lastmod>/);
   assert.equal(mock.sitemapPages, 3, 'the built sitemap is served from the cache');
 });
 
@@ -553,4 +553,30 @@ test('One Piece Taiwan titles say 亞洲日文版 like the site labels; other ga
   assert.doesNotMatch(op.title, /台版/);
   const pk = seriesSeo({ series: { id: 'pk', game: 'pokemon', region: 'TW', nameZh: '151' }, baseUrl: BASE, printingCount: 106 });
   assert.match(pk.title, /台版/);
+});
+// 不執行 JavaScript 的爬蟲：系列頁列出每張卡的連結，卡片頁列出各版本所在系列的連結
+test('noscript summaries carry crawlable links: series → cards, card → series of each printing', () => {
+  const cards = seriesSeoCards([
+    { card_id: 'p-1', local_card_number: 'OP13-001', card: { canonical_id: 'op13-001', name_zh: '魯夫' } },
+    { card_id: 'p-1b', local_card_number: 'OP13-001', card: { canonical_id: 'op13-001', name_zh: '魯夫' } },
+    { card_id: 'p-2', local_card_number: 'OP13-002', card: { canonical_id: null, name_zh: null, name_en: 'Zoro' } }
+  ]);
+  assert.deepEqual(cards.map(c => c.id), ['op13-001', 'p-2'], 'one link per canonical card, own id when there is no canonical');
+  const series = seriesSeo({ series: { id: 's-op13', game: 'onepiece', nameZh: 'OP-13', region: 'ASIA' }, baseUrl: BASE, printingCount: 2, cards });
+  const html = seoNoscript(series);
+  assert.ok(html.includes(`<h3>收錄卡片</h3>`));
+  assert.ok(html.includes(`<a href="${BASE}/?game=onepiece&amp;card=op13-001">OP13-001 魯夫</a>`));
+  assert.ok(html.includes('OP13-002 Zoro'));
+  const card = cardSeo({
+    baseUrl: BASE,
+    card: { id: 'op13-001', game: 'onepiece', nameZh: '魯夫', nameEn: 'Luffy', aliases: ['魯夫', 'Monkey.D.Luffy'], printings: [
+      { region: 'ASIA', seriesId: 's-op13', localCardNumber: 'OP13-001', rarity: 'L' },
+      { region: 'ASIA', seriesId: 's-op13', localCardNumber: 'OP13-001', rarity: 'L' },
+      { region: 'TW', seriesId: 'gone', localCardNumber: 'OP13-001' }
+    ] },
+    seriesById: new Map([['s-op13', { id: 's-op13', nameZh: 'OP-13', region: 'ASIA' }]])
+  });
+  assert.deepEqual(card.summary.links, [{ label: '亞洲版 OP-13 OP13-001 L', url: `${BASE}/?game=onepiece&series=s-op13&region=ASIA` }], 'duplicates and unknown series are skipped');
+  assert.ok(seoNoscript(card).includes('<li>其他名稱：Luffy、Monkey.D.Luffy</li>'));
+  assert.ok(!seoNoscript(seriesSeo({ series: { id: 's', game: 'pokemon', nameZh: '空' }, baseUrl: BASE })).includes('<h3>'), 'no card list, no heading');
 });

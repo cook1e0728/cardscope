@@ -6,6 +6,9 @@ export const DEFAULT_BASE_URL = 'https://cardseektcg.com';
 export const DEFAULT_IMAGE_PATH = '/assets/brand/web/og-default-1200x630.png';
 export const DEFAULT_IMAGE_SIZE = { width: 1200, height: 630 };
 export const SITEMAP_MAX_URLS = 40000;
+// 卡片頁與系列頁的伺服器 HTML 最後一次大改的日期（加入版本與卡片連結）；sitemap 的 lastmod 不早於這天，頁面內容確實在這天變了。
+export const PAGE_TEMPLATE_REVISED = '2026-12-11';
+const revised = date => (date && date > PAGE_TEMPLATE_REVISED ? date : PAGE_TEMPLATE_REVISED);
 
 const GAME_NAMES = { pokemon: '寶可夢', onepiece: '航海王', yugioh: '遊戲王', haikyuu: '排球少年', 'weiss-schwarz': '黑白雙翼 Weiß Schwarz', 'dragonball-fw': '七龍珠超 Fusion World', 'union-arena': 'UNION ARENA' };
 const REGION_LABELS = { JP: '日版', TW: '台版', US: '美版', CN: '陸版', KR: '韓版', ASIA: '亞洲版' };
@@ -55,6 +58,7 @@ export const seriesName = series => pickFirst(series?.nameZh, series?.nameJa, se
 
 const clamp = (value, max) => { const chars = Array.from(value); return chars.length <= max ? value : `${chars.slice(0, max - 1).join('')}…`; };
 const SERIES_PAGE_SIZE = 48;
+const SERIES_LINK_MAX = 1000;
 
 // 清理台版官方卡名來源標記：<火箭隊的>超夢ex → 火箭隊的超夢ex、博士的研究 [支援者] → 博士的研究。
 // 僅清理含中日文字元的 <...>／[...] 標記，避免動到非標記或惡意 HTML 測試字串（後者仍由 escapeHtml 跳脫）。
@@ -105,7 +109,7 @@ function breadcrumbList(items) {
 function describe(parts, tail = DESCRIPTION_TAIL) { return clamp(`${parts}${tail}`, DESCRIPTION_MAX); }
 
 // card: canonical card with printings (as returned by the card detail loader); series: that card's reference series.
-export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BASE_URL, rarityLabel = (gameId, value) => value } = {}) {
+export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BASE_URL, rarityLabel = (gameId, value) => value, seriesById = new Map() } = {}) {
   if (!card?.id) return null;
   const base = normalizeBaseUrl(baseUrl), printings = Array.isArray(card.printings) ? card.printings : [], printing = printings[0] || null;
   const names = cardNames(card, printing);
@@ -133,8 +137,29 @@ export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BA
     kind: 'card', title, description, canonical,
     image: image || defaultImage(base), imageAlt: hasArt ? `${names.primary} 卡圖` : `${SITE_NAME} 標誌`, imageIsCardArt: hasArt,
     jsonLd: [breadcrumbList(crumbs)],
-    summary: { heading: names.primary, lines: [['遊戲', gameLabel], ['系列', [seriesLabel, setCode && seriesLabel ? `（${setCode}）` : ''].join('')], ['版本', region], ['卡號', number], ['稀有度', rarity]].filter(([, value]) => value) }
+    summary: {
+      heading: names.primary,
+      lines: [['遊戲', gameLabel], ['系列', [seriesLabel, setCode && seriesLabel ? `（${setCode}）` : ''].join('')], ['版本', region], ['卡號', number], ['稀有度', rarity], ['其他名稱', otherNames(card, names.primary)]].filter(([, value]) => value),
+      links: printingLinks(base, gameId2, printings, seriesById, value => value && value.toUpperCase() !== 'NONE' ? pickFirst(rarityLabel(gameId, value), value) : ''),
+      linksHeading: '收錄版本'
+    }
   };
+}
+
+const otherNames = (card, primary) => [...new Set([card?.nameZh && cleanCardName(card.nameZh), card?.nameJa, card?.nameEn, card?.nameKo, ...(Array.isArray(card?.aliases) ? card.aliases : [])].map(text).filter(name => name && name !== primary))].slice(0, 6).join('、');
+
+// 每個版本連到它的系列頁，爬蟲不必執行 JavaScript 也能從卡片頁走到系列頁，再走到同系列其他卡。
+function printingLinks(base, game, printings, seriesById, rarityLabel) {
+  const seen = new Set(), links = [];
+  for (const printing of printings) {
+    const series = seriesById.get(printing?.seriesId);
+    if (!series?.id || links.length >= 40) continue;
+    const label = [regionLabel(printing.region || series.region, game), seriesName(series), text(printing.localCardNumber), rarityLabel(pickFirst(printing.rarityCode, printing.rarity))].filter(Boolean).join(' ');
+    if (seen.has(label)) continue;
+    seen.add(label);
+    links.push({ label, url: canonicalUrl(base, { game, series: series.id, region: text(series.region) || undefined }) });
+  }
+  return links;
 }
 
 // 首頁與遊戲頁（?game=X）：標題、描述、canonical、預設分享圖與 JSON-LD（首頁 WebSite＋SearchAction、遊戲頁 BreadcrumbList）。
@@ -183,7 +208,8 @@ export function viewSeo({ view = '', baseUrl = DEFAULT_BASE_URL } = {}) {
   };
 }
 
-export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, printingCount = null } = {}) {
+// cards: [{ id, number, name }]，系列卡表的卡片頁連結，給不執行 JavaScript 的爬蟲走到每張卡。
+export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, printingCount = null, cards = [] } = {}) {
   if (!series?.id) return null;
   const base = normalizeBaseUrl(baseUrl), label = seriesName(series);
   if (!label) return null;
@@ -201,9 +227,27 @@ export function seriesSeo({ series, game = null, baseUrl = DEFAULT_BASE_URL, pri
   return {
     kind: 'series', title, description, canonical, maxPages, image: defaultImage(base), imageAlt: `${SITE_NAME} 標誌`, imageIsCardArt: false,
     jsonLd: [breadcrumbList(crumbs)],
-    summary: { heading: label, lines: [['遊戲', gameLabel], ['版本', region], ['系列代碼', code && code !== label ? code : ''], ['發售日', release], ['收錄卡數', hasCount ? String(count) : '']].filter(([, value]) => value) }
+    summary: {
+      heading: label,
+      lines: [['遊戲', gameLabel], ['版本', region], ['系列代碼', code && code !== label ? code : ''], ['發售日', release], ['收錄卡數', hasCount ? String(count) : '']].filter(([, value]) => value),
+      links: cards.filter(card => card?.id && text(card.name)).slice(0, SERIES_LINK_MAX).map(card => ({ label: [text(card.number), text(card.name)].filter(Boolean).join(' '), url: canonicalUrl(base, { game: gameId || undefined, card: card.id }) })),
+      linksHeading: '收錄卡片'
+    }
   };
 }
+
+// tcg_printings 列（card_id、local_card_number、card: tcg_cards 的 canonical_id 與卡名）→ 系列頁卡片連結；一張卡（canonical id）只列一次，用第一個版本的卡號與卡名。
+export function seriesSeoCards(rows) {
+  const seen = new Set(), cards = [];
+  for (const row of rows || []) {
+    const id = text(row?.card?.canonical_id) || text(row?.card_id);
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    cards.push({ id, number: row.local_card_number, name: pickFirst(row.card?.name_zh, row.card?.name_ja, row.card?.name_en, row.card?.name_ko) });
+  }
+  return cards;
+}
+export const SERIES_SEO_SELECT = 'card_id,local_card_number,card:tcg_cards(canonical_id,name_zh,name_ja,name_en,name_ko)';
 
 // 系列頁的「載入更多」連到 ?pages=N（前 N×48 張）；每一頁用自己的 canonical 與標題，並依系列總數限制最大頁數（上限 20）。
 export function withSeriesPages(seo, pages) {
@@ -233,7 +277,8 @@ export function seoHeadTags(seo) {
 export function seoNoscript(seo) {
   if (!seo.summary) return '';
   const items = seo.summary.lines.map(([label, value]) => `<li>${escapeHtml(label)}：${escapeHtml(value)}</li>`).join('');
-  return `<noscript><section aria-label="${escapeHtml(seo.kind === 'card' ? '卡片摘要' : '系列摘要')}"><h2>${escapeHtml(seo.summary.heading)}</h2><ul>${items}</ul></section></noscript>`;
+  const links = seo.summary.links?.length ? `<h3>${escapeHtml(seo.summary.linksHeading)}</h3><ul>${seo.summary.links.map(link => `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.label)}</a></li>`).join('')}</ul>` : '';
+  return `<noscript><section aria-label="${escapeHtml(seo.kind === 'card' ? '卡片摘要' : '系列摘要')}"><h2>${escapeHtml(seo.summary.heading)}</h2><ul>${items}</ul>${links}</section></noscript>`;
 }
 
 // The page's single hero <h1> (inside .hero-intro) carries the card or series name; the other headings are not touched.
@@ -299,9 +344,9 @@ export function mergeCardSitemapRows(rows, groups = new Map()) {
   return groups;
 }
 export function cardSitemapEntries(baseUrl, groups) {
-  return [...groups.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(group => ({ loc: canonicalUrl(baseUrl, { game: group.game || undefined, card: group.id }), lastmod: group.lastmod }));
+  return [...groups.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(group => ({ loc: canonicalUrl(baseUrl, { game: group.game || undefined, card: group.id }), lastmod: revised(group.lastmod) }));
 }
 export function seriesSitemapEntries(baseUrl, rows) {
   return rows.filter(row => row?.id && row.game_id && [row.name_zh, row.name_ja, row.name_en, row.name_ko, row.official_code].some(name => text(name)))
-    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(row => ({ loc: canonicalUrl(baseUrl, { game: row.game_id, series: row.id, region: text(row.region) || undefined }), lastmod: dateOnly(row.updated_at) }));
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(row => ({ loc: canonicalUrl(baseUrl, { game: row.game_id, series: row.id, region: text(row.region) || undefined }), lastmod: revised(dateOnly(row.updated_at)) }));
 }
