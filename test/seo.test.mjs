@@ -419,7 +419,7 @@ test('HTTP: the home page and game pages get a canonical, og:image and (games) t
 });
 
 test('HTTP: ?view=about and ?view=privacy have their own title, canonical and description', async () => {
-  for (const [view, title] of [['about', '資料收錄狀態｜好卡在 CardSeek'], ['privacy', '隱私說明｜好卡在 CardSeek']]) {
+  for (const [view, title] of [['about', '資料收錄狀態｜好卡在 CardSeek'], ['privacy', '隱私說明、使用條款與權利通知｜好卡在 CardSeek']]) {
     const page = await get(`/?view=${view}`);
     assert.equal(page.status, 200, view);
     assert.match(head(page.body), new RegExp(`<title>${title}</title>`), view);
@@ -428,6 +428,9 @@ test('HTTP: ?view=about and ?view=privacy have their own title, canonical and de
     assert.equal((page.body.match(/name="description"/g) || []).length, 1, view);
     assert.equal(page.body.includes('<noscript><section'), false, 'no card summary on a view page');
     assert.match(head(page.body), /<meta name="twitter:card" content="summary_large_image">/, view);
+    if (view === 'privacy') {
+      assert.match(head(page.body), /<meta name="description" content="[^"]*不放 cookie 與廣告追蹤碼[^"]*Cloudflare Web Analytics[^"]*">/);
+    }
   }
 });
 

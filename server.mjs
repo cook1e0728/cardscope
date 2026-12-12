@@ -257,18 +257,20 @@ const json = (res,status,body,headers={})=>sendResponse(res,status,JSON.stringif
 const notFound=(res,pathname)=>{if(pathname.startsWith('/api/'))return json(res,404,{error:'Not found'});return sendResponse(res,404,NOT_FOUND_HTML,{'Content-Type':types['.html'],'Cache-Control':'no-store'})};
 const failJson=(res,status,label,error,headers)=>{console.error(label,error?.message||error);return json(res,status,{error:'資料暫時無法讀取'},headers)},publicReason=(label,error)=>{console.error(label,error?.message||error);return UPSTREAM_ERROR};
 
-async function proxyOnePieceImage(res,value){
+async function proxyOnePieceImage(req,res,value){
+  const fetchSite=String(req?.headers?.['sec-fetch-site']||'').trim().toLowerCase();
+  if(fetchSite==='cross-site')return json(res,403,{error:'禁止跨站讀取圖片'});
   const target=onePieceImageTarget(value);
   if(!target)return json(res,400,{error:'不支援的圖片來源'});
   let response;
-  try{response=await nativeFetch(target,{redirect:'error',headers:{Accept:'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8','User-Agent':'CardScope/1.0'},signal:AbortSignal.timeout(20000)})}
+  try{response=await nativeFetch(target,{redirect:'error',headers:{Accept:'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8','User-Agent':'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)'},signal:AbortSignal.timeout(20000)})}
   catch{return json(res,502,{error:'官方卡圖暫時無法讀取'})}
   const contentType=String(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),length=Number(response.headers.get('content-length')||0);
   if(!response.ok||!ONEPIECE_IMAGE_MIMES.has(contentType)||(length&&length>ONEPIECE_IMAGE_MAX_BYTES)){response.body?.cancel?.().catch(()=>{});return json(res,502,{error:'官方卡圖回應無效'})}
   let body;
   try{body=await readBoundedBytes(response,ONEPIECE_IMAGE_MAX_BYTES)}
   catch(error){return json(res,502,{error:error?.code==='IMAGE_TOO_LARGE'?'官方卡圖超過大小限制':'官方卡圖暫時無法讀取'})}
-  res.writeHead(200,{'Content-Type':contentType,'Content-Length':String(body.byteLength),'Cache-Control':'public, max-age=86400, stale-while-revalidate=604800','X-Content-Type-Options':'nosniff'});
+  res.writeHead(200,{'Content-Type':contentType,'Content-Length':String(body.byteLength),'Cache-Control':'public, max-age=86400, stale-while-revalidate=604800','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, noimageindex','Cross-Origin-Resource-Policy':'same-origin'});
   res.end(body);
 }
 
@@ -1269,13 +1271,13 @@ async function shopListings(res,params){
 // 記憶體警戒（2026-10-21 Render 免費方案 512 MB 被 OOM 重啟，免費方案沒有請求紀錄）：RSS 超過門檻時，把當下處理中的請求寫進日誌，下次就知道是哪個請求。
 const MEMORY_WARN_BYTES=(Number(process.env.MEMORY_WARN_MB)||380)*1024*1024,inflightRequests=new Set();let memoryWarnedAt=0;
 setInterval(()=>{const m=process.memoryUsage();if(m.rss<MEMORY_WARN_BYTES||Date.now()-memoryWarnedAt<60000)return;memoryWarnedAt=Date.now();console.warn('memory high',JSON.stringify({rssMb:Math.round(m.rss/1048576),heapMb:Math.round(m.heapUsed/1048576),inflight:[...inflightRequests].slice(0,15)}))},2000).unref();
-function redactInflightSearch(search){return search?String(search).replace(/([?&]code=)[^&#]*/gi,'$1[REDACTED]').slice(0,160):''}
+function redactInflightSearch(search){return search?String(search).replace(/([?&](?:code|q)=)[^&#]*/gi,'$1[REDACTED]').slice(0,160):''}
 const handleRequest=async(req,res)=>{
   // 舊網址（Render 預設網域）301 到正式網域同路徑；CANONICAL_REDIRECT=true 時才開，確認新網域可用後再設。
   if(CANONICAL_REDIRECT&&LEGACY_HOSTS.has(String(req.headers.host||'').toLowerCase().split(':')[0])){res.writeHead(301,{Location:PUBLIC_BASE_URL+(req.url||'/'),'Cache-Control':'public, max-age=86400'});return res.end()}
   const url=new URL(req.url,`http://${req.headers.host}`);const inflightKey=`${req.method} ${url.pathname}${redactInflightSearch(url.search)} ${String(req.headers['user-agent']||'').slice(0,60)}`;inflightRequests.add(inflightKey);res.once('close',()=>inflightRequests.delete(inflightKey));
   if(rateLimited(req,url))return json(res,429,{error:'請求太頻繁，請稍後再試'},{'Retry-After':'60'});
-  if(url.pathname==='/api/images/onepiece'&&req.method==='GET')return proxyOnePieceImage(res,url.searchParams.get('url'));
+  if(url.pathname==='/api/images/onepiece'&&req.method==='GET')return proxyOnePieceImage(req,res,url.searchParams.get('url'));
   if(url.pathname==='/api/graded-prices'&&req.method==='GET')return gradedPrices(res,url.searchParams);
   if(url.pathname==='/api/ebay-listings'&&req.method==='GET')return ebayListings(res,url.searchParams);
   if(url.pathname==='/api/shop-listings'&&req.method==='GET')return shopListings(res,url.searchParams);

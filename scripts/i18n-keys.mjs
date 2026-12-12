@@ -7,8 +7,8 @@ import { join } from 'node:path';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const LOCALES = ['zh-TW', 'ja', 'en', 'ko', 'zh-CN'];
-// 程式裡找不到字面值的鍵：首頁大標（i18n.js 直接翻 .hero-intro h1，標記不能加 data-i18n）。
-const EXTRA_KEYS = ['跨版本卡牌圖鑑'];
+// 程式裡找不到字面值的鍵：首頁大標（i18n.js 直接翻 .hero-intro h1，標記不能加 data-i18n）與首頁 <title>（i18n.js 直接翻譯 doc.title）。
+const EXTRA_KEYS = ['跨版本卡牌圖鑑', '好卡在 CardSeek｜TCG 卡牌圖鑑'];
 
 const unescape = text => text.replace(/\\(u[0-9a-fA-F]{4}|.)/g, (m, c) => (c === 'n' ? '\n' : c[0] === 'u' && c.length === 5 ? String.fromCharCode(parseInt(c.slice(1), 16)) : c));
 const decodeHtml = text => text.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
@@ -39,7 +39,7 @@ export function keysFromHtml(html) {
   return keys;
 }
 
-const INFO_SECTION_RE = /<section\b[^<>]*?(?:class="[^"]*\b(?:info-page|about-intro|beta-guidance|coverage-status)\b[^"]*"|id="aboutIntro")[^<>]*>[\s\S]*?<\/section>/g;
+const INFO_SECTION_RE = /<section\b[^<>]*?(?:class="[^"]*\b(?:info-page|about-intro|beta-guidance|coverage-status)\b[^"]*"|id="aboutIntro")[^<>]*>[\s\S]*?<\/section>|<footer\b[^<>]*?class="[^"]*\bbrand-footer\b[^"]*"[^<>]*>[\s\S]*?<\/footer>/g;
 
 export function keysFromInfoPages(html) {
   const keys = [];

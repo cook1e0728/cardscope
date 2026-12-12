@@ -788,7 +788,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     try {
       response = await fetchFn(href, {
         redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
-        headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
+        headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)' },
         signal: AbortSignal.timeout(timeoutMs) // 取得並行名額進入 fetchFn 才計時，避免排隊消耗請求逾時額度
       });
     } catch {
@@ -3469,6 +3469,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'images-onepiece': {
+          const fetchSite = String(request.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+          if (fetchSite === 'cross-site') return jsonRes(403, { error: '禁止跨站讀取圖片' });
           const target = onePieceImageTarget(url.searchParams.get('url'));
           if (!target) return jsonRes(400, { error: '不支援的圖片來源' });
           const cacheReq = canonicalEdgeKeyRequest('onepiece-img', '/api/images/onepiece', { url: target.href });
@@ -3500,7 +3502,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               'Content-Type': result.contentType,
               'Content-Length': String(result.body.byteLength),
               'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=604800',
-              'X-Content-Type-Options': 'nosniff'
+              'X-Content-Type-Options': 'nosniff',
+              'X-Robots-Tag': 'noindex, noimageindex',
+              'Cross-Origin-Resource-Policy': 'same-origin'
             }
           });
           if (isInitiator) writeEdgeCache(ctx, cacheReq, res);

@@ -367,12 +367,16 @@
   }
   const formatSyncCode=text=>(normalizeSyncCode(text)||'').replace(/(.{4})(?=.)/g,'$1-');
 
-  // ---- 收換卡文字清單（PTT／LINE 一鍵複製）----
+  // ---- 收換卡文字清單（Discord／FB／LINE／PTT 一鍵複製）----
   const cleanPart=value=>String(value??'').trim();
-  const listGroupTitle=(gameName,seriesName)=>[cleanPart(gameName),cleanPart(seriesName)].filter(Boolean).join('｜');
+  const listGroupTitle=(gameName,seriesName,regionLabel)=>{
+    const base=[cleanPart(gameName),cleanPart(seriesName)].filter(Boolean).join('｜'),region=cleanPart(regionLabel);
+    if(!region)return base;
+    return base?`${base}（${region}）`:region;
+  };
   const listQty=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):1};
-  function missingListText({gameName,seriesName,total,cards,url}={}){
-    const list=Array.isArray(cards)?cards:[],title=listGroupTitle(gameName,seriesName),all=Number.isFinite(Number(total))&&Number(total)>0?Number(total):list.length;
+  function missingListText({gameName,seriesName,regionLabel,total,cards,url}={}){
+    const list=Array.isArray(cards)?cards:[],title=listGroupTitle(gameName,seriesName,regionLabel),all=Number.isFinite(Number(total))&&Number(total)>0?Number(total):list.length;
     const lines=[`【CardSeek 缺卡清單】${title}（缺 ${list.length}／共 ${all}）`];
     for(const card of list){const line=[cleanPart(card?.number),cleanPart(card?.name),cleanPart(card?.rarity)].filter(Boolean).join(' ');if(line)lines.push(line)}
     const link=cleanPart(url);if(link)lines.push(`清單來源：${link}`);
@@ -382,7 +386,7 @@
     const list=Array.isArray(items)?items:[],groups=new Map();let totalCards=0;
     for(const item of list){
       const qty=listQty(item?.quantity);totalCards+=qty;
-      const key=listGroupTitle(item?.gameName,item?.seriesName);
+      const key=listGroupTitle(item?.gameName,item?.seriesName,item?.regionLabel);
       if(!groups.has(key))groups.set(key,[]);
       const base=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
       const cond=cleanPart(item?.condition),suffix=`×${qty}${cond?`（${cond}）`:''}`;
@@ -401,7 +405,7 @@
     if(wantList.length){
       const groups=new Map();
       for(const item of wantList){
-        const key=listGroupTitle(item?.gameName,item?.seriesName);
+        const key=listGroupTitle(item?.gameName,item?.seriesName,item?.regionLabel);
         if(!groups.has(key))groups.set(key,[]);
         const line=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
         if(line)groups.get(key).push(line);
@@ -413,7 +417,7 @@
       const groups=new Map();let totalTrades=0;
       for(const item of tradeList){
         const qty=listQty(item?.quantity??item?.trade);totalTrades+=qty;
-        const key=listGroupTitle(item?.gameName,item?.seriesName);
+        const key=listGroupTitle(item?.gameName,item?.seriesName,item?.regionLabel);
         if(!groups.has(key))groups.set(key,[]);
         const base=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
         const cond=cleanPart(item?.condition),suffix=`×${qty}${cond?`（${cond}）`:''}`;

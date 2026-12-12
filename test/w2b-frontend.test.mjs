@@ -120,7 +120,15 @@ test('G1/G3: ?view=privacy 有隱私說明與資料來源表，不含待辦字�
   assert.match(privacy, /<h3>購買連結<\/h3>[\s\S]*含聯盟連結/, '隱私頁含聯盟連結說明');
   assert.doesNotMatch(privacy, /Render/, '隱私頁不留過時的 Render 文案');
   assert.doesNotMatch(privacy, /\son\w+=|javascript:|<script/i);
-  assert.match(privacy, /<a href="https:\/\/www\.exchangerate-api\.com" rel="noopener">/);
+  assert.match(html, /<section class="info-page" id="terms" aria-labelledby="termsTitle">/);
+  assert.match(html, /<h2 id="termsTitle">使用條款<\/h2>/);
+  assert.match(privacy, /<a href="https:\/\/www\.exchangerate-api\.com" target="_blank" rel="noopener noreferrer">/);
+  assert.match(privacy, /<a href="https:\/\/github\.com\/PokeAPI\/pokeapi" target="_blank" rel="noopener noreferrer">PokeAPI<\/a>（BSD-3-Clause/);
+  assert.match(privacy, /<a href="https:\/\/tcgdex\.dev\/" target="_blank" rel="noopener noreferrer">TCGdex<\/a>/);
+  assert.match(privacy, /<a href="https:\/\/ygoprodeck\.com\/" target="_blank" rel="noopener noreferrer">YGOPRODeck<\/a>/);
+  assert.match(privacy, /<a href="https:\/\/pokemontcg\.io\/" target="_blank" rel="noopener noreferrer">Pokémon TCG API<\/a>/);
+  assert.match(html, /<a href="\/\?view=privacy#terms" data-spa>使用條款<\/a>/);
+  assert.match(html, /<a href="\/\?view=privacy#rights" data-spa>權利通知與下架<\/a>/);
   assert.match(html, /<a href="\/\?view=privacy" data-spa>隱私說明<\/a>/, '頁尾連結（W2f 起拆成隱私說明、資料來源兩個）');
   assert.match(html, /<a href="\/\?view=privacy#sources" data-spa>資料來源<\/a>/);
   assert.match(html, /<a href="\/\?view=about" data-spa>資料收錄狀態<\/a>/);

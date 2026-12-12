@@ -1,11 +1,40 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-10（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-13（台灣）｜更新者：Antigravity
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## 社群公開上線前打磨：UX／視覺／法律合規／五語系同步（2026-12-13，分支 `agy/community-launch-polish`，基於 `main@d32092a`）
+- **定位與原則**：對標知名 TCG 網站補齊社群公開上線前 P0／P1 缺口，**零功能刪減**、嚴守既有 ADR（0028／0031／0044／0045／0058／0059／0063），未改動 `pages.xml` 與資料庫（詳細評估與核對表見 `docs/LAUNCH_READINESS_20261213.md`）。
+- **本輪改動摘要**（共 36 個既有檔修改 + 新增 `docs/LAUNCH_READINESS_20261213.md`，程式碼／JSON 全純 LF，僅本檔維持 CRLF）：
+  - **法律合規與後端／Worker 防護**：`#rights` 補齊 7 大 IP 正式權利人歸屬（含芙莉蓮與 UA 聯名）及 4 項標準 Notice & Takedown 要件（5 工作天核實、48 小時移除）；新增 `#terms` 使用條款並於 `.info-toc` 與頁尾加入直達連結；`#privacy`／`#sources` 事實對齊（補揭露 UA 圖片代理 30 天、eBay 縮圖 `i.ebayimg.com`、全部實際 `localStorage` 鍵、Google 授權撤銷連結、未成年提醒、ADR 0063 eBay 分格與 PokeAPI BSD-3 歸屬）；`providers/read-api.mjs` 與 `server.mjs` 為 `/api/images/onepiece` 補 `X-Robots-Tag: noindex, noimageindex`、`Cross-Origin-Resource-Policy: same-origin`、`Sec-Fetch-Site: cross-site` 回 403 與新版 `CardSeek/1.0` UA；`server.mjs` 日誌遮罩同步遮蔽 `q=`；同步 `data/game-taxonomy.json`、`data/source-registry.json`、`providers/registry.mjs`、`providers/seo.mjs`。
+  - **功能與 UX／HCI 升級**：詳情頂列「價格 ↓」改「跳至價格」並補「分享」鈕（保留左欄「分享此卡」）；新增全站統一 Toast（`window.cardseekToast`）與自動 2.5 秒還原；系列頁 `#selectedProduct` 新增「分享此系列」；詳情「版本與資料來源」顯示卡片 ID＋一鍵複製與勘誤直達；收藏頁外顯情境複製鈕 `#collQuickCopy`（依全部／願望單／可換切換，向下相容 `regionLabel`）；支援繪師搜尋 URL `?illustrator=` 持久化；搜尋零結果補 `.empty-recovery` 熱門詞與全部遊戲入口；價格走勢粒度／均線／基準日收進 `<details class="ptl-adv">進階分析</details>`（零刪功能）、SVG 極值標籤白描邊避讓、`data-ebay-ask` 獨立成 `.ebay-ask-row`。
+  - **視覺質感與無障礙（`look-v2.css` 第 13 節）**：修復 375px 寶可夢頁底部導覽列深底紅字對比（鎖定高對比米白／純白＋亮金圓點）；面交計算機焦點框改 `2px solid var(--v2-ink)`；補英文／非中日文 `.hero-seg + .hero-seg` 詞間距（修 `number,or`、`cardside` 黏字）；375px 3 張連圖改橫滑放大（保留 CSS 模糊背景）；375px `#sources` 表格改 `table-layout:auto` 配捲動陰影零裁切；頁首語言改單色 SVG 地球；補齊 2 處 `<44px` 連結、`.detail-actions` 單數末鈕跨滿欄、手機 `#seriesProgress` 進度條獨立成行、頁尾桌機 4 欄齊左。
+  - **五語系同步**：`i18n.js` 與 `scripts/i18n-keys.mjs` 納入 `footer.brand-footer` 掃描與首頁 `<title>` 翻譯，五語系（`zh-TW`/`ja`/`en`/`ko`/`zh-CN`）同步至 **1,270 鍵**（+201 / -17，`indent=1`、UTF-16 `sort()`、純 LF），日文收藏鈕精簡為 `コレクション追加`、英文修正插畫單複數與站名。
+- **驗證結果**：
+  - `npm.cmd run check`：Exit 0。
+  - `npm.cmd test`：**1,499 / 1,499 通過**（0 fail，14.13s；含同步更新 3 支靜態契約測試 regex：`test/audit-batch3.test.mjs`、`test/search-compound.test.mjs`、`test/swarm-audit-fixes.test.mjs`）。
+  - `node scripts/i18n-keys.mjs --check`：五語系皆 **1,270 鍵，缺 0，多 0**。
+  - `node scripts/beta-browser-smoke.mjs`（Edge Chromium 本機實跑）：Exit 0（`mobile-390`／`mobile-430`／`desktop`／`phase-two`／`sidebar`／`collection-page`／`zoom-200` 全通過）。
+  - `git diff --check`：Exit 0（0 尾端空白、0 衝突標記）。
+  - 多視口多語系 Playwright 視覺驗證（`1440×900` + `375×812`，16 張 2× 截圖，0 `pageerror`、0 水平溢位、0 個 `<44px` 可見非行內文按鈕、15/15 斷言 PASS；未經 iPhone 實機）。
+- **Claude Code 驗收與部署清單**：
+  1. 審查 `agy/community-launch-polish` diff 與測試（確認 PR 觸發 `beta-reliability.yml` 全綠）。
+  2. 合併 PR 至 `main` 後執行 `npx wrangler deploy`（`wrangler.toml` `[build]` 會自動重產 Worker assets 與 `_headers`）。
+  3. **不需要跑 `kv-snapshots`**（本輪未更動 `pages.xml` 與資料庫資料）。
+  4. **建議正式站抽測 URL**：
+     - `https://cardseektcg.com/`（繁中＋切英文驗證頁首 SVG 地球、Hero 副標間距、`<title>` 與頁尾 8 連結全英文）
+     - `https://cardseektcg.com/?game=pokemon&series=pokemon-official-tw-m6a&region=TW`（375px 手機驗證底部導覽米白高對比與進度條獨立列）
+     - `https://cardseektcg.com/?card=pokemon-tcgdex-ja-sv8a-217`（驗證「跳至價格」＋「分享」、展開「版本與資料來源」卡片 ID、走勢「進階分析」折疊、eBay 獨立按鈕列）
+     - `https://cardseektcg.com/?view=privacy#terms`、`#sources`、`#rights`（驗證 7 大 IP 歸屬、48h 下架流程、手機表格不裁切）
+     - `https://cardseektcg.com/?view=collection`（繁中／英文驗證情境複製鈕 `#collQuickCopy`）
+     - `curl -I -H "Sec-Fetch-Site: cross-site" "https://cardseektcg.com/api/images/onepiece?url=..."`（確認回 `403`；正常同源請求確認帶 `X-Robots-Tag: noindex, noimageindex` 與 `Cross-Origin-Resource-Policy: same-origin`）。
+- **P2 留待決策與後續追蹤**：
+  - 英文收藏頁 2 處微調（實眼抽查發現）：「用 Google 登入同步」按鈕納入五語系 `t()`；375px 英文 `All collected 1` 分頁膠囊略寬微調。
+  - 收藏頁／面交計算機多幣別購入成本模型（ADR 0045 延伸）、多語第二／三階段（`docs/I18N_PLAN.md`）、只讀收換／牌組分享 URL、進階遊戲屬性篩選，以及既有資料面項目（繪師索引、台版 1.6MB PNG 頻寬、遊戲王佔位圖、航海王 ~40 張異圖校對、七龍珠 FB11-121 重複排查）。
 
 ## 航海王缺圖：轉送卡住改抓無版本號網址（2026-12-12，PR #156 b123954，Worker 57fbcc51）
 - 原因：官方圖床對少數 `?版本號` 網址在部分 Cloudflare 節點卡住（30 秒仍無回應），佔滿每 isolate 4 個名額，其餘排隊 4 秒回 502，前端顯示「尚未收錄可公開顯示的圖片」。

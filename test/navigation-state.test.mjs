@@ -339,3 +339,21 @@ test('a search started on a game page is cross-game: the URL and the results lab
   assert.match(side,/region=!crossGame&&/);
   assert.match(side,/game=crossGame\?null:/);
 });
+
+test('illustrator query parameter is read, written and restored via search()', async () => {
+  const searchCalls = [];
+  const h = navigationHarness('?illustrator=miki+kudo');
+  h.context.search = async (q, more, opts) => { searchCalls.push({ q, more, opts }); };
+  await h.flush();
+  await h.dispatchPopstate();
+  assert.ok(searchCalls.some(call => call.opts?.illustrator === 'miki kudo'), 'restores illustrator search');
+  assert.equal(h.nodes.get('q').value, 'miki kudo');
+  const lastUrl = new URL(h.historyCalls.at(-1).url, 'http://localhost');
+  assert.equal(lastUrl.searchParams.get('illustrator'), 'miki kudo');
+  assert.equal(lastUrl.searchParams.has('q'), false);
+
+  h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail: { q: '', illustrator: 'Ken Sugimori' } });
+  const pushed = new URL(h.historyCalls.at(-1).url, 'http://localhost');
+  assert.equal(pushed.searchParams.get('illustrator'), 'Ken Sugimori');
+  assert.equal(pushed.searchParams.has('q'), false);
+});

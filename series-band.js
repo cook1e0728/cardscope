@@ -153,7 +153,24 @@
     const box=document.getElementById('selectedProduct');box.classList.add('open');
     const art=cover(item),others=regionsFor(item.game).filter(region=>region!==item.region).map(region=>sameSeries(item,region)).filter(Boolean);
     const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="${esc(t('同系列其他版本'))}"><span class="meta">${t('其他版本：')}</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
-    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(art)}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">${t('系列卡表')}</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}${otherLinks}</div>`;
+    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(art)}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">${t('系列卡表')}</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}<div class="selected-product-actions"><button type="button" class="series-share-btn" data-share-series>${t('分享此系列')}</button></div>${otherLinks}</div>`;
+    const shareBtn=box.querySelector('[data-share-series]');
+    if(shareBtn){
+      const shareHref=window.seriesHref?.(item.game,item.id,item.region)||`/?game=${encodeURIComponent(item.game)}&series=${encodeURIComponent(item.id)}${item.region?`&region=${encodeURIComponent(item.region)}`:''}`;
+      const fullUrl=`${location.origin}${shareHref}`;
+      shareBtn.addEventListener('click',()=>{
+        if(typeof window.shareCardSeekUrl==='function'){
+          window.shareCardSeekUrl(fullUrl,shareBtn,{title:`${seriesName(item)} - CardSeek`,copiedText:t('已複製系列網址'),toastText:t('已複製系列網址')});
+          return;
+        }
+        navigator.clipboard?.writeText?.(fullUrl).then(()=>{
+          const orig=shareBtn.dataset.origLabel||shareBtn.textContent;shareBtn.dataset.origLabel=orig;
+          shareBtn.textContent=t('已複製系列網址');
+          clearTimeout(shareBtn._shareTimer);shareBtn._shareTimer=setTimeout(()=>{shareBtn.textContent=orig},2500);
+          window.announceLive?.(t('已複製系列網址'));window.cardseekToast?.(t('已複製系列網址'));
+        }).catch(()=>{});
+      });
+    }
     // 換版本走原本的版本切換（change 事件），由 pendingSame 開同代號的系列
     box.querySelectorAll('[data-other-region]').forEach(button=>button.onclick=()=>{const select=regionSelect();if(select&&select.value!==button.dataset.otherRegion){focusTitleUntil=Date.now()+10000;select.value=button.dataset.otherRegion;select.dispatchEvent(new Event('change',{bubbles:true}))}});
     if(!auto)scrollBelowHeader(box);
@@ -273,7 +290,7 @@
       const scope=band.querySelector('.series-band-scope');if(scope)scope.hidden=!filtering;
       const current=browse.product?.id||browse.seriesId;if(current)rail.querySelector(`.band-tile[data-id="${CSS.escape(String(current))}"]`)?.setAttribute('aria-current','true');
     };
-    const filterExample={pokemon:'SV6a、151',onepiece:t('OP05、雙璧'),yugioh:'LOB、RA01、Blue-Eyes','weiss-schwarz':t('芙莉蓮、S108'),haikyuu:t('烏野、音駒'),'dragonball-fw':t('FB01、悟空'),'union-arena':'UA、HUNTER、BLEACH'}[game]||t('系列名稱或代號');
+    const filterExample={pokemon:'SV6a、151',onepiece:t('OP05、雙璧'),yugioh:'LOB、RA01','weiss-schwarz':t('芙莉蓮、S108'),haikyuu:t('烏野、音駒'),'dragonball-fw':t('FB01、悟空'),'union-arena':'UA、HUNTER'}[game]||t('系列名稱或代號');
     band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="${esc(t('地區版本'))}">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${id===region}" class="${id===region?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}</div>`
       +(tools?`<div class="series-band-tools"><input type="search" class="series-band-filter" placeholder="${esc(t('篩選系列：{example}…',{example:filterExample}))}" aria-label="${esc(t('篩選系列名稱或代號'))}" enterkeyhint="search" value="${esc(bandFilter[game]||'')}"><button type="button" class="series-band-expand" data-band-expand aria-expanded="false">${t('展開全部')}</button></div>`:'')+`</div>`
       +(extraEras.length?'<div class="series-band-tabrow">':'')

@@ -205,7 +205,7 @@ test('SQL migration（主庫與 ip2 同步）：7 參數 search_cards_ranked 與
 
 test('前端 index.html：已套用系列 chip 可取消並保留其餘條件；name-only-series 與 seriesTerms 連動', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /window\.setBandSearch\?\.\(q,meta\.seriesTerms\?\.length\?meta\.seriesTerms:meta\.queryTerms\)/);
+  assert.match(html, /window\.setBandSearch\?\.\(q\|\|illustrator,meta\.seriesTerms\?\.length\?meta\.seriesTerms:meta\.queryTerms\)/);
   const start = html.indexOf('let activeSearch=null;');
   const end = html.indexOf('function emptySearchMarkup(');
   const searched = [];

@@ -450,3 +450,12 @@ test('同日或跨台北日重複的即時價會更新走勢最後一點台幣�
   assert.equal(modelRepeat.days.at(-1).time, Date.UTC(2026, 9, 20));
   assert.equal(modelRepeat.days.at(-1).twd, 3012);
 });
+
+test('advanced timeline controls are grouped in .ptl-adv, extreme SVG labels have white stroke, and eBay ask button sits in .ebay-ask-row', async () => {
+  assert.match(source, /<details class="ptl-adv"><summary>\$\{t\('進階分析'\)\}<\/summary><div class="ptl-adv-body">[\s\S]*data-r="period"[\s\S]*data-r="avgs"[\s\S]*data-r="pin"[\s\S]*<\/details>/);
+  assert.match(source, /class="ptl-ext-text"[^>]*paint-order="stroke" stroke="#fff"/);
+  const slot = { dataset: {}, isConnected: true, innerHTML: '', querySelector: () => ({ addEventListener() {} }) };
+  await T.loadEbay(slot, { card: { nameEn: 'Pikachu', officialCardNumber: '025/165', printings: [{ region: 'US', localCardNumber: '025/165' }] }, fetchFn: async () => ({ ok: true, json: async () => ({}) }), ask: true });
+  assert.match(slot.innerHTML, /<\/p><div class="ebay-ask-row"><button type="button" class="ptl-retry" data-ebay-ask>/);
+  assert.match(slot.innerHTML, /eBay 使用者協議/);
+});

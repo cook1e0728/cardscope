@@ -809,3 +809,37 @@ test('Worker 端限流：依 cf-connecting-ip 計數、忽略 X-Forwarded-For、
   assert.equal(shopLimited.status, 429);
   assert.equal(shopLimited.headers.get('retry-after'), '60');
 });
+
+test('Worker /api/images/onepiece 送出禮貌 User-Agent、補上 X-Robots-Tag 與 CORP，並封鎖 Sec-Fetch-Site: cross-site', async () => {
+  const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const seenHeaders = [];
+  const handler = createWorkerHandler({
+    fetchFn: async (target, init) => {
+      if (String(target).startsWith('https://asia-tc.onepiece-cardgame.com/')) {
+        seenHeaders.push(new Headers(init?.headers || {}));
+        return new Response(pngBytes, { status: 200, headers: { 'Content-Type': 'image/png', 'Content-Length': String(pngBytes.byteLength) } });
+      }
+      throw new Error('unexpected origin fetch');
+    }
+  });
+  const env = {
+    ASSETS: { async fetch() { return new Response('<!doctype html>', { status: 200 }); } }
+  };
+  const imgUrl = `https://cardseektcg.com/api/images/onepiece?url=${encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP05-001.png')}`;
+
+  for (const blocked of ['cross-site', 'Cross-Site', 'CROSS-SITE']) {
+    const res = await handler.fetch(new Request(imgUrl, { headers: { 'Sec-Fetch-Site': blocked } }), env);
+    assert.equal(res.status, 403, `Sec-Fetch-Site: ${blocked} 應回 403`);
+  }
+  assert.equal(seenHeaders.length, 0, '跨站請求不可觸發上游抓取');
+
+  for (const allowed of [null, 'same-origin', 'same-site', 'none']) {
+    const headers = allowed ? { 'Sec-Fetch-Site': allowed } : {};
+    const res = await handler.fetch(new Request(imgUrl, { headers }), env);
+    assert.equal(res.status, 200, `Sec-Fetch-Site: ${allowed || '(absent)'} 應放行`);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, noimageindex');
+    assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-origin');
+  }
+  assert.ok(seenHeaders.length >= 1);
+  assert.equal(seenHeaders[0].get('user-agent'), 'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)');
+});
