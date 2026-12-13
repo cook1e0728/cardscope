@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR 0063：品相分格價格（裸卡 A≈／B≈、PSA10、BGS10）的設計與 eBay 條款限制
 
-**狀態：設計已定，尚未實作（2026-12-09）。依據：站長 2026-12-09 選定的三個方向，與 agy（gemini-4-hydrogen-high）的兩輪討論；eBay API License Agreement 原文已於同日讀到並逐條核對。**
+**狀態：已採用並實作上線（2026-12-09；狀態標頭於 2026-12-14 補齊）。依據：站長 2026-12-09 選定的三個方向，與 agy（gemini-4-hydrogen-high）的兩輪討論；eBay API License Agreement 原文已於同日讀到並逐條核對。**
 
 ## 背景
 

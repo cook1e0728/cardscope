@@ -213,13 +213,34 @@ test('shopQueryString validates pokemon and onepiece eligibility accurately', ()
     'game=onepiece&name=%E3%83%A2%E3%83%B3%E3%82%AD%E3%83%BC%E3%83%BBD%E3%83%BB%E3%83%AB%E3%83%95%E3%82%A3&number=ST01-001'
   );
   assert.equal(T.shopQueryString({ game: 'onepiece', officialCardNumber: 'P-001', nameJa: '<bad>' }), 'game=onepiece&number=P-001');
+  assert.equal(
+    T.shopQueryString({ game: 'yugioh', nameJa: 'ブラック・マジシャン', officialCardNumber: 'LOB-005' }),
+    'game=yugioh&name=%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%BB%E3%83%9E%E3%82%B8%E3%82%B7%E3%83%A3%E3%83%B3&number=LOB-005'
+  );
+  assert.equal(
+    T.shopQueryString({ game: 'weiss-schwarz', officialCardNumber: 'SFN/S108-001' }),
+    'game=weiss-schwarz&number=SFN%2FS108-001'
+  );
+  assert.equal(
+    T.shopQueryString({ game: 'haikyuu', officialCardNumber: 'HV-P02-005' }),
+    'game=haikyuu&number=HV-P02-005'
+  );
+  assert.equal(
+    T.shopQueryString({ game: 'dragonball-fw', officialCardNumber: 'FB01-001' }),
+    'game=dragonball-fw&number=FB01-001'
+  );
+  assert.equal(
+    T.shopQueryString({ game: 'union-arena', officialCardNumber: 'UA01BT/CGH-1-004' }),
+    'game=union-arena&number=UA01BT%2FCGH-1-004'
+  );
 
   // Ineligible cases
-  assert.equal(T.shopQueryString({ game: 'yugioh', nameJa: 'ブラック・マジシャン', officialCardNumber: 'LOB-005' }), null);
+  assert.equal(T.shopQueryString({ game: 'digimon', nameJa: 'アグモン', officialCardNumber: 'BT1-010' }), null);
   assert.equal(T.shopQueryString({ game: 'pokemon', nameEn: 'Pikachu', officialCardNumber: '025/165' }), null);
   assert.equal(T.shopQueryString({ game: 'pokemon', nameJa: 'ピカチュウ<b>', officialCardNumber: '025/165' }), null);
   assert.equal(T.shopQueryString({ game: 'pokemon', nameJa: 'ピカチュウ', officialCardNumber: 'bad/number/9' }), null);
   assert.equal(T.shopQueryString({ game: 'onepiece', officialCardNumber: '123' }), null);
+  assert.equal(T.shopQueryString({ game: 'yugioh', officialCardNumber: '123' }), null);
 });
 
 test('loadShops fetches once, hides on 400, shows error on failure, and skips ineligible cards', async () => {
@@ -318,8 +339,12 @@ test('bindPriceTrend inserts #shop-listings BEFORE #ebay-listings for eligible c
   assert.equal(op.calls.shops, 1);
 
   const ygo = runBind({ game: 'yugioh', nameEn: 'Dark Magician', officialCardNumber: 'LOB-005' }, 'yugioh');
-  assert.deepEqual(ygo.children.map(n => n.id), ['ebay-listings', 'graded-prices']);
-  assert.equal(ygo.calls.shops, 0);
+  assert.deepEqual(ygo.children.map(n => n.id), ['shop-listings', 'ebay-listings', 'graded-prices']);
+  assert.equal(ygo.calls.shops, 1);
+
+  const badGame = runBind({ game: 'unknown-game', nameEn: 'Test', officialCardNumber: 'LOB-005' }, 'unknown-game');
+  assert.deepEqual(badGame.children.map(n => n.id), ['ebay-listings', 'graded-prices']);
+  assert.equal(badGame.calls.shops, 0);
 
   const noJa = runBind({ game: 'pokemon', nameEn: 'Pikachu', officialCardNumber: '025/165' }, 'pokemon');
   assert.deepEqual(noJa.children.map(n => n.id), ['ebay-listings', 'graded-prices']);

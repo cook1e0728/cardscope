@@ -1848,3 +1848,20 @@ html.look-clean body[data-view] .lang-globe{display:inline-flex;align-items:cent
 html[data-cs-paused] body[data-view] nav.bottom button,
 html[data-cs-paused] body[data-view] #detail .ptl-adv>summary::after,
 html[data-cs-paused] body[data-view] .cardseek-toast{transition:none}
+
+/* 14. ADR 0064：唯讀圖文分享清單頁（?view=list）＋收藏分享連結鈕＋英文膠囊間距 */
+html.look-clean body[data-view="collection"] #collListSwitch button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding-inline:14px}
+html.look-clean body[data-view="list"]{background:var(--v2-page)}
+body[data-view="list"] :is(#hero,#homeRails,#selectedProduct,.feature-tour,#trendsSection,#eventsSection,.brand-showcase,.beta-guidance,#coverageStatus,#collListSwitch,#collManage,#collTradeCalc,#collSeries,#collImportHost,#collAccountBtn,#cardTools,#collectionState,#watchlistSummary,#seriesProgress,.side-sheet-btn),
+body[data-view="list"] section.section:has(> #series){display:none!important}
+html.look-clean body[data-view="list"] .coll-extras{display:grid;gap:var(--s2);margin:0 0 var(--s2)}
+html.look-clean body[data-view="list"] .coll-summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:12px 16px;border:1px solid var(--v2-line);border-radius:var(--r-card);background:var(--v2-surface);box-shadow:var(--v2-shadow)}
+html.look-clean body[data-view="list"] .shared-list-badge{font-size:16px;font-weight:700;color:var(--v2-ink)}
+html.look-clean body[data-view] .coll-share-link{display:inline-flex;align-items:center;justify-content:center;min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;box-sizing:border-box;white-space:nowrap}
+html.look-clean body[data-view] .coll-share-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (max-width:760px){
+  html.look-clean body[data-view="collection"] #collListSwitch button{padding-inline:8px;gap:4px}
+}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] .coll-share-link:not(:disabled):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+}

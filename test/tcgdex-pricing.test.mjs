@@ -79,16 +79,17 @@ test('missing, zero, non-EUR and undated prices produce no record', () => {
   assert.deepEqual(parseTcgdexPricing(sv6a039({ trend: 0.5, low: null })).map(r => r.priceType), ['market']);
 });
 
-test('records older than 7 days are dropped, exactly 7 days still counts', () => {
-  const records = parseTcgdexPricing(sv6a039({ updated: iso(NOW - 7 * DAY - 1000) }), 'SV6a-039');
+test('records older than 14 days are dropped, 10 days and exactly 14 days still count (ADR 0064)', () => {
+  const records = parseTcgdexPricing(sv6a039({ updated: iso(NOW - 14 * DAY - 1000) }), 'SV6a-039');
   assert.equal(records.length, 2);
   assert.deepEqual(dropStaleTcgdexPricing(records, { now: NOW }), []);
-  assert.equal(dropStaleTcgdexPricing(parseTcgdexPricing(sv6a039({ updated: iso(NOW - 7 * DAY) }), 'SV6a-039'), { now: NOW }).length, 2);
+  assert.equal(dropStaleTcgdexPricing(parseTcgdexPricing(sv6a039({ updated: iso(NOW - 10 * DAY) }), 'SV6a-039'), { now: NOW }).length, 2);
+  assert.equal(dropStaleTcgdexPricing(parseTcgdexPricing(sv6a039({ updated: iso(NOW - 14 * DAY) }), 'SV6a-039'), { now: NOW }).length, 2);
 });
 
 test('the fetch is cached for the TTL, and a record that goes stale inside the cache window is dropped on read', async () => {
   let clock = NOW, calls = 0, lastUrl = null, lastOptions = null;
-  const fetchPricing = createTcgdexPricing({ ttlMs: DAY, now: () => clock, fetch: async (url, options) => { calls++; lastUrl = String(url); lastOptions = options; return jsonResponse(sv6a039({ updated: iso(NOW - 6.5 * DAY) })); } });
+  const fetchPricing = createTcgdexPricing({ ttlMs: DAY, now: () => clock, fetch: async (url, options) => { calls++; lastUrl = String(url); lastOptions = options; return jsonResponse(sv6a039({ updated: iso(NOW - 13.5 * DAY) })); } });
   assert.equal((await fetchPricing('SV6a-039')).length, 2);
   assert.equal(lastUrl, 'https://api.tcgdex.net/v2/ja/cards/SV6a-039');
   assert.ok(lastOptions.signal instanceof AbortSignal, 'the request has a timeout');
@@ -96,7 +97,7 @@ test('the fetch is cached for the TTL, and a record that goes stale inside the c
   assert.equal((await fetchPricing('SV6a-039')).length, 2);
   assert.equal(calls, 1, 'second call is served from memory');
   clock = NOW + 18 * 60 * 60 * 1000;
-  assert.deepEqual(await fetchPricing('SV6a-039'), [], 'the data is now 7.25 days old: still cached, but not shown');
+  assert.deepEqual(await fetchPricing('SV6a-039'), [], 'the data is now 14.25 days old: still cached, but not shown');
   assert.equal(calls, 1);
   clock = NOW + DAY + 1000;
   await fetchPricing('SV6a-039');

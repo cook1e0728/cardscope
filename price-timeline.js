@@ -402,11 +402,13 @@
     slot.querySelector?.('[data-ebay-retry]')?.addEventListener?.('click',()=>{slot.dataset.ebayState='';loadEbay(slot,opts)},{once:true});
     onState?.(body?ebayState(body.data):'error');
   }
-  // 日本網購現售價（樂天市場・Yahoo!ショッピング，/api/shop-listings）：只查寶可夢與航海王；全部外部字串經過 esc，商品連結與圖片再驗白名單。
+  // 日本網購現售價（樂天市場・Yahoo!ショッピング，/api/shop-listings）：支援全 7 大 IP（ADR 0060／0064）；全部外部字串經過 esc，商品連結與圖片再驗白名單。
   const SHOP_SHOWN=5,shopLabel=key=>({rakuten:t('樂天市場'),yahoo:'Yahoo!ショッピング'})[key];
+  const SHOP_GAMES=new Set(['pokemon','onepiece','yugioh','weiss-schwarz','haikyuu','dragonball-fw','union-arena']);
   const SHOP_NAME=/^[\p{L}\p{N} ・ー'.:&!-]{1,40}$/u;
   const SHOP_PKM_NUM=/^(?:[A-Za-z]{1,5}(?:-[A-Za-z0-9]{1,4})+\s+\d{1,4}|[A-Za-z]{0,3}\d{1,4}(?:\/[A-Za-z0-9]{1,5})?|[A-Za-z]{1,3}\/[A-Za-z]{2,5})$/;
   const SHOP_OP_NUM=/^[A-Za-z]{1,4}\d{0,2}-\d{1,4}$/i;
+  const SHOP_HYPHEN_NUM=/^[A-Za-z]{1,5}\d{0,3}[A-Za-z]{0,2}(?:\/[A-Za-z]{1,4}\d{0,4})?(?:-[A-Za-z]{0,3}\d{1,4}[A-Za-z]{0,4}){1,2}$/;
   const shopLink=value=>/^https:\/\/([a-z0-9-]+\.)*(?:store\.shopping\.yahoo\.co\.jp|shopping\.yahoo\.co\.jp|ck\.jp\.ap\.valuecommerce\.com|item\.rakuten\.co\.jp|hb\.afl\.rakuten\.co\.jp)(?=[\/?#]|$)/i.test(String(value||''))?String(value):null;
   const shopImage=value=>/^https:\/\/(?:item-shopping\.c\.yimg\.jp|shopping\.c\.yimg\.jp|thumbnail\.image\.rakuten\.co\.jp)(?=[\/?#]|$)/i.test(String(value||''))?String(value):null;
   const shopMoney=amount=>{const value=Number(amount?.value);return Number.isFinite(value)&&value>=0&&(!amount?.currency||amount.currency==='JPY')?`¥${Math.round(value).toLocaleString('en-US')}`:''};
@@ -414,16 +416,16 @@
   const shopNote=status=>({empty:t('沒有對得上的商品'),'no-match':t('沒有對得上的商品'),limited:t('今天次數已用完'),'rate-limited':t('查詢太頻繁，請一分鐘後再試。'),'not-configured':t('目前沒有開放'),loading:t('正在讀取日本網購現售價…')})[status]||t('暫時讀不到');
   function shopQueryString(card,gameId){
     const game=String(gameId?.id||gameId||card?.game?.id||card?.game||'').trim();
-    if(game!=='pokemon'&&game!=='onepiece')return null;
+    if(!SHOP_GAMES.has(game))return null;
     const printed=String(card?.officialCardNumber||(card?.printings||[]).find(printing=>printing?.localCardNumber)?.localCardNumber||'').trim();
     const name=String(card?.nameJa||'').trim();
     if(game==='pokemon'){
       const rarity=String(card?.rarity||'').trim(),number=/^[A-Za-z]{1,3}$/.test(printed)&&/^[A-Za-z]{2,5}$/.test(rarity)?`${printed}/${rarity}`:printed;
       return SHOP_NAME.test(name)&&SHOP_PKM_NUM.test(number)?`game=pokemon&name=${encodeURIComponent(name)}&number=${encodeURIComponent(number)}`:null;
     }
-    if(!SHOP_OP_NUM.test(printed))return null;
+    if(!SHOP_OP_NUM.test(printed)&&!SHOP_HYPHEN_NUM.test(printed))return null;
     const safeName=SHOP_NAME.test(name)?name:'';
-    return `game=onepiece${safeName?`&name=${encodeURIComponent(safeName)}`:''}&number=${encodeURIComponent(printed)}`;
+    return `game=${encodeURIComponent(game)}${safeName?`&name=${encodeURIComponent(safeName)}`:''}&number=${encodeURIComponent(printed)}`;
   }
   function shopsMarkup(data){
     const ok=data?.status==='ok',rakuten=ok?shopItems(data?.shops?.rakuten):[],yahoo=ok?shopItems(data?.shops?.yahoo):[],total=rakuten.length+yahoo.length;

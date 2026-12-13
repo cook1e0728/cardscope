@@ -192,9 +192,10 @@ export const VIEW_PAGES = {
   privacy: { title: `隱私說明、使用條款與權利通知｜${SITE_NAME}`, description: 'CardSeek 不需登入、不放 cookie 與廣告追蹤碼，僅用無 cookie 的 Cloudflare Web Analytics；收藏預設只存在你的瀏覽器，這裡說明隱私、使用條款、資料來源與權利通知。' },
   market: { title: `卡牌參考價漲跌與時事｜${SITE_NAME}`, description: '寶可夢卡近期的歐洲平台參考價漲跌榜，以及各遊戲近期的發售日與官方消息；參考價不是成交價。' }
 };
-// ?view=collection（我的收藏）的內容只存在使用者自己的裝置，伺服器沒有東西可收錄：有標題與 canonical，但標 noindex，也不進 sitemap。
+// ?view=collection（我的收藏）與 ?view=list（唯讀分享清單，ADR 0064）屬個人／動態清單，伺服器沒有固定內容可收錄：有標題與 canonical，但標 noindex，也不進 sitemap。
 export const LOCAL_VIEW_PAGES = {
-  collection: { title: `我的收藏｜${SITE_NAME}`, description: 'CardSeek 的收藏預設只存在這台裝置，不用登入；要跨裝置可自己開啟雲端同步。', noindex: true }
+  collection: { title: `我的收藏｜${SITE_NAME}`, description: 'CardSeek 的收藏預設只存在這台裝置，不用登入；要跨裝置可自己開啟雲端同步。', noindex: true },
+  list: { title: `分享清單｜${SITE_NAME}`, description: 'CardSeek 玩家分享的唯讀卡片清單；無須登入即可查看卡圖與參考價小計。', noindex: true }
 };
 export function viewSeo({ view = '', baseUrl = DEFAULT_BASE_URL } = {}) {
   const page = Object.hasOwn(VIEW_PAGES, view) ? VIEW_PAGES[view] : Object.hasOwn(LOCAL_VIEW_PAGES, view) ? LOCAL_VIEW_PAGES[view] : null;

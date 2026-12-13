@@ -183,10 +183,19 @@ test('多遊戲搜尋別名：依遊戲載入與合併載入皆可用，不保�
     assert.equal(expandSearchAliases('紅月卡蓮', ua), '紅月 カレン');
     assert.equal(expandSearchAliases('五條悟', await loadSearchAliases('unionarena')), '五条 悟');
 
+    const op = await loadSearchAliases('onepiece');
+    assert.equal(expandSearchAliases('五檔', op), '蒙其・D・魯夫');
+    assert.equal(expandSearchAliases('尼卡', op), '蒙其・D・魯夫');
+    assert.equal(expandSearchAliases('紅髮', op), '傑克');
+    assert.equal(expandSearchAliases('女帝', op), '波雅・漢考克');
+    assert.equal(expandSearchAliases('白鬍子', op), '艾德華・紐蓋特');
+    assert.equal(expandSearchAliases('五檔日版', op), '蒙其・D・魯夫日版');
+
     assert.equal((await loadSearchAliases('non-existent-game')).size, 0);
 
     const all = await loadSearchAliases();
     assert.equal(expandSearchAliases('皮捷', all), '皮卡丘&捷克羅姆');
+    assert.equal(expandSearchAliases('尼卡', all), '蒙其・D・魯夫');
     assert.equal(expandSearchAliases('黑尾鐵朗', all), '黒尾 鉄朗');
     assert.equal(expandSearchAliases('芙莉蓮', all), 'フリーレン');
     assert.equal(expandSearchAliases('五條悟', all), '五条 悟');
@@ -198,6 +207,7 @@ test('多遊戲搜尋別名：依遊戲載入與合併載入皆可用，不保�
 test('新別名 JSON 資料檔格式與筆數符合 10–30 筆規範', async () => {
   const { foldSearch } = await import('../providers/search-query.mjs');
   for (const file of [
+    '../data/onepiece-search-aliases.json',
     '../data/haikyuu-search-aliases.json',
     '../data/weiss-schwarz-search-aliases.json',
     '../data/unionarena-search-aliases.json'

@@ -1,8 +1,8 @@
 // ADR 0045：免登入收藏的批次參考價（POST /api/prices/reference）。只讀 public.price_snapshots，不打外部來源；純函式便於測試。
 import { TCGDEX_PRICING_MAX_AGE_MS } from './tcgdex-pricing.mjs';
 export const REFERENCE_MAX_IDS=100,REFERENCE_ID_MAX_LENGTH=128,REFERENCE_ROW_LIMIT=5000,REFERENCE_BODY_MAX_BYTES=20000;
-// 來源名稱依實際回傳的列出（TCGdex 現在不回 TCGplayer）；7 天門檻與詳細頁 dropStaleTcgdexPricing 相同。
-export const referenceNote=providers=>`參考價為${providers.length?` ${providers.join('／')} 的`:''}平台參考價（經 TCGdex 轉供），不是成交價、可售價或台灣行情；新台幣以今日匯率換算，快照日期為該筆參考價的記錄日；超過 7 天的標「已過期」，不計入小計。`;
+// 來源名稱依實際回傳的列出（TCGdex 現在不回 TCGplayer）；14 天門檻與詳細頁 dropStaleTcgdexPricing 及 DB RPC 相同（ADR 0064）。
+export const referenceNote=providers=>`參考價為${providers.length?` ${providers.join('／')} 的`:''}平台參考價（經 TCGdex 轉供），不是成交價、可售價或台灣行情；新台幣以今日匯率換算，快照日期為該筆參考價的記錄日；超過 14 天的標「已過期」，不計入小計。`;
 export const REFERENCE_NOTE=referenceNote([]);
 const PROVIDERS=new Set(['cardmarket','tcgplayer']),PROVIDER_NAMES={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'};
 

@@ -61,7 +61,7 @@ test('market rows name the printing they belong to, and an empty list says there
   assert.match(context.marketBlock({ meta, records: [] }), /目前沒有這個版本的參考價/);
 });
 
-test('collection rows: a price older than 7 days is shown as 已過期 and left out of the total', () => {
+test('collection rows: a price older than 14 days is shown as 已過期 and left out of the total (ADR 0064)', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(storeSource, context);
   const CS = context.window.CollectionStore;
@@ -69,7 +69,7 @@ test('collection rows: a price older than 7 days is shown as 已過期 and left 
   const price = (provider, snapshotDate, amountTwd, extra = {}) => ({ provider, variant: '', currency: provider === 'cardmarket' ? 'EUR' : 'USD', amount: 1, amountTwd, snapshotDate, ...extra });
   const sandbox = vm.createContext({ t: tStub, CS, e: escapeHtml, watchlistMeta: {}, collectionItems: () => items,
     collectionUi: { pricesState: 'ready', prices: { fresh: [price('cardmarket', '2026-10-22', 100)], old: [price('cardmarket', '2026-10-01', 500, { stale: true })], mixed: [price('cardmarket', '2026-10-22', 50), price('tcgplayer', '2026-10-01', 900, { stale: true })] } },
-    COLLECTION_REASONS: { none: '尚無參考價快照' } });
+    COLLECTION_REASONS: { none: '尚無參考價（平價卡或無來源）' } });
   vm.runInContext(slice(ui, 'function collectionValuation', 'function valueHtml'), sandbox);
   const valuation = sandbox.collectionValuation();
   assert.equal(valuation.byProvider.cardmarket.twd, 100 + 50, 'stale rows are not summed; copies are not counted');
@@ -77,7 +77,7 @@ test('collection rows: a price older than 7 days is shown as 已過期 and left 
   assert.equal(valuation.counted, 2);
   assert.deepEqual([...valuation.uncounted.map(x => x.id)], ['old']);
   const row = id => sandbox.rowPriceHtml(items.find(item => item.id === id), valuation);
-  assert.match(row('old'), /未計入：參考價已過期（超過 7 天）[^]*2026-10-01 · <b>已過期<\/b>，不計入/, 'only a stale price: not counted, and the date and 已過期 are shown');
+  assert.match(row('old'), /未計入：參考價已過期（超過 14 天）[^]*2026-10-01 · <b>已過期<\/b>，不計入/, 'only a stale price: not counted, and the date and 已過期 are shown');
   assert.match(row('fresh'), /2026-10-22/);
   assert.doesNotMatch(row('fresh'), /已過期/);
   assert.match(row('mixed'), /Cardmarket 參考價[^]*2026-10-22[^]*TCGplayer 參考價[^]*2026-10-01 · <b>已過期<\/b>/, 'fresh counted, stale listed beside it');

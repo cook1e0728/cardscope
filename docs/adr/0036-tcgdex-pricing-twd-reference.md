@@ -1,10 +1,10 @@
 ---
-status: accepted
+status: amended
 ---
 
 # 寶可夢日版詳細頁顯示 TCGdex 轉供的 Cardmarket 價格，以新台幣為主
 
-**狀態：已採用（2026-10-11，使用者同意候選 A，並要求以台幣價格為主）。**
+**狀態：已修訂（Amended by ADR 0042, ADR 0054, ADR 0064）。原決定 2026-10-11 採用；後續改為寫入每日快照（0042）、開放 `avg7`/`avg30`（0054）、有效視窗對齊 14 天且非繁中語系依匯率換算當地幣值（0064），仍保留「價格性質分開、原幣與匯率來源清楚揭露、非成交價／非台灣行情」核心原則。**
 
 價格來源盤點（`docs/research/price-sources/`）找不到風險可接受的台灣新台幣行情來源。TCGdex 的卡片 API（`api.tcgdex.net/v2/ja/cards/<id>`）在 `variants_detailed[].pricing` 提供 Cardmarket（EUR）與 TCGplayer（USD）價格，不需要金鑰。我們的日版 `tcgdex-ja` 卡片的 `provider_id` 就是 TCGdex ID。原本 `data/source-registry.json` 只核准 TCGdex 的目錄（metadata）用途，這次使用者同意擴大到價格。
 

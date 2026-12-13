@@ -430,5 +430,41 @@
     return lines.join('\n');
   }
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText};
+  // ---- 免登入唯讀圖文分享清單網址（ADR 0064：只帶類型與驗證過之實體卡 ID，上限 30 張，絕不帶備註／成本／同步碼）----
+  const SHARED_LIST_MAX=30,SHARED_LIST_KINDS=new Set(['wish','trade','coll']);
+  const sharedIdOk=value=>idOf(value)&&!UNSAFE_ID.has(value)&&!/[,&=?#<>"'\\\s]/.test(value);
+  function encodeSharedList({kind='coll',items=[],max=SHARED_LIST_MAX}={}){
+    const safeKind=SHARED_LIST_KINDS.has(kind)?kind:'coll';
+    const rawLimit=Number(max),limit=Math.min(SHARED_LIST_MAX,Math.max(1,Number.isFinite(rawLimit)?Math.floor(rawLimit):SHARED_LIST_MAX));
+    const seen=new Set(),all=[];
+    for(const entry of Array.isArray(items)?items:[]){
+      const raw=typeof entry==='string'?entry:entry?.id;
+      if(typeof raw!=='string')continue;
+      const id=raw.trim();
+      if(!sharedIdOk(id)||seen.has(id))continue;
+      seen.add(id);all.push(id);
+    }
+    return{kind:safeKind,ids:all.slice(0,limit),truncated:all.length>limit,total:all.length};
+  }
+  function decodeSharedList(input){
+    let params;
+    if(input instanceof URLSearchParams)params=input;
+    else if(typeof input==='string')params=new URLSearchParams(input.startsWith('?')?input.slice(1):input);
+    else if(plain(input))params=new URLSearchParams(Object.entries({t:input.t??'',ids:Array.isArray(input.ids)?input.ids.join(','):String(input.ids??'')}).map(([k,v])=>[k,String(v)]));
+    else params=new URLSearchParams();
+    const rawKind=String(params.get('t')||'').trim(),kind=SHARED_LIST_KINDS.has(rawKind)?rawKind:'coll';
+    const rawIds=String(params.get('ids')||'');
+    const seen=new Set(),ids=[];
+    if(rawIds){
+      for(const part of rawIds.split(',')){
+        const id=part.trim();
+        if(!sharedIdOk(id)||seen.has(id))continue;
+        seen.add(id);ids.push(id);
+        if(ids.length>=SHARED_LIST_MAX)break;
+      }
+    }
+    return{kind,ids};
+  }
+
+  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList};
 })(typeof window!=='undefined'?window:globalThis);

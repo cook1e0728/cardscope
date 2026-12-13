@@ -4,6 +4,7 @@ import { foldSearch, GLUED_RARITY_TOKEN_RE } from './search-query.mjs';
 
 const GAME_ALIAS_LOADERS = {
   pokemon: () => import('../data/pokemon-search-aliases.json', { with: { type: 'json' } }),
+  onepiece: () => import('../data/onepiece-search-aliases.json', { with: { type: 'json' } }),
   'union-arena': () => import('../data/unionarena-search-aliases.json', { with: { type: 'json' } }),
   'weiss-schwarz': () => import('../data/weiss-schwarz-search-aliases.json', { with: { type: 'json' } }),
   haikyuu: () => import('../data/haikyuu-search-aliases.json', { with: { type: 'json' } })
@@ -26,7 +27,7 @@ export function buildAliasIndex(data) {
   return index;
 }
 
-const TRAILING_VERSION_RE = /(日文版|日版|台版|美版|韓版)$/;
+const TRAILING_VERSION_RE = /(日文版|日本語|日版|日文|繁中版|繁中|中文版|台灣版|臺灣版|台版|英文版|英版|美版|韓文版|韓國版|韓版)$/;
 
 // 整串等於縮寫就整串換；否則逐詞換（「皮捷 SAR」→「皮卡丘&捷克羅姆 SAR」）。
 // 縮寫後面直接黏著特殊稀有度（「五條悟SR★」「五條悟SR★★★日版」「黑尾鐵朗極P」）或 2–5 個英文字母（「皮捷SAR」「皮捷GX」）也認，尾綴原樣接在展開後面（稀有度與版本由 parseSearchQuery 再拆，GX 留在卡名）。沒有命中時原字串不動。

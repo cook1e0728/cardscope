@@ -6,7 +6,7 @@
   const allowedRegions=new Set(['all','JP','TW','US','CN','KR','ASIA']);
   const allowedSorts=new Set(['number-asc','number-desc','rarity-desc','rarity-asc','price-asc','price-desc','release-desc']);
   const allowedPrices=new Set(['all','priced','unpriced']);
-  const SITE_VIEWS=['about','privacy','collection','market'];
+  const SITE_VIEWS=['about','privacy','collection','market','list'];
   let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
 
   const node=id=>document.getElementById(id);
@@ -59,12 +59,14 @@
     const params=new URLSearchParams(location.search),requestedGame=clean(params.get('game'))||'all',requestedRegion=clean(params.get('region'))||'all';
     const view=['all',...SITE_VIEWS].includes(clean(params.get('view')))?clean(params.get('view')):'';
     return {
-      // 我的收藏、行情是獨立頁，不屬於哪個遊戲：帶了 game 也當全部遊戲
-      game:allowedGames.has(requestedGame)&&!['collection','market'].includes(view)?requestedGame:'all',
+      // 我的收藏、行情、分享清單是獨立頁，不屬於哪個遊戲：帶了 game 也當全部遊戲
+      game:allowedGames.has(requestedGame)&&!['collection','market','list'].includes(view)?requestedGame:'all',
       region:allowedRegions.has(requestedRegion)?requestedRegion:'all',
       series:clean(params.get('series')),
-      // view=all: a game's full card list; view=about: the data-status page; view=privacy: privacy and data sources; view=collection: 我的收藏 (this device only); view=market: 行情 (price movers and events).
+      // view=all: a game's full card list; view=about: the data-status page; view=privacy: privacy and data sources; view=collection: 我的收藏 (this device only); view=market: 行情 (price movers and events); view=list: 唯讀圖文分享清單 (ADR 0064).
       view,
+      listType:clean(params.get('t')),
+      listIds:clean(params.get('ids')),
       rarity:clean(params.get('rarity'))||'all',
       price:allowedPrices.has(clean(params.get('price')))?clean(params.get('price')):'all',
       sort:allowedSorts.has(clean(params.get('sort')))?clean(params.get('sort')):'number-asc',
@@ -80,7 +82,9 @@
   const crossGameSearch=()=>typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all';
   const searchScope=q=>q&&game!=='all'?{game:'all',series:'',region:'all'}:{};
   function urlFor(overrides={}){
+    const curSearch=typeof location!=='undefined'?new URLSearchParams(location.search):null;
     const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??cardFilters?.sort??'number-asc',activeIllustrator=typeof activeSearch!=='undefined'&&activeSearch?.illustrator?clean(activeSearch.illustrator):'',illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':clean(node('q')?.value)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
+    const listType=overrides.listType!==undefined?clean(overrides.listType):clean(curSearch?.get('t')),listIds=overrides.listIds!==undefined?clean(overrides.listIds):clean(curSearch?.get('ids'));
     if(selectedGame&&selectedGame!=='all')params.set('game',selectedGame);
     if(region&&region!=='all')params.set('region',region);
     if(series)params.set('series',series);
@@ -90,6 +94,7 @@
     if(illustrator)params.set('illustrator',illustrator);
     else if(query)params.set('q',query);
     if(view)params.set('view',view);
+    if(view==='list'){if(listType)params.set('t',listType);if(listIds)params.set('ids',listIds)}
     if(card)params.set('card',card);
     if(pages>1)params.set('pages',String(pages));
     const search=params.toString();return `${location.pathname}${search?`?${search}`:''}${location.hash||''}`;
@@ -205,8 +210,8 @@
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
     const earlyCard=state.card&&typeof originalOpenCard==='function'&&!node('modal')?.classList.contains('open')?originalOpenCard(state.card).then(installDetailShare).catch(()=>{}):null;
     try{
-      // 收藏頁只用本機資料，離線直開不需等目錄載入（否則會卡 10 秒）。
-      if(state.view!=='collection')await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
+      // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）。
+      if(state.view!=='collection'&&state.view!=='list')await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
       if(state.card&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。

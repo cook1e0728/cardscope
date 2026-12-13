@@ -90,7 +90,7 @@
     },
     browse(){
       // 我的收藏、行情沒有遊戲列：先回首頁再跳到遊戲列
-      if(['collection','market'].includes(document.body?.dataset?.view)&&typeof scope.openView==='function')return Promise.resolve(scope.openView('')).then(()=>navigate.browse());
+      if(['collection','market','list'].includes(document.body?.dataset?.view)&&typeof scope.openView==='function')return Promise.resolve(scope.openView('')).then(()=>navigate.browse());
       const tabs=document.getElementById('channels');if(!tabs)return;
       scope.scrollBelowHeader?.(tabs,8);(tabs.querySelector('.channel.on')||tabs.querySelector('.channel'))?.focus({preventScroll:true});
     },

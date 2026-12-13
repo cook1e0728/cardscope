@@ -5,7 +5,17 @@
 import TAXONOMY from '../data/game-taxonomy.json' with { type: 'json' };
 import { RARITY_RANKINGS } from './normalize.mjs';
 
-const VERSION_WORDS = new Map([['日版', 'JP'], ['日文版', 'JP'], ['JP', 'JP'], ['台版', 'TW'], ['TW', 'TW'], ['美版', 'US'], ['US', 'US'], ['韓版', 'KR'], ['KR', 'KR']]);
+const VERSION_WORDS = new Map([
+  ['日版', 'JP'], ['日文版', 'JP'], ['日文', 'JP'], ['日本語', 'JP'], ['JP', 'JP'], ['JPN', 'JP'], ['JAPANESE', 'JP'],
+  ['台版', 'TW'], ['繁中', 'TW'], ['繁中版', 'TW'], ['中文版', 'TW'], ['台灣版', 'TW'], ['臺灣版', 'TW'], ['TW', 'TW'],
+  ['美版', 'US'], ['英版', 'US'], ['英文版', 'US'], ['US', 'US'], ['EN', 'US'], ['ENG', 'US'], ['ENGLISH', 'US'],
+  ['韓版', 'KR'], ['韓文版', 'KR'], ['韓國版', 'KR'], ['KR', 'KR'], ['KOREAN', 'KR']
+]);
+// 僅明確中文／日文版本後綴允許黏連切分，絕不對 ASCII EN/JP/US/KR 做黏連切分以免誤拆卡號（如 BETB EN060）。
+const GLUED_VERSION_LEAD_ALTS = '日文版|日本語|日版|日文(?!版)|繁中版|繁中(?!版)|中文版|台灣版|臺灣版|台版|英文版|英版|美版|韓文版|韓國版|韓版';
+const GLUED_VERSION_TRAIL_ALTS = '日文版|日本語|日版|日文|繁中版|繁中|中文版|台灣版|臺灣版|台版|英文版|英版|美版|韓文版|韓國版|韓版';
+const GLUED_VERSION_LEAD_RE = new RegExp(`(^|\\s)(${GLUED_VERSION_LEAD_ALTS})(?=[^\\s])`, 'g');
+const GLUED_VERSION_TRAIL_RE = new RegExp(`([^\\s])(${GLUED_VERSION_TRAIL_ALTS})(?=\\s|$)`, 'g');
 
 // 單詞代碼排除單字母（S/R/U/C/K/L/P 等與一般字相撞）與常見卡名詞（ACE、NONE、DON）；
 // 純英文字母只收 2–6 碼且含至少 2 個大寫（如 SAR、PcSR），避免把 Rare/Common/Leader/Promo 等一般字誤判成稀有度。
@@ -410,8 +420,8 @@ function extractRarityAndRegion(text) {
   // 先拆黏連版本詞（「皮卡丘台版」「台版皮卡丘」「五條悟SR★日版」），再拆黏連稀有度（「阿爾宙斯UR」「ピカチュウSAR」「五條悟SR★」「日向翔陽極P」）；
   // EX、GX、VSTAR 等卡名字尾不在 TOKEN_TO_CODE 內，不受影響。
   let rest = String(text ?? '').normalize('NFKC')
-    .replace(/(^|\s)(日文版|日版|台版|美版|韓版)(?=[^\s])/g, '$1$2 ')
-    .replace(/([^\s])(日文版|日版|台版|美版|韓版)(?=\s|$)/g, '$1 $2');
+    .replace(GLUED_VERSION_LEAD_RE, '$1$2 ')
+    .replace(GLUED_VERSION_TRAIL_RE, '$1 $2');
   if (GLUED_RARITY_SUFFIX_RE) {
     rest = rest.replace(GLUED_RARITY_SUFFIX_RE, (match, before, code) => TOKEN_TO_CODE.has(code.toLowerCase()) ? `${before} ${code}` : match);
   }
@@ -507,5 +517,20 @@ for (const system of TAXONOMY.systems || []) {
     if (franchise.status !== 'active' || !franchise.scope?.gameId) continue;
     for (const name of [franchise.nameZh, franchise.nameOriginal, ...(franchise.aliases || [])]) if (foldSearch(name)) hintIndex.set(foldSearch(name), { gameId: franchise.scope.gameId, franchiseId: franchise.id });
   }
+}
+// ADR 0064：補齊玩家社群高頻縮寫導向（只作空結果導向提示，不改寫資料庫）。
+for (const [alias, target] of [
+  ['ptcg', { gameId: 'pokemon', franchiseId: 'pokemon' }],
+  ['opcg', { gameId: 'onepiece', franchiseId: 'onepiece' }],
+  ['海賊王', { gameId: 'onepiece', franchiseId: 'onepiece' }],
+  ['海賊', { gameId: 'onepiece', franchiseId: 'onepiece' }],
+  ['ygo', { gameId: 'yugioh', franchiseId: 'yugioh' }],
+  ['ws', { gameId: 'weiss-schwarz', franchiseId: null }],
+  ['ua', { gameId: 'union-arena', franchiseId: null }],
+  ['dbfw', { gameId: 'dragonball-fw', franchiseId: 'dragonball' }],
+  ['七龍珠', { gameId: 'dragonball-fw', franchiseId: 'dragonball' }]
+]) {
+  const key = foldSearch(alias);
+  if (key && !hintIndex.has(key)) hintIndex.set(key, target);
 }
 export const gameHintFor = query => hintIndex.get(foldSearch(query)) || null;

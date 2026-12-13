@@ -158,12 +158,37 @@ test('mobile tester fixes: menu is a bottom sheet on phones, search shows rarity
   assert.match(ui, /if\(target\.closest\('\[data-coll-menu-scrim\]'\)\)\{setManageMenu\(false\)/);
   assert.match(css, /\.coll-menu\{position:fixed;z-index:31;left:0;right:0;top:auto;bottom:0;/);
   assert.match(ui, /\.tc-results\{display:grid;grid-auto-rows:max-content;/);
-  assert.match(ui, /price=ref\?\.amountTwd>0\?`\$\{old\?'已過期・':'參考價 '\}NT\$ /);
-  assert.match(ui, /some\(p=>p\.stale&&\(!item\.finish\|\|CS\.finishKey\(p\.variant\)===CS\.finishKey\(item\.finish\)\)\)\?'參考價已過期（超過 7 天），未計入'/);
+  assert.match(ui, /price=ref\?\.amountTwd>0\?\(old\?t\('已過期・\{price\}',\{price:fmtMoney\(ref\.amountTwd\)\}\):t\('參考價 \{price\}',\{price:fmtMoney\(ref\.amountTwd\)\}\)\):''/);
+  assert.match(ui, /some\(p=>p\.stale&&\(!item\.finish\|\|CS\.finishKey\(p\.variant\)===CS\.finishKey\(item\.finish\)\)\)\?'參考價已過期（超過 14 天），未計入'/);
   assert.match(ui, /if\(q\)q\.value='';scheduleTradeCalcSearch\(side,''\);.*li:last-child`\)\?\.focus\(\)/);
   assert.match(ui, /<li class="tc-item" tabindex="-1" data-tc-item="\$\{item\.uid\}">/);
   assert.match(ui, /if\(keep\)listEl\.querySelector\(`\[data-tc-item="\$\{keep\}"\]`\)\?\.focus\(\{preventScroll:true\}\)/);
   assert.match(ui, /const before=tradeCalc\[side\]\.length;addTradeCalcCard\(side,card\);if\(tradeCalc\[side\]\.length===before\)return;/);
   assert.match(ui, /Date\.parse\(ref\.snapshotDate\+'T00:00:00\+08:00'\)/);
   assert.doesNotMatch(css, /#cardControls\{[^}]*scroll-snap-type/, 'the card toolbar no longer scrolls sideways on phones');
+});
+
+test('ADR 0064: trade calculator uses localPrice() for non-zh-TW currency display', () => {
+  const summary = { innerHTML: '' };
+  const host = { hidden: false, querySelector: () => null };
+  const sandbox = vm.createContext({
+    CS,
+    localPrice: v => `$${(Number(v) / 32).toFixed(2)}`,
+    e: s => String(s ?? ''),
+    $: id => (id === 'collTradeCalc' ? host : id === 'tcSummary' ? summary : null),
+    collectionItems: () => [],
+    collectionEntries: () => [],
+    cardForWatch: () => null,
+    cardOpenId: c => c.id,
+    usableReference: () => null,
+    setCodeText: s => s || '',
+    C: { series: [] },
+    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: [] } }) }),
+    setTimeout,
+    clearTimeout
+  });
+  vm.runInContext(between('// ── 面交計算機', 'function renderCollectionExtras'), sandbox);
+  vm.runInContext('tradeCalc.open=true; tradeCalc.prices.set("a",[{provider:"cardmarket",variant:"holo",amountTwd:320}]); tradeCalc.prices.set("b",[{provider:"cardmarket",variant:"holo",amountTwd:640}]); tradeCalc.give=[{uid:1,id:"a",name:"A",sub:"",finish:""}]; tradeCalc.get=[{uid:2,id:"b",name:"B",sub:"",finish:""}]; renderTradeCalcLists();', sandbox);
+  assert.match(summary.innerHTML, /\$10\.00.*\$20\.00.*\+\$10\.00/);
+  assert.equal(sandbox.tradeCalcItemPriceText({ id: 'a', finish: '' }, sandbox.tradeCalcFreshPrices()), 'Cardmarket $10.00');
 });

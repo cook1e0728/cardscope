@@ -14,13 +14,13 @@ const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf
 const backup = items => JSON.stringify({ app: 'cardscope-collection', version: 2, exportedAt: '2026-11-13T00:00:00.000Z', items });
 
 test('route: 我的收藏 and 行情 are SPA views — pushState then restore, popstate restores, so the back button returns to the page before', () => {
-  assert.match(nav, /const SITE_VIEWS=\['about','privacy','collection','market'\]/);
+  assert.match(nav, /const SITE_VIEWS=\['about','privacy','collection','market','list'\]/);
   assert.match(nav, /history\.pushState\(\{\},'',view\?`\$\{location\.pathname\}\?view=\$\{view\}`:location\.pathname\);\s*return restore\(readLocation\(\)\)/, 'openView pushes a new history step (never replaceState)');
   assert.match(nav, /window\.addEventListener\('popstate',\(\)=>\{if\(skipRestore\)\{skipRestore=false;return\}return restore\(readLocation\(\)\)\}\)/);
-  assert.match(nav, /game:allowedGames\.has\(requestedGame\)&&!\['collection','market'\]\.includes\(view\)\?requestedGame:'all'/, 'these pages belong to no game');
+  assert.match(nav, /game:allowedGames\.has\(requestedGame\)&&!\['collection','market','list'\]\.includes\(view\)\?requestedGame:'all'/, 'these pages belong to no game');
   assert.match(ui, /function openCollection\(\)\{return window\.openView\?\.\('collection'\)\}/);
   assert.match(switcher, /scope\.openCollection\(\)/, '頂欄與底部導覽的收藏鈕走 openCollection');
-  assert.match(switcher, /\['collection','market'\]\.includes\(document\.body\?\.dataset\?\.view\)&&typeof scope\.openView==='function'\)return Promise\.resolve\(scope\.openView\(''\)\)/, '圖鑑鈕從這兩頁先回首頁');
+  assert.match(switcher, /\['collection','market','list'\]\.includes\(document\.body\?\.dataset\?\.view\)&&typeof scope\.openView==='function'\)return Promise\.resolve\(scope\.openView\(''\)\)/, '圖鑑鈕從這些獨立頁先回首頁');
   assert.doesNotMatch(ui + html, /collectionDialog|collection-dialog|showModal\(\).*collection/, 'the old collection dialog is gone');
 });
 
@@ -136,4 +136,23 @@ test('another tab changed the collection: this tab reloads it in memory, so its 
   assert.equal(JSON.stringify(sandbox.watchlistMeta), '{"b":{"id":"b"}}');
   assert.equal(sandbox.refreshed, 1);
   assert.match(ui, /window\.addEventListener\?\.\('storage',reloadCollectionFromStorage\)/);
+});
+
+test('ADR 0064: collection valuation & account button use localPrice() multi-currency and t() i18n', () => {
+  const usdPrice = v => `$${(Number(v) / 32).toFixed(2)}`;
+  const tEn = (k, vars) => (vars ? String(k).replace(/\{(\w+)\}/g, (m, n) => (Object.prototype.hasOwnProperty.call(vars, n) ? String(vars[n]) : m)) : k);
+  const sandbox = vm.createContext({
+    CS,
+    t: tEn,
+    e: s => String(s ?? ''),
+    localPrice: usdPrice,
+    collectionUi: { pricesState: 'ready', priceMeta: null, filter: { list: '' } },
+    uiLocal: { get: () => '[{"d":"2026-12-01","p":{"cardmarket":320},"n":1,"t":1,"c":0},{"d":"2026-12-02","p":{"cardmarket":640},"n":1,"t":1,"c":0}]', set() {} }
+  });
+  vm.runInContext(between('function valueHtml', 'function panelPriceHtml'), sandbox);
+  const val = { total: 1, counted: 1, uncounted: [], byProvider: { cardmarket: { twd: 640, entries: 1, missingFx: 0 } }, dateFrom: '2026-12-02', dateTo: '2026-12-02', cost: { total: 0, entries: 0, byProvider: {} } };
+  assert.match(sandbox.collectionValueLine(val), /\$20\.00/);
+  assert.match(sandbox.valueHtml(val), /\$20\.00/);
+  assert.match(sandbox.valueHtml(val), /\$10\.00/);
+  assert.match(ui, /btn\.innerHTML=kind==='login'\?`\$\{GOOGLE_G_ICON\}<span>\$\{t\('用 Google 登入同步'\)\}<\/span>`:kind==='logout'\?t\('登出'\):t\('同步設定'\)/);
 });

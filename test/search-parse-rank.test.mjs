@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { parseSearchQuery, printingMatchesRarity, rarityMatchValues } from '../providers/search-query.mjs';
+import { gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from '../providers/search-query.mjs';
 
 test('parseSearchQuery 拆出稀有度與版本詞，其餘當卡名',()=>{
   const parse=q=>{const {q:original,...rest}=parseSearchQuery(q);assert.equal(original,q.trim());return rest};
@@ -190,4 +190,25 @@ test('特殊稀有度代碼（含星號、符號、大小寫混合、中日文�
   for (const plain of ['S', 'R', 'U', 'C', 'K', 'L', 'P', 'ACE', 'NONE', 'Pikachu', '皮卡丘', '孫悟空', 'Rare Candy', 'Don Krieg', '蒙其·D·魯夫']) {
     assert.deepEqual(parseSearchQuery(plain), { q: plain, name: plain, rarities: [], region: null }, `不可誤判：${plain}`);
   }
+});
+
+test('ADR 0064: 多語版本詞展開、不誤拆 BETB EN060 與社群縮寫 gameHintFor', () => {
+  assert.deepEqual(parseSearchQuery('皮卡丘 繁中版'), { q: '皮卡丘 繁中版', name: '皮卡丘', rarities: [], region: 'TW' });
+  assert.deepEqual(parseSearchQuery('皮卡丘台灣版'), { q: '皮卡丘台灣版', name: '皮卡丘', rarities: [], region: 'TW' });
+  assert.deepEqual(parseSearchQuery('Charizard EN'), { q: 'Charizard EN', name: 'Charizard', rarities: [], region: 'US' });
+  assert.deepEqual(parseSearchQuery('Charizard English SAR'), { q: 'Charizard English SAR', name: 'Charizard', rarities: ['SAR'], region: 'US' });
+  assert.deepEqual(parseSearchQuery('噴火龍 英版'), { q: '噴火龍 英版', name: '噴火龍', rarities: [], region: 'US' });
+  assert.deepEqual(parseSearchQuery('ピカチュウ 日本語'), { q: 'ピカチュウ 日本語', name: 'ピカチュウ', rarities: [], region: 'JP' });
+  assert.deepEqual(parseSearchQuery('皮卡丘 韓文版'), { q: '皮卡丘 韓文版', name: '皮卡丘', rarities: [], region: 'KR' });
+  // 不誤拆英數黏連卡號
+  assert.deepEqual(parseSearchQuery('BETB EN060'), { q: 'BETB EN060', name: 'BETB EN060', rarities: [], region: null });
+  // 社群縮寫遊戲導向
+  assert.equal(gameHintFor('PTCG')?.gameId, 'pokemon');
+  assert.equal(gameHintFor('OPCG')?.gameId, 'onepiece');
+  assert.equal(gameHintFor('海賊王')?.gameId, 'onepiece');
+  assert.equal(gameHintFor('海賊')?.gameId, 'onepiece');
+  assert.equal(gameHintFor('YGO')?.gameId, 'yugioh');
+  assert.equal(gameHintFor('WS')?.gameId, 'weiss-schwarz');
+  assert.equal(gameHintFor('UA')?.gameId, 'union-arena');
+  assert.equal(gameHintFor('DBFW')?.gameId, 'dragonball-fw');
 });

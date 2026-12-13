@@ -1,6 +1,6 @@
 // 日本網購現售價（Yahoo!ショッピング V3 + 樂天市場）：開卡時才查，只回傳含稅固定價掛牌摘要，不存資料庫。
 // 標題必須含卡號才算對到；商店標題、店名皆為外部不可信字串，前端顯示時要跳脫。
-import { isGraded, titleHasNumber } from './ebay-listings.mjs';
+import { HYPHEN_NUMBER, isGraded, titleHasNumber } from './ebay-listings.mjs';
 import { joinInFlight } from './backend-reliability.mjs';
 
 export const YAHOO_SEARCH_URL = 'https://shopping.yahooapis.jp/ShoppingWebService/V3/itemSearch';
@@ -10,6 +10,16 @@ export const SHOP_DAILY_LIMIT = 2000;
 export const SHOP_RATE_INTERVAL_MS = 1100;
 export const SHOP_MAX_PER_SHOP = 5;
 export const SHOP_CACHE_MAX = 500;
+// ADR 0064：安全開放全部 7 大日系 IP，維持 ADR 0060 全部限流、配額、快取、白名單與不入庫紅線。
+export const SHOP_GAME_KEYWORDS = Object.freeze({
+  pokemon: 'ポケモンカード',
+  onepiece: 'ワンピースカード',
+  yugioh: '遊戯王',
+  'weiss-schwarz': 'ヴァイスシュヴァルツ',
+  haikyuu: 'ハイキュー バボカ',
+  'dragonball-fw': 'ドラゴンボール フュージョンワールド',
+  'union-arena': 'ユニオンアリーナ'
+});
 
 const NAME_PATTERN = /^[\p{L}\p{N} ・ー'.:&!-]{1,40}$/u;
 const POKEMON_PROMO_PATTERN = /^([A-Za-z]{1,6}(?:-[A-Za-z]{1,3})?)\s+(\d{1,4})$/;
@@ -62,12 +72,12 @@ function jpyPrice(value) {
 }
 
 /**
- * Validate and normalize Japanese shop lookup input for Pokemon and One Piece cards.
+ * Validate and normalize Japanese shop lookup input for all 7 supported TCG games (ADR 0060 / ADR 0064).
  */
 export function shopQuery(input = {}) {
   if (!input || typeof input !== 'object') return null;
   const game = typeof input.game === 'string' ? input.game.trim() : '';
-  if (game !== 'pokemon' && game !== 'onepiece') return null;
+  if (!Object.hasOwn(SHOP_GAME_KEYWORDS, game)) return null;
 
   const name = String(input.name ?? '').trim();
   const rawNumber = String(input.number ?? '').trim();
@@ -82,13 +92,11 @@ export function shopQuery(input = {}) {
     } else if (!POKEMON_STANDARD_PATTERN.test(rawNumber)) {
       return null;
     }
-  } else if (!ONEPIECE_NUMBER_PATTERN.test(rawNumber)) {
+  } else if (!(ONEPIECE_NUMBER_PATTERN.test(rawNumber) || HYPHEN_NUMBER.test(rawNumber))) {
     return null;
   }
 
-  const queryText = game === 'pokemon'
-    ? `${name} ${number} ポケモンカード`
-    : [name, number, 'ワンピースカード'].filter(Boolean).join(' ');
+  const queryText = [name, number, SHOP_GAME_KEYWORDS[game]].filter(Boolean).join(' ');
   const key = `${game}:${name.toLowerCase()}:${number.toLowerCase()}`;
   return { key, game, name, number, queryText };
 }
@@ -97,9 +105,14 @@ function matchesCardNumber(title, game, number) {
   const text = String(title ?? '');
   if (game === 'onepiece') {
     const m = ONEPIECE_NUMBER_PATTERN.exec(number);
-    if (!m) return false;
-    const re = new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(m[1])}[-ー－\\s]+${escapeRegExp(m[2])}(?![A-Za-z0-9])`, 'i');
-    return re.test(text);
+    if (m) {
+      const re = new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(m[1])}[-ー－\\s]+${escapeRegExp(m[2])}(?![A-Za-z0-9])`, 'i');
+      return re.test(text);
+    }
+  }
+
+  if (game !== 'pokemon') {
+    return titleHasNumber(text.replace(/[ー－]/g, '-'), number);
   }
 
   const promo = POKEMON_PROMO_PATTERN.exec(number);

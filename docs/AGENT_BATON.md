@@ -1,11 +1,33 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-13（台灣）｜更新者：Antigravity
+> 上次更新：2026-12-14（台灣）｜更新者：Antigravity
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## ADR 盤點鬆綁與實作（ADR 0064，2026-12-14，分支 `agy/community-launch-polish`，基於 `addd91f`）
+- **盤點結論（全庫 61 份既有 ADR）**：
+  - **保留不動（45 份硬紅線）**：法務與 API 授權（`0058`、`0063` 核心條款、`0060` 安全紅線）、著作權外連與 48h 下架合規（`0027`–`0031`/`0034`/`0055`/`0057`）、無 cookie 與同步密碼學安全（`0059`）、9 萬張卡身分完整性（`0001`–`0024`/`0026`/`0032`/`0035`/`0037`–`0041`/`0043`/`0053`/`0062`）、DB 容量防爆（`0042` 寫入門檻 `0.5`、`0046`）、UI 核心骨架（`0051`/`0054`/`0056`/`0061`）。
+  - **修訂標頭（9 份，保留歷史不刪檔）**：`0025`（補註 `0039`/`0043`）、`0036`（`amended`）、`0044`（`amended`）、`0045`（`superseded`）、`0047`（`amended`）、`0048`（`superseded`）、`0050`（`amended`）、`0052`（`amended`）、`0063`（由 `proposed` 修正為 `accepted`）。
+  - **新增總決策**：`docs/adr/0064-adr-review-and-community-launch-relaxations.md`（純 LF）。
+- **全站 5 項安全鬆綁實作（零法律風險、零刪功能、不動 DB Schema 與 `pages.xml`）**：
+  - **A. 免登入唯讀圖文分享清單網址（`?view=list`，鬆綁 `0045`/`0059`）**：`collection-store.js` 新增 `SHARED_LIST_MAX=30`、`encodeSharedList`/`decodeSharedList`（僅帶 `t` 與驗證過實體卡 ID，過濾非法與 `__proto__`/XSS 字元，絕不帶備註／成本／同步碼）；`navigation-state.js`、`index.html`、`game-switcher.js`、`side-nav.js`、`providers/seo.mjs`（`noindex` 不進 sitemap）支援 `?view=list`；`ui-enhancements.js` 收藏頁摘要新增 `#collShareLink` 分享連結鈕與唯讀分享清單頁（並發 6 載入卡牆＋參考價小計＋複製文字清單＋建立我的清單）；`look-v2.css` 第 14 節補樣式。
+  - **B. 參考價有效視窗對齊 DB `14 天`＋平價卡誠實提示（鬆綁 `0036`/`0045`/`0052 Q11`，保留 `0042` 門檻）**：`providers/tcgdex-pricing.mjs` `TCGDEX_PRICING_MAX_AGE_MS` 調整為 `14 天`；`providers/collection-valuation.mjs`、`ui-enhancements.js` 與 `index.html` `#sources` 同步對齊 14 天過期門檻（懸停小卡保留 `>7 天` 輕量「較舊」提示）；無快照原因改為「尚無參考價（平價卡或無來源）」。
+  - **C. 收藏頁與面交計算機全線接入 `localPrice()` 多幣別＋修復英文收藏頁 P2（鬆綁 `0036`/`0045`）**：單卡參考價、總值摘要／詳情、走勢 SVG 與面交計算機全面改用 `localPrice()`（繁中維持 `NT$` 不變、購入成本區維持明確 `NT$`）；`renderCollAccount()` 補齊 `t()`；`look-v2.css` 修正 `#collListSwitch button` 英文膠囊間距。
+  - **D. 多語版本詞＋航海王社群俗稱展開＋IP 縮寫導向（擴充 `0044 Q6`/`0052 Q8`）**：`providers/search-query.mjs` 擴充 26 個多語版本詞（含 `繁中版`/`英版`/`EN`/`English`/`日本語`/`韓文版` 等，且不誤拆 `BETB EN060` 卡號）與 `PTCG`/`OPCG`/`海賊`/`YGO`/`WS`/`UA`/`DBFW` `gameHintFor`；新增 `data/onepiece-search-aliases.json`（28 筆台港高頻零歧義俗稱，只作查詢期展開不寫入 `name_zh`）並掛載於 `providers/search-aliases.mjs`。
+  - **E. 日本網購現售價安全擴充至全 7 大 IP（鬆綁 `0060` 試點範圍）**：`providers/shop-listings.mjs`、`providers/ebay-listings.mjs`（`HYPHEN_NUMBER` 補支援 UA `UA01BT/CGH-1-004`）與 `price-timeline.js` 開放 `pokemon`/`onepiece`/`yugioh`/`weiss-schwarz`/`haikyuu`/`dragonball-fw`/`union-arena` 全 7 大 IP，100% 保留 `0060` 限流、配額、快取、白名單與不入庫紅線。
+  - **五語系同步**：`locales/*.json`（`zh-TW`/`ja`/`en`/`ko`/`zh-CN`）同步至 **1,290 鍵**（+33 / -13，`indent=1`、UTF-16 `sort()`、純 LF）。
+- **驗證結果**：
+  - `npm.cmd run check`：Exit 0。
+  - `npm.cmd test`：**1,505 / 1,505 通過**（0 fail，含新增 `test/shared-list.test.mjs` 與擴充測試）。
+  - `node scripts/i18n-keys.mjs --check`：五語系皆 **1,290 鍵，缺 0，多 0**。
+  - `node scripts/beta-browser-smoke.mjs`（Edge Chromium 本機實跑）：Exit 0（390/430/1440、phase-two、sidebar、collection-page、zoom-200 全通過）。
+  - 換行與 Diff 衛生：`docs/AGENT_BATON.md` 整檔純 CRLF，其餘全部修改／新增檔純 LF、0 BOM，`git diff --check -- ':!docs/AGENT_BATON.md'` Exit 0。
+- **Claude Code 驗收與部署重點**：
+  1. 本輪與上輪同在分支 `agy/community-launch-polish` 上，合併後執行 `npx wrangler deploy` 即可，**不需要跑 `kv-snapshots`**（未動 `pages.xml` 與 DB migration）。
+  2. 建議額外抽測：`/?view=list&t=wish&ids=pokemon-tcgdex-ja-sv8a-217`（唯讀圖文清單）、英文語系收藏頁與面交計算機多幣別＋Google 登入鈕翻譯、搜尋「五檔」／「Charizard EN」／「PTCG」、以及遊戲王／UA 卡片詳細頁之日本網購查詢資格。
 
 ## 社群公開上線前打磨：UX／視覺／法律合規／五語系同步（2026-12-13，分支 `agy/community-launch-polish`，基於 `main@d32092a`）
 - **定位與原則**：對標知名 TCG 網站補齊社群公開上線前 P0／P1 缺口，**零功能刪減**、嚴守既有 ADR（0028／0031／0044／0045／0058／0059／0063），未改動 `pages.xml` 與資料庫（詳細評估與核對表見 `docs/LAUNCH_READINESS_20261213.md`）。
