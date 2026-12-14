@@ -9,7 +9,8 @@
 
 ## 熱門作品快選「獵人」改搜 HUNTER×HUNTER（2026-12-14，PR #159 b99a703，Worker f60b1eed）
 - 原本搜 `HUNTER` 會混入遊戲王 25 張、寶可夢 1 張；改成 `HUNTER×HUNTER` 只回 UA 18 張。其他快選實測都只回 UA。
-- 未修：直接搜中文「獵人」只回 2 張寶可夢，沒有對到 UA 獵人卡。
+- 後續 PR #160 ced008c（Worker 3cf70a1c）：整句只打作品名時改搜 taxonomy 作品範圍詞（`franchiseQueryFor`，Worker／Node 兩邊），回 aliasExpanded 顯示「已改搜」。正式站：獵人 18、鬼滅之刃 16、咒術迴戰 24（皆 UA）。
+- 不改寫：單一英文字（HUNTER、SPY）與「死神」（常見卡名用字）；`noAlias=1` 照原字搜。
 
 ## 已上線：agy 四波升級合併（2026-12-14，PR #157 c5d938a，Worker a547ad0d）
 - 下面四節（Egress、搜尋展開、ADR 0064、社群上線打磨）已由 Claude Code 審核後合併部署。
