@@ -414,12 +414,14 @@ function activeLocalFilterLabels(){
   return labels;
 }
 function clearLocalFilters(){
+  const hadRarity=typeof cardFilters!=='undefined'&&Boolean(cardFilters.rarity)&&cardFilters.rarity!=='all';
   favoritesOnly=false;missingOnly=false;
   uiLocal.set('cardscope-favorites-only','0');
   if(typeof cardFilters!=='undefined'){cardFilters.rarity='all';cardFilters.price='all'}
   const rf=$('rarityFilter');if(rf)rf.value='all';
   const pf=$('priceFilter');if(pf)pf.value='all';
-  cards(currentCardRows,true);
+  const inSearch=typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&typeof browse!=='undefined'&&activeSearch.state===browse&&activeSearch.game===game;
+  if(hadRarity&&typeof loadCardsPage==='function'&&(typeof game==='undefined'||game!=='all')&&!inSearch)loadCardsPage(true);else cards(currentCardRows,true);
   $('cardsTitle')?.focus?.({preventScroll:true});
 }
 function activateCardActions(root=$('cards')){
@@ -749,8 +751,8 @@ function officialRulesLink(card,selectedPrinting){
 function cardTextBlock(card){
   const metadata=card?.metadata||{},originalText=metadata.effectText||metadata.cardText||metadata.ability||metadata.text||metadata.effect||null,translatedText=metadata.effectTextZh||metadata.cardTextZh||metadata.abilityZh||metadata.textZh||null;
   if(!originalText)return '';
-  if(!translatedText)return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">${t('卡片文字')}</h3><div class="text-switch"><button class="on" data-text-mode="original" aria-pressed="true">${t('原文')}</button><button data-text-mode="translated" aria-pressed="false">${t('中文翻譯')}</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>${t('中文翻譯尚未收錄；不以未驗證翻譯冒充官方內容。')}</div></section>`;
-  return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">${t('卡片文字')}</h3><div class="text-switch"><button class="on" data-text-mode="original" aria-pressed="true">${t('原文')}</button><button data-text-mode="translated" aria-pressed="false">${t('中文翻譯')}</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>${e(translatedText)}<small>${t('機器翻譯僅供參考，請以卡面原文與官方規則為準。')}</small></div></section>`;
+  if(!translatedText)return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">${t('卡片文字')}</h3><div class="text-switch"><button type="button" class="on" data-text-mode="original" aria-pressed="true">${t('原文')}</button><button type="button" data-text-mode="translated" aria-pressed="false">${t('中文翻譯')}</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>${t('中文翻譯尚未收錄；不以未驗證翻譯冒充官方內容。')}</div></section>`;
+  return `<section class="dpanel dpanel-text"><h3 class="dpanel-title">${t('卡片文字')}</h3><div class="text-switch"><button type="button" class="on" data-text-mode="original" aria-pressed="true">${t('原文')}</button><button type="button" data-text-mode="translated" aria-pressed="false">${t('中文翻譯')}</button></div><div data-text-panel="original" class="card-rules-text">${e(originalText)}</div><div data-text-panel="translated" class="card-rules-text" hidden>${e(translatedText)}<small>${t('機器翻譯僅供參考，請以卡面原文與官方規則為準。')}</small></div></section>`;
 }
 
 function setZoomModalInert(active){
@@ -1754,9 +1756,10 @@ function valueHistoryHtml(history){
   const series=Object.entries(CS.PROVIDER_LABELS).map(([key,label])=>({key,label,color:VALUE_HISTORY_COLORS[key]||'#5A5348',pts:history.map((row,i)=>typeof row.p?.[key]==='number'&&Number.isFinite(row.p[key])?{i,d:row.d,v:row.p[key]}:null).filter(Boolean)})).filter(s=>s.pts.length>0);
   if(!series.length)return '';
   const allVals=series.flatMap(s=>s.pts.map(pt=>pt.v)),minVal=Math.min(...allVals),maxVal=Math.max(...allVals);
-  const W=320,H=120,padL=48,padR=66,padT=14,padB=22,pw=W-padL-padR,ph=H-padT-padB;
-  const xOf=i=>padL+(history.length>1?i/(history.length-1)*pw:pw/2),yOf=v=>maxVal===minVal?padT+ph/2:padT+ph-(v-minVal)/(maxVal-minVal)*ph;
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
+  const maxLabel=fmtMoney(maxVal),minLabel=fmtMoney(minVal);
+  const W=320,H=120,padL=Math.min(110,Math.max(48,Math.ceil(Math.max(maxLabel.length,minLabel.length)*6+10))),padR=66,padT=14,padB=22,pw=W-padL-padR,ph=H-padT-padB;
+  const xOf=i=>padL+(history.length>1?i/(history.length-1)*pw:pw/2),yOf=v=>maxVal===minVal?padT+ph/2:padT+ph-(v-minVal)/(maxVal-minVal)*ph;
   const usedY=[];
   const lines=series.map(s=>{
     const poly=s.pts.length>=2?`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${s.pts.map(pt=>`${xOf(pt.i).toFixed(1)},${yOf(pt.v).toFixed(1)}`).join(' ')}"/>`:'';
@@ -1765,7 +1768,7 @@ function valueHistoryHtml(history){
     return `${poly}<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3" fill="${s.color}"/><text x="${(lx+5).toFixed(1)}" y="${ty.toFixed(1)}" font-size="10" font-weight="700" fill="${s.color}">${e(fmtMoney(last.v))}</text>`;
   }).join('');
   const grid=`<line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="var(--v2-line,#E6E0D4)" stroke-width="1"/><line x1="${padL}" y1="${padT+ph}" x2="${W-padR}" y2="${padT+ph}" stroke="var(--v2-line,#E6E0D4)" stroke-width="1"/>`;
-  const yLabels=`<text x="${padL-4}" y="${padT+4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(Math.round(maxVal).toLocaleString())}</text>${maxVal!==minVal?`<text x="${padL-4}" y="${padT+ph+3}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(Math.round(minVal).toLocaleString())}</text>`:''}`;
+  const yLabels=`<text x="${padL-4}" y="${padT+4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(maxLabel)}</text>${maxVal!==minVal?`<text x="${padL-4}" y="${padT+ph+3}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(minLabel)}</text>`:''}`;
   const xLabels=`<text x="${padL}" y="${H-4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="start">${e(history[0].d)}</text><text x="${W-padR}" y="${H-4}" font-size="10" fill="var(--v2-ink-2,#5A5348)" text-anchor="end">${e(history.at(-1).d)}</text>`;
   const primary=series[0].pts,ariaLabel=t('總值走勢：從 {fromDate} 的 {fromVal} 到 {toDate} 的 {toVal}',{fromDate:primary[0].d,fromVal:fmtMoney(primary[0].v),toDate:primary.at(-1).d,toVal:fmtMoney(primary.at(-1).v)});
   const legend=series.length>1?`<div class="coll-history-legend" aria-hidden="true">${series.map(s=>`<span><i class="coll-hist-${e(s.key)}"></i>${e(s.label)}</span>`).join('')}</div>`:'';

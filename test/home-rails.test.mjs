@@ -306,3 +306,27 @@ test('SEO：卡片與系列是真連結；一般點擊留在頁內，Ctrl／Cmd�
   assert.equal(plainClick({ button: 0 }), true);
   for (const modifier of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) assert.equal(plainClick({ button: 0, ...modifier }), false);
 });
+
+test('looksLikeHome：網址有 view=list、q 或 illustrator 時不算首頁，不提前請求榜單', async () => {
+  for (const [search, view] of [['?view=list&ids=a', 'list'], ['?q=%E7%9A%AE%E5%8D%A1%E4%B8%98', 'search'], ['?illustrator=miki', 'search']]) {
+    const dom = fakeDom();
+    dom.doc.body = { dataset: { view } };
+    const calls = [];
+    const ctx = {
+      infoTip: () => '',
+      setTimeout: () => 0,
+      clearTimeout() {},
+      URLSearchParams,
+      location: { search },
+      MutationObserver: class { observe() {} disconnect() {} },
+      document: dom.doc
+    };
+    ctx.window = ctx;
+    ctx.fetch = url => { calls.push(url); return Promise.resolve(ok({ data: [] })); };
+    vm.createContext(ctx);
+    vm.runInContext(moversSrc, ctx);
+    vm.runInContext(railsSrc, ctx);
+    await tick();
+    assert.deepEqual(calls, [], `${search} 不應提前請求首頁榜單`);
+  }
+});

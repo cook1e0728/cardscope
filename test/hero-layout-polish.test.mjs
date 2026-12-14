@@ -25,7 +25,7 @@ test('both #heroQ and #q use a concise complete placeholder and generous desktop
 });
 
 test('.home-examples isolates its pill buttons into .home-examples-list so pills stay on one row on desktop and never drop under the label', () => {
-  assert.match(html, /<div class="home-examples" role="group" aria-label="搜尋範例" data-i18n-attr="aria-label"><span data-i18n>熱門搜尋<\/span><div class="home-examples-list">(<button type="button" data-example="[^"]+">[^<]+<\/button>){5}<\/div><\/div>/);
+  assert.match(html, /<div class="home-examples" role="group" aria-label="搜尋範例" data-i18n-attr="aria-label"><span data-i18n>熱門搜尋<\/span><div class="home-examples-list">(<button type="button" data-example="[^"]+"(?: data-i18n)?>[^<]+<\/button>){5}<\/div><\/div>/);
   assert.match(v2, /body\[data-view="landing"\] \.home-examples\{display:grid;grid-template-columns:max-content minmax\(0,1fr\);align-items:start;column-gap:10px;row-gap:6px\}/);
   assert.match(v2, /body\[data-view="landing"\] \.home-examples-list\{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0\}/);
   assert.match(v2, /body\[data-view="landing"\] \.home-examples button\{[^}]*min-height:var\(--btn-h\);padding:0 13px;[^}]*font-size:13px/);

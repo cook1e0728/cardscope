@@ -71,3 +71,28 @@ test('frontend pokemon rarity rank resolves all observed strings and orders Rare
   assert.ok(h.run("rarityRank('pokemon','Rare Secret')<rarityRank('pokemon','Rare Holo')"));
   assert.ok(h.run("rarityRank('pokemon','Rare Holo')<rarityRank('pokemon','Uncommon')"));
 });
+
+test('clearLocalFilters reloads from server when rarity filter was active',async()=>{
+  const ui=await readFile(new URL('../ui-enhancements.js',import.meta.url),'utf8');
+  const start=ui.indexOf('function clearLocalFilters()');
+  const end=ui.indexOf('function activateCardActions(',start);
+  const fnSrc=ui.slice(start,end);
+  let loaded=0,redrawn=0;
+  const rf={value:'SAR'},pf={value:'all'};
+  const ctx=vm.createContext({
+    favoritesOnly:true,missingOnly:false,game:'pokemon',activeSearch:null,browse:{},
+    currentCardRows:[{id:'a'}],cardFilters:{rarity:'SAR',price:'all'},
+    uiLocal:{set(){}},
+    $:id=>id==='rarityFilter'?rf:id==='priceFilter'?pf:null,
+    loadCardsPage:reset=>{if(reset)loaded++},
+    cards:()=>{redrawn++}
+  });
+  vm.runInContext(fnSrc,ctx);
+  ctx.clearLocalFilters();
+  assert.equal(loaded,1,'有稀有度篩選時應呼叫 loadCardsPage(true)');
+  assert.equal(redrawn,0);
+  assert.equal(ctx.cardFilters.rarity,'all');
+  ctx.clearLocalFilters();
+  assert.equal(loaded,1,'沒有稀有度篩選時改重繪本機卡牆');
+  assert.equal(redrawn,1);
+});

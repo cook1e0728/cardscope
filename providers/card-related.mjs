@@ -280,15 +280,15 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
       return null;
     }
   };
-  const artDonor = await loadArtDonor();
-  const artCard = artDonor || card;
+  let artDonor = null;
+  let artCard = card;
 
-  const loadArt = async () => {
-    if (!artCard.seriesId || !artCard.metadata?.art) return [];
+  const loadArt = async target => {
+    if (!target.seriesId || !target.metadata?.art) return [];
     try {
       const params = new URLSearchParams({
         select: CARD_WITH_PRINTINGS_SELECT,
-        series_id: `eq.${artCard.seriesId}`,
+        series_id: `eq.${target.seriesId}`,
         'metadata->art': 'not.is.null',
         order: 'official_card_number.asc,id.asc',
         limit: '200'
@@ -369,7 +369,11 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   };
 
   const [artRows, prevNextRows, autoIds, sameNameRows] = await Promise.all([
-    loadArt(),
+    loadArtDonor().then(donor => {
+      artDonor = donor;
+      artCard = donor || card;
+      return loadArt(artCard);
+    }),
     loadPrevNext(),
     loadAutoIds(),
     loadSameName()

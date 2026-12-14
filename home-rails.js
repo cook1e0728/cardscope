@@ -91,7 +91,7 @@
   const fill=(node,html)=>{node.hidden=!html;node.innerHTML=html||''};
   // 榜單資料只有首頁（body[data-view=landing]）用得到：直開遊戲頁、行情頁、說明頁時不請求。網址看起來就是首頁時立刻開始（不等 2 秒多的目錄載完）；
   // 其他網址等 data-view 變成 landing（再確認 300ms，避開網址帶遊戲時 render() 短暫閃過首頁）才開始，只開始一次。沒有 body／MutationObserver 的環境（測試）照舊立刻開始。
-  const looksLikeHome=()=>{try{const params=new URLSearchParams(root.location.search),view=params.get('view')||'';return(params.get('game')||'all')==='all'&&!['about','privacy','collection','market'].includes(view)&&!params.get('card')&&!params.get('series')}catch{return true}};
+  const looksLikeHome=()=>{try{const params=new URLSearchParams(root.location.search),view=params.get('view')||'';return(params.get('game')||'all')==='all'&&!['about','privacy','collection','market','list'].includes(view)&&!params.get('card')&&!params.get('series')&&!params.get('q')&&!params.get('illustrator')}catch{return true}};
   function whenLanding(doc,run){
     const body=doc.body;
     if(!body||!body.dataset||typeof root.MutationObserver!=='function'||looksLikeHome())return run();

@@ -113,5 +113,5 @@
   // Keep legacy visual adapters pointed at the classified local asset for each game.
   scope.gameNavImage=id=>visualPath(gameChoices.find(choice=>choice.id===id)?.categoryVisual);
 
-  if(typeof fetch==='function')fetch('/data/game-taxonomy.json',{cache:'no-store'}).then(response=>response.ok?response.json():null).then(next=>{if(next)applyTaxonomy(next)}).catch(()=>{});
+  if(typeof fetch==='function')fetch('/data/game-taxonomy.json',{cache:'no-cache'}).then(response=>response.ok?response.json():null).then(next=>{if(next)applyTaxonomy(next)}).catch(()=>{});
 })(window);
