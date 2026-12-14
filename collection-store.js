@@ -466,5 +466,16 @@
     return{kind,ids};
   }
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList};
+  // /api/cards/:id 回的是整張卡（所有實體版本、game 為物件）；分享清單的卡牆要的是「這個實體版本」的瀏覽列。
+  function sharedListCardRow(detail,id){
+    if(!plain(detail))return null;
+    const key=String(id||''),own=(Array.isArray(detail.printings)?detail.printings:[]).filter(p=>String(p?.cardId)===key);
+    const pick=own.find(p=>p.region==='TW')||own[0]||null;
+    const{series,printingSeries,physicalCardIds,referencePrintingId,referenceRegion,...rest}=detail;
+    const row={...rest,id:key||String(detail.id||''),game:plain(detail.game)?String(detail.game.id||''):String(detail.game||'')};
+    if(!pick)return row;
+    return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
+  }
+
+  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);

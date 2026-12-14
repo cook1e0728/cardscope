@@ -2261,7 +2261,7 @@ async function loadSharedListData(kind,ids,key){
         const res=await fetch('/api/cards/'+encodeURIComponent(id));
         if(!res.ok)continue;
         const body=await res.json();
-        if(body?.data)results[idx]=body.data;
+        if(body?.data)results[idx]=CS.sharedListCardRow(body.data,id);
       }catch{}
     }
   };

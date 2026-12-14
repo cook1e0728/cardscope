@@ -80,3 +80,25 @@ test('?view=list SEO is noindex and excluded from pages.xml sitemap (no kv-snaps
   assert.match(seo.title, /分享清單/);
   assert.equal(pageSitemapEntries('https://cardseektcg.com', ['pokemon']).some(e => e.loc.includes('view=list')), false);
 });
+
+test('sharedListCardRow: 詳細資料轉成指定實體版本的卡牆列（不顯示 [object Object]、不換成一般版）', () => {
+  const detail = {
+    id: 'onepiece-eb05-016', canonicalId: 'onepiece-eb05-016', game: { id: 'onepiece', nameZh: '航海王' }, rarity: 'SR', seriesId: 'onepiece-official-eb-05',
+    imageUrl: 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016.png', series: { id: 'x' }, printingSeries: [], physicalCardIds: ['a'],
+    printings: [
+      { cardId: 'onepiece-official-eb05-016', region: 'TW', rarity: 'SR', imageUrl: 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016.png' },
+      { cardId: 'onepiece-official-eb05-016-p2', region: 'ASIA', rarity: 'SP CARD', imageUrl: 'https://asia-en.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png' },
+      { cardId: 'onepiece-official-eb05-016-p2', region: 'TW', rarity: 'SP卡', seriesId: 'onepiece-official-tw-eb-05', imageUrl: 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png' }
+    ]
+  };
+  const row = CS.sharedListCardRow(detail, 'onepiece-official-eb05-016-p2');
+  assert.equal(row.id, 'onepiece-official-eb05-016-p2');
+  assert.equal(row.game, 'onepiece');
+  assert.equal(row.rarity, 'SP卡');
+  assert.equal(row.region, 'TW');
+  assert.equal(row.imageUrl, 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png');
+  assert.equal(row.printings.length, 2);
+  assert.ok(row.printings.every(p => p.cardId === 'onepiece-official-eb05-016-p2'));
+  assert.equal(row.series, undefined);
+  assert.equal(CS.sharedListCardRow(null, 'x'), null);
+});
