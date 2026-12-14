@@ -665,3 +665,20 @@ for (const [alias, target] of [
   if (key && !hintIndex.has(key)) hintIndex.set(key, target);
 }
 export const gameHintFor = query => hintIndex.get(foldSearch(query)) || null;
+
+// 整句只打作品名（獵人、鬼滅之刃）時改搜該作品的範圍詞：UA 卡名不含作品名，原本只會比對到卡名剛好有這個詞的別遊戲卡。
+// 單一英文字（HUNTER、SPY、SAO）和「死神」本身就是常見卡名用字，不改寫。
+const FRANCHISE_REWRITE_SKIP = new Set(['死神'].map(foldSearch));
+const franchiseQueryIndex = new Map();
+for (const system of TAXONOMY.systems || []) {
+  for (const franchise of system.franchises || []) {
+    const target = franchise.scope?.mode === 'query' ? String(franchise.scope.query || '').trim() : '';
+    if (franchise.status !== 'active' || !target) continue;
+    for (const name of [franchise.nameZh, franchise.nameOriginal, franchise.nameEn, ...(franchise.aliases || [])]) {
+      const key = foldSearch(name);
+      if (!key || key === foldSearch(target) || FRANCHISE_REWRITE_SKIP.has(key) || /^[A-Za-z]+$/.test(String(name).trim()) || franchiseQueryIndex.has(key)) continue;
+      franchiseQueryIndex.set(key, target);
+    }
+  }
+}
+export const franchiseQueryFor = query => franchiseQueryIndex.get(foldSearch(query)) || null;
