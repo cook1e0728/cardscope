@@ -299,10 +299,10 @@
           "nameZh": "HUNTER×HUNTER 獵人",
           "nameOriginal": "HUNTER×HUNTER",
           "nameEn": "HUNTER×HUNTER",
-          "query": "HUNTER",
+          "query": "HUNTER×HUNTER",
           "aliases": ["獵人", "全職獵人", "HUNTER×HUNTER", "HUNTER"],
           "status": "active",
-          "scope": {"mode": "query", "gameId": "union-arena", "query": "HUNTER"}
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "HUNTER×HUNTER"}
         },
         {
           "id": "demon-slayer",

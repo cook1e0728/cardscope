@@ -39,7 +39,7 @@
     {gameId:'weiss-schwarz',id:'bocchi-the-rock',nameZh:'孤獨搖滾',nameOriginal:'ぼっち・ざ・ろっく！',query:'孤獨搖滾'},
     {gameId:'weiss-schwarz',id:'attack-on-titan',nameZh:'進擊的巨人',nameOriginal:'進撃の巨人',query:'進擊的巨人'},
     {gameId:'union-arena',id:'jujutsu-kaisen',nameZh:'咒術迴戰',nameOriginal:'呪術廻戦',query:'呪術廻戦'},
-    {gameId:'union-arena',id:'hunter-x-hunter',nameZh:'HUNTER×HUNTER 獵人',nameOriginal:'HUNTER×HUNTER',query:'HUNTER'},
+    {gameId:'union-arena',id:'hunter-x-hunter',nameZh:'HUNTER×HUNTER 獵人',nameOriginal:'HUNTER×HUNTER',query:'HUNTER×HUNTER'},
     {gameId:'union-arena',id:'demon-slayer',nameZh:'鬼滅之刃',nameOriginal:'鬼滅の刃',query:'鬼滅の刃'},
     {gameId:'union-arena',id:'sword-art-online',nameZh:'刀劍神域',nameOriginal:'ソードアート・オンライン',query:'ソードアート'},
     {gameId:'union-arena',id:'bleach',nameZh:'BLEACH 死神',nameOriginal:'BLEACH 千年血戦篇',query:'BLEACH'},
