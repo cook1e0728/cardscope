@@ -268,12 +268,27 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   const sameNameCol = nameZhClean ? 'name_zh' : nameJaClean ? 'name_ja' : null;
   const sameNameVal = (nameZhClean || nameJaClean).replace(/[\u0000-\u001f\u007f]/g, '');
 
+  // 台版、美版卡多半沒有畫家資料：向同一張卡（同 canonical）有畫家資料的版本（通常是日版）借，用它的系列找同一組插畫，再換回目前地區的版本。
+  const loadArtDonor = async () => {
+    if (card.metadata?.art || !ART_RARITIES.has(artRarityCode(card))) return null;
+    try {
+      const params = new URLSearchParams({ select: CARD_WITH_PRINTINGS_SELECT, canonical_id: `eq.${card.canonicalId || card.id}`, 'metadata->art': 'not.is.null', limit: '5' });
+      return hydrateRows(await fetchJson(`/tcg_cards?${params}`)).find(c => c.id !== card.id && (c.canonicalId || c.id) === (card.canonicalId || card.id) && c.seriesId && String(c.metadata?.art?.illustrator || '').trim()) || null;
+    } catch (error) {
+      partial = true;
+      log('related art donor failed', error?.message || error);
+      return null;
+    }
+  };
+  const artDonor = await loadArtDonor();
+  const artCard = artDonor || card;
+
   const loadArt = async () => {
-    if (!card.seriesId || !card.metadata?.art) return [];
+    if (!artCard.seriesId || !artCard.metadata?.art) return [];
     try {
       const params = new URLSearchParams({
         select: CARD_WITH_PRINTINGS_SELECT,
-        series_id: `eq.${card.seriesId}`,
+        series_id: `eq.${artCard.seriesId}`,
         'metadata->art': 'not.is.null',
         order: 'official_card_number.asc,id.asc',
         limit: '200'
@@ -338,6 +353,21 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     }
   };
 
+  // 借來的整組換成目前這張卡的地區版本（沒有該地區版本就留原卡）；畫家資料跟著帶過去，借資料的那張換成目前這張卡。
+  const localizeStrips = async strips => {
+    const region = card.region || card.printings?.[0]?.region || null;
+    const members = strips.flat(), canon = [...new Set(members.map(c => c.canonicalId || c.id))];
+    let sibs = [];
+    try { sibs = await loadCanonicalSiblings(fetchJson, canon); } catch (error) { partial = true; log('related art siblings failed', error?.message || error); }
+    const inRegion = c => c.region === region || (c.printings || []).some(p => p.region === region);
+    const pick = c => {
+      if (c.id === artDonor.id) return { ...card, metadata: { ...(card.metadata || {}), art: c.metadata.art } };
+      const sib = region ? sibs.find(s => (s.canonicalId || s.id) === (c.canonicalId || c.id) && s.id !== c.id && inRegion(s)) : null;
+      return sib ? { ...sib, metadata: { ...(sib.metadata || {}), art: c.metadata?.art } } : c;
+    };
+    return strips.map(s => s.map(pick));
+  };
+
   const [artRows, prevNextRows, autoIds, sameNameRows] = await Promise.all([
     loadArt(),
     loadPrevNext(),
@@ -370,17 +400,18 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
 
   // 1. strip & 2. set-strip
   let allStrips = [];
-  if (card.metadata?.art && (artRows.length || String(card.metadata.art.illustrator || '').trim())) {
+  if (artCard.metadata?.art && (artRows.length || String(artCard.metadata.art.illustrator || '').trim())) {
     const pool = [];
     const poolIds = new Set();
     for (const row of artRows) {
       if (!row?.id || poolIds.has(row.id)) continue;
       poolIds.add(row.id);
-      pool.push(row.id === card.id && !row.metadata?.art ? { ...row, metadata: card.metadata } : row);
+      pool.push(row.id === artCard.id && !row.metadata?.art ? { ...row, metadata: artCard.metadata } : row);
     }
-    if (!poolIds.has(card.id)) pool.push(card);
+    if (!poolIds.has(artCard.id)) pool.push(artCard);
     allStrips = artStrips(pool);
   }
+  if (artDonor && allStrips.length) allStrips = await localizeStrips(allStrips);
 
   const myStripRaw = allStrips.find(s => s.some(c => c.id === card.id)) || [];
   if (myStripRaw.length >= 2) {

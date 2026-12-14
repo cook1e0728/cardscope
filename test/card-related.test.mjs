@@ -519,3 +519,17 @@ test('resolveGroups：成員直接寫 cardId 時不查資料庫（Union Arena �
   assert.deepEqual(cards['ua-ram-p2'][0].cardIds, ['ua-rem-p1']);
   assert.deepEqual(cards['ua-rem-p1'][0].cardIds, ['ua-ram-p2']);
 });
+
+test('relatedForCard：台版卡沒有畫家資料時，借日版同卡找出同一組插畫，並換成台版的卡', async () => {
+  const ar = (id, over) => card(id, { rarity: 'AR', printings: [printing(id, { rarity: 'AR', rarityCode: 'AR', ...(over.p || {}) })], ...over });
+  const art = { illustrator: 'Jiro Sasumo' };
+  const jp = (n, rarity = 'AR') => ar(`ja-${n}`, { canonicalId: `tw-${n}`, seriesId: 's-ja', region: 'JP', officialCardNumber: n, rarity, metadata: { art }, p: { region: 'JP', seriesId: 's-ja', localCardNumber: n, rarity, rarityCode: rarity } });
+  const tw = n => ar(`tw-${n}`, { seriesId: 's-tw', region: 'TW', officialCardNumber: n, p: { region: 'TW', seriesId: 's-tw', localCardNumber: n } });
+  const self = tw('083');
+  const { fetchJson } = fakeDb({ artCards: [jp('083'), jp('084'), jp('101', 'SAR')], siblingCards: [tw('083'), jp('083'), tw('084'), jp('084'), tw('101'), jp('101', 'SAR')] });
+  const result = await relatedForCard({ card: self, seriesList: [], fetchJson, resolved: { cards: {} } });
+  const strip = result.data.filter(c => c.reason === 'strip');
+  assert.deepEqual(strip.map(c => c.id), ['tw-083', 'tw-084', 'tw-101']);
+  assert.ok(strip.find(c => c.id === 'tw-083').current);
+  assert.ok(strip.every(c => c.illustrator === 'Jiro Sasumo'));
+});
