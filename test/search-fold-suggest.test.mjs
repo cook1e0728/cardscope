@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { foldSearch, foldedSpan, gameHintFor, parseSearchQuery } from '../providers/search-query.mjs';
+import { foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery } from '../providers/search-query.mjs';
 
 test('foldedSpan 從資料庫卡名切出對應原文（保留空白與中點）',()=>{
   const span=(name,query)=>foldedSpan(name,foldSearch(query));
@@ -185,4 +185,16 @@ test('固定驗收詞有結果時不多打 RPC，meta 欄位與原本一致',asy
     assert.equal(calls.search_fold_names.length+calls.search_name_suggestion.length,0);
     assert.equal(calls.search_cards_ranked.length,8);
   });
+});
+
+test('franchiseQueryFor：只打作品中文名時改搜作品範圍詞，單一英文字與「死神」不改寫', () => {
+  assert.equal(franchiseQueryFor('獵人'), 'HUNTER×HUNTER');
+  assert.equal(franchiseQueryFor('全職獵人'), 'HUNTER×HUNTER');
+  assert.equal(franchiseQueryFor('鬼滅之刃'), '鬼滅の刃');
+  assert.equal(franchiseQueryFor('咒術迴戰'), '呪術廻戦');
+  assert.equal(franchiseQueryFor('HUNTER'), null);
+  assert.equal(franchiseQueryFor('SPY'), null);
+  assert.equal(franchiseQueryFor('死神'), null);
+  assert.equal(franchiseQueryFor('HUNTER×HUNTER'), null);
+  assert.equal(franchiseQueryFor('皮卡丘'), null);
 });

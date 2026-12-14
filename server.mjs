@@ -22,7 +22,7 @@ import { auditCatalogLinks, catalogProvidersNeedingSync, closeInterruptedCatalog
 import { cacheYugiohImages, yugiohImageStatus } from './providers/image-cache.mjs';
 import { relatedForCard, resolveCardForRelated } from './providers/card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './providers/search-aliases.mjs';
-import { anniversaryTerms, buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, postgrestLike, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
+import { anniversaryTerms, buildSeriesIndex, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, postgrestLike, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
 import { normalizeProduct } from './providers/products.mjs';
 import { PACK_PRIZE_GAMES, PACK_PRIZE_LIMIT, PACK_PRIZE_WINDOW_DAYS, SERIES_HIT_FETCH, SERIES_HIT_PER_GAME, buildSeriesHits, prizeCards, prizeGameEntry, prizeRow, prizeSeriesCandidates } from './providers/pack-prizes.mjs';
 import { catalogCollectionAllowed, filterAllowedCatalogProviders, imageCollectionAllowed, imageDisplayPolicies, imageRightsAllowDisplay, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './providers/source-policy.mjs';
@@ -1330,7 +1330,8 @@ const handleRequest=async(req,res)=>{
     const gameParam=(url.searchParams.get('game')||'').trim()||null,noAlias=url.searchParams.get('noAlias')==='1';
     const parsedQuery=parseSearchQuery(rawQ,{seriesIndex,region:regionParam,game:gameParam}),region=regionParam!=='ALL'?regionParam:(parsedQuery.region||'ALL'),rarities=parsedQuery.rarities,rarityValues=rarityMatchValues(rarities);
     const rawSeries=parsedQuery.series||null,hasSeriesFeature=Boolean(rawSeries&&Array.isArray(rawSeries.allIds)&&rawSeries.allIds.length>0);
-    const searchName=rawSeries&&!hasSeriesFeature?(rarities.length||parsedQuery.region?`${rawSeries.label} ${parsedQuery.name}`:rawQ):parsedQuery.name;
+    const franchiseQ=!noAlias&&!rawSeries&&!rarities.length&&!parsedQuery.region?franchiseQueryFor(parsedQuery.name):null;
+    const searchName=franchiseQ||(rawSeries&&!hasSeriesFeature?(rarities.length||parsedQuery.region?`${rawSeries.label} ${parsedQuery.name}`:rawQ):parsedQuery.name);
     let activeSeries=hasSeriesFeature?{kind:rawSeries.kind,label:rawSeries.label,terms:rawSeries.terms}:null;
     const seriesIds=hasSeriesFeature?(rawSeries.ids||[]).slice(0,SEARCH_SERIES_IDS_MAX):[],allSeriesIds=hasSeriesFeature?(rawSeries.allIds||[]).slice(0,SEARCH_SERIES_IDS_MAX):[];
     const limit=Math.min(Math.max(Math.floor(Number(url.searchParams.get('limit')))||SEARCH_RESULT_LIMIT,1),SEARCH_PAGE_MAX),offset=Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset')))||0,0),200000);
@@ -1370,7 +1371,7 @@ const handleRequest=async(req,res)=>{
       return out(200,slimBody(withPaging({source:catalog.source,architecture:'canonical-card-with-printings',match:exact.length?'exact-name':'substring'},page.data,page.total)))
     }
     try{
-      const settled=await databasePending;if(settled.error)throw settled.error;let database=settled.value,hasDatabaseMatches=database.cards.length>0,{data,total}=settle(database),matchedAs=null,aliasExpanded=null,retryMs=0;
+      const settled=await databasePending;if(settled.error)throw settled.error;let database=settled.value,hasDatabaseMatches=database.cards.length>0,{data,total}=settle(database),matchedAs=null,aliasExpanded=franchiseQ&&total>0?{from:rawQ,to:franchiseQ}:null,retryMs=0;
       // 零結果第一層：資料庫字面折疊重試（保留系列／版本／稀有度條件）。
       if(total===0&&!rarityOnly&&(!hasSeriesFeature||seriesIds.length>0)){const retryStarted=performance.now(),spans=await foldedNameSpans(searchName);if(spans.length){try{const again=await searchCatalogDatabase(spans,region,limit,{offset,rarities,seriesIds});if(again.cards.length){database=again;hasDatabaseMatches=true;({data,total}=settle(again));matchedAs=spans}}catch(error){console.error('search fold retry failed',error.message)}}retryMs=performance.now()-retryStarted}
       // 零結果別名多候選後備：原查詢 0 筆才展開，將最多 4 組候選一次併入 p_patterns（保留系列／稀有度／版本條件）。

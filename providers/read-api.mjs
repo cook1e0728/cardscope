@@ -53,7 +53,7 @@ import {
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
-import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
+import { buildSeriesIndex, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
@@ -3843,7 +3843,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const rarityValues = rarityMatchValues(rarities);
           const rawSeries = parsedQuery.series || null;
           const hasSeriesFeature = Boolean(rawSeries && Array.isArray(rawSeries.allIds) && rawSeries.allIds.length > 0);
-          const searchName = rawSeries && !hasSeriesFeature ? (rarities.length || parsedQuery.region ? `${rawSeries.label} ${parsedQuery.name}` : rawQ) : parsedQuery.name;
+          // 整句只打作品名時改搜作品範圍詞（見 franchiseQueryFor）；noAlias=1 時照原字搜。
+          const franchiseQ = !noAlias && !rawSeries && !rarities.length && !parsedQuery.region ? franchiseQueryFor(parsedQuery.name) : null;
+          const searchName = franchiseQ || (rawSeries && !hasSeriesFeature ? (rarities.length || parsedQuery.region ? `${rawSeries.label} ${parsedQuery.name}` : rawQ) : parsedQuery.name);
           let activeSeries = hasSeriesFeature ? { kind: rawSeries.kind, label: rawSeries.label, terms: rawSeries.terms } : null;
           const seriesIds = hasSeriesFeature ? (rawSeries.ids || []).slice(0, SEARCH_SERIES_IDS_MAX) : [];
           const allSeriesIds = hasSeriesFeature ? (rawSeries.allIds || []).slice(0, SEARCH_SERIES_IDS_MAX) : [];
@@ -3965,7 +3967,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             let hasDatabaseMatches = database.cards.length > 0;
             let { data, total } = settle(database);
             let matchedAs = null;
-            let aliasExpanded = null;
+            let aliasExpanded = franchiseQ && total > 0 ? { from: rawQ, to: franchiseQ } : null;
             let retryMs = 0;
 
             if (total === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
