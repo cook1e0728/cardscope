@@ -388,3 +388,18 @@ test('七龍珠超英文版：既有的卡沿用繁中稀有度；英文獨有�
   assert.equal(printings[1].source_url, 'https://www.dbs-cardgame.com/fw/en/cardlist/detail.php?card_no=FB11-001&p=_p1');
   assert.equal(enNameById.get('dragonball-fw-fb11-001'), 'Son Goku');
 });
+
+test('weissEnglishRows：英文版獨有的宣傳卡系列（AOT/BRO2022）補一筆英文版系列，卡片不指向不存在的系列', () => {
+  const aot = WEISS_TITLES.find(t => t.key === 'attack-on-titan');
+  const out = weissEnglishRows([{ expansion: { id: '501', name: 'Bushiroad Promo 2022' }, cards: [{ cardNo: 'AOT/BRO2022-01', name: 'Eren', rarity: 'PR', image: 'https://en.ws-tcg.com/x.png' }] }], [], aot);
+  assert.equal(out.cards.length, 1);
+  assert.equal(out.cards[0].series_id, 'weiss-attack-on-titan-bro2022');
+  assert.equal(out.series.length, 1);
+  assert.equal(out.series[0].id, 'weiss-attack-on-titan-bro2022');
+  assert.equal(out.series[0].region, 'US');
+  assert.equal(out.series[0].name_en, 'Bushiroad Promo 2022');
+  assert.equal(out.series[0].provider_id, 'en:501:BRO2022');
+  // 有日版對應的卡不另建系列
+  const jp = weissEnglishRows([{ expansion: { id: '239' }, cards: [{ cardNo: 'SFN/S108-E001', name: 'Frieren', rarity: 'RR', image: 'https://en.ws-tcg.com/y.png' }] }], [{ id: 'weiss-1', official_card_number: 'SFN/S108-001', series_id: 'weiss-frieren-s108' }]);
+  assert.equal(jp.series.length, 0);
+});

@@ -128,7 +128,7 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
   const workAliases = weissTitleAliases(cfg);
   const seriesPrefix = `weiss-${cfg.key}-`;
   const byNumber = new Map(jpCards.map(card => [card.official_card_number, card]));
-  const printings = [], enNameById = new Map(), newCards = new Map(), seen = new Set();
+  const printings = [], enNameById = new Map(), newCards = new Map(), seen = new Set(), enSeries = new Map();
   for (const { expansion, cards } of enCards) for (const item of cards) {
     const jp = byNumber.get(weissEnToJpNumber(item.cardNo));
     let card = jp || newCards.get(`weiss-en-${lower(item.cardNo)}`);
@@ -138,6 +138,10 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
         rarity: item.rarity, name_ja: null, name_zh: null, name_en: item.name || null, name_ko: null, aliases: [...new Set([item.name, ...workAliases].filter(Boolean))], source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
         search_text: [...new Set([item.name, item.cardNo, ...workAliases].filter(Boolean))].join(' '), metadata: { ip: cfg.key, displayNameLanguage: 'en', englishOnly: true }, data_status: 'verified' };
       newCards.set(card.id, card);
+      // 英文版獨有的系列（如宣傳卡 AOT/BRO2022）日版擴充包清單裡沒有：補一筆英文版系列，否則寫卡會違反 series_id 外鍵。
+      if (code && !enSeries.has(card.series_id)) enSeries.set(card.series_id, { id: card.series_id, game_id: 'weiss-schwarz', official_code: code, name_ja: null, name_zh: null, name_en: expansion?.name || null, name_ko: null,
+        region: 'US', language: 'en-US', release_date: null, aliases: workAliases, source_url: `${WEISS_EN}/cardlist/?expansion=${encodeURIComponent(expansion?.id ?? '')}`,
+        image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: `en:${expansion?.id ?? ''}:${code}`, metadata: { ip: cfg.key, englishOnly: true } });
     }
     if (jp && item.name && !enNameById.has(jp.id)) enNameById.set(jp.id, item.name);
     if (seen.has(item.cardNo)) continue;
@@ -146,7 +150,7 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
       rarity: item.rarity, image_url: item.image, source_url: `${WEISS_EN}/cardlist/?cardno=${encodeURIComponent(item.cardNo)}&expansion=${expansion.id}`, source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
       image_rehost_required: false, image_rights_status: 'not-provided', metadata: { imageLanguage: 'en' }, data_status: 'incomplete' });
   }
-  return { printings, enNameById, cards: [...newCards.values()] };
+  return { printings, enNameById, cards: [...newCards.values()], series: [...enSeries.values()] };
 }
 
 /** 讀英文官方卡表的指定作品擴充包；任何一頁讀不到卡就停，不寫入。可傳入已抓取的 `indexHtml` 避免多作品重複請求首頁。 */
@@ -465,6 +469,8 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
         const collected = await collectWeissFrierenEn({ fetchText, delay, title: titleCfg.enTitleId, indexHtml: enIndexHtml, allowEmpty: true });
         if (!collected.length) continue;
         const en = weissEnglishRows(collected, titleJpCards, titleCfg);
+        const knownSeries = new Set([...series.values()].map(row => row.id));
+        for (const row of en.series) if (!knownSeries.has(row.id)) series.set(`en:${row.id}`, row);
         enCards.push(...en.cards);
         enPrintings.push(...en.printings);
         for (const [id, name] of en.enNameById) if (!enNameById.has(id)) enNameById.set(id, name);
