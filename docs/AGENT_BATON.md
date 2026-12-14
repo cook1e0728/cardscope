@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 全站巡檢小修包＋畫家索引（2026-12-14，PR #165 8c04047，Worker 6c2256ad）
+- agy Orchestrator Neon 唯讀巡檢、Claude 核對，agy Gemini 4 Neon Medium 實作 11 項小修；報告 docs/research/audit-20261214.md。
+- 已套用 migration `cards_illustrator_index`（部分索引）：畫家搜尋冷查 12 秒 → 0.4–1.1 秒。純前端＋索引，未跑 kv-snapshots。
+- 待決大項：前端打包壓縮、非繁中同步 XHR、/api/catalog 瘦身、收藏／關於頁翻譯；資料擴增候選見報告。
+
 ## 同一組插畫：台版、美版借日版畫家資料（2026-12-14，PR #164 ea4bcce，Worker 071c971a）
 - 原因：`metadata.art`（畫家）只有 tcgdex-ja 有，台版、美版插畫稀有卡不顯示「同一組插畫」。
 - 修正：`providers/card-related.mjs` 插畫類稀有度且沒畫家時，向同 canonical 有畫家的版本借，用它的系列算整組，再換成目前地區版本（`loadCanonicalSiblings`）。一般稀有度不多查。
