@@ -7,6 +7,13 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 美版↔日台版連結被同步蓋掉，已修並還原（2026-12-14，PR #163 4721543；詳細頁箭頭 PR #162 d0cdc4b；Worker a53c4b75）
+- 原因：ADR 0062（12-09）連好的 711 張美版插畫稀有卡，12-11 03:50 pokemontcg 目錄同步以 `canonical_id=自己` 整批 upsert，全部蓋回（使用者回報拉魯拉絲 sv1 211 與 SV1S 083 AR 分成兩張）。
+- 修正：`syncPokemon` 寫卡前分頁讀出已連結對照並保留，讀不到就停；測試 `test/pokemontcg-keep-links.test.mjs`（舊程式會失敗）。
+- 資料：依 `private.catalog_jp_tw_link_audit`（rule adr-0062、非 replay）的 after_snapshot 直接 UPDATE 還原 710 張；1 張的日台版目標卡已不在庫中，略過。正式站 `?card=pokemon-pokemontcg-sv1-211` 版本列有日、台、美。未跑 kv-snapshots。
+- 其他同步若也整批 upsert `canonical_id`（tcgdex-tw、onepiece 等）要留意同類風險；這次只修 pokemontcg。
+- #162：詳細頁上一張／下一張合成「← 2 / 48 →」膠囊，沒卡牆可翻時隱藏。
+
 ## 首頁遊戲列桌機切掉後面遊戲（2026-12-14，PR #161 af919cd，Worker 6065b29e）
 - 原因：`#channels` 是隱藏捲軸的橫向捲動，滑鼠看不到也拖不動，1860 寬只見前 5 個多。
 - 修正：`look-v2.css` 在 `(hover:hover) and (pointer:fine)` 改成 auto-fill 格子（寬螢幕一列 8 個、1024 寬兩列各 4 個）；觸控維持左右滑。
