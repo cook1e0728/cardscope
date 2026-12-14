@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 同一組插畫：台版、美版借日版畫家資料（2026-12-14，PR #164 ea4bcce，Worker 071c971a）
+- 原因：`metadata.art`（畫家）只有 tcgdex-ja 有，台版、美版插畫稀有卡不顯示「同一組插畫」。
+- 修正：`providers/card-related.mjs` 插畫類稀有度且沒畫家時，向同 canonical 有畫家的版本借，用它的系列算整組，再換成目前地區版本（`loadCanonicalSiblings`）。一般稀有度不多查。
+- 正式站：台版 sv1s-101 → 台版 083/084/101；美版 sv1-245 → 美版 211/212/245。推薦結果節點快取 1 小時，已快取的卡（如台版 083）晚一點才更新。
+
 ## 美版↔日台版連結被同步蓋掉，已修並還原（2026-12-14，PR #163 4721543；詳細頁箭頭 PR #162 d0cdc4b；Worker a53c4b75）
 - 原因：ADR 0062（12-09）連好的 711 張美版插畫稀有卡，12-11 03:50 pokemontcg 目錄同步以 `canonical_id=自己` 整批 upsert，全部蓋回（使用者回報拉魯拉絲 sv1 211 與 SV1S 083 AR 分成兩張）。
 - 修正：`syncPokemon` 寫卡前分頁讀出已連結對照並保留，讀不到就停；測試 `test/pokemontcg-keep-links.test.mjs`（舊程式會失敗）。
