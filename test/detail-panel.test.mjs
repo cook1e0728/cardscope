@@ -196,6 +196,7 @@ test('卡牆標記：目前開著的那張有 aria-current，上一張／下一�
   assert.deepEqual(buttons.map(button => button.disabled), [false, false]);
   h.run("currentCardRows=[{id:'a'}];activeDetailCardId='a';syncWall()");
   assert.deepEqual(buttons.map(button => button.disabled), [true, true], '只有一張卡就沒有上一張／下一張');
+  assert.deepEqual(buttons.map(button => button.hidden), [true, true], '沒得翻就整顆藏起來');
   h.run("activeDetailCardId=null;syncWall()");
   assert.equal(h.byId.get('detailPos').textContent, '');
   assert.equal(attrs.size, 0, '關閉後標記全部拿掉');

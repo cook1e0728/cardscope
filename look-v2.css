@@ -1905,3 +1905,10 @@ html[data-cs-paused] .franchise-chip:active{transform:none}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));overflow-x:visible;-webkit-mask-image:none;mask-image:none;animation:none}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels>.channel{min-width:0;width:auto}
 }
+/* 詳細頁頂端「← 1 / 48 →」合成一顆膠囊：箭頭與位置緊貼對齊；沒得翻時（JS 設 hidden）整組不佔位。 */
+.detail-bar [hidden],.detail-bar .detail-pos:empty{display:none!important}
+html.look-clean body[data-view] #modal .detail-bar :is(.detail-prev,.detail-next){box-shadow:none;font-weight:700}
+html.look-clean body[data-view] #modal .detail-bar .detail-prev{border-radius:var(--btn-r) 0 0 var(--btn-r);border-right:0}
+html.look-clean body[data-view] #modal .detail-bar .detail-next{border-radius:0 var(--btn-r) var(--btn-r) 0;border-left:0}
+html.look-clean body[data-view] #modal .detail-bar .detail-pos{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:var(--btn-h);min-width:4em;margin:0 -4px;padding:0 6px;border-block:1px solid var(--v2-line);background:var(--v2-surface);color:var(--v2-ink);font-weight:600}
+html.look-clean body[data-view] #modal .detail-bar .detail-pos:empty+.detail-next{border-left:1px solid var(--v2-line);margin-left:-4px}
