@@ -1865,3 +1865,38 @@ html.look-clean body[data-view] .coll-share-link:focus-visible{outline:2px solid
 @media (hover:hover) and (pointer:fine){
   html.look-clean body[data-view] .coll-share-link:not(:disabled):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
 }
+
+/* ===== 15. 熱門動漫作品快選膠囊（1-C） ===== */
+html.look-clean body:not([data-view="landing"]) #homeFranchises,
+html.look-clean body[data-side] #homeFranchises{display:none}
+html.look-clean .franchise-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 0;padding:0}
+html.look-clean .franchise-shortcuts[hidden]{display:none}
+html.look-clean .franchise-shortcuts-label{flex:none;font-size:var(--fs-sub);font-weight:700;color:var(--v2-ink-2);white-space:nowrap}
+html.look-clean .franchise-shortcuts-list{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+html.look-clean .franchise-chip{display:inline-flex;align-items:center;justify-content:center;min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),background-color .14s var(--ease),border-color .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean .franchise-chip:active{transform:scale(.97)}
+html.look-clean .franchise-chip:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean .franchise-chip.on,
+html.look-clean .franchise-chip[aria-pressed="true"]{border-color:transparent;background:var(--v2-surface);color:var(--v2-ink);font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)}
+html.look-clean .franchise-shortcuts.is-band{margin:8px 0 10px}
+html.look-clean #sideNav .franchise-shortcuts.is-band{margin:8px var(--keyline-off) 6px;gap:6px}
+html.look-clean #sideNav .franchise-shortcuts.is-band .franchise-shortcuts-list{gap:6px}
+html.look-clean #sideNav .franchise-shortcuts.is-band .franchise-chip{padding:0 12px;font-size:13px}
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] .hero>#homeFranchises{grid-column:1/-1;margin-inline:calc(-1*var(--keyline-off));margin-top:var(--s3)}
+}
+@media (max-width:760px){
+  html.look-clean body[data-view="landing"] #homeFranchises{flex-direction:column;align-items:stretch;gap:6px;margin:8px 0 4px}
+  html.look-clean body[data-view="landing"] #homeFranchises .franchise-shortcuts-list{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  html.look-clean body[data-view="landing"] #homeFranchises .franchise-shortcuts-list::-webkit-scrollbar{display:none}
+  html.look-clean body[data-view="landing"] #homeFranchises .franchise-chip{flex:0 0 auto;scroll-snap-align:start}
+}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean .franchise-chip:not(.on):not([aria-pressed="true"]):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.look-clean .franchise-chip{transition:none}
+  html.look-clean .franchise-chip:active{transform:none}
+}
+html[data-cs-paused] .franchise-chip{transition:none}
+html[data-cs-paused] .franchise-chip:active{transform:none}

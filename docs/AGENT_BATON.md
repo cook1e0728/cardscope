@@ -7,6 +7,31 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 搜尋法全展開（1+2+3+4）＋ 熱門作品前台捷徑與 UA 增量同步（A+C，2026-12-14，分支 `agy/community-launch-polish`）
+- **搜尋法 4 大升級（零 DB 變更、零寫入 `name_zh`）**：
+  1. **遊戲王與七龍珠超 FW 查詢期俗稱展開**：新增 `data/yugioh-search-aliases.json`（28 筆台港高頻零歧義俗稱，如 `增G`/`灰流`/`泡影`/`鮮花`/`尼比魯`/`三戰`/`一滴`/`閃刀`/`天盃龍` → 官方英文卡名）與 `data/dragonball-fw-search-aliases.json`（24 筆，如 `超賽`/`自在極意`/`布羅利`/`貝吉塔`/`達爾`/`弗力札`/`魔人普烏`/`貝吉特`/`悟吉塔` → 一對多繁中／日文／英文官方卡名），於 `providers/search-aliases.mjs` 註冊 `yugioh`／`dragonball-fw` 與縮寫正規化（`ygo`/`dbfw`/`dragonball`/`unionarena`）。
+  2. **UA／WS 參戰作品名接入 `buildSeriesIndex` 複合搜尋**：`providers/search-query.mjs` 新增 `FRANCHISE_SERIES_GROUPS`（14 部跨語作品群組：咒術迴戰、獵人、鬼滅之刃、刀劍神域/SAO、死神/BLEACH、魯路修/Code Geass、我的英雄學院/我英、賽馬娘、芙莉蓮/葬送的芙莉蓮、我推的孩子/我推、防風少年、轉生史萊姆、進擊的巨人、藍色監獄），支援「作品系列 × 卡片特徵」交集命中（如 `咒術迴戰 五條悟`、`獵人 奇犽`、`鬼滅 煉獄`、`葬送的芙莉蓮 費倫`），單詞如 `芙莉蓮 SP` 不誤拆。
+  3. **稀有度／異圖／簽卡／金卡／漫畫卡 語意展開**：`providers/search-query.mjs` 支援獨立 token `金卡`、`異圖`/`平行`/`特圖`/`PAR`、`簽卡`/`簽名`/`金簽`、`漫畫`/`漫畫卡`/`漫畫背景`、`色違`/`閃卡`、`金亮`、`半鑽`（補 `secret rare`）、`25鑽`/`QCSER`（補 `qcsr` / `quarter century secret rare`），依 `options.game` 或系列推斷遊戲上下文，並避開「金色」「黃金」「平行世界」「漫畫家」「閃電」等一般卡名誤拆。
+  4. **一對多別名展開＋四段複合組合串聯**：`providers/search-aliases.mjs` 向下相容 `expandsTo: string | string[]`（上限 4 筆）並新增 `expandSearchAliasVariants`；`providers/read-api.mjs` 與 `server.mjs` 於原查詢 0 筆時以單次查詢將多候選併入 `p_patterns`（遵守 `SEARCH_PATTERNS_MAX=12` 與共用 Worker subrequest budget），完整保留 `seriesIds`、`rarities`、`region`（如 `OP05 五檔 異圖`、`咒術迴戰 五條悟 簽卡`、`增G 25th 日版`、`達爾`）。
+- **熱門動漫作品前台捷徑（1-C）**：
+  - `data/game-taxonomy.json` 為 `weiss-schwarz` 的 `frieren` 補 `query: "芙莉蓮"`，並為 `union-arena` 補齊 8 部台灣高關注精選作品（咒術迴戰、HUNTER×HUNTER 獵人、鬼滅之刃、刀劍神域、BLEACH 死神、Code Geass 反叛的魯路修、我的英雄學院、賽馬娘）。
+  - `index.html`、`series-band.js`、`look-v2.css`（第 15 節）於首頁 `#channels` 下方新增 `#homeFranchises`（`.franchise-shortcuts`），並於 `union-arena`／`weiss-schwarz` 圖鑑頁 `#seriesBand` 頂部同步顯示該遊戲的作品快選膠囊列；點擊走事件委派 `window.openFranchiseShortcut(gameId, query)`（零 inline `on*=`、44px 觸控高度、單一左緣對齊、再點一次清除篩選）。
+- **UNION ARENA 增量同步工作流就緒（1-A）**：
+  - `.github/workflows/background-jobs.yml` 新增 `union-arena-sync`（支援 `workflow_dispatch` 手動觸發與每週日 `15 21 * * 6` 排程），呼叫 `scripts/import-union-arena.mjs` 執行 `plan-new` → `apply` 並清理暫存檔；未設定 `SUPABASE2_URL`／`SUPABASE2_SERVICE_KEY` 時優雅跳過（Exit 0），不影響既有排程。
+- **Weiß Schwarz 多作品擴充（唯讀評估完成，待使用者點名清單）**：
+  - 現行硬編碼位於 `providers/official-ip-sync.mjs`（日版 `FRIEREN_TITLE = '147'`、英文版 `FRIEREN_TITLE_EN = '183'`，以及 `weissSeriesRow`／`weissCardRows`／`weissEnglishRows` 的 `weiss-frieren-*`／`frieren`／`'芙莉蓮'`）。
+  - 本輪未更動正式庫，待使用者確認想新增的作品清單（例如 Re:Zero 等）後，改為 `WEISS_TITLES = [{ id, jpTitleId, enTitleId, aliasZh }]` 陣列參數化即可開啟多作品同步。
+- **五語系同步**：`locales/{zh-TW,ja,en,ko,zh-CN}.json` 同步至 **1,300 鍵**（+10 / -0：熱門作品快選、熱門動漫作品捷徑與 8 部 UA 正式動漫譯名；`indent=1`、UTF-16 `sort()`、純 LF、無 BOM）。
+- **驗證結果**：
+  - `npm.cmd run check`：Exit 0。
+  - `npm.cmd test`：**1,509 / 1,509 通過**（0 fail，13.44s）。
+  - `node scripts/i18n-keys.mjs --check`：五語系皆 **1,300 鍵，缺 0，多 0**。
+  - `node scripts/beta-browser-smoke.mjs`（Edge Chromium 對本機 `server.mjs` 實跑）：Exit 0（`mobile-390`／`mobile-430`／`desktop`／`phase-two`／`sidebar`／`collection-page`／`zoom-200` 全通過）。
+  - 換行與 Diff 衛生：`docs/AGENT_BATON.md` 整檔純 CRLF，其餘全部修改／新增檔純 LF、0 BOM，`git diff --check -- ':!docs/AGENT_BATON.md'` Exit 0。
+- **Claude Code 驗收與部署重點**：
+  1. 本輪同在分支 `agy/community-launch-polish` 上，合併後執行 `npx wrangler deploy` 即可，**無須重跑 `kv-snapshots`**（未動 `pages.xml` 與 DB migration）。
+  2. 建議抽測：首頁與 UA／WS 頁熱門作品快選膠囊、搜尋 `咒術迴戰 五條悟 簽卡`／`OP05 五檔 異圖`／`增G`／`達爾`／`芙莉蓮 費倫`。
+
 ## ADR 盤點鬆綁與實作（ADR 0064，2026-12-14，分支 `agy/community-launch-polish`，基於 `addd91f`）
 - **盤點結論（全庫 61 份既有 ADR）**：
   - **保留不動（45 份硬紅線）**：法務與 API 授權（`0058`、`0063` 核心條款、`0060` 安全紅線）、著作權外連與 48h 下架合規（`0027`–`0031`/`0034`/`0055`/`0057`）、無 cookie 與同步密碼學安全（`0059`）、9 萬張卡身分完整性（`0001`–`0024`/`0026`/`0032`/`0035`/`0037`–`0041`/`0043`/`0053`/`0062`）、DB 容量防爆（`0042` 寫入門檻 `0.5`、`0046`）、UI 核心骨架（`0051`/`0054`/`0056`/`0061`）。

@@ -6,6 +6,7 @@ name: Background jobs
 # - price-archive：每天看兩次，把 30 天前的快照封存到 Storage（Render 時期碰上忙碌會 30 分鐘後重試，這裡改成下一輪再試）。
 # - tcgapi-pricing：每天一次（沒設定 TCGAPI_KEY 時略過）。
 # - official-jp-images：每週三一次，寶可夢日版缺圖卡補日本官方外連卡圖（新彈由目錄同步先進來，圖在這裡補）。
+# - union-arena-sync：每週日一次或手動觸發，增量抓取 UNION ARENA 官方新卡寫入第二庫（未設定 SUPABASE2_URL／SUPABASE2_SERVICE_KEY 時優雅略過不紅燈）。
 # 排程避開整點（GitHub 整點最擠、最常略過排程），2026-12-04 從每天約 33 次減到約 11 次。
 # 每種工作各自一個 concurrency 群組（遊戲王卡圖跟目錄同步共用），同一種不會同時跑兩個。
 # 需要的 Secrets（只列名稱）：SUPABASE_URL、SUPABASE_SERVICE_KEY、SUPABASE2_URL、SUPABASE2_SERVICE_KEY；選用 TCGAPI_KEY。
@@ -16,13 +17,14 @@ on:
     - cron: '37 3,15 * * *'  # price-archive（每天兩次；沒有可封存的日子就立刻結束，碰上快照時下一輪再試）
     - cron: '50 18 * * *'     # tcgapi-pricing（台灣時間 02:50）
     - cron: '30 20 * * 2'     # official-jp-images（台灣時間週三 04:30）
+    - cron: '15 21 * * 6'     # union-arena-sync（台灣時間週日 05:15，未設第二庫密鑰時優雅略過）
   workflow_dispatch:
     inputs:
       job:
         description: '要跑的工作'
         required: true
         type: choice
-        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, yugioh-images, official-jp-images]
+        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, yugioh-images, official-jp-images, union-arena-sync]
 
 permissions:
   contents: read
@@ -44,6 +46,7 @@ jobs:
             '37 3,15 * * *') job=price-archive ;;
             '50 18 * * *') job=tcgapi-pricing ;;
             '30 20 * * 2') job=official-jp-images ;;
+            '15 21 * * 6') job=union-arena-sync ;;
             *) job="$INPUT_JOB" ;;
           esac
           echo "job=$job" >> "$GITHUB_OUTPUT"
@@ -66,6 +69,7 @@ jobs:
           node-version: 22
       - name: Run ${{ needs.pick.outputs.job }}
         id: job
+        if: needs.pick.outputs.job != 'union-arena-sync'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
@@ -85,6 +89,20 @@ jobs:
           CARD_IMAGE_CACHE_CONCURRENCY: ${{ vars.CARD_IMAGE_CACHE_CONCURRENCY }}
           JOB: ${{ needs.pick.outputs.job }}
         run: node scripts/background-job.mjs "$JOB" --budget-minutes=300
+      - name: Run union-arena-sync
+        if: needs.pick.outputs.job == 'union-arena-sync'
+        env:
+          SUPABASE2_URL: ${{ secrets.SUPABASE2_URL }}
+          SUPABASE2_SERVICE_KEY: ${{ secrets.SUPABASE2_SERVICE_KEY }}
+        run: |
+          if [ -z "$SUPABASE2_URL" ] || [ -z "$SUPABASE2_SERVICE_KEY" ]; then
+            echo "union-arena-sync skipped: SUPABASE2_URL or SUPABASE2_SERVICE_KEY is not configured"
+            exit 0
+          fi
+          PLAN_FILE="${RUNNER_TEMP:-/tmp}/ua-plan-new.json"
+          node scripts/import-union-arena.mjs plan-new "$PLAN_FILE"
+          node scripts/import-union-arena.mjs apply "$PLAN_FILE"
+          rm -f "$PLAN_FILE" "${PLAN_FILE}.partial"
       # GitHub 常略過排程（每天只觸發 4–11 次），快照被 5 小時上限切斷時自己排下一次接著跑；新的一次會等這次結束（同一 concurrency 群組）。
       - name: Continue price-snapshot
         if: steps.job.outputs.continue == 'true'

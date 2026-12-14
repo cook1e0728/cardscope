@@ -16,6 +16,72 @@
   const bucketText=label=>({'MEGA 系列':t('MEGA 系列'),'朱／紫系列':t('朱／紫系列'),'劍／盾系列':t('劍／盾系列'),'太陽／月亮系列':t('太陽／月亮系列'),'XY 系列':t('XY 系列'),'BW 系列':t('BW 系列'),'LEGEND 系列':t('LEGEND 系列'),'DP 系列':t('DP 系列'),'ADV／PCG 系列':t('ADV／PCG 系列'),'經典系列':t('經典系列'),'待確認系列':t('待確認系列'),'牌組':t('牌組'),'其他系列':t('其他系列'),'起始牌組':t('起始牌組'),'補充包／特典':t('補充包／特典'),'補充包':t('補充包'),'推廣卡':t('推廣卡'),'特別補充包':t('特別補充包'),'特別商品／推廣卡':t('特別商品／推廣卡')})[label]||label;
   const gameDisplayName=id=>{const n=(window.CARD_GAMES||[]).find(choice=>choice.id===id)?.name||'';return n?t(n):''};
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const FRANCHISE_SYSTEMS=['weiss-schwarz','union-arena'];
+  const FRANCHISE_LABELS={
+    frieren:t('葬送的芙莉蓮'),
+    'jujutsu-kaisen':t('咒術迴戰'),
+    'hunter-x-hunter':t('HUNTER×HUNTER 獵人'),
+    'demon-slayer':t('鬼滅之刃'),
+    'sword-art-online':t('刀劍神域'),
+    bleach:t('BLEACH 死神'),
+    'code-geass':t('Code Geass 反叛的魯路修'),
+    'my-hero-academia':t('我的英雄學院'),
+    'uma-musume':t('賽馬娘')
+  };
+  const FALLBACK_FRANCHISES=[
+    {gameId:'weiss-schwarz',id:'frieren',nameZh:'葬送的芙莉蓮',nameOriginal:'葬送のフリーレン',query:'芙莉蓮'},
+    {gameId:'union-arena',id:'jujutsu-kaisen',nameZh:'咒術迴戰',nameOriginal:'呪術廻戦',query:'呪術廻戦'},
+    {gameId:'union-arena',id:'hunter-x-hunter',nameZh:'HUNTER×HUNTER 獵人',nameOriginal:'HUNTER×HUNTER',query:'HUNTER'},
+    {gameId:'union-arena',id:'demon-slayer',nameZh:'鬼滅之刃',nameOriginal:'鬼滅の刃',query:'鬼滅の刃'},
+    {gameId:'union-arena',id:'sword-art-online',nameZh:'刀劍神域',nameOriginal:'ソードアート・オンライン',query:'ソードアート'},
+    {gameId:'union-arena',id:'bleach',nameZh:'BLEACH 死神',nameOriginal:'BLEACH 千年血戦篇',query:'BLEACH'},
+    {gameId:'union-arena',id:'code-geass',nameZh:'Code Geass 反叛的魯路修',nameOriginal:'コードギアス 反逆のルルーシュ',query:'コードギアス'},
+    {gameId:'union-arena',id:'my-hero-academia',nameZh:'我的英雄學院',nameOriginal:'僕のヒーローアカデミア',query:'僕のヒーローアカデミア'},
+    {gameId:'union-arena',id:'uma-musume',nameZh:'賽馬娘',nameOriginal:'ウマ娘 プリティーダービー',query:'ウマ娘'}
+  ];
+  const franchiseLabel=item=>FRANCHISE_LABELS[item.id]||item.nameZh||item.nameOriginal||item.id;
+  function franchiseEntries(targetGame='all'){
+    const ids=targetGame==='all'?FRANCHISE_SYSTEMS:[targetGame];
+    const systems=Array.isArray(window.CARD_SCOPE_TAXONOMY?.systems)?window.CARD_SCOPE_TAXONOMY.systems:[];
+    const out=[];
+    for(const sysId of ids){
+      const sys=systems.find(s=>s?.id===sysId);
+      const list=(sys?.franchises||[]).filter(item=>item&&item.status!=='planned'&&item.query);
+      const source=list.length?list:FALLBACK_FRANCHISES.filter(item=>item.gameId===sysId);
+      for(const item of source)out.push({gameId:sysId,id:item.id,label:franchiseLabel(item),original:item.nameOriginal||'',query:item.query});
+    }
+    return out;
+  }
+  function franchiseChipsHtml(entries,activeQuery=''){
+    if(!entries.length)return'';
+    return`<span class="franchise-shortcuts-label">${esc(t('熱門作品快選'))}</span><div class="franchise-shortcuts-list">${entries.map(item=>{
+      const on=Boolean(activeQuery)&&activeQuery===item.query;
+      return`<button type="button" class="franchise-chip${on?' on':''}" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="${on}" title="${esc(item.original||item.label)}">${esc(item.label)}</button>`;
+    }).join('')}</div>`;
+  }
+  function renderHomeFranchises(){
+    const host=document.getElementById('homeFranchises');if(!host)return;
+    const entries=game==='all'?franchiseEntries('all'):[];
+    host.hidden=!entries.length;
+    host.innerHTML=entries.length?franchiseChipsHtml(entries):'';
+  }
+  async function openFranchiseShortcut(gameId,query){
+    const targetGame=String(gameId||'').trim(),q=String(query||'').trim();
+    if(!targetGame)return;
+    if(game!==targetGame){
+      if(q){bandFilter[targetGame]=q;bandShown[targetGame]=SHOW_STEP}
+      await window.choose?.(targetGame);
+      if(q)window.searchFor?.(q);
+      return;
+    }
+    if(q){
+      const same=bandFilter[targetGame]===q;
+      bandFilter[targetGame]=same?'':q;
+      bandShown[targetGame]=SHOW_STEP;
+      render();
+      if(!same)window.searchFor?.(q);
+    }
+  }
   // 分頁列的鍵盤（體檢 HCI-03）：左右鍵循環、Home／End 到頭尾，回傳要切過去的分頁；其他鍵回 null。只有選中的分頁在 Tab 順序裡（roving tabindex）。
   const tabKey=(event,selector)=>{
     const tabs=[...event.currentTarget.querySelectorAll(selector)],i=tabs.indexOf(event.target.closest?.(selector)),n=tabs.length,k=event.key;
@@ -191,6 +257,7 @@
   // Landing: the newest dated series of each IP (its first region) as the same tiles the game page uses; a tile opens that game on that series.
   let homeTab='latest';
   function renderHome(){
+    renderHomeFranchises();
     const host=document.getElementById('homeLatest'),rail=document.getElementById('homeLatestRail');if(!host||!rail)return;
     if(game!=='all'){host.hidden=true;return}
     const ids=(window.CARD_GAMES||C.games||[]).map(choice=>choice.id).filter(id=>id&&id!=='all'),picks=[];
@@ -291,8 +358,11 @@
       const current=browse.product?.id||browse.seriesId;if(current)rail.querySelector(`.band-tile[data-id="${CSS.escape(String(current))}"]`)?.setAttribute('aria-current','true');
     };
     const filterExample={pokemon:'SV6a、151',onepiece:t('OP05、雙璧'),yugioh:'LOB、RA01','weiss-schwarz':t('芙莉蓮、S108'),haikyuu:t('烏野、音駒'),'dragonball-fw':t('FB01、悟空'),'union-arena':'UA、HUNTER'}[game]||t('系列名稱或代號');
+    const gameFranchises=FRANCHISE_SYSTEMS.includes(game)?franchiseEntries(game):[];
+    const franchiseBar=gameFranchises.length?`<div class="franchise-shortcuts is-band" role="group" aria-label="${esc(t('熱門動漫作品捷徑'))}">${franchiseChipsHtml(gameFranchises,bandFilter[game]||'')}</div>`:'';
     band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="${esc(t('地區版本'))}">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${id===region}" class="${id===region?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}</div>`
       +(tools?`<div class="series-band-tools"><input type="search" class="series-band-filter" placeholder="${esc(t('篩選系列：{example}…',{example:filterExample}))}" aria-label="${esc(t('篩選系列名稱或代號'))}" enterkeyhint="search" value="${esc(bandFilter[game]||'')}"><button type="button" class="series-band-expand" data-band-expand aria-expanded="false">${t('展開全部')}</button></div>`:'')+`</div>`
+      +franchiseBar
       +(extraEras.length?'<div class="series-band-tabrow">':'')
       +`<div class="series-band-tabs" role="tablist" aria-label="${esc(t('系列與商品分類'))}">${tabs.map(([id,text,hint,count,aria],index)=>`<button type="button" role="tab" aria-selected="${id===active}" tabindex="${id===active?0:-1}" class="${id===active?'on':''}${index===firstEraTab?' starts-eras':''}" data-band-tab="${esc(id)}"${erasHidden&&extraEras.includes(id)?' hidden':''}${hint?` title="${esc(hint)}"`:''} aria-label="${esc(aria)}">${esc(text)} <span class="count" aria-hidden="true">${count}</span></button>`).join('')}</div>`
       +(extraEras.length?`<button type="button" class="series-band-eras" data-band-eras aria-expanded="${!erasHidden}">${erasHidden?t('更多世代（{n}）',{n:extraEras.length}):t('收合世代')}</button></div>`:'')
@@ -329,8 +399,19 @@
   }
   const previous=series;
   series=function(){if(game!=='all')ensureRegion();previous();render()};
-  window.renderSeriesBand=render;window.openBandSeries=openSeries;window.openLatestSeries=openLatestSeries;window.renderHomeLatest=renderHome;
+  window.renderSeriesBand=render;window.openBandSeries=openSeries;window.openLatestSeries=openLatestSeries;window.renderHomeLatest=renderHome;window.renderHomeFranchises=renderHomeFranchises;window.openFranchiseShortcut=openFranchiseShortcut;
+  document.addEventListener('click',event=>{
+    const chip=event.target?.closest?.('[data-franchise-game][data-franchise-query]');
+    if(!chip)return;
+    openFranchiseShortcut(chip.dataset.franchiseGame,chip.dataset.franchiseQuery);
+  });
+  const prevTaxonomyReady=window.onCardScopeTaxonomyReady;
+  window.onCardScopeTaxonomyReady=(next,choices)=>{
+    prevTaxonomyReady?.(next,choices);
+    if(game==='all')renderHomeFranchises();
+    else if(FRANCHISE_SYSTEMS.includes(game))render();
+  };
   // Called by search(): opens the search tab when something matches and returns {here, others:[[region,count]], label}: matches in this region and in the IP's other regions.
   window.setBandSearch=(query,terms)=>{bandSearch=query?{query,game,terms:terms?.length?terms:[query]}:null;if(bandSearch)bandTab[game]='search';render();return bandSearch?searchSummary:{here:0,others:[],label:''}};
-  if(typeof game!=='undefined'&&typeof C!=='undefined')render();
+  if(typeof game!=='undefined'&&typeof C!=='undefined'){if(game==='all')renderHomeFranchises();else render()}
 })();

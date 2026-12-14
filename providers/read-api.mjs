@@ -52,7 +52,7 @@ import {
   SERIES_SEO_SELECT
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
-import { expandSearchAliases, loadSearchAliases } from './search-aliases.mjs';
+import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
 import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
@@ -3738,27 +3738,6 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             }
           }
 
-          // 社群縮寫只當後備：先用原查詢搜，0 筆才換成 expandsTo 再搜一次（「博士」「老大」這類縮寫本身就是卡名的一部分，直接取代會讓原本搜得到的卡消失）。
-          // 兩次都走同一條路（noAlias=1 不再展開），共用外層同一個 subrequest budget，最終回應以原查詢為鍵快取。
-          if (!noAlias) {
-            const aliasTo = expandSearchAliases(rawQ, await loadSearchAliases());
-            if (aliasTo !== rawQ) {
-              const pass = q => { const u = new URL(url); u.searchParams.set('q', q); u.searchParams.set('noAlias', '1'); return handleRoute(apiKey, request, u, ctx, runtimeEnv, { searchBudget: budget }); };
-              const first = await pass(rawQ);
-              const firstBody = first.status === 200 ? await first.clone().json() : null;
-              if (offset === 0 && firstBody && !firstBody.data?.length && !firstBody.meta?.total && !firstBody.meta?.hint && !budget.exhausted()) {
-                const second = await pass(aliasTo);
-                const secondBody = second.status === 200 ? await second.clone().json() : null;
-                if (secondBody?.data?.length) {
-                  const res = jsonRes(200, { ...secondBody, meta: { ...secondBody.meta, aliasExpanded: { from: rawQ, to: aliasTo } } }, SHORT_CACHE);
-                  writeEdgeCache(ctx, cacheReq, res);
-                  return res;
-                }
-              }
-              return first;
-            }
-          }
-
           if (!/[\p{L}\p{N}]/u.test(normalizeSearch(rawQ))) {
             return jsonRes(200, {
               data: [],
@@ -3784,7 +3763,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const catalog = await loadCatalogShared(ctx, { budget });
           const catalogDoneAt = performance.now();
           const seriesIndex = getSeriesSearchIndex(catalog);
-          const parsedQuery = parseSearchQuery(rawQ, { seriesIndex, region: regionParam });
+          const gameParam = (url.searchParams.get('game') || '').trim() || null;
+          const parsedQuery = parseSearchQuery(rawQ, { seriesIndex, region: regionParam, game: gameParam });
           const region = regionParam !== 'ALL' ? regionParam : (parsedQuery.region || 'ALL');
           const rarities = parsedQuery.rarities;
           const rarityValues = rarityMatchValues(rarities);
@@ -3805,7 +3785,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           let parsed = buildParsed();
           const slimBody = body => (suggestOnly ? suggestBody(body, region) : body);
           const seriesCacheKey = hasSeriesFeature ? `${rawSeries.label}:${seriesIds.join(',')}` : '';
-          const searchCacheKey = [regionParam, rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
+          const searchCacheKey = [regionParam, gameParam || '', noAlias ? 'noAlias' : '', rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
           const cachedSearch = recallSearch(searchCacheKey);
           if (cachedSearch) {
             return jsonRes(200, slimBody(cachedSearch), { ...SHORT_CACHE, 'Server-Timing': 'cache;desc="hit", total;dur=0' });
@@ -3867,6 +3847,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const withRank = list => list.map(c => (c.matchRank === undefined ? { ...c, matchRank: cardMatchRank(c, localNeedles) } : c));
           const pageLocal = list => { const items = narrowLocal(list); return { data: withRank(items.slice(offset, offset + limit)), total: items.length }; };
           const gameHint = gameHintFor(searchName);
+          let effectiveQueryTerms = searchQueryTerms(searchName);
           const withPaging = (meta, data, total, suggestion = null) => {
             const hasMore = offset + data.length < total;
             const seriesTerms = activeSeries?.terms?.length ? activeSeries.terms : null;
@@ -3876,7 +3857,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 ...meta,
                 resultLimit: limit,
                 mayHaveMore: hasMore,
-                queryTerms: searchQueryTerms(searchName),
+                queryTerms: effectiveQueryTerms,
                 total,
                 offset,
                 limit,
@@ -3911,6 +3892,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             let hasDatabaseMatches = database.cards.length > 0;
             let { data, total } = settle(database);
             let matchedAs = null;
+            let aliasExpanded = null;
             let retryMs = 0;
 
             if (total === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
@@ -3925,6 +3907,32 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 }
               }
               retryMs = performance.now() - retryStarted;
+            }
+
+            // 社群俗稱／跨語別名多候選後備：原查詢 0 筆才展開，將最多 4 組候選一次併入 p_patterns（保留系列／稀有度／版本條件，共用同一個 subrequest budget）。
+            if (total === 0 && !noAlias && offset === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
+              const retryStarted = performance.now();
+              try {
+                const aliasIndex = await loadSearchAliases(gameParam);
+                const nameVariants = expandSearchAliasVariants(searchName, aliasIndex);
+                const aliasChanged = nameVariants.length > 1 || (nameVariants.length === 1 && nameVariants[0] !== searchName);
+                if (aliasChanged && !budget.exhausted()) {
+                  const aliasDb = await searchCatalogDatabase(nameVariants, region, limit, { offset, rarities, seriesIds, rarityOnly, budget });
+                  if (aliasDb.cards.length) {
+                    database = aliasDb;
+                    hasDatabaseMatches = true;
+                    effectiveQueryTerms = searchQueryTerms(nameVariants);
+                    ({ data, total } = settle(aliasDb));
+                    const expandedQueries = nameVariants.map(v => (searchName && rawQ.includes(searchName) ? rawQ.replace(searchName, v) : v));
+                    aliasExpanded = expandedQueries.length > 1
+                      ? { from: rawQ, to: expandedQueries[0], variants: expandedQueries }
+                      : { from: rawQ, to: expandedQueries[0] };
+                  }
+                }
+              } catch (error) {
+                console.error('search alias fallback failed', error?.message || error);
+              }
+              retryMs += performance.now() - retryStarted;
             }
 
             if (total === 0 && hasSeriesFeature && rawQ && rawQ !== searchName && !budget.exhausted()) {
@@ -3981,6 +3989,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
             const searchBody = withPaging({
               ...(matchedAs ? { matchedAs } : {}),
+              ...(aliasExpanded ? { aliasExpanded } : {}),
               ...(otherRegion ? { otherRegion } : {}),
               source: hasDatabaseMatches ? 'supabase-search' : catalog.source,
               architecture: 'canonical-card-with-printings',

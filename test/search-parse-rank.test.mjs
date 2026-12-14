@@ -212,3 +212,37 @@ test('ADR 0064: 多語版本詞展開、不誤拆 BETB EN060 與社群縮寫 gam
   assert.equal(gameHintFor('UA')?.gameId, 'union-arena');
   assert.equal(gameHintFor('DBFW')?.gameId, 'dragonball-fw');
 });
+
+test('稀有度語意俗稱展開：依遊戲與通用上下文精準展開，且不誤拆含相似字詞的一般卡名', () => {
+  assert.deepEqual(parseSearchQuery('皮卡丘 金卡'), { q: '皮卡丘 金卡', name: '皮卡丘', rarities: ['UR'], region: null });
+  assert.deepEqual(parseSearchQuery('皮卡丘 異圖', { game: 'pokemon' }).rarities, ['SAR', 'AR', 'SA', 'CSR', 'CHR']);
+  assert.deepEqual(parseSearchQuery('魯夫 異圖', { game: 'onepiece' }).rarities, ['SEC', 'SR', 'SP', 'L']);
+  assert.deepEqual(parseSearchQuery('五條悟 平行', { game: 'union-arena' }).rarities, ['SR★★★', 'SR★★', 'SR★', 'R★★', 'R★', 'U★']);
+  assert.deepEqual(parseSearchQuery('芙莉蓮 PAR', { game: 'weiss-schwarz' }).rarities, ['SSP', 'SP', 'SEC', 'OFR', 'RRR']);
+  assert.ok(parseSearchQuery('魯夫 特圖').rarities.includes('SAR') && parseSearchQuery('魯夫 特圖').rarities.includes('SEC'));
+
+  assert.deepEqual(parseSearchQuery('芙莉蓮 簽卡', { game: 'weiss-schwarz' }).rarities, ['SSP', 'SP', 'SEC']);
+  assert.deepEqual(parseSearchQuery('五條悟 金簽', { game: 'union-arena' }).rarities, ['SR★★★', 'SR★★', 'SR★', 'R★★', 'R★']);
+  assert.deepEqual(parseSearchQuery('芙莉蓮 簽名').rarities, ['SSP', 'SP', 'SR★★★', 'SR★★', 'SR★']);
+
+  assert.deepEqual(parseSearchQuery('魯夫 漫畫卡').rarities, ['SEC', 'SR', 'SP']);
+  assert.deepEqual(parseSearchQuery('魯夫 漫畫背景').rarities, ['SEC', 'SR', 'SP']);
+  assert.deepEqual(parseSearchQuery('噴火龍 色違').rarities, ['SSR', 'S']);
+  assert.deepEqual(parseSearchQuery('噴火龍 閃卡').rarities, ['SSR', 'S']);
+
+  assert.deepEqual(parseSearchQuery('青眼白龍 金亮').rarities, ['UR']);
+  assert.deepEqual(parseSearchQuery('青眼白龍 半鑽').rarities, ['SER']);
+  assert.deepEqual(parseSearchQuery('增G 25鑽').rarities, ['QCSER']);
+  assert.deepEqual(parseSearchQuery('增G QCSER').rarities, ['QCSER']);
+  assert.ok(rarityMatchValues(['SER']).includes('secret rare'));
+  assert.ok(rarityMatchValues(['QCSER']).includes('qcsr') && rarityMatchValues(['QCSER']).includes('quarter century secret rare'));
+
+  // 單獨搜尋語意稀有度走 rarityOnly
+  assert.deepEqual(parseSearchQuery('金卡'), { q: '金卡', name: '', rarities: ['UR'], region: null, rarityOnly: true });
+  assert.deepEqual(parseSearchQuery('簽卡', { game: 'weiss-schwarz' }), { q: '簽卡', name: '', rarities: ['SSP', 'SP', 'SEC'], region: null, rarityOnly: true });
+
+  // 防誤傷：一般卡名含「金色」「平行世界」「漫畫家」「閃電」不可誤拆
+  for (const plain of ['金色魔導師', '黃金卿', '平行世界融合', '閃電漩渦', '漫畫家', '金卡丘']) {
+    assert.deepEqual(parseSearchQuery(plain), { q: plain, name: plain, rarities: [], region: null }, `不可誤拆：${plain}`);
+  }
+});

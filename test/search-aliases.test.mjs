@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildAliasIndex, expandSearchAliases, loadSearchAliases, setSearchAliasesForTests } from '../providers/search-aliases.mjs';
+import { buildAliasIndex, expandSearchAliases, expandSearchAliasVariants, loadSearchAliases, setSearchAliasesForTests } from '../providers/search-aliases.mjs';
 import { parseSearchQuery } from '../providers/search-query.mjs';
 import { closeHttpServer, importTestServer, listenOnUsablePort } from './helpers/test-server.mjs';
 
@@ -61,7 +61,13 @@ async function withWorkerSearch(namesByPattern, run) {
     return Response.json([]);
   };
   const handler = createWorkerHandler({ fetchFn, edgeCache: null });
-  const env = { SUPABASE_URL: 'http://mock-supabase.invalid', SUPABASE_SERVICE_KEY: 'k', PUBLIC_BASE_URL: 'https://cardseektcg.com' };
+  const env = {
+    SUPABASE_URL: 'http://mock-supabase.invalid',
+    SUPABASE_SERVICE_KEY: 'k',
+    SUPABASE2_URL: 'http://mock-ip2.invalid',
+    SUPABASE2_SERVICE_KEY: 'k2',
+    PUBLIC_BASE_URL: 'https://cardseektcg.com'
+  };
   setSearchAliasesForTests(fixture);
   try {
     return await run(async q => (await handler.fetch(new Request(`https://cardseektcg.com/api/search?q=${encodeURIComponent(q)}`), env)).json(), rpcPatterns);
@@ -191,11 +197,38 @@ test('多遊戲搜尋別名：依遊戲載入與合併載入皆可用，不保�
     assert.equal(expandSearchAliases('白鬍子', op), '艾德華・紐蓋特');
     assert.equal(expandSearchAliases('五檔日版', op), '蒙其・D・魯夫日版');
 
+    const ygo = await loadSearchAliases('yugioh');
+    assert.equal(expandSearchAliases('增G', ygo), 'Maxx "C"');
+    assert.equal(expandSearchAliases('增殖G', await loadSearchAliases('ygo')), 'Maxx "C"');
+    assert.equal(expandSearchAliases('灰流', ygo), 'Ash Blossom & Joyous Spring');
+    assert.equal(expandSearchAliases('泡影', ygo), 'Infinite Impermanence');
+    assert.equal(expandSearchAliases('鮮花', ygo), 'Baronne de Fleur');
+    assert.equal(expandSearchAliases('鳳凰人', ygo), 'Destiny HERO - Destroyer Phoenix Enforcer');
+    assert.equal(expandSearchAliases('隕石', ygo), 'Nibiru, the Primal Being');
+    assert.deepEqual(expandSearchAliasVariants('三戰', ygo), ['Triple Tactics Talent', 'Triple Tactics Thrust']);
+    assert.equal(expandSearchAliases('一滴', ygo), 'Forbidden Droplet');
+    assert.equal(expandSearchAliases('天盃龍', ygo), 'Tenpai Dragon');
+    assert.equal(expandSearchAliases('神宣', ygo), 'Solemn Judgment');
+    assert.equal(expandSearchAliases('抹殺', ygo), 'Crossout Designator');
+
+    const dbfw = await loadSearchAliases('dragonball-fw');
+    assert.deepEqual(expandSearchAliasVariants('達爾', dbfw), ['貝吉達', 'Vegeta']);
+    assert.deepEqual(expandSearchAliasVariants('貝吉塔', await loadSearchAliases('dbfw')), ['貝吉達', 'Vegeta']);
+    assert.deepEqual(expandSearchAliasVariants('超賽', dbfw), ['超級賽亞人', 'Super Saiyan']);
+    assert.deepEqual(expandSearchAliasVariants('自在極意', dbfw), ['身勝手の極意', 'Ultra Instinct']);
+    assert.deepEqual(expandSearchAliasVariants('弗利沙', dbfw), ['弗力札', 'Frieza']);
+    assert.deepEqual(expandSearchAliasVariants('西魯', dbfw), ['賽魯', 'Cell']);
+    assert.deepEqual(expandSearchAliasVariants('普烏', dbfw), ['魔人普烏', 'Majin Buu']);
+    assert.deepEqual(expandSearchAliasVariants('笛子魔童', dbfw), ['比克', 'Piccolo']);
+    assert.deepEqual(expandSearchAliasVariants('黑悟空', dbfw), ['悟空黑', 'Goku Black']);
+
     assert.equal((await loadSearchAliases('non-existent-game')).size, 0);
 
     const all = await loadSearchAliases();
     assert.equal(expandSearchAliases('皮捷', all), '皮卡丘&捷克羅姆');
     assert.equal(expandSearchAliases('尼卡', all), '蒙其・D・魯夫');
+    assert.equal(expandSearchAliases('增G', all), 'Maxx "C"');
+    assert.deepEqual(expandSearchAliasVariants('達爾', all), ['貝吉達', 'Vegeta']);
     assert.equal(expandSearchAliases('黑尾鐵朗', all), '黒尾 鉄朗');
     assert.equal(expandSearchAliases('芙莉蓮', all), 'フリーレン');
     assert.equal(expandSearchAliases('五條悟', all), '五条 悟');
@@ -208,6 +241,8 @@ test('新別名 JSON 資料檔格式與筆數符合 10–30 筆規範', async ()
   const { foldSearch } = await import('../providers/search-query.mjs');
   for (const file of [
     '../data/onepiece-search-aliases.json',
+    '../data/yugioh-search-aliases.json',
+    '../data/dragonball-fw-search-aliases.json',
     '../data/haikyuu-search-aliases.json',
     '../data/weiss-schwarz-search-aliases.json',
     '../data/unionarena-search-aliases.json'
@@ -219,13 +254,105 @@ test('新別名 JSON 資料檔格式與筆數符合 10–30 筆規範', async ()
     const seen = new Set();
     for (const entry of data.entries) {
       assert.ok(String(entry.alias || '').trim(), `${file} empty alias`);
-      assert.ok(String(entry.expandsTo || '').trim(), `${file} empty expandsTo`);
+      const targets = Array.isArray(entry.expandsTo) ? entry.expandsTo : [entry.expandsTo];
+      assert.ok(targets.length >= 1 && targets.length <= 4, `${file} expandsTo length=${targets.length}`);
       assert.ok(String(entry.evidence || '').trim(), `${file} empty evidence`);
       const folded = foldSearch(entry.alias);
-      assert.notEqual(folded, foldSearch(entry.expandsTo), `${file} alias matches folded expandsTo: ${entry.alias}`);
+      for (const target of targets) {
+        assert.ok(String(target || '').trim(), `${file} empty expandsTo target`);
+        assert.notEqual(folded, foldSearch(target), `${file} alias matches folded expandsTo: ${entry.alias}`);
+      }
       assert.ok(!seen.has(folded), `${file} duplicate alias ${entry.alias}`);
       seen.add(folded);
     }
+  }
+});
+
+test('多目標（一對多）別名展開：上限 4 組、向下相容首筆，且 Worker 單次 RPC 併入 p_patterns 並支援四段複合組合', async () => {
+  const multiIdx = buildAliasIndex({
+    entries: [
+      { alias: '多目標', expandsTo: ['目標一', '目標二', '目標三', '目標四', '目標五'] },
+      { alias: '達爾', expandsTo: ['貝吉達', 'Vegeta'] }
+    ]
+  });
+  assert.deepEqual(expandSearchAliasVariants('多目標', multiIdx), ['目標一', '目標二', '目標三', '目標四']);
+  assert.equal(expandSearchAliases('多目標', multiIdx), '目標一');
+  assert.deepEqual(expandSearchAliasVariants('達爾 SCR', multiIdx), ['貝吉達 SCR', 'Vegeta SCR']);
+  assert.deepEqual(expandSearchAliasVariants('達爾 SCR', multiIdx, { maxVariants: 1 }), ['貝吉達 SCR']);
+
+  // Worker 端對端：多候選併入單次 RPC p_patterns + 四段複合組合（系列/作品 + 俗稱 + 稀有度俗稱 + 版本）
+  const rpcBodies = [];
+  const mockSeries = [
+    { id: 'onepiece-op05-jp', game: 'onepiece', officialCode: 'OP-05', region: 'JP', releaseDate: '2023-08-26', nameZh: '新時代的主角', nameJa: '新時代の主役', aliases: ['OP05', 'OP-05'] },
+    { id: 'union-arena-ua02bt', game: 'union-arena', officialCode: 'UA02BT', region: 'JP', releaseDate: '2023-03-24', nameJa: '呪術廻戦', aliases: ['UA02BT', 'JJK'] },
+    { id: 'yugioh-qccu-jp', game: 'yugioh', officialCode: 'QCCU', region: 'JP', releaseDate: '2024-02-23', nameEn: 'Quarter Century Chronicle', aliases: ['QCCU'] }
+  ];
+  const fetchFn = async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    if (url.pathname.endsWith('/tcg_series')) return Response.json(mockSeries);
+    if (url.pathname.endsWith('/rpc/search_cards_ranked')) {
+      const body = JSON.parse(init?.body || '{}');
+      rpcBodies.push(body);
+      const patterns = body.p_patterns || [];
+      const cardWith = (id, nameZh, { seriesId = 's1', rarityCode = 'C', region = 'JP' } = {}) => ({
+        ...stubCard(id, nameZh),
+        seriesId,
+        rarity: rarityCode,
+        printings: [{ ...stubCard(id, nameZh).printings[0], seriesId, rarity: rarityCode, rarityCode, region }]
+      });
+      if (patterns.some(p => p.includes('Vegeta')) && patterns.some(p => p.includes('貝吉達'))) {
+        return Response.json({ matchedBy: 'name', matchedSeries: 0, matchCount: 1, groupCount: 1, cards: [cardWith('db-vegeta', 'Vegeta')] });
+      }
+      if (patterns.some(p => p.includes('蒙其・D・魯夫')) && (body.p_series_ids || []).includes('onepiece-op05-jp') && (body.p_rarities || []).includes('sec')) {
+        return Response.json({ matchedBy: 'name', matchedSeries: 0, matchCount: 1, groupCount: 1, cards: [cardWith('op05-119', '蒙其・D・魯夫', { seriesId: 'onepiece-op05-jp', rarityCode: 'SEC' })] });
+      }
+      if (patterns.some(p => p.includes('五条 悟')) && (body.p_series_ids || []).includes('union-arena-ua02bt') && (body.p_rarities || []).includes('sr★★★')) {
+        return Response.json({ matchedBy: 'name', matchedSeries: 0, matchCount: 1, groupCount: 1, cards: [cardWith('ua-gojo', '五条 悟', { seriesId: 'union-arena-ua02bt', rarityCode: 'SR★★★' })] });
+      }
+      if (patterns.some(p => p.includes('フリーレン')) && (body.p_rarities || []).includes('ssp')) {
+        return Response.json({ matchedBy: 'name', matchedSeries: 0, matchCount: 1, groupCount: 1, cards: [cardWith('ws-frieren', 'フリーレン', { rarityCode: 'SSP' })] });
+      }
+      if (patterns.some(p => p.includes('Maxx "C"')) && (body.p_series_ids || []).includes('yugioh-qccu-jp') && body.p_region === 'JP') {
+        return Response.json({ matchedBy: 'name', matchedSeries: 0, matchCount: 1, groupCount: 1, cards: [cardWith('ygo-maxxc', 'Maxx "C"', { seriesId: 'yugioh-qccu-jp', region: 'JP' })] });
+      }
+      return Response.json({ matchedBy: null, matchedSeries: 0, matchCount: 0, groupCount: 0, cards: [] });
+    }
+    return Response.json([]);
+  };
+  const handler = createWorkerHandler({ fetchFn, edgeCache: null });
+  const env = {
+    SUPABASE_URL: 'http://mock-supabase.invalid',
+    SUPABASE_SERVICE_KEY: 'k',
+    SUPABASE2_URL: 'http://mock-ip2.invalid',
+    SUPABASE2_SERVICE_KEY: 'k2',
+    PUBLIC_BASE_URL: 'https://cardseektcg.com'
+  };
+  setSearchAliasesForTests(undefined);
+  try {
+    const ask = async q => (await handler.fetch(new Request(`https://cardseektcg.com/api/search?q=${encodeURIComponent(q)}`), env)).json();
+
+    const dbRes = await ask('達爾');
+    assert.deepEqual(dbRes.data.map(c => c.id), ['db-vegeta']);
+    assert.deepEqual(dbRes.meta.aliasExpanded, { from: '達爾', to: '貝吉達', variants: ['貝吉達', 'Vegeta'] });
+    assert.ok(rpcBodies.at(-1).p_patterns.length <= 12, 'p_patterns 遵守上限');
+
+    const opRes = await ask('OP05 五檔 異圖');
+    assert.deepEqual(opRes.data.map(c => c.id), ['op05-119']);
+    assert.deepEqual(opRes.meta.aliasExpanded, { from: 'OP05 五檔 異圖', to: 'OP05 蒙其・D・魯夫 異圖' });
+
+    const uaRes = await ask('咒術迴戰 五條悟 簽卡');
+    assert.deepEqual(uaRes.data.map(c => c.id), ['ua-gojo']);
+    assert.deepEqual(uaRes.meta.aliasExpanded, { from: '咒術迴戰 五條悟 簽卡', to: '咒術迴戰 五条 悟 簽卡' });
+
+    const wsRes = await ask('芙莉蓮 簽名');
+    assert.deepEqual(wsRes.data.map(c => c.id), ['ws-frieren']);
+    assert.deepEqual(wsRes.meta.aliasExpanded, { from: '芙莉蓮 簽名', to: 'フリーレン 簽名' });
+
+    const ygoRes = await ask('增G 25th 日版');
+    assert.deepEqual(ygoRes.data.map(c => c.id), ['ygo-maxxc']);
+    assert.deepEqual(ygoRes.meta.aliasExpanded, { from: '增G 25th 日版', to: 'Maxx "C" 25th 日版' });
+  } finally {
+    setSearchAliasesForTests(undefined);
   }
 });
 

@@ -122,6 +122,7 @@
           "nameZh": "葬送的芙莉蓮",
           "nameOriginal": "葬送のフリーレン",
           "nameEn": "Frieren: Beyond Journey's End",
+          "query": "芙莉蓮",
           "aliases": ["芙莉蓮", "Frieren", "葬送のフリーレン"],
           "status": "active",
           "seriesCodes": ["S108", "S108-TD", "S128", "S136"],
@@ -222,7 +223,88 @@
       "languages": ["日文"],
       "regions": ["JP"],
       "categoryVisual": null,
-      "franchises": [],
+      "franchises": [
+        {
+          "id": "jujutsu-kaisen",
+          "nameZh": "咒術迴戰",
+          "nameOriginal": "呪術廻戦",
+          "nameEn": "JUJUTSU KAISEN",
+          "query": "呪術廻戦",
+          "aliases": ["咒術迴戰", "咒術", "呪術廻戦", "Jujutsu Kaisen", "JJK"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "呪術廻戦"}
+        },
+        {
+          "id": "hunter-x-hunter",
+          "nameZh": "HUNTER×HUNTER 獵人",
+          "nameOriginal": "HUNTER×HUNTER",
+          "nameEn": "HUNTER×HUNTER",
+          "query": "HUNTER",
+          "aliases": ["獵人", "全職獵人", "HUNTER×HUNTER", "HUNTER"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "HUNTER"}
+        },
+        {
+          "id": "demon-slayer",
+          "nameZh": "鬼滅之刃",
+          "nameOriginal": "鬼滅の刃",
+          "nameEn": "Demon Slayer: Kimetsu no Yaiba",
+          "query": "鬼滅の刃",
+          "aliases": ["鬼滅之刃", "鬼滅", "鬼滅の刃", "Demon Slayer"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "鬼滅の刃"}
+        },
+        {
+          "id": "sword-art-online",
+          "nameZh": "刀劍神域",
+          "nameOriginal": "ソードアート・オンライン",
+          "nameEn": "Sword Art Online",
+          "query": "ソードアート",
+          "aliases": ["刀劍神域", "SAO", "ソードアート・オンライン"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "ソードアート"}
+        },
+        {
+          "id": "bleach",
+          "nameZh": "BLEACH 死神",
+          "nameOriginal": "BLEACH 千年血戦篇",
+          "nameEn": "BLEACH: Thousand-Year Blood War",
+          "query": "BLEACH",
+          "aliases": ["死神", "BLEACH", "千年血戰篇"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "BLEACH"}
+        },
+        {
+          "id": "code-geass",
+          "nameZh": "Code Geass 反叛的魯路修",
+          "nameOriginal": "コードギアス 反逆のルルーシュ",
+          "nameEn": "Code Geass: Lelouch of the Rebellion",
+          "query": "コードギアス",
+          "aliases": ["反叛的魯路修", "魯路修", "Code Geass", "コードギアス"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "コードギアス"}
+        },
+        {
+          "id": "my-hero-academia",
+          "nameZh": "我的英雄學院",
+          "nameOriginal": "僕のヒーローアカデミア",
+          "nameEn": "My Hero Academia",
+          "query": "僕のヒーローアカデミア",
+          "aliases": ["我的英雄學院", "我英", "MHA", "僕のヒーローアカデミア"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "僕のヒーローアカデミア"}
+        },
+        {
+          "id": "uma-musume",
+          "nameZh": "賽馬娘",
+          "nameOriginal": "ウマ娘 プリティーダービー",
+          "nameEn": "Umamusume: Pretty Derby",
+          "query": "ウマ娘",
+          "aliases": ["賽馬娘", "馬娘", "ウマ娘", "Umamusume"],
+          "status": "active",
+          "scope": {"mode": "query", "gameId": "union-arena", "query": "ウマ娘"}
+        }
+      ],
       "noteZh": "卡表在第二個資料庫（docs/UA_SECOND_DB_PLAN.md）；伺服器沒設 SUPABASE2_* 時沒有資料。"
     }
   ]

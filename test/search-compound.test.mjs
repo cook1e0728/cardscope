@@ -602,3 +602,73 @@ test('S6: postgrestInList 移除雙引號與反斜線；validCardId 擋反斜線
   assert.ok(sampleIds.length > 0);
   for (const id of sampleIds) assert.equal(validCardId(id), true, `合法卡 ID 應通過: ${id}`);
 });
+
+test('UA / WS 參戰作品跨語別名接入 buildSeriesIndex，複合搜尋與四段組合皆可精準命中對應作品系列', () => {
+  const franchiseSeries = [
+    ...FIXTURE_SERIES,
+    { id: 'ua-jjk', game: 'union-arena', officialCode: 'UA02BT', region: 'JP', releaseDate: '2023-03-24', nameJa: '呪術廻戦', aliases: ['UA02BT', 'JJK'] },
+    { id: 'ua-htr', game: 'union-arena', officialCode: 'UA03BT', region: 'JP', releaseDate: '2023-03-24', nameJa: 'HUNTER×HUNTER', aliases: ['UA03BT', 'HTR'] },
+    { id: 'ua-kmy', game: 'union-arena', officialCode: 'UA05BT', region: 'JP', releaseDate: '2023-05-26', nameJa: '鬼滅の刃', aliases: ['UA05BT', 'KMY'] },
+    { id: 'ua-sao', game: 'union-arena', officialCode: 'UA15BT', region: 'JP', releaseDate: '2024-01-26', nameJa: 'ソードアート・オンライン', aliases: ['UA15BT', 'SAO'] },
+    { id: 'ua-blc', game: 'union-arena', officialCode: 'UA08BT', region: 'JP', releaseDate: '2023-07-28', nameJa: 'BLEACH 千年血戦篇', aliases: ['UA08BT', 'BLC'] },
+    { id: 'ua-mha', game: 'union-arena', officialCode: 'UA10BT', region: 'JP', releaseDate: '2023-09-29', nameJa: '僕のヒーローアカデミア', aliases: ['UA10BT', 'MHA'] },
+    { id: 'ws-uma', game: 'weiss-schwarz', officialCode: 'UMA/W106', region: 'JP', releaseDate: '2023-06-30', nameJa: 'ウマ娘 プリティーダービー', aliases: ['UMA'] },
+    { id: 'ws-sfn', game: 'weiss-schwarz', officialCode: 'SFN/S108', region: 'JP', releaseDate: '2024-04-12', nameJa: '葬送のフリーレン', aliases: ['SFN'] },
+    { id: 'ws-osh', game: 'weiss-schwarz', officialCode: 'OSK/S107', region: 'JP', releaseDate: '2023-11-24', nameJa: '推しの子', aliases: ['OSH'] },
+    { id: 'ua-wbk', game: 'union-arena', officialCode: 'UA38BT', region: 'JP', releaseDate: '2025-03-28', nameJa: 'WIND BREAKER', aliases: ['UA38BT'] },
+    { id: 'ua-tsk', game: 'union-arena', officialCode: 'UA07BT', region: 'JP', releaseDate: '2023-07-28', nameJa: '転生したらスライムだった件', aliases: ['UA07BT'] },
+    { id: 'ua-aot', game: 'union-arena', officialCode: 'UA23BT', region: 'JP', releaseDate: '2024-06-28', nameJa: '進撃の巨人', aliases: ['UA23BT'] },
+    { id: 'ua-blk', game: 'union-arena', officialCode: 'UA12BT', region: 'JP', releaseDate: '2023-10-27', nameJa: 'ブルーロック', aliases: ['UA12BT'] }
+  ];
+  const idx = buildSeriesIndex(franchiseSeries);
+
+  const cases = [
+    ['咒術迴戰 五條悟', '五條悟', 'ua-jjk'],
+    ['咒術 五條悟', '五條悟', 'ua-jjk'],
+    ['獵人 奇犽', '奇犽', 'ua-htr'],
+    ['鬼滅之刃 煉獄', '煉獄', 'ua-kmy'],
+    ['鬼滅 煉獄', '煉獄', 'ua-kmy'],
+    ['刀劍神域 桐人', '桐人', 'ua-sao'],
+    ['SAO 桐人', '桐人', 'ua-sao'],
+    ['死神 黑崎一護', '黑崎一護', 'ua-blc'],
+    ['反叛的魯路修 紅月卡蓮', '紅月卡蓮', 'union-arena-ua01bt'],
+    ['魯路修 紅月卡蓮', '紅月卡蓮', 'union-arena-ua01bt'],
+    ['我的英雄學院 綠谷', '綠谷', 'ua-mha'],
+    ['我英 綠谷', '綠谷', 'ua-mha'],
+    ['賽馬娘 小栗帽', '小栗帽', 'ws-uma'],
+    ['葬送的芙莉蓮 費倫', '費倫', 'ws-sfn'],
+    ['我推的孩子 愛', '愛', 'ws-osh'],
+    ['我推 愛', '愛', 'ws-osh'],
+    ['防風少年 櫻遙', '櫻遙', 'ua-wbk'],
+    ['轉生史萊姆 利姆路', '利姆路', 'ua-tsk'],
+    ['進擊的巨人 艾連', '艾連', 'ua-aot'],
+    ['藍色監獄 潔世一', '潔世一', 'ua-blk']
+  ];
+  for (const [q, expectedName, expectedSeriesId] of cases) {
+    const parsed = parseSearchQuery(q, { seriesIndex: idx });
+    assert.equal(parsed.name, expectedName, `name: ${q}`);
+    assert.ok(parsed.series?.allIds?.includes(expectedSeriesId), `${q} 應命中系列 ${expectedSeriesId}`);
+  }
+
+  // 單詞角色 + 稀有度（如「芙莉蓮 SP」）保留卡名與稀有度，不把卡名誤拆為空
+  const frierenSp = parseSearchQuery('芙莉蓮 SP', { seriesIndex: idx });
+  assert.equal(frierenSp.name, '芙莉蓮');
+  assert.deepEqual(frierenSp.rarities, ['SP']);
+
+  // 四段複合組合：依系列自動推斷遊戲上下文收斂語意稀有度
+  const opCombo = parseSearchQuery('OP05 五檔 異圖', { seriesIndex: idx });
+  assert.equal(opCombo.name, '五檔');
+  assert.ok(opCombo.series?.allIds?.includes('onepiece-op05-jp'));
+  assert.deepEqual(opCombo.rarities, ['SEC', 'SR', 'SP', 'L']);
+
+  const uaCombo = parseSearchQuery('咒術迴戰 五條悟 簽卡 日版', { seriesIndex: idx });
+  assert.equal(uaCombo.name, '五條悟');
+  assert.ok(uaCombo.series?.allIds?.includes('ua-jjk'));
+  assert.deepEqual(uaCombo.rarities, ['SR★★★', 'SR★★', 'SR★', 'R★★', 'R★']);
+  assert.equal(uaCombo.region, 'JP');
+
+  const wsCombo = parseSearchQuery('葬送的芙莉蓮 費倫 簽名', { seriesIndex: idx });
+  assert.equal(wsCombo.name, '費倫');
+  assert.ok(wsCombo.series?.allIds?.includes('ws-sfn'));
+  assert.deepEqual(wsCombo.rarities, ['SSP', 'SP', 'SEC']);
+});
