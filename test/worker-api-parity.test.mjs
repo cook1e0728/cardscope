@@ -3014,7 +3014,9 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
       assert.equal(wSeo.headers.get('cache-control'), 'no-cache');
       const etag = wSeo.headers.get('etag');
       assert.match(etag, /^"[0-9a-f]{40}"$/);
-      assert.equal(await wSeo.text(), await nSeo.text(), `${seoPath} HTML 應與 Node 完全一致`);
+      // Worker 版的 JS／CSS 換成壓縮後的 /v/<名>.<雜湊>.<副檔名>；換回原檔名後其餘須完全一致。
+      const unversion = html => html.replace(/="\/v\/([a-z0-9-]+)\.[0-9a-f]{10}\.(js|css)"/g, '="/$1.$2"');
+      assert.equal(unversion(await wSeo.text()), await nSeo.text(), `${seoPath} HTML 應與 Node 完全一致`);
 
       const w304 = await phWorker.fetch(
         new Request(`https://cardseektcg.com${seoPath}`, { headers: { 'If-None-Match': etag } }),
@@ -3030,7 +3032,7 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
       assert.equal(w404.headers.get('etag'), null, '404 SEO 頁不帶 ETag');
       const wHtml = await w404.text();
       assert.match(wHtml, /<meta name="robots" content="noindex">/);
-      assert.equal(wHtml, await n404.text());
+      assert.equal(wHtml.replace(/="\/v\/([a-z0-9-]+)\.[0-9a-f]{10}\.(js|css)"/g, '="/$1.$2"'), await n404.text());
     }
 
     // 當 DB 查詢失敗或逾時時，SEO 頁優雅降級回 200 靜態 index.html

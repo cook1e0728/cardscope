@@ -135,7 +135,7 @@ export function isPublicStaticPath(pathname) {
   return PUBLIC_STATIC.test(pathname) && PUBLIC_STATIC.test(decoded);
 }
 
-export function renderCloudflareHeadersFile({ pageCsp, revalidatePaths = [] }) {
+export function renderCloudflareHeadersFile({ pageCsp, revalidatePaths = [], immutablePrefixes = [] }) {
   const lines = ['/*'];
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     lines.push(`  ${name}: ${value}`);
@@ -147,6 +147,12 @@ export function renderCloudflareHeadersFile({ pageCsp, revalidatePaths = [] }) {
     lines.push('');
     lines.push(path);
     lines.push('  Cache-Control: no-cache');
+  }
+  // 檔名帶內容雜湊，內容不會變：瀏覽器一年內不用再問伺服器。
+  for (const prefix of immutablePrefixes) {
+    lines.push('');
+    lines.push(prefix);
+    lines.push('  Cache-Control: public, max-age=31536000, immutable');
   }
   lines.push('');
   return lines.join('\n');
