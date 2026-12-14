@@ -24,7 +24,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
       setAttribute(){},removeAttribute(){},focus(){this.focused=true}};
     nodes.set(id,node);return node;
   };
-  for(const id of ['browseRegion','priceFilter','cardSort','q','modal','close','detail','cardZoom'])makeNode(id);
+  for(const id of ['browseRegion','priceFilter','cardSort','q','go','modal','close','detail','cardZoom'])makeNode(id);
   nodes.get('browseRegion').value=initialParams.get('region')||'all';
   nodes.get('priceFilter').value=initialParams.get('price')||'all';
   nodes.get('cardSort').value=initialParams.get('sort')||'number-asc';
@@ -356,4 +356,15 @@ test('illustrator query parameter is read, written and restored via search()', a
   const pushed = new URL(h.historyCalls.at(-1).url, 'http://localhost');
   assert.equal(pushed.searchParams.get('illustrator'), 'Ken Sugimori');
   assert.equal(pushed.searchParams.has('q'), false);
+});
+
+test('empty search input does not pushState on click or Enter', async () => {
+  const h = navigationHarness('/');
+  await h.flush();
+  const pushesBefore = h.historyCalls.filter(c => c.method === 'push').length;
+  h.nodes.get('q').value = '   ';
+  h.nodes.get('go').dispatchEvent({ type: 'click' });
+  h.nodes.get('q').dispatchEvent({ type: 'keydown', key: 'Enter' });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(h.historyCalls.filter(c => c.method === 'push').length, pushesBefore, '空字串搜尋不應 pushState');
 });

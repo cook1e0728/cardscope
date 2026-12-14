@@ -4270,14 +4270,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const cacheReq = canonicalEdgeKeyRequest('related', `/api/cards/${encodeURIComponent(id)}/related`);
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
-          const { card } = await getCard(id);
+          const [{ card }, catalog] = await Promise.all([getCard(id), loadCatalogShared(ctx)]);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
           const targetDb = dbForId(card.id);
           const fetchJson = pathAndQuery => db.fetchJson(pathAndQuery, { db: targetDb });
           const resolvedCard = await resolveCardForRelated(card, id, fetchJson);
           const related = await relatedForCard({
             card: resolvedCard,
-            seriesList: (await loadCatalogShared(ctx)).series || [],
+            seriesList: catalog.series || [],
             fetchJson,
             log: (...args) => console.error(...args)
           });

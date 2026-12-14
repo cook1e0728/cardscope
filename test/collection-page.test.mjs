@@ -155,4 +155,22 @@ test('ADR 0064: collection valuation & account button use localPrice() multi-cur
   assert.match(sandbox.valueHtml(val), /\$20\.00/);
   assert.match(sandbox.valueHtml(val), /\$10\.00/);
   assert.match(ui, /btn\.innerHTML=kind==='login'\?`\$\{GOOGLE_G_ICON\}<span>\$\{t\('用 Google 登入同步'\)\}<\/span>`:kind==='logout'\?t\('登出'\):t\('同步設定'\)/);
+
+  const krwSandbox = vm.createContext({
+    CS,
+    t: tEn,
+    e: s => String(s ?? ''),
+    localPrice: v => `₩${Math.round(Number(v) * 43).toLocaleString('en-US')}`,
+    collectionUi: { pricesState: 'ready', priceMeta: null, filter: { list: '' } },
+    uiLocal: { get: () => '[{"d":"2026-12-01","p":{"cardmarket":100000},"n":1,"t":1,"c":0},{"d":"2026-12-02","p":{"cardmarket":300000},"n":1,"t":1,"c":0}]', set() {} }
+  });
+  vm.runInContext(between('function valueHtml', 'function panelPriceHtml'), krwSandbox);
+  const svg = krwSandbox.valueHistoryHtml([
+    { d: '2026-12-01', p: { cardmarket: 100000 }, n: 1, t: 1, c: 0 },
+    { d: '2026-12-02', p: { cardmarket: 300000 }, n: 1, t: 1, c: 0 }
+  ]);
+  assert.match(svg, /₩12,900,000/, 'Y 軸最高值應套用 fmtMoney');
+  assert.match(svg, /₩4,300,000/, 'Y 軸最低值應套用 fmtMoney');
+  const lineX1 = Number(svg.match(/<line x1="(\d+)"/)?.[1] || 0);
+  assert.ok(lineX1 > 48, `長金額 Y 軸 padL 應加寬（目前 ${lineX1}）`);
 });

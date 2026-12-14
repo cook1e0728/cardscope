@@ -250,8 +250,9 @@
   }
 
   for(const id of ['browseRegion','rarityFilter','priceFilter','cardSort'])node(id)?.addEventListener('change',()=>setTimeout(()=>writeUrl('push',{pages:1}),0));
-  node('go')?.addEventListener('click',()=>setTimeout(()=>writeUrl('push',{...searchScope(node('q')?.value?.trim()),query:node('q')?.value?.trim()||'',illustrator:'',pages:1}),0));
-  node('q')?.addEventListener('keydown',event=>{if(event.key==='Enter')setTimeout(()=>writeUrl('push',{...searchScope(node('q')?.value?.trim()),query:node('q')?.value?.trim()||'',illustrator:'',pages:1}),0)});
+  const pushSearchUrl=()=>{const q=node('q')?.value?.trim()||'';if(!q){const cur=new URLSearchParams(location.search);if(cur.get('q')||cur.get('illustrator'))setTimeout(()=>writeUrl('replace',{query:'',illustrator:'',pages:1}),0);return}setTimeout(()=>writeUrl('push',{...searchScope(q),query:q,illustrator:'',pages:1}),0)};
+  node('go')?.addEventListener('click',pushSearchUrl);
+  node('q')?.addEventListener('keydown',event=>{if(event.key==='Enter')pushSearchUrl()});
   node('loadMore')?.addEventListener('click',()=>setTimeout(()=>writeUrl('replace'),0));
   node('close')?.addEventListener('click',()=>{if(!restoring)closeDetailWithHistory()});
   node('modal')?.addEventListener('click',event=>{if(event.target===node('modal')&&!restoring)closeDetailWithHistory()});

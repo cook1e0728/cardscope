@@ -80,14 +80,17 @@ test('filter summary: 稀有度待補 is only claimed when no rarity filter narr
 
 test('清除搜尋留在目前遊戲的卡表，首頁搜尋才回首頁', () => {
   const calls = [], el = id => (el[id] ||= { id, value: 'x', hidden: false });
-  const context = vm.createContext({ $: el, calls, game: 'pokemon', activeSearch: { q: 'x' }, renderGameLanding: () => calls.push('landing'), loadGameCards: (...args) => calls.push(args) });
+  const bandCalls = [];
+  const context = vm.createContext({ $: el, calls, game: 'pokemon', activeSearch: { q: 'x' }, window: { setBandSearch: q => bandCalls.push(q) }, renderGameLanding: () => calls.push('landing'), loadGameCards: (...args) => calls.push(args) });
   vm.runInContext(`${slice(html, 'function leaveSearch()', '$(\'qClear\').onclick')};leaveSearch()`, context);
   assert.deepEqual(calls, [['pokemon', null]]);
+  assert.deepEqual(bandCalls, [''], '清除搜尋時應呼叫 setBandSearch("") 讓側欄離開搜尋分頁');
   assert.equal(el('q').value, '');
   assert.equal(el('qClear').hidden, true);
   assert.equal(vm.runInContext('activeSearch', context), null);
   vm.runInContext("game='all';leaveSearch()", context);
   assert.equal(calls.at(-1), 'landing');
+  assert.deepEqual(bandCalls, ['', '']);
 });
 
 test('手機詳細頁：在可橫向捲動的區塊裡左右滑不換卡（含 Text 節點目標）', () => {

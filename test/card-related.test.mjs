@@ -533,3 +533,33 @@ test('relatedForCard：台版卡沒有畫家資料時，借日版同卡找出同
   assert.ok(strip.find(c => c.id === 'tw-083').current);
   assert.ok(strip.every(c => c.illustrator === 'Jiro Sasumo'));
 });
+
+test('relatedForCard：loadArtDonor 與 prevNext／sameName 平行啟動，不阻塞其他查詢', async () => {
+  const ar = (id, over) => card(id, { rarity: 'AR', printings: [printing(id, { rarity: 'AR', rarityCode: 'AR', ...(over.p || {}) })], ...over });
+  const art = { illustrator: 'Jiro Sasumo' };
+  const jp = n => ar(`ja-${n}`, { canonicalId: `tw-${n}`, seriesId: 's-ja', region: 'JP', officialCardNumber: n, metadata: { art }, p: { region: 'JP', seriesId: 's-ja', localCardNumber: n } });
+  const tw = n => ar(`tw-${n}`, { seriesId: 's-tw', region: 'TW', officialCardNumber: n, nameZh: '拉魯拉絲', p: { region: 'TW', seriesId: 's-tw', localCardNumber: n } });
+  const self = tw('083');
+  let releaseDonor;
+  const donorGate = new Promise(resolve => { releaseDonor = resolve; });
+  const startedBeforeDonor = [];
+  let donorResolved = false;
+  const { fetchJson: baseFetch } = fakeDb({ artCards: [jp('083'), jp('084')], siblingCards: [tw('083'), jp('083'), tw('084'), jp('084')] });
+  const fetchJson = async path => {
+    const isDonor = path.includes('canonical_id=eq.');
+    if (isDonor) {
+      await donorGate;
+      donorResolved = true;
+      return baseFetch(path);
+    }
+    if (!donorResolved) startedBeforeDonor.push(path);
+    return baseFetch(path);
+  };
+  const promise = relatedForCard({ card: self, seriesList: [], fetchJson, resolved: { cards: {} } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(startedBeforeDonor.some(p => p.includes('official_card_number=in.')), 'prevNext 應在 loadArtDonor 完成前就發出');
+  assert.ok(startedBeforeDonor.some(p => p.includes('name_zh=eq.')), 'sameName 應在 loadArtDonor 完成前就發出');
+  releaseDonor();
+  const result = await promise;
+  assert.deepEqual(result.data.filter(c => c.reason === 'strip').map(c => c.id), ['tw-083', 'tw-084']);
+});
