@@ -7,6 +7,10 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 首頁遊戲列桌機切掉後面遊戲（2026-12-14，PR #161 af919cd，Worker 6065b29e）
+- 原因：`#channels` 是隱藏捲軸的橫向捲動，滑鼠看不到也拖不動，1860 寬只見前 5 個多。
+- 修正：`look-v2.css` 在 `(hover:hover) and (pointer:fine)` 改成 auto-fill 格子（寬螢幕一列 8 個、1024 寬兩列各 4 個）；觸控維持左右滑。
+
 ## 熱門作品快選「獵人」改搜 HUNTER×HUNTER（2026-12-14，PR #159 b99a703，Worker f60b1eed）
 - 原本搜 `HUNTER` 會混入遊戲王 25 張、寶可夢 1 張；改成 `HUNTER×HUNTER` 只回 UA 18 張。其他快選實測都只回 UA。
 - 後續 PR #160 ced008c（Worker 3cf70a1c）：整句只打作品名時改搜 taxonomy 作品範圍詞（`franchiseQueryFor`，Worker／Node 兩邊），回 aliasExpanded 顯示「已改搜」。正式站：獵人 18、鬼滅之刃 16、咒術迴戰 24（皆 UA）。
