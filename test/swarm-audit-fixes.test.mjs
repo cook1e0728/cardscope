@@ -253,8 +253,8 @@ test('CSS static guards: FIX-01, FIX-04, FIX-14, FIX-15, FIX-16, FIX-18, FIX-19,
   assert.match(v2, /\.ptl-details>summary::after,html\.look-clean \.coll-import details>summary::after\{content:"▾"/);
   assert.match(v2, /\.ptl-details\[open\]>summary::after,html\.look-clean \.coll-import details\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
 
-  // FIX-20 & FIX-15 phone landing bg: <=760px tail block
-  const phoneTail = v2.slice(v2.lastIndexOf('@media (max-width:760px){'));
+  // FIX-20 & FIX-15 phone landing bg: <=760px block
+  const phoneTail = v2.split('@media (max-width:760px){').slice(1).find(b => b.includes('body[data-view="collection"] #cardTools{flex-direction:column')) || '';
   assert.match(phoneTail, /body\[data-view="landing"\]\{background:var\(--v2-page\)\}/);
   assert.match(phoneTail, /body\[data-view="collection"\] #cardTools\{flex-direction:column;align-items:stretch\}/);
   assert.match(phoneTail, /body\[data-view="collection"\] \.coll-manage\{order:0;align-self:flex-end\}/);

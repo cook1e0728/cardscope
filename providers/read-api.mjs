@@ -52,7 +52,7 @@ import {
   SERIES_SEO_SELECT
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
-import { expandSearchAliases, loadSearchAliases } from './search-aliases.mjs';
+import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
 import { buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
@@ -181,9 +181,22 @@ const PRICE_HISTORY_TTL_MS = 3600000;
 const PRICE_HISTORY_CACHE_MAX = 150;
 const PRICE_SOURCE_LABELS = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
 const SEO_LOAD_TIMEOUT_MS = 1500;
-const SEO_CACHE_TTL_MS = 600000;
-const SEO_NEGATIVE_TTL_MS = 60000;
+const SEO_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const SEO_NEGATIVE_TTL_MS = 10 * 60 * 1000;
 const SEO_CACHE_MAX = 500;
+
+// Cloudflare Edge Cache（caches.default）TTL 與回給瀏覽器的 SHORT_CACHE 分離：
+// 瀏覽器仍收 SHORT_CACHE（60s + 300s SWR）維持即時感與 parity，邊緣節點則快取 30 分鐘～12 小時大幅降低 Supabase Egress 與 Log Ingestion。
+const EDGE_CACHE_CATALOG = 'public, max-age=3600, stale-while-revalidate=86400';
+const EDGE_CACHE_BROWSE = 'public, max-age=1800, stale-while-revalidate=3600';
+const EDGE_CACHE_DETAIL = 'public, max-age=3600, stale-while-revalidate=7200';
+const EDGE_CACHE_SNAPSHOT = 'public, max-age=3600, stale-while-revalidate=7200';
+const EDGE_CACHE_PRICE_HISTORY = 'public, max-age=21600';
+const EDGE_CACHE_MARKET = 'public, max-age=1800';
+const EDGE_CACHE_SITEMAP = 'public, max-age=21600';
+const CATALOG_KV_KEY = 'snapshot:catalog:v1';
+const PRODUCTS_KV_KEY = 'snapshot:products:v1';
+const CATALOG_KV_TTL_MS = 6 * 60 * 60 * 1000;
 
 // eBay 帶 campaign 查詢時回 itemAffiliateWebUrl；只換成 eBay 網域的網址，並標 affiliate 讓前端標示「含聯盟連結」。
 export function withAffiliateUrls(items, body) {
@@ -788,7 +801,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     try {
       response = await fetchFn(href, {
         redirect: 'manual', // Workers fetch 不支援 'error'，會直接丟例外
-        headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardScope/1.0' },
+        headers: { Accept: 'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8', 'User-Agent': 'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)' },
         signal: AbortSignal.timeout(timeoutMs) // 取得並行名額進入 fetchFn 才計時，避免排隊消耗請求逾時額度
       });
     } catch {
@@ -1171,13 +1184,36 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
+  async function saveCatalogLikeKv(activeEnv, kvKey, value, secondDb) {
+    const at = now();
+    const existing = parseKvJson(await readKvRaw(activeEnv, kvKey));
+    const existingAt = Date.parse(existing?.savedAt || '');
+    if (existing?.secondDb === secondDb && Number.isFinite(existingAt) && at - existingAt < CATALOG_KV_TTL_MS) return;
+    await writeKvRaw(activeEnv, kvKey, {
+      savedAt: new Date(at).toISOString(),
+      secondDb,
+      value
+    }, 7 * 86400);
+  }
+
   function loadCatalogShared(ctx = null, { budget = null } = {}) {
+    const activeEnv = currentEnv;
+    const hasKv = Boolean(activeEnv?.SNAPSHOT_KV || activeEnv?.CARDSCOPE_KV);
+    const effectiveTtlMs = hasKv ? Math.max(CATALOG_CACHE_TTL_MS, CATALOG_KV_TTL_MS) : CATALOG_CACHE_TTL_MS;
+    const secondDb = db.secondDbConfigured();
     const refresh = (chargeBudget = false) => {
       if (!catalogCache.pending) {
         const counter = { count: 0 };
         const task = loadCatalogUncached(counter).then(value => {
-          if (!value.fallbackReason) catalogCache = { value, at: now(), pending: null };
-          else catalogCache.pending = null;
+          if (!value.fallbackReason) {
+            catalogCache = { value, at: now(), pending: null };
+            if (db.supabaseConfigured() && hasKv) {
+              const kvWrite = saveCatalogLikeKv(activeEnv, CATALOG_KV_KEY, value, secondDb).catch(() => {});
+              ctx?.waitUntil?.(kvWrite);
+            }
+          } else {
+            catalogCache.pending = null;
+          }
           return value;
         }, error => {
           catalogCache.pending = null;
@@ -1190,11 +1226,26 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       return joinInFlight(shared, () => { if (catalogCache.pending === shared) catalogCache.pending = null; }, () => refresh(chargeBudget));
     };
     if (catalogCache.value) {
-      if (now() - catalogCache.at >= CATALOG_CACHE_TTL_MS) {
+      if (now() - catalogCache.at >= effectiveTtlMs) {
         const task = refresh(false).catch(() => {});
         ctx?.waitUntil?.(task);
       }
       return Promise.resolve(catalogCache.value);
+    }
+    if (db.supabaseConfigured() && hasKv) {
+      return (async () => {
+        const kvStored = parseKvJson(await readKvRaw(activeEnv, CATALOG_KV_KEY));
+        const savedAtMs = Date.parse(kvStored?.savedAt || '');
+        if (kvStored?.value && kvStored.secondDb === secondDb && Number.isFinite(savedAtMs)) {
+          catalogCache = { value: kvStored.value, at: savedAtMs, pending: null };
+          if (now() - savedAtMs >= CATALOG_KV_TTL_MS) {
+            const task = refresh(false).catch(() => {});
+            ctx?.waitUntil?.(task);
+          }
+          return kvStored.value;
+        }
+        return refresh(true);
+      })();
     }
     return refresh(true);
   }
@@ -1241,11 +1292,22 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   }
 
   async function loadProductSets(ctx = null) {
+    const activeEnv = currentEnv;
+    const hasKv = Boolean(activeEnv?.SNAPSHOT_KV || activeEnv?.CARDSCOPE_KV);
+    const effectiveTtlMs = hasKv ? Math.max(PRODUCT_CACHE_TTL_MS, CATALOG_KV_TTL_MS) : PRODUCT_CACHE_TTL_MS;
+    const secondDb = db.secondDbConfigured();
     const refresh = () => {
       if (!productCache.pending) {
         productCache.pending = loadProductSetsUncached().then(value => {
-          if (!value.partial) productCache = { value, at: now(), pending: null };
-          else productCache.pending = null;
+          if (!value.partial) {
+            productCache = { value, at: now(), pending: null };
+            if (db.supabaseConfigured() && hasKv) {
+              const kvWrite = saveCatalogLikeKv(activeEnv, PRODUCTS_KV_KEY, value, secondDb).catch(() => {});
+              ctx?.waitUntil?.(kvWrite);
+            }
+          } else {
+            productCache.pending = null;
+          }
           return value;
         }, error => {
           productCache.pending = null;
@@ -1257,11 +1319,23 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       return joinInFlight(shared, () => { if (productCache.pending === shared) productCache.pending = null; }, refresh);
     };
     if (productCache.value) {
-      if (now() - productCache.at >= PRODUCT_CACHE_TTL_MS) {
+      if (now() - productCache.at >= effectiveTtlMs) {
         const task = refresh().catch(() => {});
         ctx?.waitUntil?.(task);
       }
       return productCache.value;
+    }
+    if (db.supabaseConfigured() && hasKv) {
+      const kvStored = parseKvJson(await readKvRaw(activeEnv, PRODUCTS_KV_KEY));
+      const savedAtMs = Date.parse(kvStored?.savedAt || '');
+      if (kvStored?.value && kvStored.secondDb === secondDb && Number.isFinite(savedAtMs)) {
+        productCache = { value: kvStored.value, at: savedAtMs, pending: null };
+        if (now() - savedAtMs >= CATALOG_KV_TTL_MS) {
+          const task = refresh().catch(() => {});
+          ctx?.waitUntil?.(task);
+        }
+        return kvStored.value;
+      }
     }
     return refresh();
   }
@@ -3147,8 +3221,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       if (edgeHit) {
         try {
           const parsed = await edgeHit.json();
-          if (parsed && parsed.seo) {
-            seoCacheSet(key, parsed, SEO_CACHE_TTL_MS);
+          if (parsed && (parsed.seo || parsed.missing)) {
+            seoCacheSet(key, parsed, parsed.seo ? SEO_CACHE_TTL_MS : SEO_NEGATIVE_TTL_MS);
             return parsed;
           }
         } catch {}
@@ -3162,10 +3236,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           'SEO_TIMEOUT'
         );
         entry = seo ? { seo } : { missing: true };
-        seoCacheSet(key, entry, seo ? SEO_CACHE_TTL_MS : SEO_NEGATIVE_TTL_MS);
-        if (seo) {
-          writeEdgeCache(ctx, cacheReq, jsonRes(200, entry), `public, max-age=${Math.floor(SEO_CACHE_TTL_MS / 1000)}`);
-        }
+        const ttlMs = seo ? SEO_CACHE_TTL_MS : SEO_NEGATIVE_TTL_MS;
+        seoCacheSet(key, entry, ttlMs);
+        writeEdgeCache(ctx, cacheReq, jsonRes(200, entry), `public, max-age=${Math.floor(ttlMs / 1000)}`);
       } catch (error) {
         console.error('seo lookup failed', error?.message || error);
         return { fallback: true };
@@ -3193,7 +3266,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
 
     const cacheReq = canonicalEdgeKeyRequest('sitemap', pathname);
-    const cached = await matchEdgeCache(cacheReq);
+    const cached = await matchEdgeCache(cacheReq, 'public, max-age=3600');
     if (cached) return cached;
 
     const indexDoc = normalizeKvSitemapIndex(await readKvRaw(currentEnv, KV_KEYS.sitemapIndex));
@@ -3204,7 +3277,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
     if (pathname === '/sitemap.xml') {
       const res = xmlRes(indexDoc.xml);
-      writeEdgeCache(ctx, cacheReq, res);
+      writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SITEMAP);
       return res;
     }
 
@@ -3214,7 +3287,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         return jsonRes(503, { error: db.supabaseConfigured() ? 'Sitemap 暫時無法產生' : '尚未設定資料庫' });
       }
       const res = xmlRes(seriesXml);
-      writeEdgeCache(ctx, cacheReq, res);
+      writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SITEMAP);
       return res;
     }
 
@@ -3226,7 +3299,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const cardXml = normalizeKvSitemapXml(await readKvRaw(currentEnv, sitemapCardsKvKey(fileIndex)));
     if (!cardXml) return jsonRes(404, { error: 'Not found' });
     const res = xmlRes(cardXml);
-    writeEdgeCache(ctx, cacheReq, res);
+    writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SITEMAP);
     return res;
   }
 
@@ -3414,7 +3487,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           try {
             const data = await db.fetchJson('/catalog_sync_runs?select=provider,scope,status,rowsSeen:rows_seen,rowsWritten:rows_written,startedAt:started_at,finishedAt:finished_at&provider=not.in.(price-snapshot,price-archive)&order=started_at.desc&limit=12', { db: 'main' });
             const res = jsonRes(200, { data });
-            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=300');
+            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=1800');
             return res;
           } catch (error) {
             console.error('sync status failed', error?.message || error);
@@ -3469,6 +3542,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'images-onepiece': {
+          const fetchSite = String(request.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+          if (fetchSite === 'cross-site') return jsonRes(403, { error: '禁止跨站讀取圖片' });
           const target = onePieceImageTarget(url.searchParams.get('url'));
           if (!target) return jsonRes(400, { error: '不支援的圖片來源' });
           const cacheReq = canonicalEdgeKeyRequest('onepiece-img', '/api/images/onepiece', { url: target.href });
@@ -3500,7 +3575,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               'Content-Type': result.contentType,
               'Content-Length': String(result.body.byteLength),
               'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=604800',
-              'X-Content-Type-Options': 'nosniff'
+              'X-Content-Type-Options': 'nosniff',
+              'X-Robots-Tag': 'noindex, noimageindex',
+              'Cross-Origin-Resource-Policy': 'same-origin'
             }
           });
           if (isInitiator) writeEdgeCache(ctx, cacheReq, res);
@@ -3509,7 +3586,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'catalog': {
           const cacheReq = canonicalEdgeKeyRequest('catalog', '/api/catalog');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           const data = await loadCatalogShared(ctx);
           let res;
@@ -3526,7 +3603,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 ...SHORT_CACHE
               }
             });
-            writeEdgeCache(ctx, cacheReq, res);
+            writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_CATALOG);
           } else {
             res = jsonRes(200, { data, meta: { source: data.source, fallbackReason: data.fallbackReason } });
           }
@@ -3535,7 +3612,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'products': {
           const cacheReq = canonicalEdgeKeyRequest('products', '/api/products');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           try {
             const catalog = await loadProductSets(ctx);
@@ -3553,7 +3630,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                   ...SHORT_CACHE
                 }
               });
-              writeEdgeCache(ctx, cacheReq, res);
+              writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_CATALOG);
             } else {
               res = jsonRes(200, { data: catalog.products, series: catalog.series, meta: productFeedMeta(catalog) }, {});
             }
@@ -3588,7 +3665,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             limit,
             offset
           });
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
 
           if (requestedGame && db.supabaseConfigured()) {
@@ -3623,7 +3700,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 },
                 { ...SHORT_CACHE, 'Server-Timing': serverTiming }
               );
-              if (!priced?.referenceFailed) writeEdgeCache(ctx, cacheReq, res);
+              if (!priced?.referenceFailed) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
               return res;
             } catch (error) {
               if (error?.code === 'BROWSE_BUSY') return jsonRes(503, { error: '目前篩選與排序的請求較多，請稍後再試' }, { 'Retry-After': '5' });
@@ -3658,7 +3735,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             },
             catalog.fallbackReason ? {} : SHORT_CACHE
           );
-          if (!catalog.fallbackReason) writeEdgeCache(ctx, cacheReq, res);
+          if (!catalog.fallbackReason) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
           return res;
         }
 
@@ -3681,7 +3758,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             fields: suggestOnly ? 'suggest' : '',
             alias: noAlias ? 'off' : ''
           });
-          const edgeHit = await matchEdgeCache(cacheReq);
+          const edgeHit = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (edgeHit) return edgeHit;
 
           const budget = reqState?.searchBudget || createSearchBudget();
@@ -3723,7 +3800,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               };
               if (!resDb.secondFailed) rememberSearch(illCacheKey, body);
               const res = jsonRes(200, slimBody(body), resDb.secondFailed ? {} : SHORT_CACHE);
-              if (!resDb.secondFailed) writeEdgeCache(ctx, cacheReq, res);
+              if (!resDb.secondFailed) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
               return res;
             } catch (error) {
               console.error('illustrator search failed', error?.message || error);
@@ -3731,27 +3808,6 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 data: [],
                 meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: false, queryTerms: [], total: 0, offset, limit, hasMore: false, parsed: parsedIll, suggestion: null, databaseSearch: 'unavailable' }
               }));
-            }
-          }
-
-          // 社群縮寫只當後備：先用原查詢搜，0 筆才換成 expandsTo 再搜一次（「博士」「老大」這類縮寫本身就是卡名的一部分，直接取代會讓原本搜得到的卡消失）。
-          // 兩次都走同一條路（noAlias=1 不再展開），共用外層同一個 subrequest budget，最終回應以原查詢為鍵快取。
-          if (!noAlias) {
-            const aliasTo = expandSearchAliases(rawQ, await loadSearchAliases());
-            if (aliasTo !== rawQ) {
-              const pass = q => { const u = new URL(url); u.searchParams.set('q', q); u.searchParams.set('noAlias', '1'); return handleRoute(apiKey, request, u, ctx, runtimeEnv, { searchBudget: budget }); };
-              const first = await pass(rawQ);
-              const firstBody = first.status === 200 ? await first.clone().json() : null;
-              if (offset === 0 && firstBody && !firstBody.data?.length && !firstBody.meta?.total && !firstBody.meta?.hint && !budget.exhausted()) {
-                const second = await pass(aliasTo);
-                const secondBody = second.status === 200 ? await second.clone().json() : null;
-                if (secondBody?.data?.length) {
-                  const res = jsonRes(200, { ...secondBody, meta: { ...secondBody.meta, aliasExpanded: { from: rawQ, to: aliasTo } } }, SHORT_CACHE);
-                  writeEdgeCache(ctx, cacheReq, res);
-                  return res;
-                }
-              }
-              return first;
             }
           }
 
@@ -3780,7 +3836,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const catalog = await loadCatalogShared(ctx, { budget });
           const catalogDoneAt = performance.now();
           const seriesIndex = getSeriesSearchIndex(catalog);
-          const parsedQuery = parseSearchQuery(rawQ, { seriesIndex, region: regionParam });
+          const gameParam = (url.searchParams.get('game') || '').trim() || null;
+          const parsedQuery = parseSearchQuery(rawQ, { seriesIndex, region: regionParam, game: gameParam });
           const region = regionParam !== 'ALL' ? regionParam : (parsedQuery.region || 'ALL');
           const rarities = parsedQuery.rarities;
           const rarityValues = rarityMatchValues(rarities);
@@ -3801,7 +3858,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           let parsed = buildParsed();
           const slimBody = body => (suggestOnly ? suggestBody(body, region) : body);
           const seriesCacheKey = hasSeriesFeature ? `${rawSeries.label}:${seriesIds.join(',')}` : '';
-          const searchCacheKey = [regionParam, rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
+          const searchCacheKey = [regionParam, gameParam || '', noAlias ? 'noAlias' : '', rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
           const cachedSearch = recallSearch(searchCacheKey);
           if (cachedSearch) {
             return jsonRes(200, slimBody(cachedSearch), { ...SHORT_CACHE, 'Server-Timing': 'cache;desc="hit", total;dur=0' });
@@ -3863,6 +3920,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const withRank = list => list.map(c => (c.matchRank === undefined ? { ...c, matchRank: cardMatchRank(c, localNeedles) } : c));
           const pageLocal = list => { const items = narrowLocal(list); return { data: withRank(items.slice(offset, offset + limit)), total: items.length }; };
           const gameHint = gameHintFor(searchName);
+          let effectiveQueryTerms = searchQueryTerms(searchName);
           const withPaging = (meta, data, total, suggestion = null) => {
             const hasMore = offset + data.length < total;
             const seriesTerms = activeSeries?.terms?.length ? activeSeries.terms : null;
@@ -3872,7 +3930,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 ...meta,
                 resultLimit: limit,
                 mayHaveMore: hasMore,
-                queryTerms: searchQueryTerms(searchName),
+                queryTerms: effectiveQueryTerms,
                 total,
                 offset,
                 limit,
@@ -3907,6 +3965,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             let hasDatabaseMatches = database.cards.length > 0;
             let { data, total } = settle(database);
             let matchedAs = null;
+            let aliasExpanded = null;
             let retryMs = 0;
 
             if (total === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
@@ -3921,6 +3980,32 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 }
               }
               retryMs = performance.now() - retryStarted;
+            }
+
+            // 社群俗稱／跨語別名多候選後備：原查詢 0 筆才展開，將最多 4 組候選一次併入 p_patterns（保留系列／稀有度／版本條件，共用同一個 subrequest budget）。
+            if (total === 0 && !noAlias && offset === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
+              const retryStarted = performance.now();
+              try {
+                const aliasIndex = await loadSearchAliases(gameParam);
+                const nameVariants = expandSearchAliasVariants(searchName, aliasIndex);
+                const aliasChanged = nameVariants.length > 1 || (nameVariants.length === 1 && nameVariants[0] !== searchName);
+                if (aliasChanged && !budget.exhausted()) {
+                  const aliasDb = await searchCatalogDatabase(nameVariants, region, limit, { offset, rarities, seriesIds, rarityOnly, budget });
+                  if (aliasDb.cards.length) {
+                    database = aliasDb;
+                    hasDatabaseMatches = true;
+                    effectiveQueryTerms = searchQueryTerms(nameVariants);
+                    ({ data, total } = settle(aliasDb));
+                    const expandedQueries = nameVariants.map(v => (searchName && rawQ.includes(searchName) ? rawQ.replace(searchName, v) : v));
+                    aliasExpanded = expandedQueries.length > 1
+                      ? { from: rawQ, to: expandedQueries[0], variants: expandedQueries }
+                      : { from: rawQ, to: expandedQueries[0] };
+                  }
+                }
+              } catch (error) {
+                console.error('search alias fallback failed', error?.message || error);
+              }
+              retryMs += performance.now() - retryStarted;
             }
 
             if (total === 0 && hasSeriesFeature && rawQ && rawQ !== searchName && !budget.exhausted()) {
@@ -3977,6 +4062,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
             const searchBody = withPaging({
               ...(matchedAs ? { matchedAs } : {}),
+              ...(aliasExpanded ? { aliasExpanded } : {}),
               ...(otherRegion ? { otherRegion } : {}),
               source: hasDatabaseMatches ? 'supabase-search' : catalog.source,
               architecture: 'canonical-card-with-printings',
@@ -3992,7 +4078,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             const partialSearch = Boolean(database.secondFailed);
             if (!partialSearch) rememberSearch(searchCacheKey, searchBody);
             const res = jsonRes(200, slimBody(searchBody), { ...(partialSearch ? {} : SHORT_CACHE), 'Server-Timing': timing });
-            if (!partialSearch) writeEdgeCache(ctx, cacheReq, res);
+            if (!partialSearch) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
             return res;
           } catch (error) {
             console.error('catalog search failed', error?.message || error);
@@ -4027,7 +4113,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             !result.body?.meta?.archiveUnavailable &&
             !result.body?.meta?.unavailable
           ) {
-            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=3600');
+            writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_PRICE_HISTORY);
           }
           return res;
         }
@@ -4162,7 +4248,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               10 * 60 * 1000
             );
             const res = jsonRes(200, { data });
-            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=600');
+            writeEdgeCache(ctx, cacheReq, res, 'public, max-age=3600');
             return res;
           } catch (error) {
             console.error('image status failed', error?.message || error);
@@ -4180,7 +4266,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const id = tail.slice(0, -8);
           if (!validCardId(id)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
           const cacheReq = canonicalEdgeKeyRequest('related', `/api/cards/${encodeURIComponent(id)}/related`);
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           const { card } = await getCard(id);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
@@ -4194,7 +4280,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             log: (...args) => console.error(...args)
           });
           const res = jsonRes(200, related, related.meta.partial ? {} : SHORT_CACHE);
-          if (!related.meta.partial) writeEdgeCache(ctx, cacheReq, res);
+          if (!related.meta.partial) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_DETAIL);
           return res;
         }
 
@@ -4216,7 +4302,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const allOk = market.sources.every(source => source.status === 'ok');
           const fxCacheable = marketFxCacheable.get(market) !== false;
           const res = jsonRes(200, { data: market });
-          if (allOk && fxCacheable) writeEdgeCache(ctx, cacheReq, res, 'public, max-age=300');
+          if (allOk && fxCacheable) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_MARKET);
           return res;
         }
 
@@ -4229,7 +4315,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }
           if (!validCardId(tail)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
           const cacheReq = canonicalEdgeKeyRequest('card-detail', `/api/cards/${encodeURIComponent(tail)}`);
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) { recordCardOpen(request, url, tail, ctx); return cached; } // 快取裡有就代表這張卡存在
           const { catalog, card } = await getCard(tail);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
@@ -4256,7 +4342,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             { data, meta: { source: catalog.source, imagePolicy: '優先使用已保存或來源允許的圖片；不長期 hotlink YGOPRODeck 圖片。' } },
             cacheable ? SHORT_CACHE : {}
           );
-          if (cacheable) writeEdgeCache(ctx, cacheReq, res);
+          if (cacheable) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_DETAIL);
           return res;
         }
 
@@ -4273,13 +4359,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         case 'hot-cards': {
           if (!db.supabaseConfigured()) return jsonRes(200, { data: [], meta: { unavailable: 'not-configured' } });
           const cacheReq = canonicalEdgeKeyRequest('hot', '/api/hot-cards');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           try {
             const snapshot = await loadHotCards(ctx);
             const partial = snapshot.cache?.status === 'partial';
             const res = jsonRes(200, snapshot.data, partial ? {} : SHORT_CACHE);
-            if (!snapshot.cache?.stale && !partial) writeEdgeCache(ctx, cacheReq, res);
+            if (!snapshot.cache?.stale && !partial) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SNAPSHOT);
             return res;
           } catch (error) {
             console.error('hot cards failed', error?.message || error);
@@ -4293,24 +4379,24 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const validGame = !game || db.catalogGameIds().has(game);
           const cacheReq = canonicalEdgeKeyRequest('events', '/api/market-events', { game });
           if (validGame) {
-            const cached = await matchEdgeCache(cacheReq);
+            const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
             if (cached) return cached;
           }
           const { payload, degraded } = await marketEventsResult(game);
           const res = jsonRes(200, payload, SHORT_CACHE);
-          if (!degraded && validGame) writeEdgeCache(ctx, cacheReq, res);
+          if (!degraded && validGame) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SNAPSHOT);
           return res;
         }
 
         case 'price-movers': {
           if (!db.supabaseConfigured()) return jsonRes(200, { data: { up: [], down: [] }, meta: { unavailable: 'not-configured' } });
           const cacheReq = canonicalEdgeKeyRequest('movers', '/api/price-movers');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           try {
             const snapshot = await loadPriceMovers(ctx);
             const res = jsonRes(200, snapshot.data, SHORT_CACHE);
-            if (!snapshot.cache?.stale) writeEdgeCache(ctx, cacheReq, res);
+            if (!snapshot.cache?.stale) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SNAPSHOT);
             return res;
           } catch (error) {
             console.error('price movers failed', error?.message || error);
@@ -4423,12 +4509,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'pack-prizes': {
           const cacheReq = canonicalEdgeKeyRequest('pack-prizes', '/api/pack-prizes');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           const kvValue = normalizeKvPackPrizes(await readKvRaw(currentEnv, KV_KEYS.packPrizes));
           if (kvValue) {
             const res = jsonRes(200, kvValue, SHORT_CACHE);
-            writeEdgeCache(ctx, cacheReq, res);
+            writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SNAPSHOT);
             return res;
           }
           return jsonRes(200, buildFallbackPackPrizes(now()), SHORT_CACHE);
@@ -4436,12 +4522,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'series-hits': {
           const cacheReq = canonicalEdgeKeyRequest('series-hits', '/api/series-hits');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           const kvValue = normalizeKvSeriesHits(await readKvRaw(currentEnv, KV_KEYS.seriesHits));
           if (kvValue) {
             const res = jsonRes(200, kvValue, SHORT_CACHE);
-            writeEdgeCache(ctx, cacheReq, res);
+            writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SNAPSHOT);
             return res;
           }
           return jsonRes(200, await buildFallbackSeriesHits(now()), SHORT_CACHE);
@@ -4449,7 +4535,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'catalog-coverage': {
           const cacheReq = canonicalEdgeKeyRequest('catalog-coverage', '/api/catalog/coverage');
-          const cached = await matchEdgeCache(cacheReq);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
           if (cached) return cached;
           const kvValue = normalizeKvCatalogCoverage(await readKvRaw(currentEnv, KV_KEYS.catalogCoverage), {
             nowMs: now(),
@@ -4458,7 +4544,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           });
           if (kvValue) {
             const res = jsonRes(200, kvValue, SHORT_CACHE);
-            writeEdgeCache(ctx, cacheReq, res);
+            writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_SNAPSHOT);
             return res;
           }
           const fallback = await catalogCoverageFallbackCache.get(

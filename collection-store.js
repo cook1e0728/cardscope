@@ -367,12 +367,16 @@
   }
   const formatSyncCode=text=>(normalizeSyncCode(text)||'').replace(/(.{4})(?=.)/g,'$1-');
 
-  // ---- 收換卡文字清單（PTT／LINE 一鍵複製）----
+  // ---- 收換卡文字清單（Discord／FB／LINE／PTT 一鍵複製）----
   const cleanPart=value=>String(value??'').trim();
-  const listGroupTitle=(gameName,seriesName)=>[cleanPart(gameName),cleanPart(seriesName)].filter(Boolean).join('｜');
+  const listGroupTitle=(gameName,seriesName,regionLabel)=>{
+    const base=[cleanPart(gameName),cleanPart(seriesName)].filter(Boolean).join('｜'),region=cleanPart(regionLabel);
+    if(!region)return base;
+    return base?`${base}（${region}）`:region;
+  };
   const listQty=value=>{const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):1};
-  function missingListText({gameName,seriesName,total,cards,url}={}){
-    const list=Array.isArray(cards)?cards:[],title=listGroupTitle(gameName,seriesName),all=Number.isFinite(Number(total))&&Number(total)>0?Number(total):list.length;
+  function missingListText({gameName,seriesName,regionLabel,total,cards,url}={}){
+    const list=Array.isArray(cards)?cards:[],title=listGroupTitle(gameName,seriesName,regionLabel),all=Number.isFinite(Number(total))&&Number(total)>0?Number(total):list.length;
     const lines=[`【CardSeek 缺卡清單】${title}（缺 ${list.length}／共 ${all}）`];
     for(const card of list){const line=[cleanPart(card?.number),cleanPart(card?.name),cleanPart(card?.rarity)].filter(Boolean).join(' ');if(line)lines.push(line)}
     const link=cleanPart(url);if(link)lines.push(`清單來源：${link}`);
@@ -382,7 +386,7 @@
     const list=Array.isArray(items)?items:[],groups=new Map();let totalCards=0;
     for(const item of list){
       const qty=listQty(item?.quantity);totalCards+=qty;
-      const key=listGroupTitle(item?.gameName,item?.seriesName);
+      const key=listGroupTitle(item?.gameName,item?.seriesName,item?.regionLabel);
       if(!groups.has(key))groups.set(key,[]);
       const base=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
       const cond=cleanPart(item?.condition),suffix=`×${qty}${cond?`（${cond}）`:''}`;
@@ -401,7 +405,7 @@
     if(wantList.length){
       const groups=new Map();
       for(const item of wantList){
-        const key=listGroupTitle(item?.gameName,item?.seriesName);
+        const key=listGroupTitle(item?.gameName,item?.seriesName,item?.regionLabel);
         if(!groups.has(key))groups.set(key,[]);
         const line=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
         if(line)groups.get(key).push(line);
@@ -413,7 +417,7 @@
       const groups=new Map();let totalTrades=0;
       for(const item of tradeList){
         const qty=listQty(item?.quantity??item?.trade);totalTrades+=qty;
-        const key=listGroupTitle(item?.gameName,item?.seriesName);
+        const key=listGroupTitle(item?.gameName,item?.seriesName,item?.regionLabel);
         if(!groups.has(key))groups.set(key,[]);
         const base=[cleanPart(item?.number),cleanPart(item?.name),cleanPart(item?.rarity)].filter(Boolean).join(' ');
         const cond=cleanPart(item?.condition),suffix=`×${qty}${cond?`（${cond}）`:''}`;
@@ -426,5 +430,52 @@
     return lines.join('\n');
   }
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText};
+  // ---- 免登入唯讀圖文分享清單網址（ADR 0064：只帶類型與驗證過之實體卡 ID，上限 30 張，絕不帶備註／成本／同步碼）----
+  const SHARED_LIST_MAX=30,SHARED_LIST_KINDS=new Set(['wish','trade','coll']);
+  const sharedIdOk=value=>idOf(value)&&!UNSAFE_ID.has(value)&&!/[,&=?#<>"'\\\s]/.test(value);
+  function encodeSharedList({kind='coll',items=[],max=SHARED_LIST_MAX}={}){
+    const safeKind=SHARED_LIST_KINDS.has(kind)?kind:'coll';
+    const rawLimit=Number(max),limit=Math.min(SHARED_LIST_MAX,Math.max(1,Number.isFinite(rawLimit)?Math.floor(rawLimit):SHARED_LIST_MAX));
+    const seen=new Set(),all=[];
+    for(const entry of Array.isArray(items)?items:[]){
+      const raw=typeof entry==='string'?entry:entry?.id;
+      if(typeof raw!=='string')continue;
+      const id=raw.trim();
+      if(!sharedIdOk(id)||seen.has(id))continue;
+      seen.add(id);all.push(id);
+    }
+    return{kind:safeKind,ids:all.slice(0,limit),truncated:all.length>limit,total:all.length};
+  }
+  function decodeSharedList(input){
+    let params;
+    if(input instanceof URLSearchParams)params=input;
+    else if(typeof input==='string')params=new URLSearchParams(input.startsWith('?')?input.slice(1):input);
+    else if(plain(input))params=new URLSearchParams(Object.entries({t:input.t??'',ids:Array.isArray(input.ids)?input.ids.join(','):String(input.ids??'')}).map(([k,v])=>[k,String(v)]));
+    else params=new URLSearchParams();
+    const rawKind=String(params.get('t')||'').trim(),kind=SHARED_LIST_KINDS.has(rawKind)?rawKind:'coll';
+    const rawIds=String(params.get('ids')||'');
+    const seen=new Set(),ids=[];
+    if(rawIds){
+      for(const part of rawIds.split(',')){
+        const id=part.trim();
+        if(!sharedIdOk(id)||seen.has(id))continue;
+        seen.add(id);ids.push(id);
+        if(ids.length>=SHARED_LIST_MAX)break;
+      }
+    }
+    return{kind,ids};
+  }
+
+  // /api/cards/:id 回的是整張卡（所有實體版本、game 為物件）；分享清單的卡牆要的是「這個實體版本」的瀏覽列。
+  function sharedListCardRow(detail,id){
+    if(!plain(detail))return null;
+    const key=String(id||''),own=(Array.isArray(detail.printings)?detail.printings:[]).filter(p=>String(p?.cardId)===key);
+    const pick=own.find(p=>p.region==='TW')||own[0]||null;
+    const{series,printingSeries,physicalCardIds,referencePrintingId,referenceRegion,...rest}=detail;
+    const row={...rest,id:key||String(detail.id||''),game:plain(detail.game)?String(detail.game.id||''):String(detail.game||'')};
+    if(!pick)return row;
+    return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
+  }
+
+  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);

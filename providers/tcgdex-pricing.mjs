@@ -1,7 +1,7 @@
-// ADR 0036: TCGdex relays Cardmarket (EUR) prices on each Japanese card. Live lookup by TCGdex card ID, cached in memory, never stored.
+// ADR 0036 / ADR 0064: TCGdex relays Cardmarket (EUR) prices on each Japanese card. Freshness window aligned to DB 14 days (ADR 0064).
 export const TCGDEX_CARD_ENDPOINT = 'https://api.tcgdex.net/v2/ja/cards';
 export const TCGDEX_PRICING_TTL_MS = 60 * 60 * 1000;
-export const TCGDEX_PRICING_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+export const TCGDEX_PRICING_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export const TCGDEX_REQUEST_TIMEOUT_MS = 8000;
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/;
@@ -29,7 +29,7 @@ export function tcgdexEnCardId(entry, number, providerId = null) {
 }
 
 // Cardmarket trend -> market (platform reference price), low -> listing (lowest asking price). avg7/avg30 ride on the market record as a steadier second reading (ADR 0054); other avg* fields are never read.
-// The 7-day freshness rule is not applied here: it runs on every read (dropStaleTcgdexPricing), so a cached record cannot outlive it.
+// The 14-day freshness rule (ADR 0064) is not applied here: it runs on every read (dropStaleTcgdexPricing), so a cached record cannot outlive it.
 // ADR 0038: TCGplayer (USD) marketPrice -> market, lowPrice -> listing, per finish (normal, holofoil, reverseHolofoil, ...); mid/high/directLow are never read.
 const observedAtOf = updated => { const value = clean(updated); return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null; };
 export function parseTcgdexPricing(card, providerCardId = card?.id, { language = 'ja' } = {}) {

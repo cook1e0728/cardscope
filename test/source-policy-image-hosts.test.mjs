@@ -113,3 +113,22 @@ test('yahoo-shopping and rakuten-ichiba registry entries, policies, and exact im
   assert.match(sourceById('yahoo-shopping').notes, /未核對/);
   assert.match(sourceById('rakuten-ichiba').notes, /503/);
 });
+
+test('curated official card-list sources are registered in data/source-registry.json sources', () => {
+  for (const [id, game, region] of [
+    ['pokemon-card-official-jp', 'pokemon', 'JP'],
+    ['pokemon-tw-official', 'pokemon', 'TW'],
+    ['yugioh-official-us', 'yugioh', 'US']
+  ]) {
+    const entry = sourceById(id);
+    assert.ok(entry, `missing source-registry entry for ${id}`);
+    assert.equal(entry.kind, 'official-page');
+    assert.equal(entry.game, game);
+    assert.equal(entry.region, region);
+    assert.equal(entry.access, 'official-page');
+    assert.equal(entry.metadataCollection, 'risk-accepted');
+    assert.equal(entry.collectionEnabled, true);
+    assert.equal(entry.imagePolicy, 'not-collected');
+    assert.equal(curatedImageSourceAllowed(id), true);
+  }
+});

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { collectDragonballFw, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, syncWeissFrieren, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSetCode } from '../providers/official-ip-sync.mjs';
+import { collectDragonballFw, FRIEREN_TITLE, FRIEREN_TITLE_EN, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, parseWeissEnExpansions, syncWeissFrieren, WEISS_TITLES, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSeriesRow, weissSetCode } from '../providers/official-ip-sync.mjs';
 
 const haikyuuItem = (ID, card_no, name, extra = {}) => ({ ID: String(ID), card_no, name, name_ruby: 'ひなた しょうよう', product_type: card_no.split('-').slice(0, 2).join('-'), vobarity: 'P', image_end: 'P', category: 'CHARACTER', position: 'MB', affiliation: '烏野·1年', ...extra });
 
@@ -107,6 +107,78 @@ test('芙莉蓮英文版：卡號對回日文卡號，英文推廣卡另建卡',
   const { printings } = weissEnglishRows([{ expansion: { id: '239' }, cards }], [{ id: 'weiss-9', official_card_number: 'SFN/S108-T01R', series_id: 'weiss-frieren-s108-td' }]);
   assert.equal(printings[0].local_set_code, 'S108-TD');
   assert.equal(printings[0].source_url, 'https://en.ws-tcg.com/cardlist/?cardno=SFN%2FS108-TE01R&expansion=239');
+});
+
+test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip 與多作品同步（預設仍相容芙莉蓮）', async () => {
+  assert.equal(FRIEREN_TITLE, '147');
+  assert.equal(FRIEREN_TITLE_EN, '183');
+  assert.deepEqual(WEISS_TITLES.map(t => [t.key, t.jpTitleId, t.enTitleId]), [
+    ['frieren', '147', '183'],
+    ['spy-family', '130', '168'],
+    ['oshi-no-ko', '146', '175'],
+    ['bocchi-the-rock', '141', '171'],
+    ['attack-on-titan', '65', '115']
+  ]);
+
+  const spyCfg = WEISS_TITLES.find(t => t.key === 'spy-family');
+  const spySeries = weissSeriesRow({ id: 420, name: 'SPY×FAMILY' }, 'S106', spyCfg);
+  assert.equal(spySeries.id, 'weiss-spy-family-s106');
+  assert.equal(spySeries.metadata.ip, 'spy-family');
+  assert.ok(spySeries.aliases.includes('間諜家家酒') && spySeries.aliases.includes('SPY×FAMILY'));
+
+  const { card: spyCard, printing: spyPrinting } = weissCardRows({ id: 81001, card_number: 'SPY/S106-001', card_name: 'アーニャ・フォージャー', card_name_kana: 'アーニャ', rare: 'RR', picture: 's/spy_s106/spy_s106_001.png' }, spyCfg);
+  assert.equal(spyCard.series_id, 'weiss-spy-family-s106');
+  assert.equal(spyCard.metadata.ip, 'spy-family');
+  assert.ok(spyCard.aliases.includes('間諜家家酒') && spyCard.search_text.includes('SPY×FAMILY'));
+  assert.equal(spyPrinting.series_id, 'weiss-spy-family-s106');
+
+  assert.equal(weissSetCode('AOT/S35-P01'), 'S35');
+
+  const enHtml = [
+    '<option class="side-2 category-1 title-168" value="212">SPY x FAMILY</option>',
+    '<option class="side-1 category-1 title-171" value="221">BOCCHI THE ROCK!</option>'
+  ].join('\n');
+  assert.deepEqual(parseWeissEnExpansions(enHtml, '168'), [{ id: '212', name: 'SPY x FAMILY' }]);
+  assert.deepEqual(parseWeissEnExpansions(enHtml, null), []);
+
+  let enIndexCalls = 0;
+  const fetchJson = async url => {
+    if (url.endsWith('/filter-options')) {
+      return {
+        expansions: [
+          { id: 420, name: 'SPY×FAMILY', title_name: '130' },
+          { id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' },
+          { id: 1, name: 'D.C.', title_name: '1' }
+        ]
+      };
+    }
+    if (url.includes('expansion=420')) return { items: [{ id: 81001, card_number: 'SPY/S106-001', card_name: 'アーニャ', rare: 'RR', picture: 's/spy.png' }], total: 1, page_count: 1 };
+    if (url.includes('expansion=444')) return { items: [{ id: 82001, card_number: 'BTR/W107-001', card_name: '後藤ひとり', rare: 'RR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
+    throw new Error(`unexpected json url: ${url}`);
+  };
+  const fetchText = async url => {
+    if (url.endsWith('/cardlist/')) { enIndexCalls++; return enHtml; }
+    if (url.includes('expansion=212')) return `var max_page = 1;${weissEnItem('SPY/S106-E001', 'Anya Forger', 'RR')}${weissEnItem('SPY/S106-PE01', 'Anya Promo', 'PR')}`;
+    if (url.includes('expansion=221')) return `var max_page = 1;${weissEnItem('BTR/W107-E001', 'Hitori Gotoh', 'RR')}`;
+    throw new Error(`unexpected text url: ${url}`);
+  };
+  const { db, posts, patches } = mockDb({ '/tcg_series': [], '/tcg_cards': [{ id: 'weiss-81001' }, { id: 'weiss-82001' }], '/tcg_printings': [] });
+  const stats = await syncWeissFrieren(db, { fetchJson, fetchText, delay: 0 });
+  assert.equal(enIndexCalls, 1, '英文版卡表首頁只請求一次並共用');
+  assert.deepEqual(posts[0].rows.map(r => [r.id, r.metadata.ip]), [
+    ['weiss-spy-family-s106', 'spy-family'],
+    ['weiss-bocchi-the-rock-w107', 'bocchi-the-rock']
+  ]);
+  assert.deepEqual(posts[1].rows.map(r => [r.id, r.series_id, r.metadata.ip]), [
+    ['weiss-en-spy/s106-pe01', 'weiss-spy-family-s106', 'spy-family']
+  ]);
+  assert.deepEqual(patches.map(p => [p.path, p.body]), [
+    ['/tcg_cards?id=eq.weiss-81001&name_en=is.null', { name_en: 'Anya Forger' }],
+    ['/tcg_cards?id=eq.weiss-82001&name_en=is.null', { name_en: 'Hitori Gotoh' }]
+  ]);
+  assert.deepEqual(stats.metadata.titles, ['spy-family', 'bocchi-the-rock']);
+  assert.equal(stats.metadata.perTitle['spy-family'].enOnlyCards, 1);
+  assert.equal(stats.metadata.perTitle['bocchi-the-rock'].jpCards, 1);
 });
 
 // ---- 七龍珠超 Fusion World ----

@@ -249,3 +249,20 @@ test('generateSyncCode: 28 random 0-9 A-Z characters from crypto.getRandomValues
   assert.equal(CS.formatSyncCode('nope'), '');
   assert.equal(CS.normalizeSyncCode(CS.formatSyncCode(code)), code, 'what is shown can be typed back in');
 });
+
+test('collectionListText and tradeListText include optional regionLabel without altering behavior when omitted', () => {
+  const withRegion = CS.collectionListText({
+    items: [{ gameName: '寶可夢', seriesName: '151', regionLabel: '日版', number: '025', name: '皮卡丘', rarity: 'AR', quantity: 1 }]
+  });
+  assert.match(withRegion, /■ 寶可夢｜151（日版）/);
+  const withoutRegion = CS.collectionListText({
+    items: [{ gameName: '寶可夢', seriesName: '151', number: '025', name: '皮卡丘', rarity: 'AR', quantity: 1 }]
+  });
+  assert.match(withoutRegion, /■ 寶可夢｜151\n/);
+  const tradeWithRegion = CS.tradeListText({
+    wants: [{ gameName: '寶可夢', seriesName: 'SV2a', regionLabel: '台版', number: '025', name: '皮卡丘', rarity: 'AR' }],
+    trades: [{ gameName: '航海王', seriesName: 'OP-05', regionLabel: '亞洲日文版', number: 'OP05-119', name: '魯夫', rarity: 'SEC', quantity: 2, condition: 'NM' }]
+  });
+  assert.match(tradeWithRegion, /■ 寶可夢｜SV2a（台版）/);
+  assert.match(tradeWithRegion, /■ 航海王｜OP-05（亞洲日文版）/);
+});

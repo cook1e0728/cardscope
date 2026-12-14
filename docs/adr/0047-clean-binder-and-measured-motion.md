@@ -1,10 +1,10 @@
 ---
-status: accepted
+status: amended
 ---
 
 # 視覺質感：乾淨卡冊（版面）＋適度動態
 
-**狀態：已採用（2026-10-21，使用者以 https://prompt-motion.com/ 為參考，看過預覽分支的改前／改後對照圖後選「A＋B 都採用」）。延續 ADR 0044 Q4（視覺類先預覽）。**
+**狀態：已修訂（Partially superseded by ADR 0056, ADR 0061）。舊 `look-clean.css` 版面與詳情底線分頁已由 ADR 0056／0061 覆蓋；保留動態曲線、`prefers-reduced-motion` 與「暫停動態」開關規範。原決定 2026-10-21 採用。**
 
 使用者覺得網站視覺質感不夠。grill 四題照建議：兩層都要但先做版面、保留卡冊主題、動態適度放寬、預覽分支做兩個方向比較。
 

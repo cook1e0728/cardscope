@@ -104,6 +104,9 @@
       for (const el of scope.querySelectorAll('.info-page, #aboutIntro, .beta-guidance, #coverageStatus')) {
         translateTextNodes(el);
       }
+      for (const el of scope.querySelectorAll('footer.brand-footer')) {
+        translateTextNodes(el);
+      }
       for (const el of scope.querySelectorAll('[data-i18n-attr]')) {
         for (const name of el.getAttribute('data-i18n-attr').split(/\s+/)) {
           const value = name && el.getAttribute(name);
@@ -111,7 +114,21 @@
         }
       }
     }
-    return { lang, t, apply, money: makeMoney(lang, rates), langs: LANGS, defaultLang: DEFAULT };
+    function translateDom(node) {
+      if (lang === DEFAULT || !node) return;
+      translateTextNodes(node);
+      for (const el of node.querySelectorAll?.('[title],[aria-label],[placeholder]') || []) {
+        for (const name of ['title', 'aria-label', 'placeholder']) {
+          const value = el.getAttribute(name);
+          if (value && /[\u4e00-\u9fff]/.test(value)) {
+            const trimmed = value.trim();
+            const next = t(trimmed);
+            if (next !== trimmed) el.setAttribute(name, next);
+          }
+        }
+      }
+    }
+    return { lang, t, apply, translateDom, money: makeMoney(lang, rates), langs: LANGS, defaultLang: DEFAULT };
   }
 
   function setLang(lang, storage, reload) {

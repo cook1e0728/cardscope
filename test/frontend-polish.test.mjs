@@ -145,3 +145,54 @@ test('手機詳細頁：卡名區塊禁用選取並保留垂直捲動，touchend
   listeners.touchend({ changedTouches: [] });
   assert.deepEqual(steps, [1]);
 });
+
+test('社群上線打磨：詳情頂列跳至價格＋分享、單色地球 SVG、零結果挽回、卡片 ID 與新來源名稱', () => {
+  assert.match(html, /data-detail-jump[^>]*><span data-i18n>跳至價格<\/span><\/button><button type="button" class="detail-share detail-share-btn" data-detail-share/);
+  assert.doesNotMatch(html, /class="lang-globe"[^>]*>🌐/);
+  assert.match(html, /id="langBtn"[^>]*><span class="lang-globe" aria-hidden="true"><svg /);
+  assert.match(html, /class="empty-recovery"/);
+  assert.match(band, /data-share-series/);
+  assert.match(ui, /'dbs-fw-official':t\('七龍珠超 FW 官方卡表'\)/);
+  assert.match(ui, /'union-arena-official':t\('UNION ARENA 官方卡表'\)/);
+  assert.match(ui, /tcgplayer:'TCGplayer'/);
+  assert.match(ui, /tcgapi:'TCG API'/);
+  assert.match(ui, /class="detail-id-row"/);
+  assert.match(ui, /data-copy-id=/);
+  assert.match(ui, /回報此卡資料錯誤/);
+  assert.match(ui, /data-count="\$\{items\.length\}"/);
+  assert.match(ui, /outline:2px solid var\(--v2-ink,#1F1B16\)/);
+});
+
+test('1-C 熱門動漫作品捷徑與 1-A UNION ARENA 自動增量同步就緒', async () => {
+  const [taxonomyRaw, v2, wf] = await Promise.all([
+    readFile(new URL('../data/game-taxonomy.json', import.meta.url), 'utf8'),
+    readFile(new URL('../look-v2.css', import.meta.url), 'utf8'),
+    readFile(new URL('../.github/workflows/background-jobs.yml', import.meta.url), 'utf8')
+  ]);
+  const taxonomy = JSON.parse(taxonomyRaw);
+  const ws = taxonomy.systems.find(s => s.id === 'weiss-schwarz');
+  const ua = taxonomy.systems.find(s => s.id === 'union-arena');
+  const frieren = ws.franchises.find(f => f.id === 'frieren');
+  assert.equal(frieren.query, '芙莉蓮');
+  for (const [id, label] of [['spy-family', '間諜家家酒'], ['oshi-no-ko', '我推的孩子'], ['bocchi-the-rock', '孤獨搖滾'], ['attack-on-titan', '進擊的巨人']]) {
+    const item = ws.franchises.find(f => f.id === id);
+    assert.ok(item && item.status === 'active' && item.query && Array.isArray(item.aliases) && item.aliases.length > 0, `WS franchise ${id} 欄位齊全`);
+    assert.match(band, new RegExp(`'${id}':t\\('${label}'\\)`), `series-band.js 含 ${label}`);
+  }
+  assert.ok(ua.franchises.length >= 8, 'UNION ARENA 至少收錄 8 部熱門作品');
+  for (const id of ['jujutsu-kaisen', 'hunter-x-hunter', 'demon-slayer', 'sword-art-online', 'bleach', 'code-geass', 'my-hero-academia', 'uma-musume']) {
+    const item = ua.franchises.find(f => f.id === id);
+    assert.ok(item && item.nameZh && item.nameOriginal && item.query, `UA franchise ${id} 欄位齊全`);
+  }
+  assert.match(html, /id="homeFranchises"[^>]*class="franchise-shortcuts"|class="franchise-shortcuts"[^>]*id="homeFranchises"/);
+  assert.match(band, /t\('熱門作品快選'\)/);
+  assert.match(band, /data-franchise-game=/);
+  assert.match(band, /data-franchise-query=/);
+  assert.match(band, /window\.openFranchiseShortcut=openFranchiseShortcut/);
+  assert.match(v2, /\/\* ===== 15\. 熱門動漫作品快選膠囊（1-C） ===== \*\//);
+  assert.match(v2, /\.franchise-chip\{[^}]*min-height:var\(--btn-h\)/);
+  assert.match(wf, /options:\s*\[[^\]]*union-arena-sync[^\]]*\]/);
+  assert.match(wf, /node scripts\/import-union-arena\.mjs plan-new/);
+  assert.match(wf, /node scripts\/import-union-arena\.mjs apply/);
+  assert.match(wf, /union-arena-sync skipped:/);
+});

@@ -1,5 +1,5 @@
 ---
-status: superseded in part by ADR 0035
+status: superseded in part by ADR 0035, ADR 0039, ADR 0043
 ---
 
 # 日版官方清單中同卡號、同名的多個詳細頁視為同一張卡

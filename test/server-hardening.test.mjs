@@ -406,12 +406,14 @@ test('query parameter boundaries: /api/search region, /api/reports limits, /api/
   });
 });
 
-test('One Piece image proxy rejects port/credentials, blocks SVG MIME, and aborts streams exceeding 5 MB',async()=>{
+test('One Piece image proxy rejects port/credentials, blocks SVG MIME, enforces anti-hotlink/noindex headers, and aborts streams exceeding 5 MB',async()=>{
   const realFetch=globalThis.fetch;
-  let mode='svg',chunksRead=0;
+  let mode='svg',chunksRead=0,upstreamCalls=0,lastUserAgent='';
   globalThis.fetch=(input,init)=>{
     const target=String(input?.url||input);
     if(target.startsWith('https://asia-tc.onepiece-cardgame.com/')){
+      upstreamCalls++;
+      lastUserAgent=String(init?.headers?.['User-Agent']||'');
       if(mode==='svg')return Promise.resolve(new Response('<svg xmlns="http://www.w3.org/2000/svg"/>',{status:200,headers:{'content-type':'image/svg+xml'}}));
       if(mode==='png')return Promise.resolve(new Response(Buffer.from([0x89,0x50,0x4e,0x47]),{status:200,headers:{'content-type':'image/png'}}));
       if(mode==='huge'){
@@ -435,6 +437,19 @@ test('One Piece image proxy rejects port/credentials, blocks SVG MIME, and abort
       const ok=await fetch(base+'/api/images/onepiece?url='+encodeURIComponent(validUrl));
       assert.equal(ok.status,200);
       assert.equal(ok.headers.get('content-type'),'image/png');
+      assert.equal(ok.headers.get('x-robots-tag'),'noindex, noimageindex');
+      assert.equal(ok.headers.get('cross-origin-resource-policy'),'same-origin');
+      assert.equal(lastUserAgent,'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)');
+      for(const allowedSite of ['same-origin','same-site','none']){
+        const allowed=await fetch(base+'/api/images/onepiece?url='+encodeURIComponent(validUrl),{headers:{'Sec-Fetch-Site':allowedSite}});
+        assert.equal(allowed.status,200,`Sec-Fetch-Site: ${allowedSite} stays allowed`);
+      }
+      const callsBeforeCrossSite=upstreamCalls;
+      for(const blockedSite of ['cross-site','Cross-Site']){
+        const blocked=await fetch(base+'/api/images/onepiece?url='+encodeURIComponent(validUrl),{headers:{'Sec-Fetch-Site':blockedSite}});
+        assert.equal(blocked.status,403,`Sec-Fetch-Site: ${blockedSite} is rejected`);
+      }
+      assert.equal(upstreamCalls,callsBeforeCrossSite,'cross-site image request must not hit upstream');
       mode='huge';chunksRead=0;
       const huge=await fetch(base+'/api/images/onepiece?url='+encodeURIComponent(validUrl));
       assert.equal(huge.status,502,'stream exceeding 5 MB is aborted');
@@ -443,12 +458,15 @@ test('One Piece image proxy rejects port/credentials, blocks SVG MIME, and abort
   }finally{globalThis.fetch=realFetch}
 });
 
-test('redactInflightSearch masks OAuth code parameters without mangling other query params',async()=>{
+test('redactInflightSearch masks OAuth code and search query q parameters without mangling other query params',async()=>{
   await withServer('redact',{},async(_base,mod)=>{
     assert.equal(mod.redactInflightSearch('?view=collection&code=secret-oauth-123&state=ok'),'?view=collection&code=[REDACTED]&state=ok');
     assert.equal(mod.redactInflightSearch('?CODE=topsecret'),'?CODE=[REDACTED]');
     assert.equal(mod.redactInflightSearch('?view=collection&decode=keepme'),'?view=collection&decode=keepme');
     assert.equal(mod.redactInflightSearch('?code=a&code=b'),'?code=[REDACTED]&code=[REDACTED]');
+    assert.equal(mod.redactInflightSearch('?q=%E7%9A%AE%E5%8D%A1%E4%B8%98&game=pokemon'),'?q=[REDACTED]&game=pokemon');
+    assert.equal(mod.redactInflightSearch('?game=pokemon&Q=pikachu&sort=rarity-desc'),'?game=pokemon&Q=[REDACTED]&sort=rarity-desc');
+    assert.equal(mod.redactInflightSearch('?faq=keepme&req=keepme&q=secret&code=tok'),'?faq=keepme&req=keepme&q=[REDACTED]&code=[REDACTED]');
     assert.equal(mod.redactInflightSearch(''),'');
   });
 });

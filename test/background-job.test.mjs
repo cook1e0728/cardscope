@@ -122,3 +122,13 @@ test('price-snapshot chains itself only when the 5-hour budget cut it', async ()
   assert.match(wf, /gh workflow run background-jobs\.yml --ref "\$GITHUB_REF_NAME" -f job=price-snapshot/);
   assert.match(wf, /actions: write/);
 });
+
+test('Egress 排程收斂：catalog-sync／price-archive 每日一次，kv-snapshots 全量覆蓋率與 Sitemap 每週兩次', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const bg = await readFile(new URL('../.github/workflows/background-jobs.yml', import.meta.url), 'utf8');
+  const kv = await readFile(new URL('../.github/workflows/kv-snapshots.yml', import.meta.url), 'utf8');
+  assert.match(bg, /cron: '23 2 \* \* \*'/);
+  assert.match(bg, /cron: '37 15 \* \* \*'/);
+  assert.match(kv, /cron: '45 19 \* \* 0,2,3,5,6'/);
+  assert.match(kv, /cron: '45 19 \* \* 1,4'/);
+});

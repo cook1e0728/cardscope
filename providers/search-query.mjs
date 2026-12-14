@@ -5,7 +5,17 @@
 import TAXONOMY from '../data/game-taxonomy.json' with { type: 'json' };
 import { RARITY_RANKINGS } from './normalize.mjs';
 
-const VERSION_WORDS = new Map([['日版', 'JP'], ['日文版', 'JP'], ['JP', 'JP'], ['台版', 'TW'], ['TW', 'TW'], ['美版', 'US'], ['US', 'US'], ['韓版', 'KR'], ['KR', 'KR']]);
+const VERSION_WORDS = new Map([
+  ['日版', 'JP'], ['日文版', 'JP'], ['日文', 'JP'], ['日本語', 'JP'], ['JP', 'JP'], ['JPN', 'JP'], ['JAPANESE', 'JP'],
+  ['台版', 'TW'], ['繁中', 'TW'], ['繁中版', 'TW'], ['中文版', 'TW'], ['台灣版', 'TW'], ['臺灣版', 'TW'], ['TW', 'TW'],
+  ['美版', 'US'], ['英版', 'US'], ['英文版', 'US'], ['US', 'US'], ['EN', 'US'], ['ENG', 'US'], ['ENGLISH', 'US'],
+  ['韓版', 'KR'], ['韓文版', 'KR'], ['韓國版', 'KR'], ['KR', 'KR'], ['KOREAN', 'KR']
+]);
+// 僅明確中文／日文版本後綴允許黏連切分，絕不對 ASCII EN/JP/US/KR 做黏連切分以免誤拆卡號（如 BETB EN060）。
+const GLUED_VERSION_LEAD_ALTS = '日文版|日本語|日版|日文(?!版)|繁中版|繁中(?!版)|中文版|台灣版|臺灣版|台版|英文版|英版|美版|韓文版|韓國版|韓版';
+const GLUED_VERSION_TRAIL_ALTS = '日文版|日本語|日版|日文|繁中版|繁中|中文版|台灣版|臺灣版|台版|英文版|英版|美版|韓文版|韓國版|韓版';
+const GLUED_VERSION_LEAD_RE = new RegExp(`(^|\\s)(${GLUED_VERSION_LEAD_ALTS})(?=[^\\s])`, 'g');
+const GLUED_VERSION_TRAIL_RE = new RegExp(`([^\\s])(${GLUED_VERSION_TRAIL_ALTS})(?=\\s|$)`, 'g');
 
 // 單詞代碼排除單字母（S/R/U/C/K/L/P 等與一般字相撞）與常見卡名詞（ACE、NONE、DON）；
 // 純英文字母只收 2–6 碼且含至少 2 個大寫（如 SAR、PcSR），避免把 Rare/Common/Leader/Promo 等一般字誤判成稀有度。
@@ -33,6 +43,89 @@ const ANNIVERSARY_EXTRA_TERMS = {
   30: ['30th celebration', 'me55']
 };
 
+// UA / WS 參戰作品跨語系別名群組（讓「咒術迴戰 五條悟」「獵人 奇犽」「鬼滅 煉獄」「芙莉蓮 SP」能以作品系列×卡片特徵交集命中）。
+const FRANCHISE_SERIES_GROUPS = [
+  ['咒術迴戰', '咒術', '呪術廻戦', 'JJK'],
+  ['獵人', 'HUNTER×HUNTER', 'HUNTERxHUNTER', 'HTR'],
+  ['鬼滅之刃', '鬼滅', '鬼滅の刃', 'KMY'],
+  ['刀劍神域', 'SAO', 'ソードアート・オンライン', 'ソードアートオンライン'],
+  ['死神', 'BLEACH', 'BLC'],
+  ['魯路修', '反叛的魯路修', 'Code Geass', 'コードギアス', 'CGH'],
+  ['我的英雄學院', '我英', '僕のヒーローアカデミア', 'MHA'],
+  ['賽馬娘', 'ウマ娘', 'UMA'],
+  ['芙莉蓮', '葬送的芙莉蓮', '葬送のフリーレン', 'SFN'],
+  ['間諜家家酒', 'SPY×FAMILY', 'SPY x FAMILY', 'SPY'],
+  ['我推的孩子', '我推', '推しの子', 'OSK', 'OSH'],
+  ['孤獨搖滾', '孤獨搖滾！', 'ぼっち・ざ・ろっく', 'ぼっち・ざ・ろっく！', 'BOCCHI THE ROCK', 'BTR'],
+  ['防風少年', 'WIND BREAKER', 'WBK'],
+  ['轉生史萊姆', '史萊姆', '關於我轉生變成史萊姆這檔事', '転生したらスライムだった件', 'TSK'],
+  ['進擊的巨人', '進撃の巨人', 'Attack on Titan', 'AOT'],
+  ['藍色監獄', 'ブルーロック', 'BLK']
+];
+
+const GAME_CONTEXT_ALIASES = {
+  unionarena: 'union-arena',
+  ygo: 'yugioh',
+  dbfw: 'dragonball-fw',
+  dragonball: 'dragonball-fw'
+};
+function normalizeGameContext(game) {
+  const key = String(game ?? '').trim().toLowerCase();
+  if (!key || key === 'all') return null;
+  return GAME_CONTEXT_ALIASES[key] || key;
+}
+
+// 社群高頻視覺／語意稀有度俗稱展開（僅獨立詞比對，絕不切入一般卡名如「金色」「平行世界」）。
+const SEMANTIC_RARITY_GROUPS = {
+  gold: {
+    default: ['UR']
+  },
+  altArt: {
+    pokemon: ['SAR', 'AR', 'SA', 'CSR', 'CHR'],
+    onepiece: ['SEC', 'SR', 'SP', 'L'],
+    'union-arena': ['SR★★★', 'SR★★', 'SR★', 'R★★', 'R★', 'U★'],
+    'weiss-schwarz': ['SSP', 'SP', 'SEC', 'OFR', 'RRR'],
+    default: ['SAR', 'AR', 'SA', 'CSR', 'CHR', 'SEC', 'SR', 'SP', 'L', 'SSP', 'OFR', 'RRR', 'SR★★★', 'SR★★', 'SR★', 'R★★', 'R★', 'U★']
+  },
+  signed: {
+    'weiss-schwarz': ['SSP', 'SP', 'SEC'],
+    'union-arena': ['SR★★★', 'SR★★', 'SR★', 'R★★', 'R★'],
+    default: ['SSP', 'SP', 'SR★★★', 'SR★★', 'SR★']
+  },
+  manga: {
+    default: ['SEC', 'SR', 'SP']
+  },
+  shiny: {
+    default: ['SSR', 'S']
+  },
+  ygoUltra: {
+    default: ['UR']
+  },
+  ygoSecret: {
+    default: ['SER']
+  },
+  ygoQuarterCentury: {
+    default: ['QCSER']
+  }
+};
+const SEMANTIC_RARITY_TOKEN_TO_GROUP = new Map([
+  ['金卡', 'gold'],
+  ['異圖', 'altArt'], ['平行', 'altArt'], ['特圖', 'altArt'], ['par', 'altArt'],
+  ['簽卡', 'signed'], ['簽名', 'signed'], ['金簽', 'signed'],
+  ['漫畫', 'manga'], ['漫畫卡', 'manga'], ['漫畫背景', 'manga'],
+  ['色違', 'shiny'], ['閃卡', 'shiny'],
+  ['金亮', 'ygoUltra'],
+  ['半鑽', 'ygoSecret'],
+  ['25鑽', 'ygoQuarterCentury'], ['qcser', 'ygoQuarterCentury']
+]);
+
+function expandSemanticRarityGroup(groupKey, game = null) {
+  const group = SEMANTIC_RARITY_GROUPS[groupKey];
+  if (!group) return [];
+  const normGame = normalizeGameContext(game);
+  return [...(normGame && group[normGame] ? group[normGame] : group.default)];
+}
+
 const MAX_SERIES_IDS = 50;
 
 // 代碼 → 它在資料裡可能出現的小寫拼法（代碼本身＋所有遊戲的別名），給資料庫與 printing 比對。
@@ -53,6 +146,14 @@ for (const system of Object.values(RARITY_RANKINGS.systems || {})) {
 }
 // 別名本身在另一個遊戲是正式代碼（Ultra Rare：寶可夢別名、遊戲王代碼）：代碼的拼法也收進這個別名所屬的代碼。
 for (const [code, alias] of aliasPairs) if (spellings.has(alias)) addSpelling(alias, code);
+// 語意展開出的社群代碼（SER / QCSER / SA）補齊對應資料庫稀有度拼法，確保 SQL 與 printing 比對真的能命中。
+for (const [code, extras] of [
+  ['SER', ['ser', 'secret rare']],
+  ['QCSER', ['qcser', 'qcsr', 'quarter century secret rare', 'quarter century rare']],
+  ['SA', ['sa', 'special art']]
+]) {
+  for (const extra of extras) addSpelling(code, extra);
+}
 // 同一個詞是正式代碼時，詞組對應到它自己（排在別名之後，覆蓋別名的對應）。
 const phraseRules = [...new Map([...aliasPhrases, ...codePhrases].map(([phrase, code]) => [phrase.toLowerCase(), [phrase, code]])).values()]
   .sort((a, b) => b[0].length - a[0].length)
@@ -267,6 +368,26 @@ export function buildSeriesIndex(seriesList = []) {
       const key = foldSearch(core);
       if (key.length >= 3 && !GENERIC_SERIES_WORDS.has(key)) pushMap(byCoreName, key, entry);
     }
+
+    // UA / WS 等參戰作品跨語別名索引：只要系列文字命中某部作品的任一語系名或縮寫，就把該作品所有跨語別名綁定到該系列。
+    for (const group of FRANCHISE_SERIES_GROUPS) {
+      const matchedGroup = group.some(term => {
+        if (/^[A-Za-z]{2,4}$/.test(term)) {
+          const re = new RegExp(`(?<![A-Za-z0-9])${term}(?![A-Za-z0-9])`, 'i');
+          return entry.texts.some(t => re.test(t));
+        }
+        const foldedTerm = foldSearch(term);
+        return foldedTerm.length >= 2 && entry.foldedTexts.some(t => t.includes(foldedTerm));
+      });
+      if (!matchedGroup) continue;
+      for (const alias of group) {
+        const key = foldSearch(alias);
+        if (key.length >= 2 && !GENERIC_SERIES_WORDS.has(key)) {
+          pushMap(byCoreName, key, entry);
+          if (!entry.coreNames.includes(alias)) entry.coreNames.push(alias);
+        }
+      }
+    }
   }
   // 供無空白前/後綴最長匹配用（依長度由長到短）
   const longCoreNames = [...byCoreName.entries()]
@@ -404,14 +525,15 @@ function extractCatalogSeries(name, seriesIndex) {
   return null;
 }
 
-// 拆出稀有度與版本詞的純函式（供原始字串與抽離周年後的字串共用）。
-function extractRarityAndRegion(text) {
+// 拆出稀有度（含語意俗稱）與版本詞的純函式（供原始字串與抽離周年後的字串共用）。
+function extractRarityAndRegion(text, game = null) {
   const rarities = [];
+  const semanticGroups = [];
   // 先拆黏連版本詞（「皮卡丘台版」「台版皮卡丘」「五條悟SR★日版」），再拆黏連稀有度（「阿爾宙斯UR」「ピカチュウSAR」「五條悟SR★」「日向翔陽極P」）；
   // EX、GX、VSTAR 等卡名字尾不在 TOKEN_TO_CODE 內，不受影響。
   let rest = String(text ?? '').normalize('NFKC')
-    .replace(/(^|\s)(日文版|日版|台版|美版|韓版)(?=[^\s])/g, '$1$2 ')
-    .replace(/([^\s])(日文版|日版|台版|美版|韓版)(?=\s|$)/g, '$1 $2');
+    .replace(GLUED_VERSION_LEAD_RE, '$1$2 ')
+    .replace(GLUED_VERSION_TRAIL_RE, '$1 $2');
   if (GLUED_RARITY_SUFFIX_RE) {
     rest = rest.replace(GLUED_RARITY_SUFFIX_RE, (match, before, code) => TOKEN_TO_CODE.has(code.toLowerCase()) ? `${before} ${code}` : match);
   }
@@ -420,12 +542,18 @@ function extractRarityAndRegion(text) {
   const kept = [];
   for (const token of rest.split(/\s+/).filter(Boolean)) {
     const upper = token.toUpperCase();
-    const rarityCode = TOKEN_TO_CODE.get(token.toLowerCase());
+    const lower = token.toLowerCase();
+    const rarityCode = TOKEN_TO_CODE.get(lower);
+    const semanticGroup = !rarityCode ? SEMANTIC_RARITY_TOKEN_TO_GROUP.get(lower) : null;
     if (rarityCode) rarities.push(rarityCode);
+    else if (semanticGroup) {
+      semanticGroups.push(semanticGroup);
+      rarities.push(...expandSemanticRarityGroup(semanticGroup, game));
+    }
     else if (VERSION_WORDS.has(token) || VERSION_WORDS.has(upper)) region ||= VERSION_WORDS.get(token) || VERSION_WORDS.get(upper);
     else kept.push(token);
   }
-  return { name: kept.join(' '), rarities: [...new Set(rarities)], region };
+  return { name: kept.join(' '), rarities: [...new Set(rarities)], semanticGroups: [...new Set(semanticGroups)], region };
 }
 
 // 回傳 {q, name, rarities, region}（以及有需要時附帶 rarityOnly:true 與／或 series:{kind, label, terms, ...}）；
@@ -437,6 +565,7 @@ export function parseSearchQuery(query, options = {}) {
 
   const seriesIndex = options?.seriesIndex || null;
   const regionFilter = options?.region || 'ALL';
+  const explicitGame = normalizeGameContext(options?.game);
   const normalized = q.normalize('NFKC');
 
   // 1) 先嘗試抽離複合查詢中的周年特徵（例如「30th皮卡丘」「皮卡丘30th台版」「30周年皮卡丘 SAR」）
@@ -444,7 +573,7 @@ export function parseSearchQuery(query, options = {}) {
   let working = normalized;
   const ann = extractAnniversary(normalized);
   if (ann) {
-    const afterAnn = extractRarityAndRegion(ann.rest);
+    const afterAnn = extractRarityAndRegion(ann.rest, explicitGame);
     // 只有扣除周年、稀有度、版本詞後仍有非空卡名／卡號時，才視為複合系列＋卡片搜尋；
     // 若剩餘為空（例如單搜「30th 日版」「30th SAR」），退回不拆周年，讓 30th 維持當系列查詢。
     if (afterAnn.name) {
@@ -453,19 +582,20 @@ export function parseSearchQuery(query, options = {}) {
     }
   }
 
-  // 2) 拆稀有度與版本詞
-  let { name, rarities, region } = extractRarityAndRegion(working);
+  // 2) 拆稀有度（含語意俗稱）與版本詞
+  let { name, rarities, semanticGroups, region } = extractRarityAndRegion(working, explicitGame);
 
   // 3) 若尚未拆出周年特徵且有提供 seriesIndex，嘗試依 catalog.series 拆出系列代碼／系列號／核心系列名
   if (!seriesFeature && seriesIndex && name) {
     const catSeries = extractCatalogSeries(name, seriesIndex);
     if (catSeries && catSeries.name) {
       // 拆掉系列後，對剩餘文字再補一次尾部黏連稀有度／版本檢查（例如「M6a皮卡丘SAR」已在步驟 2 拆過，此處處理「皮卡丘台版M6a」等）
-      const refined = extractRarityAndRegion(catSeries.name);
+      const refined = extractRarityAndRegion(catSeries.name, explicitGame);
       if (refined.name) {
         seriesFeature = catSeries.feature;
         name = refined.name;
         if (refined.rarities.length) rarities = [...new Set([...rarities, ...refined.rarities])];
+        if (refined.semanticGroups.length) semanticGroups = [...new Set([...semanticGroups, ...refined.semanticGroups])];
         if (!region && refined.region) region = refined.region;
       }
     }
@@ -475,6 +605,17 @@ export function parseSearchQuery(query, options = {}) {
   if (seriesFeature && seriesIndex) {
     const resolved = matchSeriesIndex(seriesFeature, seriesIndex, { region: regionFilter !== 'ALL' ? regionFilter : (region || 'ALL') });
     seriesFeature = { ...seriesFeature, ids: resolved.ids, allIds: resolved.allIds };
+    // 若呼叫端未指定 game，但解析出的系列全部屬於單一遊戲（如 OP05→onepiece、咒術迴戰→union-arena），
+    // 重新依該遊戲上下文收斂語意稀有度展開（例如「OP05 五檔 異圖」→ onepiece 異圖清單）。
+    if (!explicitGame && semanticGroups.length && resolved.matched?.length) {
+      const games = [...new Set(resolved.matched.map(e => normalizeGameContext(e.game)).filter(Boolean))];
+      if (games.length === 1) {
+        const directCodes = extractRarityAndRegion(working, games[0]).rarities;
+        const refinedCodes = seriesFeature ? extractRarityAndRegion(name, games[0]).rarities : [];
+        const semanticCodes = semanticGroups.flatMap(g => expandSemanticRarityGroup(g, games[0]));
+        rarities = [...new Set([...directCodes, ...refinedCodes, ...semanticCodes])];
+      }
+    }
   }
 
   if (!seriesFeature && !rarities.length && (!name || !region)) return plain;
@@ -507,5 +648,20 @@ for (const system of TAXONOMY.systems || []) {
     if (franchise.status !== 'active' || !franchise.scope?.gameId) continue;
     for (const name of [franchise.nameZh, franchise.nameOriginal, ...(franchise.aliases || [])]) if (foldSearch(name)) hintIndex.set(foldSearch(name), { gameId: franchise.scope.gameId, franchiseId: franchise.id });
   }
+}
+// ADR 0064：補齊玩家社群高頻縮寫導向（只作空結果導向提示，不改寫資料庫）。
+for (const [alias, target] of [
+  ['ptcg', { gameId: 'pokemon', franchiseId: 'pokemon' }],
+  ['opcg', { gameId: 'onepiece', franchiseId: 'onepiece' }],
+  ['海賊王', { gameId: 'onepiece', franchiseId: 'onepiece' }],
+  ['海賊', { gameId: 'onepiece', franchiseId: 'onepiece' }],
+  ['ygo', { gameId: 'yugioh', franchiseId: 'yugioh' }],
+  ['ws', { gameId: 'weiss-schwarz', franchiseId: null }],
+  ['ua', { gameId: 'union-arena', franchiseId: null }],
+  ['dbfw', { gameId: 'dragonball-fw', franchiseId: 'dragonball' }],
+  ['七龍珠', { gameId: 'dragonball-fw', franchiseId: 'dragonball' }]
+]) {
+  const key = foldSearch(alias);
+  if (key && !hintIndex.has(key)) hintIndex.set(key, target);
 }
 export const gameHintFor = query => hintIndex.get(foldSearch(query)) || null;

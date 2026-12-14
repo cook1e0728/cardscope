@@ -1,11 +1,105 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-10（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-14（台灣）｜更新者：Antigravity
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## Supabase Egress 止血優化 ＋ Weiß Schwarz 5 部白名單擴充（ADR 0065，2026-12-14）
+- **Supabase Egress 與 Log Ingestion 止血優化（零刪功能）**：
+  - **3 大元凶診斷**：(1) kv-snapshots.yml 每日全量掃主庫＋ip2（含 metadata JSONB，為 ip2 吃滿 5.40 GB 最大元凶）與 ackground-jobs.yml catalog-sync 每 6 小時重跑；(2) Worker providers/read-api.mjs Edge Cache TTL 僅 60 秒，且 loadCatalogShared／loadProductSets 冷啟動無 KV 快取全拉兩庫；(3) 爬蟲 SEO 頁快取僅 10 分鐘且負向 404 未進 Edge Cache（推高 Log Ingestion 1.39 GB）。
+  - **快取與排程降流**：providers/read-api.mjs 分離 Cloudflare Edge Cache TTL（30m–6h）與用戶端 SHORT_CACHE（維持 100% API Parity）、loadCatalogShared／loadProductSets 接入 SNAPSHOT_KV（6h TTL＋背景 SWR＋寫入節流，partial／fallback 不寫 KV）、SEO 正向 Edge Cache 拉長至 12 小時＋404 負向 10 分鐘進 Edge Cache；.github/workflows/kv-snapshots.yml 收斂為 pack-prizes,series-hits 每日一次、catalog-coverage,sitemaps 每週兩次（,4）；.github/workflows/background-jobs.yml 收斂為 catalog-sync 每日一次（ 2 * * *）、price-archive 每日一次（ 15 * * *）。整體預估 GitHub Actions 掃描省 70%–75%、Worker 唯讀與冷啟動省 80%–95%、SEO 穿透與 Log Ingestion 省 85%–95%，將主庫與 ip2 壓回免費方案 5 GB Egress / 1 GB Log Ingestion 水位內。
+- **Weiß Schwarz 5 部人氣作品白名單擴充（ADR 0065）**：
+  - **官方編號核對（2026-12-14）**：rieren（葬送的芙莉蓮：JP g SFN / EN 83）、spy-family（間諜家家酒：JP X SPY / EN 8）、oshi-no-ko（我推的孩子：JP f OSK / EN }）、occhi-the-rock（孤獨搖滾：JP a BTR / EN y）、ttack-on-titan（進擊的巨人：JP 5 AOT / EN M）。
+  - **同步參數化與前台／搜尋串接**：providers/official-ip-sync.mjs 新增 WEISS_TITLES 5 部白名單並參數化 weissSeriesRow／weissCardRows／weissEnglishRows（預設仍為 rieren 零破壞、英文首頁抓一次共用、維持 1.1s 間隔、只新增不覆蓋、保留 SAMPLE 浮水印規則與 -P 推廣卡號）；同步更新 data/game-taxonomy.json、series-band.js（作品快選）、providers/search-query.mjs（作品交集）、data/weiss-schwarz-search-aliases.json（補 19 筆角色別名至 42 筆）與 docs/adr/0065-weiss-schwarz-curated-titles-expansion.md。
+  - **五語系字典同步**：locales/{zh-TW,ja,en,ko,zh-CN}.json 同步至 **1,304 鍵**（+4 / -0：間諜家家酒、我推的孩子、孤獨搖滾、進擊的巨人；indent=1、UTF-16 sort()、純 LF、無 BOM）。
+- **全量驗收結果**：
+  - pm.cmd run check：Exit 0。
+  - pm.cmd test：**1,513 / 1,513 通過**（0 fail，13.48s；含同步更新 	est/scheduled-sync.test.mjs 新排程斷言）。
+  - ode scripts/i18n-keys.mjs --check：五語系皆 **1,304 鍵，缺 0，多 0**。
+  - ode scripts/beta-browser-smoke.mjs（Edge Chromium 對本機獨立 server.mjs 實跑）：Exit 0（mobile-390／mobile-430／desktop／phase-two／sidebar／collection-page／zoom-200 全通過）。
+  - 換行與 Diff 衛生：docs/AGENT_BATON.md 整檔純 CRLF，其餘全部修改／新增檔純 LF、0 BOM，git diff --check -- ':!docs/AGENT_BATON.md' Exit 0。
+- **Claude Code 驗收與部署提醒**：
+  1. 本輪與前兩輪同在分支 gy/community-launch-polish 上，合併至 main 後請務必執行 px wrangler deploy（讓 Edge Cache／SNAPSHOT_KV 降流與前台 5 部 WS 作品捷徑立即生效）。
+  2. 若要立即同步 4 部 WS 新卡至正式庫，可手動至 GitHub Actions 觸發 ackground-jobs.yml 的 catalog-sync（否則將由每日  2 * * * 自動執行）。
+
+## 搜尋法全展開（1+2+3+4）＋ 熱門作品前台捷徑與 UA 增量同步（A+C，2026-12-14，分支 `agy/community-launch-polish`）
+- **搜尋法 4 大升級（零 DB 變更、零寫入 `name_zh`）**：
+  1. **遊戲王與七龍珠超 FW 查詢期俗稱展開**：新增 `data/yugioh-search-aliases.json`（28 筆台港高頻零歧義俗稱，如 `增G`/`灰流`/`泡影`/`鮮花`/`尼比魯`/`三戰`/`一滴`/`閃刀`/`天盃龍` → 官方英文卡名）與 `data/dragonball-fw-search-aliases.json`（24 筆，如 `超賽`/`自在極意`/`布羅利`/`貝吉塔`/`達爾`/`弗力札`/`魔人普烏`/`貝吉特`/`悟吉塔` → 一對多繁中／日文／英文官方卡名），於 `providers/search-aliases.mjs` 註冊 `yugioh`／`dragonball-fw` 與縮寫正規化（`ygo`/`dbfw`/`dragonball`/`unionarena`）。
+  2. **UA／WS 參戰作品名接入 `buildSeriesIndex` 複合搜尋**：`providers/search-query.mjs` 新增 `FRANCHISE_SERIES_GROUPS`（14 部跨語作品群組：咒術迴戰、獵人、鬼滅之刃、刀劍神域/SAO、死神/BLEACH、魯路修/Code Geass、我的英雄學院/我英、賽馬娘、芙莉蓮/葬送的芙莉蓮、我推的孩子/我推、防風少年、轉生史萊姆、進擊的巨人、藍色監獄），支援「作品系列 × 卡片特徵」交集命中（如 `咒術迴戰 五條悟`、`獵人 奇犽`、`鬼滅 煉獄`、`葬送的芙莉蓮 費倫`），單詞如 `芙莉蓮 SP` 不誤拆。
+  3. **稀有度／異圖／簽卡／金卡／漫畫卡 語意展開**：`providers/search-query.mjs` 支援獨立 token `金卡`、`異圖`/`平行`/`特圖`/`PAR`、`簽卡`/`簽名`/`金簽`、`漫畫`/`漫畫卡`/`漫畫背景`、`色違`/`閃卡`、`金亮`、`半鑽`（補 `secret rare`）、`25鑽`/`QCSER`（補 `qcsr` / `quarter century secret rare`），依 `options.game` 或系列推斷遊戲上下文，並避開「金色」「黃金」「平行世界」「漫畫家」「閃電」等一般卡名誤拆。
+  4. **一對多別名展開＋四段複合組合串聯**：`providers/search-aliases.mjs` 向下相容 `expandsTo: string | string[]`（上限 4 筆）並新增 `expandSearchAliasVariants`；`providers/read-api.mjs` 與 `server.mjs` 於原查詢 0 筆時以單次查詢將多候選併入 `p_patterns`（遵守 `SEARCH_PATTERNS_MAX=12` 與共用 Worker subrequest budget），完整保留 `seriesIds`、`rarities`、`region`（如 `OP05 五檔 異圖`、`咒術迴戰 五條悟 簽卡`、`增G 25th 日版`、`達爾`）。
+- **熱門動漫作品前台捷徑（1-C）**：
+  - `data/game-taxonomy.json` 為 `weiss-schwarz` 的 `frieren` 補 `query: "芙莉蓮"`，並為 `union-arena` 補齊 8 部台灣高關注精選作品（咒術迴戰、HUNTER×HUNTER 獵人、鬼滅之刃、刀劍神域、BLEACH 死神、Code Geass 反叛的魯路修、我的英雄學院、賽馬娘）。
+  - `index.html`、`series-band.js`、`look-v2.css`（第 15 節）於首頁 `#channels` 下方新增 `#homeFranchises`（`.franchise-shortcuts`），並於 `union-arena`／`weiss-schwarz` 圖鑑頁 `#seriesBand` 頂部同步顯示該遊戲的作品快選膠囊列；點擊走事件委派 `window.openFranchiseShortcut(gameId, query)`（零 inline `on*=`、44px 觸控高度、單一左緣對齊、再點一次清除篩選）。
+- **UNION ARENA 增量同步工作流就緒（1-A）**：
+  - `.github/workflows/background-jobs.yml` 新增 `union-arena-sync`（支援 `workflow_dispatch` 手動觸發與每週日 `15 21 * * 6` 排程），呼叫 `scripts/import-union-arena.mjs` 執行 `plan-new` → `apply` 並清理暫存檔；未設定 `SUPABASE2_URL`／`SUPABASE2_SERVICE_KEY` 時優雅跳過（Exit 0），不影響既有排程。
+- **Weiß Schwarz 多作品擴充（唯讀評估完成，待使用者點名清單）**：
+  - 現行硬編碼位於 `providers/official-ip-sync.mjs`（日版 `FRIEREN_TITLE = '147'`、英文版 `FRIEREN_TITLE_EN = '183'`，以及 `weissSeriesRow`／`weissCardRows`／`weissEnglishRows` 的 `weiss-frieren-*`／`frieren`／`'芙莉蓮'`）。
+  - 本輪未更動正式庫，待使用者確認想新增的作品清單（例如 Re:Zero 等）後，改為 `WEISS_TITLES = [{ id, jpTitleId, enTitleId, aliasZh }]` 陣列參數化即可開啟多作品同步。
+- **五語系同步**：`locales/{zh-TW,ja,en,ko,zh-CN}.json` 同步至 **1,300 鍵**（+10 / -0：熱門作品快選、熱門動漫作品捷徑與 8 部 UA 正式動漫譯名；`indent=1`、UTF-16 `sort()`、純 LF、無 BOM）。
+- **驗證結果**：
+  - `npm.cmd run check`：Exit 0。
+  - `npm.cmd test`：**1,509 / 1,509 通過**（0 fail，13.44s）。
+  - `node scripts/i18n-keys.mjs --check`：五語系皆 **1,300 鍵，缺 0，多 0**。
+  - `node scripts/beta-browser-smoke.mjs`（Edge Chromium 對本機 `server.mjs` 實跑）：Exit 0（`mobile-390`／`mobile-430`／`desktop`／`phase-two`／`sidebar`／`collection-page`／`zoom-200` 全通過）。
+  - 換行與 Diff 衛生：`docs/AGENT_BATON.md` 整檔純 CRLF，其餘全部修改／新增檔純 LF、0 BOM，`git diff --check -- ':!docs/AGENT_BATON.md'` Exit 0。
+- **Claude Code 驗收與部署重點**：
+  1. 本輪同在分支 `agy/community-launch-polish` 上，合併後執行 `npx wrangler deploy` 即可，**無須重跑 `kv-snapshots`**（未動 `pages.xml` 與 DB migration）。
+  2. 建議抽測：首頁與 UA／WS 頁熱門作品快選膠囊、搜尋 `咒術迴戰 五條悟 簽卡`／`OP05 五檔 異圖`／`增G`／`達爾`／`芙莉蓮 費倫`。
+
+## ADR 盤點鬆綁與實作（ADR 0064，2026-12-14，分支 `agy/community-launch-polish`，基於 `addd91f`）
+- **盤點結論（全庫 61 份既有 ADR）**：
+  - **保留不動（45 份硬紅線）**：法務與 API 授權（`0058`、`0063` 核心條款、`0060` 安全紅線）、著作權外連與 48h 下架合規（`0027`–`0031`/`0034`/`0055`/`0057`）、無 cookie 與同步密碼學安全（`0059`）、9 萬張卡身分完整性（`0001`–`0024`/`0026`/`0032`/`0035`/`0037`–`0041`/`0043`/`0053`/`0062`）、DB 容量防爆（`0042` 寫入門檻 `0.5`、`0046`）、UI 核心骨架（`0051`/`0054`/`0056`/`0061`）。
+  - **修訂標頭（9 份，保留歷史不刪檔）**：`0025`（補註 `0039`/`0043`）、`0036`（`amended`）、`0044`（`amended`）、`0045`（`superseded`）、`0047`（`amended`）、`0048`（`superseded`）、`0050`（`amended`）、`0052`（`amended`）、`0063`（由 `proposed` 修正為 `accepted`）。
+  - **新增總決策**：`docs/adr/0064-adr-review-and-community-launch-relaxations.md`（純 LF）。
+- **全站 5 項安全鬆綁實作（零法律風險、零刪功能、不動 DB Schema 與 `pages.xml`）**：
+  - **A. 免登入唯讀圖文分享清單網址（`?view=list`，鬆綁 `0045`/`0059`）**：`collection-store.js` 新增 `SHARED_LIST_MAX=30`、`encodeSharedList`/`decodeSharedList`（僅帶 `t` 與驗證過實體卡 ID，過濾非法與 `__proto__`/XSS 字元，絕不帶備註／成本／同步碼）；`navigation-state.js`、`index.html`、`game-switcher.js`、`side-nav.js`、`providers/seo.mjs`（`noindex` 不進 sitemap）支援 `?view=list`；`ui-enhancements.js` 收藏頁摘要新增 `#collShareLink` 分享連結鈕與唯讀分享清單頁（並發 6 載入卡牆＋參考價小計＋複製文字清單＋建立我的清單）；`look-v2.css` 第 14 節補樣式。
+  - **B. 參考價有效視窗對齊 DB `14 天`＋平價卡誠實提示（鬆綁 `0036`/`0045`/`0052 Q11`，保留 `0042` 門檻）**：`providers/tcgdex-pricing.mjs` `TCGDEX_PRICING_MAX_AGE_MS` 調整為 `14 天`；`providers/collection-valuation.mjs`、`ui-enhancements.js` 與 `index.html` `#sources` 同步對齊 14 天過期門檻（懸停小卡保留 `>7 天` 輕量「較舊」提示）；無快照原因改為「尚無參考價（平價卡或無來源）」。
+  - **C. 收藏頁與面交計算機全線接入 `localPrice()` 多幣別＋修復英文收藏頁 P2（鬆綁 `0036`/`0045`）**：單卡參考價、總值摘要／詳情、走勢 SVG 與面交計算機全面改用 `localPrice()`（繁中維持 `NT$` 不變、購入成本區維持明確 `NT$`）；`renderCollAccount()` 補齊 `t()`；`look-v2.css` 修正 `#collListSwitch button` 英文膠囊間距。
+  - **D. 多語版本詞＋航海王社群俗稱展開＋IP 縮寫導向（擴充 `0044 Q6`/`0052 Q8`）**：`providers/search-query.mjs` 擴充 26 個多語版本詞（含 `繁中版`/`英版`/`EN`/`English`/`日本語`/`韓文版` 等，且不誤拆 `BETB EN060` 卡號）與 `PTCG`/`OPCG`/`海賊`/`YGO`/`WS`/`UA`/`DBFW` `gameHintFor`；新增 `data/onepiece-search-aliases.json`（28 筆台港高頻零歧義俗稱，只作查詢期展開不寫入 `name_zh`）並掛載於 `providers/search-aliases.mjs`。
+  - **E. 日本網購現售價安全擴充至全 7 大 IP（鬆綁 `0060` 試點範圍）**：`providers/shop-listings.mjs`、`providers/ebay-listings.mjs`（`HYPHEN_NUMBER` 補支援 UA `UA01BT/CGH-1-004`）與 `price-timeline.js` 開放 `pokemon`/`onepiece`/`yugioh`/`weiss-schwarz`/`haikyuu`/`dragonball-fw`/`union-arena` 全 7 大 IP，100% 保留 `0060` 限流、配額、快取、白名單與不入庫紅線。
+  - **五語系同步**：`locales/*.json`（`zh-TW`/`ja`/`en`/`ko`/`zh-CN`）同步至 **1,290 鍵**（+33 / -13，`indent=1`、UTF-16 `sort()`、純 LF）。
+- **驗證結果**：
+  - `npm.cmd run check`：Exit 0。
+  - `npm.cmd test`：**1,505 / 1,505 通過**（0 fail，含新增 `test/shared-list.test.mjs` 與擴充測試）。
+  - `node scripts/i18n-keys.mjs --check`：五語系皆 **1,290 鍵，缺 0，多 0**。
+  - `node scripts/beta-browser-smoke.mjs`（Edge Chromium 本機實跑）：Exit 0（390/430/1440、phase-two、sidebar、collection-page、zoom-200 全通過）。
+  - 換行與 Diff 衛生：`docs/AGENT_BATON.md` 整檔純 CRLF，其餘全部修改／新增檔純 LF、0 BOM，`git diff --check -- ':!docs/AGENT_BATON.md'` Exit 0。
+- **Claude Code 驗收與部署重點**：
+  1. 本輪與上輪同在分支 `agy/community-launch-polish` 上，合併後執行 `npx wrangler deploy` 即可，**不需要跑 `kv-snapshots`**（未動 `pages.xml` 與 DB migration）。
+  2. 建議額外抽測：`/?view=list&t=wish&ids=pokemon-tcgdex-ja-sv8a-217`（唯讀圖文清單）、英文語系收藏頁與面交計算機多幣別＋Google 登入鈕翻譯、搜尋「五檔」／「Charizard EN」／「PTCG」、以及遊戲王／UA 卡片詳細頁之日本網購查詢資格。
+
+## 社群公開上線前打磨：UX／視覺／法律合規／五語系同步（2026-12-13，分支 `agy/community-launch-polish`，基於 `main@d32092a`）
+- **定位與原則**：對標知名 TCG 網站補齊社群公開上線前 P0／P1 缺口，**零功能刪減**、嚴守既有 ADR（0028／0031／0044／0045／0058／0059／0063），未改動 `pages.xml` 與資料庫（詳細評估與核對表見 `docs/LAUNCH_READINESS_20261213.md`）。
+- **本輪改動摘要**（共 36 個既有檔修改 + 新增 `docs/LAUNCH_READINESS_20261213.md`，程式碼／JSON 全純 LF，僅本檔維持 CRLF）：
+  - **法律合規與後端／Worker 防護**：`#rights` 補齊 7 大 IP 正式權利人歸屬（含芙莉蓮與 UA 聯名）及 4 項標準 Notice & Takedown 要件（5 工作天核實、48 小時移除）；新增 `#terms` 使用條款並於 `.info-toc` 與頁尾加入直達連結；`#privacy`／`#sources` 事實對齊（補揭露 UA 圖片代理 30 天、eBay 縮圖 `i.ebayimg.com`、全部實際 `localStorage` 鍵、Google 授權撤銷連結、未成年提醒、ADR 0063 eBay 分格與 PokeAPI BSD-3 歸屬）；`providers/read-api.mjs` 與 `server.mjs` 為 `/api/images/onepiece` 補 `X-Robots-Tag: noindex, noimageindex`、`Cross-Origin-Resource-Policy: same-origin`、`Sec-Fetch-Site: cross-site` 回 403 與新版 `CardSeek/1.0` UA；`server.mjs` 日誌遮罩同步遮蔽 `q=`；同步 `data/game-taxonomy.json`、`data/source-registry.json`、`providers/registry.mjs`、`providers/seo.mjs`。
+  - **功能與 UX／HCI 升級**：詳情頂列「價格 ↓」改「跳至價格」並補「分享」鈕（保留左欄「分享此卡」）；新增全站統一 Toast（`window.cardseekToast`）與自動 2.5 秒還原；系列頁 `#selectedProduct` 新增「分享此系列」；詳情「版本與資料來源」顯示卡片 ID＋一鍵複製與勘誤直達；收藏頁外顯情境複製鈕 `#collQuickCopy`（依全部／願望單／可換切換，向下相容 `regionLabel`）；支援繪師搜尋 URL `?illustrator=` 持久化；搜尋零結果補 `.empty-recovery` 熱門詞與全部遊戲入口；價格走勢粒度／均線／基準日收進 `<details class="ptl-adv">進階分析</details>`（零刪功能）、SVG 極值標籤白描邊避讓、`data-ebay-ask` 獨立成 `.ebay-ask-row`。
+  - **視覺質感與無障礙（`look-v2.css` 第 13 節）**：修復 375px 寶可夢頁底部導覽列深底紅字對比（鎖定高對比米白／純白＋亮金圓點）；面交計算機焦點框改 `2px solid var(--v2-ink)`；補英文／非中日文 `.hero-seg + .hero-seg` 詞間距（修 `number,or`、`cardside` 黏字）；375px 3 張連圖改橫滑放大（保留 CSS 模糊背景）；375px `#sources` 表格改 `table-layout:auto` 配捲動陰影零裁切；頁首語言改單色 SVG 地球；補齊 2 處 `<44px` 連結、`.detail-actions` 單數末鈕跨滿欄、手機 `#seriesProgress` 進度條獨立成行、頁尾桌機 4 欄齊左。
+  - **五語系同步**：`i18n.js` 與 `scripts/i18n-keys.mjs` 納入 `footer.brand-footer` 掃描與首頁 `<title>` 翻譯，五語系（`zh-TW`/`ja`/`en`/`ko`/`zh-CN`）同步至 **1,270 鍵**（+201 / -17，`indent=1`、UTF-16 `sort()`、純 LF），日文收藏鈕精簡為 `コレクション追加`、英文修正插畫單複數與站名。
+- **驗證結果**：
+  - `npm.cmd run check`：Exit 0。
+  - `npm.cmd test`：**1,499 / 1,499 通過**（0 fail，14.13s；含同步更新 3 支靜態契約測試 regex：`test/audit-batch3.test.mjs`、`test/search-compound.test.mjs`、`test/swarm-audit-fixes.test.mjs`）。
+  - `node scripts/i18n-keys.mjs --check`：五語系皆 **1,270 鍵，缺 0，多 0**。
+  - `node scripts/beta-browser-smoke.mjs`（Edge Chromium 本機實跑）：Exit 0（`mobile-390`／`mobile-430`／`desktop`／`phase-two`／`sidebar`／`collection-page`／`zoom-200` 全通過）。
+  - `git diff --check`：Exit 0（0 尾端空白、0 衝突標記）。
+  - 多視口多語系 Playwright 視覺驗證（`1440×900` + `375×812`，16 張 2× 截圖，0 `pageerror`、0 水平溢位、0 個 `<44px` 可見非行內文按鈕、15/15 斷言 PASS；未經 iPhone 實機）。
+- **Claude Code 驗收與部署清單**：
+  1. 審查 `agy/community-launch-polish` diff 與測試（確認 PR 觸發 `beta-reliability.yml` 全綠）。
+  2. 合併 PR 至 `main` 後執行 `npx wrangler deploy`（`wrangler.toml` `[build]` 會自動重產 Worker assets 與 `_headers`）。
+  3. **不需要跑 `kv-snapshots`**（本輪未更動 `pages.xml` 與資料庫資料）。
+  4. **建議正式站抽測 URL**：
+     - `https://cardseektcg.com/`（繁中＋切英文驗證頁首 SVG 地球、Hero 副標間距、`<title>` 與頁尾 8 連結全英文）
+     - `https://cardseektcg.com/?game=pokemon&series=pokemon-official-tw-m6a&region=TW`（375px 手機驗證底部導覽米白高對比與進度條獨立列）
+     - `https://cardseektcg.com/?card=pokemon-tcgdex-ja-sv8a-217`（驗證「跳至價格」＋「分享」、展開「版本與資料來源」卡片 ID、走勢「進階分析」折疊、eBay 獨立按鈕列）
+     - `https://cardseektcg.com/?view=privacy#terms`、`#sources`、`#rights`（驗證 7 大 IP 歸屬、48h 下架流程、手機表格不裁切）
+     - `https://cardseektcg.com/?view=collection`（繁中／英文驗證情境複製鈕 `#collQuickCopy`）
+     - `curl -I -H "Sec-Fetch-Site: cross-site" "https://cardseektcg.com/api/images/onepiece?url=..."`（確認回 `403`；正常同源請求確認帶 `X-Robots-Tag: noindex, noimageindex` 與 `Cross-Origin-Resource-Policy: same-origin`）。
+- **P2 留待決策與後續追蹤**：
+  - 英文收藏頁 2 處微調（實眼抽查發現）：「用 Google 登入同步」按鈕納入五語系 `t()`；375px 英文 `All collected 1` 分頁膠囊略寬微調。
+  - 收藏頁／面交計算機多幣別購入成本模型（ADR 0045 延伸）、多語第二／三階段（`docs/I18N_PLAN.md`）、只讀收換／牌組分享 URL、進階遊戲屬性篩選，以及既有資料面項目（繪師索引、台版 1.6MB PNG 頻寬、遊戲王佔位圖、航海王 ~40 張異圖校對、七龍珠 FB11-121 重複排查）。
 
 ## 航海王缺圖：轉送卡住改抓無版本號網址（2026-12-12，PR #156 b123954，Worker 57fbcc51）
 - 原因：官方圖床對少數 `?版本號` 網址在部分 Cloudflare 節點卡住（30 秒仍無回應），佔滿每 isolate 4 個名額，其餘排隊 4 秒回 502，前端顯示「尚未收錄可公開顯示的圖片」。

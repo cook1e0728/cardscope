@@ -114,10 +114,13 @@ test('C1-C4 pages: sources table lists eBay as planned and SNKRDUNK as link-only
   assert.match(rights, /<h2 id="rightsTitle">權利人聯絡與移除流程<\/h2>/);
   assert.match(rights, /<a href="mailto:contact@cardseektcg.com">/);
   assert.match(rights, /href="\/\.well-known\/security\.txt"/);
+  assert.match(rights, /各作品權利與商標歸屬/);
+  for (const holder of ['GAME FREAK', 'Eiichiro Oda', 'KONAMI', 'bushiroad', '葬送のフリーレン', '古舘春一', 'BIRD STUDIO', 'UNION ARENA', '5 個工作天內', '48 小時內', '善意確信']) assert.ok(rights.includes(holder), holder);
+  assert.doesNotMatch(rights, /只顯示小圖|僅顯示小圖/, '不得宣稱只顯示小圖');
   assert.doesNotMatch(rights + sources, /\son\w+=|javascript:|<script|TODO|example\.invalid|〈/i);
   const footer = html.match(/<footer class="brand-footer">[\s\S]*?<\/footer>/)[0];
-  assert.match(footer, /<a href="https:\/\/www\.dbs-cardgame\.com\/fw\/asia-tc\/">七龍珠超 Fusion World<\/a>/);
-  assert.match(footer, /<a href="https:\/\/www\.unionarena-tcg\.com\/jp\/">UNION ARENA<\/a>/);
+  assert.match(footer, /<a href="https:\/\/www\.dbs-cardgame\.com\/fw\/asia-tc\/" target="_blank" rel="noopener noreferrer">七龍珠超 Fusion World<\/a>/);
+  assert.match(footer, /<a href="https:\/\/www\.unionarena-tcg\.com\/jp\/" target="_blank" rel="noopener noreferrer">UNION ARENA<\/a>/);
   // 全站不放廣告與寫死的聯盟參數；依 ADR 0060，price-timeline.js 允許樂天網域白名單／credit 與 API affiliate===true 旗標判斷，index.html 維持原嚴格檢查
   const timeline = await readFile(new URL('price-timeline.js', root), 'utf8');
   assert.doesNotMatch(html, /[?&](?:campid|mkcid|mkrid|toolid|customid|aff\w*|ref=)\b|affiliate|partnerize|rakuten/i);

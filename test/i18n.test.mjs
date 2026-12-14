@@ -105,10 +105,10 @@ test('選單：標出目前語系；點別的語系會存起來並重新整理�
   assert.equal(input.attrs.placeholder, 'Search card names');
 });
 
-test('關於頁與隱私頁：不改 index.html 結構，以文字節點翻譯並保留內部連結與英文專有名詞', () => {
+test('關於頁、隱私頁與頁尾：不改 index.html 結構，以文字節點翻譯並保留內部連結與英文專有名詞', () => {
   assert.deepEqual(
-    keysFromInfoPages('<section class="info-page"><h2>隱私說明</h2><p>請寄信到 <a href="mailto:a@b.c">a@b.c</a>。</p></section>'),
-    ['隱私說明', '請寄信到']
+    keysFromInfoPages('<section class="info-page"><h2>隱私說明</h2><p>請寄信到 <a href="mailto:a@b.c">a@b.c</a>。</p></section><footer class="brand-footer"><b>好卡在 CardSeek</b><a href="/?view=privacy#terms">使用條款</a></footer>'),
+    ['隱私說明', '請寄信到', '好卡在 CardSeek', '使用條款']
   );
   const titleText = { nodeType: 3, nodeValue: '隱私說明' };
   const leadText = { nodeType: 3, nodeValue: '請寄信到 ' };
@@ -116,15 +116,18 @@ test('關於頁與隱私頁：不改 index.html 結構，以文字節點翻譯�
   const link = { nodeType: 1, childNodes: [mailText] };
   const p = { nodeType: 1, childNodes: [leadText, link, { nodeType: 3, nodeValue: '。' }] };
   const section = { nodeType: 1, childNodes: [{ nodeType: 1, childNodes: [titleText] }, p] };
+  const footerText = { nodeType: 3, nodeValue: '使用條款' };
+  const footer = { nodeType: 1, childNodes: [{ nodeType: 1, childNodes: [footerText] }] };
   const doc = {
     querySelector: () => null,
-    querySelectorAll: sel => (sel === '.info-page, #aboutIntro, .beta-guidance, #coverageStatus' ? [section] : [])
+    querySelectorAll: sel => (sel === '.info-page, #aboutIntro, .beta-guidance, #coverageStatus' ? [section] : sel === 'footer.brand-footer' ? [footer] : [])
   };
-  const sc = i18n.create({ lang: 'zh-CN', dict: { 隱私說明: '隐私说明', 請寄信到: '请发邮件至' } });
+  const sc = i18n.create({ lang: 'zh-CN', dict: { 隱私說明: '隐私说明', 請寄信到: '请发邮件至', 使用條款: '使用条款' } });
   sc.apply(doc);
   assert.equal(titleText.nodeValue, '隐私说明');
   assert.equal(leadText.nodeValue, '请发邮件至 ');
   assert.equal(mailText.nodeValue, 'contact@cardseektcg.com');
+  assert.equal(footerText.nodeValue, '使用条款');
   assert.equal(p.childNodes[1], link);
 });
 

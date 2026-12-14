@@ -35,7 +35,7 @@
   // 標題旁的 ⓘ：來源與連結、前後觀測時間、適用範圍（PRODUCT_PLAN 第 6 節）；漲跌榜與首頁的最夯用同一份。
   function info(up,down,meta){
     const rows=[...up,...down],from=rows.map(row=>row.from?.date).filter(Boolean).sort()[0],to=rows.map(row=>row.to?.date).filter(Boolean).sort().at(-1);
-    const cmLink='<a href="https://www.cardmarket.com/" target="_blank" rel="noopener">cardmarket.com</a>';
+    const cmLink='<a href="https://www.cardmarket.com/" target="_blank" rel="noopener noreferrer">cardmarket.com</a>';
     const srcLink=`<a href="/?view=privacy#sources" data-spa>${t('資料來源')}</a>`;
     const bigNote=rows.some(row=>Math.abs(Number(row.changePercent))>=BIG)?t('漲跌超過 200% 的卡，多半是成交稀少、少數高價刊登拉動，請先點進去看走勢。'):'';
     return root.infoTip(t('參考價漲跌榜的來源與範圍'),

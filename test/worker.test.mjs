@@ -809,3 +809,192 @@ test('Worker 端限流：依 cf-connecting-ip 計數、忽略 X-Forwarded-For、
   assert.equal(shopLimited.status, 429);
   assert.equal(shopLimited.headers.get('retry-after'), '60');
 });
+
+test('Worker /api/images/onepiece 送出禮貌 User-Agent、補上 X-Robots-Tag 與 CORP，並封鎖 Sec-Fetch-Site: cross-site', async () => {
+  const pngBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const seenHeaders = [];
+  const handler = createWorkerHandler({
+    fetchFn: async (target, init) => {
+      if (String(target).startsWith('https://asia-tc.onepiece-cardgame.com/')) {
+        seenHeaders.push(new Headers(init?.headers || {}));
+        return new Response(pngBytes, { status: 200, headers: { 'Content-Type': 'image/png', 'Content-Length': String(pngBytes.byteLength) } });
+      }
+      throw new Error('unexpected origin fetch');
+    }
+  });
+  const env = {
+    ASSETS: { async fetch() { return new Response('<!doctype html>', { status: 200 }); } }
+  };
+  const imgUrl = `https://cardseektcg.com/api/images/onepiece?url=${encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP05-001.png')}`;
+
+  for (const blocked of ['cross-site', 'Cross-Site', 'CROSS-SITE']) {
+    const res = await handler.fetch(new Request(imgUrl, { headers: { 'Sec-Fetch-Site': blocked } }), env);
+    assert.equal(res.status, 403, `Sec-Fetch-Site: ${blocked} 應回 403`);
+  }
+  assert.equal(seenHeaders.length, 0, '跨站請求不可觸發上游抓取');
+
+  for (const allowed of [null, 'same-origin', 'same-site', 'none']) {
+    const headers = allowed ? { 'Sec-Fetch-Site': allowed } : {};
+    const res = await handler.fetch(new Request(imgUrl, { headers }), env);
+    assert.equal(res.status, 200, `Sec-Fetch-Site: ${allowed || '(absent)'} 應放行`);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex, noimageindex');
+    assert.equal(res.headers.get('cross-origin-resource-policy'), 'same-origin');
+  }
+  assert.ok(seenHeaders.length >= 1);
+  assert.equal(seenHeaders[0].get('user-agent'), 'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)');
+});
+
+test('Egress 降流：catalog／products 冷啟動優先吃 SNAPSHOT_KV（0 DB 請求），且 Edge Cache TTL 與用戶端 SHORT_CACHE 分離', async () => {
+  let dbCalls = 0;
+  let ip2Calls = 0;
+  let failIp2 = false;
+  const fetchFn = async (input) => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    dbCalls++;
+    if (url.host === 'ip2.example.test') {
+      ip2Calls++;
+      if (failIp2) return new Response('ip2 down', { status: 500 });
+    }
+    if (url.pathname.endsWith('/tcg_games')) {
+      return new Response(JSON.stringify([{ id: url.host === 'ip2.example.test' ? 'union-arena' : 'pokemon', nameZh: '測試' }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const kvStore = new Map();
+  const kv = {
+    async get(key) { return kvStore.has(key) ? kvStore.get(key) : null; },
+    async put(key, value) { kvStore.set(key, value); }
+  };
+  const edgeStore = new Map();
+  const edgeCache = {
+    async match(req) { const hit = edgeStore.get(typeof req === 'string' ? req : req.url); return hit ? hit.clone() : undefined; },
+    async put(req, res) { edgeStore.set(typeof req === 'string' ? req : req.url, res.clone()); }
+  };
+  const nowMs = Date.UTC(2026, 11, 14, 10, 0, 0);
+  const env = {
+    SUPABASE_URL: 'https://main.example.test',
+    SUPABASE_SERVICE_KEY: 'main-key',
+    SUPABASE2_URL: 'https://ip2.example.test',
+    SUPABASE2_SERVICE_KEY: 'ip2-key',
+    SNAPSHOT_KV: kv
+  };
+  const runWaitUntil = async () => {
+    const pending = [];
+    return { ctx: { waitUntil(p) { pending.push(Promise.resolve(p)); } }, flush: () => Promise.all(pending) };
+  };
+
+  // 第二庫失敗時不可將 partial catalog 寫入 KV
+  failIp2 = true;
+  {
+    const { ctx, flush } = await runWaitUntil();
+    const h0 = createWorkerHandler({ fetchFn, edgeCache, now: () => nowMs });
+    const res = await h0.fetch(new Request('https://cardseektcg.com/api/catalog'), env, ctx);
+    await flush();
+    assert.equal(res.status, 200);
+    assert.equal(kvStore.has('snapshot:catalog:v1'), false, 'partial catalog 不應寫入 KV');
+  }
+
+  // 正常請求：寫入 KV 與長 Edge Cache（3600s），但回給用戶端仍維持 SHORT_CACHE（60s）
+  failIp2 = false;
+  edgeStore.clear();
+  {
+    const { ctx, flush } = await runWaitUntil();
+    const h1 = createWorkerHandler({ fetchFn, edgeCache, now: () => nowMs });
+    const catRes = await h1.fetch(new Request('https://cardseektcg.com/api/catalog'), env, ctx);
+    const prodRes = await h1.fetch(new Request('https://cardseektcg.com/api/products'), env, ctx);
+    await flush();
+    assert.equal(catRes.status, 200);
+    assert.equal(prodRes.status, 200);
+    assert.equal(catRes.headers.get('cache-control'), 'public, max-age=60, stale-while-revalidate=300');
+    assert.equal(prodRes.headers.get('cache-control'), 'public, max-age=60, stale-while-revalidate=300');
+    assert.equal(kvStore.has('snapshot:catalog:v1'), true);
+    assert.equal(kvStore.has('snapshot:products:v1'), true);
+    const edgeCacheControls = [...edgeStore.values()].map(r => r.headers.get('cache-control'));
+    assert.ok(edgeCacheControls.every(cc => cc === 'public, max-age=3600, stale-while-revalidate=86400'));
+  }
+
+  // 全新冷啟動 isolate（清空 Edge Cache，只留 SNAPSHOT_KV）：對兩庫皆為 0 次 DB 請求
+  const callsAfterWarm = dbCalls;
+  const ip2AfterWarm = ip2Calls;
+  {
+    const { ctx, flush } = await runWaitUntil();
+    const h2 = createWorkerHandler({ fetchFn, edgeCache: null, now: () => nowMs + 60_000 });
+    const catRes = await h2.fetch(new Request('https://cardseektcg.com/api/catalog'), env, ctx);
+    const prodRes = await h2.fetch(new Request('https://cardseektcg.com/api/products'), env, ctx);
+    await flush();
+    assert.equal(catRes.status, 200);
+    assert.equal(prodRes.status, 200);
+    assert.equal(dbCalls, callsAfterWarm, '冷啟動命中 KV 後不應再查詢主庫');
+    assert.equal(ip2Calls, ip2AfterWarm, '冷啟動命中 KV 後不應再查詢第二庫 ip2');
+  }
+});
+
+test('Egress 降流：SEO 頁內部 Edge Cache 拉長至 12 小時且負向 404 快取 10 分鐘，用戶端仍維持 no-cache', async () => {
+  let dbCalls = 0;
+  const fetchFn = async (input) => {
+    const url = new URL(typeof input === 'string' ? input : input.url);
+    dbCalls++;
+    if (url.pathname.endsWith('/rpc/get_card_detail')) {
+      return new Response(JSON.stringify({ cards: [], series: [], games: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    if (url.pathname.endsWith('/tcg_series')) {
+      return new Response(JSON.stringify([{
+        id: 'pokemon-jp-sv2a',
+        game: 'pokemon',
+        officialCode: 'SV2a',
+        nameZh: '寶可夢卡牌151',
+        nameJa: 'ポケモンカード151',
+        nameEn: '151',
+        region: 'JP',
+        releaseDate: '2023-06-16'
+      }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.pathname.endsWith('/tcg_printings')) {
+      return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json', 'Content-Range': '0-0/0' } });
+    }
+    return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const edgeStore = new Map();
+  const edgeCache = {
+    async match(req) { const hit = edgeStore.get(typeof req === 'string' ? req : req.url); return hit ? hit.clone() : undefined; },
+    async put(req, res) { edgeStore.set(typeof req === 'string' ? req : req.url, res.clone()); }
+  };
+  const env = {
+    SUPABASE_URL: 'https://main.example.test',
+    SUPABASE_SERVICE_KEY: 'main-key',
+    ASSETS: { async fetch() { return new Response('<!doctype html><title>CardSeek</title>', { status: 200 }); } }
+  };
+  const pending = [];
+  const ctx = { waitUntil(p) { pending.push(Promise.resolve(p)); } };
+
+  const h1 = createWorkerHandler({ fetchFn, edgeCache });
+  const okRes = await h1.fetch(new Request('https://cardseektcg.com/?series=pokemon-jp-sv2a'), env, ctx);
+  const missRes = await h1.fetch(new Request('https://cardseektcg.com/?card=pokemon-nonexistent-999'), env, ctx);
+  await Promise.all(pending);
+
+  assert.equal(okRes.status, 200);
+  assert.equal(okRes.headers.get('cache-control'), 'no-cache');
+  assert.equal(missRes.status, 404);
+  assert.equal(missRes.headers.get('cache-control'), 'no-cache');
+
+  const storedControls = [...edgeStore.entries()].map(([k, v]) => [k, v.headers.get('cache-control')]);
+  assert.ok(storedControls.some(([k, cc]) => k.includes('pokemon-jp-sv2a') && cc === 'public, max-age=43200'));
+  assert.ok(storedControls.some(([k, cc]) => k.includes('pokemon-nonexistent-999') && cc === 'public, max-age=600'));
+
+  // 換全新 isolate 重打同一系列與同一 404 卡片：全由 Edge Cache 命中，0 次 DB 請求
+  const callsBefore = dbCalls;
+  const h2 = createWorkerHandler({ fetchFn, edgeCache });
+  const okAgain = await h2.fetch(new Request('https://cardseektcg.com/?series=pokemon-jp-sv2a'), env, ctx);
+  const missAgain = await h2.fetch(new Request('https://cardseektcg.com/?card=pokemon-nonexistent-999'), env, ctx);
+  assert.equal(okAgain.status, 200);
+  assert.equal(missAgain.status, 404);
+  assert.equal(dbCalls, callsBefore, 'SEO 正向與負向結果皆應命中 Edge Cache，不重查 DB');
+});
