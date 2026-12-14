@@ -12,7 +12,8 @@
 - 審核補修：分享清單 `?view=list` 原本把 `/api/cards/:id` 整張卡直接丟進卡牆，顯示「[object Object]」且異圖變一般版；新增 `CollectionStore.sharedListCardRow`。
 - 正式站驗證：首頁、catalog、系列、搜尋、sitemap 200；卡圖同站 200、跨站 403。
 - 注意：catalog／products 存 KV 6 小時，改名或新系列最慢約 6 小時才上前台；catalog 格式改動要換 KV 鍵版本。
-- 未做：WS 4 部新作品尚未手動跑 catalog-sync（weissFrieren），等使用者決定。
+- WS 4 部新作品已同步（2026-12-14，run 49208344680）：第一次失敗於英文版獨有宣傳卡 AOT/BRO2022 缺系列（外鍵），PR #158 f8430f2 補建英文版系列後重跑成功。DB：進擊 513、孤獨搖滾 255、芙莉蓮 756、我推 704、間諜 212 張。手動觸發法：暫設 repo 變數 CATALOG_SYNC_MAX_AGE_HOURS=60 → dispatch catalog-sync → 工作開始後刪除變數。
+- 第一次跑時 yugiohJp 查詢逾時（57014），重跑時正常（0 筆）。
 
 ## Supabase Egress 止血優化 ＋ Weiß Schwarz 5 部白名單擴充（ADR 0065，2026-12-14）
 - **Supabase Egress 與 Log Ingestion 止血優化（零刪功能）**：
