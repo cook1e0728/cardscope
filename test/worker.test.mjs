@@ -998,3 +998,26 @@ test('Egress 降流：SEO 頁內部 Edge Cache 拉長至 12 小時且負向 404 
   assert.equal(missAgain.status, 404);
   assert.equal(dbCalls, callsBefore, 'SEO 正向與負向結果皆應命中 Edge Cache，不重查 DB');
 });
+
+test('prepareWorkerAssets：index.html 的 JS／CSS 壓縮成 /v/ 雜湊檔名、內嵌 script 不動、/v/* 長期快取', async () => {
+  const { mkdtemp, readFile: rf, rm: rmDir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join: j } = await import('node:path');
+  const outDir = await mkdtemp(j(tmpdir(), 'cardscope-v-'));
+  try {
+    const result = await prepareWorkerAssets({ outDir });
+    const html = await rf(j(outDir, 'index.html'), 'utf8');
+    const source = await rf(new URL('../index.html', import.meta.url), 'utf8');
+    assert.ok(result.versioned.length >= 20);
+    assert.doesNotMatch(html, /src="\/ui-enhancements\.js"/);
+    assert.match(html, /src="\/v\/ui-enhancements\.[0-9a-f]{10}\.js"/);
+    const inline = s => [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+    assert.deepEqual(inline(html), inline(source));
+    const ui = result.versioned.find(v => v.from === '/ui-enhancements.js');
+    assert.ok(ui.after < ui.before);
+    assert.match(await rf(j(outDir, ui.to.slice(1)), 'utf8'), /function clearLocalFilters\(/);
+    assert.match(await rf(j(outDir, '_headers'), 'utf8'), /\/v\/\*\n  Cache-Control: public, max-age=31536000, immutable/);
+  } finally {
+    await rmDir(outDir, { recursive: true, force: true });
+  }
+});
