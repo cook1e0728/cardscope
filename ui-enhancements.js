@@ -1065,7 +1065,7 @@ function syncWall(){
   document.querySelectorAll('#cards .card-open-hit').forEach(hit=>{if(active&&hit.dataset.cardOpen===active)hit.setAttribute('aria-current','true');else hit.removeAttribute('aria-current')});
   const rows=detailRows(),index=active?rows.findIndex(card=>String(cardOpenId(card))===active):-1,position=$('detailPos'),jump=document.querySelector('#modal [data-detail-jump]');
   if(position)position.textContent=index>=0?`${index+1} / ${rows.length}`:'';
-  document.querySelectorAll('#modal [data-card-step]').forEach(button=>{button.disabled=!(index>=0&&rows.length>1)});
+  document.querySelectorAll('#modal [data-card-step]').forEach(button=>{button.disabled=button.hidden=!(index>=0&&rows.length>1)});/* 沒有卡牆可翻（分享連結、推薦列開的卡）就不顯示兩顆按不了的淡箭頭 */
   if(jump)jump.disabled=!$('detailPriceTitle');
 }
 // 唯一的關閉入口（Esc、關閉鈕、返回、站內連結都走這裡）：作廢還在路上的請求，關閉前後同樣守住卡牆的位置
