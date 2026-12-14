@@ -888,7 +888,7 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
 
       const headers = new Headers(assetRes.headers);
       applyHeaders(headers, url.pathname, pageCsp);
-      if (REVALIDATE_EXTENSIONS.has(pathExtension(url.pathname))) {
+      if (REVALIDATE_EXTENSIONS.has(pathExtension(url.pathname)) && !url.pathname.startsWith('/v/')) {
         headers.set('Cache-Control', 'no-cache');
       }
 

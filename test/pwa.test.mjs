@@ -61,7 +61,7 @@ test('fetch handler writes the / cache key only for query-less pages', async () 
     fetch: async () => html(),
     URL, Response,
   });
-  const run = async url => { let p; onFetch({ request: { method: 'GET', url, mode: 'navigate' }, respondWith: x => { p = x; } }); await p; await new Promise(r => setImmediate(r)); };
+  const run = async url => { let p; onFetch({ request: { method: 'GET', url, mode: 'navigate' }, respondWith: x => { p = x; }, waitUntil: x => x }); await p; await new Promise(r => setImmediate(r)); };
   await run('https://x.test/?game=pokemon');
   await run('https://x.test/?card=abc');
   assert.deepEqual(puts, []);

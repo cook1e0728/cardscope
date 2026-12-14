@@ -36,7 +36,7 @@ self.addEventListener('fetch', event => {
   // Only query-less URLs may be stored there: ?game=/?card= pages would otherwise replace the offline home shell.
   const key = isPage ? '/' : request;
   event.respondWith(fetch(request).then(response => {
-    if (response.ok && (!isPage || (!url.search && response.headers.get('content-type')?.includes('text/html')))) { const copy = response.clone(); caches.open(VERSION).then(async cache => { await cache.put(key, copy); await pruneOldVersions(cache, url.pathname); }); }
+    if (response.ok && (!isPage || (!url.search && response.headers.get('content-type')?.includes('text/html')))) { const copy = response.clone(); event.waitUntil(caches.open(VERSION).then(async cache => { await cache.put(key, copy); await pruneOldVersions(cache, url.pathname); })); }
     return response;
   }).catch(async () => (await caches.match(key)) || (isPage ? new Response(OFFLINE_HTML, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }) : Response.error())));
 });

@@ -95,8 +95,9 @@ export async function prepareWorkerAssets({ rootDir = DEFAULT_ROOT, outDir = DEF
   const pageCsp = buildPageCsp(inlineSources);
 
   // Cloudflare Workers Static Assets _headers 上限為 100 條規則（1 條 /* + revalidatePaths）。
-  if (1 + revalidatePaths.length > 100) {
-    throw new Error(`_headers 規則數超過 Cloudflare 上限 100（目前 ${1 + revalidatePaths.length}）`);
+  const ruleCount = 1 + revalidatePaths.length + (versioned.length ? 1 : 0);
+  if (ruleCount > 100) {
+    throw new Error(`_headers 規則數超過 Cloudflare 上限 100（目前 ${ruleCount}）`);
   }
 
   const headersText = renderCloudflareHeadersFile({ pageCsp, revalidatePaths, immutablePrefixes: versioned.length ? [`${VERSIONED_DIR}*`] : [] });
