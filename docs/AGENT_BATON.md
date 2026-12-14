@@ -7,6 +7,10 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 熱門作品快選「獵人」改搜 HUNTER×HUNTER（2026-12-14，PR #159 b99a703，Worker f60b1eed）
+- 原本搜 `HUNTER` 會混入遊戲王 25 張、寶可夢 1 張；改成 `HUNTER×HUNTER` 只回 UA 18 張。其他快選實測都只回 UA。
+- 未修：直接搜中文「獵人」只回 2 張寶可夢，沒有對到 UA 獵人卡。
+
 ## 已上線：agy 四波升級合併（2026-12-14，PR #157 c5d938a，Worker a547ad0d）
 - 下面四節（Egress、搜尋展開、ADR 0064、社群上線打磨）已由 Claude Code 審核後合併部署。
 - 審核補修：分享清單 `?view=list` 原本把 `/api/cards/:id` 整張卡直接丟進卡牆，顯示「[object Object]」且異圖變一般版；新增 `CollectionStore.sharedListCardRow`。
