@@ -7,6 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 前端壓縮＋長期快取（2026-12-14，PR #166 7457cde，Worker ddfc1140）
+- `scripts/prepare-worker-assets.mjs` 部署時用 esbuild 壓縮 index.html 引用的 25 支 JS／CSS，存成 `/v/<名>.<10 碼雜湊>.<副檔名>`，`_headers` 的 `/v/*` 設 immutable 一年；原檔保留。原始 1055→797 KB，gzip 324→223 KB。
+- sw.js v3 認得 /v/ 並刪同一支檔舊版。CI（beta-reliability）測試前加 `npm ci --ignore-scripts`；esbuild 為 devDependency，本機部署前需 `npm ci`。
+- 正式站：25 支 /v/ 全 200、br、immutable；Brave 實測 SW v3 啟用、快取 25 支。內建瀏覽器窗格註冊 SW 會失敗（窗格限制，sw.js 本身 200）。
+- 未做：Google Fonts 阻塞、非繁中同步 XHR、/api/catalog 瘦身。
+
 ## 全站巡檢小修包＋畫家索引（2026-12-14，PR #165 8c04047，Worker 6c2256ad）
 - agy Orchestrator Neon 唯讀巡檢、Claude 核對，agy Gemini 4 Neon Medium 實作 11 項小修；報告 docs/research/audit-20261214.md。
 - 已套用 migration `cards_illustrator_index`（部分索引）：畫家搜尋冷查 12 秒 → 0.4–1.1 秒。純前端＋索引，未跑 kv-snapshots。
