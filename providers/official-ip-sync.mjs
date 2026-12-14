@@ -1,5 +1,5 @@
 // ADR 0034、0052 Q7：七龍珠超 Fusion World 同樣依此規則。唯一例外：七龍珠超會把既有列「目前是 null」的系列發售日／包裝圖與卡片日文名補上（fillFwBlanks），不覆蓋任何已有的值。
-// ADR 0034：排球少年（TAKARA TOMY 官方卡表）與葬送的芙莉蓮（Weiß Schwarz 官方卡表）的定時同步。
+// ADR 0034、0065：排球少年（TAKARA TOMY 官方卡表）與 Weiß Schwarz 5 部精選作品（葬送的芙莉蓮、間諜家家酒、我推的孩子、孤獨搖滾、進擊的巨人）的定時同步。
 // 使用者接受未確認條款的風險；只收文字事實與官方圖片網址（外連，不轉存）。
 // 只新增官方有而資料庫沒有的系列、卡片與版本；既有列（含手動整理的中文別名、系列中文名）一律不改，
 // 官方與既有資料不一致處只記在執行紀錄的 metadata。單一連線、每個請求間隔至少 1 秒、非 200 重試兩次後停止。
@@ -9,6 +9,17 @@ export const WEISS_SOURCE = 'weiss-schwarz-official';
 export const HAIKYUU_BASE = 'https://www.takaratomy.co.jp/products/haikyuvobacabreak/cardlist/';
 export const WEISS_API = 'https://ws-tcg.com/manage/CardListUser';
 export const FRIEREN_TITLE = '147';
+export const FRIEREN_TITLE_EN = '183';
+// ADR 0065：Weiß Schwarz 5 部精選人氣作品白名單（jpTitleId 核對自 ws-tcg.com filter-options；enTitleId 核對自 en.ws-tcg.com/cardlist/）。
+export const WEISS_TITLES = [
+  { key: 'frieren', jpTitleId: FRIEREN_TITLE, enTitleId: FRIEREN_TITLE_EN, aliasZh: '芙莉蓮', aliases: ['芙莉蓮', '葬送的芙莉蓮', '葬送のフリーレン', 'Frieren'] },
+  { key: 'spy-family', jpTitleId: '130', enTitleId: '168', aliasZh: '間諜家家酒', aliases: ['間諜家家酒', 'SPY×FAMILY', 'SPY x FAMILY'] },
+  { key: 'oshi-no-ko', jpTitleId: '146', enTitleId: '175', aliasZh: '我推的孩子', aliases: ['我推的孩子', '我推', '【推しの子】', '推しの子', 'Oshi no Ko'] },
+  { key: 'bocchi-the-rock', jpTitleId: '141', enTitleId: '171', aliasZh: '孤獨搖滾', aliases: ['孤獨搖滾', '孤獨搖滾！', 'ぼっち・ざ・ろっく！', 'BOCCHI THE ROCK!'] },
+  { key: 'attack-on-titan', jpTitleId: '65', enTitleId: '115', aliasZh: '進擊的巨人', aliases: ['進擊的巨人', '進撃の巨人', 'Attack on Titan'] }
+];
+const DEFAULT_WEISS_TITLE = WEISS_TITLES[0];
+const weissTitleAliases = titleCfg => [...new Set([titleCfg?.aliasZh, ...(titleCfg?.aliases || [])].filter(Boolean))];
 export const FW_SOURCE = 'dbs-fw-official';
 export const FW_LIST = 'https://www.dbs-cardgame.com/fw/asia-tc/cardlist/';
 export const FW_LIST_JP = 'https://www.dbs-cardgame.com/fw/jp/cardlist/';
@@ -56,28 +67,31 @@ export function haikyuuCardRows(item, seriesZh = null) {
   return { card, printing };
 }
 
-// ---- 葬送的芙莉蓮（Weiß Schwarz）----
+// ---- Weiß Schwarz 精選作品白名單（ADR 0034、0065）----
 
-/** 卡號 SFN/S108-001 → 系列代碼 S108；試玩牌組 SFN/S108-T01 → S108-TD。 */
+/** 卡號 SFN/S108-001 → 系列代碼 S108；試玩牌組 SFN/S108-T01 → S108-TD；推廣卡如 AOT/S35-P01 → S35。 */
 export function weissSetCode(cardNumber) {
-  const match = String(cardNumber || '').match(/\/([A-Z0-9]+)-(T?)\d/i);
+  const match = String(cardNumber || '').match(/\/([A-Z0-9]+)-(T?)P?\d/i);
   if (!match) return null;
   return match[2] ? `${match[1]}-TD` : match[1];
 }
 
-export function weissSeriesRow(expansion, code) {
-  return { id: `weiss-frieren-${lower(code)}`, game_id: 'weiss-schwarz', official_code: code, name_ja: expansion.name, name_zh: null, name_en: null, name_ko: null,
-    region: 'JP', language: 'ja-JP', release_date: null, aliases: ['芙莉蓮'], source_url: `https://ws-tcg.com/cardlist/search/?expansion=${expansion.id}`,
-    image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: String(expansion.id), metadata: { ip: 'frieren' } };
+export function weissSeriesRow(expansion, code, titleCfg = DEFAULT_WEISS_TITLE) {
+  const cfg = titleCfg || DEFAULT_WEISS_TITLE;
+  return { id: `weiss-${cfg.key}-${lower(code)}`, game_id: 'weiss-schwarz', official_code: code, name_ja: expansion.name, name_zh: null, name_en: null, name_ko: null,
+    region: 'JP', language: 'ja-JP', release_date: null, aliases: weissTitleAliases(cfg), source_url: `https://ws-tcg.com/cardlist/search/?expansion=${expansion.id}`,
+    image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: String(expansion.id), metadata: { ip: cfg.key } };
 }
 
-export function weissCardRows(item) {
-  const number = item.card_number, code = weissSetCode(number), id = `weiss-${item.id}`, seriesId = `weiss-frieren-${lower(code)}`;
+export function weissCardRows(item, titleCfg = DEFAULT_WEISS_TITLE) {
+  const cfg = titleCfg || DEFAULT_WEISS_TITLE;
+  const workAliases = weissTitleAliases(cfg);
+  const number = item.card_number, code = weissSetCode(number), id = `weiss-${item.id}`, seriesId = `weiss-${cfg.key}-${lower(code)}`;
   const card = { id, canonical_id: `weiss-${lower(number)}`, game_id: 'weiss-schwarz', series_id: seriesId, official_card_number: number,
     rarity: item.rare || null, name_ja: item.card_name, name_zh: item.card_name, name_en: null, name_ko: null,
-    aliases: [item.card_name, item.card_name_kana, '芙莉蓮'].filter(Boolean), source: WEISS_SOURCE, provider_id: String(item.id),
-    search_text: [item.card_name, item.card_name_kana, number, '芙莉蓮'].filter(Boolean).join(' '),
-    metadata: { ip: 'frieren', cost: item.cost ?? null, kind: item.card_kind ?? null, color: item.color ?? null, level: item.level ?? null, power: item.power ?? null, displayNameLanguage: 'ja-JP' },
+    aliases: [...new Set([item.card_name, item.card_name_kana, ...workAliases].filter(Boolean))], source: WEISS_SOURCE, provider_id: String(item.id),
+    search_text: [...new Set([item.card_name, item.card_name_kana, number, ...workAliases].filter(Boolean))].join(' '),
+    metadata: { ip: cfg.key, cost: item.cost ?? null, kind: item.card_kind ?? null, color: item.color ?? null, level: item.level ?? null, power: item.power ?? null, displayNameLanguage: 'ja-JP' },
     data_status: 'verified' };
   const printing = { card_id: id, series_id: seriesId, region: 'JP', language: 'ja-JP', local_set_code: code, local_card_number: number,
     rarity: item.rare || null, image_url: item.picture ? `https://ws-tcg.com/wordpress/wp-content/images/cardlist/${item.picture}` : null,
@@ -88,10 +102,10 @@ export function weissCardRows(item) {
 
 // 英文官方站沒有 JSON API：卡表頁第一頁帶 max_page，之後的頁由 cardsearch_ex 回傳同樣的 <li>。
 export const WEISS_EN = 'https://en.ws-tcg.com';
-export const FRIEREN_TITLE_EN = '183';
 
 /** 卡表搜尋表單的擴充包選項 → [{ id, name }]，只留指定作品（class 帶 title-<作品編號>）。 */
 export function parseWeissEnExpansions(html, title = FRIEREN_TITLE_EN) {
+  if (!title) return [];
   const found = new Map();
   for (const [, id, name] of String(html).matchAll(new RegExp(`<option class="[^"]*\\btitle-${title}"[^>]*value="(\\d+)">([^<]+)<`, 'g'))) found.set(id, { id, name: decodeEntities(name) });
   return [...found.values()];
@@ -109,7 +123,10 @@ export const weissEnToJpNumber = number => /\/[A-Z0-9]+-T?E\d/.test(number) ? nu
  * 英文卡表（enCards: [{ expansion, cards }]）→ 美版版本列、英文名，以及英文獨有的卡（日文卡號對不到的，如 PE 推廣卡）。
  * jpCards 是日文卡表組出的卡；卡號一對一掛到同一張卡。英文獨有的卡掛在卡號的系列，provider_id 都加 `en:` 前綴。
  */
-export function weissEnglishRows(enCards, jpCards) {
+export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITLE) {
+  const cfg = titleCfg || DEFAULT_WEISS_TITLE;
+  const workAliases = weissTitleAliases(cfg);
+  const seriesPrefix = `weiss-${cfg.key}-`;
   const byNumber = new Map(jpCards.map(card => [card.official_card_number, card]));
   const printings = [], enNameById = new Map(), newCards = new Map(), seen = new Set();
   for (const { expansion, cards } of enCards) for (const item of cards) {
@@ -117,26 +134,31 @@ export function weissEnglishRows(enCards, jpCards) {
     let card = jp || newCards.get(`weiss-en-${lower(item.cardNo)}`);
     if (!card) {
       const code = String(item.cardNo).match(/\/([A-Z0-9]+)-/)?.[1];
-      card = { id: `weiss-en-${lower(item.cardNo)}`, canonical_id: `weiss-${lower(item.cardNo)}`, game_id: 'weiss-schwarz', series_id: `weiss-frieren-${lower(code)}`, official_card_number: item.cardNo,
-        rarity: item.rarity, name_ja: null, name_zh: null, name_en: item.name || null, name_ko: null, aliases: [item.name, '芙莉蓮'].filter(Boolean), source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
-        search_text: [item.name, item.cardNo, '芙莉蓮'].filter(Boolean).join(' '), metadata: { ip: 'frieren', displayNameLanguage: 'en', englishOnly: true }, data_status: 'verified' };
+      card = { id: `weiss-en-${lower(item.cardNo)}`, canonical_id: `weiss-${lower(item.cardNo)}`, game_id: 'weiss-schwarz', series_id: `${seriesPrefix}${lower(code)}`, official_card_number: item.cardNo,
+        rarity: item.rarity, name_ja: null, name_zh: null, name_en: item.name || null, name_ko: null, aliases: [...new Set([item.name, ...workAliases].filter(Boolean))], source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
+        search_text: [...new Set([item.name, item.cardNo, ...workAliases].filter(Boolean))].join(' '), metadata: { ip: cfg.key, displayNameLanguage: 'en', englishOnly: true }, data_status: 'verified' };
       newCards.set(card.id, card);
     }
     if (jp && item.name && !enNameById.has(jp.id)) enNameById.set(jp.id, item.name);
     if (seen.has(item.cardNo)) continue;
     seen.add(item.cardNo);
-    printings.push({ card_id: card.id, series_id: card.series_id, region: 'US', language: 'en-US', local_set_code: weissSetCode(card.official_card_number) || card.series_id.replace('weiss-frieren-', '').toUpperCase(), local_card_number: item.cardNo,
+    printings.push({ card_id: card.id, series_id: card.series_id, region: 'US', language: 'en-US', local_set_code: weissSetCode(card.official_card_number) || card.series_id.replace(seriesPrefix, '').toUpperCase(), local_card_number: item.cardNo,
       rarity: item.rarity, image_url: item.image, source_url: `${WEISS_EN}/cardlist/?cardno=${encodeURIComponent(item.cardNo)}&expansion=${expansion.id}`, source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
       image_rehost_required: false, image_rights_status: 'not-provided', metadata: { imageLanguage: 'en' }, data_status: 'incomplete' });
   }
   return { printings, enNameById, cards: [...newCards.values()] };
 }
 
-/** 讀英文官方卡表的芙莉蓮擴充包；任何一頁讀不到卡就停，不寫入。 */
-export async function collectWeissFrierenEn({ fetchText = officialText, delay = PAGE_DELAY_MS } = {}) {
+/** 讀英文官方卡表的指定作品擴充包；任何一頁讀不到卡就停，不寫入。可傳入已抓取的 `indexHtml` 避免多作品重複請求首頁。 */
+export async function collectWeissFrierenEn({ fetchText = officialText, delay = PAGE_DELAY_MS, title = FRIEREN_TITLE_EN, indexHtml = null, allowEmpty = false } = {}) {
+  if (!title) return [];
   const get = async url => { await pause(delay); return fetchText(url); };
-  const expansions = parseWeissEnExpansions(await get(`${WEISS_EN}/cardlist/`));
-  if (!expansions.length) throw new Error('FRIEREN_EN_EXPANSIONS_MISSING');
+  const html = indexHtml ?? await get(`${WEISS_EN}/cardlist/`);
+  const expansions = parseWeissEnExpansions(html, title);
+  if (!expansions.length) {
+    if (allowEmpty) return [];
+    throw new Error(`WEISS_EN_EXPANSIONS_MISSING:${title}`);
+  }
   const result = [];
   for (const expansion of expansions) {
     const first = await get(`${WEISS_EN}/cardlist/searchresults/?expansion=${expansion.id}`), pages = Number(first.match(/max_page = (\d+)/)?.[1] || 1), cards = parseWeissEnCards(first);
@@ -395,41 +417,68 @@ export async function syncHaikyuu(db, { fetchJson = officialJson, delay = PAGE_D
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }
 }
 
-export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText = officialText, delay = PAGE_DELAY_MS } = {}) {
+export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText = officialText, delay = PAGE_DELAY_MS, titles = WEISS_TITLES } = {}) {
   const runId = await startRun(db, WEISS_SOURCE), stats = { seen: 0, written: 0, metadata: {} };
   try {
     const options = await fetchJson(`${WEISS_API}/filter-options`);
-    const expansions = (options.expansions || []).filter(expansion => String(expansion.title_name) === FRIEREN_TITLE);
-    if (!expansions.length) throw new Error('FRIEREN_EXPANSIONS_MISSING');
-    const items = [], series = new Map(), perExpansion = {};
-    for (const expansion of expansions) {
-      let total = 0;
-      for (let page = 1, pages = 1; page <= pages; page++) {
-        await pause(delay);
-        const body = await fetchJson(`${WEISS_API}/searchJson?expansion=${expansion.id}&page=${page}`);
-        if (!Array.isArray(body?.items)) throw new Error(`FRIEREN_ITEMS_MISSING:${expansion.id}`);
-        pages = Number(body.page_count || 1);
-        total = Number(body.total || 0);
-        for (const item of body.items) {
-          const code = weissSetCode(item.card_number);
-          if (!code) throw new Error(`FRIEREN_CARD_NUMBER:${item.card_number}`);
-          if (!series.has(code)) series.set(code, weissSeriesRow(expansion, code));
-          items.push(item);
+    const allExpansions = options.expansions || [];
+    const series = new Map(), perExpansion = {}, perTitle = {};
+    const jpCards = [], jpPrintings = [], enCards = [], enPrintings = [], enNameById = new Map();
+    const titleBatches = [];
+    for (const titleCfg of titles) {
+      const expansions = allExpansions.filter(expansion => String(expansion.title_name) === String(titleCfg.jpTitleId));
+      if (!expansions.length) continue;
+      const items = [];
+      for (const expansion of expansions) {
+        let total = 0;
+        for (let page = 1, pages = 1; page <= pages; page++) {
+          await pause(delay);
+          const body = await fetchJson(`${WEISS_API}/searchJson?expansion=${expansion.id}&page=${page}`);
+          if (!Array.isArray(body?.items)) throw new Error(`WEISS_ITEMS_MISSING:${titleCfg.key}:${expansion.id}`);
+          pages = Number(body.page_count || 1);
+          total = Number(body.total || 0);
+          for (const item of body.items) {
+            const code = weissSetCode(item.card_number);
+            if (!code) throw new Error(`WEISS_CARD_NUMBER:${titleCfg.key}:${item.card_number}`);
+            const seriesKey = `${titleCfg.key}:${code}`;
+            if (!series.has(seriesKey)) series.set(seriesKey, weissSeriesRow(expansion, code, titleCfg));
+            items.push(item);
+          }
         }
+        perExpansion[expansion.id] = total;
       }
-      perExpansion[expansion.id] = total;
+      const rows = items.map(item => weissCardRows(item, titleCfg));
+      const cards = rows.map(r => r.card);
+      jpCards.push(...cards);
+      jpPrintings.push(...rows.map(r => r.printing));
+      perTitle[titleCfg.key] = { expansions: expansions.length, jpCards: items.length, enPrintings: 0, enOnlyCards: 0 };
+      titleBatches.push({ titleCfg, jpCards: cards });
     }
+    if (!titleBatches.length) throw new Error('FRIEREN_EXPANSIONS_MISSING');
     const expected = Object.values(perExpansion).reduce((sum, value) => sum + value, 0);
-    if (items.length !== expected) throw new Error(`FRIEREN_COUNT_MISMATCH:${items.length}/${expected}`);
-    const rows = items.map(weissCardRows), jpCards = rows.map(r => r.card);
-    const en = weissEnglishRows(await collectWeissFrierenEn({ fetchText, delay }), jpCards);
-    const result = await writeNew(db, { source: WEISS_SOURCE, series: [...series.values()], cards: [...jpCards, ...en.cards], printings: [...rows.map(r => r.printing), ...en.printings], guardRenumber: true });
+    if (jpCards.length !== expected) throw new Error(`FRIEREN_COUNT_MISMATCH:${jpCards.length}/${expected}`);
+    const enTargets = titleBatches.filter(({ titleCfg }) => Boolean(titleCfg.enTitleId));
+    if (enTargets.length) {
+      await pause(delay);
+      const enIndexHtml = await fetchText(`${WEISS_EN}/cardlist/`);
+      for (const { titleCfg, jpCards: titleJpCards } of enTargets) {
+        const collected = await collectWeissFrierenEn({ fetchText, delay, title: titleCfg.enTitleId, indexHtml: enIndexHtml, allowEmpty: true });
+        if (!collected.length) continue;
+        const en = weissEnglishRows(collected, titleJpCards, titleCfg);
+        enCards.push(...en.cards);
+        enPrintings.push(...en.printings);
+        for (const [id, name] of en.enNameById) if (!enNameById.has(id)) enNameById.set(id, name);
+        perTitle[titleCfg.key].enPrintings = en.printings.length;
+        perTitle[titleCfg.key].enOnlyCards = en.cards.length;
+      }
+    }
+    const result = await writeNew(db, { source: WEISS_SOURCE, series: [...series.values()], cards: [...jpCards, ...enCards], printings: [...jpPrintings, ...enPrintings], guardRenumber: true });
     // 英文名只補空欄位，不覆蓋
     const blankEn = await storedRows(db, '/tcg_cards', WEISS_SOURCE, 'id', '&name_en=is.null');
-    const filledNames = await patchRows(db, '/tcg_cards', blankEn.filter(row => en.enNameById.has(row.id)).map(row => ({ id: row.id, guard: 'name_en=is.null', body: { name_en: en.enNameById.get(row.id) } })));
-    stats.seen = items.length + en.printings.length;
+    const filledNames = await patchRows(db, '/tcg_cards', blankEn.filter(row => enNameById.has(row.id)).map(row => ({ id: row.id, guard: 'name_en=is.null', body: { name_en: enNameById.get(row.id) } })));
+    stats.seen = jpCards.length + enPrintings.length;
     stats.written = result.written + filledNames;
-    stats.metadata = { officialCount: expected, perExpansion, cards: items.length, enPrintings: en.printings.length, enOnlyCards: en.cards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034' };
+    stats.metadata = { officialCount: expected, perExpansion, perTitle, titles: Object.keys(perTitle), cards: jpCards.length, enPrintings: enPrintings.length, enOnlyCards: enCards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034 / ADR 0065' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }

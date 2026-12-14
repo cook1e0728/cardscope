@@ -7,6 +7,24 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## Supabase Egress 止血優化 ＋ Weiß Schwarz 5 部白名單擴充（ADR 0065，2026-12-14）
+- **Supabase Egress 與 Log Ingestion 止血優化（零刪功能）**：
+  - **3 大元凶診斷**：(1) kv-snapshots.yml 每日全量掃主庫＋ip2（含 metadata JSONB，為 ip2 吃滿 5.40 GB 最大元凶）與 ackground-jobs.yml catalog-sync 每 6 小時重跑；(2) Worker providers/read-api.mjs Edge Cache TTL 僅 60 秒，且 loadCatalogShared／loadProductSets 冷啟動無 KV 快取全拉兩庫；(3) 爬蟲 SEO 頁快取僅 10 分鐘且負向 404 未進 Edge Cache（推高 Log Ingestion 1.39 GB）。
+  - **快取與排程降流**：providers/read-api.mjs 分離 Cloudflare Edge Cache TTL（30m–6h）與用戶端 SHORT_CACHE（維持 100% API Parity）、loadCatalogShared／loadProductSets 接入 SNAPSHOT_KV（6h TTL＋背景 SWR＋寫入節流，partial／fallback 不寫 KV）、SEO 正向 Edge Cache 拉長至 12 小時＋404 負向 10 分鐘進 Edge Cache；.github/workflows/kv-snapshots.yml 收斂為 pack-prizes,series-hits 每日一次、catalog-coverage,sitemaps 每週兩次（,4）；.github/workflows/background-jobs.yml 收斂為 catalog-sync 每日一次（ 2 * * *）、price-archive 每日一次（ 15 * * *）。整體預估 GitHub Actions 掃描省 70%–75%、Worker 唯讀與冷啟動省 80%–95%、SEO 穿透與 Log Ingestion 省 85%–95%，將主庫與 ip2 壓回免費方案 5 GB Egress / 1 GB Log Ingestion 水位內。
+- **Weiß Schwarz 5 部人氣作品白名單擴充（ADR 0065）**：
+  - **官方編號核對（2026-12-14）**：rieren（葬送的芙莉蓮：JP g SFN / EN 83）、spy-family（間諜家家酒：JP X SPY / EN 8）、oshi-no-ko（我推的孩子：JP f OSK / EN }）、occhi-the-rock（孤獨搖滾：JP a BTR / EN y）、ttack-on-titan（進擊的巨人：JP 5 AOT / EN M）。
+  - **同步參數化與前台／搜尋串接**：providers/official-ip-sync.mjs 新增 WEISS_TITLES 5 部白名單並參數化 weissSeriesRow／weissCardRows／weissEnglishRows（預設仍為 rieren 零破壞、英文首頁抓一次共用、維持 1.1s 間隔、只新增不覆蓋、保留 SAMPLE 浮水印規則與 -P 推廣卡號）；同步更新 data/game-taxonomy.json、series-band.js（作品快選）、providers/search-query.mjs（作品交集）、data/weiss-schwarz-search-aliases.json（補 19 筆角色別名至 42 筆）與 docs/adr/0065-weiss-schwarz-curated-titles-expansion.md。
+  - **五語系字典同步**：locales/{zh-TW,ja,en,ko,zh-CN}.json 同步至 **1,304 鍵**（+4 / -0：間諜家家酒、我推的孩子、孤獨搖滾、進擊的巨人；indent=1、UTF-16 sort()、純 LF、無 BOM）。
+- **全量驗收結果**：
+  - pm.cmd run check：Exit 0。
+  - pm.cmd test：**1,513 / 1,513 通過**（0 fail，13.48s；含同步更新 	est/scheduled-sync.test.mjs 新排程斷言）。
+  - ode scripts/i18n-keys.mjs --check：五語系皆 **1,304 鍵，缺 0，多 0**。
+  - ode scripts/beta-browser-smoke.mjs（Edge Chromium 對本機獨立 server.mjs 實跑）：Exit 0（mobile-390／mobile-430／desktop／phase-two／sidebar／collection-page／zoom-200 全通過）。
+  - 換行與 Diff 衛生：docs/AGENT_BATON.md 整檔純 CRLF，其餘全部修改／新增檔純 LF、0 BOM，git diff --check -- ':!docs/AGENT_BATON.md' Exit 0。
+- **Claude Code 驗收與部署提醒**：
+  1. 本輪與前兩輪同在分支 gy/community-launch-polish 上，合併至 main 後請務必執行 px wrangler deploy（讓 Edge Cache／SNAPSHOT_KV 降流與前台 5 部 WS 作品捷徑立即生效）。
+  2. 若要立即同步 4 部 WS 新卡至正式庫，可手動至 GitHub Actions 觸發 ackground-jobs.yml 的 catalog-sync（否則將由每日  2 * * * 自動執行）。
+
 ## 搜尋法全展開（1+2+3+4）＋ 熱門作品前台捷徑與 UA 增量同步（A+C，2026-12-14，分支 `agy/community-launch-polish`）
 - **搜尋法 4 大升級（零 DB 變更、零寫入 `name_zh`）**：
   1. **遊戲王與七龍珠超 FW 查詢期俗稱展開**：新增 `data/yugioh-search-aliases.json`（28 筆台港高頻零歧義俗稱，如 `增G`/`灰流`/`泡影`/`鮮花`/`尼比魯`/`三戰`/`一滴`/`閃刀`/`天盃龍` → 官方英文卡名）與 `data/dragonball-fw-search-aliases.json`（24 筆，如 `超賽`/`自在極意`/`布羅利`/`貝吉塔`/`達爾`/`弗力札`/`魔人普烏`/`貝吉特`/`悟吉塔` → 一對多繁中／日文／英文官方卡名），於 `providers/search-aliases.mjs` 註冊 `yugioh`／`dragonball-fw` 與縮寫正規化（`ygo`/`dbfw`/`dragonball`/`unionarena`）。

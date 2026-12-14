@@ -140,6 +140,66 @@
           }
         },
         {
+          "id": "spy-family",
+          "nameZh": "間諜家家酒",
+          "nameOriginal": "SPY×FAMILY",
+          "nameEn": "SPY x FAMILY",
+          "query": "間諜家家酒",
+          "aliases": ["間諜家家酒", "SPY×FAMILY", "SPY x FAMILY", "SPY"],
+          "status": "active",
+          "categoryVisual": null,
+          "scope": {
+            "mode": "query",
+            "gameId": "weiss-schwarz",
+            "query": "間諜家家酒"
+          }
+        },
+        {
+          "id": "oshi-no-ko",
+          "nameZh": "我推的孩子",
+          "nameOriginal": "【推しの子】",
+          "nameEn": "Oshi no Ko",
+          "query": "我推的孩子",
+          "aliases": ["我推的孩子", "我推", "【推しの子】", "推しの子", "Oshi no Ko", "OSK"],
+          "status": "active",
+          "categoryVisual": null,
+          "scope": {
+            "mode": "query",
+            "gameId": "weiss-schwarz",
+            "query": "我推的孩子"
+          }
+        },
+        {
+          "id": "bocchi-the-rock",
+          "nameZh": "孤獨搖滾",
+          "nameOriginal": "ぼっち・ざ・ろっく！",
+          "nameEn": "BOCCHI THE ROCK!",
+          "query": "孤獨搖滾",
+          "aliases": ["孤獨搖滾", "孤獨搖滾！", "ぼっち・ざ・ろっく！", "BOCCHI THE ROCK!", "BTR"],
+          "status": "active",
+          "categoryVisual": null,
+          "scope": {
+            "mode": "query",
+            "gameId": "weiss-schwarz",
+            "query": "孤獨搖滾"
+          }
+        },
+        {
+          "id": "attack-on-titan",
+          "nameZh": "進擊的巨人",
+          "nameOriginal": "進撃の巨人",
+          "nameEn": "Attack on Titan",
+          "query": "進擊的巨人",
+          "aliases": ["進擊的巨人", "進撃の巨人", "Attack on Titan", "AOT"],
+          "status": "active",
+          "categoryVisual": null,
+          "scope": {
+            "mode": "query",
+            "gameId": "weiss-schwarz",
+            "query": "進擊的巨人"
+          }
+        },
+        {
           "id": "rezero",
           "nameZh": "Re:從零開始的異世界生活",
           "nameOriginal": "Re:ゼロから始める異世界生活",

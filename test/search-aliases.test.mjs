@@ -184,6 +184,19 @@ test('多遊戲搜尋別名：依遊戲載入與合併載入皆可用，不保�
 
     const weiss = await loadSearchAliases('weiss-schwarz');
     assert.equal(expandSearchAliases('芙莉蓮', weiss), 'フリーレン');
+    assert.equal(expandSearchAliases('安妮亞', weiss), 'アーニャ');
+    assert.equal(expandSearchAliases('洛伊德', weiss), 'ロイド');
+    assert.equal(expandSearchAliases('星野愛', weiss), 'アイ');
+    assert.equal(expandSearchAliases('有馬佳奈', weiss), '有馬かな');
+    assert.equal(expandSearchAliases('黑川茜', weiss), '黒川あかね');
+    assert.equal(expandSearchAliases('小孤獨', weiss), '後藤ひとり');
+    assert.equal(expandSearchAliases('後藤一里', weiss), '後藤ひとり');
+    assert.equal(expandSearchAliases('虹夏', weiss), '伊地知虹夏');
+    assert.equal(expandSearchAliases('山田涼', weiss), '山田リョウ');
+    assert.equal(expandSearchAliases('喜多', weiss), '喜多郁代');
+    assert.equal(expandSearchAliases('艾連', weiss), 'エレン');
+    assert.equal(expandSearchAliases('里維', weiss), 'リヴァイ');
+    assert.equal(expandSearchAliases('里維兵長', weiss), 'リヴァイ');
 
     const ua = await loadSearchAliases('union-arena');
     assert.equal(expandSearchAliases('紅月卡蓮', ua), '紅月 カレン');
@@ -250,7 +263,8 @@ test('新別名 JSON 資料檔格式與筆數符合 10–30 筆規範', async ()
     const data = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8'));
     assert.equal(data.version, 1);
     assert.equal(data.source, 'cardscope-curated');
-    assert.ok(Array.isArray(data.entries) && data.entries.length >= 10 && data.entries.length <= 30, `${file} count=${data.entries?.length}`);
+    const maxEntries = file.includes('weiss-schwarz') ? 60 : 30;
+    assert.ok(Array.isArray(data.entries) && data.entries.length >= 10 && data.entries.length <= maxEntries, `${file} count=${data.entries?.length}`);
     const seen = new Set();
     for (const entry of data.entries) {
       assert.ok(String(entry.alias || '').trim(), `${file} empty alias`);

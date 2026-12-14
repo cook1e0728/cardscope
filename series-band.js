@@ -19,6 +19,10 @@
   const FRANCHISE_SYSTEMS=['weiss-schwarz','union-arena'];
   const FRANCHISE_LABELS={
     frieren:t('葬送的芙莉蓮'),
+    'spy-family':t('間諜家家酒'),
+    'oshi-no-ko':t('我推的孩子'),
+    'bocchi-the-rock':t('孤獨搖滾'),
+    'attack-on-titan':t('進擊的巨人'),
     'jujutsu-kaisen':t('咒術迴戰'),
     'hunter-x-hunter':t('HUNTER×HUNTER 獵人'),
     'demon-slayer':t('鬼滅之刃'),
@@ -30,6 +34,10 @@
   };
   const FALLBACK_FRANCHISES=[
     {gameId:'weiss-schwarz',id:'frieren',nameZh:'葬送的芙莉蓮',nameOriginal:'葬送のフリーレン',query:'芙莉蓮'},
+    {gameId:'weiss-schwarz',id:'spy-family',nameZh:'間諜家家酒',nameOriginal:'SPY×FAMILY',query:'間諜家家酒'},
+    {gameId:'weiss-schwarz',id:'oshi-no-ko',nameZh:'我推的孩子',nameOriginal:'【推しの子】',query:'我推的孩子'},
+    {gameId:'weiss-schwarz',id:'bocchi-the-rock',nameZh:'孤獨搖滾',nameOriginal:'ぼっち・ざ・ろっく！',query:'孤獨搖滾'},
+    {gameId:'weiss-schwarz',id:'attack-on-titan',nameZh:'進擊的巨人',nameOriginal:'進撃の巨人',query:'進擊的巨人'},
     {gameId:'union-arena',id:'jujutsu-kaisen',nameZh:'咒術迴戰',nameOriginal:'呪術廻戦',query:'呪術廻戦'},
     {gameId:'union-arena',id:'hunter-x-hunter',nameZh:'HUNTER×HUNTER 獵人',nameOriginal:'HUNTER×HUNTER',query:'HUNTER'},
     {gameId:'union-arena',id:'demon-slayer',nameZh:'鬼滅之刃',nameOriginal:'鬼滅の刃',query:'鬼滅の刃'},

@@ -614,7 +614,10 @@ test('UA / WS 參戰作品跨語別名接入 buildSeriesIndex，複合搜尋與�
     { id: 'ua-mha', game: 'union-arena', officialCode: 'UA10BT', region: 'JP', releaseDate: '2023-09-29', nameJa: '僕のヒーローアカデミア', aliases: ['UA10BT', 'MHA'] },
     { id: 'ws-uma', game: 'weiss-schwarz', officialCode: 'UMA/W106', region: 'JP', releaseDate: '2023-06-30', nameJa: 'ウマ娘 プリティーダービー', aliases: ['UMA'] },
     { id: 'ws-sfn', game: 'weiss-schwarz', officialCode: 'SFN/S108', region: 'JP', releaseDate: '2024-04-12', nameJa: '葬送のフリーレン', aliases: ['SFN'] },
-    { id: 'ws-osh', game: 'weiss-schwarz', officialCode: 'OSK/S107', region: 'JP', releaseDate: '2023-11-24', nameJa: '推しの子', aliases: ['OSH'] },
+    { id: 'ws-spy', game: 'weiss-schwarz', officialCode: 'S106', region: 'JP', releaseDate: '2023-07-21', nameJa: 'SPY×FAMILY', aliases: ['間諜家家酒', 'SPY×FAMILY', 'SPY'] },
+    { id: 'ws-osh', game: 'weiss-schwarz', officialCode: 'OSK/S107', region: 'JP', releaseDate: '2023-11-24', nameJa: '【推しの子】', aliases: ['OSK', 'OSH'] },
+    { id: 'ws-btr', game: 'weiss-schwarz', officialCode: 'W107', region: 'JP', releaseDate: '2023-09-29', nameJa: 'ぼっち・ざ・ろっく！', aliases: ['孤獨搖滾', 'ぼっち・ざ・ろっく！', 'BTR'] },
+    { id: 'ws-aot', game: 'weiss-schwarz', officialCode: 'S35', region: 'JP', releaseDate: '2015-08-21', nameJa: '進撃の巨人', aliases: ['進擊的巨人', '進撃の巨人', 'AOT'] },
     { id: 'ua-wbk', game: 'union-arena', officialCode: 'UA38BT', region: 'JP', releaseDate: '2025-03-28', nameJa: 'WIND BREAKER', aliases: ['UA38BT'] },
     { id: 'ua-tsk', game: 'union-arena', officialCode: 'UA07BT', region: 'JP', releaseDate: '2023-07-28', nameJa: '転生したらスライムだった件', aliases: ['UA07BT'] },
     { id: 'ua-aot', game: 'union-arena', officialCode: 'UA23BT', region: 'JP', releaseDate: '2024-06-28', nameJa: '進撃の巨人', aliases: ['UA23BT'] },
@@ -637,11 +640,14 @@ test('UA / WS 參戰作品跨語別名接入 buildSeriesIndex，複合搜尋與�
     ['我英 綠谷', '綠谷', 'ua-mha'],
     ['賽馬娘 小栗帽', '小栗帽', 'ws-uma'],
     ['葬送的芙莉蓮 費倫', '費倫', 'ws-sfn'],
+    ['間諜家家酒 安妮亞', '安妮亞', 'ws-spy'],
     ['我推的孩子 愛', '愛', 'ws-osh'],
     ['我推 愛', '愛', 'ws-osh'],
+    ['孤獨搖滾 小孤獨', '小孤獨', 'ws-btr'],
     ['防風少年 櫻遙', '櫻遙', 'ua-wbk'],
     ['轉生史萊姆 利姆路', '利姆路', 'ua-tsk'],
     ['進擊的巨人 艾連', '艾連', 'ua-aot'],
+    ['進擊的巨人 里維', '里維', 'ws-aot'],
     ['藍色監獄 潔世一', '潔世一', 'ua-blk']
   ];
   for (const [q, expectedName, expectedSeriesId] of cases) {
