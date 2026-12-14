@@ -10,6 +10,9 @@ test('official image proxy accepts Union Arena card images but only under its ca
   assert.equal(onePieceImageTarget('https://en.onepiece-cardgame.com/news/x.png'), null);
   assert.equal(onePieceImageTarget('https://www.unionarena-tcg.com/images/cardlist/card/x.png'), null);
   assert.equal(onePieceImageTarget('https://www.unionarena-tcg.com/jp/news/x.png'), null);
+  assert.ok(onePieceImageTarget('https://www.unionarena-tcg.com/tc/images/cardlist/card/UA04BT_IMS-1-001.png?v5'), '繁中版卡圖');
+  assert.ok(onePieceImageTarget('https://www.unionarena-tcg.com/en/images/cardlist/card/UA04BT_IMS-1-001.png?v5'), '亞洲英文版卡圖');
+  assert.equal(onePieceImageTarget('https://www.unionarena-tcg.com/na/images/cardlist/card/x.png'), null);
   assert.equal(onePieceImageTarget('https://asia-tc.onepiece-cardgame.com/jp/images/cardlist/card/x.png'), null);
   assert.equal(onePieceImageTarget('https://evil.unionarena-tcg.com/jp/images/cardlist/card/x.png'), null);
 });

@@ -190,7 +190,8 @@ export function uaNameUpdates(existing, namesByRegion) {
   for (const card of existing) {
     const zh = namesByRegion.tc?.[card.id] ?? card.name_zh ?? null, en = namesByRegion.en?.[card.id] ?? card.name_en ?? null;
     if (zh === (card.name_zh ?? null) && en === (card.name_en ?? null)) continue;
-    rows.push({ id: card.id, canonical_id: card.canonical_id, game_id: card.game_id, name_zh: zh, name_en: en,
+    // 帶上卡號：upsert 會先過 tcg_cards_number_or_not_printed 檢查才看是否重複。
+    rows.push({ id: card.id, canonical_id: card.canonical_id, game_id: card.game_id, official_card_number: card.official_card_number, name_zh: zh, name_en: en,
       aliases: [...new Set([...(card.aliases || []), zh, en].filter(Boolean))], updated_at: new Date().toISOString() });
   }
   return rows;
@@ -199,7 +200,7 @@ export function uaNameUpdates(existing, namesByRegion) {
 async function existingUaCards() {
   const { rest, headers } = secondDb(), rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const response = await fetch(`${rest}/tcg_cards?source=eq.${UA_SOURCE}&select=id,canonical_id,game_id,rarity,name_zh,name_en,aliases&order=id&offset=${offset}&limit=1000`, { headers });
+    const response = await fetch(`${rest}/tcg_cards?source=eq.${UA_SOURCE}&select=id,canonical_id,game_id,official_card_number,rarity,name_zh,name_en,aliases&order=id&offset=${offset}&limit=1000`, { headers });
     if (!response.ok) throw new Error(`cards ${response.status}: ${(await response.text()).slice(0, 300)}`);
     const page = await response.json();
     rows.push(...page);
@@ -207,6 +208,14 @@ async function existingUaCards() {
   }
   if (!rows.length) throw new Error('UA_KNOWN_EMPTY：第二庫讀不到任何 UNION ARENA 卡');
   return rows;
+}
+
+// 新卡寫入後重建卡牆瀏覽鍵，否則新卡要等下次手動重建才出現在系列卡牆的快取路徑。
+async function refreshBrowseKeys() {
+  const { rest, headers } = secondDb();
+  const response = await fetch(`${rest}/rpc/browse_refresh_keys`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: 'union-arena' }) });
+  if (!response.ok) throw new Error(`browse_refresh_keys ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  console.log('browse keys rebuilt');
 }
 
 async function upsertMerge(path, rows, onConflict) {
@@ -272,7 +281,7 @@ async function main([mode, file]) {
     console.log('series', await insertOnly('/tcg_series', plan.series, 'id'));
     console.log('cards', await insertOnly('/tcg_cards', plan.cards, 'id'));
     console.log('printings', await insertOnly('/tcg_printings', plan.printings, 'source,provider_id'));
-    console.log('寫入完成；接著在第二庫執行 select public.browse_refresh_keys(); 重建瀏覽鍵。');
+    await refreshBrowseKeys();
   } else if (mode === 'plan-regions' && file) {
     const existing = await existingUaCards(), out = { series: [], printings: [], names: {}, unmatched: {} };
     for (const key of Object.keys(UA_REGIONS)) {
@@ -288,10 +297,7 @@ async function main([mode, file]) {
     console.log('series', await insertOnly('/tcg_series', plan.series, 'id'));
     console.log('printings', await insertOnly('/tcg_printings', plan.printings, 'source,provider_id'));
     console.log('names', await upsertMerge('/tcg_cards', plan.nameUpdates, 'id'));
-    const { rest, headers } = secondDb();
-    const response = await fetch(`${rest}/rpc/browse_refresh_keys`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: 'union-arena' }) });
-    if (!response.ok) throw new Error(`browse_refresh_keys ${response.status}: ${(await response.text()).slice(0, 300)}`);
-    console.log('browse keys rebuilt');
+    await refreshBrowseKeys();
   } else {
     console.error('用法：node scripts/import-union-arena.mjs plan|plan-new|apply|plan-regions|apply-regions <plan.json>');
     process.exitCode = 2;

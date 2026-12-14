@@ -33,7 +33,7 @@ export const PROXIED_IMAGE_PATHS = new Map([
   ['asia-en.onepiece-cardgame.com', '/images/cardlist/card/'],
   // 美版（en.）同樣是 CORP same-site：首頁「最新」亞洲英文版系列的縮圖會用到（2026-12-08 破圖）。
   ['en.onepiece-cardgame.com', '/images/cardlist/card/'],
-  ['www.unionarena-tcg.com', '/jp/images/cardlist/card/']
+  ['www.unionarena-tcg.com', ['/jp/images/cardlist/card/', '/tc/images/cardlist/card/', '/en/images/cardlist/card/']]
 ]);
 export const ONEPIECE_IMAGE_HOSTS = new Set(PROXIED_IMAGE_PATHS.keys());
 export const ONEPIECE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -141,7 +141,7 @@ export function onePieceImageTarget(value) {
     if (/%2e|%2f|%5c|%00|\\/i.test(target.pathname)) return null;
     const decoded = decodeURIComponent(target.pathname);
     if (decoded.includes('..') || /[\u0000-\u001f\u007f\\]/.test(decoded)) return null;
-    if (!decoded.startsWith(PROXIED_IMAGE_PATHS.get(target.hostname)) || !/\.(?:png|jpe?g|webp)$/i.test(decoded)) return null;
+    if (![].concat(PROXIED_IMAGE_PATHS.get(target.hostname)).some(prefix => decoded.startsWith(prefix)) || !/\.(?:png|jpe?g|webp)$/i.test(decoded)) return null;
     target.hash = '';
     return target;
   } catch {

@@ -114,5 +114,5 @@ test('繁中／亞洲英文版：卡號同日版，掛到既有日版卡（含�
   assert.equal(en.series[0].name_en, 'Code Geass: Lelouch of the Rebellion');
   const updates = uaNameUpdates(jp, { tc: tc.names, en: en.names });
   assert.deepEqual(updates.map(u => [u.id, u.name_zh, u.name_en, u.aliases]), [['union-arena-ua01bt-cgh-1-004', '紅月卡蓮', 'Kallen Kozuki', ['紅月 カレン', '紅月卡蓮', 'Kallen Kozuki']]]);
-  assert.ok(updates.every(u => u.canonical_id && u.game_id));
+  assert.ok(updates.every(u => u.canonical_id && u.game_id && 'official_card_number' in u));
 });
