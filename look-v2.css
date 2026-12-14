@@ -1900,3 +1900,8 @@ html.look-clean #sideNav .franchise-shortcuts.is-band .franchise-chip{padding:0 
 }
 html[data-cs-paused] .franchise-chip{transition:none}
 html[data-cs-paused] .franchise-chip:active{transform:none}
+/* 首頁遊戲列：滑鼠桌機看不到隱藏的橫向捲軸、也拖不動，第 6 個遊戲以後被切掉；改成自動換行的格子，全部遊戲一次看得到。觸控裝置維持左右滑。 */
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));overflow-x:visible;-webkit-mask-image:none;mask-image:none;animation:none}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels>.channel{min-width:0;width:auto}
+}
