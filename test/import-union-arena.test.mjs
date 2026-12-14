@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseUaSeries, parseUaCards, parseUaBoosters, boosterDate, buildUaRows, collectUa, UA_RARITIES } from '../scripts/import-union-arena.mjs';
+import { parseUaSeries, parseUaCards, parseUaBoosters, boosterDate, buildUaRows, collectUa, UA_RARITIES, buildUaRegionRows, uaNameUpdates } from '../scripts/import-union-arena.mjs';
 
 const INDEX = `<select name="series" id="series"><option value="">商品</option>
 <option value="570101">コードギアス 反逆のルルーシュ 【UA01BT】</option>
@@ -92,4 +92,27 @@ test('action point cards get an AP group; a starred AP card is its own id; dupli
 
 test('a card name with unescaped quotes is read whole', () => {
   assert.equal(parseUaCards(li('UA12BT/BLK-1-029', 'UA12BT/BLK-1-029 "潰す"一択だ'))[0].name, '"潰す"一択だ');
+});
+
+test('繁中／亞洲英文版：卡號同日版，掛到既有日版卡（含平行卡），對不上的列出；名稱只更新有變的卡', () => {
+  const tcIndex = '<select name="series"><option value="590101">Code Geass 反叛的魯路修 【UA01BT】</option></select>';
+  const enIndex = '<select name="series"><option value="589101">Code Geass: Lelouch of the Rebellion [UA01BT]</option></select>';
+  assert.equal(parseUaSeries(enIndex)[0].code, 'UA01BT');
+  const tcCards = parseUaCards(li('UA01BT/CGH-1-004', 'UA01BT/CGH-1-004 紅月卡蓮') + li('UA01BT/CGH-1-004_p1', 'UA01BT/CGH-1-004 紅月卡蓮') + li('UA01BT/CGH-1-999', 'UA01BT/CGH-1-999 只有繁中'));
+  const jp = [
+    { id: 'union-arena-ua01bt-cgh-1-004', canonical_id: 'union-arena-ua01bt-cgh-1-004', game_id: 'union-arena', rarity: 'SR', name_zh: null, name_en: null, aliases: ['紅月 カレン'] },
+    { id: 'union-arena-ua01bt-cgh-1-004-p1', canonical_id: 'union-arena-ua01bt-cgh-1-004', game_id: 'union-arena', rarity: 'SR★', name_zh: '紅月卡蓮', name_en: null, aliases: [] }
+  ];
+  const tc = buildUaRegionRows('tc', { series: parseUaSeries(tcIndex), cardsBySeries: { 590101: tcCards } }, jp);
+  assert.deepEqual(tc.series.map(s => [s.id, s.region, s.name_zh, s.name_en]), [['union-arena-tw-ua01bt', 'TW', 'Code Geass 反叛的魯路修', null]]);
+  assert.deepEqual(tc.printings.map(p => [p.card_id, p.region, p.source, p.provider_id, p.rarity]), [
+    ['union-arena-ua01bt-cgh-1-004', 'TW', 'union-arena-official-tc', 'UA01BT/CGH-1-004', 'SR'],
+    ['union-arena-ua01bt-cgh-1-004-p1', 'TW', 'union-arena-official-tc', 'UA01BT/CGH-1-004_p1', 'SR★']]);
+  assert.deepEqual(tc.unmatched, ['UA01BT/CGH-1-999']);
+  const en = buildUaRegionRows('en', { series: parseUaSeries(enIndex), cardsBySeries: { 589101: parseUaCards(li('UA01BT/CGH-1-004', 'UA01BT/CGH-1-004 Kallen Kozuki')) } }, jp);
+  assert.equal(en.series[0].id, 'union-arena-asia-ua01bt');
+  assert.equal(en.series[0].name_en, 'Code Geass: Lelouch of the Rebellion');
+  const updates = uaNameUpdates(jp, { tc: tc.names, en: en.names });
+  assert.deepEqual(updates.map(u => [u.id, u.name_zh, u.name_en, u.aliases]), [['union-arena-ua01bt-cgh-1-004', '紅月卡蓮', 'Kallen Kozuki', ['紅月 カレン', '紅月卡蓮', 'Kallen Kozuki']]]);
+  assert.ok(updates.every(u => u.canonical_id && u.game_id));
 });

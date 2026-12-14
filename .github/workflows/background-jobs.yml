@@ -102,7 +102,11 @@ jobs:
           PLAN_FILE="${RUNNER_TEMP:-/tmp}/ua-plan-new.json"
           node scripts/import-union-arena.mjs plan-new "$PLAN_FILE"
           node scripts/import-union-arena.mjs apply "$PLAN_FILE"
-          rm -f "$PLAN_FILE" "${PLAN_FILE}.partial"
+          # 繁中、亞洲英文版掛到日版卡上（新日版卡要先寫入才對得上），最後重建瀏覽鍵。
+          REGION_PLAN="${RUNNER_TEMP:-/tmp}/ua-plan-regions.json"
+          node scripts/import-union-arena.mjs plan-regions "$REGION_PLAN"
+          node scripts/import-union-arena.mjs apply-regions "$REGION_PLAN"
+          rm -f "$PLAN_FILE" "${PLAN_FILE}.partial" "$REGION_PLAN"
       # GitHub 常略過排程（每天只觸發 4–11 次），快照被 5 小時上限切斷時自己排下一次接著跑；新的一次會等這次結束（同一 concurrency 群組）。
       - name: Continue price-snapshot
         if: steps.job.outputs.continue == 'true'

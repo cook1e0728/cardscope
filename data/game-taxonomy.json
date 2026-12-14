@@ -280,8 +280,8 @@
       "nameZh": "UNION ARENA",
       "nameOriginal": "UNION ARENA",
       "nameEn": "UNION ARENA",
-      "languages": ["日文"],
-      "regions": ["JP"],
+      "languages": ["日文", "繁體中文", "英文"],
+      "regions": ["JP", "TW", "ASIA"],
       "categoryVisual": null,
       "franchises": [
         {
