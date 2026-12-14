@@ -7,6 +7,13 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 已上線：agy 四波升級合併（2026-12-14，PR #157 c5d938a，Worker a547ad0d）
+- 下面四節（Egress、搜尋展開、ADR 0064、社群上線打磨）已由 Claude Code 審核後合併部署。
+- 審核補修：分享清單 `?view=list` 原本把 `/api/cards/:id` 整張卡直接丟進卡牆，顯示「[object Object]」且異圖變一般版；新增 `CollectionStore.sharedListCardRow`。
+- 正式站驗證：首頁、catalog、系列、搜尋、sitemap 200；卡圖同站 200、跨站 403。
+- 注意：catalog／products 存 KV 6 小時，改名或新系列最慢約 6 小時才上前台；catalog 格式改動要換 KV 鍵版本。
+- 未做：WS 4 部新作品尚未手動跑 catalog-sync（weissFrieren），等使用者決定。
+
 ## Supabase Egress 止血優化 ＋ Weiß Schwarz 5 部白名單擴充（ADR 0065，2026-12-14）
 - **Supabase Egress 與 Log Ingestion 止血優化（零刪功能）**：
   - **3 大元凶診斷**：(1) kv-snapshots.yml 每日全量掃主庫＋ip2（含 metadata JSONB，為 ip2 吃滿 5.40 GB 最大元凶）與 ackground-jobs.yml catalog-sync 每 6 小時重跑；(2) Worker providers/read-api.mjs Edge Cache TTL 僅 60 秒，且 loadCatalogShared／loadProductSets 冷啟動無 KV 快取全拉兩庫；(3) 爬蟲 SEO 頁快取僅 10 分鐘且負向 404 未進 Edge Cache（推高 Log Ingestion 1.39 GB）。
