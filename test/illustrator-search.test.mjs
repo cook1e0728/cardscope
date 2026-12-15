@@ -164,3 +164,25 @@ test('繪師搜尋帶入同 canonical 的其他版卡（日版卡列有繪師、
   assert.equal(body.data.length, 1);
   assert.deepEqual(body.data[0].printings.map(p => p.region).sort(), ['JP', 'TW']);
 });
+
+test('繪師搜尋帶回 card_images：版本沒有 image_url 的卡（日本官方圖）也有圖，未授權的圖片網址被清掉', async () => {
+  const official = 'https://www.pokemon-card.com/assets/images/card_images/large/S8b/041034_P_NAGETSUKESARU.jpg';
+  const card = { id: 'pokemon-tcgdex-ja-s8b-203', canonicalId: 'pokemon-tcgdex-ja-s8b-203', game: 'pokemon', seriesId: 'pokemon-tcgdex-ja-s8b', officialCardNumber: '203', rarity: 'CHR', nameZh: '投擲猴', metadata: { art: { illustrator: 'nagimiso' } },
+    printings: [{ id: 'p', cardId: 'pokemon-tcgdex-ja-s8b-203', region: 'JP', language: 'ja-JP', seriesId: 'pokemon-tcgdex-ja-s8b', localCardNumber: '203/184', rarity: 'CHR' }],
+    images: [{ imageUrl: official, source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided', isPrimary: true }, { imageUrl: 'https://blocked.example/x.png', source: 'unknown-source', imageRightsStatus: 'denied' }] };
+  const seenSelects = [];
+  const fakeFetch = async input => {
+    const u = new URL(typeof input === 'string' ? input : input.url);
+    if (u.pathname.endsWith('/tcg_cards')) {
+      seenSelects.push(u.searchParams.get('select'));
+      return new Response(JSON.stringify([card]), { status: 200, headers: { 'content-range': '0-0/1' } });
+    }
+    return new Response(JSON.stringify([]), { status: 200 });
+  };
+  const api = createReadApi({ env: { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'secret' }, fetchFn: fakeFetch, edgeCache: null });
+  const url = new URL('https://cardseektcg.com/api/search?illustrator=nagimiso&region=ALL&limit=48');
+  const body = await (await api.handle('search', new Request(url), url, { waitUntil() {} }, {})).json();
+  assert.match(seenSelects[0], /images:card_images\(/);
+  assert.equal(body.data[0].imageUrl, official);
+  assert.ok(!JSON.stringify(body).includes('blocked.example'), '未授權圖片網址不外流');
+});
