@@ -13,6 +13,8 @@
     "optcg-api": "risk-accepted",
     "weiss-schwarz-official": "risk-accepted",
     "union-arena-official": "risk-accepted",
+    "union-arena-official-tc": "risk-accepted",
+    "union-arena-official-en": "risk-accepted",
     "haikyu-official": "risk-accepted",
     "dbs-fw-official": "risk-accepted",
     "pokemon-card-official-jp": "risk-accepted",
@@ -68,6 +70,12 @@
     ],
     "union-arena-official": [
       { "host": "www.unionarena-tcg.com", "pathPrefix": "/jp/images/cardlist/card/" }
+    ],
+    "union-arena-official-tc": [
+      { "host": "www.unionarena-tcg.com", "pathPrefix": "/tc/images/cardlist/card/" }
+    ],
+    "union-arena-official-en": [
+      { "host": "www.unionarena-tcg.com", "pathPrefix": "/en/images/cardlist/card/" }
     ],
     "haikyu-official": [
       { "host": "www.takaratomy.co.jp", "pathPrefix": "/products/haikyuvobacabreak/cardlist/card/" }
@@ -130,6 +138,8 @@
     {"id":"yugioh-official-us","kind":"official-page","game":"yugioh","region":"US","name":"Yu-Gi-Oh! Official Card Database (English)","url":"https://www.db.yugioh-card.com/yugiohdb/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":72,"evidenceUrl":"https://www.yugioh-card.com/","notes":"Curated English Yu-Gi-Oh! official card database metadata and hotlinked official image URLs (www.db.yugioh-card.com/yugiohdb/get_image.action), imported via manual curated-batch scripts. Images are never rehosted; display relies on owner risk-acceptance and immediate takedown on rights-holder request."},
     {"id":"pokemon-card-official-jp","kind":"official-page","game":"pokemon","region":"JP","name":"Pokémon Card Official Website (Japan)","url":"https://www.pokemon-card.com/card-search/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":72,"evidenceUrl":"https://www.pokemon-card.com/","notes":"Curated Japanese Pokémon TCG official card-list metadata and hotlinked official image URLs (www.pokemon-card.com/assets/images/card_images/), imported via manual plan/apply scripts. Images are never rehosted; display relies on owner risk-acceptance and immediate takedown on rights-holder request."},
     {"id":"pokemon-tw-official","kind":"official-page","game":"pokemon","region":"TW","name":"Pokémon Card Official Website (Taiwan)","url":"https://asia.pokemon-card.com/tw/card-search/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":72,"evidenceUrl":"https://asia.pokemon-card.com/tw/","notes":"Curated Traditional Chinese Pokémon TCG official card-list metadata and hotlinked official image URLs (asia.pokemon-card.com/tw/card-img/), imported via manual plan/apply scripts. Images are never rehosted; display relies on owner risk-acceptance and immediate takedown on rights-holder request."},
-    {"id":"union-arena-official","kind":"official-page","game":"union-arena","region":"JP","name":"UNION ARENA Card List","url":"https://www.unionarena-tcg.com/jp/cardlist/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":72,"evidenceUrl":"https://www.unionarena-tcg.com/jp/","notes":"The owner accepted the unconfirmed-terms risk on 2026-11-14 (ADR 0057). 119 products, 11,170 cards including 2,419 parallels (2026-11-14 count). robots.txt returns 404. Data goes to the second Supabase project via scripts/import-union-arena.mjs (manual plan then apply, 1 request per second; parallel star rarities read from each detail page). Images stay official URLs."}
+    {"id":"union-arena-official","kind":"official-page","game":"union-arena","region":"JP","name":"UNION ARENA Card List","url":"https://www.unionarena-tcg.com/jp/cardlist/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":72,"evidenceUrl":"https://www.unionarena-tcg.com/jp/","notes":"The owner accepted the unconfirmed-terms risk on 2026-11-14 (ADR 0057). 119 products, 11,170 cards including 2,419 parallels (2026-11-14 count). robots.txt returns 404. Data goes to the second Supabase project via scripts/import-union-arena.mjs (manual plan then apply, 1 request per second; parallel star rarities read from each detail page). Images stay official URLs."},
+    {"id":"union-arena-official-tc","kind":"official-page","game":"union-arena","region":"TW","name":"UNION ARENA Card List (Traditional Chinese)","url":"https://www.unionarena-tcg.com/tc/cardlist/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":168,"evidenceUrl":"https://www.unionarena-tcg.com/tc/","notes":"Same publisher and terms as union-arena-official (ADR 0057 risk acceptance). Same card numbers as the JP list; printings attach to the JP cards and add zh-Hant names. 48 products, 4,912 cards (2026-12-15). Images stay official URLs through the image proxy."},
+    {"id":"union-arena-official-en","kind":"official-page","game":"union-arena","region":"ASIA","name":"UNION ARENA Card List (Asia English)","url":"https://www.unionarena-tcg.com/en/cardlist/","runtimeProvider":null,"access":"official-page","metadataCollection":"risk-accepted","collectionEnabled":true,"imagePolicy":"not-collected","attributionRequired":true,"refreshHours":168,"evidenceUrl":"https://www.unionarena-tcg.com/en/","notes":"Same publisher and terms as union-arena-official (ADR 0057 risk acceptance). Same card numbers as the JP list; printings attach to the JP cards and add English names. 48 products, 4,912 cards (2026-12-15). Images stay official URLs through the image proxy."}
   ]
 }
