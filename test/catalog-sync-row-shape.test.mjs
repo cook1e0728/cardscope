@@ -137,7 +137,8 @@ test('Yu-Gi-Oh sync skips cards without TCG sets and only creates series that ca
   const originalFetch=globalThis.fetch;
   const apiSets=[
     {set_name:'Burst of Destiny',set_code:'BODE',num_of_cards:2,tcg_date:'2023-11-03'},
-    {set_name:"Yu-Gi-Oh! 5D's Tag Force 5 promotional cards",set_code:'TF05',num_of_cards:3,tcg_date:'2010-09-16'},
+    // YGOPRODeck sends some set names HTML-encoded (Legendary 5D&apos;s Decks) while card_sets spell them plainly.
+    {set_name:'Yu-Gi-Oh! 5D&apos;s Tag Force 5 promotional cards',set_code:'TF05',num_of_cards:3,tcg_date:'2010-09-16'},
     {set_name:'Adidas collaboration card',set_code:'ADC1',num_of_cards:1,tcg_date:'2024-02-14'}
   ];
   const apiCards=[
@@ -166,6 +167,8 @@ test('Yu-Gi-Oh sync skips cards without TCG sets and only creates series that ca
     assert.ok(printings.every(row=>row.series_id),JSON.stringify(printings.map(row=>[row.local_card_number,row.series_id])));
     assert.equal(printings.find(row=>row.local_card_number==='TF05-EN001').series_id,'yugioh-ygoprodeck-tf05');
     assert.ok(!printings.some(row=>row.local_set_code==='unspecified'));
+    assert.equal(posted.get('/tcg_series').find(row=>row.official_code==='TF05').name_en,"Yu-Gi-Oh! 5D's Tag Force 5 promotional cards");
+    assert.ok(![...posted.values()].flat().some(row=>/&apos;/.test(JSON.stringify(row))),'no stored row keeps the entity');
   }finally{
     globalThis.fetch=originalFetch;
   }
