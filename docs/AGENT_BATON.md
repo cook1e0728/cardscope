@@ -7,6 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 整組插畫展示手機版裁切（2026-12-15，PR #170 d1140b3，Worker a1c14cfd）
+- 使用者 S24 Ultra 回報：三張以上的整組展示左右兩張被裁一半、滑不動，背景透出詳細頁文字。
+- 原因：`.strip-frame` 是 flex 子項又有 overflow:hidden，`width:max-content` 被壓回螢幕寬（scrollWidth = clientWidth）。加 `flex:none`；開啟時目前那張捲到中間；遮罩改不透明 `#0A0A0E`。
+- 正式站 384 寬：scrollWidth 649 > 368，可滑到最後一張；1024 桌機三張全顯示不變。純前端，未跑 kv-snapshots。
+- 待決（使用者提議）：冷門日版卡的比價連結（SNKRDUNK、メルカリ、駿河屋、晴れる屋2；台版露天、蝦皮、Yahoo）目前藏在價格區下方，建議移到參考價方塊正下方。
+
 ## UNION ARENA 繁中、亞洲英文版（2026-12-15，PR #167 344fde7、#168 78d982f、#169 6cbd13e，Worker 9f59edbd）
 - 官網 /tc/、/en/ 各 48 系列、4,912 張，卡號同日版：版本掛在日版卡上（來源 `union-arena-official-tc`／`-en`，系列 `union-arena-tw-*`／`union-arena-asia-*`），卡片補官方中文名、英文名。/na/ 用 UE 卡號對不上，未收。
 - 已寫入 ip2：96 系列、9,824 筆版本、4,912 張卡名；每週日 union-arena-sync 會自動做（日版 → plan-regions → apply-regions → 重建瀏覽鍵），重跑只新增、名稱沒變不更新。
