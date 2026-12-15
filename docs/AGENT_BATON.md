@@ -7,6 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 日版官網商品圖走 Cloudflare 縮圖（2026-12-15，PR #177 ebcbdfc，Worker ebd13ec8）
+- 使用者已在 Cloudflare 後台開啟 Images → Transformations，Sources 只允許 `www.pokemon-card.com`。
+- `series-band.js` 的 `thumb()`：www.pokemon-card.com 的商品圖改用 `/cdn-cgi/image/width=320,fit=scale-down,format=auto/<原網址>`；只用一種寬度，每月免費 5,000 種縮圖內。超過額度回 9422，`ui-actions.js` 的 retry-type 會先改載原圖。
+- 正式站實測：日版 7 個大封面（SO 6.3MB 等）都變成 26–52KB。不帶瀏覽器 UA 的 curl 會被擋 403，屬正常。
+- 其他來源先不加：卡圖數萬張會超額；要加時改 `thumb()` 的網域判斷並在後台 Sources 加來源。
+
 ## 台版封面大圖換官方小圖（2026-12-15，只改資料庫，無程式變更）
 - 碟旋暴擊等台版封面是官網 4.5MB 的 PNG（480×480），手機載不完，看起來像沒封面。`tcg_products` 5 筆（pokemon-tw-product-5110/5065/5112/5371/5901）改成官網 WordPress 的 `-300x300.png`（65–96KB）。
 - `/api/products` 是邊緣快取（max-age 1h＋SWR 24h），不經 KV 快照；過期後自動更新。
