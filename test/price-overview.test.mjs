@@ -110,7 +110,7 @@ test('the price body puts the trend chart first, then folded platform overview a
   assert.match(body, /id="graded-prices" data-graded-prices/);
   assert.match(ui, /ebay\.id='ebay-listings'/);
   assert.match(ui, /onPlatforms:paint/);
-  assert.match(ui, /loadGraded\?\.\(.*\{market,card,gameId,onState:onGraded\}\)/);
+  assert.match(ui, /loadGraded\?\.\(.*\{market,card,gameId,onState:onGraded,skipShopLinks\}\)/);
   assert.doesNotMatch(T.platformsBlock({ text: 't', recent: platforms.recent, stale: [] }, ''), /各平台比價/);
 });
 

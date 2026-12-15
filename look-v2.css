@@ -1209,7 +1209,15 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 
 /* 頁首有 backdrop-filter，頭像選單打開時把頁首墊到上層，同時維持 sticky 不被捲走 */
 @media (max-width:760px){html.look-clean header.top:has(.account-menu:not([hidden])){z-index:50}}
-.detail-quick-shops{margin:0 0 12px}
+.detail-quick-shops{margin:10px 0 12px;display:grid;gap:8px}
+.dqs-title{margin:0;font-size:var(--fs-sub);font-weight:700;color:var(--v2-ink)}
+.dqs-note{margin-left:8px;font-weight:400;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.dqs-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.dqs-region{min-width:2.5em;font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2)}
+.dqs-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 12px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-note);text-decoration:none;white-space:nowrap}
+.dqs-link::after{content:"↗";margin-left:4px;color:var(--v2-ink-2)}
+.dqs-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.dqs-link:hover{border-color:var(--v2-ink)}}
 .card-text-official{margin:12px 0 0}
 .cards-filtered-empty{text-align:center}
 .cards-filtered-empty .notice-retry{margin-top:12px}
