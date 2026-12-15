@@ -1651,7 +1651,7 @@ html.look-clean body[data-view] .strip-showcase-btn:active{transform:scale(.97)}
 html.look-clean body[data-view] .strip-showcase-btn:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
 
 body.strip-showcase-open{overflow:hidden}
-.strip-showcase{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:56px 24px 24px;background:rgba(10,10,14,.92);color:#F6F1E6;overflow:hidden;overscroll-behavior:contain;box-sizing:border-box;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease-out,visibility 0s linear 200ms}
+.strip-showcase{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:56px 24px 24px;background:#0A0A0E;color:#F6F1E6;overflow:hidden;overscroll-behavior:contain;box-sizing:border-box;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease-out,visibility 0s linear 200ms}
 .strip-showcase.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 200ms ease-out,visibility 0s}
 .strip-showcase-close{position:fixed;right:18px;top:14px;z-index:6;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(20,20,24,.88);color:#fff;font-size:26px;line-height:1;cursor:pointer;transition:transform .14s var(--ease),background-color .14s var(--ease)}
 .strip-showcase-close:active{transform:scale(.97)}
@@ -1703,7 +1703,7 @@ html.look-clean body[data-view] .illustrator-link:focus-visible{outline:2px soli
   .strip-showcase-scroll[data-many="0"] .strip-frame{max-width:100%}
   .strip-showcase-scroll[data-many="0"] .strip-cards{--card-h:min(54vh,calc((100vw - 64px) / var(--strip-count,3) * 88 / 63))}
   .strip-showcase-scroll[data-many="1"]{width:100%;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-  .strip-showcase-scroll[data-many="1"] .strip-frame{width:max-content}
+  .strip-showcase-scroll[data-many="1"] .strip-frame{flex:none;width:max-content}
   .strip-showcase-scroll[data-many="1"] .strip-cards{--card-h:min(50vh,250px)}
   .strip-showcase-scroll[data-many="1"] .strip-card{scroll-snap-align:center}
   .strip-caption-cards{font-size:13px;gap:4px 12px}
@@ -1805,7 +1805,7 @@ html.look-clean body[data-view] .lang-globe{display:inline-flex;align-items:cent
   .strip-frame{padding:24px 12px;border-radius:16px}
   .strip-showcase-scroll[data-many="0"] .strip-cards{--card-h:min(58vh,calc((100vw - 44px) / var(--strip-count,2) * 88 / 63))}
   :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll){width:100%;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:4px}
-  :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-frame{width:max-content;max-width:none}
+  :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-frame{flex:none;width:max-content;max-width:none}
   :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-cards{--card-h:min(54vh,290px)}
   :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-card{scroll-snap-align:center}
   .strip-swipe-hint,.strip-scroll-hint{margin:0;font-size:var(--fs-note);color:#CFC8BA}

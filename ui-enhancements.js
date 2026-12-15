@@ -1216,6 +1216,8 @@ function openStripShowcase(list,options={}){
   document.body?.classList.add('strip-showcase-open');
   overlay.syncDialogFocus?.();
   setZoomModalInert(true);
+  // 手機上整組可橫滑時，先把目前這張捲到中間。
+  overlay.querySelector('.strip-card.is-current')?.scrollIntoView({inline:'center',block:'nearest'});
   overlay.querySelector('.strip-showcase-close')?.addEventListener('click',()=>closeStripShowcase());
   overlay.onclick=event=>{
     if(event.target===overlay||event.target?.classList?.contains('strip-showcase-stage')||event.target?.classList?.contains('strip-showcase-scroll')){closeStripShowcase();return}
