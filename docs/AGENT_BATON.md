@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 台版封面大圖換官方小圖（2026-12-15，只改資料庫，無程式變更）
+- 碟旋暴擊等台版封面是官網 4.5MB 的 PNG（480×480），手機載不完，看起來像沒封面。`tcg_products` 5 筆（pokemon-tw-product-5110/5065/5112/5371/5901）改成官網 WordPress 的 `-300x300.png`（65–96KB）。
+- `/api/products` 是邊緣快取（max-age 1h＋SWR 24h），不經 KV 快照；過期後自動更新。
+- 全站商品圖 2,398 張已量：263 張 >500KB，幾乎都是日版 pokemon-card.com（周邊為主，最大 39MB）。系列封面 321 個中，日版 7 個偏大（SO、SGG、SGI、S1a、SP2、S3、SM12a），官網沒有小圖。待使用者決定：是否開 Cloudflare 圖片縮圖（需後台開啟，免費額度條款未查證）。卡圖抽樣 125 張都在 100–300KB。
+
 ## 全站轉向檢查：卡圖放大、整組展示放大、ⓘ（2026-12-15，PR #176 38c5c56，Worker 791ebcd3）
 - 卡圖放大檢視：`.card-zoom-viewport` 原本寬度跟著卡圖走（父層 place-items:center），改 justify/align-self:stretch，並以 ResizeObserver 重跑 img.onload 重新貼合。正式站直向開→橫向：卡圖 186×260，完整顯示。
 - 整組展示放大：ResizeObserver(frame) 呼叫 apply 夾回平移範圍。ⓘ：resize 時重新往內推。
