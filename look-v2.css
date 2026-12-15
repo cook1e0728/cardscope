@@ -1823,6 +1823,20 @@ html.look-clean body[data-view] .lang-globe{display:inline-flex;align-items:cent
   .strip-cards{--card-h:min(58vh,calc((100vw - 48px) / var(--strip-count,2) * 88 / 63))}
   .strip-swipe-hint,.strip-scroll-hint{margin:0;font-size:var(--fs-note);color:#CFC8BA}
 }
+/* 橫向手機等矮螢幕：整組展示（外框、說明、縮放鈕）要整個塞進一個畫面高度，否則上下被切又不能捲 */
+@media (max-height:560px){
+  .strip-showcase{padding:8px 64px 8px 8px}
+  .strip-showcase-stage{gap:6px}
+  .strip-frame{padding:14px 18px;border-radius:14px}
+  .strip-screw{width:8px;height:8px}
+  .strip-screw.tl{top:5px;left:5px}
+  .strip-screw.tr{top:5px;right:5px}
+  .strip-screw.bl{bottom:5px;left:5px}
+  .strip-screw.br{bottom:5px;right:5px}
+  .strip-cards{--card-h:min(calc(100vh - 130px),calc((100vw - 120px) / var(--strip-count,3) * 88 / 63))}
+  @supports (height:100dvh){.strip-cards{--card-h:min(calc(100dvh - 130px),calc((100vw - 120px) / var(--strip-count,3) * 88 / 63))}}
+  .strip-caption-by,.strip-zoom-hint{display:none}
+}
 
 @media (max-width:760px){
   html.look-clean body[data-view] #sources .source-table-wrap{position:relative;max-width:100%;box-sizing:border-box;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;background:linear-gradient(90deg,#fff 30%,rgba(255,255,255,0)),linear-gradient(90deg,rgba(255,255,255,0),#fff 70%) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(31,27,22,.16),rgba(31,27,22,0)),radial-gradient(farthest-side at 100% 50%,rgba(31,27,22,.16),rgba(31,27,22,0)) 100% 0;background-repeat:no-repeat;background-color:#fff;background-size:32px 100%,32px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
