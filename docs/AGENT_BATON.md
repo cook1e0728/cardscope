@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 系列封面補連結（2026-12-15，只改資料庫）
+- 全站 1,675 系列中 585 個沒封面（前端 `cover()` 只認 `tcg_products.series_id` 連到的 sealed-product 圖）。寶可夢 177 筆官方商品原本 `series_id` 為空，已依代號／名稱比對連上（只收補充包、牌組、BOX，排除周邊，多候選跳過）；清單與人工核對紀錄在 `docs/evidence/series-covers-20261215/`。
+- 寶可夢剩：日版 57、台版 12（多候選或無對應商品）。其他遊戲沒有商品圖資料：UNION ARENA 220、遊戲王美版 85、航海王起始牌組 18、黑白雙翼 12、排球少年 3、七龍珠推廣卡 1。要另收各官網商品圖，未開始。
+- `pokemon-jp-product-*`、`pokemon-tw-product-*` 不被每日 catalog-sync 覆寫；`/api/products` 邊緣快取約 1 小時後更新。
+
 ## 日版官網商品圖走 Cloudflare 縮圖（2026-12-15，PR #177 ebcbdfc，Worker ebd13ec8）
 - 使用者已在 Cloudflare 後台開啟 Images → Transformations，Sources 只允許 `www.pokemon-card.com`。
 - `series-band.js` 的 `thumb()`：www.pokemon-card.com 的商品圖改用 `/cdn-cgi/image/width=320,fit=scale-down,format=auto/<原網址>`；只用一種寬度，每月免費 5,000 種縮圖內。超過額度回 9422，`ui-actions.js` 的 retry-type 會先改載原圖。
