@@ -644,6 +644,7 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal .detail-flow-main .detail-head{order:20;margin:0 0 var(--s2)}
   html.look-clean #modal .detail-flow-main .detail-key-facts{order:30;margin:0 0 var(--s3)}
   html.look-clean #modal .detail-flow-main .detail-headline-box{order:40;margin:0 0 var(--s4)}
+  html.look-clean #modal .detail-flow-main .detail-quick-shops{order:41}
   html.look-clean #modal .detail-flow-main .detail-related{order:60;margin:0 0 var(--s4);padding-top:var(--s4)}
   html.look-clean #modal .detail-flow-main [data-price-body]{order:70}
   html.look-clean #modal .detail-flow-main .dpanel-text{order:80}
@@ -1217,6 +1218,7 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .dqs-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 12px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-note);text-decoration:none;white-space:nowrap}
 .dqs-link::after{content:"↗";margin-left:4px;color:var(--v2-ink-2)}
 .dqs-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean #detail .dqs-link{color:var(--v2-ink)}
 @media (hover:hover) and (pointer:fine){.dqs-link:hover{border-color:var(--v2-ink)}}
 .card-text-official{margin:12px 0 0}
 .cards-filtered-empty{text-align:center}
@@ -1624,6 +1626,7 @@ html.look-clean #detail .ptl-rec-details[open]>summary::after{transform:rotate(1
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-head>h2{font-size:24px}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-key-facts{order:30;margin:0 0 var(--s3)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-headline-box{order:40;margin:0 0 var(--s3)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-quick-shops{order:41;margin:0 0 var(--s3)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-actions{order:50;margin:0 0 var(--s4)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-related{order:60;margin:var(--s2) 0 var(--s4);padding-top:var(--s4)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) [data-price-body]{order:70}
