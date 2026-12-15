@@ -211,10 +211,18 @@ async function existingUaCards() {
 }
 
 // 新卡寫入後重建卡牆瀏覽鍵，否則新卡要等下次手動重建才出現在系列卡牆的快取路徑。
-async function refreshBrowseKeys() {
+// build 與 publish 分兩個請求：單一 PostgREST 請求約 20 秒就被切斷，冷建置可能更久（讀過的頁會留在快取，重試很快）。
+async function refreshBrowseKeys({ attempts = 3 } = {}) {
   const { rest, headers } = secondDb();
-  const response = await fetch(`${rest}/rpc/browse_refresh_keys`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: 'union-arena' }) });
-  if (!response.ok) throw new Error(`browse_refresh_keys ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  const call = async fn => {
+    const response = await fetch(`${rest}/rpc/${fn}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: 'union-arena' }) });
+    if (!response.ok) throw new Error(`${fn} ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  };
+  for (const fn of ['browse_refresh_keys_build', 'browse_refresh_keys_publish']) {
+    for (let attempt = 1; ; attempt++) {
+      try { await call(fn); break; } catch (error) { if (attempt >= attempts) throw error; console.error(`${error.message}；重試 ${attempt + 1}/${attempts}`); }
+    }
+  }
   console.log('browse keys rebuilt');
 }
 
