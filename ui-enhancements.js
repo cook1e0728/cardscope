@@ -805,6 +805,8 @@ function mountVersionThumb(box,from){
   place(sw.querySelector('button.on'));void thumb.offsetWidth;
   thumb.style.transition='';thumb.style.transform='';thumb.style.width='';place(sw.querySelector('button.on'));
   sw.querySelectorAll('[data-version-card]').forEach(b=>b.addEventListener('click',()=>{sw.querySelector('button.on')?.classList.remove('on');b.classList.add('on');place(b)}));
+  // 位置是像素值：轉向或視窗變寬窄時按鈕會變大小，要跟著重算，不然底塊會偏到旁邊
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>place(sw.querySelector('button.on'))).observe(sw);
 }
 // 語言碼寫法不一（zh-TW／zh-Hant-TW）：只比語言與地區
 const sameLang=(a,b)=>{const k=v=>{const x=String(v||'').split('-');return `${x[0]}-${x.at(-1)}`.toLowerCase()};return Boolean(a&&b)&&k(a)===k(b)};
