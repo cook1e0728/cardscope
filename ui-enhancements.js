@@ -1180,7 +1180,7 @@ function stripShowcaseMarkup(list){
   }).join('');
   const cardsHtml=items.map(item=>{
     const u=recImgUrl(item),r=rarityInfo(item.rarity,item.game).text||item.rarity||'',num=item.officialCardNumber||'',label=[name(item),r,num].filter(Boolean).join(' ');
-    const media=u?`<img src="${e(u)}" alt="${e(label)}" draggable="false" data-img-error="swap-hidden"><span class="strip-card-missing" hidden>${t('圖片待補')}</span>`:`<span class="strip-card-missing">${t('圖片待補')}</span>`;
+    const hi=u&&providerHighResolutionSource(u)||'',media=u?`<img src="${e(hi||u)}"${hi?` data-fallback-src="${e(u)}"`:' data-img-error="swap-hidden"'} alt="${e(label)}" draggable="false"><span class="strip-card-missing" hidden>${t('圖片待補')}</span>`:`<span class="strip-card-missing">${t('圖片待補')}</span>`;
     return `<button type="button" class="strip-card${item.current?' is-current':''}" data-showcase-card="${e(item.id)}" aria-label="${e(t('開啟{name}的卡片詳細資料',{name:label}))}">${media}</button>`;
   }).join('');
   const captionItems=items.map(item=>{
@@ -1188,7 +1188,34 @@ function stripShowcaseMarkup(list){
     const meta=[r,num].filter(Boolean).join(' · ');
     return `<li><b>${e(name(item))}</b>${meta?` <span class="strip-cap-meta">${meta}</span>`:''}</li>`;
   }).join('');
-  return `<h2 id="stripShowcaseTitle" class="sr-only">${titleText}</h2><button type="button" class="strip-showcase-close" aria-label="${e(t('關閉整組展示'))}" title="${e(t('關閉'))}">×</button><div class="strip-showcase-stage"><div class="strip-showcase-scroll" data-many="${items.length>3?'1':'0'}" data-count="${items.length}"><div class="strip-frame" style="--strip-count:${items.length}"><span class="strip-screw tl" aria-hidden="true"></span><span class="strip-screw tr" aria-hidden="true"></span><span class="strip-screw bl" aria-hidden="true"></span><span class="strip-screw br" aria-hidden="true"></span><div class="strip-backdrop" aria-hidden="true">${bgLayers}</div><div class="strip-vignette" aria-hidden="true"></div><div class="strip-cards">${cardsHtml}</div></div></div><div class="strip-showcase-caption"><ul class="strip-caption-cards">${captionItems}</ul>${by?`<p class="strip-caption-by">${t('畫家 {il}',{il:e(by)})}</p>`:''}</div></div>`;
+  return `<h2 id="stripShowcaseTitle" class="sr-only">${titleText}</h2><button type="button" class="strip-showcase-close" aria-label="${e(t('關閉整組展示'))}" title="${e(t('關閉'))}">×</button><div class="strip-showcase-stage"><div class="strip-showcase-scroll" data-many="${items.length>3?'1':'0'}" data-count="${items.length}"><div class="strip-frame" style="--strip-count:${items.length}"><span class="strip-screw tl" aria-hidden="true"></span><span class="strip-screw tr" aria-hidden="true"></span><span class="strip-screw bl" aria-hidden="true"></span><span class="strip-screw br" aria-hidden="true"></span><div class="strip-backdrop" aria-hidden="true">${bgLayers}</div><div class="strip-vignette" aria-hidden="true"></div><div class="strip-cards">${cardsHtml}</div></div></div><div class="strip-showcase-caption"><ul class="strip-caption-cards">${captionItems}</ul>${by?`<p class="strip-caption-by">${t('畫家 {il}',{il:e(by)})}</p>`:''}</div><div class="strip-zoom-bar" role="toolbar" aria-label="${e(t('縮放整組卡圖'))}"><button type="button" data-strip-zoom="out" aria-label="${e(t('縮小'))}">－</button><span class="strip-zoom-label" data-strip-zoom-label aria-live="polite">${t('整組')}</span><button type="button" data-strip-zoom="in" aria-label="${e(t('放大'))}">＋</button><button type="button" data-strip-zoom="reset">${t('看整組')}</button></div><p class="strip-zoom-hint">${t('雙指可縮放、放大後可拖曳；點卡片開啟該卡')}</p></div>`;
+}
+// 整組展示縮放：預設整組塞滿畫面，雙指／按鈕／滾輪 1～4 倍，放大後拖曳。只縮放 .strip-cards，不縮模糊背景（手機每格重算模糊會卡）。
+// 不做雙擊放大：單點卡片要直接開那張卡。
+// shortcut: 手勢和 openCardZoom 各寫一份（openCardZoom 有原始碼比對測試），兩邊手勢要再加功能時抽成共用。
+function attachStripZoom(overlay){
+  const frame=overlay.querySelector('.strip-frame'),cards=overlay.querySelector('.strip-cards'),label=overlay.querySelector('[data-strip-zoom-label]');
+  overlay.querySelectorAll('img[data-fallback-src]').forEach(img=>img.addEventListener('error',()=>{const low=img.dataset.fallbackSrc;img.removeAttribute('data-fallback-src');if(low&&img.src!==low){img.src=low;return}img.hidden=true;img.nextElementSibling?.removeAttribute('hidden')}));
+  if(!frame||!cards)return null;
+  const s={scale:1,x:0,y:0,pts:new Map(),g:null,moved:false,down:null},MAX=4,clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const apply=()=>{const lx=cards.offsetWidth*(s.scale-1)/2,ly=cards.offsetHeight*(s.scale-1)/2;s.x=clamp(s.x,-lx,lx);s.y=clamp(s.y,-ly,ly);cards.style.transform=s.scale>1.001?`translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0) scale(${s.scale.toFixed(3)})`:'';frame.classList.toggle('is-zoomed',s.scale>1.001);if(label)label.textContent=s.scale>1.001?`${Math.round(s.scale*100)}%`:t('整組')};
+  const center=()=>{const r=frame.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}};
+  const zoomTo=(next,at)=>{next=clamp(next,1,MAX);const c=center(),p=at?{x:at.x-c.x,y:at.y-c.y}:{x:0,y:0},k=next/s.scale;s.x=p.x-(p.x-s.x)*k;s.y=p.y-(p.y-s.y)*k;s.scale=next;if(next===1){s.x=0;s.y=0}apply()};
+  const step=dir=>zoomTo(dir>0?(s.scale<1.99?2:4):(s.scale>2.01?2:1));
+  const begin=()=>{const p=[...s.pts.values()];s.g=p.length>=2?{pinch:true,d:Math.max(1,Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)),scale:s.scale,mid:{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},x:s.x,y:s.y}:p.length?{start:p[0],x:s.x,y:s.y}:null};
+  frame.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse'&&ev.button!==0)return;s.pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});if(s.pts.size===1){s.moved=false;s.down={x:ev.clientX,y:ev.clientY}}begin()});
+  frame.addEventListener('pointermove',ev=>{if(!s.pts.has(ev.pointerId))return;s.pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const p=[...s.pts.values()],g=s.g;if(!g)return;
+    if(g.pinch&&p.length>=2){s.moved=true;const mid={x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2},next=clamp(g.scale*Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)/g.d,1,MAX),c=center(),a={x:g.mid.x-c.x,y:g.mid.y-c.y},k=next/g.scale;s.scale=next;s.x=a.x-(a.x-g.x)*k+(mid.x-g.mid.x);s.y=a.y-(a.y-g.y)*k+(mid.y-g.mid.y);apply();return}
+    if(!g.pinch&&s.scale>1.001){const dx=p[0].x-g.start.x,dy=p[0].y-g.start.y;if(Math.hypot(dx,dy)>8)s.moved=true;s.x=g.x+dx;s.y=g.y+dy;apply()}});
+  const end=ev=>{if(!s.pts.delete(ev.pointerId))return;if(s.scale<1.02&&!s.pts.size)zoomTo(1);begin()};
+  ['pointerup','pointercancel','pointerleave'].forEach(type=>frame.addEventListener(type,end));
+  // 拖曳或雙指縮放結束時不要順便開卡片或關視窗
+  frame.addEventListener('click',ev=>{if(s.moved){ev.stopPropagation();ev.preventDefault();s.moved=false}},true);
+  frame.addEventListener('wheel',ev=>{ev.preventDefault();zoomTo(s.scale*(ev.deltaY<0?1.25:.8),{x:ev.clientX,y:ev.clientY})},{passive:false});
+  overlay.querySelector('[data-strip-zoom="in"]')?.addEventListener('click',()=>step(1));
+  overlay.querySelector('[data-strip-zoom="out"]')?.addEventListener('click',()=>step(-1));
+  overlay.querySelector('[data-strip-zoom="reset"]')?.addEventListener('click',()=>zoomTo(1));
+  return{step,zoomTo,state:s};
 }
 let stripShowcaseOpener=null;
 function closeStripShowcase(options={}){
@@ -1225,15 +1252,14 @@ function openStripShowcase(list,options={}){
   document.body?.classList.add('strip-showcase-open');
   overlay.syncDialogFocus?.();
   setZoomModalInert(true);
-  // 手機上整組可橫滑時，先把目前這張捲到中間。
-  overlay.querySelector('.strip-card.is-current')?.scrollIntoView({inline:'center',block:'nearest'});
+  const zoom=attachStripZoom(overlay);
   overlay.querySelector('.strip-showcase-close')?.addEventListener('click',()=>closeStripShowcase());
   overlay.onclick=event=>{
     if(event.target===overlay||event.target?.classList?.contains('strip-showcase-stage')||event.target?.classList?.contains('strip-showcase-scroll')){closeStripShowcase();return}
     const cardBtn=event.target?.closest?.('[data-showcase-card]');
     if(cardBtn){const cardId=cardBtn.dataset.showcaseCard;closeStripShowcase({restoreFocus:false});if(cardId)window.openCard?.(cardId)}
   };
-  overlay.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();closeStripShowcase()}};
+  overlay.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();closeStripShowcase();return}if(event.key==='+'||event.key==='='){event.preventDefault();zoom?.step(1)}else if(event.key==='-'||event.key==='_'){event.preventDefault();zoom?.step(-1)}};
   if(!window.installDialogFocus)overlay.querySelector('.strip-showcase-close')?.focus();
   return overlay;
 }
