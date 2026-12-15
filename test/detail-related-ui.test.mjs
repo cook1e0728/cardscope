@@ -261,6 +261,10 @@ test('stripShowcaseMarkup 與 openStripShowcase：依序輸出卡片、跳脫惡
   const pos3 = markup.indexOf('data-showcase-card="c-3"');
   assert.ok(pos1 > 0 && pos2 > pos1 && pos3 > pos2, 'cards appear in strip order');
   assert.match(markup, /噴火龍ex<\/b>/);
+  assert.match(markup, /data-strip-zoom="in"/, 'zoom toolbar is rendered');
+  h.context.__hi = [{ id: 'h-1', game: 'pokemon', nameZh: 'A', imageUrl: 'https://assets.tcgdex.net/ja/SV/SV2D/077/low.webp' }, { id: 'h-2', game: 'pokemon', nameZh: 'B', imageUrl: 'https://assets.tcgdex.net/ja/SV/SV2D/078/low.webp' }];
+  const hiMarkup = h.run('stripShowcaseMarkup(__hi)');
+  assert.match(hiMarkup, /<img src="https:\/\/assets\.tcgdex\.net\/ja\/SV\/SV2D\/077\/high\.webp" data-fallback-src="https:\/\/assets\.tcgdex\.net\/ja\/SV\/SV2D\/077\/low\.webp"/, 'showcase loads high-res with the original as fallback');
 
   const opened = [];
   h.context.openCard = id => opened.push(id);

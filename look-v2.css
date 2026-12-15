@@ -1686,6 +1686,16 @@ body.strip-showcase-open{overflow:hidden}
 .strip-card img{display:block;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 14px 28px rgba(0,0,0,.55));user-select:none;-webkit-user-drag:none}
 .strip-card-missing{display:grid;place-items:center;width:100%;height:100%;background:rgba(255,255,255,.08);color:rgba(246,241,230,.8);font-size:13px}
 .strip-card-missing[hidden]{display:none}
+.strip-frame{touch-action:none}
+.strip-cards{transform-origin:center center}
+.strip-frame.is-zoomed .strip-card{cursor:grab}
+.strip-zoom-bar{display:flex;align-items:center;justify-content:center;gap:8px}
+.strip-zoom-bar button{min-width:var(--btn-h);min-height:var(--btn-h);padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(20,20,24,.88);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.strip-zoom-bar button:active{transform:scale(.97)}
+.strip-zoom-bar button:focus-visible{outline:2px solid #F6F1E6;outline-offset:2px}
+.strip-zoom-label{min-width:4em;text-align:center;font-size:14px;color:#F6F1E6;font-variant-numeric:tabular-nums}
+.strip-zoom-hint{margin:0;font-size:12px;color:#CFC8BA;text-align:center}
+@media (hover:hover) and (pointer:fine){.strip-zoom-hint{display:none}.strip-zoom-bar button:hover{background:rgba(60,60,68,.95)}}
 .strip-showcase-caption{max-width:min(92vw,1100px);text-align:center;display:grid;gap:6px}
 .strip-caption-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:14px;line-height:1.4;color:#F6F1E6}
 .strip-caption-cards li{display:inline-flex;align-items:baseline;gap:6px}
@@ -1710,13 +1720,8 @@ html.look-clean body[data-view] .illustrator-link:focus-visible{outline:2px soli
   .strip-screw.tr{top:12px;right:12px}
   .strip-screw.bl{bottom:12px;left:12px}
   .strip-screw.br{bottom:12px;right:12px}
-  .strip-showcase-scroll[data-many="0"]{width:100%;overflow:hidden}
-  .strip-showcase-scroll[data-many="0"] .strip-frame{max-width:100%}
-  .strip-showcase-scroll[data-many="0"] .strip-cards{--card-h:min(54vh,calc((100vw - 64px) / var(--strip-count,3) * 88 / 63))}
-  .strip-showcase-scroll[data-many="1"]{width:100%;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-  .strip-showcase-scroll[data-many="1"] .strip-frame{flex:none;width:max-content}
-  .strip-showcase-scroll[data-many="1"] .strip-cards{--card-h:min(50vh,250px)}
-  .strip-showcase-scroll[data-many="1"] .strip-card{scroll-snap-align:center}
+  .strip-showcase-scroll{width:100%;overflow:hidden}
+  .strip-frame{max-width:100%}
   .strip-caption-cards{font-size:13px;gap:4px 12px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -1810,15 +1815,12 @@ html.look-clean body[data-view] .lang-globe{display:inline-flex;align-items:cent
   html.look-clean .brand-footer .footer-links ul{display:grid;width:auto;max-width:100%;grid-template-columns:repeat(4,minmax(0,auto));column-gap:var(--s5);row-gap:0;justify-items:start}
 }
 
-/* 13-7. 手機版精修：整組插畫 ≥3 張橫滑放大、資料來源表零截斷、進度條獨立成行、頂欄與提示條間距 */
+/* 13-7. 手機版精修：整組插畫塞滿寬度（縮放見 attachStripZoom）、資料來源表零截斷、進度條獨立成行、頂欄與提示條間距 */
 @media (max-width:767px){
   .strip-showcase{padding:52px 8px 16px}
   .strip-frame{padding:24px 12px;border-radius:16px}
-  .strip-showcase-scroll[data-many="0"] .strip-cards{--card-h:min(58vh,calc((100vw - 44px) / var(--strip-count,2) * 88 / 63))}
-  :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll){width:100%;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:4px}
-  :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-frame{flex:none;width:max-content;max-width:none}
-  :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-cards{--card-h:min(54vh,290px)}
-  :is(.strip-showcase-scroll[data-many="1"],.strip-showcase-scroll[data-count]:not([data-count="1"]):not([data-count="2"]),.strip-showcase[data-count]:not([data-count="1"]):not([data-count="2"]) .strip-showcase-scroll) .strip-card{scroll-snap-align:center}
+  /* 整組塞滿寬度：扣掉遮罩左右 8px、外框內距 12px 與邊框，再留 6px */
+  .strip-cards{--card-h:min(58vh,calc((100vw - 48px) / var(--strip-count,2) * 88 / 63))}
   .strip-swipe-hint,.strip-scroll-hint{margin:0;font-size:var(--fs-note);color:#CFC8BA}
 }
 
