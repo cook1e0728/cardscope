@@ -13,6 +13,7 @@
 - #171：參考價方塊下方「去哪查行情」：日本 SNKRDUNK、メルカリ、駿河屋（寶可夢加晴れる屋2），台灣 露天、蝦皮、Yahoo拍賣；依目前版本排序；補完原本只有樣式的 `.detail-quick-shops`，下方同組連結自動略過；手機版 flex order 41。
 - 正式站 384 寬：整組三張各 110px、高解析 868px 圖、＋ 到 200%；未在真機試雙指手感。純前端，未跑 kv-snapshots。
 - 內建瀏覽器窗格在部署切換當下可能載不到 /v/ CSS（status 0），重新載入即正常，不是程式問題。
+- #173（f1d3f19，Worker 3855aa80）：手機橫向 `@media (max-height:560px)` 讓整組展示整個塞進一個畫面；10 種尺寸（iPhone SE／Pro Max、S24 Ultra、Fold 外螢幕、平板，直橫向）預覽量測通過。搜尋加「最近搜尋」：`cardscope:search` 記錄到 localStorage `cardscope:searchHistory`，最多 8 筆，空白搜尋框聚焦時顯示，可刪單筆／清除。預測搜尋與卡圖預覽原本就有。未在真機測。
 
 ## UNION ARENA 繁中、亞洲英文版（2026-12-15，PR #167 344fde7、#168 78d982f、#169 6cbd13e，Worker 9f59edbd）
 - 官網 /tc/、/en/ 各 48 系列、4,912 張，卡號同日版：版本掛在日版卡上（來源 `union-arena-official-tc`／`-en`，系列 `union-arena-tw-*`／`union-arena-asia-*`），卡片補官方中文名、英文名。/na/ 用 UE 卡號對不上，未收。
