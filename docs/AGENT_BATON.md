@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 繪師搜尋大量「圖片待補」（2026-12-15，PR #174 12ec769，Worker 69dc1df0）
+- 全站抽查「清單沒圖、詳細頁有圖」：一般搜尋、系列卡表、相關卡片、熱門、漲跌榜、系列高稀有、開包獎共 1,748 張皆 0；只有繪師搜尋壞（12 位繪師 127 張中 121 張）。
+- 原因一：繪師只記在 tcgdex 日版卡列，`searchIllustratorIn` 沒依 `canonical_id` 帶入同卡台版／美版卡列。原因二：約 3.4 萬張寶可夢卡的官方圖只在 `card_images`，繪師搜尋沒 embed 這張表。兩者都補；`rawCount` 仍只算比對卡；未授權 card_images 網址清空。
+- 正式站 6 位繪師 49 張皆有圖。抽查腳本在 scratchpad（未進 repo）；新增清單 API 時記得同時帶 siblings 與 card_images。
+
 ## 整組插畫手機全覽＋縮放、參考價下方比價連結（2026-12-15，PR #170 d1140b3、#171 31a4af0、#172 bb51f43，Worker d9aff2cd）
 - #170：`.strip-frame` 是 flex 子項又有 overflow:hidden，`width:max-content` 被壓回螢幕寬，3 張以上左右被裁、滑不動；遮罩改不透明。
 - #172（使用者要求、agy Gemini 4 Hydrogen Medium 唯讀討論後定案）：手機不再橫向捲動，整組等比塞滿寬度；`attachStripZoom` 雙指／＋－／滾輪／鍵盤 1～4 倍並可拖曳，只縮放 `.strip-cards`（不縮模糊背景）；拖曳後的 click 用 capture 攔下；單點卡片照舊開卡，所以不做雙擊放大。卡圖改走 `providerHighResolutionSource`，失敗退回原圖。手勢與 `openCardZoom` 各一份（shortcut 註解）。
