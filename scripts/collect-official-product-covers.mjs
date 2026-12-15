@@ -454,7 +454,7 @@ export function buildCoverProductId(game, seriesId, existingIds = new Set()) {
   }
 }
 
-export function buildCoversSql(matched, { existingIds = new Set(), generatedAt = new Date().toISOString() } = {}) {
+export function buildCoverRows(matched, { existingIds = new Set(), generatedAt = new Date().toISOString() } = {}) {
   const usedIds = new Set(existingIds);
   const byDb = { main: [], ip2: [] };
   for (const item of matched) {
@@ -483,7 +483,11 @@ export function buildCoversSql(matched, { existingIds = new Set(), generatedAt =
       updated_at: generatedAt
     });
   }
+  return byDb;
+}
 
+export function buildCoversSql(matched, { existingIds = new Set(), generatedAt = new Date().toISOString() } = {}) {
+  const byDb = buildCoverRows(matched, { existingIds, generatedAt });
   const lines = [
     `-- Official product covers plan generated at ${generatedAt}`,
     '-- Review before applying manually. Do NOT run automatically.'
