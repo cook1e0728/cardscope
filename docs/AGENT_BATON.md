@@ -7,6 +7,11 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 全站轉向檢查：卡圖放大、整組展示放大、ⓘ（2026-12-15，PR #176 38c5c56，Worker 791ebcd3）
+- 卡圖放大檢視：`.card-zoom-viewport` 原本寬度跟著卡圖走（父層 place-items:center），改 justify/align-self:stretch，並以 ResizeObserver 重跑 img.onload 重新貼合。正式站直向開→橫向：卡圖 186×260，完整顯示。
+- 整組展示放大：ResizeObserver(frame) 呼叫 apply 夾回平移範圍。ⓘ：resize 時重新往內推。
+- 已有重算：系列軌道、側欄、價格圖、搜尋建議、導覽提示、版本切換（#175）。新增「量尺寸寫進樣式」的程式要記得加 ResizeObserver。
+
 ## 卡片詳細頁版本切換：轉向後底塊跑掉（2026-12-15，PR #175 93764f7，Worker d22e274d）
 - 原因：`mountVersionThumb` 只在開卡時用 offsetLeft/offsetWidth 定位一次；橫向開卡（按鈕寬 64）轉回直向（116）後底塊不動。
 - 修正：切換列加 ResizeObserver，尺寸變動就重新定位。正式站 844×390 開卡→390×844：按鈕與底塊皆 137/116。未在真機測。
