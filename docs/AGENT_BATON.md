@@ -7,6 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 其他遊戲官網商品封面（2026-12-15，PR #178 7e7c4c7，資料庫寫入）
+- `scripts/collect-official-product-covers.mjs`（agy gemini-4-neon-medium 撰寫，Claude 審查後執行）：算出沒封面的系列 → 官網商品頁 → `docs/evidence/series-covers-20261215/official-covers-plan.{json,sql}`。不寫資料庫。
+- 已寫入：主庫 27 筆（航海王起始牌組台／亞 16、黑白雙翼 11，id `*-cover-*`），第二庫 217 筆（UNION ARENA 日 121、台 48、亞 48），用 `buildCoverRows()` 產生，`node --env-file=.env.local` 寫第二庫，只新增。
+- 未處理：遊戲王美版 85（yugioh-card.com 擋自動存取，未嘗試繞過）、排球少年 HVBP／HVBP2、UA 3 個無盒裝商品系列、黑白雙翼美版活動推廣。
+- agy 權限 2026-12-15 永久加入 `command(node)`、`command(npm test)`（`~/.gemini/antigravity-cli/settings.json`，備份 `.bak-20261215`）。本次 agy 最後仍有一個指令被拒，原因未查明。
+
 ## 系列封面補連結（2026-12-15，只改資料庫）
 - 全站 1,675 系列中 585 個沒封面（前端 `cover()` 只認 `tcg_products.series_id` 連到的 sealed-product 圖）。寶可夢 177 筆官方商品原本 `series_id` 為空，已依代號／名稱比對連上（只收補充包、牌組、BOX，排除周邊，多候選跳過）；清單與人工核對紀錄在 `docs/evidence/series-covers-20261215/`。
 - 寶可夢剩：日版 57、台版 12（多候選或無對應商品）。其他遊戲沒有商品圖資料：UNION ARENA 220、遊戲王美版 85、航海王起始牌組 18、黑白雙翼 12、排球少年 3、七龍珠推廣卡 1。要另收各官網商品圖，未開始。
