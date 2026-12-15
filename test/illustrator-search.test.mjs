@@ -105,7 +105,8 @@ test('/api/search?illustrator=<name> 精確比對 metadata->art->>illustrator �
   const fakeFetch = async input => {
     const u = new URL(typeof input === 'string' ? input : input.url);
     if (u.pathname.endsWith('/tcg_cards')) {
-      seenQueries.push(u.searchParams.get('metadata->art->>illustrator'));
+      if (u.searchParams.has('metadata->art->>illustrator')) seenQueries.push(u.searchParams.get('metadata->art->>illustrator'));
+      else return new Response(JSON.stringify([]), { status: 200, headers: { 'content-range': '*/0' } });
       return new Response(JSON.stringify([
         {
           id: 'pokemon-jp-sv2a-168',
@@ -140,4 +141,48 @@ test('/api/search?illustrator=<name> 精確比對 metadata->art->>illustrator �
   assert.equal(body.meta.match, 'illustrator');
   assert.equal(body.meta.total, 1);
   assert.equal(body.meta.parsed.illustrator, 'miki kudo');
+});
+
+test('繪師搜尋帶入同 canonical 的其他版卡（日版卡列有繪師、台版卡列有圖），總數只算比對到的卡', async () => {
+  const jaCard = { id: 'pokemon-tcgdex-ja-sv2d-077', canonicalId: 'pokemon-official-tw-sv2d-077', game: 'pokemon', seriesId: 'pokemon-tcgdex-ja-sv2d', officialCardNumber: '077', rarity: 'AR', nameZh: '巧鍛匠', metadata: { art: { illustrator: 'Tika Matsuno' } },
+    printings: [{ id: 'pj', cardId: 'pokemon-tcgdex-ja-sv2d-077', region: 'JP', language: 'ja-JP', seriesId: 'pokemon-tcgdex-ja-sv2d', localCardNumber: '077/071', rarity: 'AR' }] };
+  const twCard = { id: 'pokemon-official-tw-sv2d-077', canonicalId: 'pokemon-official-tw-sv2d-077', game: 'pokemon', seriesId: 'pokemon-tcgdex-tw-sv2d', officialCardNumber: '077', rarity: 'AR', nameZh: '巧鍛匠', metadata: {},
+    printings: [{ id: 'pt', cardId: 'pokemon-official-tw-sv2d-077', region: 'TW', language: 'zh-TW', seriesId: 'pokemon-tcgdex-tw-sv2d', localCardNumber: '077/071', rarity: 'AR' }] };
+  const fakeFetch = async input => {
+    const u = new URL(typeof input === 'string' ? input : input.url);
+    if (u.pathname.endsWith('/tcg_cards')) {
+      if (u.searchParams.has('metadata->art->>illustrator')) return new Response(JSON.stringify([jaCard]), { status: 200, headers: { 'content-range': '0-0/1' } });
+      assert.equal(u.searchParams.get('canonical_id'), 'in.("pokemon-official-tw-sv2d-077")');
+      return new Response(JSON.stringify([jaCard, twCard]), { status: 200, headers: { 'content-range': '0-1/2' } });
+    }
+    return new Response(JSON.stringify([]), { status: 200 });
+  };
+  const api = createReadApi({ env: { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'secret' }, fetchFn: fakeFetch, edgeCache: null });
+  const url = new URL('https://cardseektcg.com/api/search?illustrator=Tika+Matsuno&region=ALL&limit=48');
+  const body = await (await api.handle('search', new Request(url), url, { waitUntil() {} }, {})).json();
+  assert.equal(body.meta.total, 1);
+  assert.equal(body.data.length, 1);
+  assert.deepEqual(body.data[0].printings.map(p => p.region).sort(), ['JP', 'TW']);
+});
+
+test('繪師搜尋帶回 card_images：版本沒有 image_url 的卡（日本官方圖）也有圖，未授權的圖片網址被清掉', async () => {
+  const official = 'https://www.pokemon-card.com/assets/images/card_images/large/S8b/041034_P_NAGETSUKESARU.jpg';
+  const card = { id: 'pokemon-tcgdex-ja-s8b-203', canonicalId: 'pokemon-tcgdex-ja-s8b-203', game: 'pokemon', seriesId: 'pokemon-tcgdex-ja-s8b', officialCardNumber: '203', rarity: 'CHR', nameZh: '投擲猴', metadata: { art: { illustrator: 'nagimiso' } },
+    printings: [{ id: 'p', cardId: 'pokemon-tcgdex-ja-s8b-203', region: 'JP', language: 'ja-JP', seriesId: 'pokemon-tcgdex-ja-s8b', localCardNumber: '203/184', rarity: 'CHR' }],
+    images: [{ imageUrl: official, source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided', isPrimary: true }, { imageUrl: 'https://blocked.example/x.png', source: 'unknown-source', imageRightsStatus: 'denied' }] };
+  const seenSelects = [];
+  const fakeFetch = async input => {
+    const u = new URL(typeof input === 'string' ? input : input.url);
+    if (u.pathname.endsWith('/tcg_cards')) {
+      seenSelects.push(u.searchParams.get('select'));
+      return new Response(JSON.stringify([card]), { status: 200, headers: { 'content-range': '0-0/1' } });
+    }
+    return new Response(JSON.stringify([]), { status: 200 });
+  };
+  const api = createReadApi({ env: { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'secret' }, fetchFn: fakeFetch, edgeCache: null });
+  const url = new URL('https://cardseektcg.com/api/search?illustrator=nagimiso&region=ALL&limit=48');
+  const body = await (await api.handle('search', new Request(url), url, { waitUntil() {} }, {})).json();
+  assert.match(seenSelects[0], /images:card_images\(/);
+  assert.equal(body.data[0].imageUrl, official);
+  assert.ok(!JSON.stringify(body).includes('blocked.example'), '未授權圖片網址不外流');
 });

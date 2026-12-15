@@ -2231,7 +2231,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 繪師精確查詢：因既有搜尋 RPC 只比對卡名與系列，改直接以 PostgREST 查詢 metadata->art->>illustrator
   async function searchIllustratorIn(illustrator, region, limit, offset, budget, targetDb) {
     const plainSelect = 'id,canonicalId:canonical_id,game:game_id,seriesId:series_id,officialCardNumber:official_card_number,rarity,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,aliases,metadata,searchText:search_text';
-    let select = `${plainSelect},printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT})`;
+    // card_images 一併帶回：許多寶可夢卡（日本官方、台灣官方圖）只把圖存在這張表，版本列沒有 image_url
+    let select = `${plainSelect},printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT}),images:card_images(${BROWSE_IMAGE_SELECT})`;
     const dbTimeoutOpt = targetDb === 'ip2' ? { timeoutMs: db.secondDbTimeoutMs } : {};
     const dbPage = async params => {
       if (budget && !budget.consume()) {
@@ -2250,6 +2251,19 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
     const rows = Array.isArray(page?.data) ? page.data : [];
     const total = page?.total ?? (offset + rows.length);
+    const matchedCount = rows.length;
+    // 繪師只記在某一版的卡列（多為 tcgdex 日版，常無可顯示圖）；同 canonical 的其他版卡（台版等）一併帶入，才有圖與完整版本
+    const canonicalIds = [...new Set(rows.map(c => c.canonicalId).filter(Boolean))];
+    if (canonicalIds.length && (!budget || budget.consume())) {
+      try {
+        const known = new Set(rows.map(c => c.id));
+        const siblings = await db.fetchPage(`/tcg_cards?${new URLSearchParams({ select, canonical_id: `in.(${canonicalIds.map(id => `"${String(id).replaceAll('"', '')}"`).join(',')})`, limit: String(limit * 4) })}`, { db: targetDb, ...dbTimeoutOpt });
+        for (const sibling of Array.isArray(siblings?.data) ? siblings.data : []) if (!known.has(sibling.id)) { known.add(sibling.id); rows.push(sibling); }
+      } catch (error) {
+        if (searchTimedOut(error)) throw error;
+        console.error('illustrator sibling cards failed', error?.message || error);
+      }
+    }
     const unembedded = rows.filter(c => !Array.isArray(c.printings));
     let extraPrintings = [];
     if (unembedded.length && (!budget || budget.consume())) {
@@ -2266,12 +2280,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const filtered = region !== 'ALL';
     const hydrated = rows.filter(c => !filtered || byCard.has(c.id)).map(c => ({
       ...c,
+      ...(Array.isArray(c.images) ? { images: c.images.map(image => (browseHasUsableImage(image) ? image : { ...image, imageUrl: null })) } : {}),
       printings: byCard.get(c.id) || [],
       region: byCard.get(c.id)?.[0]?.region || null,
       language: byCard.get(c.id)?.[0]?.language || null,
       ...cardImageFields(c, byCard.get(c.id))
     }));
-    return { cards: canonicalizeCatalog({ cards: hydrated }).cards, total, rawCount: rows.length };
+    return { cards: canonicalizeCatalog({ cards: hydrated }).cards, total, rawCount: matchedCount };
   }
 
   async function searchIllustratorDatabase(illustrator, region, limit, offset, budget) {
