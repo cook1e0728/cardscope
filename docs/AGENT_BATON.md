@@ -1,11 +1,18 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-14（台灣）｜更新者：Antigravity
+> 上次更新：2026-12-15（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## UNION ARENA 繁中、亞洲英文版（2026-12-15，PR #167 344fde7、#168 78d982f、#169 6cbd13e，Worker 9f59edbd）
+- 官網 /tc/、/en/ 各 48 系列、4,912 張，卡號同日版：版本掛在日版卡上（來源 `union-arena-official-tc`／`-en`，系列 `union-arena-tw-*`／`union-arena-asia-*`），卡片補官方中文名、英文名。/na/ 用 UE 卡號對不上，未收。
+- 已寫入 ip2：96 系列、9,824 筆版本、4,912 張卡名；每週日 union-arena-sync 會自動做（日版 → plan-regions → apply-regions → 重建瀏覽鍵），重跑只新增、名稱沒變不更新。
+- 上線後修兩件：#168 `browse_refresh_keys` 單一請求逾時 → 改成 build、publish 分兩段各重試 3 次；#169 新來源沒登記在 `data/source-registry.json`，卡圖被清成 null → 補顯示政策、圖片網域、來源說明。
+- 正式站：地區篩選 TW 4,912、ASIA 4,912、JP 11,652；詳細頁收錄版本列有日、台、亞洲英文，台／英卡圖走 /api/images/onepiece 代理 200。`/api/catalog` 的 KV 快取（6 小時）過期後才會列出台版、亞洲版系列。
+- 官網繁中資料本身有簡體字：偶像大師 閃耀色彩 3 個系列共 39 張（如「风野灯织」），照官方原樣存。
 
 ## 前端壓縮＋長期快取（2026-12-14，PR #166 7457cde，Worker ddfc1140）
 - `scripts/prepare-worker-assets.mjs` 部署時用 esbuild 壓縮 index.html 引用的 25 支 JS／CSS，存成 `/v/<名>.<10 碼雜湊>.<副檔名>`，`_headers` 的 `/v/*` 設 immutable 一年；原檔保留。原始 1055→797 KB，gzip 324→223 KB。
