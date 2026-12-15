@@ -7,11 +7,12 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
-## 整組插畫展示手機版裁切（2026-12-15，PR #170 d1140b3，Worker a1c14cfd）
-- 使用者 S24 Ultra 回報：三張以上的整組展示左右兩張被裁一半、滑不動，背景透出詳細頁文字。
-- 原因：`.strip-frame` 是 flex 子項又有 overflow:hidden，`width:max-content` 被壓回螢幕寬（scrollWidth = clientWidth）。加 `flex:none`；開啟時目前那張捲到中間；遮罩改不透明 `#0A0A0E`。
-- 正式站 384 寬：scrollWidth 649 > 368，可滑到最後一張；1024 桌機三張全顯示不變。純前端，未跑 kv-snapshots。
-- 待決（使用者提議）：冷門日版卡的比價連結（SNKRDUNK、メルカリ、駿河屋、晴れる屋2；台版露天、蝦皮、Yahoo）目前藏在價格區下方，建議移到參考價方塊正下方。
+## 整組插畫手機全覽＋縮放、參考價下方比價連結（2026-12-15，PR #170 d1140b3、#171 31a4af0、#172 bb51f43，Worker d9aff2cd）
+- #170：`.strip-frame` 是 flex 子項又有 overflow:hidden，`width:max-content` 被壓回螢幕寬，3 張以上左右被裁、滑不動；遮罩改不透明。
+- #172（使用者要求、agy Gemini 4 Hydrogen Medium 唯讀討論後定案）：手機不再橫向捲動，整組等比塞滿寬度；`attachStripZoom` 雙指／＋－／滾輪／鍵盤 1～4 倍並可拖曳，只縮放 `.strip-cards`（不縮模糊背景）；拖曳後的 click 用 capture 攔下；單點卡片照舊開卡，所以不做雙擊放大。卡圖改走 `providerHighResolutionSource`，失敗退回原圖。手勢與 `openCardZoom` 各一份（shortcut 註解）。
+- #171：參考價方塊下方「去哪查行情」：日本 SNKRDUNK、メルカリ、駿河屋（寶可夢加晴れる屋2），台灣 露天、蝦皮、Yahoo拍賣；依目前版本排序；補完原本只有樣式的 `.detail-quick-shops`，下方同組連結自動略過；手機版 flex order 41。
+- 正式站 384 寬：整組三張各 110px、高解析 868px 圖、＋ 到 200%；未在真機試雙指手感。純前端，未跑 kv-snapshots。
+- 內建瀏覽器窗格在部署切換當下可能載不到 /v/ CSS（status 0），重新載入即正常，不是程式問題。
 
 ## UNION ARENA 繁中、亞洲英文版（2026-12-15，PR #167 344fde7、#168 78d982f、#169 6cbd13e，Worker 9f59edbd）
 - 官網 /tc/、/en/ 各 48 系列、4,912 張，卡號同日版：版本掛在日版卡上（來源 `union-arena-official-tc`／`-en`，系列 `union-arena-tw-*`／`union-arena-asia-*`），卡片補官方中文名、英文名。/na/ 用 UE 卡號對不上，未收。
