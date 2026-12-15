@@ -19,14 +19,16 @@
   // ⓘ：解釋規則的句子收在這裡，點開才看。用 <details>，Enter／Space 開關；Esc、點外面或再按一次都能關。
   // label 與 body 由呼叫端跳脫（body 是 HTML）。內容用絕對定位浮在原處，不推動版面；太靠邊時往內推，不超出視窗。
   window.infoTip=(label,body,cls='')=>`<details class="info-tip${cls?' '+cls:''}"><summary aria-label="${t('說明：{label}',{label:String(label).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')})}"><span aria-hidden="true">ⓘ</span></summary><div class="info-body">${body}</div></details>`;
-  document.addEventListener('toggle',event=>{
-    const tip=event.target;if(!tip.matches?.('details.info-tip')||!tip.open)return;
+  const fitTip=tip=>{
     const body=tip.querySelector('.info-body');if(!body)return;
     body.style.left='';body.style.right='';
     const box=body.getBoundingClientRect();
     const delta=Math.max(8-box.left,Math.min(0,innerWidth-8-box.right));
     if(delta!==0){body.style.left=((body.offsetLeft||0)+delta)+'px';body.style.right='auto'}
-  },true);
+  };
+  document.addEventListener('toggle',event=>{const tip=event.target;if(tip.matches?.('details.info-tip')&&tip.open)fitTip(tip)},true);
+  // 轉向後畫面寬度變了，開著的說明要重新往內推
+  window.addEventListener?.('resize',()=>document.querySelectorAll('details.info-tip[open]').forEach(fitTip));
   document.addEventListener('click',event=>{for(const tip of document.querySelectorAll('details.info-tip[open]'))if(!tip.contains(event.target))tip.open=false});
   // 捕獲階段先處理：開著說明時第一次 Esc 只關說明（不連帶關掉後面的詳細視窗），焦點回到 ⓘ。
   document.addEventListener('keydown',event=>{
