@@ -22,6 +22,7 @@ test('data/source-registry.json imageHosts covers all active risk-accepted card-
   assert.equal(curatedImageSourceAllowed('pokemon-card-official-jp'), true);
   assert.equal(curatedImageSourceAllowed('onepiece-official-tw'), true);
   assert.equal(curatedImageSourceAllowed('union-arena-official'), true);
+  for (const region of ['tc', 'en']) assert.equal(imageUrlMatchesSourceHost(`union-arena-official-${region}`, `https://www.unionarena-tcg.com/${region}/images/cardlist/card/UA04BT_IMS-1-001.png?v5`), true);
 });
 
 test('external-only, link-only and denied sources are blocked by curatedImageSourceAllowed', () => {
