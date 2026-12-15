@@ -59,3 +59,13 @@ test('the desktop dock is gone, and home latest has no rabbit tile',async()=>{
   assert.match(band,/rail\.innerHTML=list\.map\(item=>paint\(item,/,'home latest starts with the first series');
   assert.doesNotMatch(band,/mascot/,'no rabbit tile on the game page either');
 });
+
+test('deck-variant series that share one box borrow that box as their cover',()=>{
+  const source=band.match(/const SHARED_BOX=(\(\(\)=>\{[^\n]*\}\)\(\));/)[1];
+  const map=Function(`return ${source}`)();
+  assert.equal(Object.keys(map).length,21);
+  assert.equal(map['pokemon-official-ja-dpt-gbpo'],'pokemon-jp-product-11f78c52569daf90');
+  assert.equal(map['pokemon-official-ja-hszt'],'pokemon-jp-product-0de0baf17185a1f1');
+  assert.ok(Object.keys(map).every(id=>/^pokemon-official-ja-[a-z0-9-]+$/.test(id)));
+  assert.match(band,/\[0\]\?\.imageUrl\n\s+\|\|\(SHARED_BOX\[item\.id\]&&\(P\|\|\[\]\)\.find\(row=>row\.id===SHARED_BOX\[item\.id\]\)\?\.imageUrl\)\|\|null;/,'a series own product still wins');
+});

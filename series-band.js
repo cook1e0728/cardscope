@@ -136,12 +136,15 @@
   const BOOSTER_TYPE=/パック|擴充包|補充包|booster/i;
   // 日版官網商品圖常是好幾 MB 的原圖（最大 39MB），縮圖只有幾十像素：經 Cloudflare 縮成 320 寬。只用一種寬度，每張圖每月只算一次免費額度（5,000）；縮圖失敗時 ui-actions 改回原圖。
   const thumb=url=>/^https:\/\/www\.pokemon-card\.com\//.test(url||'')?`/cdn-cgi/image/width=320,fit=scale-down,format=auto/${url}`:url;
+  // 同一盒裝出兩、三副牌，官網把每副牌列成一個系列；商品只能連一個系列，所以兄弟系列借用同一盒的封面。
+  const SHARED_BOX=(()=>{const map={},box={aec76a24550912ba:['dpt2-se','dpt2-sg'],'171ab79274358483':['dpt3-sg','dpt3-sl'],'351a13a99dec2ea4':['el','em'],'83338a59a21bf012':['bgsv','bgst'],'9c9f3c8bdb18852b':['dpt-epd','dpt-epg','dpt-epp'],'11f78c52569daf90':['dpt-gbhi','dpt-gbna','dpt-gbpi','dpt-gbpo'],'83f8f5d111f6ce85':['hsm','hsp','hst'],'0de0baf17185a1f1':['hszm','hszp','hszt']};for(const [hash,codes] of Object.entries(box))for(const code of codes)map[`pokemon-official-ja-${code}`]=`pokemon-jp-product-${hash}`;return map})();
   function cover(item){
     if(item.imageUrl)return item.imageUrl;
     // Prefer the booster box over a deck, and either over sleeves or playmats that share the series link.
     // 卡冊組、禮盒也算密封商品；類型是補充包的才是這一彈的封面（151 曾被卡冊組搶走）。
     const rank=row=>BOOSTER_TYPE.test(String(row.productType||''))?0:productMatchesCategory(row,'sealed')?1:productMatchesCategory(row,'decks')?2:3;
-    return (P||[]).filter(row=>row.seriesId===item.id&&row.imageUrl&&row.imageKind==='sealed-product').sort((a,b)=>rank(a)-rank(b))[0]?.imageUrl||null;
+    return (P||[]).filter(row=>row.seriesId===item.id&&row.imageUrl&&row.imageKind==='sealed-product').sort((a,b)=>rank(a)-rank(b))[0]?.imageUrl
+      ||(SHARED_BOX[item.id]&&(P||[]).find(row=>row.id===SHARED_BOX[item.id])?.imageUrl)||null;
   }
   function tile(kind,item,extra=''){
     const imageUrl=kind==='series'?cover(item):item.imageUrl,name=kind==='product'?productName(item):seriesName(item),code=item.officialCode||'',upcoming=item.releaseDate&&item.releaseDate>today(),fresh=!upcoming&&item.releaseDate&&item.releaseDate>=recentSince();
