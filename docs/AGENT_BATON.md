@@ -7,6 +7,15 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 寶可夢剩餘系列封面連結（2026-12-15，主庫寫入）
+- 已把資料庫裡現有的官網商品連到系列：50 筆商品、33 個系列（日 28、台 5），只更新 `series_id` 為 null 的列。清單在 `docs/evidence/series-covers-20261215/pokemon-remaining-links.tsv`。
+- 寫入後寶可夢沒封面的系列：日 29/315、台 7/134、美 0。正式站 `/api/products` 有 6 小時 KV 快取，最慢 6 小時後才看得到。
+- 未處理：
+  - 24 個牌組變體系列和兄弟系列共用同一盒，一個商品只能連一個系列，需要決定做法：複製商品列或改前端。
+    - 這些系列是 ギフトボックス、エントリーパック、はじめてセット、対戦スターターパックSP、エキスパートデッキ、バトルギフトセット。
+  - 官網找不到商品的系列：SC2、S8a-G、SN、MJ、SVI。
+  - 宣傳卡系列（S-P、M-P、SM-P、SV-P）沒有盒裝商品。
+
 ## 其他遊戲官網商品封面（2026-12-15，PR #178 7e7c4c7，資料庫寫入）
 - `scripts/collect-official-product-covers.mjs`（agy gemini-4-neon-medium 撰寫，Claude 審查後執行）：算出沒封面的系列 → 官網商品頁 → `docs/evidence/series-covers-20261215/official-covers-plan.{json,sql}`。不寫資料庫。
 - 已寫入：主庫 27 筆（航海王起始牌組台／亞 16、黑白雙翼 11，id `*-cover-*`），第二庫 217 筆（UNION ARENA 日 121、台 48、亞 48），用 `buildCoverRows()` 產生，`node --env-file=.env.local` 寫第二庫，只新增。
