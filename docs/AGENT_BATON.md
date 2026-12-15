@@ -7,6 +7,14 @@
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
 
+## 遊戲王盒裝封面（2026-12-15，第二庫寫入）
+- 來源：TCGCSV（tcgcsv.com，每天匯出一次 TCGplayer 目錄）。條款寫明不需申請許可，只要求自訂 User-Agent（`CardSeekCatalog/1.0`）、請求間隔 100ms 以上、只從後端抓。圖片來自 `product-images.tcgplayer.com`，來源政策 `tcgplayer` 是 risk-accepted，CSP 已允許。YGOPRODeck 這些系列沒有圖。
+- 第二庫新增 11 筆商品：id `yugioh-tcgplayer-<商品編號>`，source `tcgplayer`，`metadata.imageBasis='TCGCSV'`。清單在 `docs/evidence/series-covers-20261215/yugioh-tcgplayer-covers.tsv`。寫入後遊戲王美版沒封面的系列從 85 降到 74，其餘幾乎都是特典卡、獎品卡。
+- 找不到的：
+  - TCGplayer 有系列但沒有盒裝商品：DT01、LDPP、TWED、UBP1、UE02。
+  - TCGplayer 沒有這個系列：CT1、DPC5、DPK、GSE。
+- 待辦：YGOPRODeck 的系列名帶 HTML 實體（L5DD 是 `5D&apos;s`），應在 `providers/catalog-sync.mjs` 同步時解碼。
+
 ## 寶可夢剩餘系列封面連結（2026-12-15，主庫寫入）
 - 已把資料庫裡現有的官網商品連到系列：50 筆商品、33 個系列（日 28、台 5），只更新 `series_id` 為 null 的列。清單在 `docs/evidence/series-covers-20261215/pokemon-remaining-links.tsv`。
 - 寫入後寶可夢沒封面的系列：日 29/315、台 7/134、美 0。正式站 `/api/products` 有 6 小時 KV 快取，最慢 6 小時後才看得到。
