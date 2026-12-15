@@ -2250,6 +2250,19 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
     const rows = Array.isArray(page?.data) ? page.data : [];
     const total = page?.total ?? (offset + rows.length);
+    const matchedCount = rows.length;
+    // 繪師只記在某一版的卡列（多為 tcgdex 日版，常無可顯示圖）；同 canonical 的其他版卡（台版等）一併帶入，才有圖與完整版本
+    const canonicalIds = [...new Set(rows.map(c => c.canonicalId).filter(Boolean))];
+    if (canonicalIds.length && (!budget || budget.consume())) {
+      try {
+        const known = new Set(rows.map(c => c.id));
+        const siblings = await db.fetchPage(`/tcg_cards?${new URLSearchParams({ select, canonical_id: `in.(${canonicalIds.map(id => `"${String(id).replaceAll('"', '')}"`).join(',')})`, limit: String(limit * 4) })}`, { db: targetDb, ...dbTimeoutOpt });
+        for (const sibling of Array.isArray(siblings?.data) ? siblings.data : []) if (!known.has(sibling.id)) { known.add(sibling.id); rows.push(sibling); }
+      } catch (error) {
+        if (searchTimedOut(error)) throw error;
+        console.error('illustrator sibling cards failed', error?.message || error);
+      }
+    }
     const unembedded = rows.filter(c => !Array.isArray(c.printings));
     let extraPrintings = [];
     if (unembedded.length && (!budget || budget.consume())) {
@@ -2271,7 +2284,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       language: byCard.get(c.id)?.[0]?.language || null,
       ...cardImageFields(c, byCard.get(c.id))
     }));
-    return { cards: canonicalizeCatalog({ cards: hydrated }).cards, total, rawCount: rows.length };
+    return { cards: canonicalizeCatalog({ cards: hydrated }).cards, total, rawCount: matchedCount };
   }
 
   async function searchIllustratorDatabase(illustrator, region, limit, offset, budget) {
