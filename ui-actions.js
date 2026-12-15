@@ -41,6 +41,8 @@
     'swap-hidden':img=>{img.hidden=true;img.nextElementSibling.hidden=false},
     // 官方站偶爾單次載入失敗：先隔 1.5 秒重試一次，仍失敗才改成代碼磚。
     'retry-type':img=>{
+      // Cloudflare 縮圖失敗（未開啟、超過免費額度回 9422）：改載原圖，不算重試次數。
+      const original=img.src.match(/\/cdn-cgi\/image\/[^/]+\/(https:\/\/.+)$/);if(original){img.src=original[1];return}
       if(!img.dataset.retried){img.dataset.retried='1';if(img.style)img.style.visibility='hidden';const src=img.src;setTimeout(()=>{img.src=src+(src.includes('?')?'&':'?')+'retry=1'},1500);return}
       img.parentElement.classList.add('is-type');img.remove();
     }

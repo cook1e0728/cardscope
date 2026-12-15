@@ -134,6 +134,8 @@
   function orderBuckets(buckets){return game==='pokemon'?buckets:[...buckets].sort((a,b)=>compare(byDate(a.items)[0],byDate(b.items)[0]))}
   // A series has no picture of its own, so it borrows the box art of the sealed product linked to it (same region).
   const BOOSTER_TYPE=/パック|擴充包|補充包|booster/i;
+  // 日版官網商品圖常是好幾 MB 的原圖（最大 39MB），縮圖只有幾十像素：經 Cloudflare 縮成 320 寬。只用一種寬度，每張圖每月只算一次免費額度（5,000）；縮圖失敗時 ui-actions 改回原圖。
+  const thumb=url=>/^https:\/\/www\.pokemon-card\.com\//.test(url||'')?`/cdn-cgi/image/width=320,fit=scale-down,format=auto/${url}`:url;
   function cover(item){
     if(item.imageUrl)return item.imageUrl;
     // Prefer the booster box over a deck, and either over sleeves or playmats that share the series link.
@@ -144,7 +146,7 @@
   function tile(kind,item,extra=''){
     const imageUrl=kind==='series'?cover(item):item.imageUrl,name=kind==='product'?productName(item):seriesName(item),code=item.officialCode||'',upcoming=item.releaseDate&&item.releaseDate>today(),fresh=!upcoming&&item.releaseDate&&item.releaseDate>=recentSince();
     // 官方站（pokemon-card.com、onepiece-cardgame.com）偶爾單次載入失敗：先隔 1.5 秒重試一次，仍失敗才改成代碼磚。
-    const art=imageUrl?`<img src="${esc(imageUrl)}" alt="" loading="lazy" data-img-error="retry-type">`:'';
+    const art=imageUrl?`<img src="${esc(thumb(imageUrl))}" alt="" loading="lazy" data-img-error="retry-type">`:'';
     const sub=(extra?extra+' · ':'')+(code||(kind==='product'?item.productSubtype||item.productType||item.releaseDate||'':t('代碼待補')));
     return`<${kind==='series'?`a href="${esc(window.seriesHref?.(item.game,item.id,item.region))}"`:'button type="button"'} class="band-tile" data-kind="${kind}" data-id="${esc(item.id)}" data-game="${esc(item.game)}" title="${esc([name,code,item.releaseDate].filter(Boolean).join('・'))}">`
       +`<span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||name)}">${art}${upcoming?`<span class="band-tile-flag">${t('即將發售')}</span>`:fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>`
@@ -161,7 +163,7 @@
     const SC=window.homeSeriesCard,{title,original}=SC.names(item),code=item.officialCode||'',hits=SC.hitsOf(SC.setFor(item,hitSets)),imageUrl=cover(item),
       upcoming=item.releaseDate&&item.releaseDate>today(),fresh=!upcoming&&item.releaseDate&&item.releaseDate>=recentSince(),facts=SC.facts(item,hits,today()),
       show=typeof displayImageUrl==='function'?displayImageUrl:String;
-    const art=imageUrl?`<img src="${esc(imageUrl)}" alt="" loading="lazy" data-img-error="retry-type">`:'';
+    const art=imageUrl?`<img src="${esc(thumb(imageUrl))}" alt="" loading="lazy" data-img-error="retry-type">`:'';
     const thumbs=hits.length?`<span class="band-card-hits" aria-hidden="true">${hits.map(hit=>`<span class="band-card-hit"><img src="${esc(show(hit.imageUrl))}" alt="" loading="lazy" data-img-error="remove"></span>`).join('')}</span>`:'';
     return`<a href="${esc(window.seriesHref?.(item.game,item.id,item.region))}" class="band-tile band-card" data-kind="series" data-id="${esc(item.id)}" data-game="${esc(item.game)}" title="${esc([title,original,code,item.releaseDate].filter(Boolean).join('・'))}">`
       +`<span class="band-card-visual"><span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||title)}">${art}${upcoming?`<span class="band-tile-flag">${t('即將發售')}</span>`:fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>${thumbs}</span>`
@@ -227,7 +229,7 @@
     const box=document.getElementById('selectedProduct');box.classList.add('open');
     const art=cover(item),others=regionsFor(item.game).filter(region=>region!==item.region).map(region=>sameSeries(item,region)).filter(Boolean);
     const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="${esc(t('同系列其他版本'))}"><span class="meta">${t('其他版本：')}</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
-    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(art)}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">${t('系列卡表')}</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}<div class="selected-product-actions"><button type="button" class="series-share-btn" data-share-series>${t('分享此系列')}</button></div>${otherLinks}</div>`;
+    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(thumb(art))}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">${t('系列卡表')}</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}<div class="selected-product-actions"><button type="button" class="series-share-btn" data-share-series>${t('分享此系列')}</button></div>${otherLinks}</div>`;
     const shareBtn=box.querySelector('[data-share-series]');
     if(shareBtn){
       const shareHref=window.seriesHref?.(item.game,item.id,item.region)||`/?game=${encodeURIComponent(item.game)}&series=${encodeURIComponent(item.id)}${item.region?`&region=${encodeURIComponent(item.region)}`:''}`;
