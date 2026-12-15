@@ -3151,7 +3151,17 @@ if(typeof render==='function'){
 .search-suggest .ss-action b{font-weight:700}
 .search-suggest .ss-chip{padding:1px 8px;border-radius:999px;background:#211C17;color:#fff;font-size:12px;font-weight:700}
 .search-suggest .ss-state{cursor:default;color:#5A5348;font-size:13px}
-.search-suggest .ss-state:hover{background:none}`;document.head.appendChild(style);
+.search-suggest .ss-state:hover{background:none}
+.search-suggest .ss-hist-head{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 0 0 8px;cursor:default;font-size:12px;font-weight:700;color:#5A5348}
+.search-suggest .ss-hist-head:hover{background:none}
+.search-suggest .ss-hist{justify-content:space-between;padding-right:0}
+.search-suggest .ss-hist-q{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.search-suggest .ss-hist button,.search-suggest .ss-hist-head button{flex:none;min-width:44px;min-height:44px;border:0;background:none;color:#5A5348;font:inherit;font-size:13px;cursor:pointer}`;document.head.appendChild(style);
+  // 最近搜尋：只存在這台裝置（localStorage），最多 8 筆；任何真正執行的搜尋都會發 cardscope:search
+  const HIST_KEY='cardscope:searchHistory',HIST_MAX=8;
+  const readHist=()=>{try{const v=JSON.parse(localStorage.getItem(HIST_KEY)||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x).slice(0,HIST_MAX):[]}catch{return[]}};
+  const writeHist=list=>{try{localStorage.setItem(HIST_KEY,JSON.stringify(list.slice(0,HIST_MAX)))}catch{}};
+  document.addEventListener('cardscope:search',event=>{const q=String(event.detail?.q||'').trim().slice(0,60);if(q)writeHist([q,...readHist().filter(x=>x!==q)])});
   const attach=input=>{
     if(!input||input.dataset.suggest)return;input.dataset.suggest='1';
     // 搜尋框外層 overflow:hidden（按鈕方角），清單改用 fixed 對齊外層，開啟、捲動、縮放時重算位置
@@ -3167,7 +3177,7 @@ if(typeof render==='function'){
     const runSearch=q=>{close();if(typeof window.searchFor==='function')window.searchFor(q)};
     // 只執行目前清單裡真的存在的可選列；「搜尋中／找不到」列沒有 data-index
     const choose=index=>{const item=list.querySelector(`li[data-index="${index}"]`)&&items[index];if(!item)return;close();item.run()};
-    const mark=index=>{active=index;[...list.children].forEach((li,i)=>li.setAttribute('aria-selected',String(i===index)));const li=list.children[index];if(li?.id){input.setAttribute('aria-activedescendant',li.id);li.scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')};
+    const mark=index=>{active=index;list.querySelectorAll('li[data-index]').forEach(li=>li.setAttribute('aria-selected',String(Number(li.dataset.index)===index)));const li=list.querySelector(`li[data-index="${index}"]`);if(li?.id){input.setAttribute('aria-activedescendant',li.id);li.scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')};
     const render=(q,body)=>{
       const cards=Array.isArray(body?.data)?body.data:[],meta=body?.meta||{},parsed=meta.parsed||{},total=Number(meta.total)||cards.length;
       items=[];const rows=[];
@@ -3184,6 +3194,12 @@ if(typeof render==='function'){
       list.innerHTML=rows.join('');list.classList.remove('ss-stale');list.hidden=false;place();input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');active=-1;
       live.textContent=items.length?t('{n} 筆建議',{n:items.length}):t('找不到符合的卡');
     };
+    const showHistory=()=>{
+      const hist=readHist();if(!hist.length||document.activeElement!==input)return close();
+      items=hist.map(q=>({run:()=>runSearch(q)}));
+      list.innerHTML=`<li class="ss-hist-head" role="option" aria-disabled="true"><span>${t('最近搜尋')}</span><button type="button" data-hist-clear>${t('清除紀錄')}</button></li>`+hist.map((q,i)=>`<li role="option" id="${listId}-${i}" class="ss-hist" data-index="${i}" aria-selected="false"><span class="ss-hist-q">${e(q)}</span><button type="button" data-hist-del="${e(q)}" aria-label="${e(t('刪除這筆搜尋紀錄'))}">×</button></li>`).join('');
+      list.classList.remove('ss-stale');list.hidden=false;place();input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');active=-1;lastQ='';
+    };
     // 伺服器在美國、資料庫在東京，一次查詢約 0.7–1.5 秒；同一個詞（刪字再打回、重新聚焦）直接用記住的結果
     const memo=new Map(),regionNow=()=>document.getElementById('browseRegion')?.value||'all',memoKey=q=>`${regionNow()}|${q}`;
     const fetchSuggest=async q=>{
@@ -3193,7 +3209,8 @@ if(typeof render==='function'){
     const schedule=()=>{
       clearTimeout(timer);const q=input.value.trim();
       // 中日文 1 個字、英數 2 個字以上才查，避免一個字母就灑出整個卡庫
-      if(!q||(!/[^\x00-\x7F]/.test(q)&&q.length<2)){controller?.abort();lastQ='';return close()}
+      if(!q){controller?.abort();clearTimeout(timer);return showHistory()}
+      if(!/[^\x00-\x7F]/.test(q)&&q.length<2){controller?.abort();lastQ='';return close()}
       if(q===lastQ&&!list.hidden)return;
       const known=memo.get(memoKey(q));if(known){controller?.abort();lastQ=q;render(q,known);return}
       // 查詢變了：舊結果不可再被選（↓ Enter 會開出上一輪的卡），清單若還開著就淡化到新結果回來
@@ -3212,7 +3229,8 @@ if(typeof render==='function'){
       else if(event.key==='Enter'){clearTimeout(timer);controller?.abort();if(active>=0){event.preventDefault();event.stopImmediatePropagation();choose(active)}else close()}
     },true);
     list.addEventListener('mousedown',event=>event.preventDefault());
-    list.addEventListener('click',event=>{const li=event.target.closest('li[data-index]');if(li)choose(Number(li.dataset.index))});
+    input.addEventListener('focus',()=>{if(!input.value.trim())showHistory()});
+    list.addEventListener('click',event=>{const del=event.target.closest('[data-hist-del]');if(del){event.stopPropagation();writeHist(readHist().filter(x=>x!==del.dataset.histDel));return showHistory()}if(event.target.closest('[data-hist-clear]')){writeHist([]);return close()}const li=event.target.closest('li[data-index]');if(li)choose(Number(li.dataset.index))});
     input.addEventListener('blur',()=>setTimeout(close,120));
     document.addEventListener('cardscope:search',()=>{clearTimeout(timer);controller?.abort();close()});
   };

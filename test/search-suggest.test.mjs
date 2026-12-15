@@ -64,3 +64,12 @@ test('複合查詢建議列顯示系列／稀有度／版本 chip，卡片副標
 test('按 Escape 無論清單是否已開啟都先取消 debounce 與進行中請求，避免 150ms 內競態重開',()=>{
   assert.match(block,/if\(event\.key==='Escape'\)\{clearTimeout\(timer\);controller\?\.abort\(\);if\(!list\.hidden\)\{event\.preventDefault\(\);event\.stopPropagation\(\);close\(\)\}return\}/);
 });
+
+test('最近搜尋：只存在 localStorage、最多 8 筆、去重最新在前；空白輸入框顯示，可刪單筆與清除',()=>{
+  assert.match(block,/HIST_KEY='cardscope:searchHistory',HIST_MAX=8/);
+  assert.match(block,/document\.addEventListener\('cardscope:search',event=>\{const q=String\(event\.detail\?\.q\|\|''\)\.trim\(\)\.slice\(0,60\);if\(q\)writeHist\(\[q,\.\.\.readHist\(\)\.filter\(x=>x!==q\)\]\)\}\)/);
+  assert.match(block,/if\(!q\)\{controller\?\.abort\(\);clearTimeout\(timer\);return showHistory\(\)\}/,'清空輸入框回到最近搜尋');
+  assert.match(block,/input\.addEventListener\('focus',\(\)=>\{if\(!input\.value\.trim\(\)\)showHistory\(\)\}\)/);
+  assert.match(block,/data-hist-del/);assert.match(block,/data-hist-clear/);
+  assert.match(block,/class="ss-hist-head" role="option" aria-disabled="true"/,'標題列不是可選項目，mark 以 data-index 找列');
+});
