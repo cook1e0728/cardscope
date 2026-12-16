@@ -17,6 +17,18 @@
   - PR #180（c18613f）讓 `providers/catalog-sync.mjs` 同步遊戲王時，系列名、系列比對 key、`local_set_code` 都用 `decodeHtml` 轉回一般符號。同步跑在 GitHub Actions，所以不用部署。
   - 現有資料已修：第二庫系列 1、商品 1、卡版本 111 筆；主庫 2 筆日版寶可夢商品名（`&amp;`、`&lt;`），商品 id 不變。
 
+## 剩餘盒裝系列封面來源調查（2026-12-16）
+- 主庫新增 1 筆 `pokemon-tcgplayer-647455`：25th ANNIVERSARY GOLDEN BOX，連到 `pokemon-official-ja-s8a-g`，來源 TCGCSV（Pokemon Japan 分類 85）。清單在 `docs/evidence/series-covers-20261215/pokemon-jp-tcgplayer-covers.tsv`。
+- 黑白雙翼美版 BRO2022 只有 1 張卡（AOT/BRO2022-01），是特典卡系列，不是盒裝。
+- 找不到來源：
+  - 日版寶可夢 SC2、SN、HSPm/p/t：TCGplayer 有系列但沒有盒裝商品，日本官網清單也沒有。
+  - 台版寶可夢 SN 特別版、MJ、SVI：台灣官網商品頁沒有，可能是活動或贈送牌組。
+  - 排球少年 HVBP、HVBP2：官網商品清單沒有。
+- 遊戲王 9 個可考慮 Yugipedia（MediaWiki API），尚待使用者決定：
+  - 規則要求 User-Agent 附聯絡方式、每秒最多 1 次、結果快取 30 天。
+  - 多數頁面主圖是特典卡，不是盒子；只有 DPK 確定有盒圖。
+  - 圖片會直接從 `img.yugipedia.com` 載入，沒找到明文允許。
+
 ## 寶可夢剩餘系列封面連結（2026-12-15，主庫寫入）
 - 已把資料庫裡現有的官網商品連到系列：50 筆商品、33 個系列（日 28、台 5），只更新 `series_id` 為 null 的列。清單在 `docs/evidence/series-covers-20261215/pokemon-remaining-links.tsv`。
 - 寫入後寶可夢沒封面的系列：日 29/315、台 7/134、美 0。正式站 `/api/products` 有 6 小時 KV 快取，最慢 6 小時後才看得到。
