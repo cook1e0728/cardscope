@@ -1,0 +1,1642 @@
+/* 好卡在 CardSeek — v6 混搭版（三色檔案館骨架 ＋ A 畫框卡片）整站主題 demo
+   最後載入於 look-v2.css 之後，只做視覺覆寫，不動版面骨架與任何功能。
+   嚴守三色原則（中性字色 #2C2A27／#5B554D 與細線 #DDD5C7 不計）：
+   1. 底色：米白 #F4F1EA（面板／卡片紙白 #FFFDF8）
+   2. 主色：靛藍 #3B4F7A（hover #2E3E60）
+   3. 點綴：柔黃 #E9DF72（精選／物語區塊與少量重點標籤、焦點外框） */
+
+/* ===== 1. 全站色票、字體變數與覆寫 7 遊戲色 ===== */
+:root,
+html.look-clean{
+  --arc-cream:#F4F1EA;
+  --arc-paper:#FFFDF8;
+  --arc-well:#EAE4D7;
+  --arc-indigo:#3B4F7A;
+  --arc-indigo-hover:#2E3E60;
+  --arc-indigo-soft:#EDF0F6;
+  --arc-yellow:#E9DF72;
+  --arc-ink:#2C2A27;
+  --arc-ink-2:#5B554D;
+  --arc-line:#DDD5C7;
+  --arc-field:#8C8376;
+  --arc-serif:"Noto Serif TC","Noto Sans TC",serif;
+  --arc-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --arc-btn-r:8px;
+
+  /* 覆寫 look-v2 / look-clean / theme-binder 變數 */
+  --v2-page:var(--arc-cream);
+  --v2-surface:var(--arc-paper);
+  --v2-well:var(--arc-well);
+  --v2-line:var(--arc-line);
+  --v2-field:var(--arc-field);
+  --v2-ink:var(--arc-ink);
+  --v2-ink-2:var(--arc-ink-2);
+  --v2-shadow:0 1px 2px rgba(44,42,39,.08),0 0 0 1px rgba(44,42,39,.06);
+  --v2-shadow-up:0 6px 16px rgba(59,79,122,.16),0 0 0 1px rgba(59,79,122,.18);
+  --v2-shadow-pop:0 12px 28px rgba(44,42,39,.16),0 0 0 1px rgba(44,42,39,.08);
+  --btn-h:44px;
+  --btn-r:var(--arc-btn-r);
+
+  --lc-bg:var(--arc-cream);
+  --lc-surface:var(--arc-paper);
+  --lc-ink:var(--arc-ink);
+  --lc-ink-2:var(--arc-ink-2);
+  --lc-hair:var(--arc-line);
+  --lc-line:var(--arc-field);
+  --lc-sleeve:var(--arc-indigo);
+  --lc-num:var(--arc-mono);
+  --lc-display:var(--arc-serif);
+
+  --paper:var(--arc-cream);
+  --paper-2:var(--arc-paper);
+  --ink:var(--arc-ink);
+  --ink-2:var(--arc-ink-2);
+  --rule:var(--arc-line);
+  --new:var(--arc-yellow);
+  --new-on:var(--arc-ink);
+
+  /* 首頁展示區改淺色檔案館，不再用夜空深紫 */
+  --cs1-bg:var(--arc-paper);
+  --cs1-bg2:var(--arc-cream);
+  --cs1-face:var(--arc-paper);
+  --cs1-line:var(--arc-line);
+  --cs1-ink:var(--arc-ink);
+  --cs1-ink2:var(--arc-ink-2);
+  --cs1-gold:var(--arc-yellow);
+
+  /* 統一主色，不再依 7 款遊戲變色 */
+  --ip:var(--arc-indigo);
+  --ip-ink:var(--arc-indigo);
+  --ip-on:var(--arc-paper);
+  --ip-2:var(--arc-yellow);
+  --ip-2-on:var(--arc-ink);
+  --tint:var(--arc-indigo);
+  --band:var(--arc-indigo);
+  --band-on:var(--arc-paper);
+}
+
+html.look-clean body[data-game],
+html.look-clean [data-ip]{
+  --ip:var(--arc-indigo);
+  --ip-ink:var(--arc-indigo);
+  --ip-on:var(--arc-paper);
+  --ip-2:var(--arc-yellow);
+  --ip-2-on:var(--arc-ink);
+  --tint:var(--arc-indigo);
+  --band:var(--arc-indigo);
+  --band-on:var(--arc-paper);
+}
+
+html.look-clean body[data-view]{
+  background:var(--arc-cream);
+  color:var(--arc-ink);
+}
+
+/* ===== 2. 字體層級：明體標題 ＋ 等寬卡號／價格／英文小標 ===== */
+html.look-clean body[data-view] :is(
+  h1,
+  main h2,
+  .section h2,
+  .section-head h2,
+  .rails-head h2,
+  .rails-head h3,
+  .selected-product h2,
+  .detail h2,
+  .market-intro h2,
+  .about-intro h2,
+  .info-page h2,
+  .sync-top h2
+){
+  font-family:var(--arc-serif);
+  font-weight:900;
+  color:var(--arc-ink);
+  letter-spacing:-.01em;
+}
+
+html.look-clean body[data-view] :is(
+  .card-no,
+  .card-price,
+  .cr-amount,
+  .cr-original,
+  .cr-chg,
+  .dhp-amount,
+  .dhp-chg,
+  .mover-chg,
+  .trend-rise,
+  .trend-price,
+  .trend-card-number,
+  .tc-no,
+  .band-tile-code,
+  .band-card-facts,
+  .dkf-code,
+  .dkf-number,
+  .detail-pos,
+  .coll-side-count,
+  .ptl-cells dd,
+  .pt-table td,
+  .ebay-price,
+  .shop-price,
+  .hero-eyebrow,
+  .detail-id-row code,
+  .sync-code
+){
+  font-family:var(--arc-mono);
+  font-variant-numeric:tabular-nums;
+}
+
+/* 一般內容連結統一使用主色靛藍 */
+html.look-clean body[data-view] :is(
+  .info-page a,
+  .brand-footer a,
+  .rails-more a,
+  .coll-market-link,
+  .panel-more a,
+  .pov-jump,
+  .ebay-title,
+  .ebay-foot a,
+  .shop-title,
+  .shop-foot a,
+  .dpanel-more-body a:not(.ptl-ext-link),
+  .info-body a
+){
+  color:var(--arc-indigo);
+}
+
+/* ===== 3. 頂欄（紙白底、官方兔子標誌＋「好卡在 CardSeek」清楚呈現） ===== */
+html.look-clean body[data-view] header.top,
+html.look-clean body[data-view="landing"] header.top,
+html.look-clean body[data-view="game"] header.top{
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+  border-bottom:2px solid var(--arc-indigo);
+}
+
+html.look-clean body[data-view] header.top a.brand{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  color:var(--arc-ink);
+  text-decoration:none;
+}
+
+html.look-clean body[data-view] header.top a.brand img,
+html.look-clean body[data-view="landing"] header.top a.brand img{
+  display:block;
+  flex:none;
+  width:42px;
+  height:42px;
+  padding:3px;
+  border:1.5px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-cream);
+  object-fit:contain;
+  filter:none;
+}
+
+html.look-clean body[data-view] header.top a.brand span{
+  display:inline;
+  font-family:var(--arc-serif);
+  font-size:20px;
+  font-weight:900;
+  letter-spacing:.01em;
+  color:var(--arc-ink);
+  white-space:nowrap;
+}
+
+html.look-clean body[data-view] header.top a.brand span i{
+  font-style:normal;
+  color:var(--arc-indigo);
+}
+
+/* 頂欄導覽鈕：清楚按鈕外框；選中項＝靛藍實心底＋紙白字 */
+html.look-clean body[data-view] header.top .nav button{
+  min-height:var(--btn-h);
+  padding:0 16px;
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-paper);
+  color:var(--arc-indigo);
+  font-size:14px;
+  font-weight:700;
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] header.top .nav button[aria-current="page"]{
+  border-color:var(--arc-indigo);
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  font-weight:700;
+  box-shadow:0 2px 6px rgba(59,79,122,.22);
+}
+
+html.look-clean body[data-view] header.top .nav button[aria-current="page"]::after{
+  background:var(--arc-yellow);
+}
+
+/* 頂欄搜尋框：紙白輸入＋靛藍實心搜尋鈕 */
+html.look-clean body[data-view] header.top .search{
+  padding:2px;
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-paper);
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] header.top .search:focus-within{
+  box-shadow:0 0 0 3px var(--arc-yellow);
+}
+
+html.look-clean body[data-view] header.top .search input{
+  border:0;
+  border-radius:6px;
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] header.top #go{
+  border:0;
+  border-radius:6px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] header.top .lang-menu>summary,
+html.look-clean body[data-view] header.top .side-menu-btn{
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-paper);
+  color:var(--arc-indigo);
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] header.top .lang-list{
+  border-color:var(--arc-line);
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view] header.top .lang-list button[aria-current="true"]{
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view] header.top .account-btn{
+  border:1.5px solid var(--arc-indigo);
+  background:var(--arc-paper);
+  color:var(--arc-indigo);
+}
+
+html.look-clean body[data-view] header.top .account-btn[data-kind="google"]{
+  border:2px solid var(--arc-paper);
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  box-shadow:0 0 0 2px var(--arc-indigo);
+}
+
+/* 761–999px 仍保留品牌文字，不隱藏 */
+@media (min-width:761px) and (max-width:999px){
+  html.look-clean body[data-side] header.top .brand span{display:inline}
+}
+
+/* ===== 4. 側欄 #sideNav 與手機底部導覽 nav.bottom ===== */
+html.look-clean body[data-view] #sideNav{
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+  border-right:1px solid var(--arc-line);
+}
+
+html.look-clean body[data-view] #sideNav :is(.channel[data-ip].on,.channel[data-ip][aria-current="true"],.band-tile[aria-current],.coll-side-btn.on){
+  background:var(--arc-cream);
+  color:var(--arc-indigo);
+  box-shadow:inset 4px 0 0 var(--arc-indigo);
+}
+
+html.look-clean body[data-view] #sideNav :is(.channel[data-ip].on,.channel[data-ip][aria-current="true"]) b,
+html.look-clean body[data-view] #sideNav .band-tile[aria-current] .band-tile-name{
+  color:var(--arc-indigo);
+  font-weight:700;
+}
+
+html.look-clean body[data-view] #sideNav .band-tile-flag{
+  background:var(--arc-yellow);
+  color:var(--arc-ink);
+}
+
+/* 手機底部導覽：米白／紙白底＋選中項靛藍實心（高對比） */
+html.look-clean body[data-view] nav.bottom{
+  background:var(--arc-paper);
+  border-top:2px solid var(--arc-indigo);
+  box-shadow:0 -4px 16px rgba(44,42,39,.1);
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+
+html.look-clean body[data-view] nav.bottom button{
+  color:var(--arc-ink-2);
+  border-radius:var(--arc-btn-r);
+  font-weight:600;
+}
+
+html.look-clean body[data-view] nav.bottom button[aria-current="page"]{
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  font-weight:700;
+}
+
+html.look-clean body[data-view] nav.bottom button[aria-current="page"]::after{
+  background:var(--arc-yellow);
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] nav.bottom .bottom-profile img{
+  border-radius:50%;
+  background:var(--arc-cream);
+  border:1.5px solid var(--arc-indigo);
+  opacity:1;
+}
+
+html.look-clean body[data-view] nav.bottom button[aria-current="page"].bottom-profile img{
+  border-color:var(--arc-yellow);
+  box-shadow:none;
+}
+
+/* ===== 5. 功能按鈕階層（主要＝靛藍實心白字；次要＝靛藍 1.5px 框＋靛藍字；圓角 6–8px；高 ≥44px） ===== */
+/* 5a. 主要動作按鈕：搜尋、加入收藏主動作、分頁／載入更多、重試、篩選套用、空狀態主動作 */
+html.look-clean body[data-view] :is(
+  .home-search button,
+  .load-more,
+  .notice-retry,
+  .rails-retry,
+  .detail-price-retry,
+  #detail .ptl-retry,
+  [data-coll-import-confirm],
+  .coll-empty-cta,
+  .sync-primary,
+  .detail-bar .detail-jump,
+  #detail .detail-actions .detail-collect-state,
+  .empty-recovery :is(.empty-recovery-browse,[data-open-game="all"],[data-do="browse-all"]),
+  .cs1-next
+){
+  min-height:var(--btn-h);
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  font-weight:700;
+  box-shadow:0 2px 6px rgba(59,79,122,.2);
+}
+
+/* 5b. 次要動作按鈕：紙白底＋靛藍 1.5px 外框＋靛藍字 */
+html.look-clean body[data-view] :is(
+  .cards-mode,
+  .source-link,
+  .detail-price,
+  .version-switch,
+  .product-category,
+  .series-group,
+  .series-band-expand,
+  .series-band-more,
+  .suggest-chip,
+  .applied-chip,
+  .ptl-chip,
+  .ptl-play,
+  .ptl-event-day,
+  .cs-motion-toggle,
+  .series-sort button,
+  .detail-collect button,
+  .series-band-regions button,
+  .series-band-tabs button,
+  .detail-nav,
+  .detail-bar :is(.detail-share,[data-detail-share]),
+  #detail .detail-actions :is(.source-link,.detail-copy-btn),
+  #selectedProduct :is(.series-share-btn,[data-share-series]),
+  .coll-manage-btn,
+  .coll-share-link,
+  .coll-account-btn,
+  .coll-summary :is(button,.coll-copy-btn),
+  .side-sheet-btn,
+  .franchise-chip,
+  .home-examples button,
+  .dqs-link,
+  .ptl-ext-link,
+  .strip-showcase-btn,
+  .about-intro p>a:only-child,
+  #downloadWatchlist,
+  #copyReportTemplate,
+  #copyMissing,
+  .selected-other-regions button,
+  .detail-id-row button,
+  .cs1-replay,
+  .rail-wrap.has-overflow .rail-nav,
+  .empty-recovery :is(button,a):not(.empty-recovery-browse):not([data-open-game="all"]):not([data-do="browse-all"]),
+  [data-coll-import-cancel],
+  #sideNav .series-band-eras,
+  .tc-close,
+  .tc-fill,
+  .tc-remove,
+  .copy-list-close,
+  .sync-btn:not(.sync-primary):not(.sync-danger),
+  .sync-google-btn,
+  .cs1-skip
+){
+  min-height:var(--btn-h);
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-paper);
+  color:var(--arc-indigo);
+  font-weight:700;
+  box-shadow:none;
+}
+
+/* 5c. 分段切換凹槽 */
+html.look-clean body[data-view] :is(.view-switch,#detail .ptl-seg,#detail .text-switch){
+  border:1.5px solid var(--arc-line);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-well);
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] :is(.view-switch button,#detail .ptl-seg-btn,#detail .text-switch button){
+  border-radius:6px!important;
+  color:var(--arc-ink-2);
+  font-weight:600;
+}
+
+/* 5d. 選中狀態：靛藍實心底＋紙白字 */
+html.look-clean body[data-view] :is(
+  .product-category.on,
+  .series-group.on,
+  .series-sort button.on,
+  .series-band-regions button.on,
+  .series-band-tabs button.on,
+  .cards-mode[aria-pressed="true"],
+  .ptl-chip.on,
+  .ptl-chip[aria-pressed="true"],
+  .ptl-event-day.on,
+  .view-switch button.on,
+  #detail .ptl-seg-btn.on,
+  #detail .text-switch button.on,
+  .franchise-chip.on,
+  .franchise-chip[aria-pressed="true"],
+  #collListSwitch button[aria-pressed="true"]
+),
+html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button.on,
+html.look-clean body[data-view] #sideNav :is(.series-band-tabs button,.series-band-regions button).on{
+  border-color:var(--arc-indigo)!important;
+  background:var(--arc-indigo)!important;
+  color:var(--arc-paper)!important;
+  font-weight:700;
+  box-shadow:none!important;
+}
+
+html.look-clean body[data-view] :is(.series-band-tabs button.on,.home-latest-tabs button.on) .count{
+  color:var(--arc-paper);
+  opacity:.9;
+}
+
+html.look-clean body[data-view="collection"] #collListSwitch button{
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-paper);
+  color:var(--arc-indigo);
+  font-weight:700;
+}
+
+/* 詳細頁滑動版本切換：保留滑塊，改靛藍外框 */
+html.look-clean body[data-view] #detail .detail-ver-switch.has-thumb .view-switch button.on{
+  background:transparent!important;
+  color:var(--arc-indigo)!important;
+}
+
+html.look-clean #detail .detail-ver-switch .vs-thumb{
+  border-radius:6px;
+  background:var(--arc-paper);
+  box-shadow:inset 0 0 0 2px var(--arc-indigo);
+}
+
+/* 焦點外框（WCAG 2.4.7）：明顯 3px 柔黃或靛藍 */
+html.look-clean body[data-view] :is(
+  a,
+  button,
+  summary,
+  select,
+  input,
+  .card-open-hit
+):focus-visible{
+  outline:3px solid var(--arc-indigo);
+  outline-offset:2px;
+}
+
+html.look-clean body[data-view] :is(
+  header.top #go,
+  .home-search button,
+  .load-more,
+  .notice-retry,
+  .rails-retry,
+  .detail-bar .detail-jump,
+  header.top .nav button[aria-current="page"],
+  nav.bottom button[aria-current="page"],
+  .cards .card:not(.card-list) .card-open-hit
+):focus-visible{
+  outline:3px solid var(--arc-yellow);
+  outline-offset:2px;
+}
+
+/* 下拉選單與輸入框 */
+html.look-clean body[data-view] main select,
+html.look-clean body[data-view] #sideNav .series-band-filter,
+html.look-clean body[data-view] .coll-edit :is(select,input),
+html.look-clean body[data-view] .sync-input{
+  border:1.5px solid var(--arc-field);
+  border-radius:var(--arc-btn-r);
+  background-color:var(--arc-paper);
+  color:var(--arc-ink);
+}
+
+/* ===== 6. 首頁 landing：v6 首屏感（米白＋明體大標＋搜尋框＋煤炭主視覺＋品牌名） ===== */
+html.look-clean body[data-view="landing"]{
+  background:var(--arc-cream);
+}
+
+/* 首屏標題上方加品牌標記，確保桌機與手機首屏皆能看到品牌名 */
+html.look-clean body[data-view="landing"] .hero-intro h1::before{
+  content:"好卡在 CARDSEEK · TCG ARCHIVE";
+  display:inline-block;
+  margin-bottom:10px;
+  padding:4px 10px;
+  border-radius:4px;
+  background:var(--arc-yellow);
+  color:var(--arc-ink);
+  font-family:var(--arc-mono);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.08em;
+  line-height:1.3;
+}
+
+html.look-clean body[data-view="landing"] .hero-intro::before,
+html.look-clean body[data-view="landing"] .hero-intro::after{
+  background-image:none;
+}
+
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] .hero::before{
+    background-color:var(--arc-paper);
+    background-image:none;
+    border:1px solid var(--arc-line);
+    border-radius:12px;
+    box-shadow:inset 0 -4px 0 var(--arc-indigo);
+  }
+
+  html.look-clean body[data-view="landing"] .hero-intro h1{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    font-family:var(--arc-serif);
+    font-weight:900;
+    color:var(--arc-ink);
+    text-shadow:none;
+  }
+
+  html.look-clean body[data-view="landing"] .hero-intro p{
+    color:var(--arc-ink-2);
+  }
+
+  html.look-clean body[data-view="landing"] .home-search{
+    border:2px solid var(--arc-indigo);
+    border-radius:var(--arc-btn-r);
+    background:var(--arc-paper);
+    box-shadow:0 4px 14px rgba(59,79,122,.1);
+  }
+
+  html.look-clean body[data-view="landing"] .home-search input{
+    color:var(--arc-ink);
+  }
+
+  html.look-clean body[data-view="landing"] .home-search input::placeholder{
+    color:var(--arc-ink-2);
+  }
+
+  html.look-clean body[data-view="landing"] .home-search button{
+    border:0;
+    border-radius:0 6px 6px 0;
+  }
+
+  html.look-clean body[data-view="landing"] .home-search:focus-within{
+    box-shadow:0 0 0 3px var(--arc-yellow);
+  }
+
+  html.look-clean body[data-view="landing"] .home-examples>span{
+    color:var(--arc-ink-2);
+    font-weight:700;
+  }
+
+  /* 煤炭主視覺：紙白襯底＋靛藍畫框，融入三色主題；1024–1199px 亦保留顯示 */
+  html.look-clean body[data-view="landing"] .hero-art{
+    padding:6px;
+    border:3px solid var(--arc-indigo);
+    border-radius:10px;
+    background:var(--arc-paper);
+    outline:none;
+    box-shadow:0 8px 20px rgba(44,42,39,.14);
+  }
+
+  html.look-clean body[data-view="landing"] .hero-art img{
+    border-radius:6px;
+  }
+
+  html.look-clean body[data-view="landing"] .cs1-float{
+    padding:4px;
+    border-radius:8px;
+    background:var(--arc-indigo);
+    box-shadow:0 10px 22px rgba(44,42,39,.2);
+  }
+
+  html.look-clean body[data-view="landing"] .cs1-cap{
+    border-color:var(--arc-indigo);
+    background:var(--arc-indigo);
+    color:var(--arc-paper);
+  }
+}
+
+@media (min-width:1024px) and (max-width:1199px){
+  html.look-clean body[data-view="landing"]:not([data-side]) #main:has(>#homeAside:not([hidden]))>.hero{
+    grid-template-columns:minmax(0,1fr) 172px;
+    column-gap:20px;
+  }
+  html.look-clean body[data-view="landing"]:not([data-side]) #main:has(>#homeAside:not([hidden]))>.hero>.hero-art{
+    display:block;
+    width:172px;
+    min-height:0;
+  }
+}
+
+/* 首頁 7 遊戲切換列：紙白底＋左側 4px 靛藍飾條；選中＝靛藍滿版白字 */
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]{
+  border:1px solid var(--arc-line);
+  border-left:4px solid var(--arc-indigo);
+  border-radius:6px;
+  background:var(--arc-paper);
+  box-shadow:var(--v2-shadow);
+}
+
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{
+  color:var(--arc-ink);
+  font-weight:700;
+}
+
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip].on,
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip][aria-current="true"]{
+  border-color:var(--arc-indigo);
+  background:var(--arc-indigo);
+  box-shadow:0 4px 12px rgba(59,79,122,.24);
+}
+
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip].on b,
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip][aria-current="true"] b{
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .ip-wordmark{
+  border-color:var(--arc-indigo);
+  color:var(--arc-indigo);
+}
+
+html.look-clean body[data-view] .channel[data-ip="all"] .channel-art{
+  background:var(--arc-cream);
+}
+
+/* 首頁精選／大獎區（#railsPanel-trending）：柔黃 #E9DF72 帶＋靛藍小標＋A 畫框卡片 */
+html.look-clean body[data-view="landing"] #homeRails #railsPanel-trending:not(:empty){
+  padding:24px 22px 26px;
+  border:1px solid rgba(44,42,39,.14);
+  border-radius:12px;
+  background:var(--arc-yellow);
+  color:var(--arc-ink);
+}
+
+html.look-clean body[data-view="landing"] #homeRails #railsPanel-trending .rails-head::before{
+  content:"FEATURED · 精選";
+  display:inline-flex;
+  align-items:center;
+  padding:3px 10px;
+  border-radius:4px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  font-family:var(--arc-mono);
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.08em;
+}
+
+html.look-clean body[data-view="landing"] #homeRails #railsPanel-trending .rails-head .meta,
+html.look-clean body[data-view="landing"] #homeRails #railsPanel-trending .rails-sub{
+  color:var(--arc-ink);
+}
+
+/* 首頁最新系列卡片：紙白底＋細線＋頂部靛藍細條 */
+html.look-clean body[data-view="landing"] #homeRails .band-tile.band-card{
+  border:1px solid var(--arc-line);
+  border-top:4px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-paper);
+}
+
+/* 首頁大獎與最熱卡片（.trend-card）：A 畫框卡片風格 */
+html.look-clean body[data-view="landing"] #homeRails .trend-card{
+  padding:0 6px 8px;
+  border:0;
+  border-radius:6px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  box-shadow:0 3px 10px rgba(44,42,39,.12);
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-image{
+  order:2;
+  padding:8px;
+  border-radius:2px;
+  background:var(--arc-cream);
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-card-head{
+  order:1;
+  margin:0;
+  padding:8px 4px 6px;
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-card-head>b{
+  color:var(--arc-paper);
+  font-size:14px;
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-card-meta{
+  order:3;
+  padding:6px 4px 0;
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-card-meta .tc-no,
+html.look-clean body[data-view="landing"] #homeRails .trend-card-number,
+html.look-clean body[data-view="landing"] #homeRails .trend-card>small,
+html.look-clean body[data-view="landing"] #homeRails .trend-price.is-none{
+  color:rgba(255,253,248,.88);
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-card>strong,
+html.look-clean body[data-view="landing"] #homeRails .trend-card>strong.trend-price,
+html.look-clean body[data-view="landing"] #homeRails .trend-price+small{
+  order:4;
+  padding-inline:4px;
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view="landing"] #homeRails .trend-card>small{
+  order:5;
+  padding-inline:4px;
+}
+
+html.look-clean body[data-view="landing"] #homeRails .tc-alt{
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view="landing"] #homeRails .rail-collect{
+  right:4px;
+  bottom:4px;
+  border-radius:6px;
+  background:rgba(255,253,248,.92);
+}
+
+/* 首頁右側 14 天漲跌面板 & 時事面板：紙白底＋靛藍標題帶（不用深咖啡墨、紅、綠） */
+html.look-clean body[data-view="landing"] .home-panel{
+  overflow:hidden;
+  padding:0 0 12px;
+  border:1px solid var(--arc-line);
+  border-radius:10px;
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+  box-shadow:var(--v2-shadow);
+}
+
+html.look-clean body[data-view="landing"] .home-panel .rails-head{
+  margin:0;
+  padding:12px 16px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view="landing"] .home-panel .rails-head h2{
+  color:var(--arc-paper);
+  font-size:18px;
+}
+
+html.look-clean body[data-view="landing"] .home-panel .rails-head .meta,
+html.look-clean body[data-view="landing"] .home-panel .info-tip>summary{
+  color:rgba(255,253,248,.9);
+}
+
+html.look-clean body[data-view="landing"] .home-panel .info-tip[open]>summary{
+  background:rgba(255,253,248,.18);
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view="landing"] .home-panel .mover-list,
+html.look-clean body[data-view="landing"] .home-panel .event-list,
+html.look-clean body[data-view="landing"] .home-panel .panel-more,
+html.look-clean body[data-view="landing"] .home-panel .rails-note{
+  padding-inline:16px;
+}
+
+html.look-clean body[data-view="landing"] .home-panel .mover-row{
+  border-bottom:1px solid var(--arc-line);
+  border-radius:0;
+  padding:8px 0;
+  color:var(--arc-ink);
+}
+
+html.look-clean body[data-view="landing"] .home-panel .mover-row:last-child{
+  border-bottom:0;
+}
+
+html.look-clean body[data-view="landing"] .home-panel .mover-img{
+  padding:2px;
+  border:2px solid var(--arc-indigo);
+  border-radius:4px;
+  background:var(--arc-cream);
+}
+
+/* 漲跌顏色規則：▲／漲用主色靛藍，▼／跌用深墨，不另加紅綠 */
+html.look-clean body[data-view] :is(.mover-chg.is-up,.cr-chg.cr-up,.dhp-chg.cr-up){
+  color:var(--arc-indigo)!important;
+  font-weight:700;
+}
+
+html.look-clean body[data-view] :is(.mover-chg.is-down,.cr-chg.cr-down,.dhp-chg.cr-down){
+  color:var(--arc-ink)!important;
+  font-weight:700;
+}
+
+html.look-clean body[data-view] .home-panel .mover-chg.is-up{
+  padding:3px 8px;
+  border-radius:4px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper)!important;
+}
+
+html.look-clean body[data-view] .home-panel .mover-chg.is-down{
+  padding:3px 8px;
+  border:1px solid var(--arc-ink);
+  border-radius:4px;
+  background:var(--arc-cream);
+  color:var(--arc-ink)!important;
+}
+
+/* ===== 7. 遊戲頁 game（與所有卡牆）：A 畫框卡片 ===== */
+/* 卡片外框＝主色靛藍（6px）、上緣加厚成靛藍標題帶（卡名白字）、中間米白襯底放卡圖、底部卡號／價格等寬白字 */
+html.look-clean body[data-view] .cards:not(.list-view){
+  gap:18px 16px;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list){
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:
+    "name act"
+    "art art"
+    "ctx ctx"
+    "meta meta"
+    "price price"
+    "flags flags";
+  grid-template-rows:auto auto auto auto auto 1fr;
+  align-content:start;
+  gap:0 4px;
+  padding:0 6px 8px;
+  border:0;
+  border-radius:6px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  box-shadow:0 3px 10px rgba(44,42,39,.12);
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease),background-color .16s var(--ease);
+}
+
+/* 頂部靛藍標題帶：卡名白字 */
+html.look-clean body[data-view] .cards .card:not(.card-list) h3{
+  padding:8px 4px 6px;
+  min-height:2.7em;
+  color:var(--arc-paper);
+  font-size:14px;
+  font-weight:700;
+  line-height:1.35;
+}
+
+/* 卡片收藏寶箱（或已收藏張數）在畫框右上角清楚顯示 */
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-actions{
+  padding-top:2px;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .favorite-toggle{
+  margin:0;
+  border-radius:6px;
+  background:rgba(255,253,248,.14);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .favorite-toggle[aria-pressed="true"]{
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .watchlist-inline{
+  border-color:var(--arc-paper);
+  border-radius:6px;
+  background:var(--arc-paper);
+}
+
+/* 中間米白襯底放卡圖 */
+html.look-clean body[data-view] .cards .card:not(.card-list) .art{
+  margin:0;
+  padding:10px;
+  border:0;
+  border-radius:2px;
+  background:var(--arc-cream);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .art img{
+  border-radius:3px;
+  filter:drop-shadow(0 3px 8px rgba(44,42,39,.18));
+}
+
+html.look-clean body[data-view] .cards .card .card-alt-badge{
+  background:var(--arc-yellow);
+  color:var(--arc-ink);
+}
+
+/* 底部等寬資訊區（卡號／稀有度／價格／版本） */
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-ctx{
+  margin:6px 0 0;
+  padding-inline:4px;
+  color:rgba(255,253,248,.88);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-ctx .badge{
+  color:rgba(255,253,248,.92);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-ctx .region-chip{
+  background:rgba(255,253,248,.18);
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .meta{
+  margin-top:6px;
+  padding-inline:4px;
+  color:rgba(255,253,248,.92);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-no{
+  color:var(--arc-paper);
+  font-weight:500;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-pricing{
+  margin-top:4px;
+  padding-inline:4px;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-price,
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference,
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-amount{
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference :is(.cr-src,.cr-var,.cr-original){
+  color:rgba(255,253,248,.82);
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-chg.cr-up{
+  padding:1px 6px;
+  border-radius:4px;
+  background:var(--arc-yellow);
+  color:var(--arc-ink)!important;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-chg.cr-down{
+  padding:1px 6px;
+  border-radius:4px;
+  background:var(--arc-paper);
+  color:var(--arc-ink)!important;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-flags{
+  padding-inline:4px;
+}
+
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-flags .badge{
+  background:rgba(255,253,248,.18);
+  color:var(--arc-paper);
+}
+
+/* 稀有度標籤：統一收斂到三色（top 柔黃、high 紙白＋靛藍字、一般米白＋深墨字） */
+html.look-clean body[data-view] .card-rarity{
+  clip-path:none;
+  padding:1px 7px;
+  border:1px solid var(--arc-line);
+  border-radius:4px;
+  background:var(--arc-cream);
+  color:var(--arc-ink);
+  font-family:var(--arc-mono);
+  font-weight:700;
+  text-shadow:none;
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] .card-rarity[data-tier="top"],
+html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="top"]{
+  background:var(--arc-yellow);
+  border-color:rgba(44,42,39,.25);
+  color:var(--arc-ink);
+  text-shadow:none;
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] .card-rarity[data-tier="high"],
+html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="high"]{
+  background:var(--arc-paper);
+  border-color:var(--arc-indigo);
+  color:var(--arc-indigo);
+  text-shadow:none;
+  box-shadow:none;
+}
+
+html.look-clean body[data-view] .card-rarity[data-tier="mid"],
+html.look-clean body[data-view] #homeRails .trend-card .card-rarity[data-tier="mid"]{
+  background:var(--arc-cream);
+  border-color:var(--arc-line);
+  color:var(--arc-ink);
+  text-shadow:none;
+  box-shadow:none;
+}
+
+/* 清單模式卡片：紙白底＋左側 4px 靛藍線 */
+html.look-clean body[data-view] .cards .card.card-list{
+  border:1px solid var(--arc-line);
+  border-left:4px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+}
+
+/* 已開啟詳細頁的那張卡：柔黃外框醒目標記 */
+html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="true"]){
+  outline:3px solid var(--arc-yellow);
+  outline-offset:2px;
+}
+
+/* 遊戲頁已選系列橫幅：紙白底＋細線＋左側 5px 靛藍條 */
+html.look-clean body[data-view] .selected-product.open{
+  border:1px solid var(--arc-line);
+  border-left:5px solid var(--arc-indigo);
+  border-radius:10px;
+  background:var(--arc-paper);
+}
+
+/* 集卡進度條：靛藍填充 */
+html.look-clean body[data-view] #seriesProgress .series-progress-bar{
+  background:var(--arc-well);
+}
+
+html.look-clean body[data-view] #seriesProgress .series-progress-bar i{
+  background:var(--arc-indigo);
+}
+
+/* ===== 8. 卡片詳細彈窗／詳細頁與跨版本對照表 ===== */
+html.look-clean #modal .dialog{
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+  border-left:1px solid var(--arc-line);
+}
+
+html.look-clean .detail-bar{
+  background:var(--arc-paper);
+  border-bottom:1px solid var(--arc-line);
+  box-shadow:none;
+}
+
+html.look-clean #detail .detail-art{
+  padding:8px;
+  border:3px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-cream);
+}
+
+html.look-clean #detail .dpanel,
+html.look-clean #detail .detail-headline-price,
+html.look-clean #detail .dpanel.dpanel-more,
+html.look-clean #detail .detail-price-section .ptl-details,
+html.look-clean body[data-view] #detail :is(.price-overview>*,#graded-prices>*){
+  border:1px solid var(--arc-line);
+  border-radius:10px;
+  background:var(--arc-paper);
+  box-shadow:none;
+}
+
+html.look-clean .detail-key-facts .dkf-chip{
+  border:1px solid var(--arc-line);
+  border-radius:6px;
+  background:var(--arc-cream);
+  color:var(--arc-ink);
+  box-shadow:none;
+}
+
+html.look-clean .detail-key-facts .dkf-rarity{
+  border-color:var(--arc-indigo);
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+}
+
+/* 跨版本對照表／價格表：紙白底、細線表格、靛藍表頭、等寬數字 */
+html.look-clean #detail .pt-table,
+html.look-clean #detail .ptl-table table,
+html.look-clean #detail .version-price-table{
+  border-collapse:collapse;
+  width:100%;
+  background:var(--arc-paper);
+}
+
+html.look-clean #detail :is(.pt-table,.ptl-table table,.version-price-table) thead th{
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  font-weight:700;
+  border-bottom:1px solid var(--arc-indigo);
+  padding:8px 10px;
+}
+
+html.look-clean #detail :is(.pt-table,.ptl-table table,.version-price-table) :is(th,td){
+  border-top:1px solid var(--arc-line);
+  padding:8px 10px;
+}
+
+html.look-clean #detail .dpanel-more-versions .state.is-current{
+  border-color:var(--arc-indigo);
+  background:var(--arc-cream);
+  box-shadow:inset 4px 0 0 var(--arc-indigo);
+}
+
+html.look-clean #detail .detail-head-collect{
+  border:1.5px solid var(--arc-indigo);
+  border-radius:var(--arc-btn-r);
+  background:var(--arc-paper);
+  padding:0 10px;
+}
+
+html.look-clean #detail .detail-head-collect[aria-pressed="true"]{
+  background:var(--arc-indigo);
+}
+
+html.look-clean #detail .detail-head-collect .detail-head-collect-text{
+  color:var(--arc-indigo);
+}
+
+html.look-clean #detail .detail-head-collect[aria-pressed="true"] .detail-head-collect-text{
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view] #detail .card-rules-text{
+  background:var(--arc-cream);
+  border-color:var(--arc-line);
+}
+
+/* ===== 9. market（行情）頁：米白底，面板紙白，表頭／標題帶靛藍 ===== */
+html.look-clean body[data-view="market"]{
+  background:var(--arc-cream);
+}
+
+html.look-clean body[data-view="market"] #trendsSection .movers-head,
+html.look-clean body[data-view="market"] #eventsSection .title{
+  padding:10px 14px;
+  border-radius:8px;
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  margin-bottom:12px;
+}
+
+html.look-clean body[data-view="market"] #trendsSection .movers-head :is(h2,h3,.meta),
+html.look-clean body[data-view="market"] #eventsSection .title :is(h2,h3,.meta){
+  color:var(--arc-paper);
+}
+
+html.look-clean body[data-view="market"] #trendsSection .trend-card{
+  border:1px solid var(--arc-line)!important;
+  border-top:4px solid var(--arc-indigo)!important;
+  border-radius:8px;
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view="market"] #trendsSection .trend-rise{
+  background:var(--arc-indigo)!important;
+  color:var(--arc-paper)!important;
+  border-radius:4px;
+}
+
+html.look-clean body[data-view="market"] #trendsSection .trend-fall .trend-rise{
+  background:var(--arc-cream)!important;
+  color:var(--arc-ink)!important;
+  border:1px solid var(--arc-ink);
+}
+
+html.look-clean body[data-view="market"] #eventsSection li{
+  border:1px solid var(--arc-line);
+  border-radius:8px;
+  background:var(--arc-paper);
+}
+
+/* ===== 10. collection、list、about、privacy 與吉祥物兔子元素保留 ===== */
+html.look-clean body:is([data-view="collection"],[data-view="list"],[data-view="about"],[data-view="privacy"]){
+  background:var(--arc-cream);
+}
+
+html.look-clean body[data-view="privacy"] .source-table-wrap{
+  border:1px solid var(--arc-line);
+  border-radius:10px;
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view="privacy"] .source-table thead th{
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+  font-weight:700;
+}
+
+html.look-clean body[data-view="privacy"] .source-table :is(th,td){
+  border-color:var(--arc-line);
+}
+
+html.look-clean body[data-view="privacy"] .info-toc{
+  border:1px solid var(--arc-line);
+  border-left:4px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view="about"] .hero-eyebrow,
+html.look-clean body[data-view="about"] .beta-chip{
+  background:var(--arc-yellow);
+  color:var(--arc-ink);
+}
+
+/* 保留並修飾所有煤炭兔子出現位置（展示區、空收藏、收藏成功 toast） */
+html.look-clean body[data-view] .brand-showcase{
+  border:1px solid var(--arc-line);
+  border-left:5px solid var(--arc-indigo);
+  border-radius:10px;
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view] .brand-showcase img{
+  border:2px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-cream);
+}
+
+html.look-clean body[data-view] .coll-empty img{
+  padding:6px;
+  border:2px solid var(--arc-indigo);
+  border-radius:12px;
+  background:var(--arc-paper);
+}
+
+html.look-clean body[data-view] .brand-collection-toast{
+  border:2px solid var(--arc-indigo);
+  border-radius:10px;
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+}
+
+html.look-clean body[data-view] .brand-collection-toast img{
+  border:1.5px solid var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-cream);
+}
+
+html.look-clean body[data-view] .cardseek-toast{
+  border-color:var(--arc-indigo);
+  background:var(--arc-indigo);
+  color:var(--arc-paper);
+}
+
+/* 狀態提示條：維持三色系高對比 */
+html.look-clean body[data-view] .notice{
+  border-color:var(--arc-indigo);
+  border-radius:8px;
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+}
+
+html.look-clean body[data-view] .coll-status:not(:empty){
+  border-color:var(--arc-indigo);
+  background:var(--arc-paper);
+  color:var(--arc-ink);
+}
+
+/* ===== 11. 滑鼠 Hover 效果（僅限精確指標，避免觸控殘留） ===== */
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] :is(
+    header.top #go,
+    .home-search button,
+    .load-more,
+    .notice-retry,
+    .rails-retry,
+    .detail-price-retry,
+    #detail .ptl-retry,
+    [data-coll-import-confirm],
+    .coll-empty-cta,
+    .sync-primary,
+    .detail-bar .detail-jump,
+    #detail .detail-actions .detail-collect-state,
+    .empty-recovery :is(.empty-recovery-browse,[data-open-game="all"],[data-do="browse-all"]),
+    .cs1-next
+  ):not(:disabled):hover{
+    background:var(--arc-indigo-hover);
+    border-color:var(--arc-indigo-hover);
+    box-shadow:0 4px 12px rgba(46,62,96,.28);
+  }
+
+  html.look-clean body[data-view] :is(
+    header.top .nav button:not([aria-current="page"]),
+    header.top .lang-menu>summary,
+    header.top .side-menu-btn,
+    .cards-mode:not([aria-pressed="true"]),
+    .source-link,
+    .detail-price,
+    .version-switch,
+    .product-category:not(.on),
+    .series-group:not(.on),
+    .series-band-expand,
+    .series-band-more,
+    .suggest-chip,
+    .applied-chip,
+    .ptl-chip:not(.on):not([aria-pressed="true"]),
+    .ptl-play,
+    .ptl-event-day:not(.on),
+    .cs-motion-toggle,
+    .series-sort button:not(.on),
+    .detail-collect button,
+    .series-band-regions button:not(.on),
+    .series-band-tabs button:not(.on),
+    .detail-bar :is(.detail-nav,.detail-share,[data-detail-share]),
+    #detail .detail-actions :is(.source-link,.detail-copy-btn),
+    #selectedProduct :is(.series-share-btn,[data-share-series]),
+    .coll-manage-btn,
+    .coll-share-link,
+    .coll-account-btn,
+    .coll-summary :is(button,.coll-copy-btn),
+    .franchise-chip:not(.on):not([aria-pressed="true"]),
+    .home-examples button,
+    .dqs-link,
+    .ptl-ext-link,
+    .strip-showcase-btn,
+    .about-intro p>a:only-child,
+    #downloadWatchlist,
+    #copyReportTemplate,
+    #copyMissing,
+    .selected-other-regions button,
+    .detail-id-row button,
+    .cs1-replay,
+    .rail-wrap.has-overflow .rail-nav,
+    #sideNav .series-band-eras
+  ):not(:disabled):hover{
+    background:var(--arc-indigo-soft);
+    border-color:var(--arc-indigo-hover);
+    color:var(--arc-indigo-hover);
+    box-shadow:0 3px 10px rgba(59,79,122,.16);
+  }
+
+  /* 可點卡片浮起＋框加深 */
+  html.look-clean body[data-view] .cards .card:not(.card-list):hover,
+  html.look-clean body[data-view="landing"] #homeRails .trend-card:hover{
+    background:var(--arc-indigo-hover);
+    transform:translateY(-3px);
+    box-shadow:0 8px 20px rgba(46,62,96,.24);
+  }
+
+  html.look-clean body[data-view] .cards .card.card-list:hover,
+  html.look-clean body[data-view="landing"] #homeRails .band-tile.band-card:hover,
+  html.look-clean body[data-view="market"] #trendsSection .trend-card:hover,
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]:not(.on):hover{
+    border-color:var(--arc-indigo-hover)!important;
+    transform:translateY(-2px);
+    box-shadow:var(--v2-shadow-up);
+  }
+
+  html.look-clean body[data-view="landing"] .home-panel .mover-row:hover{
+    background:var(--arc-cream);
+    box-shadow:none;
+  }
+}
+
+/* ===== 12. 手機版 ≤760px：品牌清楚（≥32px）、按鈕 ≥44px、字 ≥12px、遊戲列橫滑 ===== */
+@media (max-width:760px){
+  /* 頂欄兩列：第一列品牌（兔子 34px＋好卡在 CardSeek）＋語言／帳號；第二列遊戲選單＋搜尋框 */
+  html.look-clean body[data-view] header.top .bar{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    padding-block:8px;
+  }
+
+  html.look-clean body[data-view] header.top .bar>.brand{
+    display:inline-flex;
+    order:1;
+    flex:0 1 auto;
+    min-width:0;
+    gap:8px;
+  }
+
+  html.look-clean body[data-view] header.top a.brand img,
+  html.look-clean body[data-view="landing"] header.top a.brand img{
+    width:34px;
+    height:34px;
+    padding:2px;
+  }
+
+  html.look-clean body[data-view] header.top a.brand span{
+    font-size:16px;
+  }
+
+  html.look-clean body[data-view] header.top .lang-menu{
+    order:2;
+    margin-left:auto;
+  }
+
+  html.look-clean body[data-view] header.top .lang-menu>summary{
+    min-height:44px;
+    padding:0 10px;
+    border:1.5px solid var(--arc-indigo);
+    background:var(--arc-paper);
+    color:var(--arc-indigo);
+  }
+
+  html.look-clean body[data-view] header.top .account{
+    order:3;
+  }
+
+  html.look-clean body[data-view] header.top #mobileHeaderScope{
+    order:10;
+    flex:0 0 auto;
+  }
+
+  html.look-clean body[data-view] header.top .search,
+  html.look-clean body[data-view="landing"] header.top .search{
+    order:11;
+    flex:1 1 200px;
+    min-width:0;
+    max-width:none;
+    height:auto;
+    min-height:48px;
+  }
+
+  /* 手機首頁首屏：米白／紙白卡片＋明體標題＋煤炭（.cs1-strip-rabbit） */
+  html.look-clean body[data-view="landing"] .hero>.hero-intro{
+    display:block;
+    padding:16px 16px 12px;
+    border:1px solid var(--arc-line);
+    border-top:4px solid var(--arc-indigo);
+    border-radius:10px;
+    background:var(--arc-paper);
+    background-image:none;
+    color:var(--arc-ink);
+    box-shadow:var(--v2-shadow);
+  }
+
+  html.look-clean body[data-view="landing"] .hero-intro h1{
+    font-family:var(--arc-serif);
+    font-size:22px;
+    font-weight:900;
+    line-height:1.3;
+    color:var(--arc-ink);
+  }
+
+  html.look-clean body[data-view="landing"] .hero-intro p{
+    font-size:13px;
+    color:var(--arc-ink-2);
+  }
+
+  html.look-clean body[data-view="landing"] .cs1-strip .cs1-float{
+    padding:3px;
+    border-radius:8px;
+    background:var(--arc-indigo);
+    box-shadow:0 6px 14px rgba(44,42,39,.18);
+  }
+
+  /* 手機首頁遊戲列：可橫向滑動，每顆 ≥44px */
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels{
+    display:flex;
+    flex-wrap:nowrap;
+    gap:8px;
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]{
+    flex:0 0 auto;
+    min-width:96px;
+    min-height:44px;
+    border-left:4px solid var(--arc-indigo);
+    border-radius:6px;
+  }
+
+  html.look-clean body[data-view="landing"] #homeRails #railsPanel-trending:not(:empty){
+    padding:16px 14px 18px;
+  }
+
+  /* 手機 A 畫框卡片：2 欄確保畫框、卡名、卡號、價格與收藏操作清楚可點（字 ≥12px） */
+  html.look-clean body[data-view] .cards:not(.list-view){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px 10px;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list){
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:
+      "name act"
+      "art art"
+      "ctx ctx"
+      "meta meta"
+      "price price"
+      "flags flags";
+    grid-template-rows:auto auto auto auto auto 1fr;
+    padding:0 5px 7px;
+    border-radius:6px;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list) h3{
+    padding:7px 4px 5px;
+    min-height:2.6em;
+    font-size:13px;
+    line-height:1.3;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list) .art{
+    padding:7px;
+    margin:0;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list) .card-actions{
+    position:relative;
+    top:auto;
+    right:auto;
+    align-self:center;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list) .favorite-toggle{
+    padding:0;
+    background:rgba(255,253,248,.16);
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-src,
+  html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-chg{
+    font-size:12px;
+  }
+}
+
+/* ===== 13. 列印樣式：不印出裝飾與導覽列 ===== */
+@media print{
+  html.look-clean body[data-view]{
+    background:#fff!important;
+    color:#000!important;
+  }
+
+  html.look-clean body[data-view] :is(
+    header.top,
+    #sideNav,
+    #sideScrim,
+    nav.bottom,
+    .cs1-fan,
+    .cs1-strip,
+    .cs1-replay,
+    .cardseek-toast,
+    .brand-collection-toast
+  ){
+    display:none!important;
+  }
+
+  html.look-clean body[data-view] .hero-intro h1::before,
+  html.look-clean body[data-view] #homeRails #railsPanel-trending .rails-head::before,
+  html.look-clean body[data-view="landing"] .hero::before{
+    display:none!important;
+    content:none!important;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list),
+  html.look-clean body[data-view="landing"] #homeRails #railsPanel-trending,
+  html.look-clean body[data-view="landing"] .home-panel{
+    background:#fff!important;
+    color:#000!important;
+    border:1px solid #999!important;
+    box-shadow:none!important;
+  }
+
+  html.look-clean body[data-view] .cards .card:not(.card-list) :is(h3,.card-no,.card-price,.cr-amount,.meta){
+    color:#000!important;
+  }
+}
