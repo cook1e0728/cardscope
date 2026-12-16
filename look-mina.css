@@ -1,0 +1,100 @@
+/* mina 復古純喫茶雜誌風（2026-12-16，使用者鎖定方向；參考稿 cardseek-social-bot/output/web_mina_kissaten/）。
+   最後載入、只換色票、字體與材質，不動版面與功能。選擇器沿用 look-v2 的 html.look-clean body[data-view] 前綴。
+   色票：焦糖磚牆 #895334／#6B3F26、深焙咖啡 #3A2316、墨綠天鵝絨 #1E4B35、mina 亮黃 #FCE130、奶油桌巾 #F6F0E4。 */
+
+html.look-clean{
+  --mina-brick:#895334;--mina-brick-dark:#6B3F26;--mina-roast:#3A2316;--mina-ink:#2E1F16;
+  --mina-velvet:#1E4B35;--mina-yellow:#FCE130;--mina-cream:#F6F0E4;--mina-paper:#FFFDF8;--mina-muted:#7A5A42;
+  --mina-serif:"Noto Serif TC","Noto Sans TC",serif;
+  --mina-wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Crect width='120' height='120' fill='%236B3F26'/%3E%3Crect x='3' y='3' width='114' height='114' rx='5' fill='%23895334' stroke='%2359331E' stroke-width='2'/%3E%3Ccircle cx='60' cy='60' r='44' fill='%23814C2E' stroke='%2399603E' stroke-width='2' opacity='0.65'/%3E%3C/svg%3E");
+  /* look-v2 的設計變數換成奶油桌巾與咖啡墨色（對比：ink-2 對奶油底 5.4:1、field 對紙面 4.6:1） */
+  --v2-page:#F6F0E4;--v2-surface:#FFFDF8;--v2-well:#EDE3D2;--v2-line:#E2D5C1;--v2-field:#8A6D56;
+  --v2-ink:#2E1F16;--v2-ink-2:#7A5A42;
+  --v2-shadow:0 1px 2px rgba(58,35,22,.12),0 0 0 1px rgba(58,35,22,.06);
+  --v2-shadow-up:0 6px 16px rgba(58,35,22,.14),0 0 0 1px rgba(58,35,22,.08);
+  --v2-shadow-pop:0 12px 28px rgba(58,35,22,.18),0 0 0 1px rgba(58,35,22,.06);
+  /* 首頁展示區原本的夜空變數換成咖啡＋亮黃 */
+  --cs1-bg:#3A2316;--cs1-bg2:#2E1F16;--cs1-face:#4A2E1D;--cs1-line:#7A5032;--cs1-ink:#FFF9EE;--cs1-ink2:#F2E4CE;--cs1-gold:#FCE130;
+}
+html.look-clean body[data-view]{background:var(--v2-page)}
+html.look-clean body[data-view="landing"]{background:var(--mina-cream)}
+
+/* 標題改宋體（雜誌感），內文維持黑體 */
+html.look-clean body[data-view] :is(main h2,.section-head h2,.detail h2,.info-page h2){font-family:var(--mina-serif);font-weight:900;color:var(--mina-ink)}
+
+/* ===== 頂欄：品牌字用草寫刊頭（中文字自動退回宋體） ===== */
+html.look-clean body[data-view] header.top a.brand span{font-family:"Pacifico",var(--mina-serif);font-weight:400;letter-spacing:.01em}
+html.look-clean body[data-view] header.top a.brand span i{font-style:normal;color:inherit}
+html.look-clean body[data-view] header.top{border-bottom:3px solid var(--mina-velvet)}
+
+@media (min-width:761px){
+  /* 首頁寬螢幕頁首：深紫 → 深焙咖啡，品牌字亮黃 */
+  html.look-clean body[data-view="landing"] .top{background:var(--mina-roast)}
+  html.look-clean body[data-view="landing"] header.top a.brand span{color:var(--mina-yellow)}
+
+  /* 展示區：夜空 → 焦糖磚牆＋暖色暗角，底部一條墨綠天鵝絨 */
+  html.look-clean body[data-view="landing"] .hero::before{
+    background-color:var(--mina-brick-dark);
+    background-image:linear-gradient(110deg,rgba(46,24,14,.74) 0%,rgba(56,30,16,.5) 55%,rgba(26,64,45,.62) 100%),var(--mina-wall);
+    background-size:auto,96px 96px;
+    box-shadow:inset 0 -12px 0 var(--mina-velvet);
+  }
+  html.look-clean body[data-view="landing"] .hero-intro::before,
+  html.look-clean body[data-view="landing"] .hero-intro::after{background-image:none}
+  html.look-clean body[data-view="landing"] .hero-intro h1{font-family:var(--mina-serif);font-weight:900;color:#FFF9EE;letter-spacing:0;text-shadow:0 3px 16px rgba(24,12,6,.45)}
+  html.look-clean body[data-view="landing"] .hero-intro p{color:#F2E4CE}
+  /* 搜尋：奶油紙面＋墨綠按鈕亮黃字 */
+  html.look-clean .home-search{border:0;background:#FAF5EA;box-shadow:0 12px 28px rgba(22,10,4,.35)}
+  html.look-clean .home-search input{color:var(--mina-ink)}
+  html.look-clean .home-search input::placeholder{color:var(--mina-muted)}
+  html.look-clean .home-search button{background:var(--mina-velvet);color:var(--mina-yellow);letter-spacing:.06em}
+  html.look-clean .home-search button:hover{background:#245C42}
+  html.look-clean .home-search:focus-within{box-shadow:0 12px 28px rgba(22,10,4,.35),0 0 0 2px var(--mina-roast),0 0 0 4px var(--mina-yellow)}
+  html.look-clean body[data-view="landing"] .hero .home-search button:focus-visible{outline-color:var(--mina-yellow)}
+  html.look-clean .home-examples>span{color:#F2E4CE}
+  html.look-clean .home-examples button{border:1px solid rgba(250,245,234,.38);background:rgba(250,245,234,.12);color:#FAF3E6}
+  html.look-clean .home-examples button:hover{background:var(--mina-yellow);border-color:var(--mina-yellow);color:#2B1D13}
+  /* 兔子卡：咖啡底換成奶油相紙框 */
+  html.look-clean .cs1-float{background:var(--mina-paper);box-shadow:0 0 0 1px rgba(252,225,48,.45),0 18px 30px -12px rgba(0,0,0,.6)}
+}
+
+@media (max-width:760px){
+  /* 手機：標題卡改焦糖磚牆 */
+  html.look-clean body[data-view="landing"] .hero>.hero-intro{
+    background-color:var(--mina-brick-dark);
+    background-image:linear-gradient(160deg,rgba(46,24,14,.74) 0%,rgba(56,30,16,.5) 60%,rgba(26,64,45,.62) 100%),var(--mina-wall);
+    background-size:auto,72px 72px;box-shadow:inset 0 -8px 0 var(--mina-velvet);
+  }
+  html.look-clean body[data-view="landing"] .hero-intro h1{font-family:var(--mina-serif);font-weight:900;color:#FFF9EE}
+  html.look-clean body[data-view="landing"] .hero-intro p{color:#F2E4CE}
+}
+
+html.look-clean body[data-view] nav.bottom{background:rgba(58,35,22,.94)}
+
+/* ===== 遊戲入口與卡片：奶油紙片 ===== */
+html.look-clean body[data-view] #channels a[aria-current="page"],
+html.look-clean body[data-view] #channels a.active{box-shadow:inset 0 0 0 2px var(--mina-roast),0 6px 14px rgba(58,35,22,.12)}
+
+/* ===== 14 天漲幅面板：墨綠天鵝絨菜單＋亮黃漲幅標籤 ===== */
+html.look-clean body[data-view] #homeMoversUp.home-panel{background:var(--mina-velvet);border-color:var(--mina-velvet);color:#FAF4E8;box-shadow:0 12px 28px rgba(30,75,53,.18)}
+html.look-clean body[data-view] #homeMoversUp h2{color:var(--mina-yellow)}
+html.look-clean body[data-view] #homeMoversUp :is(.meta,.mover-name small){color:#CFE0D5}
+html.look-clean body[data-view] #homeMoversUp .mover-name b{color:#FAF4E8}
+html.look-clean body[data-view] #homeMoversUp .mover-row{color:#FAF4E8;border-color:rgba(250,244,232,.2)}
+html.look-clean body[data-view] #homeMoversUp .mover-row:hover{background:rgba(250,244,232,.08)}
+html.look-clean body[data-view] #homeMoversUp .mover-chg.is-up{background:var(--mina-yellow);color:#2B1D13;padding:3px 8px;border-radius:4px;font-weight:700}
+html.look-clean body[data-view] #homeMoversUp :is(a,summary):focus-visible{outline-color:var(--mina-yellow)}
+html.look-clean body[data-view] #homeMoversUp .info-tip summary{color:#CFE0D5}
+
+/* ===== 桌機右側亮黃直排書背（純裝飾，不擋點擊；寬螢幕才出現） ===== */
+@media (min-width:1280px){
+  html.look-clean body[data-view]{margin-right:30px}
+  html.look-clean body[data-view]::after{
+    content:"CARDSEEK MAGAZINE  ·  7 GAMES  ·  CROSS-REGION CARD ARCHIVE  ·  ENJOY YOUR CARDS!";
+    position:fixed;top:0;right:0;bottom:0;width:30px;z-index:1;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;
+    background:var(--mina-yellow);color:#2B1D13;border-left:1px solid rgba(46,31,22,.14);
+    font:700 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.18em;white-space:nowrap;
+  }
+}
+@media print{html.look-clean body[data-view]::after{display:none}html.look-clean body[data-view]{margin-right:0}}

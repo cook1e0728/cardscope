@@ -63,10 +63,10 @@ test('look-v2.css: one 44px button height, no smaller min-size, press feedback a
   assert.doesNotMatch(rest,/:hover/,'every :hover rule sits inside (hover:hover) and (pointer:fine)');
 });
 
-test('look-v2.css is the last stylesheet linked from index.html',async()=>{
+test('look-v2.css is the last layout stylesheet; only the look-mina.css color theme follows it',async()=>{
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="\/([\w-]+\.css)">/g)].map(match=>match[1]);
-  assert.equal(links.at(-1),'look-v2.css');
+  assert.deepEqual(links.slice(-2),['look-v2.css','look-mina.css']);
   assert.ok(links.indexOf('look-v2.css')>links.indexOf('look-clean.css')&&links.indexOf('look-v2.css')>links.indexOf('look-effects.css'));
 });
 
