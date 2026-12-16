@@ -13,7 +13,9 @@
 - 找不到的：
   - TCGplayer 有系列但沒有盒裝商品：DT01、LDPP、TWED、UBP1、UE02。
   - TCGplayer 沒有這個系列：CT1、DPC5、DPK、GSE。
-- 待辦：YGOPRODeck 的系列名帶 HTML 實體（L5DD 是 `5D&apos;s`），應在 `providers/catalog-sync.mjs` 同步時解碼。
+- 名稱裡的 HTML 實體已修：
+  - PR #180（c18613f）讓 `providers/catalog-sync.mjs` 同步遊戲王時，系列名、系列比對 key、`local_set_code` 都用 `decodeHtml` 轉回一般符號。同步跑在 GitHub Actions，所以不用部署。
+  - 現有資料已修：第二庫系列 1、商品 1、卡版本 111 筆；主庫 2 筆日版寶可夢商品名（`&amp;`、`&lt;`），商品 id 不變。
 
 ## 寶可夢剩餘系列封面連結（2026-12-15，主庫寫入）
 - 已把資料庫裡現有的官網商品連到系列：50 筆商品、33 個系列（日 28、台 5），只更新 `series_id` 為 null 的列。清單在 `docs/evidence/series-covers-20261215/pokemon-remaining-links.tsv`。
