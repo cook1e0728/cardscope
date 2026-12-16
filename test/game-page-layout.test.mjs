@@ -21,9 +21,10 @@ test('the card toolbar is one row for every width: no phone bottom sheet, no sec
   const v2=await readFile(new URL('../look-v2.css',import.meta.url),'utf8');
   assert.doesNotMatch(ui,/installFilterSheet|filter-sheet-toggle|filter-sheet-apply|refreshFilterSummary/,'the phone sheet is gone');
   assert.match(ui,/installCardUtilities\(\);/);
-  assert.match(ui,/controls\.id='cardControls'/,'display | grouping | rarity | sort | collection state live in one container');
-  assert.match(ui,/controls\.append\(display,group,\.\.\.tools\.querySelectorAll\(':scope > \.filter-field'\)\)/,'the existing rarity and sort selects are moved, not copied');
-  assert.match(ui,/\(\$\('cardControls'\)\|\|tools\)\.append\(state\)/,'the collection state group is the last item of the same row');
+  assert.match(ui,/controls\.id='cardControls'/,'primary filters (region, rarity, sort) live in cardControls');
+  assert.match(ui,/controls\.append\(regionField,\.\.\.\[rarityField,sortField\]\.filter\(Boolean\)\)/,'the existing rarity and sort selects are moved, not copied');
+  assert.match(ui,/moreBody\.append\(display,group,\.\.\.\[priceField,modeBtn,priceInfo\]\.filter\(Boolean\)\)/,'secondary controls fold into moreToolsBody');
+  assert.match(ui,/\(moreBody\|\|\$\('cardControls'\)\|\|tools\)\.append\(state\)/,'the collection state group lives in the folded tools container');
   assert.match(v2,/@media \(max-width:760px\)\{[\s\S]*#cardControls\{flex-wrap:wrap;overflow-x:visible/,'phones wrap the row so sort and 圖鑑／清單 are visible without sideways scrolling');
   assert.match(v2,/#cardControls \.filter-field\{flex:1 1 calc\(var\(--fit,140\) \* 1px\)/,'sort and rarity widths follow the selected text in each language');
   assert.match(ui,/function fitCardFilters\(\)/,'--fit is measured from the selected option');

@@ -322,11 +322,42 @@ function resilientImage(src,alt,message,options={}){
 
 function installViewToggle(){
   const tools=$('cardTools');if(!tools||$('cardViewSwitch'))return;
-  // 工具列一排（決定 11）：顯示方式｜分組｜稀有度｜排序｜收藏狀態都放進 #cardControls；桌機折行、手機橫向捲動，不另開一套。
+  // 第一屏工具列只放 3 個主篩選（版本／地區、稀有度、排序）；其餘工具收進「更多篩選與工具」<details>。
   const controls=document.createElement('div');controls.id='cardControls';controls.className='card-controls';
+  const regionField=document.createElement('div');regionField.className='filter-field filter-region';
+  const regLabel=document.createElement('label');regLabel.setAttribute('for','cardRegionFilter');regLabel.textContent=t('版本');
+  const regSel=document.createElement('select');regSel.id='cardRegionFilter';regSel.setAttribute('aria-label',t('版本'));
+  regionField.append(regLabel,regSel);
+  const more=document.createElement('details');more.id='moreTools';more.className='more-tools';
+  const moreSum=document.createElement('summary');moreSum.textContent=t('更多篩選與工具');
+  const moreBody=document.createElement('div');moreBody.id='moreToolsBody';moreBody.className='more-tools-body';
+  more.append(moreSum,moreBody);
   const segment=(id,label,key,items)=>{const host=document.createElement('div');host.id=id;host.className='view-switch';host.setAttribute('role','group');host.setAttribute('aria-label',label);host.innerHTML=items.map(([value,text])=>`<button type="button" data-${key}="${value}" aria-pressed="false">${e(text)}</button>`).join('');return host};
   const display=segment('cardViewSwitch',t('顯示方式'),'view',[['grid',t('圖鑑')],['list',t('清單')]]),group=segment('cardGroupSwitch',t('分組'),'group',[['none',t('不分組')],['rarity',t('依稀有度')]]);
-  controls.append(display,group,...tools.querySelectorAll(':scope > .filter-field'));tools.prepend(controls);
+  const rarityField=$('rarityFilter')?.closest?.('.filter-field'),sortField=$('cardSort')?.closest?.('.filter-field'),priceField=$('priceFilter')?.closest?.('.filter-field');
+  controls.append(regionField,...[rarityField,sortField].filter(Boolean));
+  const modeBtn=$('cardsMode'),priceInfo=$('priceInfo');
+  moreBody.append(display,group,...[priceField,modeBtn,priceInfo].filter(Boolean));
+  tools.prepend(controls,more);
+  const browseSel=$('browseRegion');
+  const syncRegion=()=>{
+    if(!regSel||!browseSel)return;
+    const hide=(typeof game==='undefined'||game==='all')||inCollectionView()||(typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all');
+    regionField.hidden=hide;
+    if(hide)return;
+    const opts=[...(browseSel.options||[])].map(o=>`<option value="${e(o.value)}">${e(o.textContent)}</option>`).join('');
+    if(regSel.innerHTML!==opts)regSel.innerHTML=opts;
+    regSel.value=browseSel.value||'all';
+    fitCardFilters();
+  };
+  if(regSel&&browseSel){
+    regSel.onchange=()=>{if(browseSel.value!==regSel.value){browseSel.value=regSel.value;browseSel.dispatchEvent?.(new Event('change',{bubbles:true}))}};
+    browseSel.addEventListener?.('change',syncRegion);
+    document.addEventListener?.('cardscope:browse',syncRegion);
+    document.addEventListener?.('cardscope:search',syncRegion);
+    if(globalThis.MutationObserver&&document.body)new MutationObserver(syncRegion).observe(document.body,{attributes:true,attributeFilter:['data-game','data-view']});
+    syncRegion();
+  }
   controls.onchange=fitCardFilters;if(globalThis.MutationObserver){const refit=new MutationObserver(fitCardFilters);refit.observe(controls,{childList:true,subtree:true});const grid=document.getElementById('cards');if(grid)refit.observe(grid,{childList:true})}fitCardFilters();document.fonts?.ready.then(fitCardFilters);
   display.onclick=event=>{const button=event.target.closest('[data-view]');if(!button||button.dataset.view===cardViewMode)return;cardViewMode=button.dataset.view;drawViewButtons();cards(currentCardRows,true)};
   group.onclick=event=>{const button=event.target.closest('[data-group]');if(!button||button.dataset.group===cardGroupMode)return;cardGroupMode=button.dataset.group;if(cardGroupMode==='rarity'&&!String(cardFilters.sort).startsWith('rarity-')){cardFilters.sort='rarity-desc';const sortControl=$('cardSort');if(sortControl)sortControl.value='rarity-desc'}drawViewButtons();if(game!=='all'&&!activeSearch&&cardGroupMode==='rarity')loadCardsPage(true);else cards(currentCardRows,true)};
@@ -748,7 +779,8 @@ function installCardUtilities(){
   state.innerHTML=`<button type="button" data-coll-state="all" aria-pressed="true">${t('全部')}</button><button type="button" id="favoritesOnly" data-coll-state="owned" aria-pressed="false">${t('已收藏')}</button><button type="button" id="missingOnly" data-coll-state="missing" aria-pressed="false" hidden>${t('還缺')}</button>`;
   state.onclick=event=>{const button=event.target.closest('[data-coll-state]');if(button)setCollectionState(button.dataset.collState)};
   const summary=document.createElement('div');summary.id='watchlistSummary';summary.className='watchlist-summary';const progress=document.createElement('div');progress.id='seriesProgress';progress.className='series-progress';progress.hidden=true;
-  ($('cardControls')||tools).append(state);tools.append(summary,progress);renderFavoritesControl();renderWatchlistSummary();renderSeriesProgress();
+  const moreBody=$('moreToolsBody');
+  (moreBody||$('cardControls')||tools).append(state);(moreBody||tools).append(summary,progress);renderFavoritesControl();renderWatchlistSummary();renderSeriesProgress();
 }
 
 function officialRulesLink(card,selectedPrinting){

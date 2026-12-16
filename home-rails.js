@@ -9,7 +9,7 @@
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const HOT_LIMIT=12,MIN_CARDS=6,WIDE='(min-width:1024px)',MOVERS_N=5,EVENTS_N=6;
+  const HOT_LIMIT=12,MIN_CARDS=6,WIDE='(min-width:1024px)',MOVERS_N=3,EVENTS_N=6;
   const shared=()=>root.priceMoversShared;
   const gameName=id=>{const n=(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';return n?t(n):''};
   const regionLabel=r=>({JP:t('日版'),TW:t('台版'),ASIA:t('亞洲版'),US:t('美版')})[r]||'';
@@ -82,7 +82,8 @@
   }
   function moversPanel(up,rows,meta,info){
     const days=Number(meta.windowDays)||14;
-    return head(up?t('近 {days} 天參考價漲最多',{days}):t('近 {days} 天參考價跌最多',{days}),t('寶可夢，歐洲平台參考價，不是成交價'),info,'h2')+`<ul class="mover-list">${rows.slice(0,MOVERS_N).map(row=>moverRow(row,up)).join('')}</ul>`+(up?'':`<p class="panel-more"><a href="/?view=market" data-spa>${t('看完整漲跌榜與時事')}</a></p>`);
+    const moreLink=up?`<p class="panel-more"><a href="/?view=market" data-spa>${t('看完整行情')} →</a></p>`:`<p class="panel-more"><a href="/?view=market" data-spa>${t('看完整漲跌榜與時事')}</a></p>`;
+    return head(up?t('近 {days} 天參考價漲最多',{days}):t('近 {days} 天參考價跌最多',{days}),t('寶可夢，歐洲平台參考價，不是成交價'),info,'h2')+`<ul class="mover-list">${rows.slice(0,MOVERS_N).map(row=>moverRow(row,up)).join('')}</ul>`+moreLink;
   }
   const cleanTitle=value=>String(value??'').replace(/\s*\u2014\s*/g,'：');
   function eventsPanel(rows,today){

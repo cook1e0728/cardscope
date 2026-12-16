@@ -247,14 +247,14 @@ function loadWide(doc,responses,wide=true){
   return {ctx,calls};
 }
 
-test('寬螢幕右側面板：漲、跌各取前 5 筆、時事取前 6 筆；卡名跳脫；點卡用 data-do；沒有行內事件',async()=>{
+test('寬螢幕右側面板：漲、跌各取前 3 筆、時事取前 6 筆；卡名跳脫；點卡用 data-do；沒有行內事件',async()=>{
   const dom=asideDom();
   const {calls}=loadWide(dom.doc,{'/api/price-movers':ok(moverBody()),'/api/market-events':ok(eventBody)});
   await tick();await tick();await tick();await tick();
   const up=dom.byId('homeMoversUp'),down=dom.byId('homeMoversDown'),events=dom.byId('homeEvents'),aside=dom.byId('homeAside');
   assert.ok(dom.rails.next===aside&&aside.children[0]===up&&aside.children[1]===down&&aside.children[2]===events,'右欄在榜單之後，漲最多、跌最多、時事依序疊在同一欄裡（欄內用同一個間距）');
-  assert.equal(up.innerHTML.match(/class="mover-row"/g).length,5);assert.equal(down.innerHTML.match(/class="mover-row"/g).length,5);
-  assert.match(up.innerHTML,/漲最多/);assert.match(up.innerHTML,/↑ \+/);assert.match(down.innerHTML,/跌最多/);assert.match(down.innerHTML,/↓ -30%/);
+  assert.equal(up.innerHTML.match(/class="mover-row"/g).length,3);assert.equal(down.innerHTML.match(/class="mover-row"/g).length,3);
+  assert.match(up.innerHTML,/漲最多/);assert.match(up.innerHTML,/↑ \+/);assert.match(up.innerHTML,/<a href="\/\?view=market" data-spa>/);assert.match(down.innerHTML,/跌最多/);assert.match(down.innerHTML,/↓ -30%/);
   assert.match(down.innerHTML,/<a href="\/\?view=market" data-spa>/);
   assert.match(up.innerHTML,/data-do="openCard" data-arg="pokemon-up-1"/);
   assert.equal(events.innerHTML.match(/<li>/g).length,2,'壞資料列被濾掉');
