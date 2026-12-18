@@ -16,7 +16,28 @@
   - A（2e01eaa）`look-archive.css` 改 BRAND_VISUAL v1：墨／米白／芥末黃、青海波底、膠囊按鈕、去背煤炭（guide/point.png）、手機遊戲格兩欄＋寶可夢滿欄。W27 中雜誌封面跨頁、SELL/BUY/SOLD 價格說明、漲跌榜分段切換在正式站沒有對應區塊，沒搬。
   - B：放大層左右滑換卡（N / M 計數、←→、上下張鈕）、下拉關閉、陀螺儀／無感測器自動擺動（共用 look-effects.js）、橫列 overscroll contain＋snap、觸控按壓回饋、收藏輕震、`#moreTools` 與手機 `#sideNav` 下拉關閉。新測試 `test/mobile-w28-interactions.test.mjs`；測試 1542 全過。手勢只認觸控，滑鼠用按鈕。
   - 未驗：真手機實測（陀螺儀、iOS 權限、篩選抽屜下拉）；本機資料少，放大層換卡是用程式塞假清單測的。
-- 下一步：站長用手機看本機分支 → 決定推上線 → 改社群模板（social-bot `src/html_renderer.py`，先停 bot）。
+- 注意：上面 A、B 只「換皮」（配色、底紋、按鈕、手勢），首頁版面還是舊的，跟 W28 不一樣。原因是 12-18 的交接沒寫清楚範圍。完整範圍見下一節。
+- 下一步：照下一節重做首頁 → 站長用手機看 → 決定推上線 → 改社群模板（social-bot `src/html_renderer.py`，先停 bot）。
+
+## 首頁搬站範圍（2026-12-19 補，照 W28 重做首頁版面）
+- 參考：只看 `docs/design-previews/20261216/v10-w28/`（已含 W26、W27）。這個資料夾被 `.git/info/exclude` 排除、沒進版控，只在桌機上，不要刪；交給 agy 雲端環境時要另外附截圖。
+- 範圍：只有首頁（`?view=landing`）和全站頂欄、底部導覽。遊戲頁、卡片詳細頁、行情頁維持 A 的換皮，不重排。
+- 照 W28 由上到下，每區接的真資料：
+  1. 頂欄：品牌＋首頁／圖鑑／行情／收藏冊＋「我的收藏冊（數字）」。數字來自 `collection-store.js`。正式站的語言選單、帳號鈕要保留。手機頂欄不放第二個搜尋框，只放搜尋圖示。
+  2. 首屏：大標「找卡、比價、收藏一次搞定」、搜尋框＋提示一行、熱搜 3～4 個（沿用正式站熱門搜尋）、煤炭（去背）、右邊 7 大 TCG 官方 logo 格，寶可夢標「人氣最高」。W28 的搜尋提示寫「可搜繪師」，要先確認 `/api/search` 支援繪師，不支援就不寫。
+  3. 熱門卡片封面跨頁（No.01 大卡＋12 張目次，左右滑換卡）：資料用 `/api/hot-cards`（近 7 天最多人開的卡），價格用該卡參考價。不滿 12 張就有幾張放幾張；0 張時整區改成「本彈大獎」的卡，不放假卡。
+  4. 漲跌榜：`/api/price-movers`（up／down），手機只列前 3 名，紅綠＋▲▼。「裸卡／PSA10」切換要先確認 price-movers 有鑑定價，沒有就不做這個切換。
+  5. 我的收藏冊小卡：`collection-store.js` 的張數與最近收藏的卡圖。
+  6. 本彈大獎：`/api/pack-prizes`，遊戲膠囊切換＋橫向卡列（沿用 home-rails.js 的資料與說明文字）。
+  7. 價格說明三張橫卡 SELL／BUY／SOLD：固定文案，對應 `/api/shop-listings`（店家售價）、`/api/buyback-prices`（收購價）、`/api/ebay-listings`（成交價），寫法照 BRAND_VISUAL 第 6 節。
+  8. 頁尾＋手機四格底部導覽（首頁／圖鑑／行情／收藏冊，收藏冊帶數字）＋桌機快捷列。
+- W28 有、正式站不做的：「VOL.12／2026 DECEMBER／特集」跑馬燈和期號（是假資料）、金框浮水印裝飾。
+- 正式站有、W28 沒有的，收進第二層（摺疊或首屏下方）不要刪：依作品找、版本選單、最新系列（`#homeLatest`）、快速使用說明、時事（`/api/market-events`）。
+- 驗收：
+  - 本機 API 沒設定（`/api/hot-cards` 回 `not-configured`），要用 launch.json 的 `worker-remote`（wrangler dev --remote）接真資料看。
+  - 1440 與 375 寬各截一張，跟 W28 同寬截圖並排給站長看。
+  - 每屏最多 3 個焦點、三色＋紅綠漲跌；`npm test`、`npm run check` 全過。
+- 不確定、要站長決定的：熱門卡片要不要分遊戲（W28 只有寶可夢）；首頁漲跌榜只放寶可夢，還是可以切換遊戲。
 
 ## 遊戲王盒裝封面（2026-12-15，第二庫寫入）
 - 來源：TCGCSV（tcgcsv.com，每天匯出一次 TCGplayer 目錄）。條款寫明不需申請許可，只要求自訂 User-Agent（`CardSeekCatalog/1.0`）、請求間隔 100ms 以上、只從後端抓。圖片來自 `product-images.tcgplayer.com`，來源政策 `tcgplayer` 是 risk-accepted，CSP 已允許。YGOPRODeck 這些系列沒有圖。
