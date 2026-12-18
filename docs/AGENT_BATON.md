@@ -23,10 +23,10 @@
 - 社群機器人（2026-12-19，資料夾沒有 git，改前原檔在 `backup_20261219/` 與 `src/html_renderer.mina-20261219.py.bak`）：
   - 4 種模板改 BRAND_VISUAL（米白青海波、墨膠囊標籤、芥末黃螢光筆、紅 ▲綠 ▼、右下煤炭落款 `assets/coal_idle.png`）；字型改本機（系統 Noto Sans TC＋`assets/fonts/Oswald-VF.ttf`，OFL）。樣張在 `output/brand_v1_samples/`。
   - agy（gemini-4-hydrogen-medium）唯讀審流程，7 條全核對成立，已修：Threads 沒公開圖網址就擋下不發純文字；漲幅榜統一前 3 名；出圖失敗直接報錯、不退回舊星空 Pillow 圖；寫手（含 Claude CLI）改看預覽海報；錯過時段超過 2 小時改排下一個黃金時段；`!compare` 自動挑沒用過的題材。
-  - 尚未發過任何貼文。IG／Threads 要先設圖床：`.env` 的 R2_* 與 `PUBLIC_MEDIA_BASE_URL`（站長決定，需在 Cloudflare 開 R2 bucket）。
+  - 尚未發過任何貼文。R2 圖床已設好（另一個 session 做的：bucket `cardseek-social`、r2.dev 公開網址、30 天自動刪除、帳單 1 美元通知）。上傳檔名改成 `social/<日期>/<16 碼亂碼>-檔名`；上限每篇 10 張、每天 50 張（計數在 `storage/r2_daily_uploads.json`），超過就擋下，由發文流程貼到 Discord 紀錄頻道。實測上傳→公開 GET 200→刪除 OK，bot 已重啟。
   - 12-15 的 3 篇舊稿（mina 風格）還在待審，建議在 Discord 捨棄；週日 21:00 會自動備新稿（卡圖物語＋漲幅榜）。
   - 注意：漲幅榜前幾名常是低價老卡暴漲（例 +907%），像資料異常，核准前要看。
-- 下一步：站長決定 R2 圖床 → 設 .env → 選一篇卡圖物語「立即發」做首發驗收（FB 留言、IG 輪播＋限動、Threads 多圖＋回覆）。新欄目候選：版本二選一投票、14 天跌幅撿漏榜。
+- 下一步：選一篇卡圖物語「立即發」做首發驗收（FB 留言、IG 輪播＋限動、Threads 多圖＋回覆）。新欄目候選：版本二選一投票、14 天跌幅撿漏榜。
 
 ## 首頁搬站範圍（2026-12-19 補，照 W28 重做首頁版面）
 - 參考：只看 `docs/design-previews/20261216/v10-w28/`（已含 W26、W27）。這個資料夾被 `.git/info/exclude` 排除、沒進版控，只在桌機上，不要刪；交給 agy 雲端環境時要另外附截圖。
