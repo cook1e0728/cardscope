@@ -2265,3 +2265,276 @@ html.look-clean[data-cs-paused] body[data-view] .hero-art{
     box-shadow:none!important;
   }
 }
+
+/* W28 手機互動 */
+/* 放大層：三列網格、深墨底透明度跟隨下拉手勢、3D 陀螺儀傾斜與上下張導覽 */
+.card-zoom{
+  grid-template-rows:minmax(0,1fr) auto auto;
+  background:rgba(34,32,29,var(--zoom-bg-alpha,.93));
+}
+
+.card-zoom-viewport{
+  perspective:1000px;
+}
+
+.card-zoom-canvas{
+  transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+  transform-style:preserve-3d;
+  transition:transform .08s linear;
+}
+
+.card-zoom.is-dragging .card-zoom-canvas,
+.card-zoom-viewport.is-zoomed .card-zoom-canvas{
+  transform:none;
+  transition:none;
+}
+
+.card-zoom-media .card-zoom-shine{
+  border-radius:10px;
+}
+
+.card-zoom-aux{
+  position:relative;
+  z-index:2;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px 12px;
+}
+
+.card-zoom-aux:empty{
+  display:none;
+}
+
+.card-zoom-nav{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+}
+
+.card-zoom-nav button{
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+  border:1px solid rgba(241,236,223,.34);
+  border-radius:50%;
+  background:rgba(255,253,248,.14);
+  color:var(--bv-page);
+  font-size:24px;
+  line-height:1;
+  cursor:pointer;
+}
+
+.card-zoom-nav button:focus-visible{
+  outline:3px solid var(--bv-mustard);
+  outline-offset:2px;
+}
+
+.card-zoom-count{
+  min-width:56px;
+  text-align:center;
+  color:var(--bv-page);
+  font:700 13px var(--bv-mono);
+  font-variant-numeric:tabular-nums;
+}
+
+.card-zoom-aux .card-zoom-tilt{
+  margin:0;
+  min-height:44px;
+  padding:0 18px;
+  border:1px solid rgba(241,236,223,.4);
+  border-radius:999px;
+  background:rgba(34,32,29,.72);
+  color:var(--bv-page);
+  font:700 14px/1 var(--bv-sans);
+}
+
+.card-zoom-aux .card-zoom-tilt[aria-pressed="true"]{
+  border-color:var(--bv-mustard);
+  background:var(--bv-mustard);
+  color:var(--bv-ink);
+}
+
+.card-zoom-aux .card-zoom-tilt:focus-visible{
+  outline:3px solid var(--bv-mustard);
+  outline-offset:2px;
+}
+
+.card-zoom-tip{
+  display:none;
+  flex-basis:100%;
+  margin:0;
+  text-align:center;
+  font-size:13px;
+  color:rgba(241,236,223,.78);
+}
+
+/* 橫向卡列：防滑到底拖動整頁、停靠在卡片左緣，保留頁面直向捲動 */
+html.look-clean body[data-view] :is(
+  .rails-rail,
+  #homeLatestRail,
+  .detail-related .shelf,
+  #trendsSection .trend-rail,
+  #homeRails .home-latest-tabs,
+  #homeRails .rails-regions,
+  .product-categories
+),
+html.look-clean body:not([data-side]) .series-band-rail{
+  overscroll-behavior-x:contain;
+  scroll-padding-inline:2px;
+}
+
+html.look-clean body[data-view] :is(.rails-rail,#homeLatestRail,.detail-related .shelf),
+html.look-clean body:not([data-side]) .series-band-rail{
+  scroll-snap-type:x proximity;
+}
+
+html.look-clean body[data-view] :is(.rails-rail,#homeLatestRail,.detail-related .shelf,#trendsSection .trend-rail)>*,
+html.look-clean body:not([data-side]) .series-band-rail>*{
+  scroll-snap-align:start;
+}
+
+/* 手機抽屜與篩選區：頂端握把區接手下拉手勢，內容區維持正常垂直捲動 */
+@media (max-width:760px){
+  #sideNav .side-head{
+    touch-action:none;
+  }
+
+  html.look-clean body[data-view] #cardTools .more-tools[open]>summary{
+    touch-action:pan-x;
+  }
+
+  html.look-clean body[data-view] #cardTools .more-tools-body{
+    position:relative;
+    max-height:70dvh;
+    overflow-y:auto;
+    overscroll-behavior-y:contain;
+  }
+}
+
+/* 觸控按壓回饋：只在無 hover 的觸控裝置啟用，避免滑鼠點擊抖動 */
+@media (hover:none){
+  .card-zoom-tip{
+    display:block;
+  }
+
+  html.look-clean body[data-view] #cardTools .more-tools[open] .more-tools-body{
+    padding-top:20px;
+  }
+
+  html.look-clean body[data-view] #cardTools .more-tools[open] .more-tools-body::before{
+    content:"";
+    position:absolute;
+    top:8px;
+    left:50%;
+    width:36px;
+    height:4px;
+    margin-left:-18px;
+    border-radius:2px;
+    background:var(--bv-line);
+  }
+
+  html.look-clean body[data-view] :is(
+    button:not(:disabled),
+    .suggest-chip,
+    .applied-chip,
+    .franchise-chip,
+    .ptl-chip,
+    .channel,
+    .card,
+    .trend-card,
+    .band-tile,
+    .mover-row,
+    .side-sheet-btn,
+    .more-tools>summary,
+    .load-more,
+    .dqs-link,
+    .ptl-ext-link
+  ){
+    transition:transform .1s ease-out;
+  }
+
+  html.look-clean body[data-view] :is(
+    button:not(:disabled),
+    .suggest-chip,
+    .applied-chip,
+    .franchise-chip,
+    .ptl-chip,
+    .channel,
+    .card,
+    .trend-card,
+    .band-tile,
+    .mover-row,
+    .side-sheet-btn,
+    .more-tools>summary,
+    .load-more,
+    .dqs-link,
+    .ptl-ext-link
+  ):active{
+    transform:scale(.97);
+  }
+
+  .card-zoom :is(.card-zoom-viewport,.card-zoom-canvas,.card-zoom-media):active{
+    transform:none;
+  }
+}
+
+/* 減少動態或使用者暫停動畫時停用傾斜、回彈與按壓縮放 */
+@media (prefers-reduced-motion:reduce){
+  .card-zoom-canvas{
+    transform:none!important;
+    transition:none!important;
+  }
+
+  html.look-clean body[data-view] :is(
+    button,
+    .suggest-chip,
+    .applied-chip,
+    .franchise-chip,
+    .ptl-chip,
+    .channel,
+    .card,
+    .trend-card,
+    .band-tile,
+    .mover-row,
+    .side-sheet-btn,
+    .more-tools>summary,
+    .load-more,
+    .dqs-link,
+    .ptl-ext-link
+  ):active{
+    transform:none!important;
+    transition:none!important;
+  }
+}
+
+html[data-cs-paused] .card-zoom-canvas{
+  transform:none!important;
+  transition:none!important;
+}
+
+html[data-cs-paused] body[data-view] :is(
+  button,
+  .suggest-chip,
+  .applied-chip,
+  .franchise-chip,
+  .ptl-chip,
+  .channel,
+  .card,
+  .trend-card,
+  .band-tile,
+  .mover-row,
+  .side-sheet-btn,
+  .more-tools>summary,
+  .load-more,
+  .dqs-link,
+  .ptl-ext-link
+):active{
+  transform:none!important;
+  transition:none!important;
+}

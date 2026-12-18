@@ -242,6 +242,8 @@
 
   // overlay 模式的焦點鎖、Tab 循環與關閉後回到開啟它的按鈕，沿用卡片詳細視窗那一份（dialog-focus.js，看的是 .open）
   scope.installDialogFocus?.(side,{doc,initialFocus:()=>{const fn=nextFocus;nextFocus=null;return fn?.()||side.querySelector('.channel.on')||closeBtn},returnTarget:()=>opener});
+  // 手機底部選單（sheet）：頂端區或內容捲到最上時下拉關閉，避免打斷內部捲動
+  scope.CardScopeMobileGestures?.attachPullDownClose?.({root:side,handle:side.querySelector?.('.side-head'),panel:side,scroller:$('sideBody'),scrim,topZone:56,isOpen:()=>isOpen()&&mode()==='sheet',onClose:close});
 
   reflectCollapse();syncSide();setTop();decorate();
   scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext,sync:syncSide,showSeries};

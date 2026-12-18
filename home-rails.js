@@ -123,15 +123,33 @@
     let started=false;const go=()=>{if(!started){started=true;start()}};
     whenLanding(doc,()=>{if(!wide||wide.matches)go();else wide.addEventListener('change',()=>{if(wide.matches)go()})});
   }
+  let latestState=null,lastClickedRail='';
+  const railLists=st=>{
+    const out=[];
+    if(st?.hot?.rows?.length)out.push({key:'hot',rows:st.hot.rows});
+    if(st?.prizes?.pinned?.length)out.push({key:'pinned',rows:st.prizes.pinned});
+    for(const g of st?.prizes?.games||[]){const v=pickVersion(g,st.prizeRegion);if(v?.data?.length)out.push({key:`prize:${g.game}:${v.region||''}`,rows:v.data})}
+    return out;
+  };
+  // 供放大檢視左右滑換卡：優先回傳使用者剛點擊的那一排，否則找含該卡的第一排
+  function listForCard(cardId){
+    const target=String(cardId||'');if(!target||!latestState)return null;
+    const lists=railLists(latestState);
+    if(lastClickedRail){const hit=lists.find(l=>l.key===lastClickedRail&&l.rows.some(r=>String(r.cardId)===target));if(hit)return hit.rows.slice()}
+    const found=lists.find(l=>l.rows.some(r=>String(r.cardId)===target));
+    return found?found.rows.slice():null;
+  }
   function init(doc){
     const section=doc.getElementById('homeRails');if(!section||!shared())return;
-    const panel=id=>doc.getElementById('railsPanel-'+id);const state={};
+    const panel=id=>doc.getElementById('railsPanel-'+id);const state={};latestState=state;
     // 榜上只有 1–5 張卡（不到一排）就整排不顯示。0 張沿用安靜的空白狀態。
     const sparse=count=>count>0&&count<MIN_CARDS,prizeCount=prizes=>prizes?prizes.pinned.length+prizes.games.reduce((sum,game)=>sum+game.data.length,0):0;
     const paint=id=>{const node=panel(id);if(!node)return;node.innerHTML=id==='hot'?hotPanel(state.hot):trendingPanel(state.prizes,state.prizeRegion);
       node.hidden=id==='hot'?!!state.hot&&sparse(state.hot.rows.length):!!state.prizes&&sparse(prizeCount(state.prizes))};
     paint('hot');paint('trending');
     section.addEventListener('click',event=>{
+      const cardLink=event.target.closest?.('.trend-card[data-arg]');
+      if(cardLink){const block=cardLink.closest?.('#railsPanel-hot');lastClickedRail=block?'hot':(railLists(state).find(l=>l.key!=='hot'&&l.rows.some(r=>String(r.cardId)===String(cardLink.dataset.arg)))?.key||'')}
       const pick=event.target.closest?.('[data-prize-region]');
       if(pick?.dataset?.prizeRegion){state.prizeRegion={...state.prizeRegion,[pick.dataset.prizeRegion]:pick.dataset.region};paint('trending');
         panel('trending')?.querySelector(`[data-prize-region="${pick.dataset.prizeRegion}"][data-region="${pick.dataset.region}"]`)?.focus();return} // 重畫後焦點留在剛按的鈕
@@ -155,6 +173,6 @@
       button.setAttribute('aria-pressed',s.pressed);button.setAttribute('aria-label',s.label);button.title=s.title;button.textContent=s.text;
     }
   }
-  root.homeRails={hotPanel,trendingPanel,init,refreshCollect};
+  root.homeRails={hotPanel,trendingPanel,init,refreshCollect,listForCard};
   if(root.document)init(root.document);
 })(window);
