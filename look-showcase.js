@@ -15,19 +15,26 @@
       // 用 ?card= 連結進站時伺服器把 h1 換成卡名（給搜尋引擎），這裡換回原標題。
       const text=(h.dataset.home?t(h.dataset.home):h.textContent).trim(),vis=el('span');
       h.dataset.cs1='1';h.setAttribute('aria-label',text);vis.setAttribute('aria-hidden','true');
-      // 拉丁字母、假名與韓文的單字（外語版標題）整組不斷行，否則逐字 inline-block 會在字中間換行；中文照舊逐字。
-      let i=0;text.split(/( )/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z぀-ヿ가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.whiteSpace='nowrap';vis.append(box)}[...part].forEach(c=>{const s=el('span','cs1-ch',c);s.style.setProperty('--i',i++);box.append(s)})});
+      // 繁中主標維持 W28 兩段不斷字與「一次」芥末黃底線；其他語系沿用逐詞斷行
+      let i=0;
+      const appendChars=(parent,str)=>{[...str].forEach(c=>{const s=el('span','cs1-ch',c);s.style.setProperty('--i',i++);parent.append(s)})};
+      if(text==='找卡、比價、收藏一次搞定'){
+        const a=el('span','nobr'),b=el('span','nobr'),mk=el('mark','hero-h1-mark');
+        appendChars(a,'找卡、比價、收藏');appendChars(mk,'一次');b.append(mk);appendChars(b,'搞定');vis.append(a,b);
+      }else{
+        text.split(/( )/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z぀-ヿ가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.whiteSpace='nowrap';vis.append(box)}appendChars(box,part)});
+      }
       h.textContent='';h.append(vis);
     }
     root.classList.add('cs1-play');
   }
 
-  /* ---------- 2. 目前頁標記（頂欄與 dock）：landing＝搜尋、game＝圖鑑 ---------- */
-  // 首頁的「搜尋」「圖鑑」是同一頁內的捲動：被點的那個兩處（頂欄與 dock）一起亮；在我的收藏頁時亮「我的收藏」。
+  /* ---------- 2. 目前頁標記（頂欄與底部導覽）：landing＝首頁、game＝圖鑑、market＝行情、collection＝收藏冊 ---------- */
+  // 首頁的「首頁」「圖鑑」是同一頁內的捲動：被點的那個兩處（頂欄與底部導覽）一起亮；獨立頁依 data-view 亮。
   let picked=null;
   function syncNav(){
-    const view=doc.body.dataset.view,cur=view==='collection'?'collection':view==='game'?'browse':view==='landing'?picked||'search':undefined;
-    doc.querySelectorAll('[data-nav]').forEach(b=>b.dataset.nav===cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+    const view=doc.body.dataset.view,cur=view==='collection'?'collection':view==='market'?'market':view==='game'?'browse':view==='landing'?picked||'home':undefined;
+    doc.querySelectorAll('header.top .nav [data-nav], nav.bottom [data-nav]').forEach(b=>b.dataset.nav===cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   }
 
   /* ---------- 3. 卡片星軌：沿兔子的彗尾，由近到遠排成一道弧 ---------- */
@@ -254,7 +261,15 @@
     $('.hero-intro')?.append(mk('cs1-replay-m'));syncReplayLabel();
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
-    doc.querySelectorAll('[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav;syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
+    doc.querySelectorAll('[data-nav="home"],[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav==='browse'?'browse':'home';syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
+    // 桌機浮動快捷列：首頁捲過首屏後淡入，離首頁立即隱藏
+    const fab=$('#homeFabBar'),heroEl=$('#hero');
+    if(fab&&heroEl&&typeof IntersectionObserver==='function'){
+      let pastHero=false;
+      const syncFab=()=>fab.classList.toggle('is-on',pastHero&&landing()&&!doc.body.dataset.side);
+      new IntersectionObserver(es=>{pastHero=!es[0].isIntersecting;syncFab()},{threshold:0.15}).observe(heroEl);
+      new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
+    }
     buildFan();loadFan();
     // catalog-layout.css 替遊戲頁預留系列列與系列面板的高度；不會出現時（全部卡片網址、或 8 秒後仍沒出現）收回，避免留白
     if(/[?&]view=all\b/.test(location.search))root.classList.add('cs-no-hold-panel');

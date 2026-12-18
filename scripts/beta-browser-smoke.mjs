@@ -290,8 +290,10 @@ async function runViewport(browser,viewport){
     const chooseRarity=async value=>{await rarityFilter.selectOption(String(value))};
     assert.equal(await page.locator('.filter-sheet-toggle, #filterSheet, .rarity-pills, .rarity-hud').count(),0,`${viewport.name} the old phone filter sheet and rarity quick-pick are gone`);
     await waitForVisible(rarityFilter,`${viewport.name} rarity filter missing`);
-    assert.deepEqual(await page.locator('#cardControls').evaluate(row=>[...row.children].filter(item=>!item.hidden).map(item=>item.id||item.className.split(' ')[0])),['cardViewSwitch','cardGroupSwitch','filter-field','filter-field','collectionState'],`${viewport.name} toolbar order: display | grouping | rarity | sort | collection state`);
-    assert.equal(await page.locator('#cardTools .filter-field:not([hidden])').count(),2,`${viewport.name} one rarity select and one sort select (the price filter only shows when verified prices exist), no second set`);
+    // 注意力三焦點重排：第一列只放版本、稀有度、排序；顯示、分組、收藏狀態收進「更多篩選與工具」。
+    assert.deepEqual(await page.locator('#cardControls').evaluate(row=>[...row.children].filter(item=>!item.hidden).map(item=>item.className.split(' ').slice(0,2).join(' '))),['filter-field filter-region','filter-field','filter-field'],`${viewport.name} toolbar first row: version | rarity | sort`);
+    assert.deepEqual(await page.locator('#moreToolsBody').evaluate(body=>['cardViewSwitch','cardGroupSwitch','collectionState'].filter(id=>body.querySelector('#'+id))),['cardViewSwitch','cardGroupSwitch','collectionState'],`${viewport.name} display, grouping and collection state live under more tools`);
+    assert.equal(await page.locator('#cardControls .filter-field:not([hidden])').count(),3,`${viewport.name} one version, one rarity and one sort select (the price filter only shows when verified prices exist), no second set`);
     const srValue=await rarityFilter.locator('option').evaluateAll(options=>options.find(option=>option.value==='SR'||/^SR(?:\b|（)/.test(option.textContent||''))?.value);
     assert.ok(srValue,`${viewport.name} fixture should expose an SR rarity option`);
     await chooseRarity(srValue);
@@ -368,8 +370,9 @@ async function runViewport(browser,viewport){
     assert.deepEqual(smallTargets,[],`${viewport.name} controls under 44px`);
 
     if(viewport.width<=760){
-      await page.locator('nav.bottom [data-nav="search"]').click();
-      await page.waitForFunction(()=>document.activeElement?.id==='q',undefined,{timeout:5000});
+      // W28 四格底部導覽（首頁／圖鑑／行情／收藏冊）不再有搜尋鈕，搜尋框常駐在手機頂欄。
+      assert.deepEqual(await page.locator('nav.bottom [data-nav]').evaluateAll(items=>items.map(item=>item.dataset.nav)),['home','browse','market','collection'],`${viewport.name} bottom nav is home | browse | market | collection`);
+      await waitForVisible(page.locator('header.top #q'),`${viewport.name} the phone top bar lacks the search box`);
     }
 
     // Nineteen more real clicks make twenty IP switches in this viewport.
@@ -713,8 +716,9 @@ async function runCollectionChecks(browser,viewport){
     assert.equal(await view(),'landing',`${label}: back returns to the home page`);
 
     // 行情頁：首頁最夯 → 看參考價漲跌 → 上一頁。
-    const more=page.locator('.rails-more a[data-spa]').first();
-    await waitForVisible(more,`${label}: home 最夯 has no 看參考價漲跌 link`);
+    // W28 首頁：漲跌榜底部的「看完整行情」進行情頁。
+    const more=page.locator('a.movers-more[data-spa]').first();
+    await waitForVisible(more,`${label}: home movers has no 看完整行情 link`);
     await more.click();
     await page.waitForFunction(()=>document.body.dataset.view==='market',undefined,{timeout:8000});
     assert.equal(new URL(page.url()).searchParams.get('view'),'market');
@@ -724,7 +728,7 @@ async function runCollectionChecks(browser,viewport){
     assert.match(await page.locator('#trendsSection').innerText(),/歐洲平台參考價，不是成交價/);
     await waitForVisible(page.locator('#eventsSection li').first(),`${label}: the market page lacks the card events`);
     assert.equal(await page.locator('#hero:visible, #homeRails:visible').count(),0,`${label}: the home hero and rails stay off the market page`);
-    assert.equal(await page.locator('[data-nav]:visible').count(),3,`${label}: the top bar keeps three buttons`);
+    assert.equal(await page.locator(':is(header.top .nav, nav.bottom) [data-nav]:visible').count(),4,`${label}: the main nav (top bar on desktop, bottom bar on phones) keeps four buttons: home, browse, market, collection`);
     assert.ok(await overflow()<=0,`${label}: market page overflows sideways`);
     await page.goBack();
     await page.waitForFunction(()=>document.body.dataset.view==='landing',undefined,{timeout:5000});

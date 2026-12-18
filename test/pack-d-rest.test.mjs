@@ -65,7 +65,7 @@ test('A8：home-rails.js 最熱與本彈大獎縮圖使用 alt=""，避免螢幕
     rows: [{cardId: 'p-1', name: '皮卡丘', cardNumber: '001/100', seriesCode: 'SV1', game: 'pokemon', imageUrl: 'https://img.example/1.png'}],
     meta: {windowDays: 7}
   });
-  assert.match(hotHtml, /<div class="trend-image"><img src="https:\/\/img\.example\/1\.png" alt="" /);
+  assert.match(hotHtml, /<img src="https:\/\/img\.example\/1\.png" alt="" /);
 
   const prizeHtml = ctx.homeRails.trendingPanel({
     pinned: [],

@@ -70,9 +70,10 @@
     }).join('')}</div>`;
   }
   function renderHomeFranchises(){
-    const host=document.getElementById('homeFranchises');if(!host)return;
+    const host=document.getElementById('homeFranchises'),fold=document.getElementById('homeFranchisesFold');if(!host)return;
     const entries=game==='all'?franchiseEntries('all'):[];
     host.hidden=!entries.length;
+    if(fold)fold.hidden=!entries.length;
     host.innerHTML=entries.length?franchiseChipsHtml(entries):'';
   }
   async function openFranchiseShortcut(gameId,query){

@@ -322,11 +322,44 @@ function resilientImage(src,alt,message,options={}){
 
 function installViewToggle(){
   const tools=$('cardTools');if(!tools||$('cardViewSwitch'))return;
-  // 工具列一排（決定 11）：顯示方式｜分組｜稀有度｜排序｜收藏狀態都放進 #cardControls；桌機折行、手機橫向捲動，不另開一套。
+  // 第一屏工具列只放 3 個主篩選（版本／地區、稀有度、排序）；其餘工具收進「更多篩選與工具」<details>。
   const controls=document.createElement('div');controls.id='cardControls';controls.className='card-controls';
+  const regionField=document.createElement('div');regionField.className='filter-field filter-region';
+  const regLabel=document.createElement('label');regLabel.setAttribute('for','cardRegionFilter');regLabel.textContent=t('版本');
+  const regSel=document.createElement('select');regSel.id='cardRegionFilter';regSel.setAttribute('aria-label',t('版本'));
+  regionField.append(regLabel,regSel);
+  const more=document.createElement('details');more.id='moreTools';more.className='more-tools';
+  const moreSum=document.createElement('summary');moreSum.textContent=t('更多篩選與工具');
+  const moreBody=document.createElement('div');moreBody.id='moreToolsBody';moreBody.className='more-tools-body';
+  more.append(moreSum,moreBody);
   const segment=(id,label,key,items)=>{const host=document.createElement('div');host.id=id;host.className='view-switch';host.setAttribute('role','group');host.setAttribute('aria-label',label);host.innerHTML=items.map(([value,text])=>`<button type="button" data-${key}="${value}" aria-pressed="false">${e(text)}</button>`).join('');return host};
   const display=segment('cardViewSwitch',t('顯示方式'),'view',[['grid',t('圖鑑')],['list',t('清單')]]),group=segment('cardGroupSwitch',t('分組'),'group',[['none',t('不分組')],['rarity',t('依稀有度')]]);
-  controls.append(display,group,...tools.querySelectorAll(':scope > .filter-field'));tools.prepend(controls);
+  const rarityField=$('rarityFilter')?.closest?.('.filter-field'),sortField=$('cardSort')?.closest?.('.filter-field'),priceField=$('priceFilter')?.closest?.('.filter-field');
+  controls.append(regionField,...[rarityField,sortField].filter(Boolean));
+  const modeBtn=$('cardsMode'),priceInfo=$('priceInfo');
+  moreBody.append(display,group,...[priceField,modeBtn,priceInfo].filter(Boolean));
+  tools.prepend(controls,more);
+  // 展開「更多篩選與工具」時支援從頂端區下拉關閉，保留內容捲動與點擊操作
+  attachPullDownClose({root:more,handle:moreSum,panel:moreBody,scroller:moreBody,topZone:56,isOpen:()=>Boolean(more.open),onClose:()=>{more.open=false}});
+  const browseSel=$('browseRegion');
+  const syncRegion=()=>{
+    if(!regSel||!browseSel)return;
+    const hide=(typeof game==='undefined'||game==='all')||inCollectionView()||(typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all');
+    regionField.hidden=hide;
+    if(hide)return;
+    const opts=[...(browseSel.options||[])].map(o=>`<option value="${e(o.value)}">${e(o.textContent)}</option>`).join('');
+    if(regSel.innerHTML!==opts)regSel.innerHTML=opts;
+    regSel.value=browseSel.value||'all';
+    fitCardFilters();
+  };
+  if(regSel&&browseSel){
+    regSel.onchange=()=>{if(browseSel.value!==regSel.value){browseSel.value=regSel.value;browseSel.dispatchEvent?.(new Event('change',{bubbles:true}))}};
+    browseSel.addEventListener?.('change',syncRegion);
+    document.addEventListener?.('cardscope:browse',syncRegion);
+    document.addEventListener?.('cardscope:search',syncRegion);
+    if(globalThis.MutationObserver&&document.body)new MutationObserver(syncRegion).observe(document.body,{attributes:true,attributeFilter:['data-game','data-view']});
+    syncRegion();
+  }
   controls.onchange=fitCardFilters;if(globalThis.MutationObserver){const refit=new MutationObserver(fitCardFilters);refit.observe(controls,{childList:true,subtree:true});const grid=document.getElementById('cards');if(grid)refit.observe(grid,{childList:true})}fitCardFilters();document.fonts?.ready.then(fitCardFilters);
   display.onclick=event=>{const button=event.target.closest('[data-view]');if(!button||button.dataset.view===cardViewMode)return;cardViewMode=button.dataset.view;drawViewButtons();cards(currentCardRows,true)};
   group.onclick=event=>{const button=event.target.closest('[data-group]');if(!button||button.dataset.group===cardGroupMode)return;cardGroupMode=button.dataset.group;if(cardGroupMode==='rarity'&&!String(cardFilters.sort).startsWith('rarity-')){cardFilters.sort='rarity-desc';const sortControl=$('cardSort');if(sortControl)sortControl.value='rarity-desc'}drawViewButtons();if(game!=='all'&&!activeSearch&&cardGroupMode==='rarity')loadCardsPage(true);else cards(currentCardRows,true)};
@@ -632,7 +665,7 @@ function setWatchQuantity(id,quantity){
   const key=String(id),previous=watchQuantity(key),next=Math.max(0,Math.min(999,Number(quantity)||0));
   const beforeCard=(typeof renderedCards!=='undefined'&&renderedCards.get?.(key))||(typeof cardForWatch==='function'?cardForWatch(key):null);
   if(next)watchlist[key]=next;else delete watchlist[key];
-  touchMeta(key);persistCollection();repaintCollected(key,previous,next);globalThis.homeRails?.refreshCollect?.();
+  touchMeta(key);persistCollection();repaintCollected(key,previous,next);globalThis.homeRails?.refreshCollect?.();globalThis.syncBinderBadges?.();
   if(previous!==next&&typeof announceLive==='function'){
     const label=beforeCard&&typeof name==='function'?name(beforeCard):key;
     const total=typeof collectionTotal==='function'?collectionTotal():0;
@@ -748,7 +781,8 @@ function installCardUtilities(){
   state.innerHTML=`<button type="button" data-coll-state="all" aria-pressed="true">${t('全部')}</button><button type="button" id="favoritesOnly" data-coll-state="owned" aria-pressed="false">${t('已收藏')}</button><button type="button" id="missingOnly" data-coll-state="missing" aria-pressed="false" hidden>${t('還缺')}</button>`;
   state.onclick=event=>{const button=event.target.closest('[data-coll-state]');if(button)setCollectionState(button.dataset.collState)};
   const summary=document.createElement('div');summary.id='watchlistSummary';summary.className='watchlist-summary';const progress=document.createElement('div');progress.id='seriesProgress';progress.className='series-progress';progress.hidden=true;
-  ($('cardControls')||tools).append(state);tools.append(summary,progress);renderFavoritesControl();renderWatchlistSummary();renderSeriesProgress();
+  const moreBody=$('moreToolsBody');
+  (moreBody||$('cardControls')||tools).append(state);(moreBody||tools).append(summary,progress);renderFavoritesControl();renderWatchlistSummary();renderSeriesProgress();
 }
 
 function officialRulesLink(card,selectedPrinting){
@@ -839,19 +873,168 @@ function cardZoomSourcesFromElement(tilt){
   return collectImageSources(tilt.dataset.cardZoomSrc);
 }
 
+// 手機手勢純判斷：換卡索引循環、拖曳軸鎖定、滑動與下拉門檻（匯出供側欄與測試共用）
+function wrapCardIndex(index,step,length){
+  const n=Number(length)||0;
+  if(n<=0)return -1;
+  return (((Number(index)||0)+(Number(step)||0))%n+n)%n;
+}
+function decideDragAxis(dx,dy,lockDist=8,ratio=1.4){
+  if(Math.hypot(dx,dy)<lockDist)return null;
+  if(Math.abs(dx)>Math.abs(dy)*ratio)return 'x';
+  return dy>0?'y':'none';
+}
+function dragVelocity(history){
+  if(!Array.isArray(history)||history.length<2)return {vx:0,vy:0};
+  const h0=history[0],h1=history[history.length-1],dt=Math.max(1,h1[2]-h0[2]);
+  return {vx:(h1[0]-h0[0])/dt,vy:(h1[1]-h0[1])/dt};
+}
+function shouldSwipeCard(dx,vx,width){
+  const minDist=Math.max(52,(Number(width)||0)*0.22);
+  return Math.abs(dx)>=minDist||(Math.abs(vx)>=0.45&&Math.abs(dx)>=24);
+}
+function shouldPullClose(dy,vy){
+  return dy>=90||(vy>=0.5&&dy>=24);
+}
+function mobileMotionAllowed(){
+  return !prefersReducedMotion()&&!document.documentElement?.hasAttribute?.('data-cs-paused');
+}
+function triggerLightBuzz(){
+  try{if(typeof navigator?.vibrate==='function')navigator.vibrate(10)}catch{}
+}
+// 抽屜／底部面板下拉關閉：只從頂端區或內容已捲回最上（scrollTop<=0）才啟動，不破壞內部捲動
+function attachPullDownClose({root,handle,panel,scroller,scrim,topZone=56,isOpen,onClose,onAfterReset}){
+  if(!root||!panel||typeof root.addEventListener!=='function')return;
+  let drag=null,swallowClick=false,swallowTimer=0,springTimer=0;
+  const resetStyle=(spring=false)=>{
+    clearTimeout(springTimer);
+    if(spring&&mobileMotionAllowed()){
+      panel.style.transition='transform .22s cubic-bezier(.22,1,.36,1), opacity .22s';
+      panel.style.transform='translate3d(0,0,0)';
+      panel.style.opacity='';
+      if(scrim)scrim.style.opacity='';
+      springTimer=setTimeout(()=>{panel.style.transition='';panel.style.transform='';onAfterReset?.()},240);
+      return;
+    }
+    panel.style.transition='';panel.style.transform='';panel.style.opacity='';
+    if(scrim)scrim.style.opacity='';
+    onAfterReset?.();
+  };
+  const canStart=event=>{
+    if(!isOpen()||event.pointerType==='mouse')return null;
+    const target=event.target;
+    if(target?.closest?.('input,select,textarea,[role="slider"]'))return null;
+    const inHandle=Boolean(handle&&target&&handle.contains?.(target));
+    if(inHandle)return {inHandle:true};
+    const scrollTop=scroller?scroller.scrollTop||0:0;
+    if(scrollTop>0||!panel.contains?.(target))return null;
+    const rect=panel.getBoundingClientRect?.();
+    if(rect&&topZone>0&&event.clientY-rect.top>topZone)return null;
+    return {inHandle:false};
+  };
+  const onDown=event=>{
+    const hit=canStart(event);
+    if(!hit)return;
+    const now=typeof performance!=='undefined'?performance.now():Date.now();
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,inHandle:hit.inHandle,axis:null,hist:[[event.clientX,event.clientY,now]],moved:false};
+  };
+  const onMove=event=>{
+    if(!drag||event.pointerId!==drag.id)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y,now=typeof performance!=='undefined'?performance.now():Date.now();
+    drag.hist.push([event.clientX,event.clientY,now]);
+    while(drag.hist.length>2&&now-drag.hist[0][2]>80)drag.hist.shift();
+    if(!drag.axis){
+      const axis=decideDragAxis(dx,dy);
+      if(!axis)return;
+      if(axis!=='y'||(!drag.inHandle&&scroller&&(scroller.scrollTop||0)>0)){drag=null;return}
+      drag.axis='y';drag.moved=true;
+      root.setPointerCapture?.(event.pointerId);
+      panel.style.transition='none';
+    }
+    const y=Math.max(0,dy);
+    if(mobileMotionAllowed()){
+      panel.style.transform=`translate3d(0,${y.toFixed(1)}px,0)`;
+      if(scrim)scrim.style.opacity=String(Math.max(0.25,1-y/360));
+      else panel.style.opacity=String(Math.max(0.35,1-y/300));
+    }
+  };
+  const onEnd=event=>{
+    if(!drag||event.pointerId!==drag.id)return;
+    const g=drag;drag=null;
+    if(!g.moved)return;
+    swallowClick=true;clearTimeout(swallowTimer);swallowTimer=setTimeout(()=>{swallowClick=false},350);
+    const dy=event.clientY-g.y,{vy}=dragVelocity(g.hist);
+    if(event.type!=='pointercancel'&&shouldPullClose(dy,vy)){resetStyle(false);onClose();return}
+    resetStyle(true);
+  };
+  root.addEventListener('pointerdown',onDown);
+  root.addEventListener('pointermove',onMove);
+  root.addEventListener('pointerup',onEnd);
+  root.addEventListener('pointercancel',onEnd);
+  root.addEventListener('click',event=>{if(swallowClick){event.preventDefault();event.stopPropagation()}},true);
+}
+window.CardScopeMobileGestures={wrapCardIndex,decideDragAxis,dragVelocity,shouldSwipeCard,shouldPullClose,attachPullDownClose};
+
+function zoomItemFromCard(card){
+  if(!card||typeof card!=='object')return null;
+  if(Array.isArray(card.sources)&&card.sources.length)return card;
+  const isRailRow=card.cardId!=null&&card.id==null;
+  const id=isRailRow?card.cardId:cardOpenId(card);
+  const sources=isRailRow
+    ?collectImageSources([providerHighResolutionSource(card.imageUrl),card.imageUrl].map(u=>u&&(typeof displayImageUrl==='function'?displayImageUrl(u):u)))
+    :cardImageSourceCandidates(card);
+  if(!sources.length&&typeof image==='function'){const fallback=image(card);if(fallback)sources.push(fallback)}
+  const alt=(isRailRow?card.name||card.nameJa||card.cardNumber:name(card))||t('卡片');
+  const watermark=cardWatermarkOptions(card,sources[0]||'');
+  return {id,alt,sources,embeddedSample:watermark.embeddedSample,suppressOverlay:watermark.suppressOverlay};
+}
+function detailZoomList(){
+  let rows=detailRows(),index=rows.findIndex(card=>String(cardOpenId(card))===String(activeDetailCardId));
+  if(index<0||rows.length<2){
+    const railRows=window.homeRails?.listForCard?.(activeDetailCardId);
+    if(Array.isArray(railRows)&&railRows.length>1){
+      const railIdx=railRows.findIndex(card=>String(card.cardId)===String(activeDetailCardId));
+      if(railIdx>=0){rows=railRows;index=railIdx}
+    }
+  }
+  if(index<0||rows.length<2)return null;
+  return {
+    items:rows,
+    index,
+    onChange:(_idx,card)=>{
+      const nextId=card?.cardId!=null&&card?.id==null?card.cardId:cardOpenId(card);
+      if(!nextId)return;
+      detailTile(nextId)?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+      openCard(nextId);
+    }
+  };
+}
+
+// 供首頁封面跨頁與大獎橫列共用放大檢視，保留高解析圖與浮水印旗標
+window.openRailCardZoom=(row,list,index=0,onChange)=>{
+  const item=zoomItemFromCard(row);
+  if(!item?.sources?.length)return false;
+  openCardZoom(item.sources,item.alt,{embeddedSample:item.embeddedSample,suppressOverlay:item.suppressOverlay,list:Array.isArray(list)&&list.length>1?{items:list,index,onChange}:null});
+  return true;
+};
+
 function closeCardZoom(){
   const zoom=$('cardZoom');
   if(!zoom)return;
+  window.CardScopeEffects?.stopZoomTilt?.();
   setZoomModalInert(false);
-  zoom.classList.remove('open');
+  zoom.classList.remove('open','is-dragging','has-list');
+  zoom.style.removeProperty('--zoom-bg-alpha');
   zoom.setAttribute('aria-hidden','true');
   document.body?.classList.remove('card-zoom-open');
   zoom.syncDialogFocus?.();
 }
 
 function openCardZoom(source,alt,options={}){
-  const sources=collectImageSources(source).concat(collectImageSources(options.sources||options.fallback)).filter((item,index,array)=>array.indexOf(item)===index);
-  if(!sources.length)return;
+  let activeSources=collectImageSources(source).concat(collectImageSources(options.sources||options.fallback)).filter((item,index,array)=>array.indexOf(item)===index);
+  if(!activeSources.length)return;
+  const listItems=Array.isArray(options.list?.items)&&options.list.items.length>1?options.list.items:null;
+  const startIndex=listItems?Math.max(0,Math.min(listItems.length-1,Number(options.list.index)||0)):0;
   let zoom=$('cardZoom');
   if(!zoom){
     zoom=document.createElement('div');
@@ -864,22 +1047,28 @@ function openCardZoom(source,alt,options={}){
     window.installDialogFocus?.(zoom,{initialFocus:()=>zoom.querySelector('.card-zoom-close')});
   }
   const sampleMarkup=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark card-sample-watermark-zoom" aria-hidden="true">SAMPLE</span>`;
-  zoom.innerHTML=`<button type="button" class="card-zoom-close" aria-label="${e(t('關閉放大卡圖'))}" title="${e(t('關閉'))}">×</button><div class="card-zoom-viewport" tabindex="0" aria-label="${e(t('卡片檢視區；可拖曳平移，觸控可雙指縮放'))}"><div class="card-zoom-canvas"><div class="card-zoom-media"><img class="card-zoom-image" alt="${e(t('{name}放大卡圖',{name:alt||t('卡片')}))}" draggable="false"><span class="card-zoom-fallback" hidden role="status">${t('圖片待補')}<br><small>${t('目前來源無法顯示')}</small></span>${sampleMarkup}</div></div></div><div class="card-zoom-toolbar" role="toolbar" aria-label="${e(t('卡片縮放工具'))}"><button type="button" data-zoom-preset="fit" aria-label="${e(t('適合視窗'))}">${t('適合視窗')}</button><button type="button" data-zoom-preset="1" aria-label="${e(t('顯示 100%'))}">100%</button><button type="button" data-zoom-preset="2" aria-label="${e(t('顯示 200%'))}">200%</button><button type="button" data-zoom-preset="4" aria-label="${e(t('顯示 400%'))}">400%</button><span class="card-zoom-divider" aria-hidden="true"></span><button type="button" data-zoom-action="out" aria-label="${e(t('縮小卡圖'))}" title="${e(t('縮小'))}">−</button><output data-zoom-label aria-live="polite">${t('適合視窗')}</output><button type="button" data-zoom-action="in" aria-label="${e(t('放大卡圖'))}" title="${e(t('放大'))}">＋</button><button type="button" data-zoom-action="reset" aria-label="${e(t('重設卡圖位置與縮放'))}" title="${e(t('重設'))}">${t('重設')}</button><span class="card-zoom-quality" data-image-quality aria-live="polite">${t('解析度檢查中')}</span></div>`;
+  const navMarkup=listItems?`<div class="card-zoom-nav" role="group" aria-label="${e(t('切換放大檢視卡片'))}"><button type="button" class="card-zoom-prev" data-zoom-step="-1" aria-label="${e(t('上一張卡'))}">‹</button><span class="card-zoom-count" data-zoom-count aria-live="polite">${startIndex+1} / ${listItems.length}</span><button type="button" class="card-zoom-next" data-zoom-step="1" aria-label="${e(t('下一張卡'))}">›</button></div>`:'';
+  const tipMarkupZoom=`<p class="card-zoom-tip">${listItems?t('左右滑換卡・往下拉關閉'):t('往下拉關閉')}</p>`;
+  zoom.innerHTML=`<button type="button" class="card-zoom-close" aria-label="${e(t('關閉放大卡圖'))}" title="${e(t('關閉'))}">×</button><div class="card-zoom-viewport" tabindex="0" aria-label="${e(t('卡片檢視區；可拖曳平移，觸控可雙指縮放'))}"><div class="card-zoom-canvas"><div class="card-zoom-media"><img class="card-zoom-image" alt="${e(t('{name}放大卡圖',{name:alt||t('卡片')}))}" draggable="false"><span class="card-zoom-fallback" hidden role="status">${t('圖片待補')}<br><small>${t('目前來源無法顯示')}</small></span>${sampleMarkup}<span class="tilt-shine card-zoom-shine" aria-hidden="true"></span></div></div></div><div class="card-zoom-aux">${navMarkup}${tipMarkupZoom}</div><div class="card-zoom-toolbar" role="toolbar" aria-label="${e(t('卡片縮放工具'))}"><button type="button" data-zoom-preset="fit" aria-label="${e(t('適合視窗'))}">${t('適合視窗')}</button><button type="button" data-zoom-preset="1" aria-label="${e(t('顯示 100%'))}">100%</button><button type="button" data-zoom-preset="2" aria-label="${e(t('顯示 200%'))}">200%</button><button type="button" data-zoom-preset="4" aria-label="${e(t('顯示 400%'))}">400%</button><span class="card-zoom-divider" aria-hidden="true"></span><button type="button" data-zoom-action="out" aria-label="${e(t('縮小卡圖'))}" title="${e(t('縮小'))}">−</button><output data-zoom-label aria-live="polite">${t('適合視窗')}</output><button type="button" data-zoom-action="in" aria-label="${e(t('放大卡圖'))}" title="${e(t('放大'))}">＋</button><button type="button" data-zoom-action="reset" aria-label="${e(t('重設卡圖位置與縮放'))}" title="${e(t('重設'))}">${t('重設')}</button><span class="card-zoom-quality" data-image-quality aria-live="polite">${t('解析度檢查中')}</span></div>`;
   zoom.classList.add('open');
+  zoom.classList.toggle('has-list',Boolean(listItems));
+  zoom.style.removeProperty('--zoom-bg-alpha');
   zoom.setAttribute('aria-hidden','false');
   document.body?.classList.add('card-zoom-open');
   zoom.syncDialogFocus?.();
   setZoomModalInert(true);
 
-  const viewport=zoom.querySelector('.card-zoom-viewport'),canvas=zoom.querySelector('.card-zoom-canvas'),media=zoom.querySelector('.card-zoom-media'),img=zoom.querySelector('.card-zoom-image'),fallback=zoom.querySelector('.card-zoom-fallback'),sample=zoom.querySelector('.card-sample-watermark'),label=zoom.querySelector('[data-zoom-label]'),quality=zoom.querySelector('[data-image-quality]'),close=zoom.querySelector('.card-zoom-close');
-  const state={scale:1,maxScale:4,mode:'fit',x:0,y:0,pointers:new Map(),gesture:null,sourceIndex:0,downs:new Map(),tap:null,multi:false};
+  const viewport=zoom.querySelector('.card-zoom-viewport'),canvas=zoom.querySelector('.card-zoom-canvas'),media=zoom.querySelector('.card-zoom-media'),img=zoom.querySelector('.card-zoom-image'),fallback=zoom.querySelector('.card-zoom-fallback'),label=zoom.querySelector('[data-zoom-label]'),quality=zoom.querySelector('[data-image-quality]'),close=zoom.querySelector('.card-zoom-close'),countEl=zoom.querySelector('[data-zoom-count]');
+  let sample=zoom.querySelector('.card-sample-watermark');
+  const state={scale:1,maxScale:4,mode:'fit',x:0,y:0,sx:0,sy:0,pointers:new Map(),gesture:null,swipe:null,sourceIndex:0,downs:new Map(),tap:null,multi:false,listIndex:startIndex,stepToken:0,springTimer:0,wantSample:!(options.embeddedSample||options.suppressOverlay)};
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const viewportGeometry=()=>{const rect=viewport?.getBoundingClientRect?.();return{left:rect?.left||0,top:rect?.top||0,width:rect?.width||viewport?.clientWidth||window.innerWidth||900,height:rect?.height||viewport?.clientHeight||window.innerHeight||700}};
   const viewportSize=()=>{const {width,height}=viewportGeometry();return{width,height}};
   const panLimits=()=>{const size=viewportSize(),baseWidth=media?.clientWidth||canvas?.clientWidth||size.width,baseHeight=media?.clientHeight||canvas?.clientHeight||size.height;return{x:Math.max(0,(baseWidth*state.scale-size.width)/2),y:Math.max(0,(baseHeight*state.scale-size.height)/2)}};
   const applyZoom=()=>{
     const limits=panLimits();state.x=clamp(state.x,-limits.x,limits.x);state.y=clamp(state.y,-limits.y,limits.y);
-    if(media)media.style.transform=`translate3d(${state.x.toFixed(2)}px,${state.y.toFixed(2)}px,0) scale(${state.scale.toFixed(3)})`;
+    const tilt=state.sx?clamp(state.sx/28,-3.5,3.5):0;
+    if(media)media.style.transform=state.sx||state.sy?`translate3d(${(state.x+state.sx).toFixed(2)}px,${(state.y+state.sy).toFixed(2)}px,0) rotate(${tilt.toFixed(2)}deg) scale(${state.scale.toFixed(3)})`:`translate3d(${state.x.toFixed(2)}px,${state.y.toFixed(2)}px,0) scale(${state.scale.toFixed(3)})`;
     const zoomText=state.scale===1&&state.mode==='fit'?t('適合視窗'):`${Math.round(state.scale*100)}%`;
     if(label)label.value=zoomText;
     if(label)label.textContent=zoomText;
@@ -891,21 +1080,88 @@ function openCardZoom(source,alt,options={}){
     state.scale=next;state.mode=requested==='fit'?'fit':'percent';if(next===1&&requested==='fit'){state.x=0;state.y=0}applyZoom();
   };
   const stepZoom=direction=>{const levels=[...new Set([1,2,4,state.maxScale].filter(level=>level<=state.maxScale+.01))].sort((a,b)=>a-b),next=direction>0?levels.find(level=>level>state.scale+.01)||state.maxScale:[...levels].reverse().find(level=>level<state.scale-.01)||1;setZoom(next)};
+  const springZoomBack=()=>{
+    clearTimeout(state.springTimer);
+    zoom.style.removeProperty('--zoom-bg-alpha');
+    if(media)media.style.transition=mobileMotionAllowed()?'transform .22s cubic-bezier(.22,1,.36,1)':'none';
+    state.sx=0;state.sy=0;applyZoom();
+    state.springTimer=setTimeout(()=>{if(media)media.style.transition=''},mobileMotionAllowed()?240:0);
+  };
+  const loadZoomItem=item=>{
+    const nextSources=collectImageSources(item?.sources);
+    if(!nextSources.length)return;
+    activeSources=nextSources;state.sourceIndex=0;state.scale=1;state.mode='fit';state.x=0;state.y=0;
+    const wantSample=!(item.embeddedSample||item.suppressOverlay);
+    state.wantSample=wantSample;
+    if(wantSample&&!sample&&media){sample=document.createElement('span');sample.className='card-sample-watermark card-sample-watermark-zoom';sample.setAttribute('aria-hidden','true');sample.textContent='SAMPLE';media.append(sample)}
+    if(sample)sample.hidden=!wantSample;
+    img.alt=t('{name}放大卡圖',{name:item.alt||t('卡片')});
+    img.hidden=false;if(fallback)fallback.hidden=true;
+    if(quality){quality.textContent=t('解析度檢查中');quality.classList.remove('is-low-resolution')}
+    img.src=activeSources[0];
+    if(img.complete&&img.naturalWidth)img.onload();
+  };
+  // 放大層換卡：舊卡往滑動方向移出、新卡從另一側滑入；減少動態時立即切換
+  const stepCard=dir=>{
+    if(!listItems)return;
+    const nextIdx=wrapCardIndex(state.listIndex,dir,listItems.length);
+    if(nextIdx<0)return;
+    const nextCard=listItems[nextIdx],item=zoomItemFromCard(nextCard);
+    state.listIndex=nextIdx;
+    const token=++state.stepToken;
+    if(countEl)countEl.textContent=`${nextIdx+1} / ${listItems.length}`;
+    announceLive(`${nextIdx+1} / ${listItems.length} ${item?.alt||''}`.trim());
+    triggerLightBuzz();
+    options.list?.onChange?.(nextIdx,nextCard,dir);
+    if(!item?.sources?.length)return;
+    if(!mobileMotionAllowed()||!media){state.sx=0;state.sy=0;loadZoomItem(item);applyZoom();return}
+    const w=Math.min(viewportGeometry().width,520);
+    media.style.transition='transform .14s cubic-bezier(.4,0,1,1), opacity .14s';
+    state.sx=-dir*w*0.7;state.sy=0;media.style.opacity='0';applyZoom();
+    setTimeout(()=>{
+      if(token!==state.stepToken||!zoom.classList.contains('open'))return;
+      loadZoomItem(item);
+      media.style.transition='none';state.sx=dir*w*0.7;state.sy=0;applyZoom();void media.offsetWidth;
+      media.style.transition='transform .3s cubic-bezier(.22,1,.36,1), opacity .2s';
+      state.sx=0;media.style.opacity='';applyZoom();
+      setTimeout(()=>{if(token===state.stepToken&&media)media.style.transition=''},320);
+    },140);
+  };
   const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const pointerPosition=event=>({x:event.clientX,y:event.clientY});
   const beginGesture=()=>{
     const entries=[...state.pointers.entries()];
-    if(entries.length>=2){const first=entries[0][1],second=entries[1][1],mid=midpoint(first,second);state.gesture={type:'pinch',startDistance:Math.max(1,distance(first,second)),startScale:state.scale,startX:state.x,startY:state.y,startMid:mid};return}
+    if(entries.length>=2){
+      if(state.swipe){state.swipe=null;state.sx=0;state.sy=0;zoom.classList.remove('is-dragging');zoom.style.removeProperty('--zoom-bg-alpha');if(media)media.style.transition=''}
+      const first=entries[0][1],second=entries[1][1],mid=midpoint(first,second);state.gesture={type:'pinch',startDistance:Math.max(1,distance(first,second)),startScale:state.scale,startX:state.x,startY:state.y,startMid:mid};return;
+    }
     const entry=entries[0];if(entry)state.gesture={type:'pan',pointerId:entry[0],startPointer:entry[1],startX:state.x,startY:state.y};
   };
   const updateGesture=()=>{
     const entries=[...state.pointers.entries()];
     if(state.gesture?.type==='pinch'&&entries.length>=2){
       const first=entries[0][1],second=entries[1][1],mid=midpoint(first,second),g=state.gesture,geometry=viewportGeometry(),startPoint={x:g.startMid.x-geometry.left-geometry.width/2,y:g.startMid.y-geometry.top-geometry.height/2},next=clamp(g.startScale*(distance(first,second)/g.startDistance),1,state.maxScale);state.scale=next;state.x=startPoint.x-(startPoint.x-g.startX)*(next/g.startScale)+(mid.x-g.startMid.x);state.y=startPoint.y-(startPoint.y-g.startY)*(next/g.startScale)+(mid.y-g.startMid.y);applyZoom();return}
-    if(state.gesture?.type==='pan'&&entries.length===1){const entry=entries[0][1],g=state.gesture;state.x=g.startX+entry.x-g.startPointer.x;state.y=g.startY+entry.y-g.startPointer.y;applyZoom()}
+    if(state.gesture?.type==='pan'&&entries.length===1&&state.scale>1.01){const entry=entries[0][1],g=state.gesture;state.x=g.startX+entry.x-g.startPointer.x;state.y=g.startY+entry.y-g.startPointer.y;applyZoom()}
   };
-  const endPointer=event=>{state.pointers.delete(event.pointerId);if(state.pointers.size)beginGesture();else{state.gesture=null;state.multi=false}};
+  const endPointer=event=>{
+    if(state.swipe&&event.pointerId===state.swipe.id){
+      const g=state.swipe;state.swipe=null;
+      zoom.classList.remove('is-dragging');
+      if(g.axis==='x'||g.axis==='y'){
+        const dx=event.clientX-g.x,dy=event.clientY-g.y,{vx,vy}=dragVelocity(g.hist),w=viewportGeometry().width;
+        if(event.type!=='pointercancel'&&g.axis==='x'&&listItems&&shouldSwipeCard(dx,vx,w)){
+          zoom.style.removeProperty('--zoom-bg-alpha');
+          stepCard(dx<0?1:-1);
+        }else if(event.type!=='pointercancel'&&g.axis==='y'&&shouldPullClose(dy,vy)){
+          state.sx=0;state.sy=0;zoom.style.removeProperty('--zoom-bg-alpha');
+          if(media)media.style.transition='';
+          closeCardZoom();
+        }else springZoomBack();
+      }
+    }
+    state.pointers.delete(event.pointerId);if(state.pointers.size)beginGesture();else{state.gesture=null;state.multi=false}
+  };
   // 雙擊／雙觸：兩次 pointerup 間隔 <300ms、各自位移與兩點距離都小才算；在點擊處於 1x 與 2.5x 間切換，走同一個 setZoom（過場本來就沒有動畫，不受 reduced-motion 影響）。滑鼠與觸控共用，不另掛 dblclick 以免重複觸發。
   const tapToggle=event=>{
     const down=state.downs.get(event.pointerId);state.downs.delete(event.pointerId);
@@ -915,27 +1171,59 @@ function openCardZoom(source,alt,options={}){
   };
 
   const fitMediaToViewport=()=>{if(!media||!img?.naturalWidth||!img?.naturalHeight)return null;const size=viewportSize(),ratio=img.naturalWidth/img.naturalHeight,width=Math.min(size.width,size.height*ratio),height=width/ratio;media.style.width=`${Math.max(1,width).toFixed(2)}px`;media.style.height=`${Math.max(1,height).toFixed(2)}px`;return{width,height}};
-  img.onload=()=>{img.hidden=false;if(fallback)fallback.hidden=true;if(sample)sample.hidden=false;const fitted=fitMediaToViewport();state.maxScale=fitted?clamp(Math.min(img.naturalWidth/fitted.width,img.naturalHeight/fitted.height),1,4):1;zoom.querySelectorAll('[data-zoom-preset]').forEach(button=>{const preset=button.dataset.zoomPreset,requested=preset==='fit'?1:Number(preset);button.disabled=requested>state.maxScale+.01;button.title=button.disabled?t('來源原始像素最高支援 {pct}%',{pct:Math.floor(state.maxScale*100)}):''});if(quality){const limited=state.maxScale<3.99;quality.textContent=limited?t('來源 {w}×{h} · 最高無損 {pct}%',{w:img.naturalWidth,h:img.naturalHeight,pct:Math.floor(state.maxScale*100)}):t('來源 {w}×{h}',{w:img.naturalWidth,h:img.naturalHeight});quality.classList.toggle('is-low-resolution',state.maxScale<2)}if(state.scale>state.maxScale)state.scale=state.maxScale;applyZoom()};
-  img.onerror=()=>{if(state.sourceIndex<sources.length-1){state.sourceIndex+=1;img.src=sources[state.sourceIndex];return}img.hidden=true;if(fallback)fallback.hidden=false;if(sample)sample.hidden=true};
-  img.src=sources[0];
+  img.onload=()=>{img.hidden=false;if(fallback)fallback.hidden=true;if(sample)sample.hidden=!state.wantSample;const fitted=fitMediaToViewport();state.maxScale=fitted?clamp(Math.min(img.naturalWidth/fitted.width,img.naturalHeight/fitted.height),1,4):1;zoom.querySelectorAll('[data-zoom-preset]').forEach(button=>{const preset=button.dataset.zoomPreset,requested=preset==='fit'?1:Number(preset);button.disabled=requested>state.maxScale+.01;button.title=button.disabled?t('來源原始像素最高支援 {pct}%',{pct:Math.floor(state.maxScale*100)}):''});if(quality){const limited=state.maxScale<3.99;quality.textContent=limited?t('來源 {w}×{h} · 最高無損 {pct}%',{w:img.naturalWidth,h:img.naturalHeight,pct:Math.floor(state.maxScale*100)}):t('來源 {w}×{h}',{w:img.naturalWidth,h:img.naturalHeight});quality.classList.toggle('is-low-resolution',state.maxScale<2)}if(state.scale>state.maxScale)state.scale=state.maxScale;applyZoom()};
+  img.onerror=()=>{if(state.sourceIndex<activeSources.length-1){state.sourceIndex+=1;img.src=activeSources[state.sourceIndex];return}img.hidden=true;if(fallback)fallback.hidden=false;if(sample)sample.hidden=true};
+  img.src=activeSources[0];
   if(img.complete&&img.naturalWidth)img.onload();
   // 轉向或視窗改大小：卡圖尺寸是像素值，要重新貼合畫面
   if(viewport&&typeof ResizeObserver==='function')new ResizeObserver(()=>{if(viewport.isConnected&&!img.hidden&&img.naturalWidth)img.onload()}).observe(viewport);
   close?.addEventListener('click',closeCardZoom);
   zoom.onclick=event=>{if(event.target===zoom)closeCardZoom()};
+  zoom.querySelectorAll('[data-zoom-step]').forEach(button=>button.addEventListener('click',()=>stepCard(Number(button.dataset.zoomStep)||1)));
   zoom.querySelectorAll('[data-zoom-preset]').forEach(button=>button.addEventListener('click',()=>setZoom(button.dataset.zoomPreset)));
   zoom.querySelector('[data-zoom-action="out"]')?.addEventListener('click',()=>stepZoom(-1));
   zoom.querySelector('[data-zoom-action="in"]')?.addEventListener('click',()=>stepZoom(1));
   zoom.querySelector('[data-zoom-action="reset"]')?.addEventListener('click',()=>setZoom('fit'));
   viewport?.addEventListener('wheel',event=>{event.preventDefault();setZoom(clamp(state.scale*(event.deltaY<0?1.25:.8),1,state.maxScale),event)},{passive:false});
-  viewport?.addEventListener('pointerdown',event=>{if(event.pointerType==='mouse'&&event.button!==0)return;event.preventDefault();viewport.setPointerCapture?.(event.pointerId);state.pointers.set(event.pointerId,pointerPosition(event));state.downs.set(event.pointerId,pointerPosition(event));if(state.pointers.size>1)state.multi=true;beginGesture()});
-  viewport?.addEventListener('pointermove',event=>{if(!state.pointers.has(event.pointerId))return;event.preventDefault();state.pointers.set(event.pointerId,pointerPosition(event));updateGesture()});
+  viewport?.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='mouse'&&event.button!==0)return;
+    event.preventDefault();viewport.setPointerCapture?.(event.pointerId);
+    state.pointers.set(event.pointerId,pointerPosition(event));state.downs.set(event.pointerId,pointerPosition(event));
+    if(state.pointers.size>1)state.multi=true;
+    if(event.pointerType!=='mouse'&&state.pointers.size===1&&state.scale<=1.01){
+      const now=typeof performance!=='undefined'?performance.now():Date.now();
+      state.swipe={id:event.pointerId,x:event.clientX,y:event.clientY,axis:null,hist:[[event.clientX,event.clientY,now]]};
+    }
+    beginGesture();
+  });
+  viewport?.addEventListener('pointermove',event=>{
+    if(!state.pointers.has(event.pointerId))return;
+    event.preventDefault();state.pointers.set(event.pointerId,pointerPosition(event));
+    if(state.swipe&&event.pointerId===state.swipe.id&&state.pointers.size===1&&state.scale<=1.01){
+      const dx=event.clientX-state.swipe.x,dy=event.clientY-state.swipe.y,now=typeof performance!=='undefined'?performance.now():Date.now();
+      state.swipe.hist.push([event.clientX,event.clientY,now]);
+      while(state.swipe.hist.length>2&&now-state.swipe.hist[0][2]>80)state.swipe.hist.shift();
+      if(!state.swipe.axis){
+        const axis=decideDragAxis(dx,dy);
+        if(!axis)return;
+        state.swipe.axis=axis;
+        if(axis==='x'||axis==='y'){zoom.classList.add('is-dragging');if(media)media.style.transition='none'}
+      }
+      if(state.swipe.axis==='x'){state.sx=listItems?dx:dx*0.25;state.sy=0}
+      else if(state.swipe.axis==='y'){state.sy=Math.max(0,dy);state.sx=0;zoom.style.setProperty('--zoom-bg-alpha',String(Math.max(0.25,1-state.sy/360)))}
+      if((state.swipe.axis==='x'||state.swipe.axis==='y')&&mobileMotionAllowed())applyZoom();
+      return;
+    }
+    updateGesture();
+  });
   viewport?.addEventListener('pointerup',event=>{tapToggle(event);endPointer(event)});viewport?.addEventListener('pointercancel',event=>{state.downs.delete(event.pointerId);state.tap=null;endPointer(event)});viewport?.addEventListener('lostpointercapture',event=>{if(state.pointers.has(event.pointerId))endPointer(event)});
   zoom.onkeydown=event=>{
     if(event.key==='Escape'){event.preventDefault();closeCardZoom();return}
+    if(listItems&&(event.key==='ArrowLeft'||event.key==='ArrowRight')&&state.scale<=1.01){event.preventDefault();stepCard(event.key==='ArrowRight'?1:-1);return}
     if(event.key==='+'||event.key==='='){event.preventDefault();stepZoom(1);return}
     if(event.key==='-'||event.key==='_'){event.preventDefault();stepZoom(-1);return}
   };
+  window.CardScopeEffects?.prepZoomTilt?.();
   if(!window.installDialogFocus)close?.focus();
   return zoom;
 }
@@ -947,7 +1235,7 @@ function activateDetailInteractions(){
     const reset=()=>{surface.style.setProperty('--tilt-x','0deg');surface.style.setProperty('--tilt-y','0deg');surface.style.setProperty('--shine-opacity','0')};
     tilt.onpointermove=event=>{if(prefersReducedMotion())return;const rect=tilt.getBoundingClientRect(),x=Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y=Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height));surface.style.setProperty('--tilt-x',`${((.5-y)*12).toFixed(2)}deg`);surface.style.setProperty('--tilt-y',`${((x-.5)*14).toFixed(2)}deg`);surface.style.setProperty('--shine-x',`${(x*100).toFixed(1)}%`);surface.style.setProperty('--shine-y',`${(y*100).toFixed(1)}%`);surface.style.setProperty('--shine-opacity','.38')};
     tilt.onpointerleave=reset;tilt.onblur=reset;
-    if(tilt.dataset.cardZoomSrc||tilt.dataset.cardZoomSources){const sources=()=>cardZoomSourcesFromElement(tilt),options=()=>({embeddedSample:tilt.dataset.cardEmbeddedSample==='1',suppressOverlay:tilt.dataset.cardSuppressSample==='1'});tilt.classList.add('can-zoom');tilt.onclick=()=>openCardZoom(sources(),tilt.dataset.cardZoomAlt,options());tilt.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardZoom(sources(),tilt.dataset.cardZoomAlt,options())}}}
+    if(tilt.dataset.cardZoomSrc||tilt.dataset.cardZoomSources){const sources=()=>cardZoomSourcesFromElement(tilt),options=()=>({embeddedSample:tilt.dataset.cardEmbeddedSample==='1',suppressOverlay:tilt.dataset.cardSuppressSample==='1',list:detailZoomList()});tilt.classList.add('can-zoom');tilt.onclick=()=>openCardZoom(sources(),tilt.dataset.cardZoomAlt,options());tilt.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openCardZoom(sources(),tilt.dataset.cardZoomAlt,options())}}}
   });
 }
 
@@ -1440,6 +1728,25 @@ window.collectRailCard=row=>{
   renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||''});
   return toggleFavorite(key);
 };
+// 供頂欄徽章、底部導覽與首頁「我的收藏冊」小卡讀取真實收藏數與最近收藏的卡圖
+window.cardscopeCollectionSummary=()=>{
+  const ids=Object.keys(watchlist).filter(id=>watchQuantity(id)>0);
+  const recent=ids.slice(-3).reverse().map(id=>{
+    const meta=watchlistMeta[id]||{},card=cardForWatch(id);
+    const rawImg=meta.image||(card?image(card):'')||'';
+    const img=rawImg&&(typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg);
+    const label=(meta.v?name(meta):card?name(card):'')||meta.officialCardNumber||id;
+    return {cardId:id,game:meta.game||card?.game||'',name:label,imageUrl:img||''};
+  });
+  const seriesSet=new Set(ids.map(id=>watchlistMeta[id]?.seriesId||cardForWatch(id)?.seriesId).filter(Boolean));
+  return {count:ids.length,recent,synced:typeof syncState!=='undefined'&&Boolean(syncState),seriesCount:seriesSet.size};
+};
+function syncBinderBadges(){
+  const summary=window.cardscopeCollectionSummary();
+  for(const el of document.querySelectorAll?.('[data-binder-count]')||[])el.textContent=String(summary.count);
+  globalThis.homeRails?.refreshBinder?.();
+}
+window.syncBinderBadges=syncBinderBadges;
 // 換版本載入中（#detail[aria-busy]）舊內容只是變淡：pointer-events 擋得了滑鼠，鍵盤的 Enter／Space／方向鍵還要在捕獲階段另外擋；Escape、Tab 照常。
 (()=>{const busy=event=>$('detail')?.getAttribute('aria-busy')==='true'&&event.target?.closest?.('#detail'),stop=event=>{event.preventDefault();event.stopPropagation()};document.addEventListener('click',event=>{if(busy(event))stop(event)},true);document.addEventListener('keydown',event=>{if(busy(event)&&['Enter',' ','ArrowLeft','ArrowRight','Home','End'].includes(event.key))stop(event)},true)})();
 
@@ -1893,7 +2200,7 @@ function importPreviewHtml(){
   const badList=bad.slice(0,20).map(p=>`<li>${p.line!=null?`第 ${p.line} 列：${e(p.reason)}`:`第 ${p.index} 筆：${e(p.reason)}`}</li>`).join('');
   return `<section class="coll-import" id="collImport" aria-label="匯入預覽"><h3 id="collImportTitle" tabindex="-1">${e(heading)}</h3><p class="meta">${e(pending.fileName)}（${e(kind)}，共 ${parsed.rows} 筆資料）。按下確認前不會改動你的收藏；同一張卡取較大的數量，不會相加，重複匯入不會翻倍。</p>${isExt?'<p class="meta">外部檔案的購入價幣別不明，沒有匯入成本，可在卡片上自行填寫。</p>':''}<p class="coll-import-counts" role="status"><b>將新增 ${plan.added} 筆、更新 ${plan.updated} 筆、略過 ${bad.length} 筆格式錯誤</b>${replace?`；移除目前有、檔案裡沒有的 ${plan.removed} 筆`:''}${plan.unchanged?`（另有 ${plan.unchanged} 筆內容相同，不變）`:''}</p>${bad.length?`<details><summary>看略過的原因（${bad.length>20?'前 20 筆':`${bad.length} 筆`}）</summary><ul>${badList}</ul></details>`:''}${empty?'<p class="coll-skip">檔案裡沒有可匯入的資料。</p>':''}<label class="coll-replace"><input type="checkbox" data-coll-replace${replace?' checked':''}${empty?' disabled':''}> 以匯入檔取代全部（目前的收藏會被刪除，會再問一次）</label><div class="coll-import-actions"><button type="button" data-coll-import-confirm${empty||nothing?' disabled':''}>${replace?'取代全部收藏':'確認匯入'}</button><button type="button" data-coll-import-cancel>取消</button></div></section>`;
 }
-function refreshGrid(){window.homeRails?.refreshCollect?.();if(inCollectionView()){renderCollectionPage();renderDetailCollect();return}if(inSharedListView()){renderSharedListPage();renderDetailCollect();return}renderWatchlistSummary();if($('cards')&&typeof currentCardRows!=='undefined')cards(currentCardRows,true);renderDetailCollect()}
+function refreshGrid(){window.homeRails?.refreshCollect?.();globalThis.syncBinderBadges?.();if(inCollectionView()){renderCollectionPage();renderDetailCollect();return}if(inSharedListView()){renderSharedListPage();renderDetailCollect();return}renderWatchlistSummary();if($('cards')&&typeof currentCardRows!=='undefined')cards(currentCardRows,true);renderDetailCollect()}
 
 // 把 items 寫回三個既有 localStorage 鍵；畫面快照（名稱、圖、地區）依 id 沿用。
 function applyItems(items){
@@ -3285,3 +3592,4 @@ renderAccountAvatar();
   for(const type of ['pointerdown','keydown','wheel'])document.addEventListener(type,hide,{passive:true,capture:true});
   window.addEventListener('scroll',hide,{passive:true,capture:true});window.addEventListener('blur',hide);
 })();
+if(typeof document!=='undefined')syncBinderBadges();

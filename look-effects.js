@@ -45,9 +45,12 @@
   }, { passive: true });
   addEventListener('scroll', () => { artRect = null; }, { passive: true });
 
+  // 收藏輕震：Android 觸控回饋，不支援或被擋時安靜略過
+  const buzz = () => { try { if (typeof navigator?.vibrate === 'function') navigator.vibrate(10); } catch {} };
   // ---- 2. 收藏迸發 ----
   // 用 capture 聽 click：既有按鈕會 stopPropagation，冒泡階段到不了 document。此時狀態還沒變，所以 aria-pressed="true" 代表這下是移除，不放煙火。
   const FAV = '[data-action="favorite"],[data-rail-collect],[data-watch-increment],[data-collect-act="toggle"],[data-collect-act="inc"]';
+  const VIBRATE_COLLECT = '[data-action="favorite"],[data-rail-collect],[data-head-collect],[data-watch-increment],[data-collect-act="toggle"],[data-collect-act="inc"],[data-collect-act="wish"]';
   // 卡片與首頁的收藏鈕是像素寶箱：寶箱跳一下、開蓋透出金光、五道金色光芒閃兩下（約 0.5 秒）。逐格 steps(1,end)，只動 transform／opacity。
   // 放在 body 上：卡牆收藏後按鈕會換成「− 1 ＋」，動畫不能掛在會被重畫的按鈕裡。
   const CHEST = '[data-action="favorite"],[data-rail-collect],[data-head-collect]';
@@ -133,7 +136,9 @@
       const image = (hit.closest('.card,.trend-card') || hit).querySelector('.art img,.trend-image img'), rect = image?.getBoundingClientRect();
       if (rect && rect.width && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth) { pendingImage = image; wrapOpenCard(); setTimeout(() => { pendingImage = null; }, 0); }
     }
-    // 2. 收藏
+    // 2. 收藏（震動與迸發）
+    const collectBtn = target.closest(VIBRATE_COLLECT);
+    if (collectBtn && !collectBtn.disabled) buzz();
     const button = target.closest(FAV);
     if (button && !button.disabled && button.getAttribute('aria-pressed') !== 'true' && motionOK()) burst(button);
   }, true);
@@ -196,25 +201,59 @@
     revealIO.observe(n);
   }
 
-  // ---- 6. 手機陀螺儀傾斜 ----
-  // 沿用詳細頁桌面 tilt 的變數（.tilt-card-surface 的 --tilt-x／--tilt-y／--shine-*），所以光澤也會跟著動。
+  // ---- 6. 手機陀螺儀傾斜與放大層自動擺動 ----
+  // 詳細頁與放大檢視共用同一套陀螺儀與權限按鈕，避免重複監聽 deviceorientation。
   const MAX = 12;
-  let gyro = null;
-  const surface = () => doc.querySelector('#detail .tilt-card-surface');
+  let gyro = null, sway = null, zoomPrepTimer = 0;
+  const zoomNode = () => doc.getElementById('cardZoom');
+  const zoomOpen = () => Boolean(zoomNode()?.classList.contains('open'));
+  const zoomBusy = () => { const z = zoomNode(); return Boolean(z && (z.classList.contains('is-dragging') || z.querySelector('.card-zoom-viewport.is-zoomed'))); };
+  const surface = () => zoomOpen() ? doc.querySelector('#cardZoom .card-zoom-canvas') : doc.querySelector('#detail .tilt-card-surface');
+  const clearSurface = s => { if (s) ['--tilt-x', '--tilt-y', '--shine-x', '--shine-y', '--shine-opacity'].forEach(name => s.style.removeProperty(name)); };
+  const paintTilt = (s, tx, ty) => {
+    s.style.setProperty('--tilt-x', tx.toFixed(2) + 'deg'); s.style.setProperty('--tilt-y', ty.toFixed(2) + 'deg');
+    s.style.setProperty('--shine-x', (50 + ty / MAX * 50).toFixed(1) + '%'); s.style.setProperty('--shine-y', (50 - tx / MAX * 50).toFixed(1) + '%');
+    s.style.setProperty('--shine-opacity', '.38');
+  };
   const syncTiltButtons = () => doc.querySelectorAll('.fx-tilt-btn').forEach(b => b.setAttribute('aria-pressed', String(!!gyro)));
+  function swayStop() {
+    if (!sway) return;
+    cancelAnimationFrame(sway.frame);
+    sway = null;
+    if (!gyro) clearSurface(doc.querySelector('#cardZoom .card-zoom-canvas'));
+  }
+  function swayStart() {
+    if (!motionOK() || sway || gyro || !zoomOpen()) return;
+    const t0 = performance.now();
+    const sObj = sway = { frame: 0 };
+    const loop = now => {
+      if (sway !== sObj) return;
+      if (!motionOK() || !zoomOpen()) return swayStop();
+      sObj.frame = requestAnimationFrame(loop);
+      const s = doc.querySelector('#cardZoom .card-zoom-canvas');
+      if (!s) return;
+      if (zoomBusy()) return clearSurface(s);
+      paintTilt(s, Math.sin((now - t0) / 1400) * 4, Math.sin((now - t0) / 900) * 9);
+    };
+    sObj.frame = requestAnimationFrame(loop);
+  }
   function gyroStop() {
     if (!gyro) return;
     removeEventListener('deviceorientation', gyro.onMove);
     cancelAnimationFrame(gyro.frame);
-    const s = surface();
-    if (s) ['--tilt-x', '--tilt-y', '--shine-x', '--shine-y', '--shine-opacity'].forEach(name => s.style.removeProperty(name));
+    clearTimeout(gyro.fallbackTimer);
+    clearSurface(doc.querySelector('#detail .tilt-card-surface'));
+    clearSurface(doc.querySelector('#cardZoom .card-zoom-canvas'));
     gyro = null; syncTiltButtons();
   }
-  function gyroStart() {
-    const g = gyro = { b0: null, g0: null, tx: 0, ty: 0, cx: 0, cy: 0, frame: 0 };
+  function gyroStart(opts = {}) {
+    swayStop();
+    if (gyro) gyroStop();
+    const g = gyro = { b0: null, g0: null, tx: 0, ty: 0, cx: 0, cy: 0, frame: 0, gotData: false, fallbackTimer: 0 };
     // 第一筆讀數當作「正對」；基準線慢慢跟著手的姿勢走，所以換個握法也不會卡在最大角度
     g.onMove = event => {
       if (event.beta == null || event.gamma == null) return;
+      g.gotData = true;
       if (g.b0 == null) { g.b0 = event.beta; g.g0 = event.gamma; }
       g.b0 += (event.beta - g.b0) * .005; g.g0 += (event.gamma - g.g0) * .005;
       g.tx = clamp((event.beta - g.b0) * .5, -MAX, MAX); g.ty = clamp((event.gamma - g.g0) * .5, -MAX, MAX);
@@ -226,20 +265,20 @@
       g.cx += (g.tx - g.cx) * .12; g.cy += (g.ty - g.cy) * .12;
       const s = surface();
       if (!s) return;
-      s.style.setProperty('--tilt-x', g.cx.toFixed(2) + 'deg'); s.style.setProperty('--tilt-y', g.cy.toFixed(2) + 'deg');
-      s.style.setProperty('--shine-x', (50 + g.cy / MAX * 50).toFixed(1) + '%'); s.style.setProperty('--shine-y', (50 - g.cx / MAX * 50).toFixed(1) + '%');
-      s.style.setProperty('--shine-opacity', '.38');
+      if (zoomOpen() && zoomBusy()) return clearSurface(s);
+      paintTilt(s, g.cx, g.cy);
     };
     addEventListener('deviceorientation', g.onMove);
     g.frame = requestAnimationFrame(tick);
+    if (opts.fallbackToSway) {
+      // 裝置沒有陀螺儀感測器時退回輕柔自動擺動，不讓畫面靜止
+      g.fallbackTimer = setTimeout(() => { if (gyro === g && !g.gotData && zoomOpen()) { gyroStop(); swayStart(); } }, 900);
+    }
     syncTiltButtons();
   }
-  function addTiltButton() {
-    if (!coarseMQ.matches || typeof DeviceOrientationEvent === 'undefined' || doc.querySelector('#detail .fx-tilt-btn')) return;
-    const art = doc.querySelector('#detail .detail-art');
-    if (!art) return;
+  function buildTiltButton(mode) {
     const button = doc.createElement('button');
-    button.type = 'button'; button.className = 'fx-tilt-btn'; button.textContent = t('傾斜卡片'); button.setAttribute('aria-pressed', String(!!gyro));
+    button.type = 'button'; button.className = mode === 'zoom' ? 'fx-tilt-btn card-zoom-tilt' : 'fx-tilt-btn'; button.textContent = t('傾斜卡片'); button.setAttribute('aria-pressed', String(!!gyro));
     // requestPermission（iOS）必須在使用者點擊的同一次事件裡呼叫，所以只出現在這個 click 處理器內
     button.addEventListener('click', async () => {
       if (gyro) return gyroStop();
@@ -247,11 +286,41 @@
         let answer = 'denied';
         try { answer = await DeviceOrientationEvent.requestPermission(); } catch {}
         if (answer !== 'granted') { button.textContent = t('未取得傾斜權限'); return; }
+        try { sessionStorage.setItem('csGyro', '1'); } catch {}
       }
-      gyroStart();
+      gyroStart({ fallbackToSway: mode === 'zoom' });
+      if (mode === 'zoom') button.hidden = true;
     });
-    (art.closest('.detail-visual-stage') || art).after(button);
+    return button;
   }
+  function addTiltButton() {
+    if (!coarseMQ.matches || typeof DeviceOrientationEvent === 'undefined' || doc.querySelector('#detail .fx-tilt-btn')) return;
+    const art = doc.querySelector('#detail .detail-art');
+    if (!art) return;
+    (art.closest('.detail-visual-stage') || art).after(buildTiltButton('detail'));
+  }
+  function stopZoomTilt() {
+    clearTimeout(zoomPrepTimer); zoomPrepTimer = 0;
+    swayStop();
+    if (gyro) gyroStop();
+  }
+  function prepZoomTilt() {
+    clearTimeout(zoomPrepTimer); zoomPrepTimer = 0;
+    swayStop();
+    if (!zoomOpen() || !motionOK() || !(coarseMQ.matches || touchMQ.matches)) return;
+    const canGyro = typeof DeviceOrientationEvent !== 'undefined' && window.isSecureContext !== false;
+    const needAsk = canGyro && typeof DeviceOrientationEvent.requestPermission === 'function';
+    let granted = false;
+    try { granted = sessionStorage.getItem('csGyro') === '1'; } catch {}
+    if (canGyro && (!needAsk || granted)) {
+      zoomPrepTimer = setTimeout(() => { if (zoomOpen() && motionOK()) gyroStart({ fallbackToSway: true }); }, 480);
+      return;
+    }
+    const slot = doc.querySelector('#cardZoom .card-zoom-aux');
+    if (canGyro && needAsk && slot && !slot.querySelector('.fx-tilt-btn')) slot.prepend(buildTiltButton('zoom'));
+    zoomPrepTimer = setTimeout(() => { if (zoomOpen() && motionOK() && !gyro) swayStart(); }, 480);
+  }
+  window.CardScopeEffects = { motionOK, buzz, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt };
   const modal = doc.getElementById('modal');
   if (modal) new MutationObserver(() => { if (!modal.classList.contains('open')) gyroStop(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
 
