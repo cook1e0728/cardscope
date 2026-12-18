@@ -716,8 +716,9 @@ async function runCollectionChecks(browser,viewport){
     assert.equal(await view(),'landing',`${label}: back returns to the home page`);
 
     // 行情頁：首頁最夯 → 看參考價漲跌 → 上一頁。
-    const more=page.locator('.rails-more a[data-spa]').first();
-    await waitForVisible(more,`${label}: home 最夯 has no 看參考價漲跌 link`);
+    // W28 首頁：漲跌榜底部的「看完整行情」進行情頁。
+    const more=page.locator('a.movers-more[data-spa]').first();
+    await waitForVisible(more,`${label}: home movers has no 看完整行情 link`);
     await more.click();
     await page.waitForFunction(()=>document.body.dataset.view==='market',undefined,{timeout:8000});
     assert.equal(new URL(page.url()).searchParams.get('view'),'market');
