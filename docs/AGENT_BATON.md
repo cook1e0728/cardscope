@@ -1,7 +1,7 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-19（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-19 03:45（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
@@ -12,14 +12,21 @@
 - 網站與社群共用規格：`docs/BRAND_VISUAL.md`。mina 復古純喫茶風格退場，PR #181 不合併（是否關閉待站長決定）。
 - 社群機器人（`C:\Users\99wye\Documents\cardseek-social-bot`）的 mina 樣式集中在 `src/html_renderer.py`；吉祥物用的 `assets/mascot_avatar.jpg` 不在 BRAND_RABBIT.md 清單，改版時要換。bot 正在跑，改模板前先停守護腳本。
 - 2026-12-19：站長確認 W27 手機版與 W28 手機互動（實機用 Tailscale HTTPS 試過，手感可以）。W28 在 `docs/design-previews/20261216/v10-w28/`（本機、未進版控）：熱門卡片跟手左右滑、放大層左右滑換卡＋下拉關閉＋陀螺儀傾斜（iOS 點按鈕取權限，不能用時自動擺動）、橫列 overscroll contain、觸控按壓回饋、Android 輕震。改動集中在 `shop-motion.js`、`w28.css`、`index.html` 的 `w27-mobile` 樣式區塊。
-- 2026-12-19 已搬進網站（分支 `theme-archive-demo`，本機 commit、未推、未上線）：
+- 2026-12-19 已搬進網站（後來隨 PR #183 上線）：
   - A（2e01eaa）`look-archive.css` 改 BRAND_VISUAL v1：墨／米白／芥末黃、青海波底、膠囊按鈕、去背煤炭（guide/point.png）、手機遊戲格兩欄＋寶可夢滿欄。W27 中雜誌封面跨頁、SELL/BUY/SOLD 價格說明、漲跌榜分段切換在正式站沒有對應區塊，沒搬。
   - B：放大層左右滑換卡（N / M 計數、←→、上下張鈕）、下拉關閉、陀螺儀／無感測器自動擺動（共用 look-effects.js）、橫列 overscroll contain＋snap、觸控按壓回饋、收藏輕震、`#moreTools` 與手機 `#sideNav` 下拉關閉。新測試 `test/mobile-w28-interactions.test.mjs`；測試 1542 全過。手勢只認觸控，滑鼠用按鈕。
   - 未驗：真手機實測（陀螺儀、iOS 權限、篩選抽屜下拉）；本機資料少，放大層換卡是用程式塞假清單測的。
 - 注意：上面 A、B 只「換皮」（配色、底紋、按鈕、手勢），首頁版面還是舊的，跟 W28 不一樣。原因是 12-18 的交接沒寫清楚範圍。完整範圍見下一節。
 - 2026-12-19 首頁已照 W28 重做（C 包，agy neon-high）：頂欄四格＋我的收藏冊數字、首屏大標＋搜尋＋7 大 TCG、熱門卡片封面跨頁（/api/hot-cards，全遊戲混合）、漲跌榜（/api/price-movers）、收藏冊小卡、本彈大獎（膠囊切換）、SELL／BUY／SOLD 說明、深墨頁尾、手機四格底部導覽。用 `design-preview`（4300，代理正式站 API）在 1440／375 看過；測試 1545 全過。Claude 驗收補了一條：手機首頁大標被 look-clean.css 藏掉，已在 look-archive.css 尾端顯示回來。
 - 已定（照建議）：熱門卡片不分遊戲、加遊戲標籤；漲跌榜不分遊戲、不做 PSA10（API 沒有）；搜尋提示不寫繪師（搜尋不支援）。
-- 下一步：站長用手機看（本機 4300）→ 決定推上線 → 改社群模板（social-bot `src/html_renderer.py`，先停 bot）。
+- 2026-12-19 已上線：PR #183 squash 94cf5d0，Worker 47d0201f。正式站 1440／375 實看正常、無橫捲。CI 冒煙檢查（scripts/beta-browser-smoke.mjs）跟著改：焦點框統一墨色外框（深底區塊芥末黃）、工具列第一列版本／稀有度／排序、手機搜尋框常駐頂欄、主導覽四顆。純前端，沒跑 KV 快照。
+- 社群機器人（2026-12-19，資料夾沒有 git，改前原檔在 `backup_20261219/` 與 `src/html_renderer.mina-20261219.py.bak`）：
+  - 4 種模板改 BRAND_VISUAL（米白青海波、墨膠囊標籤、芥末黃螢光筆、紅 ▲綠 ▼、右下煤炭落款 `assets/coal_idle.png`）；字型改本機（系統 Noto Sans TC＋`assets/fonts/Oswald-VF.ttf`，OFL）。樣張在 `output/brand_v1_samples/`。
+  - agy（gemini-4-hydrogen-medium）唯讀審流程，7 條全核對成立，已修：Threads 沒公開圖網址就擋下不發純文字；漲幅榜統一前 3 名；出圖失敗直接報錯、不退回舊星空 Pillow 圖；寫手（含 Claude CLI）改看預覽海報；錯過時段超過 2 小時改排下一個黃金時段；`!compare` 自動挑沒用過的題材。
+  - 尚未發過任何貼文。IG／Threads 要先設圖床：`.env` 的 R2_* 與 `PUBLIC_MEDIA_BASE_URL`（站長決定，需在 Cloudflare 開 R2 bucket）。
+  - 12-15 的 3 篇舊稿（mina 風格）還在待審，建議在 Discord 捨棄；週日 21:00 會自動備新稿（卡圖物語＋漲幅榜）。
+  - 注意：漲幅榜前幾名常是低價老卡暴漲（例 +907%），像資料異常，核准前要看。
+- 下一步：站長決定 R2 圖床 → 設 .env → 選一篇卡圖物語「立即發」做首發驗收（FB 留言、IG 輪播＋限動、Threads 多圖＋回覆）。新欄目候選：版本二選一投票、14 天跌幅撿漏榜。
 
 ## 首頁搬站範圍（2026-12-19 補，照 W28 重做首頁版面）
 - 參考：只看 `docs/design-previews/20261216/v10-w28/`（已含 W26、W27）。這個資料夾被 `.git/info/exclude` 排除、沒進版控，只在桌機上，不要刪；交給 agy 雲端環境時要另外附截圖。
