@@ -370,8 +370,9 @@ async function runViewport(browser,viewport){
     assert.deepEqual(smallTargets,[],`${viewport.name} controls under 44px`);
 
     if(viewport.width<=760){
-      await page.locator('nav.bottom [data-nav="search"]').click();
-      await page.waitForFunction(()=>document.activeElement?.id==='q',undefined,{timeout:5000});
+      // W28 四格底部導覽（首頁／圖鑑／行情／收藏冊）不再有搜尋鈕，搜尋框常駐在手機頂欄。
+      assert.deepEqual(await page.locator('nav.bottom [data-nav]').evaluateAll(items=>items.map(item=>item.dataset.nav)),['home','browse','market','collection'],`${viewport.name} bottom nav is home | browse | market | collection`);
+      await waitForVisible(page.locator('header.top #q'),`${viewport.name} the phone top bar lacks the search box`);
     }
 
     // Nineteen more real clicks make twenty IP switches in this viewport.
@@ -726,7 +727,7 @@ async function runCollectionChecks(browser,viewport){
     assert.match(await page.locator('#trendsSection').innerText(),/歐洲平台參考價，不是成交價/);
     await waitForVisible(page.locator('#eventsSection li').first(),`${label}: the market page lacks the card events`);
     assert.equal(await page.locator('#hero:visible, #homeRails:visible').count(),0,`${label}: the home hero and rails stay off the market page`);
-    assert.equal(await page.locator('[data-nav]:visible').count(),3,`${label}: the top bar keeps three buttons`);
+    assert.equal(await page.locator('header.top .nav [data-nav]:visible').count(),4,`${label}: the top bar keeps four buttons (home, browse, market, collection)`);
     assert.ok(await overflow()<=0,`${label}: market page overflows sideways`);
     await page.goBack();
     await page.waitForFunction(()=>document.body.dataset.view==='landing',undefined,{timeout:5000});
