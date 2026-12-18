@@ -117,7 +117,8 @@ test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip �
     ['spy-family', '130', '168'],
     ['oshi-no-ko', '146', '175'],
     ['bocchi-the-rock', '141', '171'],
-    ['attack-on-titan', '65', '115']
+    ['attack-on-titan', '65', '115'],
+    ['cho-kaguya-hime', '175', null]
   ]);
 
   const spyCfg = WEISS_TITLES.find(t => t.key === 'spy-family');

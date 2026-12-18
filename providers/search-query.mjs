@@ -60,6 +60,7 @@ const FRANCHISE_SERIES_GROUPS = [
   ['防風少年', 'WIND BREAKER', 'WBK'],
   ['轉生史萊姆', '史萊姆', '關於我轉生變成史萊姆這檔事', '転生したらスライムだった件', 'TSK'],
   ['進擊的巨人', '進撃の巨人', 'Attack on Titan', 'AOT'],
+  ['超時空輝夜姬', '超時空輝夜姬！', '超時空輝夜姫', '超かぐや姫', '超かぐや姫！', 'Cosmic Princess Kaguya', 'CPK'],
   ['藍色監獄', 'ブルーロック', 'BLK']
 ];
 

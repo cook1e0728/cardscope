@@ -177,7 +177,7 @@ test('1-C 熱門動漫作品捷徑與 1-A UNION ARENA 自動增量同步就緒',
   const ua = taxonomy.systems.find(s => s.id === 'union-arena');
   const frieren = ws.franchises.find(f => f.id === 'frieren');
   assert.equal(frieren.query, '芙莉蓮');
-  for (const [id, label] of [['spy-family', '間諜家家酒'], ['oshi-no-ko', '我推的孩子'], ['bocchi-the-rock', '孤獨搖滾'], ['attack-on-titan', '進擊的巨人']]) {
+  for (const [id, label] of [['spy-family', '間諜家家酒'], ['oshi-no-ko', '我推的孩子'], ['bocchi-the-rock', '孤獨搖滾'], ['attack-on-titan', '進擊的巨人'], ['cho-kaguya-hime', '超時空輝夜姬']]) {
     const item = ws.franchises.find(f => f.id === id);
     assert.ok(item && item.status === 'active' && item.query && Array.isArray(item.aliases) && item.aliases.length > 0, `WS franchise ${id} 欄位齊全`);
     assert.match(band, new RegExp(`'${id}':t\\('${label}'\\)`), `series-band.js 含 ${label}`);
