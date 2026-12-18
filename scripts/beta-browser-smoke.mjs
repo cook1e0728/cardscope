@@ -728,7 +728,7 @@ async function runCollectionChecks(browser,viewport){
     assert.match(await page.locator('#trendsSection').innerText(),/歐洲平台參考價，不是成交價/);
     await waitForVisible(page.locator('#eventsSection li').first(),`${label}: the market page lacks the card events`);
     assert.equal(await page.locator('#hero:visible, #homeRails:visible').count(),0,`${label}: the home hero and rails stay off the market page`);
-    assert.equal(await page.locator('header.top .nav [data-nav]:visible').count(),4,`${label}: the top bar keeps four buttons (home, browse, market, collection)`);
+    assert.equal(await page.locator(':is(header.top .nav, nav.bottom) [data-nav]:visible').count(),4,`${label}: the main nav (top bar on desktop, bottom bar on phones) keeps four buttons: home, browse, market, collection`);
     assert.ok(await overflow()<=0,`${label}: market page overflows sideways`);
     await page.goBack();
     await page.waitForFunction(()=>document.body.dataset.view==='landing',undefined,{timeout:5000});
