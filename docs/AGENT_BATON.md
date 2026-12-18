@@ -1,11 +1,17 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-15（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-18（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## 視覺定版與共用規格（2026-12-18，分支 `theme-archive-demo`）
+- 首頁定版 W26（青海波背景、次要字 `#524C42`）；手機修正版 W27。兩者都是本機預覽（`docs/design-previews/20261216/v10-w26`、`v10-w27`，未進版控），還沒套進網站程式。
+- 網站與社群共用規格：`docs/BRAND_VISUAL.md`。mina 復古純喫茶風格退場，PR #181 不合併（是否關閉待站長決定）。
+- 社群機器人（`C:\Users\99wye\Documents\cardseek-social-bot`）的 mina 樣式集中在 `src/html_renderer.py`；吉祥物用的 `assets/mascot_avatar.jpg` 不在 BRAND_RABBIT.md 清單，改版時要換。bot 正在跑，改模板前先停守護腳本。
+- 下一步：站長看 W27 → 套進網站 → 改社群模板。
 
 ## 遊戲王盒裝封面（2026-12-15，第二庫寫入）
 - 來源：TCGCSV（tcgcsv.com，每天匯出一次 TCGplayer 目錄）。條款寫明不需申請許可，只要求自訂 User-Agent（`CardSeekCatalog/1.0`）、請求間隔 100ms 以上、只從後端抓。圖片來自 `product-images.tcgplayer.com`，來源政策 `tcgplayer` 是 risk-accepted，CSP 已允許。YGOPRODeck 這些系列沒有圖。
