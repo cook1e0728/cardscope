@@ -4403,3 +4403,9 @@ html[data-cs-paused] body[data-view] :is(
 
 /* 手機首頁大標：look-clean 舊版在手機藏掉 .hero-intro，W28 手機首屏要有大標 */
 @media (max-width:760px){html.look-clean body[data-view="landing"] .hero-intro{display:block}}
+
+/* 焦點框統一：舊深色頂欄留下的米白框、按鈕內圈框在新淺底上看不見（CI 對比檢查要 ≥3:1）。
+   一律畫在元素外 2px，淺底用墨色；深底區塊（頁尾、桌機快捷列、熱門卡片封面、放大層）用芥末黃 */
+html.look-clean body[data-view] :focus-visible{outline-color:var(--bv-ink)!important;outline-offset:2px!important}
+html.look-clean body[data-view] :is(.brand-footer,.fab-bar,#homeRails .bento-hero,.card-zoom) :focus-visible{outline-color:var(--bv-mustard)!important}
+html.look-clean body[data-view="landing"] .ms:focus-visible{outline-color:var(--bv-mustard)!important;outline-offset:-4px!important}
