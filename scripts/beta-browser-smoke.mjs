@@ -290,8 +290,10 @@ async function runViewport(browser,viewport){
     const chooseRarity=async value=>{await rarityFilter.selectOption(String(value))};
     assert.equal(await page.locator('.filter-sheet-toggle, #filterSheet, .rarity-pills, .rarity-hud').count(),0,`${viewport.name} the old phone filter sheet and rarity quick-pick are gone`);
     await waitForVisible(rarityFilter,`${viewport.name} rarity filter missing`);
-    assert.deepEqual(await page.locator('#cardControls').evaluate(row=>[...row.children].filter(item=>!item.hidden).map(item=>item.id||item.className.split(' ')[0])),['cardViewSwitch','cardGroupSwitch','filter-field','filter-field','collectionState'],`${viewport.name} toolbar order: display | grouping | rarity | sort | collection state`);
-    assert.equal(await page.locator('#cardTools .filter-field:not([hidden])').count(),2,`${viewport.name} one rarity select and one sort select (the price filter only shows when verified prices exist), no second set`);
+    // 注意力三焦點重排：第一列只放版本、稀有度、排序；顯示、分組、收藏狀態收進「更多篩選與工具」。
+    assert.deepEqual(await page.locator('#cardControls').evaluate(row=>[...row.children].filter(item=>!item.hidden).map(item=>item.className.split(' ').slice(0,2).join(' '))),['filter-field filter-region','filter-field','filter-field'],`${viewport.name} toolbar first row: version | rarity | sort`);
+    assert.deepEqual(await page.locator('#moreToolsBody').evaluate(body=>['cardViewSwitch','cardGroupSwitch','collectionState'].filter(id=>body.querySelector('#'+id))),['cardViewSwitch','cardGroupSwitch','collectionState'],`${viewport.name} display, grouping and collection state live under more tools`);
+    assert.equal(await page.locator('#cardControls .filter-field:not([hidden])').count(),3,`${viewport.name} one version, one rarity and one sort select (the price filter only shows when verified prices exist), no second set`);
     const srValue=await rarityFilter.locator('option').evaluateAll(options=>options.find(option=>option.value==='SR'||/^SR(?:\b|（)/.test(option.textContent||''))?.value);
     assert.ok(srValue,`${viewport.name} fixture should expose an SR rarity option`);
     await chooseRarity(srValue);
