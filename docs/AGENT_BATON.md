@@ -17,7 +17,9 @@
   - B：放大層左右滑換卡（N / M 計數、←→、上下張鈕）、下拉關閉、陀螺儀／無感測器自動擺動（共用 look-effects.js）、橫列 overscroll contain＋snap、觸控按壓回饋、收藏輕震、`#moreTools` 與手機 `#sideNav` 下拉關閉。新測試 `test/mobile-w28-interactions.test.mjs`；測試 1542 全過。手勢只認觸控，滑鼠用按鈕。
   - 未驗：真手機實測（陀螺儀、iOS 權限、篩選抽屜下拉）；本機資料少，放大層換卡是用程式塞假清單測的。
 - 注意：上面 A、B 只「換皮」（配色、底紋、按鈕、手勢），首頁版面還是舊的，跟 W28 不一樣。原因是 12-18 的交接沒寫清楚範圍。完整範圍見下一節。
-- 下一步：照下一節重做首頁 → 站長用手機看 → 決定推上線 → 改社群模板（social-bot `src/html_renderer.py`，先停 bot）。
+- 2026-12-19 首頁已照 W28 重做（C 包，agy neon-high）：頂欄四格＋我的收藏冊數字、首屏大標＋搜尋＋7 大 TCG、熱門卡片封面跨頁（/api/hot-cards，全遊戲混合）、漲跌榜（/api/price-movers）、收藏冊小卡、本彈大獎（膠囊切換）、SELL／BUY／SOLD 說明、深墨頁尾、手機四格底部導覽。用 `design-preview`（4300，代理正式站 API）在 1440／375 看過；測試 1545 全過。Claude 驗收補了一條：手機首頁大標被 look-clean.css 藏掉，已在 look-archive.css 尾端顯示回來。
+- 已定（照建議）：熱門卡片不分遊戲、加遊戲標籤；漲跌榜不分遊戲、不做 PSA10（API 沒有）；搜尋提示不寫繪師（搜尋不支援）。
+- 下一步：站長用手機看（本機 4300）→ 決定推上線 → 改社群模板（social-bot `src/html_renderer.py`，先停 bot）。
 
 ## 首頁搬站範圍（2026-12-19 補，照 W28 重做首頁版面）
 - 參考：只看 `docs/design-previews/20261216/v10-w28/`（已含 W26、W27）。這個資料夾被 `.git/info/exclude` 排除、沒進版控，只在桌機上，不要刪；交給 agy 雲端環境時要另外附截圖。

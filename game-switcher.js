@@ -84,15 +84,28 @@
   const visible=node=>Boolean(node&&node.getClientRects().length);
   const behavior=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
   const navigate={
+    home(){
+      const view=document.body?.dataset?.view;
+      if(view!=='landing'||document.getElementById('cardsSection')?.classList.contains('has-results')){
+        if(typeof scope.openView==='function')return Promise.resolve(scope.openView('')).then(()=>scrollTo({top:0,behavior:behavior()}));
+        if(typeof scope.choose==='function')return Promise.resolve(scope.choose('all')).then(()=>scrollTo({top:0,behavior:behavior()}));
+      }
+      scrollTo({top:0,behavior:behavior()});
+    },
     search(){
       const box=[document.getElementById('heroQ'),document.getElementById('q')].find(visible);
+      if(!box&&typeof scope.openView==='function')return Promise.resolve(scope.openView('')).then(()=>{scrollTo({top:0,behavior:behavior()});document.getElementById('heroQ')?.focus({preventScroll:true})});
       scrollTo({top:0,behavior:behavior()});box?.focus({preventScroll:true});box?.select?.();
     },
     browse(){
-      // 我的收藏、行情沒有遊戲列：先回首頁再跳到遊戲列
-      if(['collection','market','list'].includes(document.body?.dataset?.view)&&typeof scope.openView==='function')return Promise.resolve(scope.openView('')).then(()=>navigate.browse());
-      const tabs=document.getElementById('channels');if(!tabs)return;
-      scope.scrollBelowHeader?.(tabs,8);(tabs.querySelector('.channel.on')||tabs.querySelector('.channel'))?.focus({preventScroll:true});
+      // 我的收藏、行情、關於、隱私頁沒有遊戲列：先回首頁再跳到遊戲列
+      if(['collection','market','list','about','privacy'].includes(document.body?.dataset?.view)&&typeof scope.openView==='function')return Promise.resolve(scope.openView('')).then(()=>navigate.browse());
+      const target=document.getElementById('sec-games')||document.getElementById('channels');if(!target)return;
+      scope.scrollBelowHeader?.(target,8);(target.querySelector('.channel.on')||target.querySelector('.channel'))?.focus({preventScroll:true});
+    },
+    market(){
+      if(typeof scope.openView==='function')return scope.openView('market');
+      location.href='/?view=market';
     },
     // 我的收藏是獨立一頁（?view=collection，ui-enhancements.js 的 window.openCollection 走 navigation-state.js 的 window.openView）。沒有它時，退回用遊戲頁的收藏控制項：
     // a game page's "只看收藏" filter and 我的收藏 summary (a game is chosen first when none is open).

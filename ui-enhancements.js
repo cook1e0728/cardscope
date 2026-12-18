@@ -665,7 +665,7 @@ function setWatchQuantity(id,quantity){
   const key=String(id),previous=watchQuantity(key),next=Math.max(0,Math.min(999,Number(quantity)||0));
   const beforeCard=(typeof renderedCards!=='undefined'&&renderedCards.get?.(key))||(typeof cardForWatch==='function'?cardForWatch(key):null);
   if(next)watchlist[key]=next;else delete watchlist[key];
-  touchMeta(key);persistCollection();repaintCollected(key,previous,next);globalThis.homeRails?.refreshCollect?.();
+  touchMeta(key);persistCollection();repaintCollected(key,previous,next);globalThis.homeRails?.refreshCollect?.();globalThis.syncBinderBadges?.();
   if(previous!==next&&typeof announceLive==='function'){
     const label=beforeCard&&typeof name==='function'?name(beforeCard):key;
     const total=typeof collectionTotal==='function'?collectionTotal():0;
@@ -1009,6 +1009,14 @@ function detailZoomList(){
     }
   };
 }
+
+// 供首頁封面跨頁與大獎橫列共用放大檢視，保留高解析圖與浮水印旗標
+window.openRailCardZoom=(row,list,index=0,onChange)=>{
+  const item=zoomItemFromCard(row);
+  if(!item?.sources?.length)return false;
+  openCardZoom(item.sources,item.alt,{embeddedSample:item.embeddedSample,suppressOverlay:item.suppressOverlay,list:Array.isArray(list)&&list.length>1?{items:list,index,onChange}:null});
+  return true;
+};
 
 function closeCardZoom(){
   const zoom=$('cardZoom');
@@ -1720,6 +1728,25 @@ window.collectRailCard=row=>{
   renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||''});
   return toggleFavorite(key);
 };
+// 供頂欄徽章、底部導覽與首頁「我的收藏冊」小卡讀取真實收藏數與最近收藏的卡圖
+window.cardscopeCollectionSummary=()=>{
+  const ids=Object.keys(watchlist).filter(id=>watchQuantity(id)>0);
+  const recent=ids.slice(-3).reverse().map(id=>{
+    const meta=watchlistMeta[id]||{},card=cardForWatch(id);
+    const rawImg=meta.image||(card?image(card):'')||'';
+    const img=rawImg&&(typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg);
+    const label=(meta.v?name(meta):card?name(card):'')||meta.officialCardNumber||id;
+    return {cardId:id,game:meta.game||card?.game||'',name:label,imageUrl:img||''};
+  });
+  const seriesSet=new Set(ids.map(id=>watchlistMeta[id]?.seriesId||cardForWatch(id)?.seriesId).filter(Boolean));
+  return {count:ids.length,recent,synced:typeof syncState!=='undefined'&&Boolean(syncState),seriesCount:seriesSet.size};
+};
+function syncBinderBadges(){
+  const summary=window.cardscopeCollectionSummary();
+  for(const el of document.querySelectorAll?.('[data-binder-count]')||[])el.textContent=String(summary.count);
+  globalThis.homeRails?.refreshBinder?.();
+}
+window.syncBinderBadges=syncBinderBadges;
 // 換版本載入中（#detail[aria-busy]）舊內容只是變淡：pointer-events 擋得了滑鼠，鍵盤的 Enter／Space／方向鍵還要在捕獲階段另外擋；Escape、Tab 照常。
 (()=>{const busy=event=>$('detail')?.getAttribute('aria-busy')==='true'&&event.target?.closest?.('#detail'),stop=event=>{event.preventDefault();event.stopPropagation()};document.addEventListener('click',event=>{if(busy(event))stop(event)},true);document.addEventListener('keydown',event=>{if(busy(event)&&['Enter',' ','ArrowLeft','ArrowRight','Home','End'].includes(event.key))stop(event)},true)})();
 
@@ -2173,7 +2200,7 @@ function importPreviewHtml(){
   const badList=bad.slice(0,20).map(p=>`<li>${p.line!=null?`第 ${p.line} 列：${e(p.reason)}`:`第 ${p.index} 筆：${e(p.reason)}`}</li>`).join('');
   return `<section class="coll-import" id="collImport" aria-label="匯入預覽"><h3 id="collImportTitle" tabindex="-1">${e(heading)}</h3><p class="meta">${e(pending.fileName)}（${e(kind)}，共 ${parsed.rows} 筆資料）。按下確認前不會改動你的收藏；同一張卡取較大的數量，不會相加，重複匯入不會翻倍。</p>${isExt?'<p class="meta">外部檔案的購入價幣別不明，沒有匯入成本，可在卡片上自行填寫。</p>':''}<p class="coll-import-counts" role="status"><b>將新增 ${plan.added} 筆、更新 ${plan.updated} 筆、略過 ${bad.length} 筆格式錯誤</b>${replace?`；移除目前有、檔案裡沒有的 ${plan.removed} 筆`:''}${plan.unchanged?`（另有 ${plan.unchanged} 筆內容相同，不變）`:''}</p>${bad.length?`<details><summary>看略過的原因（${bad.length>20?'前 20 筆':`${bad.length} 筆`}）</summary><ul>${badList}</ul></details>`:''}${empty?'<p class="coll-skip">檔案裡沒有可匯入的資料。</p>':''}<label class="coll-replace"><input type="checkbox" data-coll-replace${replace?' checked':''}${empty?' disabled':''}> 以匯入檔取代全部（目前的收藏會被刪除，會再問一次）</label><div class="coll-import-actions"><button type="button" data-coll-import-confirm${empty||nothing?' disabled':''}>${replace?'取代全部收藏':'確認匯入'}</button><button type="button" data-coll-import-cancel>取消</button></div></section>`;
 }
-function refreshGrid(){window.homeRails?.refreshCollect?.();if(inCollectionView()){renderCollectionPage();renderDetailCollect();return}if(inSharedListView()){renderSharedListPage();renderDetailCollect();return}renderWatchlistSummary();if($('cards')&&typeof currentCardRows!=='undefined')cards(currentCardRows,true);renderDetailCollect()}
+function refreshGrid(){window.homeRails?.refreshCollect?.();globalThis.syncBinderBadges?.();if(inCollectionView()){renderCollectionPage();renderDetailCollect();return}if(inSharedListView()){renderSharedListPage();renderDetailCollect();return}renderWatchlistSummary();if($('cards')&&typeof currentCardRows!=='undefined')cards(currentCardRows,true);renderDetailCollect()}
 
 // 把 items 寫回三個既有 localStorage 鍵；畫面快照（名稱、圖、地區）依 id 沿用。
 function applyItems(items){
@@ -3565,3 +3592,4 @@ renderAccountAvatar();
   for(const type of ['pointerdown','keydown','wheel'])document.addEventListener(type,hide,{passive:true,capture:true});
   window.addEventListener('scroll',hide,{passive:true,capture:true});window.addEventListener('blur',hide);
 })();
+if(typeof document!=='undefined')syncBinderBadges();

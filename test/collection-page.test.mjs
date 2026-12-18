@@ -20,15 +20,16 @@ test('route: 我的收藏 and 行情 are SPA views — pushState then restore, p
   assert.match(nav, /game:allowedGames\.has\(requestedGame\)&&!\['collection','market','list'\]\.includes\(view\)\?requestedGame:'all'/, 'these pages belong to no game');
   assert.match(ui, /function openCollection\(\)\{return window\.openView\?\.\('collection'\)\}/);
   assert.match(switcher, /scope\.openCollection\(\)/, '頂欄與底部導覽的收藏鈕走 openCollection');
-  assert.match(switcher, /\['collection','market','list'\]\.includes\(document\.body\?\.dataset\?\.view\)&&typeof scope\.openView==='function'\)return Promise\.resolve\(scope\.openView\(''\)\)/, '圖鑑鈕從這些獨立頁先回首頁');
+  assert.match(switcher, /\['collection','market','list','about','privacy'\]\.includes\(document\.body\?\.dataset\?\.view\)&&typeof scope\.openView==='function'\)return Promise\.resolve\(scope\.openView\(''\)\)/, '圖鑑鈕從這些獨立頁先回首頁');
   assert.doesNotMatch(ui + html, /collectionDialog|collection-dialog|showModal\(\).*collection/, 'the old collection dialog is gone');
 });
 
-test('market page entries: home 最夯 link (a[data-spa]), the collection page text link, the footer link; the top bar stays at three buttons', () => {
-  assert.match(rails, /<p class="rails-more"><a href="\/\?view=market" data-spa>\$\{t\('看參考價漲跌'\)\}<\/a><\/p>/);
+test('market page entries: header/bottom nav, homepage movers & prizes links (a[data-spa]), the collection page text link, and the footer link', () => {
+  assert.match(rails, /href="\/\?view=market" data-spa>\$\{t\('看參考價漲跌'\)\} →<\/a>/);
+  assert.match(rails, /href="\/\?view=market" data-spa>\$\{t\('看完整行情'\)\} →<\/a>/);
   assert.match(ui, /<a class="coll-market-link" href="\/\?view=market" data-spa>看卡牌行情<\/a>/);
   assert.match(html, /<a href="\/\?view=market" data-spa>行情<\/a>/);
-  assert.equal((html.match(/<nav class="bottom"[\s\S]*?<\/nav>/)[0].match(/<button /g) || []).length, 3);
+  assert.equal((html.match(/<nav class="bottom"[\s\S]*?<\/nav>/)[0].match(/<button /g) || []).length, 4);
   assert.match(html, /<h2 id="marketTitle" role="heading" aria-level="1" tabindex="-1" data-i18n>行情<\/h2>/);
   assert.match(events, /if\(view\.view!=='market'\)\{section\.hidden=true;return\}/, 'events are fetched only on the market page');
 });

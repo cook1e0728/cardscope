@@ -213,7 +213,7 @@
   // 「圖鑑」：手機開選單；桌機在遊戲頁跳到側欄（收合著就先展開）；首頁沒有側欄，交回 game-switcher.js 原本的捲動
   doc.addEventListener('click',event=>{
     const button=event.target.closest?.('[data-nav="browse"]');if(!button)return;
-    if(['collection','market','list'].includes(body.dataset.view))return;// 這些獨立頁的「圖鑑」回首頁（game-switcher.js）
+    if(['collection','market','list','about','privacy'].includes(body.dataset.view))return;// 這些獨立頁的「圖鑑」回首頁（game-switcher.js）
     const m=mode();
     if(m==='sheet'||(m==='drawer'&&sideOn())){event.stopImmediatePropagation();if(isOpen())close();else open(button);return}
     if(m==='inline'&&sideOn()){

@@ -9,13 +9,15 @@ const [html,railsSrc,moversSrc,css]=await Promise.all(['index.html','home-rails.
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 const moverRow=(i,extra={})=>({cardId:`pokemon-up-${i}`,name:`漲幅卡 ${i}`,cardNumber:`${i}/100`,seriesCode:'SV5',changePercent:80-i,imageUrl:`https://img.example/${i}.png`,from:{date:'2026-10-29',amount:10,amountTwd:350},to:{date:'2026-11-11',amount:18,amountTwd:630},...extra});
+const moverBody=(n=6)=>({data:{up:Array.from({length:n},(_,i)=>moverRow(i+1)),down:Array.from({length:n},(_,i)=>moverRow(i+1,{changePercent:-30,cardId:`pokemon-down-${i}`}))},meta:{windowDays:14,minAmount:5,note:''}});
+const eventBody={data:[{date:'2099-12-01',game:'pokemon',title:'<script>1</script>新彈'},{date:'2026-01-01',game:'yugioh',title:'舊聞'},null,{date:3,title:'壞資料'}],meta:{}};
 const prizeRow=(i,extra={})=>({cardId:`onepiece-op17-${i}`,name:`大獎卡 ${i}`,cardNumber:`OP17-11${i}`,rarity:'SEC',altArt:false,seriesCode:'OP-17',game:'onepiece',imageUrl:`https://img.example/p${i}.png`,...extra});
 const prizes=(games,pinned=[])=>({pinned,games,meta:{windowDays:90}});
 const hotRow=(i,extra={})=>({cardId:`pokemon-hot-${i}`,name:`熱門卡 ${i}`,nameJa:'ホット',cardNumber:`${i}/190`,seriesCode:'SV6a',seriesName:'夜之狂亂',game:'pokemon',imageUrl:`https://img.example/h${i}.png`,...extra});
 
 // 兩支 script 跑在同一個假的 window 裡（和瀏覽器一樣：home-rails 向 price-movers 要共用的請求）。
-function load({responses={},doc}={}){
-  const calls=[],ctx={infoTip:(label,body)=>`[ⓘ ${label}|${body}]`,setTimeout:()=>0,document:doc};
+function load({responses={},doc,runTimers=false}={}){
+  const calls=[],ctx={infoTip:(label,body)=>`[ⓘ ${label}|${body}]`,setTimeout:runTimers?(fn=>{fn();return 0}):(()=>0),document:doc};
   ctx.window=ctx;
   ctx.fetch=url=>{calls.push(url);const r=responses[url];return r instanceof Error?Promise.reject(r):Promise.resolve(r||{ok:false,status:404,json:async()=>({})})};
   vm.createContext(ctx);
@@ -57,28 +59,33 @@ test('最熱：卡名、卡號、圖片網址都跳脫；點卡用 data-do="open
   assert.match(out,/圖片待補/,'沒有圖網址時直接顯示待補');
 });
 
-test('最夯＝本彈大獎：每個遊戲一排、標題寫遊戲與系列；手動置頂排最前；異圖有文字標記；ⓘ 寫明挑法；留著去行情頁的連結',()=>{
+test('最夯＝本彈大獎：遊戲膠囊切換、顯示系列名、手動置頂排最前、異圖有標記、ⓘ 寫明挑法、留著去行情頁的連結',()=>{
   const {rails}=load();
-  const out=rails.trendingPanel(prizes([{game:'onepiece',seriesName:'世界最強的戰士',data:[prizeRow(1,{altArt:true}),prizeRow(2)]},{game:'pokemon',seriesName:'30th CELEBRATION',data:[prizeRow(3,{game:'pokemon',rarity:'SAR',referencePrice:{amountTwd:1234.4}})]}],[prizeRow(9,{name:'置頂卡'})]));
-  assert.match(out,/本彈大獎/);
-  assert.equal(out.match(/<a class="trend-card"/g).length,4);
-  assert.ok(out.indexOf('精選')<out.indexOf('世界最強的戰士')&&out.indexOf('置頂卡')<out.indexOf('大獎卡 1'),'置頂在自動挑選之前');
-  assert.match(out,/<span class="trend-card-meta"><span class="tc-no" title="OP17-111">OP17-111<\/span><span class="card-rarity" data-tier="top">SEC<\/span><\/span>/,'同卡牆：卡號＋稀有度膠囊同一行');
-  assert.match(out,/<span class="tc-alt">異圖<\/span>/,'異圖標在卡圖角上');
+  const body=prizes([{game:'onepiece',seriesName:'世界最強的戰士',data:[prizeRow(1,{altArt:true}),prizeRow(2)]},{game:'pokemon',seriesName:'30th CELEBRATION',data:[prizeRow(3,{game:'pokemon',rarity:'SAR',referencePrice:{amountTwd:1234.4}})]}],[prizeRow(9,{name:'置頂卡'})]);
+  const outPinned=rails.trendingPanel(body);
+  assert.match(outPinned,/本彈大獎/);
+  assert.match(outPinned,/data-prize-game="pinned" aria-pressed="true"/,'手動置頂排第一顆膠囊並預設選中');
+  assert.match(outPinned,/置頂卡/);
+  assert.match(outPinned,/data-prize-game="onepiece"/);
+  assert.match(outPinned,/data-prize-game="pokemon"/);
+  const outOp=rails.trendingPanel(body,{},'onepiece');
+  assert.equal(outOp.match(/<article class="prize-card"/g).length,2);
+  assert.match(outOp,/世界最強的戰士/);
+  assert.match(outOp,/<span class="tc-alt">異圖<\/span>/,'異圖標在卡圖角上');
+  assert.match(outOp,/<span class="card-rarity" data-tier="top">SEC<\/span>/);
+  assert.match(outOp,/data-do="openCard" data-arg="onepiece-op17-1"/);
   const numberedAlt=rails.trendingPanel(prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1,{cardId:'onepiece-official-op17-118-p2',altArt:true}),prizeRow(2,{cardId:'onepiece-official-op17-119-p1',altArt:false})]}]));
   assert.match(numberedAlt,/<span class="tc-alt">異圖 2<\/span>/,'cardId 結尾 -p2 顯示異圖 2');
   assert.match(numberedAlt,/<span class="tc-alt">異圖 1<\/span>/,'cardId 結尾 -p1 顯示異圖 1');
-  assert.match(out,/置頂卡<\/b><\/div><span class="trend-card-meta">.*?<\/span><\/span><small>OP-17<\/small>/,'精選那排卡上寫遊戲與系列');
-  assert.doesNotMatch(out.slice(out.indexOf('世界最強的戰士')),/<small>OP-17/,'各遊戲那排已有標題，卡上不重複');
-  assert.match(out,/<strong class="trend-price">NT\$1,234<\/strong><small>參考價（約）<\/small>/,'寶可夢有參考價才顯示，金額獨立放大');
+  const outPk=rails.trendingPanel(body,{},'pokemon');
+  assert.match(outPk,/<span class="prize-price mono-num">NT\$ 1,234<\/span><small class="prize-price-note">參考價（約）<\/small>/,'寶可夢有參考價才顯示，金額採 NT$ 千分位');
   const tiers=rails.trendingPanel(prizes([{game:'union-arena',seriesName:'x',data:[prizeRow(1,{rarity:'SR★★★'}),prizeRow(2,{rarity:'SR★★★'}),prizeRow(3,{rarity:'SR★★'}),prizeRow(4,{rarity:'SR★'}),prizeRow(5,{rarity:'UR'})]}]));
   assert.deepEqual([...tiers.matchAll(/data-tier="(\w+)"/g)].map(m=>m[1]),['top','top','high','mid','mid'],'每排第一種稀有度金、第二種銀、其餘銅');
-  assert.match(rails.trendingPanel(prizes([{game:'pokemon',seriesName:'x',data:[prizeRow(4,{game:'pokemon',referencePrice:{amountTwd:840},priceRegion:'JP'})]}])),/NT\$840<\/strong><small>日版參考價（約）/,'借日版價格要寫明');
-  assert.match(rails.trendingPanel(prizes([{game:'pokemon',seriesName:'x',data:[prizeRow(4,{game:'pokemon'})]}])),/<strong class="trend-price is-none">—<\/strong><small>目前沒有參考價<\/small>/,'寶可夢沒有參考價也佔同一個位置，卡片排版一致');
-  assert.doesNotMatch(out.slice(0,out.indexOf('30th')),/trend-price/,'其他遊戲不放價格');
-  assert.match(out,/\[ⓘ 本彈大獎怎麼挑\|[^\]]*近 90 天[^\]]*參考價不是成交價/);
-  assert.match(out,/<a href="\/\?view=market" data-spa>看參考價漲跌<\/a>/);
-  assert.match(out,/data-do="openCard" data-arg="onepiece-op17-1"/);
+  assert.match(rails.trendingPanel(prizes([{game:'pokemon',seriesName:'x',data:[prizeRow(4,{game:'pokemon',referencePrice:{amountTwd:840},priceRegion:'JP'})]}])),/NT\$ 840<\/span><small class="prize-price-note">日版參考價（約）/,'借日版價格要寫明');
+  assert.match(rails.trendingPanel(prizes([{game:'pokemon',seriesName:'x',data:[prizeRow(4,{game:'pokemon'})]}])),/<span class="prize-price is-none">—<\/span><small class="prize-price-note">目前沒有參考價<\/small>/,'寶可夢沒有參考價也佔同一個位置，卡片排版一致');
+  assert.doesNotMatch(outOp,/prize-price/,'其他遊戲不放價格');
+  assert.match(outOp,/\[ⓘ 本彈大獎怎麼挑\|[^\]]*近 90 天[^\]]*參考價不是成交價/);
+  assert.match(outOp,/<a class="text-action" href="\/\?view=market" data-spa>看參考價漲跌 →<\/a>/);
 });
 
 test('最夯：讀取中與沒有資料時各一句話；卡名、系列名跳脫',()=>{
@@ -105,24 +112,34 @@ test('本彈大獎：一彈有多個版本時出現日版／台版切換，預�
 
 // ---- init：用最小的假 DOM 走一遍三排的載入、失敗路徑與 ☆ ----
 function fakeDom(){
-  const panels=Object.fromEntries(['latest','trending','hot'].map(id=>[id,{hidden:false,innerHTML:'',focused:false,focus(){this.focused=true}}]));
+  const panels=Object.fromEntries(['latest','hot','movers','binder','trending'].map(id=>[id,{hidden:false,innerHTML:'',focused:false,focus(){this.focused=true}}]));
+  const eventsEl={hidden:true,innerHTML:''};
   const handlers={},buttons=[];
   const section={dataset:{},addEventListener:(type,fn)=>{const prev=handlers[type];handlers[type]=prev?event=>{prev(event);fn(event)}:fn}};
-  const doc={getElementById:id=>id==='homeRails'?section:id.startsWith('railsPanel-')?panels[id.slice(11)]:null,querySelectorAll:()=>buttons};
-  return {doc,panels,section,handlers,buttons,visible:()=>Object.keys(panels).filter(id=>!panels[id].hidden)};
+  const doc={getElementById:id=>id==='homeRails'?section:id==='homeEvents'?eventsEl:id.startsWith('railsPanel-')?panels[id.slice(11)]:null,querySelectorAll:()=>buttons};
+  return {doc,panels,eventsEl,section,handlers,buttons,visible:()=>Object.keys(panels).filter(id=>!panels[id].hidden)};
 }
 
-test('三排直接顯示：最熱與大獎各打一次 API、都畫出來；首頁不打 /api/price-movers（漲跌榜只在行情頁）',async()=>{
+test('W28 首頁 Bento：熱門、漲跌榜、本彈大獎、時事皆請求真實 API 並正確呈現',async()=>{
   const dom=fakeDom();
-  const {calls}=load({doc:dom.doc,responses:{'/api/hot-cards':ok({data:[1,2,3,4,5,6].map(i=>hotRow(i)),meta:{windowDays:7,minOpens:3}}),'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[1,2,3,4,5,6].map(i=>prizeRow(i))}]))}});
+  const {calls}=load({doc:dom.doc,responses:{
+    '/api/hot-cards':ok({data:[1,2,3,4,5,6].map(i=>hotRow(i)),meta:{windowDays:7,minOpens:3}}),
+    '/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[1,2,3,4,5,6].map(i=>prizeRow(i))}])),
+    '/api/price-movers':ok(moverBody()),
+    '/api/market-events':ok(eventBody)
+  }});
   assert.match(dom.panels.hot.innerHTML,/讀取中/,'資料回來前先說讀取中');
   await tick();await tick();await tick();
-  assert.deepEqual(dom.visible(),['latest','trending','hot']);
+  assert.deepEqual(dom.visible(),['latest','hot','movers','binder','trending']);
   assert.match(dom.panels.hot.innerHTML,/熱門卡 1/);
+  assert.match(dom.panels.movers.innerHTML,/漲跌榜/);
+  assert.match(dom.panels.movers.innerHTML,/NT\$ 630/);
   assert.match(dom.panels.trending.innerHTML,/大獎卡 1/);
-  assert.equal(calls.filter(url=>url==='/api/price-movers').length,0);
+  assert.equal(dom.eventsEl.hidden,false);
+  assert.equal(calls.filter(url=>url==='/api/price-movers').length,1);
   assert.equal(calls.filter(url=>url==='/api/pack-prizes').length,1);
   assert.equal(calls.filter(url=>url==='/api/hot-cards').length,1);
+  assert.equal(calls.filter(url=>url==='/api/market-events').length,1);
 });
 
 test('預設：/api/hot-cards 404、空陣列時兩排都是安靜的空白狀態，不藏起來',async()=>{
@@ -132,7 +149,7 @@ test('預設：/api/hot-cards 404、空陣列時兩排都是安靜的空白狀�
     await tick();await tick();await tick();
     assert.match(dom.panels.hot.innerHTML,/熱門排行統計中/);
     assert.match(dom.panels.trending.innerHTML,/近期沒有新彈的大獎資料/);
-    assert.deepEqual(dom.visible(),['latest','trending','hot']);
+    assert.deepEqual(dom.visible(),['latest','hot','movers','binder','trending']);
   }
 });
 
@@ -161,51 +178,59 @@ test('最夯：不收壞資料列，整排都壞就不畫那一排',async()=>{
   const dom=fakeDom();
   load({doc:dom.doc,responses:{'/api/pack-prizes':ok({pinned:[null,{name:'沒有 id'}],games:[{game:'pokemon',data:[{cardId:'x'},null,'bad']},{game:'weiss-schwarz',data:[null]},null],meta:{}})}});
   await tick();await tick();await tick();
-  assert.equal(dom.panels.trending.innerHTML.match(/<a class="trend-card"/g).length,1);
-  assert.doesNotMatch(dom.panels.trending.innerHTML,/rails-sub">(?:精選|weiss)/);
+  assert.equal(dom.panels.trending.innerHTML.match(/<article class="prize-card"/g).length,1);
+  assert.doesNotMatch(dom.panels.trending.innerHTML,/data-prize-game="(?:pinned|weiss-schwarz)"/);
 });
 
-test('榜上只有 1–5 張卡：那一排不顯示；0 張或 6 張以上照舊',async()=>{
+test('熱門卡片：1–5 張也正常顯示封面跨頁；0 張時改用本彈大獎真實卡不造假；兩者皆空顯示安靜空狀態',async()=>{
   const dom=fakeDom();
-  load({doc:dom.doc,responses:{'/api/hot-cards':ok({data:[hotRow(1),hotRow(2),hotRow(3)],meta:{}}),'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[1,2,3,4,5,6].map(i=>prizeRow(i))}]))}});
+  load({doc:dom.doc,responses:{'/api/hot-cards':ok({data:[hotRow(1),hotRow(2),hotRow(3)],meta:{}}),'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[1,2,3].map(i=>prizeRow(i))}]))}});
   await tick();await tick();await tick();
-  assert.deepEqual(dom.visible(),['latest','trending'],'最熱只有 3 張，藏起來；最夯 6 張，留著');
-  const few=fakeDom();
-  load({doc:few.doc,responses:{'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1),prizeRow(2)]}],[prizeRow(3)]))}});
+  assert.equal(dom.panels.hot.hidden,false,'1–5 張熱門卡不再藏起來');
+  assert.match(dom.panels.hot.innerHTML,/熱門卡 1/);
+  assert.match(dom.panels.hot.innerHTML,/data-cover-pick="2"/);
+  const fallback=fakeDom();
+  load({doc:fallback.doc,responses:{'/api/hot-cards':ok({data:[],meta:{}}),'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1),prizeRow(2)]}]))}});
   await tick();await tick();await tick();
-  assert.equal(few.panels.trending.hidden,true,'精選＋各遊戲合計只有 3 張，最夯藏起來');
+  assert.match(fallback.panels.hot.innerHTML,/大獎卡 1/,'熱門 0 張改用本彈大獎真實卡');
+  assert.match(fallback.panels.hot.innerHTML,/本彈大獎精選/);
   const none=fakeDom();load({doc:none.doc,responses:{'/api/pack-prizes':ok(prizes([])),'/api/hot-cards':ok({data:[]})}});
   await tick();await tick();await tick();
-  assert.deepEqual(none.visible(),['latest','trending','hot'],'0 張沿用安靜的空白狀態');
+  assert.match(none.panels.hot.innerHTML,/熱門排行統計中/,'兩者皆空沿用安靜的空白狀態');
 });
 
-test('☆：卡片與 ☆ 是同一格裡並排的兩顆按鈕（不巢狀）；狀態跟收藏數量；點 ☆ 把那一列交給 collectRailCard；refreshCollect 就地更新',async()=>{
+test('收藏按鈕：不巢狀包在連結內、狀態跟收藏數量、點擊交給 collectRailCard、refreshCollect 就地更新',async()=>{
   const dom=fakeDom();
-  const {ctx,rails}=load({doc:dom.doc,responses:{'/api/hot-cards':ok({data:[1,2,3,4,5,6].map(i=>hotRow(i,i===1?{name:'<b>壞</b>'}:{})),meta:{}})}});
-  const owned={'pokemon-hot-2':3},got=[];
+  const {ctx,rails}=load({doc:dom.doc,responses:{'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[1,2,3].map(i=>prizeRow(i,i===1?{name:'<b>壞</b>'}:{}))}]))}});
+  const owned={'onepiece-op17-2':3},got=[];
   ctx.railCollectQuantity=id=>owned[id]||0;ctx.collectRailCard=row=>got.push(row);
   await tick();await tick();await tick();
-  const out=dom.panels.hot.innerHTML;
-  assert.equal(out.match(/<div class="trend-cell"><a class="trend-card"[^]*?<\/a><button type="button" class="favorite-toggle rail-collect"/g).length,6);
-  assert.doesNotMatch(out.replace(/<(?:button|a)[^>]*>/g,'B').replace(/<\/(?:button|a)>/g,'E'),/B[^E]*B/,'沒有按鈕或連結互相包住');
-  assert.match(out,/data-rail-collect="pokemon-hot-1" data-rail-name="&lt;b&gt;壞&lt;\/b&gt;" aria-pressed="false" aria-label="加入我的收藏：&lt;b&gt;壞&lt;\/b&gt;"[^>]*>☆</);
-  assert.match(out,/data-rail-collect="pokemon-hot-2"[^>]*aria-pressed="true" aria-label="已收藏：熱門卡 2，按一下取消"[^>]*>★</);
-  const target={dataset:{railCollect:'pokemon-hot-3'}};
-  dom.handlers.click({target:{closest:()=>target}});
-  assert.equal(got.length,1);assert.equal(got[0].cardId,'pokemon-hot-3');assert.equal(got[0].game,'pokemon');
+  const out=dom.panels.trending.innerHTML;
+  assert.equal(out.match(/class="collect-btn rail-collect/g).length,3);
+  assert.doesNotMatch(out.replace(/<(?:button|a)\b[^>]*>/g,'\u0001').replace(/<\/(?:button|a)>/g,'\u0002'),/\u0001[^\u0002]*\u0001/,'沒有按鈕或連結互相包住');
+  assert.match(out,/data-rail-collect="onepiece-op17-1" data-rail-name="&lt;b&gt;壞&lt;\/b&gt;" data-collect-style="pill" aria-pressed="false" aria-label="加入我的收藏：&lt;b&gt;壞&lt;\/b&gt;"[^>]*>＋</);
+  assert.match(out,/data-rail-collect="onepiece-op17-2"[^>]*aria-pressed="true" aria-label="已收藏：大獎卡 2，按一下取消"[^>]*>✓ 已收</);
+  const target={dataset:{railCollect:'onepiece-op17-3'}};
+  dom.handlers.click({target:{closest:sel=>sel==='[data-rail-collect]'?target:null}});
+  assert.equal(got.length,1);assert.equal(got[0].cardId,'onepiece-op17-3');assert.equal(got[0].game,'onepiece');
   dom.handlers.click({target:{closest:()=>null}});assert.equal(got.length,1,'點卡片本身不收藏（交給 data-do="openCard"）');
-  const attrs={},button={dataset:{railCollect:'pokemon-hot-3',railName:'熱門卡 3'},setAttribute(k,v){attrs[k]=v},title:'',textContent:'☆'};
-  dom.buttons.push(button);owned['pokemon-hot-3']=1;rails.refreshCollect(dom.doc);
-  assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：熱門卡 3，按一下取消','★','已收藏']);
+  const attrs={},button={dataset:{railCollect:'onepiece-op17-3',railName:'大獎卡 3',collectStyle:'pill'},classList:{toggle(){}},setAttribute(k,v){attrs[k]=v},title:'',textContent:'＋'};
+  dom.buttons.push(button);owned['onepiece-op17-3']=1;rails.refreshCollect(dom.doc);
+  assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：大獎卡 3，按一下取消','✓ 已收','已收藏']);
 });
 
-test('index.html：沒有分頁，最新、最夯、最熱三排依序疊著，最新那排包著原本的 #homeLatest 與看得到的標題',()=>{
-  const section=html.slice(html.indexOf('<section class="home-rails"'),html.indexOf('<section class="about-intro"'));
+test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既有區塊，沒有分頁與裝飾報頭',()=>{
+  const section=html.slice(html.indexOf('<section class="home-rails bento"'),html.indexOf('<section class="about-intro"'));
   assert.doesNotMatch(section,/role="tab|data-rails-tab|rails-switch/);
-  assert.deepEqual([...section.matchAll(/<div class="rails-block" id="(railsPanel-\w+)"(?: tabindex="-1")?( hidden)?>/g)].map(m=>m[1]+(m[2]||'')),['railsPanel-latest','railsPanel-trending','railsPanel-hot']);
+  assert.doesNotMatch(html,/VOL\.12|2026 DECEMBER|特集/);
+  assert.deepEqual([...section.matchAll(/id="(railsPanel-\w+)"/g)].map(m=>m[1]),['railsPanel-hot','railsPanel-movers','railsPanel-binder','railsPanel-trending','railsPanel-latest']);
+  assert.match(section,/id="sec-pricing"[\s\S]*SELL[\s\S]*BUY[\s\S]*SOLD/);
   assert.match(section,/id="railsPanel-latest"><section class="home-latest" id="homeLatest" aria-labelledby="homeLatestTitle" hidden><div class="rails-head"><h3 id="homeLatestTitle" data-i18n>最新系列<\/h3>/);
-  assert.doesNotMatch(html.slice(html.indexOf('<section class="hero"'),html.indexOf('<section class="home-rails"')),/id="homeLatest"/,'#homeLatest 只剩一份，搬出了夜空展示區');
-  assert.ok(html.indexOf('<section class="home-rails"')>html.indexOf('id="hero"'),'夜空展示區之後');
+  assert.match(section,/id="homeEvents"/,'第二層保留卡牌時事');
+  assert.match(section,/id="homeFranchisesFold"[\s\S]*id="homeFranchises"/,'第二層保留依作品找');
+  assert.match(section,/id="browseRegion"/,'第二層保留版本下拉選單');
+  assert.doesNotMatch(html.slice(html.indexOf('<section class="hero'),html.indexOf('<section class="home-rails')),/id="homeLatest"/,'#homeLatest 只剩一份');
+  assert.ok(html.indexOf('<section class="home-rails')>html.indexOf('id="hero"'));
   assert.match(html,/const anchor=\$\('marketIntro'\)\|\|\$\('homeRails'\)\|\|hero;if\(anchor\.nextElementSibling!==trends\)anchor\.after\(trends\)/,'完整漲跌榜搬到行情頁，排在行情標題之後');
   assert.match(html,/<section class="market-intro" id="marketIntro"[^>]*><h2 id="marketTitle" role="heading" aria-level="1" tabindex="-1" data-i18n>行情<\/h2>/,'行情頁的標題');
   assert.ok(html.indexOf('id="marketIntro"')<html.indexOf('id="homeRails"'));
@@ -230,55 +255,96 @@ test('樣式：三排間距、☆ 44×44 疊在圖上、手機頂欄選單縮窄
   assert.doesNotMatch(css.slice(css.indexOf('/* ===== 8.'),css.indexOf('/* ===== 9.')),/transition:all|font-size:\s*(?:[0-9]|1[01])(?:\.\d+)?px|@keyframes|animation:/);
 });
 
-// ---- L1：寬螢幕右側面板 ----
-function asideDom(){
-  const mk=(tag='div')=>({tag,attrs:{},children:[],hidden:false,innerHTML:'',id:'',className:'',setAttribute(k,v){this.attrs[k]=v},append(...nodes){this.children.push(...nodes)},after(node){this.next=node}});
-  const hero=mk("section"),made=[],base=fakeDom();base.section.after=function(node){this.next=node};
-  const doc={...base.doc,createElement:tag=>{const node=mk(tag);made.push(node);return node},getElementById:id=>id==='hero'?hero:base.doc.getElementById(id)};
-  return {doc,hero,rails:base.section,made,byId:id=>made.find(node=>node.id===id)};
-}
-const moverBody=(n=6)=>({data:{up:Array.from({length:n},(_,i)=>moverRow(i+1)),down:Array.from({length:n},(_,i)=>moverRow(i+1,{changePercent:-30,cardId:`pokemon-down-${i}`}))},meta:{windowDays:14,minAmount:5,note:''}});
-const eventBody={data:[{date:'2099-12-01',game:'pokemon',title:'<script>1</script>新彈'},{date:'2026-01-01',game:'yugioh',title:'舊聞'},null,{date:3,title:'壞資料'}],meta:{}};
-// 把 home-rails 在已有 doc 與 matchMedia 的環境裡重新跑一遍（load() 時 ctx.document 已經指到假 DOM，所以 init 只跑一次，這裡直接取得結果）
-function loadWide(doc,responses,wide=true){
-  const calls=[],ctx={infoTip:(label,body)=>`[ⓘ ${label}|${body}]`,setTimeout:fn=>{fn();return 0},document:doc,matchMedia:()=>({matches:wide,addEventListener:(type,fn)=>(ctx.listeners=ctx.listeners||[]).push(fn)})};
-  ctx.window=ctx;ctx.fetch=url=>{calls.push(url);return Promise.resolve(responses[url]||{ok:false,status:404,json:async()=>({})})};
-  vm.createContext(ctx);vm.runInContext(moversSrc,ctx);vm.runInContext(railsSrc,ctx);
-  return {ctx,calls};
-}
-
-test('寬螢幕右側面板：漲、跌各取前 3 筆、時事取前 6 筆；卡名跳脫；點卡用 data-do；沒有行內事件',async()=>{
-  const dom=asideDom();
-  const {calls}=loadWide(dom.doc,{'/api/price-movers':ok(moverBody()),'/api/market-events':ok(eventBody)});
-  await tick();await tick();await tick();await tick();
-  const up=dom.byId('homeMoversUp'),down=dom.byId('homeMoversDown'),events=dom.byId('homeEvents'),aside=dom.byId('homeAside');
-  assert.ok(dom.rails.next===aside&&aside.children[0]===up&&aside.children[1]===down&&aside.children[2]===events,'右欄在榜單之後，漲最多、跌最多、時事依序疊在同一欄裡（欄內用同一個間距）');
-  assert.equal(up.innerHTML.match(/class="mover-row"/g).length,3);assert.equal(down.innerHTML.match(/class="mover-row"/g).length,3);
-  assert.match(up.innerHTML,/漲最多/);assert.match(up.innerHTML,/↑ \+/);assert.match(up.innerHTML,/<a href="\/\?view=market" data-spa>/);assert.match(down.innerHTML,/跌最多/);assert.match(down.innerHTML,/↓ -30%/);
-  assert.match(down.innerHTML,/<a href="\/\?view=market" data-spa>/);
-  assert.match(up.innerHTML,/data-do="openCard" data-arg="pokemon-up-1"/);
-  assert.equal(events.innerHTML.match(/<li>/g).length,2,'壞資料列被濾掉');
-  assert.doesNotMatch(events.innerHTML,/<script>/);assert.match(events.innerHTML,/即將/);
-  assert.equal(aside.hidden,false);
-  assert.doesNotMatch(up.innerHTML+down.innerHTML+events.innerHTML,/\son[a-z]+=|style=/);
+// ---- W28 漲跌榜、收藏冊小卡、時事與純函式單元測試 ----
+test('漲跌榜與時事：標題寫漲跌榜（不寫寶可夢）、只有漲最多／跌最多切換（不做裸卡/PSA10）、價格與日期格式正確、跳脫且無行內事件',async()=>{
+  const dom=fakeDom();
+  const {calls,rails}=load({doc:dom.doc,responses:{'/api/price-movers':ok(moverBody()),'/api/market-events':ok(eventBody)}});
+  await tick();await tick();await tick();
+  const upHtml=dom.panels.movers.innerHTML;
+  assert.match(upHtml,/>漲跌榜</);
+  assert.doesNotMatch(upHtml,/寶可夢漲跌榜|裸卡|PSA10/);
+  assert.equal(upHtml.match(/class="mover-row"/g).length,5,'最多列前 5 名');
+  assert.match(upHtml,/▲ \+79\.0%/);
+  assert.match(upHtml,/NT\$ 630/);
+  assert.match(upHtml,/10\/29 → 11\/11/);
+  assert.match(upHtml,/data-do="openCard" data-arg="pokemon-up-1"/);
+  assert.match(upHtml,/<a class="movers-more" href="\/\?view=market" data-spa>看完整行情 →<\/a>/);
+  const downHtml=rails.moversPanel({up:moverBody().data.up,down:moverBody().data.down,meta:moverBody().meta},'down');
+  assert.match(downHtml,/▼ −30\.0%/);
+  assert.equal(dom.eventsEl.innerHTML.match(/<li>/g).length,2,'壞資料列被濾掉');
+  assert.doesNotMatch(dom.eventsEl.innerHTML,/<script>/);
+  assert.match(dom.eventsEl.innerHTML,/即將/);
+  assert.equal(dom.eventsEl.hidden,false);
+  assert.doesNotMatch(upHtml+downHtml+dom.eventsEl.innerHTML,/\son[a-z]+=|style=/);
   assert.ok(calls.includes('/api/price-movers')&&calls.includes('/api/market-events'));
 });
 
-test('寬螢幕右側面板：資料缺了那一塊就藏起來；三塊都缺右欄整個藏起來；窄螢幕不去要資料，變寬才開始',async()=>{
-  const dom=asideDom();
-  loadWide(dom.doc,{'/api/price-movers':ok({data:{up:[moverRow(1)],down:[]},meta:{}}),'/api/market-events':{ok:false,status:500,json:async()=>({})}});
+test('漲跌榜失敗顯示重試鈕；時事失敗或空資料時安靜隱藏',async()=>{
+  const dom=fakeDom();
+  load({doc:dom.doc,runTimers:true,responses:{'/api/price-movers':{ok:false,status:502,json:async()=>({})},'/api/market-events':{ok:false,status:500,json:async()=>({})}}});
   await tick();await tick();await tick();await tick();
-  assert.equal(dom.byId('homeMoversUp').hidden,false);assert.equal(dom.byId('homeMoversDown').hidden,true);assert.equal(dom.byId('homeEvents').hidden,true);
-  assert.equal(dom.byId('homeAside').hidden,false,'只剩漲最多也留著右欄');
-  const failed=asideDom();
-  loadWide(failed.doc,{'/api/price-movers':{ok:false,status:502,json:async()=>({})}});
-  await tick();await tick();await tick();await tick();
-  assert.equal(failed.byId('homeMoversUp').hidden,true,'API 失敗：三塊都空');assert.equal(failed.byId('homeAside').hidden,true,'三塊都空就整個藏起來，搜尋區與榜單佔滿');
-  const narrow=asideDom();
-  const {ctx,calls}=loadWide(narrow.doc,{'/api/price-movers':ok(moverBody()),'/api/market-events':ok(eventBody)},false);
-  await tick();await tick();
-  assert.equal(calls.filter(url=>/price-movers|market-events/.test(url)).length,0,'窄螢幕不要資料');
-  assert.equal(ctx.listeners.length,1,'視窗之後變寬才開始');
+  assert.match(dom.panels.movers.innerHTML,/暫時讀不到漲跌榜/);
+  assert.match(dom.panels.movers.innerHTML,/data-rails-retry="movers"/);
+  assert.equal(dom.eventsEl.hidden,true);
+});
+
+test('我的收藏冊小卡：顯示真實張數與最多 3 張最近收藏卡圖，不含假分母或假百分比',()=>{
+  const {rails}=load();
+  const empty=rails.binderPanel({count:0,recent:[],synced:false});
+  assert.match(empty,/已收 <strong>0<\/strong> 張/);
+  assert.match(empty,/還沒有收藏卡片/);
+  assert.doesNotMatch(empty,/\/120|%|進度/);
+  const filled=rails.binderPanel({count:4,synced:true,seriesCount:2,recent:[
+    {cardId:'c1',game:'pokemon',name:'皮卡丘',imageUrl:'https://img.example/1.png'},
+    {cardId:'c2',game:'onepiece',name:'魯夫',imageUrl:'https://img.example/2.png'},
+    {cardId:'c3',game:'yugioh',name:'青眼白龍',imageUrl:'https://img.example/3.png'},
+    {cardId:'c4',game:'pokemon',name:'噴火龍',imageUrl:'https://img.example/4.png'}
+  ]});
+  assert.match(filled,/已收 <strong>4<\/strong> 張/);
+  assert.match(filled,/雲端同步中/);
+  assert.match(filled,/橫跨 2 個系列/);
+  assert.equal(filled.match(/class="binder-thumb"/g).length,3,'最多顯示 3 張最近收藏');
+  assert.doesNotMatch(filled,/img\.example\/4\.png/);
+});
+
+test('純函式單元測試：formatPriceTwd、formatChangePercent、formatDateRange、resolveHotCoverCards',()=>{
+  const {rails}=load();
+  assert.equal(rails.formatPriceTwd(1936),'NT$ 1,936');
+  assert.equal(rails.formatPriceTwd(1234.6),'NT$ 1,235');
+  assert.equal(rails.formatPriceTwd(null),'—');
+  assert.equal(rails.formatPriceTwd(NaN),'—');
+  assert.equal(rails.formatPriceTwd(-5),'—');
+
+  assert.equal(rails.formatChangePercent(907.24,'up'),'▲ +907.2%');
+  assert.equal(rails.formatChangePercent(-95,'down'),'▼ \u221295.0%');
+  assert.equal(rails.formatChangePercent(0,'up'),'▲ +0.0%');
+  assert.equal(rails.formatChangePercent('bad','up'),'—');
+
+  assert.equal(rails.formatDateRange('2026-10-29','2026-11-11'),'10/29 → 11/11');
+  assert.equal(rails.formatDateRange('2026-11-11','2026-11-11'),'11/11');
+  assert.equal(rails.formatDateRange('',''),'');
+
+  assert.equal(rails.resolveHotCoverCards(undefined,undefined).mode,'loading');
+  assert.equal(rails.resolveHotCoverCards({failed:true},undefined).mode,'error');
+  assert.equal(rails.resolveHotCoverCards({rows:[],meta:{}},undefined).mode,'empty');
+  const hot3=rails.resolveHotCoverCards({rows:[hotRow(1),hotRow(2),hotRow(3)],meta:{}},prizes([{game:'onepiece',data:[prizeRow(1)]}]));
+  assert.equal(hot3.mode,'hot');
+  assert.equal(hot3.cards.length,3);
+  const fb=rails.resolveHotCoverCards({rows:[],meta:{}},prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1),prizeRow(1),prizeRow(2)]}],[prizeRow(9,{name:'置頂'})]));
+  assert.equal(fb.mode,'prizes');
+  assert.deepEqual([...fb.cards.map(c=>c.cardId)],['onepiece-op17-9','onepiece-op17-1','onepiece-op17-2'],'0 張熱門時改用本彈大獎並依 cardId 去重');
+});
+
+test('封面跨頁不顯示價錢，改顯示系列名與卡號；look-archive.css 不含舊暖黃色碼且維持最後載入',async()=>{
+  const {rails}=load();
+  const out=rails.hotPanel({rows:[hotRow(1,{seriesName:'夜之狂亂',cardNumber:'001/190',referencePrice:{amountTwd:9999}})],meta:{windowDays:7}});
+  assert.match(out,/夜之狂亂/);
+  assert.match(out,/001\/190/);
+  assert.doesNotMatch(out,/NT\$|9,999/,'熱門封面跨頁不放價錢');
+  const archiveCss=await read('look-archive.css');
+  assert.doesNotMatch(archiveCss,/#F4B860|#EFC57E/i,'禁用舊暖黃色碼');
+  const styles=[...html.matchAll(/<link rel="stylesheet" href="(\/[^"]+\.css)">/g)].map(m=>m[1]);
+  assert.equal(styles.at(-1),'/look-archive.css','look-archive.css 必須是最後載入的樣式表');
 });
 
 test('樣式：≥1024px 首頁多欄（搜尋左／漲幅右、榜單左／跌幅與時事右）、缺一塊另一塊佔滿、<1024px 面板不顯示、.wrap 放寬',async()=>{

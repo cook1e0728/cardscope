@@ -56,7 +56,7 @@ test('desktop and mobile brand layouts keep rabbit artwork separate from copy',(
 
 test('primary navigation is real buttons and the logo tiles are the only game chooser',()=>{
   const nav=html.match(/<nav class="nav"[^]*?<\/nav>/)[0];
-  assert.deepEqual([...nav.matchAll(/data-nav="([^"]+)"(?: data-i18n)?>([^<]+)</g)].map(match=>[match[1],match[2]]),[['search','搜尋'],['browse','圖鑑'],['collection','我的收藏']]);
+  assert.deepEqual([...nav.matchAll(/data-nav="([^"]+)"[^>]*>[\s\S]*?<span data-i18n>([^<]+)<\/span><\/button>/g)].map(match=>[match[1],match[2]]),[['home','首頁'],['browse','圖鑑'],['market','行情'],['collection','收藏冊']]);
   assert.doesNotMatch(nav,/<b[ >]/,'the old non-focusable <b> labels are gone');
   assert.doesNotMatch(switcher,/\.game-pick|className='game-switch'|picker\.classList|aria-haspopup/,'the header drop-down and its dialog duplicated the tiles');
   assert.match(switcher,/scope\.openCollection/);
@@ -71,7 +71,7 @@ test('「載入更多」是連到下一頁（?pages=N）的真連結，一般點
 
 test('遊戲選單是真連結（/?game=X，全部遊戲連首頁），點擊仍走 data-do="choose"',()=>{
   assert.match(html,/return`<a class="channel \$\{game===d\.id\?'on':''\}" href="\$\{d\.id==='all'\?'\/':'\/\?game='\+encodeURIComponent\(d\.id\)\}"[^`]*data-do="choose" data-arg="\$\{e\(d\.id\)\}">/);
-  assert.match(html,/<b>\$\{e\(t\(d\.name\)\)\}<\/b><\/a>`\}\)\.join\(''\)/);
+  assert.match(html,/<b>\$\{e\(t\(d\.name\)\)\}<\/b><span class="hg-cta" aria-hidden="true">\$\{e\(t\('進入圖鑑'\)\)\} →<\/span><\/span><\/a>`\}\)\.join\(''\)/);
 });
 
 test('retryCatalog 不依賴 init() 裡的區域 get（資料庫降級時重試目錄不會 ReferenceError）', async () => {

@@ -88,7 +88,7 @@ test('B5b: 不寫死遊戲數量，收錄狀態格線自動欄數', () => {
 test('F1: 整頁只有一個 h1（.hero-intro），其餘兩個改成 h2 且樣式選擇器跟著改', () => {
   const h1s = [...html.matchAll(/<h1\b[^>]*>/g)];
   assert.equal(h1s.length, 1);
-  assert.match(html, /<div class="hero-intro"><h1>跨版本卡牌圖鑑<\/h1>/, '伺服器用這段標記換 h1，不能動');
+  assert.match(html, /<div class="hero-intro"><h1>找卡、比價、收藏一次搞定<\/h1>/, '伺服器用這段標記換 h1，不能動');
   assert.match(html, /<h2 id="aboutTitle" role="heading" aria-level="1">資料收錄狀態<\/h2>/);
   assert.match(html, /<h2 id="brandShowcaseTitle">你的卡牌宇宙，一眼找到<\/h2>/);
   assert.doesNotMatch(theme, /about-intro h1/);
