@@ -1,11 +1,18 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-15（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-16（台灣）｜更新者：Claude Code
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
 - 驗收：Claude Code（Opus）：審 diff、跑測試、部署、正式站實測
+
+## mina 復古純喫茶主題（2026-12-16，分支 mina-theme，待使用者看圖後合併部署）
+- 依 agy 交接文件（使用者鎖定的 mina 方向，參考稿在 cardseek-social-bot/output/web_mina_kissaten/）新增 `look-mina.css`，排在 look-v2.css 之後，只換色票、字體、材質：奶油桌巾底、宋體標題、首頁磚牆展示區（桌機與手機）、咖啡頂欄與底部導覽、亮黃草寫品牌字、「14 天漲最多」墨綠菜單、≥1280px 右側亮黃直排書背（純裝飾，pointer-events:none）。版面與功能不動。
+- index.html 字體加 Noto Serif TC 700/900、Pacifico；`test/target-size.test.mjs` 改成 look-v2 之後只允許 look-mina。
+- 內頁頂欄維持淺色（加墨綠底線）：頂欄深色樣式原本只寫在首頁，全站改深色要逐一調焦點框與按鈕，沒做。首頁兔子插圖是星空底的品牌圖，沒換。
+- 本機 `npm test` 1538/1538；冒煙測試本機沒裝 playwright，靠 PR 的 beta-reliability CI。
+- 社群 Bot（cardseek-social-bot，不在本 repo）：四個海報／限動模板改 mina 風、新增 `ig_story_hook`（≤15 字，超長退回舊做法），Bot 已重啟；改前備份在 `Documents/cardseek-social-bot-backup-20261216`。
 
 ## 遊戲王盒裝封面（2026-12-15，第二庫寫入）
 - 來源：TCGCSV（tcgcsv.com，每天匯出一次 TCGplayer 目錄）。條款寫明不需申請許可，只要求自訂 User-Agent（`CardSeekCatalog/1.0`）、請求間隔 100ms 以上、只從後端抓。圖片來自 `product-images.tcgplayer.com`，來源政策 `tcgplayer` 是 risk-accepted，CSP 已允許。YGOPRODeck 這些系列沒有圖。
