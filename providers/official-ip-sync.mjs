@@ -10,13 +10,15 @@ export const HAIKYUU_BASE = 'https://www.takaratomy.co.jp/products/haikyuvobacab
 export const WEISS_API = 'https://ws-tcg.com/manage/CardListUser';
 export const FRIEREN_TITLE = '147';
 export const FRIEREN_TITLE_EN = '183';
-// ADR 0065：Weiß Schwarz 5 部精選人氣作品白名單（jpTitleId 核對自 ws-tcg.com filter-options；enTitleId 核對自 en.ws-tcg.com/cardlist/）。
+// ADR 0065：Weiß Schwarz 精選人氣作品白名單（ADR 0065 起 5 部，12-19 加超時空輝夜姬為 6 部）（jpTitleId 核對自 ws-tcg.com filter-options；enTitleId 核對自 en.ws-tcg.com/cardlist/）。
 export const WEISS_TITLES = [
   { key: 'frieren', jpTitleId: FRIEREN_TITLE, enTitleId: FRIEREN_TITLE_EN, aliasZh: '芙莉蓮', aliases: ['芙莉蓮', '葬送的芙莉蓮', '葬送のフリーレン', 'Frieren'] },
   { key: 'spy-family', jpTitleId: '130', enTitleId: '168', aliasZh: '間諜家家酒', aliases: ['間諜家家酒', 'SPY×FAMILY', 'SPY x FAMILY'] },
   { key: 'oshi-no-ko', jpTitleId: '146', enTitleId: '175', aliasZh: '我推的孩子', aliases: ['我推的孩子', '我推', '【推しの子】', '推しの子', 'Oshi no Ko'] },
   { key: 'bocchi-the-rock', jpTitleId: '141', enTitleId: '171', aliasZh: '孤獨搖滾', aliases: ['孤獨搖滾', '孤獨搖滾！', 'ぼっち・ざ・ろっく！', 'BOCCHI THE ROCK!'] },
-  { key: 'attack-on-titan', jpTitleId: '65', enTitleId: '115', aliasZh: '進擊的巨人', aliases: ['進擊的巨人', '進撃の巨人', 'Attack on Titan'] }
+  { key: 'attack-on-titan', jpTitleId: '65', enTitleId: '115', aliasZh: '進擊的巨人', aliases: ['進擊的巨人', '進撃の巨人', 'Attack on Titan'] },
+  // 2026-12-19 使用者指定加入；英文版尚未發行，所以沒有 enTitleId
+  { key: 'cho-kaguya-hime', jpTitleId: '175', enTitleId: null, aliasZh: '超時空輝夜姬', aliases: ['超時空輝夜姬', '超時空輝夜姬！', '超時空輝夜姫', '超かぐや姫！', '超かぐや姫', 'Cosmic Princess Kaguya!', 'CPK'] }
 ];
 const DEFAULT_WEISS_TITLE = WEISS_TITLES[0];
 const weissTitleAliases = titleCfg => [...new Set([titleCfg?.aliasZh, ...(titleCfg?.aliases || [])].filter(Boolean))];

@@ -200,6 +200,21 @@
           }
         },
         {
+          "id": "cho-kaguya-hime",
+          "nameZh": "超時空輝夜姬",
+          "nameOriginal": "超かぐや姫！",
+          "nameEn": "Cosmic Princess Kaguya!",
+          "query": "超時空輝夜姬",
+          "aliases": ["超時空輝夜姬", "超時空輝夜姬！", "超かぐや姫！", "Cosmic Princess Kaguya!", "CPK"],
+          "status": "active",
+          "categoryVisual": null,
+          "scope": {
+            "mode": "query",
+            "gameId": "weiss-schwarz",
+            "query": "超時空輝夜姬"
+          }
+        },
+        {
           "id": "rezero",
           "nameZh": "Re:從零開始的異世界生活",
           "nameOriginal": "Re:ゼロから始める異世界生活",

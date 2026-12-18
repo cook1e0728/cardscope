@@ -43,3 +43,6 @@ ADR 0034 僅收錄 Weiß Schwarz（黑白雙翼）單一作品《葬送的芙莉
 - `syncWeissFrieren`（由 `catalog-sync.mjs` 的 `weissFrieren` provider 呼叫）於下次排程或管理員手動觸發時，將自動增量寫入 4 部新作品的日版與美版卡表，無須改動資料庫 Schema。
 - 5 部作品估計合計約 3,500–4,500 張卡，遠低於全站 WS 數萬張規模，維持單次同步時間與資料庫空間在可控範圍內。
 - 若權利人提出異議或需停收特定作品，可將該作品自 `WEISS_TITLES` 移除或將 `collectionEnabled` 改回 `false` 立即停止同步。
+
+## 修訂（2026-12-19）
+使用者指定加入第 6 部：`cho-kaguya-hime` 超時空輝夜姬（日版官網名稱「超かぐや姫！」，`jpTitleId` `175`，官方作品代號 `CPK`，擴充包 WE53，2026-12-18 發售）。英文版尚未發行，`enTitleId` 為 `null`，同步只抓日版。來源網域不變。
