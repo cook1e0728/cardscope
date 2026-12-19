@@ -262,12 +262,13 @@
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
     doc.querySelectorAll('[data-nav="home"],[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav==='browse'?'browse':'home';syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
-    // 桌機浮動快捷列：首頁捲過首屏後淡入，離首頁立即隱藏
-    const fab=$('#homeFabBar'),heroEl=$('#hero');
-    if(fab&&heroEl&&typeof IntersectionObserver==='function'){
+    // 桌機浮動快捷列：首頁捲過半個螢幕就淡入（站長 12-19：等首屏整個捲走才出現太慢），離首頁立即隱藏
+    const fab=$('#homeFabBar');
+    if(fab){
       let pastHero=false;
       const syncFab=()=>fab.classList.toggle('is-on',pastHero&&landing()&&!doc.body.dataset.side);
-      new IntersectionObserver(es=>{pastHero=!es[0].isIntersecting;syncFab()},{threshold:0.15}).observe(heroEl);
+      const onScroll=()=>{const next=window.scrollY>window.innerHeight*0.5;if(next!==pastHero){pastHero=next;syncFab()}};
+      window.addEventListener('scroll',onScroll,{passive:true});onScroll();
       new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
     }
     buildFan();loadFan();

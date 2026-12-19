@@ -74,7 +74,8 @@
   const collectState=(id,name,style='pill')=>{
     const q=quantity(id);
     const label=q?t('已收藏：{name}，按一下取消',{name}):t('加入我的收藏：{name}',{name});
-    const text=style==='cover'?(q?t('✓ 已收'):t('＋ 收藏')):(q?t('✓ 已收'):'＋');
+    // 站長 12-19：寶箱小圖示沒人會按，首頁一律用看得懂的文字鈕
+    const text=q?t('✓ 已收藏'):t('＋ 加入收藏');
     return {pressed:String(q>0),collected:q>0,label,text,title:q?t('已收藏'):t('加入我的收藏')};
   };
   const rowsById=new Map();

@@ -208,15 +208,15 @@ test('收藏按鈕：不巢狀包在連結內、狀態跟收藏數量、點擊�
   const out=dom.panels.trending.innerHTML;
   assert.equal(out.match(/class="collect-btn rail-collect/g).length,3);
   assert.doesNotMatch(out.replace(/<(?:button|a)\b[^>]*>/g,'\u0001').replace(/<\/(?:button|a)>/g,'\u0002'),/\u0001[^\u0002]*\u0001/,'沒有按鈕或連結互相包住');
-  assert.match(out,/data-rail-collect="onepiece-op17-1" data-rail-name="&lt;b&gt;壞&lt;\/b&gt;" data-collect-style="pill" aria-pressed="false" aria-label="加入我的收藏：&lt;b&gt;壞&lt;\/b&gt;"[^>]*>＋</);
-  assert.match(out,/data-rail-collect="onepiece-op17-2"[^>]*aria-pressed="true" aria-label="已收藏：大獎卡 2，按一下取消"[^>]*>✓ 已收</);
+  assert.match(out,/data-rail-collect="onepiece-op17-1" data-rail-name="&lt;b&gt;壞&lt;\/b&gt;" data-collect-style="pill" aria-pressed="false" aria-label="加入我的收藏：&lt;b&gt;壞&lt;\/b&gt;"[^>]*>＋ 加入收藏</);
+  assert.match(out,/data-rail-collect="onepiece-op17-2"[^>]*aria-pressed="true" aria-label="已收藏：大獎卡 2，按一下取消"[^>]*>✓ 已收藏</);
   const target={dataset:{railCollect:'onepiece-op17-3'}};
   dom.handlers.click({target:{closest:sel=>sel==='[data-rail-collect]'?target:null}});
   assert.equal(got.length,1);assert.equal(got[0].cardId,'onepiece-op17-3');assert.equal(got[0].game,'onepiece');
   dom.handlers.click({target:{closest:()=>null}});assert.equal(got.length,1,'點卡片本身不收藏（交給 data-do="openCard"）');
   const attrs={},button={dataset:{railCollect:'onepiece-op17-3',railName:'大獎卡 3',collectStyle:'pill'},classList:{toggle(){}},setAttribute(k,v){attrs[k]=v},title:'',textContent:'＋'};
   dom.buttons.push(button);owned['onepiece-op17-3']=1;rails.refreshCollect(dom.doc);
-  assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：大獎卡 3，按一下取消','✓ 已收','已收藏']);
+  assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：大獎卡 3，按一下取消','✓ 已收藏','已收藏']);
 });
 
 test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既有區塊，沒有分頁與裝飾報頭',()=>{

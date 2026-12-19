@@ -4409,3 +4409,83 @@ html[data-cs-paused] body[data-view] :is(
 html.look-clean body[data-view] :focus-visible{outline-color:var(--bv-ink)!important;outline-offset:2px!important}
 html.look-clean body[data-view] :is(.brand-footer,.fab-bar,#homeRails .bento-hero,.card-zoom) :focus-visible{outline-color:var(--bv-mustard)!important}
 html.look-clean body[data-view="landing"] .ms:focus-visible{outline-color:var(--bv-mustard)!important;outline-offset:-4px!important}
+
+/* ===== 首頁第二輪（2026-12-19 站長定案） ===== */
+/* 頂欄：舊 look-showcase 的 ::before 遮罩圖示和新的像素 SVG 疊成兩個，只留像素 SVG */
+html.look-clean body .top .nav button::before{content:none!important;display:none!important}
+/* 桌機導覽置中；1280 以下維持流動排列，避免壓到左邊的「我的收藏冊」 */
+@media (min-width:1280px){
+  html.look-clean body[data-view] header.top .wrap.bar{position:relative}
+  html.look-clean body[data-view] header.top .nav{position:absolute;left:50%;top:50%;translate:-50% -50%;margin:0}
+  /* 導覽離開流動排列後：左邊品牌＋收藏冊、右邊語言＋帳號 */
+  html.look-clean body[data-view] header.top .header-binder-btn{margin-left:16px;margin-right:auto}
+  html.look-clean body[data-view] header.top .lang-menu{margin-left:0;margin-right:12px}
+  html.look-clean body[data-view] header.top .account{margin-left:0}
+}
+/* 首頁收藏鈕：取消 look-v2 的右下角像素寶箱（字縮 0＋::before 圖示＋絕對定位），改成卡下整條文字鈕 */
+html.look-clean body[data-view] #homeRails .rail-collect{
+  position:static;display:inline-flex;align-items:center;justify-content:center;
+  width:auto;height:auto;min-height:44px;padding:0 16px;
+  font-size:14px;font-weight:800;color:var(--bv-ink);white-space:nowrap;
+  border:1.5px solid var(--bv-ink);border-radius:var(--btn-r);background:var(--bv-paper);
+  cursor:pointer;
+}
+html.look-clean body[data-view] #homeRails .rail-collect::before{content:none!important;display:none!important}
+html.look-clean body[data-view] #homeRails .rail-collect.is-collected{background:var(--bv-mustard);border-color:var(--bv-mustard);color:var(--bv-ink)}
+/* 封面跨頁：深底上和「看卡片詳情」並排 */
+html.look-clean body[data-view="landing"] #homeRails .ms-collect-btn.rail-collect{border-color:rgba(255,253,248,.55);background:transparent;color:#FFFDF8;font-size:15px}
+html.look-clean body[data-view="landing"] #homeRails .ms-collect-btn.rail-collect.is-collected{border-color:var(--bv-mustard);background:var(--bv-mustard);color:var(--bv-ink)}
+html.look-clean body[data-view="landing"] .ms-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+/* 本彈大獎：稀有度一行、收藏鈕整條在最下面 */
+html.look-clean body[data-view="landing"] .prize-foot{flex-wrap:wrap}
+html.look-clean body[data-view="landing"] #homeRails .prize-foot .collect-btn.rail-collect{flex:1 0 100%;width:100%}
+/* 本彈大獎卡圖偏右：卡圖連結也帶 .trend-card，吃到橫列的 flex:0 0 190px 而比卡片寬、突出右邊 */
+html.look-clean body[data-view="landing"] #homeRails .prize-card .prize-art{flex:0 0 auto;width:100%;max-width:100%}
+/* 遊戲格：每個遊戲等大（桌機 4×2、手機 2×4 剛好排滿），熱門只在角落掛小標，不再讓寶可夢佔兩格或整列 */
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{grid-column:auto!important;order:0!important}
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:8px;right:8px;padding:2px 8px;font-size:11px}
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{padding:16px 12px 14px!important}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-cta{display:block!important}
+}
+/* 手機：寶可夢和其他格同一個樣子（圖示＋名稱），角標貼在格子右上角外緣 */
+@media (max-width:760px){
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{order:2!important;padding:6px 10px!important}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-cta{display:none}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-meta{flex:initial;flex-direction:column;align-items:flex-start;gap:0}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{font-size:14px}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{width:56px;height:32px}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{max-width:56px;max-height:32px}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:-8px;right:8px;font-size:11px}
+}
+/* 依作品找：拿掉摺疊框，整列可左右滑的作品圖卡；「版本」和「重看導覽」降成下方一行小工具 */
+html.look-clean body[data-view="landing"] .home-franchises-fold{flex:1 1 100%;min-width:0;border:0;background:transparent}
+html.look-clean body[data-view="landing"] .home-works-title{margin:0 0 10px;font-size:18px;font-weight:900;color:var(--bv-ink)}
+html.look-clean body[data-view="landing"] .home-franchises-fold #homeFranchises{padding:0}
+html.look-clean body[data-view="landing"] #homeFranchises .works-rail{display:flex;flex-wrap:nowrap;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+html.look-clean body[data-view="landing"] #homeFranchises .work-card{
+  flex:0 0 132px;display:flex;flex-direction:column;align-items:stretch;gap:8px;
+  min-height:0;height:auto;padding:8px;border:1.5px solid var(--bv-line);border-radius:14px;
+  background:var(--bv-paper);color:var(--bv-ink);text-align:left;white-space:normal;cursor:pointer;scroll-snap-align:start;
+  transition:transform .2s var(--ease),border-color .2s;
+}
+html.look-clean body[data-view="landing"] #homeFranchises .work-cover{display:block;aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--bv-cream)}
+html.look-clean body[data-view="landing"] #homeFranchises .work-cover img{display:block;width:100%;height:100%;object-fit:cover}
+html.look-clean body[data-view="landing"] #homeFranchises .work-name{font-size:13px;font-weight:800;line-height:1.3;min-height:2.6em}
+@media (hover:hover) and (pointer:fine){html.look-clean body[data-view="landing"] #homeFranchises .work-card:hover{transform:translateY(-3px);border-color:var(--bv-ink)}}
+html.look-clean body[data-view="landing"] .home-secondary-tools .browse-regions{flex:1 1 100%;justify-content:flex-end;font-size:13px}
+@media (max-width:760px){html.look-clean body[data-view="landing"] #homeFranchises .work-card{flex-basis:112px}}
+html.look-clean body[data-view="landing"] #homeFranchises .work-card{border-radius:14px!important}
+/* 價格說明：縮成一行三個標籤，點 ⓘ 展開原本的三段說明（站長 12-19：說明要有，但不用這麼大的版面） */
+html.look-clean body[data-view="landing"] .price-guide-section{margin-top:14px;padding:0!important;border-radius:16px!important;box-shadow:none}
+html.look-clean body[data-view="landing"] summary.price-guide-bar{
+  display:flex!important;flex-wrap:wrap;align-items:center;gap:8px 16px;
+  min-height:48px;padding:6px 16px;cursor:pointer;list-style:none;
+}
+html.look-clean body[data-view="landing"] summary.price-guide-bar::-webkit-details-marker{display:none}
+html.look-clean body[data-view="landing"] .price-tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--bv-ink)}
+html.look-clean body[data-view="landing"] .price-tag b{padding:2px 8px;border-radius:var(--btn-r);background:var(--bv-ink);color:var(--bv-paper);font-family:var(--font-num,inherit);font-size:11px;letter-spacing:.04em}
+html.look-clean body[data-view="landing"] .price-guide-more{margin-left:auto;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--bv-line);font-size:16px;line-height:1;color:var(--bv-ink)}
+html.look-clean body[data-view="landing"] .price-guide-section[open] .price-guide-more{background:var(--bv-ink);color:var(--bv-paper);border-color:var(--bv-ink)}
+html.look-clean body[data-view="landing"] .price-guide-section>.price-guide-cols{padding:4px 16px 0}
+html.look-clean body[data-view="landing"] .price-guide-section>.price-sources-line{padding:0 16px 14px}
