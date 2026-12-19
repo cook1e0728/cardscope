@@ -182,7 +182,8 @@ test('開關側板時卡牆上正在看的那張不跳位置：量前後差距�
   h.run('holdPlace(null,()=>{})');
   assert.equal(scrolls.length, 1);
   assert.match(ui, /openCard=async function[^]*?if\(!\$\('modal'\)\.classList\.contains\('open'\)\)holdPlace\(id,\(\)=>\$\('modal'\)\.classList\.add\('open'\)\)/, '開啟時量');
-  assert.match(ui, /window\.closeCardDetail=function\(\)\{\s*holdPlace\(activeDetailCardId,\(\)=>\{\$\('modal'\)\.classList\.remove\('open'\)\}\)/, '關閉時量');
+  assert.match(ui, /window\.closeCardDetail=function\(\)\{\s*\/\/[^\n]*\n\s*if\(\$\('cardZoom'\)\?\.classList\.contains\('open'\)\)closeCardZoom\(\);\s*if\(\$\('stripShowcase'\)\?\.classList\.contains\('open'\)\)closeStripShowcase\(\{restoreFocus:false\}\);/, '詳細頁關閉時一併關掉放大卡圖與異圖展示，返回鍵不留下蓋住畫面的覆蓋層');
+  assert.match(ui, /window\.closeCardDetail=function\(\)\{[^]*?holdPlace\(activeDetailCardId,\(\)=>\{\$\('modal'\)\.classList\.remove\('open'\)\}\)/, '關閉時量');
 });
 
 test('卡牆標記：目前開著的那張有 aria-current，上一張／下一張的位置與可用狀態跟著換', () => {
