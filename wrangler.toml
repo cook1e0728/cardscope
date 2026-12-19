@@ -66,7 +66,8 @@ id = "56b61bcf705c4090a8a006146cc0a1e6"
 enabled = true
 head_sampling_rate = 1
 
-# 航海王／UA 官方卡圖的永久備份（2026-12-20）：官方圖床間歇卡住 Cloudflare 回源，抓成功過的圖存這裡，之後先讀這裡。
+# 航海王／UA 官方卡圖的共用快取（2026-12-20）：官方圖床間歇卡住 Cloudflare 回源，抓成功過的圖存這裡，之後先讀這裡。
+# bucket 設 30 天自動刪除（npx wrangler r2 bucket lifecycle），對應隱私說明「快取最多 30 天、不永久轉存」。
 [[r2_buckets]]
 binding = "CARD_IMAGES"
 bucket_name = "cardseek-card-images"

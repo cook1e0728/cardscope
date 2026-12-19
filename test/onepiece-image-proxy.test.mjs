@@ -179,3 +179,19 @@ test('images-onepiece: R2 有圖就不打官方，官方卡住也照樣回 200',
   assert.equal(calls, 0);
   assert.deepEqual(new Uint8Array(await res.arrayBuffer()), pngBytes);
 });
+
+test('images-onepiece: R2 超過 30 天的檔不用，改回官方重抓', async () => {
+  const bucket = fakeBucket();
+  const key = 'img/asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png';
+  bucket.store.set(key, { body: new Uint8Array([1, 2, 3]), contentType: 'image/png' });
+  const realGet = bucket.get;
+  bucket.get = async k => { const o = await realGet(k); return o && { ...o, uploaded: new Date('2026-01-01T00:00:00Z') }; };
+  let calls = 0;
+  const api = createReadApi({ edgeCache: null, now: () => Date.parse('2026-12-20T00:00:00Z'), fetchFn: async () => { calls++; return new Response(pngBytes, { status: 200, headers: { 'Content-Type': 'image/png' } }); } });
+  const target = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png');
+  const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${target}`;
+  const res = await api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), makeCtx(), { CARD_IMAGES: bucket });
+  assert.equal(res.status, 200);
+  assert.equal(calls, 1, '過期的 R2 檔不用');
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), pngBytes);
+});
