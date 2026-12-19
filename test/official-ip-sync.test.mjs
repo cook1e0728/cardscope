@@ -254,13 +254,18 @@ test('七龍珠超：商品頁只取帶系列代碼的商品，補發售日與�
   assert.deepEqual(parseFwProducts(fwProducts), [{ code: 'FB11', name: '補充包 BRIGHTNESS OF HOPE [FB11]', releaseDate: '2026-09-12', image: 'https://www.dbs-cardgame.com/fw/bccard/asia-tc/news/2026/07/13/x/FB11_jp.png' }]);
 });
 
-function fwFetch({ emptyCategory = null, energy = false, enTooMany = false } = {}) {
+function fwFetch({ emptyCategory = null, energy = false, enTooMany = false, twTooMany = null } = {}) {
   const seen = [];
   const fetchText = async url => {
     seen.push(url);
     const u = new URL(url);
     if (u.pathname.endsWith('/products/')) return u.searchParams.get('page') === '1' ? fwProducts : '<ul class="prpductList"></ul>';
     if (!u.searchParams.has('category[0]') && !u.searchParams.has('rarity[0]')) return fixture('fw-cardlist-root.html');
+    if (twTooMany && u.pathname.includes('/fw/asia-tc/') && u.searchParams.get('rarity[0]') === twTooMany) {
+      const id = u.searchParams.get('category[0]');
+      if (!id) return '<p>檢索結果過多。 請重新調整檢索項目。</p>';
+      return fwPage([[`FB11-${id.slice(-3)}`, '', '孫悟空']]);
+    }
     if (enTooMany && u.pathname.includes('/fw/en/')) {
       const id = u.searchParams.get('category[0]');
       if (!id) return '<p>Too many search results. Please adjust the search items.</p>';
@@ -403,4 +408,13 @@ test('weissEnglishRows：英文版獨有的宣傳卡系列（AOT/BRO2022）補�
   // 有日版對應的卡不另建系列
   const jp = weissEnglishRows([{ expansion: { id: '239' }, cards: [{ cardNo: 'SFN/S108-E001', name: 'Frieren', rarity: 'RR', image: 'https://en.ws-tcg.com/y.png' }] }], [{ id: 'weiss-1', official_card_number: 'SFN/S108-001', series_id: 'weiss-frieren-s108' }]);
   assert.equal(jp.series.length, 0);
+});
+
+test('七龍珠超：繁中稀有度頁回「檢索結果過多」時改用稀有度＋收錄彈查，不再整批失敗', async () => {
+  const tooMany = 'C';
+  const { fetchText, seen } = fwFetch({ twTooMany: tooMany });
+  const rows = await collectDragonballFw({ fetchText, delay: 0 });
+  assert.ok(rows.cards.length > 0);
+  assert.ok(seen.some(url => url.includes(`/fw/asia-tc/cardlist/?search=true&rarity%5B0%5D=${encodeURIComponent(tooMany)}&category%5B0%5D=`)));
+  assert.ok(rows.printings.some(p => p.rarity === tooMany), '分收錄彈查回來的卡拿到該稀有度');
 });

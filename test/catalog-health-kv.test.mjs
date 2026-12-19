@@ -163,9 +163,12 @@ test('KV 裡的資料超過 24 小時：回舊 body，背景重算寫回 KV，�
   await ctx.flush();
 
   assert.equal(db.getV2Calls(), 1, '連續兩次請求只重算一次');
-  assert.equal(kv.puts.length, 1, '重算完成應寫回 KV 一次');
-  assert.equal(kv.puts[0].key, KV_KEY);
-  const updated = JSON.parse(kv.puts[0].value);
+  assert.equal(kv.puts.length, 2, '先寫一次「有人在算」的認領，重算完成再寫回一次');
+  const claim = JSON.parse(kv.puts[0].value);
+  assert.equal(claim.body, oldBody, '認領時保留舊 body');
+  assert.equal(claim.savedAt, new Date(nowMs - 24 * 3600 * 1000 + 15 * 60 * 1000).toISOString(), '認領讓別的 isolate 15 分鐘內當它還新鮮');
+  assert.equal(kv.puts[1].key, KV_KEY);
+  const updated = JSON.parse(kv.puts[1].value);
   assert.equal(updated.savedAt, new Date(nowMs).toISOString());
   const updatedBody = JSON.parse(updated.body);
   assert.equal(updatedBody.data.counts.pokemon.cards, 999);

@@ -699,6 +699,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const catalogHealthCache = createBoundedSnapshotCache({ ttlMs: SNAPSHOT_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const CATALOG_HEALTH_KV_KEY = 'snapshot:catalog-health:v1';
   const CATALOG_HEALTH_KV_TTL_MS = 24 * 60 * 60 * 1000;
+  const CATALOG_HEALTH_REFRESH_CLAIM_MS = 15 * 60 * 1000;
   let catalogHealthKvRefreshPending = null;
   const catalogCoverageFallbackCache = createBoundedSnapshotCache({ ttlMs: COVERAGE_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const trendCache = { data: null, expiresAt: 0, promise: null };
@@ -3511,6 +3512,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             if (!catalogHealthKvRefreshPending) {
               const refreshTask = (async () => {
                 try {
+                  // 先把舊快照的時間往後推 15 分鐘當作「有人在算了」：別的 isolate 讀到就直接回舊的，
+                  // 不會同時各跑一次 19 秒的 catalog_health_snapshot_v2（主庫最耗 Disk IO 的查詢之一）。算失敗 15 分鐘後再有人重試。
+                  await writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
+                    savedAt: new Date(now() - CATALOG_HEALTH_KV_TTL_MS + CATALOG_HEALTH_REFRESH_CLAIM_MS).toISOString(),
+                    body: kvStored.body
+                  }).catch(() => {});
                   const { body, cacheable } = await computeCatalogHealth(ctx);
                   if (cacheable) {
                     await writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
@@ -4643,6 +4650,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 平常流量小，幾乎每次開啟都直接寫；被大量請求時寫入次數有上限。只送頁面種類或卡號與次數，不存 IP、UA、查詢字串（與 providers/page-stats.mjs 同規則）。
   // shortcut: isolate 在兩次寫入之間被回收時，那 10 秒內合併的次數會遺失；統計本來就是概數。
   const STATS_FLUSH_MS = 10_000;
+  // 2026-12-20：開頁有 99% 是爬蟲（每天 7～12k），只有 bot 計數時每 10 分鐘才寫一次，主庫寫入從每天約 9k 次降到幾百次。
+  // shortcut: isolate 在 10 分鐘內被回收時，那段 bot 次數會遺失；bot 數本來就是概數。
+  const STATS_BOT_FLUSH_MS = 10 * 60_000;
   // 冷 isolate 啟動時把 at 設為 now()，避免每個新 isolate 首筆請求就立刻搶寫當日單列鎖。
   const statsInitAt = now();
   const statsBuffers = { page_stats_add: { counts: {}, at: statsInitAt }, card_hot_add: { counts: {}, at: statsInitAt } };
@@ -4652,7 +4662,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (buffer.day && buffer.day !== day) buffer.counts = {}; // 換日：前一天沒寫出去的少量次數不跨日寫錯天
     buffer.day = day;
     for (const [key, n] of Object.entries(counts)) if (key in buffer.counts || Object.keys(buffer.counts).length < 200) buffer.counts[key] = (buffer.counts[key] || 0) + n;
-    if (now() - buffer.at < STATS_FLUSH_MS) return;
+    const onlyBots = Object.keys(buffer.counts).every(key => key === 'bot');
+    if (now() - buffer.at < (onlyBots ? STATS_BOT_FLUSH_MS : STATS_FLUSH_MS)) return;
     const sent = buffer.counts;
     buffer.counts = {}; buffer.at = now();
     ctx.waitUntil(db.fetchJson(`/rpc/${rpc}`, { db: 'main', method: 'POST', body: JSON.stringify({ p_day: day, p_counts: sent }), timeoutMs: 10000 })

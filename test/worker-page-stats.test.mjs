@@ -53,3 +53,31 @@ test('Worker answers crawlers with 503 Retry-After when series SEO cannot load, 
   assert.equal(person.status, 200);
   assert.equal(await person.text(), shell);
 });
+
+// 2026-12-20：開頁 99% 是爬蟲；只有 bot 計數時每 10 分鐘才寫一次，有人開頁就照 10 秒寫。
+test('Worker writes bot-only page counts at most every 10 minutes', async () => {
+  const { createWorkerHandler } = await import('../worker/index.mjs');
+  const rpcs = [];
+  const fetchFn = async (input, init = {}) => {
+    const url = new URL(input.url || input);
+    if (url.pathname.startsWith('/rest/v1/rpc/')) { rpcs.push(JSON.parse(init.body).p_counts); return new Response('null'); }
+    throw new Error('origin down');
+  };
+  let clock = Date.parse('2026-12-20T04:00:00Z');
+  const handler = createWorkerHandler({ fetchFn, edgeCache: null, now: () => clock });
+  const env = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_KEY: 'k' };
+  const waits = [];
+  const ctx = { waitUntil: p => waits.push(p) };
+  const bot = () => handler.fetch(new Request('https://cardseektcg.com/?card=pokemon-x-1', { headers: { 'user-agent': 'Googlebot/2.1' } }), env, ctx);
+  for (let i = 0; i < 5; i++) { clock += 60_000; await bot(); }
+  await Promise.all(waits);
+  assert.deepEqual(rpcs, [], '5 分鐘內只有爬蟲：不寫');
+  clock += 6 * 60_000;
+  await bot();
+  await Promise.all(waits);
+  assert.deepEqual(rpcs, [{ bot: 6 }], '滿 10 分鐘把累積的 bot 次數一次寫出');
+  clock += 11_000;
+  await handler.fetch(new Request('https://cardseektcg.com/?game=pokemon', { headers: { 'sec-fetch-dest': 'document', 'user-agent': 'Mozilla/5.0' } }), env, ctx);
+  await Promise.all(waits);
+  assert.deepEqual(rpcs.at(-1), { game: 1 }, '有人開頁照 10 秒規則寫');
+});

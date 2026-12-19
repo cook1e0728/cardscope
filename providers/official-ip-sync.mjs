@@ -508,8 +508,11 @@ export async function collectDragonballFw({ fetchText = officialText, delay = PA
   for (const rarity of rarities) {
     const query = `?search=true&rarity%5B0%5D=${encodeURIComponent(rarity)}`;
     const tw = parseFwCards(await get(`${FW_LIST}${query}`));
+    // 結果太多（2026-12 起繁中 C）時官方只回「檢索結果過多」不列卡；改成稀有度＋各收錄彈分開查，跟英文站同一招。
+    if (!tw.length) for (const category of categories) tw.push(...parseFwCards(await get(`${FW_LIST}${query}&category%5B0%5D=${category.id}`)));
     if (!tw.length) throw new Error(`FW_RARITY_EMPTY:${rarity}`);
     for (const item of tw) rarityByKey.set(`${item.cardNo}${item.variant}`, rarity);
+    // 日文頁太多時拿不到名字也沒關係，下面會用日文各收錄彈卡表補。
     for (const item of parseFwCards(await get(`${FW_LIST_JP}${query}`))) if (!jaNameByNo.has(item.cardNo)) jaNameByNo.set(item.cardNo, item.name);
   }
   // 沒有稀有度的卡（能量標記等）不在稀有度篩選頁裡；再用日文各收錄彈卡表（依系列代碼對應）補日文名，已有的不覆蓋。日文站沒有該收錄彈就略過。
