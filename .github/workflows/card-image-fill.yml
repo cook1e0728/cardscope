@@ -1,0 +1,30 @@
+name: Card image fill
+
+# 圖片代理回源官方圖床逾時（官方間歇卡住 Cloudflare 連線）時，Worker 會在 R2 留 miss/ 記號；
+# 這裡每 2 小時從 GitHub（不經 Cloudflare）補抓，存進 R2 的 img/。bucket 30 天自動刪除。
+# 需要的 Secrets（只列名稱）：CF_ACCOUNT_ID、CF_API_TOKEN（要有 Workers R2 Storage: Edit；沒有時印說明後略過）。
+on:
+  schedule:
+    - cron: '47 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: card-image-fill
+  cancel-in-progress: false
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node scripts/fill-card-image-misses.mjs --limit 300
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

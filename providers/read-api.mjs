@@ -857,11 +857,29 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
+  // 回源失敗時在 R2 留一個 miss/ 記號（內容是原網址），由 GitHub Actions（不經 Cloudflare，官方圖床連得上）
+  // 定時補抓進 img/（scripts/fill-card-image-misses.mjs）。同一個 isolate 同一張只記一次。
+  const onePieceMissMarked = new Set();
+  async function markOnePieceMiss(href) {
+    const bucket = currentEnv?.CARD_IMAGES;
+    if (!bucket || typeof bucket.put !== 'function') return;
+    const key = `miss/${onePieceR2Key(href).slice('img/'.length)}`;
+    if (onePieceMissMarked.has(key)) return;
+    if (onePieceMissMarked.size > 5000) onePieceMissMarked.clear();
+    onePieceMissMarked.add(key);
+    try {
+      await bucket.put(key, href, { httpMetadata: { contentType: 'text/plain' } });
+    } catch (error) {
+      console.error('onepiece r2 miss mark failed', error?.message || error);
+    }
+  }
+
   async function fetchOnePieceImageBytes(targetHref) {
     const stored = await readOnePieceR2(targetHref);
     if (stored) return stored;
     const result = await fetchOnePieceImageFromOrigin(targetHref);
     if (result.ok) await writeOnePieceR2(targetHref, result);
+    else if (result.retryable === true) await markOnePieceMiss(targetHref);
     return result;
   }
 
