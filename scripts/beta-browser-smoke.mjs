@@ -20,16 +20,17 @@ const viewports=[
   {name:'mobile-430',width:430,height:932},
   {name:'desktop',width:1440,height:1000}
 ];
-const gameIds=['pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw'];
+const gameIds=['pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw','union-arena'];
 const gameLabels={
   pokemon:'寶可夢',
   onepiece:'航海王',
   yugioh:'遊戲王',
   haikyuu:'排球少年',
   'weiss-schwarz':'黑白雙翼',
-  'dragonball-fw':'七龍珠超'
+  'dragonball-fw':'七龍珠超',
+  'union-arena':'UNION ARENA'
 };
-const gameCodes={pokemon:'SV',onepiece:'OP',yugioh:'YS',haikyuu:'HV','weiss-schwarz':'S','dragonball-fw':'DB'};
+const gameCodes={pokemon:'SV',onepiece:'OP',yugioh:'YS',haikyuu:'HV','weiss-schwarz':'S','dragonball-fw':'DB','union-arena':'UA'};
 const healthySvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700"><rect width="500" height="700" rx="24" fill="#fff"/><rect x="14" y="14" width="472" height="672" rx="18" fill="#7edbd2" stroke="#171717" stroke-width="12"/><rect x="45" y="58" width="410" height="505" fill="#ffe46c"/><text x="250" y="630" text-anchor="middle" font-size="30" font-family="sans-serif">BETA FIXTURE</text></svg>';
 
 const sleep=milliseconds=>new Promise(resolveSleep=>setTimeout(resolveSleep,milliseconds));
@@ -40,7 +41,7 @@ const responseBody=(route,body,status=200)=>route.fulfill({
 });
 
 function gameDefinition(id){
-  return {id,nameZh:gameLabels[id],nameEn:id==='pokemon'?'Pokémon':id==='onepiece'?'ONE PIECE':id==='yugioh'?'Yu-Gi-Oh!':id==='haikyuu'?'Haikyuu!!':id==='dragonball-fw'?'Dragon Ball Super Card Game Fusion World':'Weiß Schwarz'};
+  return {id,nameZh:gameLabels[id],nameEn:id==='pokemon'?'Pokémon':id==='onepiece'?'ONE PIECE':id==='yugioh'?'Yu-Gi-Oh!':id==='haikyuu'?'Haikyuu!!':id==='dragonball-fw'?'Dragon Ball Super Card Game Fusion World':id==='union-arena'?'UNION ARENA':'Weiß Schwarz'};
 }
 
 function makeCard(game,index,rarity,nameSuffix,imageState='ok'){

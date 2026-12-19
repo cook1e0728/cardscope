@@ -825,7 +825,43 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
+  // 官方圖床會間歇卡住 Cloudflare 回源（2026-12-19 實測：CF 快取命中幾毫秒，回源一律逾時），Edge Cache 又會被淘汰；
+  // 抓成功過的圖存進 R2（CARD_IMAGES）永久保留，之後先讀 R2，不再看官方臉色。
+  // shortcut: R2 鍵不含 ?版本號，官方換圖同網址時會留舊圖；真遇到再把版本號併進鍵。
+  const onePieceR2Key = href => { const u = new URL(href); return `img/${u.hostname}${u.pathname}`; };
+  async function readOnePieceR2(href) {
+    const bucket = currentEnv?.CARD_IMAGES;
+    if (!bucket || typeof bucket.get !== 'function') return null;
+    try {
+      const obj = await bucket.get(onePieceR2Key(href));
+      if (!obj) return null;
+      const contentType = String(obj.httpMetadata?.contentType || '').toLowerCase();
+      if (!ONEPIECE_IMAGE_MIMES.has(contentType)) return null;
+      return { ok: true, body: new Uint8Array(await obj.arrayBuffer()), contentType };
+    } catch (error) {
+      console.error('onepiece r2 read failed', error?.message || error);
+      return null;
+    }
+  }
+  async function writeOnePieceR2(href, result) {
+    const bucket = currentEnv?.CARD_IMAGES;
+    if (!bucket || typeof bucket.put !== 'function') return;
+    try {
+      await bucket.put(onePieceR2Key(href), result.body, { httpMetadata: { contentType: result.contentType } });
+    } catch (error) {
+      console.error('onepiece r2 write failed', error?.message || error);
+    }
+  }
+
   async function fetchOnePieceImageBytes(targetHref) {
+    const stored = await readOnePieceR2(targetHref);
+    if (stored) return stored;
+    const result = await fetchOnePieceImageFromOrigin(targetHref);
+    if (result.ok) await writeOnePieceR2(targetHref, result);
+    return result;
+  }
+
+  async function fetchOnePieceImageFromOrigin(targetHref) {
     // 排隊超過 4 秒直接放棄，避免卡住 Worker 並減輕官方圖床堆積壓力。
     let lease;
     try {

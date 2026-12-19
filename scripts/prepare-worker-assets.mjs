@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { transform } from 'esbuild';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   REVALIDATE_EXTENSIONS,
@@ -33,6 +33,25 @@ async function versionPageAssets(html, outDir) {
     versioned.push({ from: ref, to: webPath, before: Buffer.byteLength(source), after: Buffer.byteLength(code) });
   }
   return { html, versioned };
+}
+
+// 字典也存一份帶雜湊的 /v/locales/<語系>.<雜湊>.json，對照表寫進 <html data-locales>，由 i18n.js 讀取（原 /locales/ 檔照舊保留）。
+async function versionLocales(html, rootDir, outDir) {
+  const map = {};
+  for (const item of await collectFiles(join(rootDir, 'locales'), { recursive: false, prefix: 'locales' })) {
+    if (extname(item.webPath) !== '.json') continue;
+    const body = await readFile(item.fullPath);
+    const lang = basename(item.webPath, '.json');
+    const hash = createHash('sha256').update(body).digest('hex').slice(0, 10);
+    const webPath = `${VERSIONED_DIR}locales/${lang}.${hash}.json`;
+    await mkdir(join(outDir, VERSIONED_DIR.slice(1), 'locales'), { recursive: true });
+    await writeFile(join(outDir, webPath.slice(1)), body);
+    map[lang] = webPath;
+  }
+  const locales = Object.keys(map);
+  if (!locales.length || !html.includes('<html ')) return { html, locales: [] };
+  const attr = JSON.stringify(map).replace(/&/g, '&amp;').replace(/'/g, '&#39;');
+  return { html: html.replace('<html ', `<html data-locales='${attr}' `), locales };
 }
 
 async function collectFiles(dir, { recursive = false, prefix = '' } = {}) {
@@ -89,18 +108,19 @@ export async function prepareWorkerAssets({ rootDir = DEFAULT_ROOT, outDir = DEF
   const indexPath = join(resolvedRoot, 'index.html');
   const indexHtml = await readFile(indexPath, 'utf8');
   // 內嵌 <script> 不動（CSP 用它們的雜湊）；只改外部檔的網址。
-  const { html: servedHtml, versioned } = await versionPageAssets(indexHtml, resolvedOut);
-  if (versioned.length) await writeFile(join(resolvedOut, 'index.html'), servedHtml, 'utf8');
+  const { html: versionedHtml, versioned } = await versionPageAssets(indexHtml, resolvedOut);
+  const { html: servedHtml, locales } = await versionLocales(versionedHtml, resolvedRoot, resolvedOut);
+  if (versioned.length || locales.length) await writeFile(join(resolvedOut, 'index.html'), servedHtml, 'utf8');
   const inlineSources = await computeInlineScriptSources(servedHtml);
   const pageCsp = buildPageCsp(inlineSources);
 
   // Cloudflare Workers Static Assets _headers 上限為 100 條規則（1 條 /* + revalidatePaths）。
-  const ruleCount = 1 + revalidatePaths.length + (versioned.length ? 1 : 0);
+  const ruleCount = 1 + revalidatePaths.length + (versioned.length || locales.length ? 1 : 0);
   if (ruleCount > 100) {
     throw new Error(`_headers 規則數超過 Cloudflare 上限 100（目前 ${ruleCount}）`);
   }
 
-  const headersText = renderCloudflareHeadersFile({ pageCsp, revalidatePaths, immutablePrefixes: versioned.length ? [`${VERSIONED_DIR}*`] : [] });
+  const headersText = renderCloudflareHeadersFile({ pageCsp, revalidatePaths, immutablePrefixes: versioned.length || locales.length ? [`${VERSIONED_DIR}*`] : [] });
   await writeFile(join(resolvedOut, '_headers'), headersText, 'utf8');
 
   return { copied, revalidatePaths, versioned, pageCsp, outDir: resolvedOut };

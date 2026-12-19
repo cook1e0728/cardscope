@@ -139,3 +139,43 @@ test('images-onepiece: 官方回 404 不重試', async () => {
   assert.equal(res.status, 502);
   assert.equal(calls, 1);
 });
+
+function fakeBucket(seed = {}) {
+  const store = new Map(Object.entries(seed));
+  return {
+    store,
+    async get(key) {
+      const v = store.get(key);
+      return v ? { httpMetadata: { contentType: v.contentType }, async arrayBuffer() { return v.body.buffer.slice(0); } } : null;
+    },
+    async put(key, body, opts) { store.set(key, { body: new Uint8Array(body), contentType: opts.httpMetadata.contentType }); }
+  };
+}
+
+test('images-onepiece: 官方抓成功就寫進 R2（鍵不含版本號）', async () => {
+  const bucket = fakeBucket();
+  const api = createReadApi({
+    edgeCache: null,
+    fetchFn: async () => new Response(pngBytes, { status: 200, headers: { 'Content-Type': 'image/png' } })
+  });
+  const target = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP18-001_p1.png?261016');
+  const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${target}`;
+  const res = await api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), makeCtx(), { CARD_IMAGES: bucket });
+  assert.equal(res.status, 200);
+  const saved = bucket.store.get('img/asia-tc.onepiece-cardgame.com/images/cardlist/card/OP18-001_p1.png');
+  assert.ok(saved, '寫入 R2');
+  assert.deepEqual(saved.body, pngBytes);
+  assert.equal(saved.contentType, 'image/png');
+});
+
+test('images-onepiece: R2 有圖就不打官方，官方卡住也照樣回 200', async () => {
+  const bucket = fakeBucket({ 'img/asia-tc.onepiece-cardgame.com/images/cardlist/card/OP09-118_p3.png': { body: pngBytes, contentType: 'image/png' } });
+  let calls = 0;
+  const api = createReadApi({ edgeCache: null, fetchFn: async () => { calls++; throw new Error('origin stalled'); } });
+  const target = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP09-118_p3.png?261124');
+  const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${target}`;
+  const res = await api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), makeCtx(), { CARD_IMAGES: bucket });
+  assert.equal(res.status, 200);
+  assert.equal(calls, 0);
+  assert.deepEqual(new Uint8Array(await res.arrayBuffer()), pngBytes);
+});
