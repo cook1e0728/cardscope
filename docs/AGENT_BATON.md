@@ -6,8 +6,7 @@
 ## 整站完整度盤點（2026-12-19，見 `docs/AUDIT_20261219.md`）
 - 7 款遊戲卡表、詳細頁、搜尋、收藏、語言、法務頁實測正常；手機 375 無溢出。
 - 2026-12-20 已修並上線（PR #185、#186，wrangler 57f9a9ce）：航海王卡圖 R2 快取＋補抓、漲跌榜排除跳動、搜尋「魯夫」排序、字典 immutable、煙霧測試加 UA。結果與刻意不修清單見文件「修正結果」。
-- **待站長**：`CF_API_TOKEN` 加 Workers R2 Storage: Edit，`card-image-fill.yml` 補抓才會生效（現在 403 會略過）。
-- 待核對：首頁漲跌榜 API 快取過期後應為 +92%～+183%。
+- 2026-12-20 已替 `CF_API_TOKEN`（Cloudflare 上名為 cardseek-kv-snapshots）加 Workers R2 Storage: Edit；手動跑 `card-image-fill.yml` 補抓成功 1／失敗 0，OP18-001_p1 正式站 200。首頁漲跌榜已是 +183%／+172%／+132%。
 
 ## 角色
 - 實作主力：agy swarm（額度不夠時用同群組主力型號單跑一包）
