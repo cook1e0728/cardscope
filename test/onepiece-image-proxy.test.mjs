@@ -148,7 +148,7 @@ function fakeBucket(seed = {}) {
       const v = store.get(key);
       return v ? { httpMetadata: { contentType: v.contentType }, async arrayBuffer() { return v.body.buffer.slice(0); } } : null;
     },
-    async put(key, body, opts) { store.set(key, { body: new Uint8Array(body), contentType: opts.httpMetadata.contentType }); }
+    async put(key, body, opts) { store.set(key, { body: typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(body), contentType: opts.httpMetadata.contentType }); }
   };
 }
 
@@ -194,4 +194,19 @@ test('images-onepiece: R2 超過 30 天的檔不用，改回官方重抓', async
   assert.equal(res.status, 200);
   assert.equal(calls, 1, '過期的 R2 檔不用');
   assert.deepEqual(new Uint8Array(await res.arrayBuffer()), pngBytes);
+});
+
+test('images-onepiece: 官方逾時就在 R2 留 miss/ 記號（內容是原網址），同一張只記一次', async () => {
+  const bucket = fakeBucket();
+  const api = createReadApi({ edgeCache: null, fetchFn: async () => { throw new Error('timeout'); } });
+  const raw = 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP09-118_p3.png?261124';
+  const reqUrl = `https://cardseektcg.com/api/images/onepiece?url=${encodeURIComponent(raw)}`;
+  for (let i = 0; i < 2; i++) {
+    const res = await api.handle('images-onepiece', new Request(reqUrl), new URL(reqUrl), makeCtx(), { CARD_IMAGES: bucket });
+    assert.equal(res.status, 502);
+  }
+  const marker = bucket.store.get('miss/asia-tc.onepiece-cardgame.com/images/cardlist/card/OP09-118_p3.png');
+  assert.ok(marker);
+  assert.equal(new TextDecoder().decode(marker.body), raw);
+  assert.equal([...bucket.store.keys()].length, 1);
 });
