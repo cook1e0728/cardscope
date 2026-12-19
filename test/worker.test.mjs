@@ -91,6 +91,10 @@ test('prepareWorkerAssets copies only PUBLIC_STATIC allowlist, blocks secrets/se
     assert.ok(result.copied.includes('/data/game-taxonomy.json'));
     assert.ok(result.copied.includes('/data/rarity-rankings.json'));
     assert.ok(result.copied.some(p => p.startsWith('/assets/brand/web/')));
+    const servedIndex = await readFile(join(outDir, 'index.html'), 'utf8');
+    const localeMap = JSON.parse(servedIndex.match(/data-locales='([^']+)'/)[1]);
+    assert.match(localeMap.ja, /^\/v\/locales\/ja\.[0-9a-f]{10}\.json$/);
+    assert.deepEqual(JSON.parse(await readFile(join(outDir, localeMap.ja.slice(1)), 'utf8')), JSON.parse(await readFile(new URL('../locales/ja.json', import.meta.url), 'utf8')));
 
     for (const forbidden of [
       'server.mjs',

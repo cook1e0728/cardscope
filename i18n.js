@@ -22,11 +22,13 @@
   }
 
   // shortcut: 同步 XHR 會擋住頁面一下（只有非繁中才發生）；第三階段由伺服器依網址直接內嵌字典時拿掉。
-  function loadDict(lang, Xhr) {
+  // url：部署時 prepare-worker-assets 把字典另存成帶雜湊的 /v/locales/*.json（可長期快取），對照表放在 <html data-locales>；
+  // 回訪就直接從瀏覽器快取拿，同步請求不再每次回源驗證。沒有對照表（本機開發）就用原路徑。
+  function loadDict(lang, Xhr, url) {
     if (lang === DEFAULT || !Xhr) return {};
     try {
       const xhr = new Xhr();
-      xhr.open('GET', `/locales/${lang}.json`, false);
+      xhr.open('GET', url || `/locales/${lang}.json`, false);
       xhr.send();
       if (xhr.status === 200) return JSON.parse(xhr.responseText) || {};
     } catch { /* 離線或字典壞掉：退回繁中 */ }
@@ -163,7 +165,9 @@
   let storage = null;
   try { storage = root.localStorage; } catch { /* 讀不到就用預設 */ }
   const lang = detect(storage);
-  const i18n = create({ lang, dict: loadDict(lang, root.XMLHttpRequest), rates: loadRates(lang, storage, root.XMLHttpRequest, Date.now()) });
+  let localeUrl = null;
+  try { localeUrl = JSON.parse(root.document.documentElement.dataset.locales || '{}')[lang] || null; } catch { /* 對照表壞掉就用原路徑 */ }
+  const i18n = create({ lang, dict: loadDict(lang, root.XMLHttpRequest, localeUrl), rates: loadRates(lang, storage, root.XMLHttpRequest, Date.now()) });
   root.I18N = Object.assign(i18n, { setLang: next => setLang(next, storage, () => root.location.reload()) });
   root.t = i18n.t;
   root.money = i18n.money;

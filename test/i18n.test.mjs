@@ -62,6 +62,9 @@ test('繁中不載字典；其他語系同步讀 /locales/<lang>.json，失敗�
   assert.deepEqual(urls, [['/locales/ja.json', false]]);
   const Broken = function () { this.open = () => {}; this.send = () => { throw new Error('offline'); }; };
   assert.deepEqual({ ...i18n.loadDict('ko', Broken) }, {});
+  urls.length = 0;
+  i18n.loadDict('en', Xhr, '/v/locales/en.abc123.json');
+  assert.deepEqual(urls, [['/v/locales/en.abc123.json', false]], '部署後讀帶雜湊的字典');
 });
 
 // 極簡 DOM：只實作 i18n.js 會用到的部分。
