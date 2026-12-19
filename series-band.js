@@ -50,6 +50,18 @@
     {gameId:'union-arena',id:'uma-musume',nameZh:'賽馬娘',nameOriginal:'ウマ娘 プリティーダービー',query:'ウマ娘'}
   ];
   const franchiseLabel=item=>FRANCHISE_LABELS[item.id]||item.nameZh||item.nameOriginal||item.id;
+  // 首頁作品圖卡的封面：每部作品挑一張最高稀有度的官方卡圖（2026-12-19 從 /api/search 挑出）。
+  // shortcut: 手動清單，新增作品時沒有封面就只顯示作品名；作品多了再改成從 API 自動挑。
+  const WS_IMG='https://ws-tcg.com/wordpress/wp-content/images/cardlist/',UA_IMG='https://www.unionarena-tcg.com/jp/images/cardlist/card/';
+  const FRANCHISE_COVERS={
+    frieren:WS_IMG+'s/sfn_s128/sfn_s128_002sec.png','spy-family':WS_IMG+'s/spy_s106/spy_s106_028sec.png',
+    'oshi-no-ko':WS_IMG+'o/osk_s121/osk_s121_030ex.png','bocchi-the-rock':WS_IMG+'b/btr_w107/btr_w107_027s.png',
+    'attack-on-titan':WS_IMG+'a/aot_s35/aot_s35_056sr.png','cho-kaguya-hime':WS_IMG+'c/cpk_we53/cpk_we53_25ssp.png',
+    'jujutsu-kaisen':UA_IMG+'EX04BT_JJK-3-AP01.png','hunter-x-hunter':UA_IMG+'EX01BT_HTR-2-AP01.png',
+    'demon-slayer':UA_IMG+'EX05BT_KMY-3-AP01.png','sword-art-online':UA_IMG+'UAPR_SAO-P-001.png',
+    bleach:UA_IMG+'EX07BT_BLC-2-AP01.png','code-geass':UA_IMG+'EX02BT_CGH-2-AP01.png',
+    'my-hero-academia':UA_IMG+'EX06BT_MHA-2-AP01.png','uma-musume':UA_IMG+'UA59BT_UPD-1-AP01.png'
+  };
   function franchiseEntries(targetGame='all'){
     const ids=targetGame==='all'?FRANCHISE_SYSTEMS:[targetGame];
     const systems=Array.isArray(window.CARD_SCOPE_TAXONOMY?.systems)?window.CARD_SCOPE_TAXONOMY.systems:[];
@@ -74,7 +86,14 @@
     const entries=game==='all'?franchiseEntries('all'):[];
     host.hidden=!entries.length;
     if(fold)fold.hidden=!entries.length;
-    host.innerHTML=entries.length?franchiseChipsHtml(entries):'';
+    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';
+  }
+  // 首頁版：可左右滑的作品圖卡（站長 12-19：摺疊框裡的文字膠囊不會想點）；按鈕屬性和膠囊相同，共用同一個點擊處理
+  function franchiseCardsHtml(entries){
+    return`<div class="franchise-shortcuts-list works-rail">${entries.map(item=>{
+      const raw=FRANCHISE_COVERS[item.id],cover=raw&&typeof displayImageUrl==='function'?displayImageUrl(raw):raw;
+      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img src="${esc(cover)}" alt="" loading="lazy" decoding="async">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
+    }).join('')}</div>`;
   }
   async function openFranchiseShortcut(gameId,query){
     const targetGame=String(gameId||'').trim(),q=String(query||'').trim();
