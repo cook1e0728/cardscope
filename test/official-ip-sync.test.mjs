@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { collectDragonballFw, FRIEREN_TITLE, FRIEREN_TITLE_EN, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, parseWeissEnExpansions, syncWeissFrieren, WEISS_TITLES, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSeriesRow, weissSetCode } from '../providers/official-ip-sync.mjs';
+import { collectDragonballFw, fwPromoMoves, FRIEREN_TITLE, FRIEREN_TITLE_EN, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, parseWeissEnExpansions, syncWeissFrieren, WEISS_TITLES, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSeriesRow, weissSetCode } from '../providers/official-ip-sync.mjs';
 
 const haikyuuItem = (ID, card_no, name, extra = {}) => ({ ID: String(ID), card_no, name, name_ruby: 'ひなた しょうよう', product_type: card_no.split('-').slice(0, 2).join('-'), vobarity: 'P', image_end: 'P', category: 'CHARACTER', position: 'MB', affiliation: '烏野·1年', ...extra });
 
@@ -417,4 +417,16 @@ test('七龍珠超：繁中稀有度頁回「檢索結果過多」時改用稀�
   assert.ok(rows.cards.length > 0);
   assert.ok(seen.some(url => url.includes(`/fw/asia-tc/cardlist/?search=true&rarity%5B0%5D=${encodeURIComponent(tooMany)}&category%5B0%5D=`)));
   assert.ok(rows.printings.some(p => p.rarity === tooMany), '分收錄彈查回來的卡拿到該稀有度');
+});
+
+test('七龍珠超：英文版先歸推廣卡（en:PR:）、繁中補上收錄彈後改掛新系列，不重複新增撞唯一鍵', () => {
+  const en = [
+    { provider_id: 'en:FB12:FB12-001', series_id: 'dragonball-fw-fb12' },
+    { provider_id: 'en:FB12:FB12-002', series_id: 'dragonball-fw-fb12' },
+    { provider_id: 'en:PR:FP-001', series_id: 'dragonball-fw-pr' },
+    { provider_id: 'en:FB11:FB11-001', series_id: 'dragonball-fw-fb11' }
+  ];
+  const moves = fwPromoMoves(en, ['en:PR:FB12-001', 'en:PR:FP-001', 'en:FB11:FB11-001', 'en:PR:FB11-001']);
+  assert.deepEqual(moves, [{ provider_id: 'en:PR:FB12-001', guard: 'provider_id=eq.en%3APR%3AFB12-001', body: { provider_id: 'en:FB12:FB12-001', series_id: 'dragonball-fw-fb12' } }],
+    '只搬舊的 en:PR: 列；新的已存在、本來就是推廣卡、沒有舊列的都不動');
 });

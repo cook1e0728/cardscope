@@ -551,16 +551,35 @@ export async function collectDragonballFw({ fetchText = officialText, delay = PA
   return { ...rows, en, unrated, missingJa: rows.cards.filter(card => !card.name_ja).length };
 }
 
+/**
+ * 英文版先出、繁中站還沒有該收錄彈時，英文版本暫歸推廣卡（provider_id `en:PR:<卡號>`、series PR）。
+ * 繁中站補上收錄彈後，同一張卡的 provider_id 變成 `en:<系列>:<卡號>`，直接新增會撞
+ * (card_id, region, language, local_set_code, local_card_number) 唯一鍵（2026-12-20 FB12 實例）。
+ * 改成把舊列的 provider_id 與 series_id 換成新的（guard 舊 provider_id，不碰其他欄位）。
+ */
+export function fwPromoMoves(enPrintings, storedProviderIds) {
+  const stored = new Set(storedProviderIds);
+  return enPrintings.flatMap(row => {
+    const [, code, ...rest] = String(row.provider_id).split(':'), key = rest.join(':'), old = `en:PR:${key}`;
+    if (code === 'PR' || !key || stored.has(row.provider_id) || !stored.has(old)) return [];
+    return [{ provider_id: old, guard: `provider_id=eq.${encodeURIComponent(old)}`, body: { provider_id: row.provider_id, series_id: row.series_id } }];
+  });
+}
+
 export async function syncDragonballFw(db, { fetchText = officialText, delay = PAGE_DELAY_MS } = {}) {
   const runId = await startRun(db, FW_SOURCE), stats = { seen: 0, written: 0, metadata: {} };
   try {
     const rows = await collectDragonballFw({ fetchText, delay });
+    const storedEn = await storedRows(db, '/tcg_printings', FW_SOURCE, 'provider_id', '&region=eq.US');
+    const moves = fwPromoMoves(rows.en.printings, storedEn.map(row => row.provider_id));
+    for (const move of moves) await db(`/tcg_printings?source=eq.${FW_SOURCE}&${move.guard}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(move.body) });
+    stats.metadata.movedFromPromo = moves.length;
     const result = await writeNew(db, { source: FW_SOURCE, series: rows.series, cards: [...rows.cards, ...rows.en.cards], printings: [...rows.printings, ...rows.en.printings] });
     const filled = await fillFwBlanks(db, rows);
     stats.seen = rows.printings.length;
     stats.written = result.written + filled.filledSeries + filled.filledNames;
     stats.metadata = { officialCount: rows.printings.length, cards: rows.cards.length, images: rows.printings.filter(printing => printing.image_url).length, enPrintings: rows.en.printings.length, enOnlyCards: rows.en.cards.length, unratedPrintings: rows.unrated, cardsWithoutJa: rows.missingJa, filledSeries: filled.filledSeries, filledNames: filled.filledNames,
-      newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, basis: 'ADR 0052 Q7' };
+      newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, movedFromPromo: moves.length, differences: result.differences, basis: 'ADR 0052 Q7' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }
