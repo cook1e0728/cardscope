@@ -1373,6 +1373,9 @@ function syncWall(){
 }
 // 唯一的關閉入口（Esc、關閉鈕、返回、站內連結都走這裡）：作廢還在路上的請求，關閉前後同樣守住卡牆的位置
 window.closeCardDetail=function(){
+  // 放大卡圖、異圖展示都開在詳細頁上面；詳細頁關掉（返回鍵、換頁）時一起關，否則它們留在畫面上、背後還被 inert 鎖住。
+  if($('cardZoom')?.classList.contains('open'))closeCardZoom();
+  if($('stripShowcase')?.classList.contains('open'))closeStripShowcase({restoreFocus:false});
   holdPlace(activeDetailCardId,()=>{$('modal').classList.remove('open')});
   detailRequestVersion++;activeDetailCardId=null;syncWall();
 };
@@ -3513,7 +3516,7 @@ if(typeof render==='function'){
       list.classList.remove('ss-stale');list.hidden=false;place();input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');active=-1;lastQ='';
     };
     // 伺服器在美國、資料庫在東京，一次查詢約 0.7–1.5 秒；同一個詞（刪字再打回、重新聚焦）直接用記住的結果
-    const memo=new Map(),regionNow=()=>document.getElementById('browseRegion')?.value||'all',memoKey=q=>`${regionNow()}|${q}`;
+    /* 跟 search() 同規則：遊戲頁的地區是自動設的，搜尋一律跨地區；只有首頁的版本選擇帶進建議 */const memo=new Map(),regionNow=()=>document.body?.dataset?.view==='game'?'all':document.getElementById('browseRegion')?.value||'all',memoKey=q=>`${regionNow()}|${q}`;
     const fetchSuggest=async q=>{
       controller?.abort();controller=new AbortController();const key=memoKey(q);
       try{const response=await fetch(`/api/search?limit=6&fields=suggest&q=${encodeURIComponent(q)}&region=${encodeURIComponent(regionNow())}`,{signal:controller.signal});if(!response.ok)return close();const body=await response.json();memo.delete(key);memo.set(key,body);if(memo.size>60)memo.delete(memo.keys().next().value);if(q!==input.value.trim()||document.activeElement!==input)return;render(q,body)}catch(error){if(error?.name!=='AbortError')close()}

@@ -353,7 +353,8 @@
         const cards=currentCoverCards();
         const zoomOpen=Boolean(doc.getElementById('cardZoom')?.classList?.contains('open'));
         const modalOpen=Boolean(doc.getElementById('modal')?.classList?.contains('open'));
-        const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen;
+        const offHome=Boolean(doc.body?.dataset?.view)&&doc.body.dataset.view!=='landing'; // 離開首頁後首頁區塊隱藏，不必再換卡、畫進度條
+        const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen||offHome;
         if(!paused){
           coverElapsed+=dt;
           if(coverElapsed>=COVER_INTERVAL){

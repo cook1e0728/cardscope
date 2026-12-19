@@ -613,6 +613,10 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal .detail-head>h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 @media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s4) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s4)}}
+@media (max-width:760px){
+  /* 2026-12-20：英日韓文「跳至價格」較長，375 寬會把關閉鈕擠出畫面（實測英文 × 在 411px）；讓它縮成刪節號，張數不換行也不被壓 */
+  html.look-clean #modal .detail-bar .detail-jump{flex:0 1 auto;min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.look-clean #modal .detail-bar .detail-pos{flex:none;white-space:nowrap}}
 
 /* ---- ≥1000px 且高 ≥501px：右側側板（條件和 ui-enhancements.js 的 panelQuery 一致）。不遮卡牆、不鎖 Tab，卡牆讓出側板寬度 ---- */
 @media (min-width:1000px) and (min-height:501px){
