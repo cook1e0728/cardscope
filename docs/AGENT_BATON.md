@@ -6,6 +6,7 @@
 ## 整站完整度盤點（2026-12-19，見 `docs/AUDIT_20261219.md`）
 - 7 款遊戲卡表、詳細頁、搜尋、收藏、語言、法務頁實測正常；手機 375 無溢出。
 - 2026-12-20 已修並上線（PR #185、#186，wrangler 57f9a9ce）：航海王卡圖 R2 快取＋補抓、漲跌榜排除跳動、搜尋「魯夫」排序、字典 immutable、煙霧測試加 UA。結果與刻意不修清單見文件「修正結果」。
+- 2026-12-20 台版寶可夢新彈改為每週自動偵測（`.github/workflows/tw-new-series.yml`＋`scripts/sync-pokemon-tw-new-series.mjs`），M7 波導探求者已匯入 78 張；排程沒有 SUPABASE_ACCESS_TOKEN 時只開 issue，要本機 `--import`。
 - 2026-12-20 美版寶可夢卡補日文名 16,975 張（`scripts/fill-pokemon-en-ja-names.mjs`），新美版彈同步後也要手動跑。
 - 2026-12-20 台版寶可夢卡補日英名 13,972 張（`scripts/fill-pokemon-tw-ja-en-names.mjs`）；**新台版彈同步後要手動再跑一次**。
 - 2026-12-20 第三輪（PR #189，wrangler bce0eafe）：站長手機回報 7 項全修（卡名跟語系、放大圖進詳細頁、文字被切、卡列卡住捲動）；Cloudflare Workers 免費方案 18%、KV／R2 用量極低、計費 $0。見 `docs/AUDIT_20261219.md`「第三輪」。
