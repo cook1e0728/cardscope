@@ -35,6 +35,8 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
           set +e
+          # 權杖過期或錯誤時每週都紅燈，不要等到真的有新彈才發現
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ]; then node scripts/run-sql.mjs --read-only -e "select 1 as token_ok" || exit 1; fi
           if [ -n "$SUPABASE_ACCESS_TOKEN" ]; then node scripts/sync-pokemon-tw-new-series.mjs --import | tee out.txt; code=${PIPESTATUS[0]}
           else node scripts/sync-pokemon-tw-new-series.mjs | tee out.txt; code=${PIPESTATUS[0]}; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"
