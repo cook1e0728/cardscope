@@ -248,8 +248,8 @@ test('/api/hot-cards: not-configured answer, row shape without open counts, one-
     assert.match(response.headers.get('cache-control'),/max-age=60/);
     const body=await response.json();
     assert.deepEqual(body.data,[
-      {cardId:'pokemon-a',name:'皮卡丘',nameJa:'ピカチュウ',cardNumber:'025/165',seriesCode:'sv2a',seriesName:'151',game:'pokemon',imageUrl:'https://img.example/a.png'},
-      {cardId:'pokemon-b',name:'Eevee',nameJa:null,cardNumber:null,seriesCode:null,seriesName:null,game:'pokemon',imageUrl:null}
+      {cardId:'pokemon-a',name:'皮卡丘',nameJa:'ピカチュウ',nameEn:'Pikachu',cardNumber:'025/165',seriesCode:'sv2a',seriesName:'151',seriesNameJa:null,seriesNameEn:null,game:'pokemon',imageUrl:'https://img.example/a.png'},
+      {cardId:'pokemon-b',name:'Eevee',nameJa:null,nameEn:'Eevee',cardNumber:null,seriesCode:null,seriesName:null,seriesNameJa:null,seriesNameEn:null,game:'pokemon',imageUrl:null}
     ]);
     assert.deepEqual(Object.keys(body.meta).sort(),['generatedAt','minOpens','windowDays']);
     assert.equal(body.meta.windowDays,7);

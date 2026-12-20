@@ -159,7 +159,14 @@
     doc.addEventListener('click', e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
   }
 
-  const api = { LANGS, DEFAULT, STORE_KEY, detect, loadDict, loadRates, makeMoney, create, setLang, bindMenu };
+  // 卡名／系列名依介面語系挑（使用者 12-20 定）：日文 日→英→中、英文 英→日→中、韓文 韓→英→日→中；中文介面回空字串，呼叫端照舊用中文。
+  const NAME_ORDER = { ja: ['nameJa', 'nameEn'], en: ['nameEn', 'nameJa'], ko: ['nameKo', 'nameEn', 'nameJa'] };
+  function localName(lang, row) {
+    for (const key of NAME_ORDER[lang] || []) { const value = String(row?.[key] || '').trim(); if (value) return value; }
+    return '';
+  }
+
+  const api = { LANGS, DEFAULT, STORE_KEY, detect, loadDict, loadRates, makeMoney, create, setLang, bindMenu, localName };
   if (typeof module === 'object' && module.exports) { module.exports = api; return; }
 
   let storage = null;
@@ -171,6 +178,7 @@
   root.I18N = Object.assign(i18n, { setLang: next => setLang(next, storage, () => root.location.reload()) });
   root.t = i18n.t;
   root.money = i18n.money;
+  root.localName = row => localName(lang, row);
   const doc = root.document;
   if (doc) {
     if (lang !== DEFAULT) {

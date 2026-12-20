@@ -6,6 +6,7 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const HOT_LIMIT=12,MOVERS_DESKTOP_N=5,EVENTS_N=6,COVER_INTERVAL=6000;
   const shared=()=>root.priceMoversShared;
+  const ln=row=>typeof root.localName==='function'?root.localName(row):''; // i18n.js：卡名依介面語系，中文介面回空字串
   const pad2=n=>String(n).padStart(2,'0');
   const gameName=id=>{const n=(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';return n?t(n):''};
   const regionLabel=r=>({JP:t('日版'),TW:t('台版'),ASIA:t('亞洲版'),US:t('美版')})[r]||'';
@@ -99,21 +100,21 @@
     }
 
     cards.forEach(row=>rowsById.set(String(row.cardId),row));
-    const card=cards[cur],name=card.name||card.nameJa||card.cardNumber||t('未命名卡片');
+    const card=cards[cur],name=ln(card)||card.name||card.nameJa||card.cardNumber||t('未命名卡片');
     const gLabel=gameName(card.game)||card.game||'';
     const codeText=[card.seriesCode,card.cardNumber].filter(Boolean).join(' · ');
-    const subSeries=card.seriesName||'';
+    const subSeries=ln({nameJa:card.seriesNameJa,nameEn:card.seriesNameEn})||card.seriesName||'';
     const altTitle=card.nameJa&&card.nameJa!==name?card.nameJa:'';
     const issueTag=resolved.mode==='prizes'?t('本彈大獎精選'):t('近 {days} 天熱門',{days});
     const cs=collectState(card.cardId,name,'cover');
     const castCount=Math.min(3,Math.max(0,total-1));
     const castHtml=castCount?`<div class="ms-cast"><span class="ms-cast-label">${t('同場收錄')}</span><div class="ms-cast-list" aria-label="${esc(t('同場收錄熱門卡片'))}">${Array.from({length:castCount},(_,offset)=>{
-      const subIdx=(cur+offset+1)%total,sub=cards[subIdx],subName=sub.name||sub.nameJa||sub.cardNumber||t('未命名卡片');
+      const subIdx=(cur+offset+1)%total,sub=cards[subIdx],subName=ln(sub)||sub.name||sub.nameJa||sub.cardNumber||t('未命名卡片');
       return `<button type="button" class="ms-cast-card" data-cover-zoom="${subIdx}" aria-label="${esc(t('放大檢視 {name}',{name:subName}))}"><span class="ms-cast-art">${shared().image(sub.imageUrl,'')}</span><span class="ms-cast-name">${esc(subName)}</span></button>`;
     }).join('')}</div></div>`:'';
 
     const tocHtml=`<div class="ms-toc" aria-label="${esc(t('熱門卡片目次'))}"><span class="ms-toc-label">${t('目次')}</span><div class="ms-toc-list" role="list">${cards.map((item,idx)=>{
-      const itemName=item.name||item.nameJa||item.cardNumber||t('未命名卡片'),on=idx===cur;
+      const itemName=ln(item)||item.name||item.nameJa||item.cardNumber||t('未命名卡片'),on=idx===cur;
       return `<button type="button" class="ms-toc-item${on?' is-active':''}" role="listitem" data-cover-pick="${idx}"${on?' aria-current="true"':''} aria-label="${esc(t('切換到 No.{num} {name}',{num:pad2(idx+1),name:itemName}))}"><span class="ms-toc-thumb">${shared().image(item.imageUrl,'')}</span><span class="ms-toc-num mono-num">${pad2(idx+1)}</span></button>`;
     }).join('')}</div></div>`;
 
@@ -129,8 +130,8 @@
 
   // ---- 區塊 4：漲跌榜（漲最多／跌最多切換，無品相切換） ----
   function moverRow(row,isUp){
-    const name=row.name||row.cardNumber||t('未命名卡片');
-    const code=[row.seriesName||row.seriesCode,row.cardNumber].filter(Boolean).join('・');
+    const name=ln(row)||row.name||row.cardNumber||t('未命名卡片');
+    const code=[ln({nameJa:row.seriesNameJa,nameEn:row.seriesNameEn})||row.seriesName||row.seriesCode,row.cardNumber].filter(Boolean).join('・');
     const dates=formatDateRange(row.from?.date,row.to?.date);
     const subParts=[code,dates].filter(Boolean).join(' ｜ ');
     const priceText=formatPriceTwd(row.to?.amountTwd);
@@ -170,7 +171,7 @@
       const ids=Object.keys(rawList||{}).filter(id=>Number(rawList[id])>0);
       const recent=ids.slice(-3).reverse().map(id=>{
         const m=rawMeta?.[id]||{};
-        return {cardId:id,game:m.game||'',name:m.nameZh||m.nameJa||m.nameEn||m.officialCardNumber||id,imageUrl:m.image||''};
+        return {cardId:id,game:m.game||'',name:ln(m)||m.nameZh||m.nameJa||m.nameEn||m.officialCardNumber||id,imageUrl:m.image||''};
       });
       return {count:ids.length,recent,synced:false,seriesCount:0};
     }catch{return {count:0,recent:[],synced:false,seriesCount:0}}
@@ -211,7 +212,7 @@
 
   function prizeCard(row,mixed,tier='top',regionText=''){
     rowsById.set(String(row.cardId),row);
-    const name=row.name||row.cardNumber||t('未命名卡片');
+    const name=ln(row)||row.name||row.cardNumber||t('未命名卡片');
     const twd=row.game==='pokemon'?Number(row.referencePrice?.amountTwd):0;
     const priceReg=regionLabel(row.priceRegion);
     const altMatch=/-p(\d+)$/i.exec(String(row.cardId||''));
@@ -330,7 +331,7 @@
       const live=node.querySelector?.('#msLive');
       if(live&&dir&&cards.length){
         const c=cards[state.coverIndex];
-        live.textContent=t('第 {i}／{n} 張，{name}',{i:state.coverIndex+1,n:cards.length,name:c.name||c.nameJa||c.cardNumber||''});
+        live.textContent=t('第 {i}／{n} 張，{name}',{i:state.coverIndex+1,n:cards.length,name:ln(c)||c.name||c.nameJa||c.cardNumber||''});
       }
     };
     const paintMovers=()=>{const node=panel('movers');if(!node)return;node.innerHTML=moversPanel(state.movers,state.moversDir);node.hidden=false};

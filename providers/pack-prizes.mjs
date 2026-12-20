@@ -68,8 +68,8 @@ export function prizeCards(game,top,cards,{seriesId=null,limit=PACK_PRIZE_LIMIT}
 // 給前端的精簡卡片列（跟 /api/hot-cards 同一組欄位，再加稀有度、異圖、參考價）。
 export function prizeRow(card,series){
   const here=inSeries(card,series?.id);
-  return {cardId:card.id,name:card.nameZh||card.nameJa||card.nameEn||card.officialCardNumber||card.id,cardNumber:card.officialCardNumber||here.localCardNumber||null,
-    rarity:rarityIn(card,series?.id)||null,rarityLabel:rarityDisplayLabel(card.game||series?.game,rarityIn(card,series?.id))||null,altArt:isAltArt(card),seriesCode:series?.officialCode||null,seriesName:series?.nameZh||series?.nameJa||series?.nameEn||null,
+  return {cardId:card.id,name:card.nameZh||card.nameJa||card.nameEn||card.officialCardNumber||card.id,nameJa:card.nameJa||null,nameEn:card.nameEn||null,cardNumber:card.officialCardNumber||here.localCardNumber||null,
+    rarity:rarityIn(card,series?.id)||null,rarityLabel:rarityDisplayLabel(card.game||series?.game,rarityIn(card,series?.id))||null,altArt:isAltArt(card),seriesCode:series?.officialCode||null,seriesName:series?.nameZh||series?.nameJa||series?.nameEn||null,seriesNameJa:series?.nameJa||null,seriesNameEn:series?.nameEn||null,
     game:card.game||series?.game||null,imageUrl:card.imageUrl||null,referencePrice:card.referencePrice||null};
 }
 

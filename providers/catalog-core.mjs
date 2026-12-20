@@ -1427,6 +1427,7 @@ export function buildPriceMovers(rows, fx, now = Date.now()) {
       cardId: row.card_id,
       name: row.name_zh || row.name_ja || row.name_en || row.card_number || row.card_id,
       nameJa: row.name_ja || null,
+      nameEn: row.name_en || null,
       cardNumber: row.card_number || null,
       seriesCode: row.series_code || null,
       seriesName: row.series_name || null,
@@ -1457,9 +1458,12 @@ export function buildHotCardsPayload(rows, now = Date.now()) {
       cardId: row.card_id,
       name: row.name_zh || row.name_ja || row.name_en || row.card_number || row.card_id,
       nameJa: row.name_ja || null,
+      nameEn: row.name_en || null,
       cardNumber: row.card_number || null,
       seriesCode: row.series_code || null,
       seriesName: row.series_name || null,
+      seriesNameJa: row.series_name_ja || null,
+      seriesNameEn: row.series_name_en || null,
       game: row.game || null,
       imageUrl: row.image_url || null
     })),
@@ -1497,7 +1501,7 @@ export async function hotCardRowsFromIds(ids, fetchRows, { secondDbConfigured = 
       return {
         card_id: card.id, name_zh: card.name_zh, name_ja: card.name_ja, name_en: card.name_en,
         card_number: firstPrinting.get(card.id)?.local_card_number || card.official_card_number || null,
-        series_code: serie?.official_code || null, series_name: serie?.name_zh || serie?.name_ja || serie?.name_en || null,
+        series_code: serie?.official_code || null, series_name: serie?.name_zh || serie?.name_ja || serie?.name_en || null, series_name_ja: serie?.name_ja || null, series_name_en: serie?.name_en || null,
         // 遊戲王熱門卡優先用 card_images 快取圖，避開 Konami 官方 Coming Soon 佔位圖。
         game: card.game_id, image_url: (card.game_id === 'yugioh' ? cardImage.get(card.id) || printingImage.get(card.id) : printingImage.get(card.id) || cardImage.get(card.id)) || null
       };

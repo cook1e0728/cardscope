@@ -175,3 +175,15 @@ test('幣值：小價錢不會變成 0；伺服器回估算備用匯率時不存
   assert.equal(JSON.stringify(i18n.loadRates('ja', storage, Xhr, 0)), JSON.stringify(rates));
   assert.equal(store.size, 0);
 });
+
+test('localName：卡名依介面語系（日 日→英、英 英→日、韓 韓→英→日），中文介面回空字串讓呼叫端用中文', () => {
+  const { localName } = i18nModule.exports;
+  const card = { nameZh: '拉魯拉絲', nameJa: 'ラルトス', nameEn: 'Ralts' };
+  assert.equal(localName('ja', card), 'ラルトス');
+  assert.equal(localName('en', card), 'Ralts');
+  assert.equal(localName('ko', card), 'Ralts');
+  assert.equal(localName('zh-TW', card), '');
+  assert.equal(localName('zh-CN', card), '');
+  assert.equal(localName('ja', { nameZh: '爆獸', nameEn: 'Typhlosion δ' }), 'Typhlosion δ', '沒日文名退英文');
+  assert.equal(localName('en', { nameZh: '巧鍛匠', nameJa: ' ' }), '', '都沒有就回空字串，呼叫端退回中文');
+});
