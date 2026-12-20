@@ -102,7 +102,7 @@ test('卡片：黑白雙翼 SP 以上（SSP 在 SP 前），RRR 不算',()=>{
 
 test('prizeRow：中文名優先、帶系列代號與異圖標記，不帶原始 metadata',()=>{
   const row=prizeRow({id:'x',game:'onepiece',nameZh:'娜美',nameEn:'Nami',providerId:'EB05-061_p1',officialCardNumber:'EB05-061',rarity:'SEC',imageUrl:'https://i/x.png',metadata:{secret:1}},{officialCode:'EB-05',nameZh:'特殊補充包'});
-  assert.deepEqual(row,{cardId:'x',name:'娜美',cardNumber:'EB05-061',rarity:'SEC',rarityLabel:'SEC',altArt:true,seriesCode:'EB-05',seriesName:'特殊補充包',game:'onepiece',imageUrl:'https://i/x.png',referencePrice:null});
+  assert.deepEqual(row,{cardId:'x',name:'娜美',nameJa:null,nameEn:'Nami',cardNumber:'EB05-061',rarity:'SEC',rarityLabel:'SEC',altArt:true,seriesCode:'EB-05',seriesName:'特殊補充包',seriesNameJa:null,seriesNameEn:null,game:'onepiece',imageUrl:'https://i/x.png',referencePrice:null});
 });
 
 test('手動置頂清單是合法 JSON，pinned 是字串陣列',async()=>{

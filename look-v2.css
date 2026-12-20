@@ -1949,3 +1949,18 @@ html.look-clean body[data-view] #modal .detail-bar .detail-prev{border-radius:va
 html.look-clean body[data-view] #modal .detail-bar .detail-next{border-radius:0 var(--btn-r) var(--btn-r) 0;border-left:0}
 html.look-clean body[data-view] #modal .detail-bar .detail-pos{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:var(--btn-h);min-width:4em;margin:0 -4px;padding:0 6px;border-block:1px solid var(--v2-line);background:var(--v2-surface);color:var(--v2-ink);font-weight:600}
 html.look-clean body[data-view] #modal .detail-bar .detail-pos:empty+.detail-next{border-left:1px solid var(--v2-line);margin-left:-4px}
+
+/* ===== 2026-12-20 手機回報修正 ===== */
+/* 首頁遊戲格子：手機是兩欄格子不橫捲，邊緣淡出遮罩只會把突出框外的「最熱門」標籤切掉 */
+html.look-clean body[data-view="landing"]:not([data-side]) #channels{-webkit-mask-image:none;mask-image:none;animation:none}
+/* 收藏冊分類鈕：原本三顆等寬（flex:1 1 0），日文「ウィッシュリスト」比按鈕寬就溢出；改成依文字寬度，放不下自動換行 */
+html.look-clean body[data-view="collection"] #collListSwitch button{flex:1 1 auto;min-width:max-content}
+/* 橫向卡列只左右捲：卡片陰影讓內容比列高幾 px，觸控往下滑會先捲到卡列裡、頁面下不去 */
+html.look-clean :is(.trend-rail,.rails-rail,.prizes-rail,.series-band-rail,.prizes-games,.series-band-tabs){overflow-y:hidden}
+/* 行情等頁頂欄的遊戲／版本選單：寬度是照中文 3 個字訂的，英文「All games」被切成「All g…」；拉丁字母語系依文字寬度 */
+@media (max-width:760px){
+  html.look-clean:is([lang^="en"]) body[data-view] #mobileHeaderScope :is(#mobileGameSelect,#mobileRegionSelect){width:auto;max-width:9em;field-sizing:content} /* field-sizing：寬度貼選中的字（不支援的瀏覽器退回最長選項寬） */
+}
+/* 放大檢視的「查看卡片詳細」 */
+.card-zoom-aux .card-zoom-detail{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bv-mustard,#e8c440);color:var(--bv-ink,#1f1f1f);font:700 14px/1 var(--bv-sans,sans-serif);cursor:pointer}
+.card-zoom-aux .card-zoom-detail:focus-visible{outline:3px solid #fff;outline-offset:2px}
