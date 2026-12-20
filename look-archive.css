@@ -4271,11 +4271,9 @@ html.look-clean body:not([data-side]) .series-band-rail>*{
     touch-action:pan-x;
   }
 
+  /* 不另做捲動區：登入後內容超過 70dvh 時手指在面板內只捲面板、整頁捲不動（站長 12-20 回報卡死） */
   html.look-clean body[data-view] #cardTools .more-tools-body{
     position:relative;
-    max-height:70dvh;
-    overflow-y:auto;
-    overscroll-behavior-y:contain;
   }
 }
 
