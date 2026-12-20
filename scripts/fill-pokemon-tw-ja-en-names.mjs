@@ -108,7 +108,7 @@ select tw.id, min(tw.s) s, min(tw.name_zh) name_zh, min(tw.name_ja) name_ja, min
        case when count(distinct jp.name_ja) = 1 then min(jp.name_ja) end jp_ja
 from tw left join jp using (s, n) group by tw.id`;
 
-const applySql = batch => `with p as (select * from jsonb_to_recordset($twplan$${JSON.stringify(batch)}$twplan$::jsonb) as x(id text, name_ja text, name_en text, "jaBasis" text, "enBasis" text)),
+export const applySql = batch => `with p as (select * from jsonb_to_recordset($twplan$${JSON.stringify(batch)}$twplan$::jsonb) as x(id text, name_ja text, name_en text, "jaBasis" text, "enBasis" text)),
 u as (
   update public.tcg_cards c set
     name_ja = coalesce(c.name_ja, p.name_ja),
@@ -123,7 +123,7 @@ u as (
 )
 select count(*) updated from u;`;
 
-function sql(query, file = false) {
+export function sql(query, file = false) {
   let path;
   try {
     if (file) { path = join(mkdtempSync(join(tmpdir(), 'twnames-')), 'q.sql'); writeFileSync(path, query); }
