@@ -234,6 +234,7 @@ export async function runPriceSnapshot(options = {}) {
     let chunksDone = 0;
 
     const since = new Date(Date.parse(`${today}T00:00:00Z`) - SNAPSHOT_MAX_AGE_DAYS * DAY_MS).toISOString().slice(0, 10);
+    const belowSince = new Date(Date.parse(`${today}T00:00:00Z`) - 16 * DAY_MS).toISOString().slice(0, 10);
     // 最久沒更新的卡先查（GitHub 一次只跑 5 小時，排在一輪尾端的卡曾經兩週輪不到），再照原本順序從 cursor 跑完一輪；先查過的卡這輪不再查。
     const pricedFirst = new Set();
     async function* pages() {
@@ -291,15 +292,17 @@ export async function runPriceSnapshot(options = {}) {
         }
         stats.candidates += done;
         if (found.length || foundBelow.length) {
-          const previous = await loadPrevious(db, [...new Set([...found, ...foundBelow].map(row => row.card_id))], since), toWrite = new Map();
+          const previous = (found.length ? await loadPrevious(db, [...new Set(found.map(row => row.card_id))], since) : new Map()), toWrite = new Map();
           for (const row of found) {
             const decision = snapshotDecision(previous.get(`${row.card_id}|${row.provider}|${row.variant}`), row.amount, today);
             if (!decision.store) { stats.skipped[decision.reason]++; continue; }
             toWrite.set(`${row.card_id}|${row.provider}|${row.variant}|${row.snapshot_date}`, row);
           }
           // 跌破門檻：只有上一筆還在門檻以上時寫一筆（走勢跟著跌下去，不會停在舊高點），之後不再寫。
+          // 上一筆可能在 7 天前（stale-first 撈出的卡），所以往回看到快照保留期限 16 天，不然走勢會停在舊高點。
+          const previousBelow = foundBelow.length ? await loadPrevious(db, [...new Set(foundBelow.map(row => row.card_id))], belowSince) : new Map();
           for (const row of foundBelow) {
-            const last = previous.get(`${row.card_id}|${row.provider}|${row.variant}`);
+            const last = previousBelow.get(`${row.card_id}|${row.provider}|${row.variant}`);
             if (last && last.snapshot_date !== today && Number(last.amount) >= MIN_SNAPSHOT_AMOUNT) { toWrite.set(`${row.card_id}|${row.provider}|${row.variant}|${row.snapshot_date}`, row); stats.droppedBelow++; }
           }
           const rows = [...toWrite.values()];

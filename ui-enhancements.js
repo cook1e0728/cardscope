@@ -189,7 +189,7 @@ function detailQuickShopsMarkup(card,region){
 // ADR 0066：頭條對應的即時紀錄可信度（high／low／unreliable）；對不到就是空字串，照舊顯示。
 function headlineConfidence(primary,records){
   const market=String(primary?.market||primary?.provider||'').toLowerCase();if(!market)return '';
-  const hit=(Array.isArray(records)?records:[]).find(r=>r?.priceType==='market'&&r.confidence&&String(r.market||'').toLowerCase()===market&&(!primary.region||r.region===primary.region));
+  const hit=(Array.isArray(records)?records:[]).find(r=>r?.priceType==='market'&&r.confidence&&String(r.market||'').toLowerCase()===market&&(!primary.region||r.region===primary.region)&&(!primary.variant||(r.variant||'')===primary.variant));
   return hit?hit.confidence:'';
 }
 function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,confidence='',viewingRegionName=''}={}){

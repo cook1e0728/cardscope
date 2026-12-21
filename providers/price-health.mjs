@@ -42,9 +42,11 @@ export function compareCardmarket(cards, guide) {
   const byId = new Map((guide?.priceGuides || []).map(g => [g.idProduct, g]));
   const rows = [];
   for (const { cardId, records } of cards) {
-    for (const r of records || []) {
-      if (r.market !== 'Cardmarket' || r.priceType !== 'market') continue;
-      const g = byId.get(r.idProduct), source = g ? Number(g[r.variant === 'reverse' ? 'trend-holo' : 'trend']) : null;
+    const cm = (records || []).filter(r => r.market === 'Cardmarket' && r.priceType === 'market');
+    // 和解析器同一規則：reverse 跟別的版本共用同一個商品時才讀 -holo（ADR 0066）。
+    const shared = new Set(cm.filter(r => r.variant !== 'reverse').map(r => r.idProduct));
+    for (const r of cm) {
+      const g = byId.get(r.idProduct), source = g ? Number(g[r.variant === 'reverse' && shared.has(r.idProduct) ? 'trend-holo' : 'trend']) : null;
       const diff = source > 0 ? (r.amount / source - 1) * 100 : null;
       rows.push({ cardId, variant: r.variant || '', site: r.amount, source, diff, ok: diff != null && Math.abs(diff) <= 10 });
     }
