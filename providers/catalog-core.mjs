@@ -517,7 +517,7 @@ export function buildBrowsePage(rows, {
 export function referencePriceFromRow(row) {
   const amount = Number(row?.amount);
   const date = String(row?.snapshot_date || '').slice(0, 10);
-  const usd = row?.currency === 'USD' && String(row?.variant || '').startsWith('tcgapi-');
+  const usd = row?.currency === 'USD' && /^tcg(api|csv)-/.test(String(row?.variant || ''));
   if (!row?.card_id || !Number.isFinite(amount) || amount <= 0 || !(row.currency === 'EUR' || usd) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   return {
     amount,

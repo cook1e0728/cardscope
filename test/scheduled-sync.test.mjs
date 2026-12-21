@@ -18,7 +18,7 @@ test('the catalog freshness check repeats while the instance stays up',()=>{
 });
 
 test('background jobs left Render: one GitHub Actions workflow schedules every job the server used to run on timers',()=>{
-  for(const [cron,job] of [['23 2 * * *','catalog-sync'],['11 */6 * * *','price-snapshot'],['37 15 * * *','price-archive'],['50 18 * * *','tcgapi-pricing']]){
+  for(const [cron,job] of [['23 2 * * *','catalog-sync'],['11 */6 * * *','price-snapshot'],['37 15 * * *','price-archive'],['50 18 * * *','tcgcsv-pricing']]){
     assert.ok(workflow.includes(`- cron: '${cron}'`),cron);
     assert.ok(workflow.includes(`'${cron}') job=${job} ;;`),job);
   }

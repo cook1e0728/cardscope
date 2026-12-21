@@ -3,7 +3,8 @@
 //   node scripts/background-job.mjs catalog-sync     目錄同步（只同步超過 72 小時沒更新的來源）＋重建瀏覽排序鍵＋遊戲王卡圖快取
 //   node scripts/background-job.mjs price-snapshot   每日價格快照（一次最多跑 --budget-minutes，沒跑完下一輪從 cursor 接著跑）
 //   node scripts/background-job.mjs price-archive    把 30 天前的價格快照封存到 Storage
-//   node scripts/background-job.mjs tcgapi-pricing   TCGAPI 日版價格與卡圖（需要 TCGAPI_KEY）
+//   node scripts/background-job.mjs tcgapi-pricing   TCGAPI 日版價格與卡圖（需要 TCGAPI_KEY；2026-12-22 起不排程，改用 tcgcsv-pricing）
+//   node scripts/background-job.mjs tcgcsv-pricing   TCGCSV 日版 TCGplayer 市價（免金鑰）
 //   node scripts/background-job.mjs yugioh-images    只跑遊戲王卡圖快取（取代 /api/admin/catalog/cache-images）
 //   node scripts/background-job.mjs official-jp-images 寶可夢日版缺圖卡補日本官方外連卡圖（每週）
 //   node scripts/background-job.mjs price-health     每日匯率寫入＋價格異常清單（週一加抽查 20 張），寫進 Actions 摘要（ADR 0066）
@@ -16,6 +17,7 @@ import { cacheYugiohImages } from '../providers/image-cache.mjs';
 import { createArchiveStorage, runPriceArchive } from '../providers/price-archive.mjs';
 import { planNextSnapshotRun, runPriceSnapshot } from '../providers/price-snapshot.mjs';
 import { createTcgapiPricing } from '../providers/tcgapi-pricing.mjs';
+import { runTcgcsvPricing } from '../providers/tcgcsv-pricing.mjs';
 import { runOfficialJpImages } from '../providers/pokemon-jp-official-images.mjs';
 import { runPriceHealth } from '../providers/price-health.mjs';
 import { filterAllowedCatalogProviders, imageCollectionAllowed } from '../providers/source-policy.mjs';
@@ -95,6 +97,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   // 營利後不能再用限非商業的 TCG API（PRODUCT_PLAN 規則）。
   else if (job === 'tcgapi-pricing' && String(env.MONETIZATION || '').trim().toLowerCase() === 'on') result = { status: 'disabled', note: 'MONETIZATION=on，TCG API 限非商業，略過' };
   else if (job === 'tcgapi-pricing') result = env.TCGAPI_KEY ? await createTcgapiPricing({ apiKey: env.TCGAPI_KEY, db, lastImageRun: tcgapiImagesDue() ? 0 : Date.now() }).runOnce() : { status: 'not-configured', note: '沒有設定 TCGAPI_KEY，略過' };
+  else if (job === 'tcgcsv-pricing') result = await runTcgcsvPricing({ db, log: console });
   else if (job === 'yugioh-images') result = await runYugiohImages({ db, env });
   else if (job === 'official-jp-images') result = await runOfficialJpImages({ db });
   else if (job === 'price-health') {
@@ -102,7 +105,7 @@ async function main(argv = process.argv.slice(2), env = process.env) {
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, result.markdown);
     delete result.markdown;
   }
-  else throw new Error(`未知的工作：${job || '(空白)'}；可用 catalog-sync、price-snapshot、price-archive、tcgapi-pricing、yugioh-images、official-jp-images、price-health`);
+  else throw new Error(`未知的工作：${job || '(空白)'}；可用 catalog-sync、price-snapshot、price-archive、tcgapi-pricing、tcgcsv-pricing、yugioh-images、official-jp-images、price-health`);
   console.log(job, JSON.stringify(result));
   if (job === 'price-snapshot' && snapshotShouldContinue(result) && env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, 'continue=true\n');
   // 快照時間到（TIME_BUDGET）是正常的分段，不算失敗；其他 failed 讓 Actions 顯示紅燈。
