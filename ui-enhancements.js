@@ -142,7 +142,7 @@ function headlineFromCardMarket(card,market,viewingRegion){
     const chg=referenceChangeInfo(ref),tone=chg?chg.dir:'none',pct=chg&&chg.dir!=='flat'?Math.abs(Number(ref.changePct)).toLocaleString('en-US',{maximumFractionDigits:1}):'',rawDate=String(ref.snapshotDate||'').slice(5,10);
     return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone,pct,provider:ref.source||'',market:marketName,region:refRegion,regionName,cardId:ref.cardId||card.id||'',variant:ref.variant||'',date:/^\d{2}-\d{2}$/.test(rawDate)?rawDate:''};
   }
-  const mRows=records.filter(r=>r.priceType==='market'&&(Number(r.priceTwd)>0?ok(r.priceTwd):Number(r.amount)>0));
+  const mRows=records.filter(r=>r.priceType==='market'&&r.confidence!=='unreliable'&&(Number(r.priceTwd)>0?ok(r.priceTwd):Number(r.amount)>0));
   const best=mRows.find(r=>viewingRegion&&r.region===viewingRegion)||mRows[0];
   if(!best)return null;
   const reg=best.region||'',regionName=reg?rn(reg,gid):'',twdNum=Number(best.priceTwd),twd=Number.isFinite(twdNum)&&twdNum>0?localPrice(twdNum):referenceAmountText(best.amount,best.currency);
@@ -1717,12 +1717,15 @@ openCard=async function(id,options={}){
       if(stale()||!hlSlot?.isConnected)return;
       if(patch.primary&&(!(Number(patch.primary.twdNum)>0)||plausibleTwdFilter([patch.primary.twdNum,...(m.records||[]).map(r=>r.priceTwd)])(patch.primary.twdNum)))hlState.primary=patch.primary;
       if('platforms' in patch)hlState.platforms=patch.platforms;
-      const others=otherPlatformPrices(hlState.primary,hlState.platforms,m,gid,viewingRegion),confidence=headlineConfidence(hlState.primary,m.records);
-      hlSlot.innerHTML=detailHeadlineMarkup({primary:hlState.primary,others,confidence,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')});
+      // 主價格那個平台不可信時，改用其他可信平台（例如 Cardmarket 三個讀數差太多、TCGplayer 正常）
+      let shown=hlState.primary,confidence=headlineConfidence(shown,m.records);
+      if(confidence==='unreliable'){const alt=headlineFromCardMarket({...c,referencePrice:null},m,viewingRegion);if(alt){shown=alt;confidence=headlineConfidence(alt,m.records)}}
+      const others=otherPlatformPrices(shown,hlState.platforms,m,gid,viewingRegion);
+      hlSlot.innerHTML=detailHeadlineMarkup({primary:shown,others,confidence,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')});
       hlSlot.removeAttribute('aria-busy');
       // 左欄各版本價格裡，主價格那個版本改寫成和頭條同一個數字，不會一邊 NT$1、一邊 NT$10
       // 只改目前選中的版本，而且頭條價格要是同一個地區（cardId 可能是代表卡，不能拿來對版本）
-      const p=confidence==='unreliable'?null:hlState.primary,slot=p&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
+      const p=confidence==='unreliable'?null:shown,slot=p&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
       if(slot&&p.twd&&p.region&&slot.dataset.vsRegion===p.region){slot.textContent=p.twd;slot.classList.remove('vs-none');slot.title=[p.regionName,p.market].filter(Boolean).join(' ')}
       syncWallCardPrice(id,c,m,p);
       const retry=hlSlot.querySelector?.('[data-detail-price-retry]');

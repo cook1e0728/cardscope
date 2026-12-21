@@ -57,3 +57,9 @@ test('頭條：低可信加註、跨版本講明、不可信不顯示數字', as
   assert.doesNotMatch(bad, /7,633/);
   assert.match(bad, /暫不顯示參考價/);
 });
+
+test('頭條主平台不可信時改用其他可信平台', async () => {
+  const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  assert.match(ui, /const mRows=records\.filter\(r=>r\.priceType==='market'&&r\.confidence!=='unreliable'/, '改用其他平台時不挑不可信的紀錄');
+  assert.match(ui, /if\(confidence==='unreliable'\)\{const alt=headlineFromCardMarket\(\{\.\.\.c,referencePrice:null\},m,viewingRegion\)/);
+});
