@@ -34,11 +34,39 @@ export async function refreshFx({ db, fetchFn = globalThis.fetch, now = Date.now
   return { status: 'saved', rateDate, rates };
 }
 
+// Cardmarket 官方公開的價格檔（免登入，全部寶可夢商品，約 16MB，每天更新）；Cardmarket 不開放台灣註冊，抽查改用這份對照（2026-12-22）。
+export const CARDMARKET_GUIDE_URL = 'https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json';
+
+// 網站上的 Cardmarket 參考價 vs 官方檔的 trend（reverse 對 trend-holo），差 10% 以內算一致。
+export function compareCardmarket(cards, guide) {
+  const byId = new Map((guide?.priceGuides || []).map(g => [g.idProduct, g]));
+  const rows = [];
+  for (const { cardId, records } of cards) {
+    for (const r of records || []) {
+      if (r.market !== 'Cardmarket' || r.priceType !== 'market') continue;
+      const g = byId.get(r.idProduct), source = g ? Number(g[r.variant === 'reverse' ? 'trend-holo' : 'trend']) : null;
+      const diff = source > 0 ? (r.amount / source - 1) * 100 : null;
+      rows.push({ cardId, variant: r.variant || '', site: r.amount, source, diff, ok: diff != null && Math.abs(diff) <= 10 });
+    }
+  }
+  return rows;
+}
+
+async function cardmarketAudit(sample, fetchFn, site) {
+  const guide = await (await fetchFn(CARDMARKET_GUIDE_URL, { signal: AbortSignal.timeout(60000) })).json();
+  const cards = [];
+  for (const { card_id: cardId } of sample) {
+    const response = await fetchFn(`${site}/api/cards/${encodeURIComponent(cardId)}/market`, { signal: AbortSignal.timeout(30000) });
+    cards.push({ cardId, records: response.ok ? (await response.json())?.data?.records : [] });
+  }
+  return { createdAt: guide.createdAt, rows: compareCardmarket(cards, guide) };
+}
+
 const rpc = (db, name, args = {}) => db(`/rpc/${name}`, { method: 'POST', body: JSON.stringify(args) });
 const cardName = row => row.name_zh || row.name_ja || row.name_en || '';
 const cardLink = id => `https://cardseektcg.com/?card=${encodeURIComponent(id)}`;
 
-export function healthMarkdown({ fx, jumps, staleness, sample, date }) {
+export function healthMarkdown({ fx, jumps, staleness, sample, audit, date }) {
   const lines = [`# 價格健檢 ${date}`, ''];
   lines.push('## 匯率', fx.status === 'saved' ? `已寫入 ${fx.rateDate}：EUR ${fx.rates.EUR.toFixed(2)}、USD ${fx.rates.USD.toFixed(2)}、JPY ${fx.rates.JPY.toFixed(4)}` : fx.status === 'jump' ? `⚠️ ${fx.currency} 從 ${fx.before} 跳到 ${fx.after}，超過 5%，沒寫入，請人工確認` : `⚠️ 抓匯率失敗：${fx.error}`, '');
   lines.push('## 各來源停更', '| 來源 | 有價格的卡 | 超過 7 天沒更新 | 最新一天 |', '| --- | ---: | ---: | --- |');
@@ -52,14 +80,25 @@ export function healthMarkdown({ fx, jumps, staleness, sample, date }) {
     lines.push('', '## 本週抽查 20 張', '到原站（Cardmarket、TCGplayer）對照網站上的價格，結果記在 docs/price-audit/。', '| 類別 | 卡 |', '| --- | --- |');
     for (const row of sample) lines.push(`| ${row.bucket} | [${row.card_id}](${cardLink(row.card_id)}) |`);
   }
+  if (audit?.error) lines.push('', `## Cardmarket 自動對照`, `⚠️ 失敗：${audit.error}`);
+  else if (audit) {
+    const ok = audit.rows.filter(r => r.ok).length;
+    lines.push('', `## Cardmarket 自動對照（官方價格檔 ${audit.createdAt}）`, `${ok}/${audit.rows.length} 一致（差 10% 以內）。TCGplayer 那半邊用 ego 到原站對照。`);
+    const bad = audit.rows.filter(r => !r.ok);
+    if (bad.length) {
+      lines.push('| 卡 | 版本 | 網站 | 官方檔 | 差 |', '| --- | --- | ---: | ---: | ---: |');
+      for (const r of bad) lines.push(`| ${r.cardId} | ${r.variant} | ${r.site} | ${r.source ?? '找不到商品'} | ${r.diff == null ? '' : r.diff.toFixed(1) + '%'} |`);
+    }
+  }
   return lines.join('\n') + '\n';
 }
 
-export async function runPriceHealth({ db, fetchFn, now = Date.now, log = console }) {
+export async function runPriceHealth({ db, fetchFn = globalThis.fetch, now = Date.now, log = console, site = 'https://cardseektcg.com' }) {
   const fx = await refreshFx({ db, fetchFn, now }).catch(error => ({ status: 'failed', error: error?.message || String(error) }));
   const [jumps, staleness] = await Promise.all([rpc(db, 'price_health_jumps', { p_days: 2, p_pct: 40, p_min: 10, p_limit: 30 }), rpc(db, 'price_health_staleness')]);
   const sample = new Date(now()).getUTCDay() === 1 ? await rpc(db, 'price_health_sample') : null;
-  const markdown = healthMarkdown({ fx, jumps: jumps || [], staleness: staleness || [], sample, date: new Date(now()).toISOString().slice(0, 10) });
+  const audit = sample ? await cardmarketAudit(sample, fetchFn, site).catch(error => ({ error: error?.message || String(error) })) : null;
+  const markdown = healthMarkdown({ fx, jumps: jumps || [], staleness: staleness || [], sample, audit, date: new Date(now()).toISOString().slice(0, 10) });
   log.log(markdown);
   // 匯率寫不進去才算失敗（亮紅燈）；異常價格只是清單，不算失敗。
   return { status: fx.status === 'saved' ? 'completed' : 'failed', error: fx.status === 'saved' ? undefined : `FX_${fx.status}`, jumps: (jumps || []).length, markdown };

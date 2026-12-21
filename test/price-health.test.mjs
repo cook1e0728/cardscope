@@ -42,9 +42,24 @@ test('健檢摘要列出異常與停更；週一才抽查；匯率失敗算失�
   assert.match(ok.markdown, /\+200\.0%/);
   assert.match(ok.markdown, /\| cardmarket \| 100 \| 6（6%）/);
   assert.doesNotMatch(ok.markdown, /本週抽查/);
-  const monday = await runPriceHealth({ db: fakeDb(storedRows), fetchFn: async () => erApi(), now: () => NOW - 86400000, log: quiet });
+  const mondayFetch = async url => url.includes('er-api') ? erApi() : url.includes('cardmarket') ? { ok: true, json: async () => ({ createdAt: '2026-12-21', priceGuides: [{ idProduct: 9, trend: 10 }] }) } : { ok: true, json: async () => ({ data: { records: [{ market: 'Cardmarket', priceType: 'market', variant: 'holo', amount: 10.5, idProduct: 9 }] } }) };
+  const monday = await runPriceHealth({ db: fakeDb(storedRows), fetchFn: mondayFetch, now: () => NOW - 86400000, log: quiet });
   assert.match(monday.markdown, /本週抽查 20 張[\s\S]*pokemon-x-2/);
+  assert.match(monday.markdown, /1\/1 一致/);
   const down = await runPriceHealth({ db: fakeDb(storedRows), fetchFn: async () => ({ ok: false, status: 503 }), now: () => NOW, log: quiet });
   assert.equal(down.status, 'failed');
   assert.match(down.markdown, /抓匯率失敗：FX_503/);
+});
+
+test('Cardmarket 對照：一般版對 trend、reverse 對 trend-holo，差 10% 以內算一致', async () => {
+  const { compareCardmarket } = await import('../providers/price-health.mjs');
+  const guide = { priceGuides: [{ idProduct: 1, trend: 80.66, 'trend-holo': 19.29 }] };
+  const rows = compareCardmarket([{ cardId: 'c', records: [
+    { market: 'Cardmarket', priceType: 'market', variant: 'normal', amount: 80.66, idProduct: 1 },
+    { market: 'Cardmarket', priceType: 'market', variant: 'reverse', amount: 80.66, idProduct: 1 },
+    { market: 'Cardmarket', priceType: 'listing', variant: 'normal', amount: 40, idProduct: 1 },
+    { market: 'TCGplayer', priceType: 'market', variant: 'holofoil', amount: 5, idProduct: 1 },
+    { market: 'Cardmarket', priceType: 'market', variant: 'holo', amount: 3, idProduct: 2 }] }], guide);
+  assert.deepEqual(rows.map(r => [r.variant, r.ok]), [['normal', true], ['reverse', false], ['holo', false]]);
+  assert.equal(rows[2].source, null);
 });
