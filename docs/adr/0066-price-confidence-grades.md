@@ -43,3 +43,9 @@ Cardmarket 市價紀錄依 trend、avg7、avg30 三者「最大／最小」分�
 
 - 卡牆的價格來自快照，沒有等級欄位；不可信的已不再寫入，舊值 16 天內自然淘汰。
 - 每日自動異常清單、匯率表恢復每日寫入（讓 fxJump 防呆生效）、每週人工抽查帳本：第二、三步。
+
+## 第二、三步（2026-12-22）
+
+- 每日 `price-health` 工作（Background jobs）：寫當天匯率到 `exchange_rates`，讓 Worker 的匯率暴跳檢查恢復作用；列出近 2 天漲跌超過 40% 的快照與各來源停更比例，寫進 Actions 摘要。
+- 每週一同一工作另抽 20 張，人工到原站對照，結果記在 `docs/price-audit/`。
+- 首次抽查發現：TCGdex 把同一個 Cardmarket 商品抄到每個版本，reverse 的價格在 `-holo` 欄位。reverse 和其他版本共用商品時改讀 `-holo`；reverse 有自己的商品時照舊讀一般欄位。

@@ -75,3 +75,10 @@ test('其他平台那一行也不列不可信的價格', async () => {
   const recent = [{ market: 'Cardmarket', region: 'US', twd: 'NT$ 3000', twdNum: 3000 }];
   assert.equal(JSON.stringify(ctx.otherPlatformPrices(primary, { recent }, { records }, 'pokemon', 'US')), '[]');
 });
+
+test('reverse 和其他版本共用同一個 Cardmarket 商品時讀 -holo 欄位（en ecard2-34、bw7-109）', () => {
+  const pricing = { updated: '2026-12-21T09:53:31.379Z', unit: 'EUR', idProduct: 275047, trend: 80.66, avg7: 77.69, avg30: 183.81, low: 40, 'trend-holo': 19.29, 'avg7-holo': 18.42, 'avg30-holo': 12.89, 'low-holo': null };
+  const card = { id: 'ecard2-34', variants_detailed: [{ type: 'normal', pricing: { cardmarket: pricing } }, { type: 'reverse', pricing: { cardmarket: pricing } }] };
+  const rows = parseTcgdexPricing(card, 'ecard2-34', { language: 'en' }).map(r => [r.variant, r.priceType, r.amount, r.avg7 ?? null]);
+  assert.deepEqual(rows, [['normal', 'market', 80.66, 77.69], ['normal', 'listing', 40, null], ['reverse', 'market', 19.29, 18.42]]);
+});

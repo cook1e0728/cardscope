@@ -6,6 +6,7 @@ name: Background jobs
 # - price-archive：每日一次，把 30 天前的快照封存到 Storage（碰上快照時下一輪再試）。
 # - tcgapi-pricing：每天一次（沒設定 TCGAPI_KEY 時略過）。
 # - official-jp-images：每週三一次，寶可夢日版缺圖卡補日本官方外連卡圖（新彈由目錄同步先進來，圖在這裡補）。
+# - price-health：每天一次，寫當天匯率、列價格異常清單到 Actions 摘要；週一加抽查 20 張（ADR 0066）。
 # - union-arena-sync：每週日一次或手動觸發，增量抓取 UNION ARENA 官方新卡寫入第二庫（未設定 SUPABASE2_URL／SUPABASE2_SERVICE_KEY 時優雅略過不紅燈）。
 # 排程避開整點（GitHub 整點最擠、最常略過排程），2026-12-04 從每天約 33 次減到約 11 次。
 # 每種工作各自一個 concurrency 群組（遊戲王卡圖跟目錄同步共用），同一種不會同時跑兩個。
@@ -18,13 +19,14 @@ on:
     - cron: '50 18 * * *'     # tcgapi-pricing（台灣時間 02:50）
     - cron: '30 20 * * 2'     # official-jp-images（台灣時間週三 04:30）
     - cron: '15 21 * * 6'     # union-arena-sync（台灣時間週日 05:15，未設第二庫密鑰時優雅略過）
+    - cron: '41 0 * * *'      # price-health（台灣時間 08:41；週一 UTC 那天加抽查）
   workflow_dispatch:
     inputs:
       job:
         description: '要跑的工作'
         required: true
         type: choice
-        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, yugioh-images, official-jp-images, union-arena-sync]
+        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, yugioh-images, official-jp-images, union-arena-sync, price-health]
 
 permissions:
   contents: read
@@ -47,6 +49,7 @@ jobs:
             '50 18 * * *') job=tcgapi-pricing ;;
             '30 20 * * 2') job=official-jp-images ;;
             '15 21 * * 6') job=union-arena-sync ;;
+            '41 0 * * *') job=price-health ;;
             *) job="$INPUT_JOB" ;;
           esac
           echo "job=$job" >> "$GITHUB_OUTPUT"

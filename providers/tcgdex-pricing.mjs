@@ -46,6 +46,7 @@ export function parseTcgdexPricing(card, providerCardId = card?.id, { language =
   // Some cards (e.g. en xy3-91) carry prices only on the card itself; their finish is then unknown for Cardmarket (holo columns are not read).
   const variants = Array.isArray(card?.variants_detailed) ? card.variants_detailed : [];
   const priced = variants.some(v => v?.pricing?.cardmarket || v?.pricing?.tcgplayer) ? variants : (card?.pricing ? [{ type: null, pricing: card.pricing, thirdParty: card.thirdParty }] : []);
+  const sharedProducts = new Set(priced.filter(v => v?.type !== 'reverse').map(v => v?.pricing?.cardmarket?.idProduct).filter(id => id != null));
   for (const variant of priced) {
     const pricing = variant?.pricing?.cardmarket;
     const observedAt = pricing && typeof pricing === 'object' && clean(pricing.unit)?.toUpperCase() === 'EUR' ? observedAtOf(pricing.updated) : null;
@@ -60,12 +61,15 @@ export function parseTcgdexPricing(card, providerCardId = card?.id, { language =
         observedAt,
         sourceUrl
       };
+      // TCGdex copies one Cardmarket product onto every variant; that product keeps reverse-holo prices in its -holo columns (en ecard2-34: trend 80.66, trend-holo 19.29).
+      // So a reverse variant sharing another variant's product reads -holo; one with a product of its own reads the plain columns (ADR 0066).
+      const sfx = variant.type === 'reverse' && sharedProducts.has(pricing.idProduct) ? '-holo' : '', f = name => pricing[name + sfx];
       // Cardmarket's trend can collapse to its €0.02 floor while asks stay put (JP SV1S-083: trend 0.02, low 9). A trend under a tenth of the lowest ask is not a market price, so it is not stored.
-      const low = positive(pricing.low), brokenTrend = low != null && positive(pricing.trend) != null && pricing.trend < low * 0.1;
+      const low = positive(f('low')), brokenTrend = low != null && positive(f('trend')) != null && f('trend') < low * 0.1;
       for (const [field, priceType] of [['trend', 'market'], ['low', 'listing']]) {
         if (field === 'trend' && brokenTrend) continue;
-        const amount = positive(pricing[field]);
-        if (amount != null) records.push({ ...common, priceType, amount, ...(priceType === 'market' ? { avg7: positive(pricing.avg7), avg30: positive(pricing.avg30), confidence: cardmarketConfidence(pricing.trend, pricing.avg7, pricing.avg30) } : {}) });
+        const amount = positive(f(field));
+        if (amount != null) records.push({ ...common, priceType, amount, ...(priceType === 'market' ? { avg7: positive(f('avg7')), avg30: positive(f('avg30')), confidence: cardmarketConfidence(f('trend'), f('avg7'), f('avg30')) } : {}) });
       }
     }
     const tcgplayer = variant?.pricing?.tcgplayer, tpObservedAt = tcgplayer && typeof tcgplayer === 'object' && clean(tcgplayer.unit)?.toUpperCase() === 'USD' ? observedAtOf(tcgplayer.updated) : null;
