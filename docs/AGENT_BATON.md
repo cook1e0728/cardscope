@@ -10,6 +10,7 @@
 - 2026-12-21 價格可信度第一步（ADR 0066）：Cardmarket trend／avg7／avg30 差 >1.5 倍標「成交少，僅供參考」、>2.5 倍不顯示也不進快照；跨版本價格明寫「不是台版價格」；最低掛牌價加註卡況；美版紀錄卡號修正。已上線（PR #197–#199，wrangler 587df3cc）：主平台不可信時頭條改用其他可信平台，其他平台那行也不列不可信價。下一步：每日異常清單、匯率表恢復寫入、每週抽查帳本。
 - 價格可信度第二、三步已上線（PR #201，9b0c1e6）：每日 price-health 工作寫匯率、列異常到 Actions 摘要；週一抽查 20 張，帳本 docs/price-audit/。Cardmarket reverse 改讀 -holo。2026-12-22 的 Cardmarket 半邊抽查待使用者過 Cloudflare 後補。
 - 價格規則與 agy 重審（PR #206，d46dfe4，Worker 4bbcf60d）：修版本表不可信價、頭條比對版本、跌破門檻看 16 天、抽查 reverse 規則。新增 docs/COMMON_PITFALLS.md（開工前讀）、亞洲價格方案 docs/research/price-sources/asia-20261222.md（建議接 TCGCSV 日版，待站長決定）。Cardmarket 抽查改用官方公開價格檔（PR #205）。
+- 日版價格改接 TCGCSV（PR #208，4e79c9e，Worker 244b1616）：每天 02:50 跑 tcgcsv-pricing，第一次寫入 3,642 張（1,462 張新增）；前綴 tcgcsv- 跟 tcgapi- 分開，tcgapi 不再排程。遊々亭、SNKRDUNK 沒有合法免授權管道；樂天 API 已寫好，待站長註冊 RAKUTEN_APPLICATION_ID（見 asia-20261222.md）。
 - 2026-12-20 美版寶可夢卡補日文名 16,975 張（`scripts/fill-pokemon-en-ja-names.mjs`），新美版彈同步後也要手動跑。
 - 2026-12-20 台版寶可夢卡補日英名 13,972 張（`scripts/fill-pokemon-tw-ja-en-names.mjs`）；**新台版彈同步後要手動再跑一次**。
 - 2026-12-20 第三輪（PR #189，wrangler bce0eafe）：站長手機回報 7 項全修（卡名跟語系、放大圖進詳細頁、文字被切、卡列卡住捲動）；Cloudflare Workers 免費方案 18%、KV／R2 用量極低、計費 $0。見 `docs/AUDIT_20261219.md`「第三輪」。
