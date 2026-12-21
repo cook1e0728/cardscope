@@ -82,3 +82,15 @@ test('reverse 和其他版本共用同一個 Cardmarket 商品時讀 -holo 欄�
   const rows = parseTcgdexPricing(card, 'ecard2-34', { language: 'en' }).map(r => [r.variant, r.priceType, r.amount, r.avg7 ?? null]);
   assert.deepEqual(rows, [['normal', 'market', 80.66, 77.69], ['normal', 'listing', 40, null], ['reverse', 'market', 19.29, 18.42]]);
 });
+
+test('頭條可信度要比對版本：同平台有好幾個版本時，不拿別的版本的等級', async () => {
+  const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  const ctx = vm.createContext({});
+  vm.runInContext(ui.slice(ui.indexOf('function headlineConfidence'), ui.indexOf('function detailHeadlineMarkup')), ctx);
+  const { headlineConfidence } = ctx;
+  const records = [
+    { priceType: 'market', market: 'Cardmarket', region: 'US', variant: 'normal', confidence: 'unreliable' },
+    { priceType: 'market', market: 'Cardmarket', region: 'US', variant: 'reverse', confidence: 'high' }];
+  assert.equal(headlineConfidence({ market: 'Cardmarket', region: 'US', variant: 'reverse' }, records), 'high');
+  assert.equal(headlineConfidence({ market: 'Cardmarket', region: 'US', variant: '' }, records), 'unreliable');
+});

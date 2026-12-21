@@ -61,5 +61,8 @@ test('Cardmarket 對照：一般版對 trend、reverse 對 trend-holo，差 10% 
     { market: 'TCGplayer', priceType: 'market', variant: 'holofoil', amount: 5, idProduct: 1 },
     { market: 'Cardmarket', priceType: 'market', variant: 'holo', amount: 3, idProduct: 2 }] }], guide);
   assert.deepEqual(rows.map(r => [r.variant, r.ok]), [['normal', true], ['reverse', false], ['holo', false]]);
+  // reverse 自己有商品（不共用）時讀一般 trend
+  const own = compareCardmarket([{ cardId: 'd', records: [{ market: 'Cardmarket', priceType: 'market', variant: 'reverse', amount: 0.35, idProduct: 5 }] }], { priceGuides: [{ idProduct: 5, trend: 0.35, 'trend-holo': 9 }] });
+  assert.equal(own[0].ok, true);
   assert.equal(rows[2].source, null);
 });

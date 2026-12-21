@@ -1377,7 +1377,7 @@ export function buildVersionPrices(card, records = [], snapshotCards = [], { fx 
     .sort((a, b) => order(a.region) - order(b.region) || compareAscii(String(a.localCardNumber || ''), String(b.localCardNumber || '')) || compareAscii(String(a.cardId), String(b.cardId)))
     .map(p => {
       const live = perRegion.get(p.region || '') === 1
-        ? (records || []).filter(r => r?.region === p.region && Number.isFinite(Number(r.amount))).map(r => ({
+        ? (records || []).filter(r => r?.region === p.region && r.confidence !== 'unreliable' && Number.isFinite(Number(r.amount))).map(r => ({
             provider: r.provider,
             source: r.provider === 'yuyutei' ? '遊々亭' : (r.market || r.provider),
             priceType: r.priceType,
