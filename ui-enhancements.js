@@ -151,12 +151,13 @@ function headlineFromCardMarket(card,market,viewingRegion){
 }
 function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
   if(!primary)return [];
-  const baseRegion=primary.region||viewingRegion||'',seen=new Set([`${primary.region||''}|${(primary.market||primary.provider||'').toLowerCase()}`]),out=[];
+  const baseRegion=primary.region||viewingRegion||'',seen=new Set([`${primary.region||''}|${(primary.market||primary.provider||'').toLowerCase()}`]),out=[],
+    unreliable=row=>headlineConfidence({market:row.market||row.provider,region:row.region},market?.records)==='unreliable';
   if(Array.isArray(platforms?.recent)&&platforms.recent.length){
     // 用新台幣數值比；row.twd 在非繁中已換成當地幣，抽數字會混幣別
     const num=row=>Number.isFinite(Number(row.twdNum))&&row.twdNum!=null?Number(row.twdNum):Number(String(row.twd||'').replace(/[^\d.]/g,'')),ok=plausibleTwdFilter([primary.twdNum,...platforms.recent.map(num)]);
     for(const row of platforms.recent){
-      if(!ok(num(row)))continue;
+      if(!ok(num(row))||unreliable(row))continue;
       const key=`${row.region||''}|${(row.market||row.provider||'').toLowerCase()}`;
       if(seen.has(key))continue;
       seen.add(key);
@@ -167,7 +168,7 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
   }
   const records=Array.isArray(market?.records)?market.records:[],okRecord=plausibleTwdFilter([primary.twdNum,...records.filter(r=>r.priceType==='market').map(r=>r.priceTwd)]);
   for(const r of records){
-    if(r.priceType!=='market'||!okRecord(r.priceTwd))continue;
+    if(r.priceType!=='market'||r.confidence==='unreliable'||!okRecord(r.priceTwd))continue;
     const reg=r.region||'',mkt=r.market||r.provider||'',key=`${reg}|${mkt.toLowerCase()}`;
     if(!mkt||seen.has(key))continue;
     seen.add(key);
