@@ -63,3 +63,15 @@ test('頭條主平台不可信時改用其他可信平台', async () => {
   assert.match(ui, /const mRows=records\.filter\(r=>r\.priceType==='market'&&r\.confidence!=='unreliable'/, '改用其他平台時不挑不可信的紀錄');
   assert.match(ui, /if\(confidence==='unreliable'\)\{const alt=headlineFromCardMarket\(\{\.\.\.c,referencePrice:null\},m,viewingRegion\)/);
 });
+
+test('其他平台那一行也不列不可信的價格', async () => {
+  const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  const from = ui.indexOf('function headlineConfidence'), to = ui.indexOf('function detailHeadlineMarkup');
+  const ctx = vm.createContext({ t: tStub, e: v => String(v ?? ''), rn: r => ({ JP: '日版', US: '英語版' }[r] || r), localPrice: v => `NT$ ${v}`, plausibleTwdFilter: () => () => true });
+  vm.runInContext(ui.slice(from, to) + ui.slice(ui.indexOf('function otherPlatformPrices'), ui.indexOf('function', ui.indexOf('function otherPlatformPrices') + 10)), ctx);
+  const records = [{ priceType: 'market', market: 'Cardmarket', region: 'US', confidence: 'unreliable', priceTwd: 3000 }, { priceType: 'market', market: 'TCGplayer', region: 'US', confidence: 'high', priceTwd: 1700 }];
+  const primary = { market: 'TCGplayer', region: 'US', twdNum: 1700 };
+  assert.equal(JSON.stringify(ctx.otherPlatformPrices(primary, undefined, { records }, 'pokemon', 'US')), '[]');
+  const recent = [{ market: 'Cardmarket', region: 'US', twd: 'NT$ 3000', twdNum: 3000 }];
+  assert.equal(JSON.stringify(ctx.otherPlatformPrices(primary, { recent }, { records }, 'pokemon', 'US')), '[]');
+});
