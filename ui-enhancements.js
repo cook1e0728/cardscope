@@ -117,7 +117,7 @@ function cardReferenceMarkup(card,openId){
 // 詳細頁卡名下方的價格列：點它捲到下方的「價格」區塊（沒有分頁，走勢區塊進入視窗才載入）。沒有參考價就不畫，也不放 0。
 // 價格區塊用的是比快照新的即時價；同來源、同版本的即時價較新時改用它，漲跌也用它對 7 天前重算，兩處數字才一致。
 function liveReference(ref,records){
-  const source=REFERENCE_SOURCE_NAMES[ref.source],live=(Array.isArray(records)?records:[]).find(r=>r.priceType==='market'&&r.market===source&&(r.variant||'')===(ref.variant||'')&&r.currency===ref.currency&&(!r.cardId||!ref.cardId||String(r.cardId)===String(ref.cardId))&&Number(r.amount)>0&&Number(r.priceTwd)>0&&Date.parse(r.observedAt)>Date.parse(ref.observedAt));
+  const source=REFERENCE_SOURCE_NAMES[ref.source],live=(Array.isArray(records)?records:[]).find(r=>r.priceType==='market'&&r.confidence!=='unreliable'&&r.market===source&&(r.variant||'')===(ref.variant||'')&&r.currency===ref.currency&&(!r.cardId||!ref.cardId||String(r.cardId)===String(ref.cardId))&&Number(r.amount)>0&&Number(r.priceTwd)>0&&Date.parse(r.observedAt)>Date.parse(ref.observedAt));
   if(!live)return ref;const base=Number(ref.changeBase),pct=base>0?(Number(live.amount)-base)/base*100:NaN,taipei=new Date(Date.parse(live.observedAt)+8*3600000).toISOString().slice(0,10);
   return {...ref,region:live.region||ref.region,amount:Number(live.amount),amountTwd:Number(live.priceTwd),observedAt:live.observedAt||ref.observedAt,snapshotDate:taipei,...(Number.isFinite(pct)?{changePct:Math.abs(pct)<0.5?0:Math.round(pct*10)/10}:{changePct:null})};
 }
@@ -185,13 +185,21 @@ function detailQuickShopsMarkup(card,region){
   const rows=order.filter(k=>groups[k].length).map(k=>`<div class="dqs-row"><span class="dqs-region">${titles[k]}</span>${groups[k].map(x=>`<a class="dqs-link" href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`).join('');
   return rows?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${rows}</div>`:'';
 }
-function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false}={}){
+// ADR 0066：頭條對應的即時紀錄可信度（high／low／unreliable）；對不到就是空字串，照舊顯示。
+function headlineConfidence(primary,records){
+  const market=String(primary?.market||primary?.provider||'').toLowerCase();if(!market)return '';
+  const hit=(Array.isArray(records)?records:[]).find(r=>r?.priceType==='market'&&r.confidence&&String(r.market||'').toLowerCase()===market&&(!primary.region||r.region===primary.region));
+  return hit?hit.confidence:'';
+}
+function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,confidence='',viewingRegionName=''}={}){
   if(loading)return `<p class="dhp-state" role="status">${t('正在讀取價格…')}</p>`;
   if(!primary&&retry)return `<button type="button" class="detail-price detail-price-retry" data-detail-price-retry><b class="dp-retry">${t('參考價暫時讀不到')}</b><small class="dp-note">${t('按一下重新讀取')}</small></button>`;
   if(!primary)return `<p class="dhp-empty">${t('目前沒有價格紀錄')}</p>`;
+  if(confidence==='unreliable')return `<p class="dhp-empty">${t('平台的幾個價格差太多，暫不顯示參考價')}</p>`;
   const chgHtml=primary.tone==='up'?`<span class="dhp-chg cr-up">↑${e(primary.pct)}%</span>`:primary.tone==='down'?`<span class="dhp-chg cr-down">↓${e(primary.pct)}%</span>`:primary.tone==='flat'?`<span class="dhp-chg cr-flat">${t('持平')}</span>`:'';
   const srcHead=[primary.regionName,primary.market].filter(Boolean).join(' '),srcLine=[srcHead,primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
-  return `<div class="dhp-main"><span class="dhp-kicker">${t('參考價')}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${e(otherLine)}</div>`:''}`;
+  const cross=viewingRegionName&&primary.regionName&&primary.regionName!==viewingRegionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:primary.regionName,viewing:viewingRegionName}))}</div>`:'',low=confidence==='low'?`<div class="dhp-flag">${t('成交少，價格僅供參考')}</div>`:'';
+  return `<div class="dhp-main"><span class="dhp-kicker">${t('參考價')}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${e(otherLine)}</div>`:''}`;
 }
 // 詳細頁取得較新即時參考價時，同步更新卡牆資料與對應卡片價格列
 function syncWallCardPrice(openId,card,market,primary){
@@ -233,7 +241,7 @@ function syncWallCardPrice(openId,card,market,primary){
   }
   return updated;
 }
-if(typeof window!=='undefined'){window.detailHeadlineMarkup=detailHeadlineMarkup;window.headlineFromCardMarket=headlineFromCardMarket;window.otherPlatformPrices=otherPlatformPrices;window.syncWallCardPrice=syncWallCardPrice}
+if(typeof window!=='undefined'){window.detailHeadlineMarkup=detailHeadlineMarkup;window.headlineConfidence=headlineConfidence;window.headlineFromCardMarket=headlineFromCardMarket;window.otherPlatformPrices=otherPlatformPrices;window.syncWallCardPrice=syncWallCardPrice}
 function cardGameLabel(card){const catalogName=G(card.game).nameZh;if(catalogName)return t(catalogName);const found=(window.CARD_GAMES||[]).find(item=>item.id===card.game)?.name;return found?t(found):card.game||t('IP 待補')}
 // 數量就是收藏：數量 > 0 即「已收藏」，☆ 只是把數量設成 1（或詢問後移除）的快速鍵。
 function watchQuantity(id){const value=Number(watchlist[String(id)]);return Number.isInteger(value)&&value>0?value:0}
@@ -1709,12 +1717,12 @@ openCard=async function(id,options={}){
       if(stale()||!hlSlot?.isConnected)return;
       if(patch.primary&&(!(Number(patch.primary.twdNum)>0)||plausibleTwdFilter([patch.primary.twdNum,...(m.records||[]).map(r=>r.priceTwd)])(patch.primary.twdNum)))hlState.primary=patch.primary;
       if('platforms' in patch)hlState.platforms=patch.platforms;
-      const others=otherPlatformPrices(hlState.primary,hlState.platforms,m,gid,viewingRegion);
-      hlSlot.innerHTML=detailHeadlineMarkup({primary:hlState.primary,others,retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')});
+      const others=otherPlatformPrices(hlState.primary,hlState.platforms,m,gid,viewingRegion),confidence=headlineConfidence(hlState.primary,m.records);
+      hlSlot.innerHTML=detailHeadlineMarkup({primary:hlState.primary,others,confidence,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')});
       hlSlot.removeAttribute('aria-busy');
       // 左欄各版本價格裡，主價格那個版本改寫成和頭條同一個數字，不會一邊 NT$1、一邊 NT$10
       // 只改目前選中的版本，而且頭條價格要是同一個地區（cardId 可能是代表卡，不能拿來對版本）
-      const p=hlState.primary,slot=p&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
+      const p=confidence==='unreliable'?null:hlState.primary,slot=p&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
       if(slot&&p.twd&&p.region&&slot.dataset.vsRegion===p.region){slot.textContent=p.twd;slot.classList.remove('vs-none');slot.title=[p.regionName,p.market].filter(Boolean).join(' ')}
       syncWallCardPrice(id,c,m,p);
       const retry=hlSlot.querySelector?.('[data-detail-price-retry]');

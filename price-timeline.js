@@ -270,7 +270,7 @@
       const first=!shownHi;stop();line=next;start=0;shownStart=0;pin=null;period='day';bars=[];if(first)[shownLo,shownHi]=domain();const hasTrend=line.days.length>1;$('trend').hidden=!hasTrend;$('short').hidden=hasTrend;
       const source=sourceInfo(line.provider);
       const latest=line.days.at(-1).twd,now=[[t('最新參考價'),latest],[t('近 7 天平均'),line.avg7],[t('近 30 天平均'),line.avg30],[source.seller?t('{seller}最低掛牌價',{seller:source.seller}):t('最低掛牌價'),line.low]].filter(item=>item[1]!=null),versus=versusAverage(latest,line.avg30);
-      $('low').innerHTML=`<dl>${now.map(item=>`<div><dt>${esc(item[0])}</dt><dd>${esc(ntd(item[1]))}</dd></div>`).join('')}</dl>${versus?`<p>${esc(versus)}</p>`:''}${line.avg30?`<small>${t('平均是 Cardmarket 提供的數字，它沒有公開是否只算成交。')}</small>`:''}${line.gap?`<div class="ptl-warn">${t('最低賣價和參考價差約 {gap} 倍，這個數字可能不太準，兩個一起看。',{gap:line.gap})}</div>`:''}`;
+      $('low').innerHTML=`<dl>${now.map(item=>`<div><dt>${esc(item[0])}</dt><dd>${esc(ntd(item[1]))}</dd></div>`).join('')}</dl>${versus?`<p>${esc(versus)}</p>`:''}${line.avg30?`<small>${t('平均是 Cardmarket 提供的數字，它沒有公開是否只算成交。')}</small>`:''}${line.low!=null?`<small>${t('最低掛牌價常是卡況較差或其他語言的卡，不一定買得到好卡況。')}</small>`:''}${line.gap?`<div class="ptl-warn">${t('最低賣價和參考價差約 {gap} 倍，這個數字可能不太準，兩個一起看。',{gap:line.gap})}</div>`:''}`;
       $('marketTitle').textContent=line.otherRegion?t('{region}行情',{region:line.otherRegion}):t('這個版本的行情');
       $('market').open=false;
       $('plain').textContent=line.otherRegion?t('這是{region}在{source}的價格換算，未分卡況，不是台灣賣場價，也不是實際成交價。',{region:line.otherRegion,source:source.plain}):t('這是{source} 的價格換算，未分卡況，不是台灣賣場價，也不是實際成交價。',{source:source.plain});

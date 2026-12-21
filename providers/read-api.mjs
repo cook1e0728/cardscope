@@ -2593,7 +2593,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       const lookups = tcgdexLookups(card);
       if (lookups.length) {
         tasks.push(['tcgdex', async () => (
-          await Promise.all(lookups.map(x => (x.language === 'en' ? fetchTcgdexEn : fetchTcgdexJa)(x.id, { expectedName: x.expectedName }).then(rows => rows.map(r => ({ ...r, en: x.language === 'en' })))))
+          await Promise.all(lookups.map(x => (x.language === 'en' ? fetchTcgdexEn : fetchTcgdexJa)(x.id, { expectedName: x.expectedName }).then(rows => rows.map(r => ({ ...r, en: x.language === 'en', lookupNumber: x.cardNumber })))))
         ).flat().map(r => ({
           ...withTwd(normalizeMarketRecord({
             provider: r.provider,
@@ -2601,7 +2601,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             cardId: card.id,
             providerCardId: r.providerCardId,
             cardName: r.en ? (card.nameEn || card.nameZh) : (card.nameJa || card.nameZh),
-            cardNumber: card.officialCardNumber,
+            cardNumber: r.lookupNumber || card.officialCardNumber,
             language: r.en ? 'en-US' : 'ja-JP',
             priceType: r.priceType,
             amount: r.amount,
@@ -2613,6 +2613,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           idProduct: r.idProduct,
           avg7: r.avg7,
           avg30: r.avg30,
+          ...(r.confidence ? { confidence: r.confidence } : {}),
           region: r.en ? 'US' : 'JP'
         }))]);
       }
