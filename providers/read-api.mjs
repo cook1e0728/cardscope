@@ -215,7 +215,7 @@ export function buildPriceHistory(rows, { card, requestedId, fx, now = Date.now(
   for (const row of rows || []) {
     const amount = Number(row.amount);
     if (!row?.card_id || !row.snapshot_date || !Number.isFinite(amount)) continue;
-    const variant = row.provider === 'tcgplayer' ? String(row.variant || '').replace(/^tcgapi-/, '') : (row.variant || '');
+    const variant = row.provider === 'tcgplayer' ? String(row.variant || '').replace(/^tcg(api|csv)-/, '') : (row.variant || '');
     const key = JSON.stringify([row.card_id, row.provider, variant, row.currency]);
     let group = groups.get(key);
     if (!group) {
