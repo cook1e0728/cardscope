@@ -1350,7 +1350,7 @@ export function tcgdexLookups(card) {
   const seen = new Map();
   for (const x of [card, ...(card.printings || [])]) {
     const l = tcgdexLookupForPrinting(x, card, { enSetMap: TCGDEX_EN_SET_MAP });
-    if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, l);
+    if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, { ...l, cardNumber: x.localCardNumber || x.officialCardNumber || null });
   }
   return [...seen.values()].slice(0, 3);
 }

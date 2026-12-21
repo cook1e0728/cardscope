@@ -1367,5 +1367,9 @@
  "；已填成本 {n} 款 NT$ {amount}": "; cost entered for {n}: NT$ {amount}",
  "；目前只看我的收藏": "; showing only my collection",
  "；目前只看缺的卡": "; showing only missing cards",
- "；這些卡目前都沒有參考價，依價格排序不會改變順序": "; none of these cards have a reference price yet, so sorting by price won't change the order"
+ "；這些卡目前都沒有參考價，依價格排序不會改變順序": "; none of these cards have a reference price yet, so sorting by price won't change the order",
+  "平台的幾個價格差太多，暫不顯示參考價": "The platform's prices disagree too much; no reference price shown",
+  "這是{region}的價格，不是{viewing}價格": "This is the {region} price, not the {viewing} price",
+  "成交少，價格僅供參考": "Few sales; price is a rough reference only",
+  "最低掛牌價常是卡況較差或其他語言的卡，不一定買得到好卡況。": "The lowest listing is often a worse-condition or other-language copy; a good copy may cost more."
 }

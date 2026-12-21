@@ -31,6 +31,15 @@ export function tcgdexEnCardId(entry, number, providerId = null) {
 // Cardmarket trend -> market (platform reference price), low -> listing (lowest asking price). avg7/avg30 ride on the market record as a steadier second reading (ADR 0054); other avg* fields are never read.
 // The 14-day freshness rule (ADR 0064) is not applied here: it runs on every read (dropStaleTcgdexPricing), so a cached record cannot outlive it.
 // ADR 0038: TCGplayer (USD) marketPrice -> market, lowPrice -> listing, per finish (normal, holofoil, reverseHolofoil, ...); mid/high/directLow are never read.
+// ADR 0066 價格可信度：Cardmarket trend、avg7、avg30 三者最大／最小比。2026-12-21 抽樣 190 筆：≤1.5 佔 76%、1.5～2.5 佔 19%、>2.5 佔 4%。
+// high 照常顯示；low 標「成交少・僅供參考」；unreliable 不顯示數字、不進快照。TCGplayer marketPrice 是成交加權，只看新鮮度。
+export const CONFIDENCE_LOW_SPREAD = 1.5, CONFIDENCE_UNRELIABLE_SPREAD = 2.5, CONFIDENCE_FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+export function cardmarketConfidence(trend, avg7, avg30) {
+  const values = [trend, avg7, avg30].map(positive).filter(v => v != null);
+  if (values.length < 2) return 'low';
+  const spread = Math.max(...values) / Math.min(...values);
+  return spread > CONFIDENCE_UNRELIABLE_SPREAD ? 'unreliable' : spread > CONFIDENCE_LOW_SPREAD ? 'low' : 'high';
+}
 const observedAtOf = updated => { const value = clean(updated); return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null; };
 export function parseTcgdexPricing(card, providerCardId = card?.id, { language = 'ja' } = {}) {
   const records = [], sourceUrl = tcgdexCardUrl(providerCardId, language);
@@ -56,7 +65,7 @@ export function parseTcgdexPricing(card, providerCardId = card?.id, { language =
       for (const [field, priceType] of [['trend', 'market'], ['low', 'listing']]) {
         if (field === 'trend' && brokenTrend) continue;
         const amount = positive(pricing[field]);
-        if (amount != null) records.push({ ...common, priceType, amount, ...(priceType === 'market' ? { avg7: positive(pricing.avg7), avg30: positive(pricing.avg30) } : {}) });
+        if (amount != null) records.push({ ...common, priceType, amount, ...(priceType === 'market' ? { avg7: positive(pricing.avg7), avg30: positive(pricing.avg30), confidence: cardmarketConfidence(pricing.trend, pricing.avg7, pricing.avg30) } : {}) });
       }
     }
     const tcgplayer = variant?.pricing?.tcgplayer, tpObservedAt = tcgplayer && typeof tcgplayer === 'object' && clean(tcgplayer.unit)?.toUpperCase() === 'USD' ? observedAtOf(tcgplayer.updated) : null;
@@ -66,7 +75,7 @@ export function parseTcgdexPricing(card, providerCardId = card?.id, { language =
       const common = { provider: 'tcgdex', market: 'TCGplayer', providerCardId: clean(providerCardId), variant: clean(finish), idProduct: prices.productId ?? variant.thirdParty?.tcgplayer ?? null, currency: 'USD', observedAt: tpObservedAt, sourceUrl };
       for (const [field, priceType] of [['marketPrice', 'market'], ['lowPrice', 'listing']]) {
         const amount = positive(prices[field]);
-        if (amount != null) records.push({ ...common, priceType, amount });
+        if (amount != null) records.push({ ...common, priceType, amount, ...(priceType === 'market' ? { confidence: 'high' } : {}) });
       }
     }
   }
@@ -75,11 +84,12 @@ export function parseTcgdexPricing(card, providerCardId = card?.id, { language =
   return records.filter(r => { const key = [r.market, r.variant, r.priceType].join('|'); if (seen.has(key)) return false; seen.add(key); return true; });
 }
 
+// Older than 14 days is dropped; older than 7 days is kept but at most low confidence (ADR 0066).
 export function dropStaleTcgdexPricing(records, { now = Date.now(), maxAgeMs = TCGDEX_PRICING_MAX_AGE_MS } = {}) {
   return records.filter(record => {
     const age = now - Date.parse(record.observedAt);
     return Number.isFinite(age) && age <= maxAgeMs;
-  });
+  }).map(record => record.confidence === 'high' && now - Date.parse(record.observedAt) > CONFIDENCE_FRESH_MS ? { ...record, confidence: 'low' } : record);
 }
 
 export function createTcgdexPricing({ language = 'ja', fetch: fetchImpl = globalThis.fetch, now = Date.now, ttlMs = TCGDEX_PRICING_TTL_MS, maxAgeMs = TCGDEX_PRICING_MAX_AGE_MS, timeoutMs = TCGDEX_REQUEST_TIMEOUT_MS, maxEntries = 300 } = {}) {

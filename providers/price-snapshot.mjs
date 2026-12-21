@@ -138,7 +138,8 @@ export function snapshotRowsFromRecords(cardId, records, today) {
   let belowThreshold = 0;
   for (const record of records) {
     const provider = providerOf(record.market);
-    if (record.priceType !== 'market' || !provider) continue;
+    // ADR 0066: a trend that disagrees with its own averages by more than 2.5x is not stored.
+    if (record.priceType !== 'market' || !provider || record.confidence === 'unreliable') continue;
     const amount = Number(record.amount), variant = String(record.variant ?? '').trim(), key = `${provider}|${variant}`;
     if (!Number.isFinite(amount) || seen.has(key)) continue;
     seen.add(key);
