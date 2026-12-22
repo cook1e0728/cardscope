@@ -4591,7 +4591,7 @@ html.look-clean:lang(zh-Hans) body[data-view]{--bv-sans:"PingFang SC","Microsoft
 html.look-clean body[data-view] #detail .detail-copy-btn:not(#_#_){padding-inline:3px}
 
 /* 上一張／下一張：‹ › 字元太細小，改畫 15×21 的像素箭頭（站長 12-22） */
-html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button):not(#_#_):not(#_#_){font-size:0}
+html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button):not(#_#_):not(#_#_){font-size:0;line-height:0;align-content:center}
 html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button)::before{content:"";width:15px;height:21px;background:currentColor;clip-path:polygon(0 0,6px 0px,6px 3px,9px 3px,9px 6px,12px 6px,12px 9px,15px 9px,15px 12px,12px 12px,12px 15px,9px 15px,9px 18px,6px 18px,6px 21px,0px 21px,0px 18px,3px 18px,3px 15px,6px 15px,6px 12px,9px 12px,9px 9px,6px 9px,6px 6px,3px 6px,3px 3px,0px 3px)}
 html.look-clean body[data-view] :is(.ms-prev,.card-zoom-prev)::before{scale:-1 1}
 /* 依作品找移到首頁搜尋區正下方：桌機把「版本」和「看導覽」收進標題列右側，少佔一行 */
