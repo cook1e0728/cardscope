@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import vm from 'node:vm';
+import { createReadApi } from '../providers/read-api.mjs';
+import { SNKRDUNK_KV_KEY, snkrdunkPrice } from '../providers/snkrdunk-prices.mjs';
+
+const NOW = Date.parse('2026-12-23T00:00:00Z');
+const saved = { collectedAt: '2026-12-22', cards: { a: { item: 886017, a: 15222, psa10: 36000 }, b: { item: 1, a: null, psa10: null }, c: { item: 2, a: '<b>', psa10: 5 }, d: { item: 'x', a: 1 } } };
+
+test('只回資料正確的卡；原型鍵、壞格式、兩個價格都沒有時回 null', () => {
+  assert.deepEqual(snkrdunkPrice(saved, 'a', NOW), { item: 886017, a: 15222, psa10: 36000, collectedAt: '2026-12-22' });
+  assert.deepEqual(snkrdunkPrice(saved, 'c', NOW), { item: 2, a: null, psa10: 5, collectedAt: '2026-12-22' });
+  for (const id of ['b', 'd', 'zzz', '__proto__', 'constructor']) assert.equal(snkrdunkPrice(saved, id, NOW), null, id);
+  for (const bad of [null, {}, { cards: [] }, { ...saved, collectedAt: '昨天' }]) assert.equal(snkrdunkPrice(bad, 'a', NOW), null);
+  assert.ok(snkrdunkPrice(saved, 'a', Date.parse('2026-12-29T00:00:00Z')), '第 7 天還在');
+  assert.equal(snkrdunkPrice(saved, 'a', Date.parse('2026-12-29T00:00:01Z')), null, '超過 7 天');
+});
+
+test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、參數錯誤', async () => {
+  let fetches = 0;
+  const kv = { async get(key) { return key === SNKRDUNK_KV_KEY ? JSON.stringify(saved) : null; } };
+  const api = createReadApi({ env: {}, fetchFn: async () => { fetches++; throw new Error('不該連外'); }, edgeCache: null, now: () => NOW });
+  const call = async (query, env) => {
+    const url = new URL(`https://cardseektcg.com/api/snkrdunk-prices${query}`);
+    const res = await api.handle('snkrdunk-prices', new Request(url), url, { waitUntil() {} }, env);
+    return [res.status, (await res.json()).data];
+  };
+  assert.deepEqual(await call('?card=a', { SNAPSHOT_KV: kv }), [200, { item: 886017, a: 15222, psa10: 36000, collectedAt: '2026-12-22' }]);
+  assert.deepEqual(await call('?card=zzz', { SNAPSHOT_KV: kv }), [200, null]);
+  assert.deepEqual(await call('?card=a', {}), [200, null]);
+  assert.equal((await call('', { SNAPSHOT_KV: kv }))[0], 400);
+  assert.equal((await call(`?card=${'x'.repeat(129)}`, { SNAPSHOT_KV: kv }))[0], 400);
+  assert.equal(fetches, 0);
+});
+
+const source = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+const timeline = { window: {} };
+vm.runInNewContext(await readFile(new URL('../price-timeline.js', import.meta.url), 'utf8'), timeline);
+
+async function paint({ id = 'jp1', card = { game: { id: 'pokemon' }, printings: [{ region: 'JP', cardId: 'jp1' }] }, region = 'JP', data = snkrdunkPrice(saved, 'a', NOW), stale = () => false } = {}) {
+  const slot = { hidden: true, isConnected: true, innerHTML: '' }, main = { href: 'search' }, asked = [];
+  const context = vm.createContext({
+    window: timeline.window, t: (key, vars) => key.replace(/\{(\w+)\}/g, (m, n) => vars?.[n] ?? m), e: text => String(text).replace(/</g, '&lt;'),
+    jpyText: value => `¥${value}`, loadJpyRate: async () => {}, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; }
+  });
+  vm.runInContext(source.match(/^function cardGameId.*$/m)[0], context);
+  const start = source.indexOf('async function fillSnkrdunkPrice');
+  vm.runInContext(source.slice(start, source.indexOf('// 走勢圖讀完會回報', start)), context);
+  await context.fillSnkrdunkPrice({ querySelector: q => (q === '.dqs-main' ? main : slot) }, id, card, region, stale);
+  return { slot, main, asked };
+}
+
+test('卡片頁：日版顯示 A 品與 PSA10、標明不是成交價，按鈕連到商品頁', async () => {
+  const { slot, main, asked } = await paint();
+  assert.deepEqual(asked, ['/api/snkrdunk-prices?card=jp1']);
+  assert.equal(slot.hidden, false);
+  assert.match(slot.innerHTML, /A 品 ¥15222[\s\S]*PSA10 ¥36000[\s\S]*不是成交價；2026-12-22 收集/);
+  assert.equal(main.href, 'https://snkrdunk.com/apparels/886017');
+});
+
+test('卡片頁：台版只借唯一對應的日版；沒資料、別的遊戲、已換卡都不顯示', async () => {
+  const jp = cardId => ({ region: 'JP', cardId });
+  assert.deepEqual((await paint({ id: 'tw1', region: 'TW' })).asked, ['/api/snkrdunk-prices?card=jp1']);
+  assert.deepEqual((await paint({ id: 'tw1', region: 'TW', card: { game: { id: 'pokemon' }, printings: [jp('x'), jp('y')] } })).asked, []);
+  assert.deepEqual((await paint({ card: { game: { id: 'onepiece' }, printings: [] } })).asked, []);
+  for (const options of [{ data: null }, { stale: () => true }, { data: { item: 'javascript:1', a: 1 } }]) {
+    const { slot, main } = await paint(options);
+    assert.equal(slot.hidden, true);
+    assert.equal(main.href, 'search');
+  }
+});

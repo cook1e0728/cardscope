@@ -181,7 +181,7 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
   }
   return out;
 }
-// 參考價下方的「去哪查行情」：冷門卡常沒有 Cardmarket 紀錄，日本實際行情要看 SNKRDUNK、メルカリ、卡店。只是搜尋連結，不讀取價格；目前看的版本那一區排前面。
+// 參考價下方的「去哪查行情」：冷門卡常沒有 Cardmarket 紀錄，日本實際行情要看 SNKRDUNK、メルカリ、卡店。目前看的版本那一區排前面。
 // 日版、台版卡把 SNKRDUNK（台灣玩家說的鞋店）放成主按鈕，下面接「我的參考價」：看完行情自己填回來，只存在自己的收藏。
 function detailQuickShopsMarkup(card,region,collectKey=''){
   const pt=window.PriceTimeline;if(!pt?.shopSearchLinks)return '';
@@ -189,9 +189,23 @@ function detailQuickShopsMarkup(card,region,collectKey=''){
   const groups={jp:[...(snk&&!lead?[{label:'SNKRDUNK',url:snk}]:[]),...links.filter(x=>x.region==='jp')],tw:links.filter(x=>x.region==='tw')};
   const order=region==='TW'?['tw','jp']:['jp','tw'],titles={jp:t('日本'),tw:t('台灣')};
   const rows=order.filter(k=>groups[k].length).map(k=>`<div class="dqs-row"><span class="dqs-region">${titles[k]}</span>${groups[k].map(x=>`<a class="dqs-link" href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`).join('');
-  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><p class="dqs-hint">${region==='TW'?t('鞋店是日版行情，不是台版價格。CardSeek 不讀取它的價格。'):t('CardSeek 不讀取鞋店的價格。')}</p>`:'';
+  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><p class="dqs-hint" data-snk-price hidden></p>${region==='TW'?`<p class="dqs-hint">${t('鞋店是日版行情，不是台版價格。')}</p>`:''}`:'';
   const mine=collectKey?`<div class="detail-my-price" data-my-price="${e(collectKey)}"></div>`:'';
   return rows||leadHtml||mine?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${leadHtml}${mine}${rows}</div>`:'';
+}
+// 鞋店賣家最低開價（ADR 0068）：只有寶可夢日版卡有資料；台版卡借唯一對應的日版。有資料時按鈕改連到那張卡的商品頁。
+async function fillSnkrdunkPrice(box,id,card,region,stale){
+  const slot=box.querySelector('[data-snk-price]');if(!slot||cardGameId(card)!=='pokemon')return;
+  const ids=region==='JP'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
+  if(ids.length!==1)return;
+  const body=await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(ids[0])).then(r=>r.ok?r.json():null).catch(()=>null);
+  const data=body?.data,url=data&&window.PriceTimeline?.snkrdunkItemUrl?.(data.item);
+  if(!url)return;
+  await loadJpyRate();
+  if(stale()||!slot.isConnected)return;
+  const prices=[data.a&&`${t('A 品')} ${jpyText(data.a)}`,data.psa10&&`PSA10 ${jpyText(data.psa10)}`].filter(Boolean);
+  slot.innerHTML=`${prices.map(text=>`<b>${e(text)}</b>`).join('<br>')}<br>${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}`;
+  slot.hidden=false;box.querySelector('.dqs-main').href=url;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
 function sameHeadlineLine(current,next,market){
@@ -1711,7 +1725,7 @@ openCard=async function(id,options={}){
     const morePanelHtml=`<details class="dpanel dpanel-more"><summary>${t('版本與資料來源')}</summary><div class="dpanel-more-body">${factsListHtml}<div class="dpanel-more-versions"><h4 class="dpanel-sub-title">${t('收錄版本')}</h4>${tipMarkup(t('收錄版本的顯示規則'),t('每個版本分別標示語言、卡號與稀有度；沒有日版時依序顯示台版、美版、韓版或其他版本。'))}<div class="version-list">${versions||`<div class="state">${t('版本待補')}</div>`}</div></div>${detailInfoMeta(c,ps,selectedPrinting)}${officialRulesLink(c,selectedPrinting)}</div></details>`;
     const keepScroll=options.keepPosition?{box:box.scrollTop||0,visual:box.querySelector('.detail-visual')?.scrollTop||0,related:box.querySelector('.detail-related')?.scrollTop||0}:null;
     const thumbFrom=versionThumbState(box);box.removeAttribute('aria-busy');box.innerHTML=`${detailCrumbs}<div class="detail detail-flow" data-ip="${e(gid)}"><div class="detail-visual"><div class="detail-visual-stage"><div class="detail-art tilt-card" ${artAttrs}><div class="tilt-card-surface">${resilientImage(standIn?'':detailImageUrl,name(c),t('這張卡尚未收錄可公開顯示的圖片'),{...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,fallbacks:[...detailImageSources,...(c.fallbackImageUrls||[])]})}<span class="tilt-shine" aria-hidden="true"></span></div></div></div><div class="detail-position">${detailImageUrl?`<small class="meta detail-zoom-hint">${t('點擊卡圖可放大')}</small>`:`<small class="meta">${t('圖片來源待補')}</small>`}</div>${versionChips}${standIn?`<p class="detail-standin" role="status">${e(t('{region}卡圖還沒收錄，先顯示{from}的圖。',{region:rn(selectedPrinting.region,c.game),from:rn(standInFrom.region,c.game)}))}</p>`:''}<div class="detail-actions"><div class="detail-collect" data-detail-collect="${e(collectKey)}" role="group" aria-label="${e(t('我的收藏'))}"></div>${copyText?`<button type="button" class="detail-copy-btn" data-detail-copy="${e(copyText)}">${t('複製卡名／卡號')}</button>`:''}</div><p class="detail-ip">${e(c.game?.nameZh?t(c.game.nameZh):G(c.game).nameZh?t(G(c.game).nameZh):c.game)}</p></div><div class="detail-flow-main"><div class="detail-head"><div class="detail-title-row"><h2>${e(name(c))}</h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle" aria-pressed="false"></button></div>${subname?`<div class="detail-subname">${e(subname)}</div>`:''}</div>${detailKeyFacts(c,selectedPrinting)}<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><div class="detail-headline-box"><h3 class="detail-section-title sr-only" id="detailPriceTitle" tabindex="-1">${t('價格')}</h3><div class="detail-headline-price" data-price-headline aria-busy="true">${detailHeadlineMarkup({loading:true})}</div></div>${detailQuickShopsMarkup(c,viewingRegion,collectKey)}<div data-price-body aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div></section>${cardTextBlock(c)}${morePanelHtml}</div></div>`;
-    renderedCards.set(collectKey,c);activateDetailInteractions();renderDetailCollect();
+    renderedCards.set(collectKey,c);activateDetailInteractions();renderDetailCollect();fillSnkrdunkPrice(box,selectedPrinting?.cardId||id,c,viewingRegion,stale);
     const copyBtn=box.querySelector('[data-detail-copy]');if(copyBtn)copyBtn.addEventListener('click',()=>copyCardText(copyBtn.dataset.detailCopy,copyBtn));
     const copyIdBtn=box.querySelector('[data-copy-id]');if(copyIdBtn)copyIdBtn.addEventListener('click',()=>copyCardText(copyIdBtn.dataset.copyId,copyIdBtn));
     box.querySelectorAll('[data-version-card]').forEach(button=>{button.onclick=()=>openCard(button.dataset.versionCard,{keepPosition:true})});mountVersionThumb(box,thumbFrom);if(keepScroll){box.scrollTop=keepScroll.box;const v=box.querySelector('.detail-visual');if(v)v.scrollTop=keepScroll.visual}else{box.scrollTop=0;const dlg=$('modal')?.querySelector?.('.dialog');if(dlg)dlg.scrollTop=0}if(refocus){const more=box.querySelector('.dpanel-more');if(more)more.open=true}if(refocusTop)box.querySelector('.detail-ver-switch .on')?.focus();else if(refocus){const current=box.querySelector('.version-list [aria-current="true"]');if(current){current.tabIndex=-1;current.focus()}}

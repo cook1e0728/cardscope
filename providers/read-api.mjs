@@ -29,6 +29,7 @@ import {
   pickGradedCard,
   summarizeGrades
 } from './graded-prices.mjs';
+import { SNKRDUNK_KV_KEY, snkrdunkPrice } from './snkrdunk-prices.mjs';
 import {
   KV_KEYS,
   buildFallbackPackPrizes,
@@ -4201,6 +4202,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_PRICE_HISTORY);
           }
           return res;
+        }
+
+        case 'snkrdunk-prices': {
+          const cardId = (url.searchParams.get('card') || '').trim();
+          if (!cardId || cardId.length > 128) return jsonRes(400, { error: '參數無效' });
+          const data = snkrdunkPrice(parseKvJson(await readKvRaw(currentEnv, SNKRDUNK_KV_KEY)), cardId, now());
+          return jsonRes(200, { data }, { 'Cache-Control': 'public, max-age=300' });
         }
 
         case 'graded-prices': {

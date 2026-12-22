@@ -187,7 +187,7 @@ export function providerStatusFromEnv(env = {}) {
   return {
     ygoprodeck: { enabled: true, capability: '免費遊戲王卡片資料與各版本 set price 參考價（24 小時快取；圖片需自行保存）' },
     kapaipai: { enabled: false, capability: '等待公開頁面結構與存取方式確認' },
-    snkrdunk: { enabled: false, capability: '只提供外連（link-only），不抓資料；尚未申請授權（not-requested）' },
+    snkrdunk: { enabled: false, capability: '站上不連線；站長另外收集的賣家開價由 KV 提供（ADR 0068，未取得授權）' },
     yuyutei: { enabled: Boolean(env?.SCRAPE_SECRET), capability: '遊々亭買取行情；建議每日排程一次' },
     reportsDb: { enabled: Boolean(env?.SUPABASE_URL && env?.SUPABASE_SERVICE_KEY), capability: 'Supabase：回報、多語名稱、日版行情、匯率' }
   };

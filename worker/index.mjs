@@ -70,6 +70,7 @@ export const DEFAULT_MIGRATED_APIS = Object.freeze([
   'graded-prices',
   'ebay-listings',
   'shop-listings',
+  'snkrdunk-prices',
   'sitemaps',
   'seo-db'
 ]);
@@ -116,6 +117,7 @@ const MIGRATED_API_ALIASES = new Map([
   ['/api/graded-prices', 'graded-prices'],
   ['/api/ebay-listings', 'ebay-listings'],
   ['/api/shop-listings', 'shop-listings'],
+  ['/api/snkrdunk-prices', 'snkrdunk-prices'],
   ['/sitemap.xml', 'sitemaps'],
   ['/sitemaps/*', 'sitemaps'],
   ['sitemap', 'sitemaps'],
@@ -215,7 +217,8 @@ const EXACT_GET_API_MAP = new Map([
   ['/api/catalog/coverage', 'catalog-coverage'],
   ['/api/graded-prices', 'graded-prices'],
   ['/api/ebay-listings', 'ebay-listings'],
-  ['/api/shop-listings', 'shop-listings']
+  ['/api/shop-listings', 'shop-listings'],
+  ['/api/snkrdunk-prices', 'snkrdunk-prices']
 ]);
 
 const EXACT_POST_API_MAP = new Map([
