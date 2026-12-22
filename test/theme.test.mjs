@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const read = name => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
 const html = await read('index.html');
-const script = html.match(/<script>([^<]*cardseek-theme[^]*?)<\/script>/)[1];
+const script = html.match(/<script id="themeInit">([^]*?)<\/script>/)[1];
 
 function boot({ saved = null, systemDark = false, storageBlocked = false } = {}) {
   const store = new Map(saved === null ? [] : [['cardseek-theme', saved]]), on = {};
