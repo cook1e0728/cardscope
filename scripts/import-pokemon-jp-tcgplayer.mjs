@@ -29,7 +29,8 @@ export function buildCards({ code, products, nameJa, nameZh, hasImage }) {
   return [...kept.values()].map(({ p, number }) => {
     const delta = /\(Delta Species\)/i.test(p.name) ? ' δ' : '', ja = nameJa(p.name), zh = ja && nameZh(ja);
     const [rarity, tier] = RARITY[field(p, 'Rarity')] || [null, null];
-    const suffix = !number ? `p${p.productId}` : perNumber.get(number) > 1 ? `${number}-p${p.productId}` : number;
+    // 用 tp 開頭：全站把 id 結尾的 -p數字 當成異圖。
+    const suffix = !number ? `tp${p.productId}` : perNumber.get(number) > 1 ? `${number}-tp${p.productId}` : number;
     return {
       id: `pokemon-tcgplayer-ja-${code}-${suffix}`.toLowerCase(), product: String(p.productId), number, rarity, tier,
       ja: ja ? ja + delta : null, zh: zh ? zh + delta : null, en: baseName(p.name) + delta, raw: field(p, 'Rarity') || null, image: hasImage(p.productId)
