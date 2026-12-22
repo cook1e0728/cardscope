@@ -132,10 +132,13 @@
   const printedNumber=(card,regions=['JP'])=>{const printings=(card?.printings||[]).filter(printing=>printing?.localCardNumber);if(/^yugioh-/.test(String(card?.id||'')))return String((regions.map(region=>printings.find(printing=>printing.region===region)).find(Boolean)||printings[0])?.localCardNumber||'').trim();return String(card?.officialCardNumber||printings[0]?.localCardNumber||'').trim()};
   const snkrdunkUrl=(card,cardNumber)=>{const name=String(card?.nameJa||card?.nameEn||'').trim();if(!name)return null;const number=String(cardNumber||printedNumber(card)).trim();return `https://snkrdunk.com/search?keywords=${encodeURIComponent([name,number].filter(Boolean).join(' '))}`};
   // 到其他賣場搜這張卡：只放搜尋連結，不讀對方資料（條款查證見 docs/research/shop-scraping-terms-20261201.md）；日本賣場用日文名，台灣賣場用中文名，都加卡號。
+  // 遊々亭依遊戲分站，沒有賣的遊戲（排球少年、七龍珠）不放；它拒絕提供資料，所以只連過去。
+  const YUYUTEI={pokemon:'poc',onepiece:'opc',yugioh:'ygo','weiss-schwarz':'ws','union-arena':'ua'};
   const SHOP_SEARCH=[
     ['jp','メルカリ',q=>`https://jp.mercari.com/search?keyword=${q}`],
+    ['jp',t('悠悠亭'),(q,game)=>`https://yuyu-tei.jp/sell/${YUYUTEI[game]}/s/search?search_word=${q}`,Object.keys(YUYUTEI)],
     ['jp',t('駿河屋'),q=>`https://www.suruga-ya.jp/search?search_word=${q}`],
-    ['jp','晴れる屋2',q=>`https://www.hareruya2.com/search?q=${q}`,'pokemon'],
+    ['jp','晴れる屋2',q=>`https://www.hareruya2.com/search?q=${q}`,['pokemon']],
     ['tw',t('露天'),q=>`https://www.ruten.com.tw/find/?q=${q}`],
     ['tw',t('蝦皮'),q=>`https://shopee.tw/search?keyword=${q}`],
     ['tw',t('Yahoo拍賣'),q=>`https://tw.bid.yahoo.com/search/auction/product?p=${q}`]
@@ -144,7 +147,7 @@
     const number=printedNumber(card),game=String(gameId?.id||gameId||card?.game?.id||card?.game||'');
     // 日本賣家標題不寫英文名；沒有日文名時只用卡號搜。
     const words={jp:card?.nameJa?[card.nameJa,number]:[number||card?.nameEn],tw:[card?.nameZh||card?.nameJa||card?.nameEn,number]};
-    return SHOP_SEARCH.filter(([,, ,only])=>!only||only===game).map(([region,label,url])=>{const q=words[region].map(w=>String(w||'').replace(/[<>＜＞]/g,'').trim()).filter(Boolean).join(' ');return q?{region,label,url:url(encodeURIComponent(q))}:null}).filter(Boolean);
+    return SHOP_SEARCH.filter(([,, ,only])=>!only||only.includes(game)).map(([region,label,url])=>{const q=words[region].map(w=>String(w||'').replace(/[<>＜＞]/g,'').trim()).filter(Boolean).join(' ');return q?{region,label,url:url(encodeURIComponent(q),game)}:null}).filter(Boolean);
   }
   const shopSearchMarkup=(card,gameId)=>{const links=shopSearchLinks(card,gameId);if(!links.length)return '';const group=(region,title)=>{const l=links.filter(x=>x.region===region);return l.length?`<p class="ptl-shop-search-label">${title}</p><div class="ptl-shop-search">${l.map(x=>`<a class="ptl-ext-link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`:''};return `<div class="ptl-now ptl-shop-links"><h4>${t('到賣場搜這張卡')}</h4><p class="meta">${t('只是搜尋連結，CardSeek 不讀取也不顯示這些賣場的價格；搜尋結果不一定都是這張卡。')}</p>${group('jp',t('日本'))}${group('tw',t('台灣'))}</div>`};
   const snkrdunkMarkup=(card,cardNumber,gameId,{includeShops=true}={})=>{const url=snkrdunkUrl(card,cardNumber);return (url?`<div class="ptl-now ptl-snkrdunk"><h4>${t('日本行情')}</h4><p class="meta">${t('SNKRDUNK 是日本的交易平台。CardSeek 沒有取得它的資料授權，所以這裡只有連結，不顯示它的價格。')}</p><a class="ptl-ext-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${t('到 SNKRDUNK 查看')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a></div>`:'')+(includeShops?shopSearchMarkup(card,gameId):'')};

@@ -125,6 +125,13 @@ test('shop search links: JP shops get the Japanese name, TW shops the Chinese na
   assert.doesNotMatch(T.shopSearchMarkup({ nameJa: '<b>x</b>', officialCardNumber: '1' }, 'pokemon'), /<b>x/);
 });
 
+test('Yuyu-tei link goes to the shop section of the card game and is hidden for games it does not sell', () => {
+  const yuyutei = game => T.shopSearchLinks({ nameJa: 'ピカチュウex', officialCardNumber: '018' }, game).find(l => l.url.startsWith('https://yuyu-tei.jp/'))?.url;
+  const query = encodeURIComponent('ピカチュウex 018');
+  for (const [game, code] of [['pokemon', 'poc'], ['onepiece', 'opc'], ['yugioh', 'ygo'], ['weiss-schwarz', 'ws'], ['union-arena', 'ua']]) assert.equal(yuyutei(game), `https://yuyu-tei.jp/sell/${code}/s/search?search_word=${query}`);
+  for (const game of ['haikyuu', 'dragonball-fw', '']) assert.equal(yuyutei(game), undefined);
+});
+
 test('Yu-Gi-Oh buy links search the printed number, not the card passcode', () => {
   const card = { id: 'yugioh-ygoprodeck-10000', nameEn: 'Ten Thousand Dragon', nameJa: '万物創世龍', officialCardNumber: '10000', printings: [{ region: 'JP', localCardNumber: 'IGAS-JP000' }, { region: 'US', localCardNumber: 'BLAR-EN10K' }] };
   assert.equal(T.printedNumber(card), 'IGAS-JP000');
