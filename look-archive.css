@@ -4630,6 +4630,18 @@ html.look-clean body[data-view="landing"] .binder-slot{aspect-ratio:63/88;border
   html.look-clean body[data-view="landing"] .binder-thumbs>:nth-child(n+4),
   html.look-clean body[data-view="landing"] .binder-thumbs.is-empty{display:none}
 }
+/* 導覽鈕平常就有底色（站長 12-22）：頂欄、首頁浮動列、手機底部列同一套。淺芥末＝可按、亮黃＝滑過、墨＝目前頁面 */
+:root{--nav-tint:#F4E3A0}
+html[data-theme="dark"]{--nav-tint:#5E4E1A}
+html.look-clean body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_){--px-face:var(--nav-tint)}
+html.look-clean body[data-view] nav.bottom{gap:4px;border-radius:0}
+html.look-clean body[data-view] nav.bottom button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_){background:var(--nav-tint);color:var(--bv-ink)}
+html.look-clean body[data-view] .fab-bar button:not(.is-main):not(#_#_):not(#_#_):not(#_#_){border-radius:0;background:#F4E3A0;color:#22201D}
+html.look-clean body[data-view] .fab-bar .nav-badge:not(#_#_):not(#_#_):not(#_#_){background:#22201D;color:#FFFDF8}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_):hover{--px-face:var(--bv-mustard);--px-text:#22201D;--px-hi:#F8E48C;--px-lo:#B8942A;--px-edge:var(--px-frame);--px-bevel:inset 2px 2px 0 var(--px-hi),inset -2px -2px 0 var(--px-lo)}
+  html.look-clean body[data-view] :is(nav.bottom button:not([aria-current="page"]),.fab-bar button:not(.is-main)):not(#_#_):not(#_#_):not(#_#_):hover{background:var(--bv-mustard);color:#22201D;box-shadow:inset 2px 2px 0 #F8E48C,inset -2px -2px 0 #B8942A}
+}
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
 html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}
