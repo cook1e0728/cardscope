@@ -22,6 +22,12 @@ mina 復古純喫茶風格已退場（2026-12-18 站長決定），新素材不�
 - 大編號（No.01、TOP 3）：**Oswald 700**，芥末黃或墨色。
 - 價格與百分比一律等寬數字（`font-variant-numeric: tabular-nums`）。
 
+### 換行（2026-12-21 站長定：要乾淨的換行）
+- 系列名、卡名、卡號、英文詞組不可斷在中間（不能出現「Surging／Sparks」分兩行）；不留一個字的孤行。
+- 一格有多段資訊就一段一行（例：收錄 日／台／美各一行），每段 `white-space: nowrap`。
+- 整頁設 `word-break: keep-all; line-break: strict; text-wrap: pretty`；標題另加 `text-wrap: balance`。
+- 出圖或改版後逐張看換行；改字、縮版面仍不乾淨時先問站長，不自己硬塞。
+
 | | 網站 | 社群（1080 寬畫布） |
 |---|---|---|
 | 最小字 | 12px（手機輸入框 16px） | 28px |
