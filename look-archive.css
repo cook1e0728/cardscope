@@ -4651,7 +4651,7 @@ html.look-clean body[data-view] :is(.fab-bar .nav-badge,nav.bottom button:not([a
   html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:106px}
 }
 /* 首頁頂欄沒有搜尋框，四顆導覽鈕放大填滿中間空白（站長 12-23）；有搜尋框的頁面維持原尺寸。
-   往下滑就由底部浮動列接手、頂欄收起，畫面上只留一組導覽；鍵盤操作或選單打開時頂欄不收 */
+   底部浮動列常駐；往下滑時頂欄收起，把高度還給內容；鍵盤操作或選單打開時頂欄不收 */
 @media (min-width:1000px){
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav:not(#_#_):not(#_#_):not(#_#_){position:static;translate:none;flex:1 1 0;max-width:860px;margin:0 auto;padding-inline:16px;gap:10px}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav button:not(#_#_):not(#_#_):not(#_#_){flex:1 1 0;min-height:56px;gap:10px;font-size:18px}
@@ -4660,7 +4660,7 @@ html.look-clean body[data-view] :is(.fab-bar .nav-badge,nav.bottom button:not([a
 }
 @media (min-width:761px){
   html.look-clean body[data-view] header.top{transition:translate .25s var(--ease)}
-  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))):has(.fab-bar.is-on) header.top:not(:has(:focus-visible,[open])){translate:0 -110%}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))):has(.fab-bar.is-on.is-past) header.top:not(:has(:focus-visible,[open])){translate:0 -110%}
 }
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
