@@ -319,7 +319,7 @@ test('各版本參考價：過濾明顯錯誤的極低價（NT$1 對上 NT$900 �
   assert.deepEqual(JSON.parse(h.run(`JSON.stringify([1,322,918,1355].map(plausibleTwdFilter([1,322,322,918,1006,1355])))`)), [false, true, true, true]);
   assert.deepEqual(JSON.parse(h.run(`JSON.stringify([66,929].map(plausibleTwdFilter([929,1152,66])))`)), [true, true], '日版約美版 7% 仍保留');
   assert.equal(h.run('plausibleTwdFilter([5])(5)'), true, '只有一筆時無從比較，照常顯示');
-  assert.match(ui, /fillVersionPrices\(box,m\)/, '市場資料回來後填入版本切換的價格');
+  assert.match(ui, /fillVersionPrices\(box,m,c\)/, '市場資料回來後填入版本切換的價格');
 });
 
 test('頭條參考價：參考價本身是極低異常值時改用其他合理市場價', () => {

@@ -130,9 +130,13 @@ function detailPriceMarkup(card,records,viewingRegion){
   return `<button type="button" class="detail-price" data-detail-price title="${e(t('{disclaimer}；點一下看價格走勢',{disclaimer}))}" aria-label="${e(`${money}，${chg?chg.say+'，':''}${regionPrefix?`${regionPrefix} `:''}${refLabel}${date?' '+date:''}；${disclaimer}；${t('跳到價格區塊')}`)}"><b class="dp-amount">${e(money)}</b>${chg?`<span class="dp-chg cr-${chg.dir}">${e(chg.label)}</span>`:''}<small class="dp-note">${e(note)}</small></button>`;
 }
 // 詳細頁中欄頭條價格：單一主價格（與走勢最新價同源）＋漲跌＋來源與更新日＋其他平台一行；載入中顯示佔位，無價顯示「目前沒有價格紀錄」。
+// 和別張卡共用同一個 Cardmarket 商品的歐元價不當頭條，和卡牆（price_reference_best）同一條規則
+function unsharedRecords(market){const shared=new Set((market?.meta?.sharedPriceCardIds||[]).map(String));return (Array.isArray(market?.records)?market.records:[]).filter(r=>!(r.market==='Cardmarket'&&shared.has(String(r.cardId))))}
 function headlineFromCardMarket(card,market,viewingRegion){
-  const gid=cardGameId(card),records=Array.isArray(market?.records)?market.records:[];
+  const gid=cardGameId(card),records=unsharedRecords(market);
   let ref=usableReference(card);
+  // 借別版的參考價之前，先看這一版自己有沒有即時價
+  if(ref?.region&&viewingRegion&&ref.region!==viewingRegion&&records.some(r=>r.priceType==='market'&&r.confidence!=='unreliable'&&r.region===viewingRegion&&Number(r.amount)>0))ref=null;
   if(ref)ref=liveReference(ref,records);
   // 參考價本身明顯不合理（例如 AR 標 NT$1）就不當頭條，改用其他合理的市場價
   const ok=plausibleTwdFilter([ref?.amountTwd,...records.map(r=>r.priceTwd)]);
@@ -189,6 +193,11 @@ function detailQuickShopsMarkup(card,region,collectKey=''){
   const mine=collectKey?`<div class="detail-my-price" data-my-price="${e(collectKey)}"></div>`:'';
   return rows||leadHtml||mine?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${leadHtml}${mine}${rows}</div>`:'';
 }
+// 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
+function sameHeadlineLine(current,next,market){
+  if(!current)return !(next.provider==='cardmarket'&&(market?.meta?.sharedPriceCardIds||[]).map(String).includes(String(next.cardId)));
+  return next.provider===current.provider&&(!next.cardId||!current.cardId||String(next.cardId)===String(current.cardId))&&(!next.variant||!current.variant||next.variant===current.variant);
+}
 // ADR 0066：頭條對應的即時紀錄可信度（high／low／unreliable）；對不到就是空字串，照舊顯示。
 function headlineConfidence(primary,records){
   const market=String(primary?.market||primary?.provider||'').toLowerCase();if(!market)return '';
@@ -213,11 +222,13 @@ function syncWallCardPrice(openId,card,market,primary){
   let updated=0;
   for(const row of rows){
     if(cardGameId(row)!=='pokemon')continue;
-    const base=usableReference(row)||usableReference(card);
-    if(!base)continue;
+    // 只用這一格自己版本的價格，不把別版的價格寫進來
+    const rowId=String(cardOpenId(row)||row.id||''),own=usableReference(card),mine=usableReference(row)||(own&&(!own.cardId||String(own.cardId)===rowId)?own:null);
+    if(!mine)continue;
+    const base={...mine,cardId:rowId};
     const prev=row.referencePrice;
     let next=liveReference(base,market?.records);
-    if(primary&&Number(primary.twdNum)>0&&(!primary.provider||!next.source||primary.provider===next.source)&&(!next.variant||!primary.variant||next.variant===primary.variant)){
+    if(primary&&Number(primary.twdNum)>0&&(!primary.cardId||String(primary.cardId)===rowId)&&(!primary.provider||!next.source||primary.provider===next.source)&&(!next.variant||!primary.variant||next.variant===primary.variant)){
       next={...next,amountTwd:Number(primary.twdNum)};
     }
     const changed=!prev||Number(next.amountTwd)!==Number(prev.amountTwd)||Number(next.amount)!==Number(prev.amount)||String(next.snapshotDate||'')!==String(prev.snapshotDate||'')||String(next.observedAt||'')!==String(prev.observedAt||'');
@@ -1302,10 +1313,10 @@ function bindPriceTrend(gameId,market,card,cardRegion,onHeadlineUpdate){
 // 同一張卡的價格裡，明顯不合理的極低值（例如資料源把 €0.02 當成 AR 的均價）不顯示：低於全部價格中位數的 3% 才略過（日版常只有美版的一兩成，不能誤刪）。
 // shortcut: 只看同卡各來源的中位數，只有一筆價格時無從比較就照常顯示。
 function plausibleTwdFilter(values){const nums=values.map(Number).filter(n=>Number.isFinite(n)&&n>0).sort((a,b)=>a-b);if(nums.length<2)return n=>Number(n)>0;const mid=nums[Math.floor(nums.length/2)];return n=>Number(n)>0&&Number(n)>=mid*0.03}
-// 版本切換按鈕（寬側板顯示成直列）補上各版本的參考價：先取市場價，沒有才用掛牌價；只是並列參考，不比便宜
-function fillVersionPrices(box,market){
-  const versions=Array.isArray(market?.versions)?market.versions:[],ok=plausibleTwdFilter(versions.flatMap(v=>(v.prices||[]).map(p=>p.amountTwd)));
-  box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{const v=versions.find(x=>String(x.cardId)===slot.dataset.vsPrice),good=(v?.prices||[]).filter(p=>ok(p.amountTwd)),pick=good.find(p=>p.priceType==='market')||good[0];slot.textContent=pick?localPrice(pick.amountTwd):t('無價格');slot.classList.toggle('vs-none',!pick);if(pick)slot.title=`${pick.source} · ${market?.meta?.priceTypes?.[pick.priceType]||pick.priceType}`});
+// 版本切換按鈕（寬側板顯示成直列）補上各版本的參考價：先用和卡牆同一筆的參考價，再取市場價，沒有才用掛牌價；只是並列參考，不比便宜
+function fillVersionPrices(box,market,card){
+  const versions=Array.isArray(market?.versions)?market.versions:[],shared=new Set((market?.meta?.sharedPriceCardIds||[]).map(String)),ok=plausibleTwdFilter(versions.flatMap(v=>(v.prices||[]).map(p=>p.amountTwd)));
+  box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{const v=versions.find(x=>String(x.cardId)===slot.dataset.vsPrice),own=(card?.printings||[]).find(x=>String(x.cardId)===slot.dataset.vsPrice)?.referencePrice,good=(v?.prices||[]).filter(p=>ok(p.amountTwd)&&!(p.source==='Cardmarket'&&shared.has(String(v.cardId)))),pick=Number(own?.amountTwd)>0?{amountTwd:own.amountTwd,source:REFERENCE_SOURCE_NAMES[own.source]||own.source,priceType:'market'}:good.find(p=>p.priceType==='market')||good[0];slot.textContent=pick?localPrice(pick.amountTwd):t('無價格');slot.classList.toggle('vs-none',!pick);if(pick)slot.title=`${pick.source} · ${market?.meta?.priceTypes?.[pick.priceType]||pick.priceType}`});
 }
 function versionPriceTable(market,gameId,selectedCardId){
   const versions=Array.isArray(market?.versions)?market.versions:[];if(versions.length<2)return '';
@@ -1710,7 +1721,7 @@ openCard=async function(id,options={}){
     // ③ 市場資料（參考價、走勢、各版本價格）
     const [marketResult]=await Promise.allSettled([fetch('/api/cards/'+encodeURIComponent(id)+'/market')]),marketResponse=marketResult.status==='fulfilled'?marketResult.value:null,marketFailed=!marketResponse?.ok,marketRateLimited=marketResponse?.status===429,mb=marketResponse?.ok?await marketResponse.json().catch(()=>({data:{records:[],meta:{}}})):{data:{records:[],meta:{warning:marketRateLimited?t('查詢太頻繁，請一分鐘後再試。'):t('行情服務暫時無法回應；卡片資料仍可正常查看。')}}},m=mb.data||{records:[],meta:{}};
     if(stale())return;
-    fillVersionPrices(box,m);
+    fillVersionPrices(box,m,c);
     const markets=m.records?.length?m.records.map(r=>`<div class="market"><b>${e(r.provider)}</b> · ${e(r.priceType)} · ${e(r.currency)} ${Number(r.amount).toLocaleString()}</div>`).join(''):`<div class="state">${t('目前沒有可靠對應價格，不以假價格補空白。')}</div>`;
     const marketErrBanner=marketFailed?`<div class="state ptl-err" role="status"><span>${e(marketRateLimited?t('查詢太頻繁，請一分鐘後再試。'):t('行情資料暫時無法讀取，不影響其他資料。'))}</span> <button type="button" class="ptl-retry" data-market-retry>${t('重試')}</button></div>`:'';
     const body=box.querySelector('[data-price-body]');body.innerHTML=`<section class="dpanel dpanel-trend"><h4 class="dpanel-title">${t('價格走勢')}</h4><div class="price-trend" data-price-trend="${e(id)}"></div></section><details class="dpanel dpanel-more price-platforms-fold"><summary>${t('各平台價格')}</summary><div class="price-overview" data-price-overview></div></details><details class="dpanel dpanel-more price-more"><summary>${t('更多行情與賣場連結')}</summary><div class="graded-prices" id="graded-prices" data-graded-prices tabindex="-1"></div></details><details class="ptl-details"><summary>${t('這個價格怎麼來的？各版本明細')}</summary><p class="meta">${t('平台參考價，不是成交價或台灣行情。')}${tipMarkup(t('價格紀錄怎麼算'),`<p>${t('新台幣用今日匯率換算，過去的點也一樣。')}</p><p>${t('價格變動約 2% 以上或滿 7 天才新增一筆紀錄，沒紀錄的日子沿用前一筆。')}</p>`)}</p>${versionPriceTable(m,c.game&&typeof c.game==='object'?c.game.id:c.game,selectedPrinting?.cardId)}${typeof marketBlock==='function'?marketBlock(m,c.game):`<p class="meta">${e(m.meta?.warning||t('不同價格性質不混算。'))}</p>${markets}`}</details>`;body.removeAttribute('aria-busy');
@@ -1721,7 +1732,7 @@ openCard=async function(id,options={}){
     const hlState={primary:headlineFromCardMarket(c,m,viewingRegion),platforms:undefined};
     const paintHeadline=(patch={})=>{
       if(stale()||!hlSlot?.isConnected)return;
-      if(patch.primary&&(!(Number(patch.primary.twdNum)>0)||plausibleTwdFilter([patch.primary.twdNum,...(m.records||[]).map(r=>r.priceTwd)])(patch.primary.twdNum)))hlState.primary=patch.primary;
+      if(patch.primary&&sameHeadlineLine(hlState.primary,patch.primary,m)&&(!(Number(patch.primary.twdNum)>0)||plausibleTwdFilter([patch.primary.twdNum,...(m.records||[]).map(r=>r.priceTwd)])(patch.primary.twdNum)))hlState.primary=patch.primary;
       if('platforms' in patch)hlState.platforms=patch.platforms;
       // 主價格那個平台不可信時，改用其他可信平台（例如 Cardmarket 三個讀數差太多、TCGplayer 正常）
       let shown=hlState.primary,confidence=headlineConfidence(shown,m.records);
