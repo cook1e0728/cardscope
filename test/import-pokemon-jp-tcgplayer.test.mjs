@@ -14,10 +14,10 @@ test('鏡閃、同號同名重複與基本能量不收，特殊能量保留', ()
 test('沒卡號用商品編號；同號不同卡都留；δ 接在名字後面；不猜名字', () => {
   const cards = build([p(4, 'Totodile', null), p(7, 'Mewtwo (Delta Species) - 107/PCG-P', '107/PCG-P', 'None'), p(8, "Rocket's Zapdos", '009/011'), p(9, 'Unknown Thing', '009/011')]);
   const by = Object.fromEntries(cards.map(c => [c.product, c]));
-  assert.equal(by[4].id, 'pokemon-tcgplayer-ja-pcg-p-p4');
+  assert.equal(by[4].id, 'pokemon-tcgplayer-ja-pcg-p-tp4');
   assert.equal(by[4].image, false);
   assert.deepEqual([by[7].ja, by[7].zh, by[7].en, by[7].number, by[7].rarity], ['ミュウツー δ', '超夢 δ', 'Mewtwo δ', '107', null]);
-  assert.deepEqual([by[8].id, by[9].id, by[9].ja], ['pokemon-tcgplayer-ja-pcg-p-009-p8', 'pokemon-tcgplayer-ja-pcg-p-009-p9', null]);
+  assert.deepEqual([by[8].id, by[9].id, by[9].ja], ['pokemon-tcgplayer-ja-pcg-p-009-tp8', 'pokemon-tcgplayer-ja-pcg-p-009-tp9', null]);
 });
 
 test('卡名裡的單引號會跳脫，既有卡不會被改寫', () => {
