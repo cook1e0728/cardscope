@@ -1,7 +1,47 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。
-> 上次更新：2026-12-19 22:10（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-22（台灣）｜更新者：Claude Code
+
+## 從這裡接手（2026-12-22）
+
+**現況：** 程式最後一次改動是 078e4c7，之後只有文件更新；正式站 Worker 是 2ed9da64（PR #214）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+
+**這一輪上線的（價格）**
+- TCGCSV 日版價格：每天台灣 02:50 自動跑，6,485 張卡有參考價。306 個系列都對上；hsm、hst、hspm、hspp、hspt、ran 目前沒有價格。
+- 新增系列對不上時，改 `providers/tcgcsv-pricing.mjs` 的 `GROUP_OVERRIDES`，並核對卡名，不能只看系列代號（SVAW 曾因此配到別副牌組）。
+- TCGplayer 參考價標「近全新品相」（PR #214）。這是抽查官網價格得出的判斷，不是官方定義；初代噴火龍差約兩成。走勢圖那段說明只在本機預覽看過。
+- 卡片頁有悠悠亭搜尋連結（PR #212），只放連結，不抓資料。
+
+**等外部條件**
+- 樂天 API：官方後台停用中，下次公告在 2027-01-06 前。重開後的步驟在 `docs/research/price-sources/asia-20261222.md`「樂天暫時接不了」一節。站長已有樂天會員。樂天資料只能介紹商品並連回商品頁，不能算進參考價。
+
+**已知但還沒做**
+- 收藏頁估值也用 TCGplayer 參考價，但沒有標「近全新品相」，有磨損的老卡會估高。
+- SVM-043 的舊價 0.69（12-21）還在，滿 14 天會自動不計。
+- agy 價格審核剩下的（編號對照 `docs/research/price-rules-review-20261222.md`）：
+  - #3：`/market` 各版本紀錄的 cardId 都寫成目前這張卡，跨地區時不會用較新的即時價。影響低。
+  - #5：tcgapi 舊寫入程式沒套門檻和去重；已不排程，要重新啟用才需要修。
+  - #9：卡牆參考價沒收美版經 TCGdex 的 TCGplayer 快照，待評估。
+  - #7、#11、#12：ADR 0037、0038、0042、0058、0064 與部分註解落後，待整理。
+  - #6、#10：日本網購的限流、配額、快取與遊戲王卡號，等樂天重開、接通前一起修。
+- PR #196（換行規則）還沒合併；PR #181（mina 主題）不合併，是否關閉待站長決定。
+- 社群首發暫停，還沒發過任何貼文。
+
+**站長定的規則**
+- 對站長一律用繁體中文，進度、按鈕、指令說明也一樣；專有名詞不拆行、不留孤字。
+- 請站長註冊平台前，先確認台灣門號能註冊，並把會員、後台、金鑰、API 端點、官方公告整條查完。
+- 悠悠亭已拒絕授權，SNKRDUNK 只放外連：不爬、不繞過。站長認為寄信或書面申請不可行。
+- 登入、密碼、驗證碼由站長自己處理。
+- `tcgapi-` 前綴的價格限非商業使用，網站開始營利那天要刪；`tcgcsv-` 是另一個來源，不要混用。
+
+**常用指令**
+- 測試：`npm test`、`npm run check`
+- 部署（從 main）：`npm run -s worker:prepare && npx wrangler deploy`
+- 查資料庫（唯讀）：`node scripts/run-sql.mjs --read-only -e "<sql>"`
+- 手動更新日版價格：`gh workflow run background-jobs.yml -f job=tcgcsv-pricing`
+- 本機預覽：launch.json 的 `preview-main`（port 4310），卡片網址用 `/?card=<cardId>`
+- 純前端改動不要跑 KV 快照。主資料庫約 409 MB，警戒線 440 MB。
 
 ## 整站完整度盤點（2026-12-19，見 `docs/AUDIT_20261219.md`）
 - 7 款遊戲卡表、詳細頁、搜尋、收藏、語言、法務頁實測正常；手機 375 無溢出。
@@ -12,7 +52,7 @@
 - 價格規則與 agy 重審（PR #206，d46dfe4，Worker 4bbcf60d）：修版本表不可信價、頭條比對版本、跌破門檻看 16 天、抽查 reverse 規則。新增 docs/COMMON_PITFALLS.md（開工前讀）、亞洲價格方案 docs/research/price-sources/asia-20261222.md（建議接 TCGCSV 日版，待站長決定）。Cardmarket 抽查改用官方公開價格檔（PR #205）。
 - 日版價格改接 TCGCSV（PR #208，4e79c9e，Worker 244b1616）：每天 02:50 跑 tcgcsv-pricing，第一次寫入 3,642 張（1,462 張新增）；前綴 tcgcsv- 跟 tcgapi- 分開，tcgapi 不再排程。遊々亭、SNKRDUNK 沒有合法免授權管道；樂天 API 已寫好，待站長註冊 RAKUTEN_APPLICATION_ID（見 asia-20261222.md）。
 - 2026-12-22 TCGCSV 補齊 101 個系列：對照表 `GROUP_OVERRIDES`（providers/tcgcsv-pricing.mjs），加鏡閃版排除、卡名檢查、初代用卡名配；修正 SVAW 配到別副牌組的錯價。參考價先取無限版再取初版（migration 20261222180000）。
-- 樂天 API 暫停：官方後台 2026-11-09 起停用，不能建應用程式，下次公告在 2027-01-06 前；站長已有樂天會員。程式的樂天端點也過期，細節與重開後順序見 `docs/research/price-sources/asia-20261222.md` 最後一節。
+- 樂天 API 暫停：官方後台 2026-11-09 起停用，不能建應用程式，下次公告在 2027-01-06 前；站長已有樂天會員。程式的樂天端點也過期，細節與重開後順序見 `docs/research/price-sources/asia-20261222.md`「樂天暫時接不了」一節。
 - 2026-12-22 卡片頁「去哪查行情」加悠悠亭搜尋連結（寶可夢、航海王、遊戲王、WS、UA）；只在瀏覽器組網址，不抓資料。
 - 2026-12-20 美版寶可夢卡補日文名 16,975 張（`scripts/fill-pokemon-en-ja-names.mjs`），新美版彈同步後也要手動跑。
 - 2026-12-20 台版寶可夢卡補日英名 13,972 張（`scripts/fill-pokemon-tw-ja-en-names.mjs`）；**新台版彈同步後要手動再跑一次**。
