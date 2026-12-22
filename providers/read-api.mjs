@@ -4503,11 +4503,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (v.error) return jsonRes(400, { error: v.error });
           if (!db.supabaseConfigured()) return jsonRes(503, { error: '尚未設定資料庫' });
           try {
-            const [rows, fxResult] = await Promise.all([
+            const [rows, fxResult, sharedIds] = await Promise.all([
               db.fetchJson(`/price_snapshots?${new URLSearchParams(referenceQueryParams(v.ids))}`, { db: 'main' }),
-              getTwdRates()
+              getTwdRates(),
+              db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: v.ids }) })
             ]);
-            return jsonRes(200, { data: buildReferencePrices(rows, v.ids, { fx: fxResult.data, amountToTwd, now: now() }) });
+            return jsonRes(200, { data: buildReferencePrices(rows, v.ids, { fx: fxResult.data, amountToTwd, now: now(), sharedIds }) });
           } catch {
             return jsonRes(502, { error: '參考價查詢失敗' });
           }

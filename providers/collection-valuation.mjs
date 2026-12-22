@@ -20,12 +20,13 @@ export function validateReferenceRequest(body){
 // One request; the primary key (card_id, provider, variant, snapshot_date) serves the card_id filter. Newest first so a truncated page drops the oldest rows.
 export function referenceQueryParams(ids){return {select:'card_id,provider,variant,currency,snapshot_date,amount',card_id:`in.(${ids.map(id=>`"${id}"`).join(',')})`,order:'snapshot_date.desc',limit:String(REFERENCE_ROW_LIMIT)}}
 
+// sharedIds：和別張卡共用同一個 Cardmarket 商品的卡，歐元價可能是別張卡的，不列（卡牆的 price_reference_best 同一條規則）。
 // Latest row per card+provider+variant (compares dates, so row order does not matter). Cards without rows get prices:[].
-export function buildReferencePrices(rows,ids,{fx,amountToTwd,now=Date.now()}){
-  const latest=new Map();
+export function buildReferencePrices(rows,ids,{fx,amountToTwd,now=Date.now(),sharedIds=[]}){
+  const latest=new Map(),shared=new Set(sharedIds);
   for(const row of rows||[]){
     const amount=Number(row?.amount),date=String(row?.snapshot_date||'').slice(0,10);
-    if(!row?.card_id||!PROVIDERS.has(row.provider)||!Number.isFinite(amount)||amount<=0||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+    if(!row?.card_id||!PROVIDERS.has(row.provider)||!Number.isFinite(amount)||amount<=0||(row.provider==='cardmarket'&&shared.has(row.card_id))||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
     // TCG API、TCGCSV 轉來的 TCGplayer 列以 'tcgapi-'、'tcgcsv-' 開頭分開存；顯示時跟 TCGdex 的 TCGplayer 列同名，同 variant 取最新一筆。
     const variant=String(row.variant||'').replace(/^tcg(api|csv)-/,''),key=JSON.stringify([row.card_id,row.provider,variant]),hit=latest.get(key);
     if(!hit||date>hit.snapshotDate)latest.set(key,{cardId:row.card_id,provider:row.provider,variant,currency:row.currency,amount,amountTwd:amountToTwd(amount,row.currency,fx),snapshotDate:date,...(now-Date.parse(date)>TCGDEX_PRICING_MAX_AGE_MS?{stale:true}:{})});
