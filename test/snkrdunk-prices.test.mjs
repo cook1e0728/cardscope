@@ -17,6 +17,14 @@ test('只回資料正確的卡；原型鍵、壞格式、兩個價格都沒有�
   assert.equal(snkrdunkPrice(saved, 'a', Date.parse('2026-12-29T00:00:01Z')), null, '超過 7 天');
 });
 
+test('遊戲王一頁多版本：逐項驗證，壞的那項拿掉，全壞就回 null', () => {
+  const good = { no: 'YAC1-JP073', rarity: '25th SE', note: 'manga-mono', item: 9, a: 9000, psa10: null };
+  const versions = [good, { ...good, note: '<img>' }, { ...good, no: '"><b>' }, { ...good, rarity: '<b>' }, { ...good, item: 0 }, { ...good, a: null }, null, 5];
+  const cards = { y: { versions }, bad: { versions: versions.slice(1) }, odd: { versions: 'x' } };
+  assert.deepEqual(snkrdunkPrice({ ...saved, cards }, 'y', NOW), { versions: [good], collectedAt: '2026-12-22' });
+  for (const id of ['bad', 'odd']) assert.equal(snkrdunkPrice({ ...saved, cards }, id, NOW), null, id);
+});
+
 test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、參數錯誤', async () => {
   let fetches = 0;
   const kv = { async get(key) { return key === SNKRDUNK_KV_KEY ? JSON.stringify(saved) : null; } };
@@ -45,7 +53,7 @@ async function paint({ id = 'jp1', card = { game: { id: 'pokemon' }, printings: 
     jpyText: value => `¥${value}`, loadJpyRate: async () => {}, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; }
   });
   vm.runInContext(source.match(/^function cardGameId.*$/m)[0], context);
-  const start = source.indexOf('async function fillSnkrdunkPrice');
+  const start = source.indexOf('const SNK_ART=');
   vm.runInContext(source.slice(start, source.indexOf('// 走勢圖讀完會回報', start)), context);
   await context.fillSnkrdunkPrice({ querySelector: q => (q === '.dqs-main' ? main : slot) }, id, card, region, stale);
   return { slot, main, asked };
@@ -59,11 +67,22 @@ test('卡片頁：日版顯示 A 品與 PSA10、標明不是成交價，按鈕�
   assert.equal(main.href, 'https://snkrdunk.com/apparels/886017');
 });
 
-test('卡片頁：台版只借唯一對應的日版；沒資料、別的遊戲、已換卡都不顯示', async () => {
+test('卡片頁：其他遊戲日版、台版都用自己的 ID；遊戲王逐項標版本並各自連到商品頁', async () => {
+  const onepiece = { id: 'op-p2', card: { game: { id: 'onepiece' }, printings: [] } };
+  for (const region of ['JP', 'TW']) assert.deepEqual((await paint({ ...onepiece, region })).asked, ['/api/snkrdunk-prices?card=op-p2'], region);
+  const version = { no: 'YAC1-JP073', rarity: 'SE', note: 'manga-mono', item: 904789, a: 9000, psa10: 42500 };
+  const { slot, main } = await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: [version, { ...version, item: 'javascript:1', no: 'BAD' }, { ...version, note: '', rarity: 'UR', psa10: null }] } });
+  assert.equal(slot.hidden, false);
+  assert.match(slot.innerHTML, /href="https:\/\/snkrdunk\.com\/apparels\/904789"[^>]*>YAC1-JP073 SE · 漫畫風黑白版<[\s\S]*A 品 ¥9000[\s\S]*PSA10 ¥42500[\s\S]*>YAC1-JP073 UR</);
+  assert.doesNotMatch(slot.innerHTML, /BAD|undefined|null/);
+  assert.match(slot.innerHTML, /<details class="snk-guide">[\s\S]*A 是最好的一級/);
+  assert.equal(main.href, 'search', '多版本時按鈕維持搜尋');
+});
+
+test('卡片頁：寶可夢台版只借唯一對應的日版；沒資料、已換卡都不顯示', async () => {
   const jp = cardId => ({ region: 'JP', cardId });
   assert.deepEqual((await paint({ id: 'tw1', region: 'TW' })).asked, ['/api/snkrdunk-prices?card=jp1']);
   assert.deepEqual((await paint({ id: 'tw1', region: 'TW', card: { game: { id: 'pokemon' }, printings: [jp('x'), jp('y')] } })).asked, []);
-  assert.deepEqual((await paint({ card: { game: { id: 'onepiece' }, printings: [] } })).asked, []);
   for (const options of [{ data: null }, { stale: () => true }, { data: { item: 'javascript:1', a: 1 } }]) {
     const { slot, main } = await paint(options);
     assert.equal(slot.hidden, true);

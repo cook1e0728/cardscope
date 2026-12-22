@@ -189,23 +189,39 @@ function detailQuickShopsMarkup(card,region,collectKey=''){
   const groups={jp:[...(snk&&!lead?[{label:'SNKRDUNK',url:snk}]:[]),...links.filter(x=>x.region==='jp')],tw:links.filter(x=>x.region==='tw')};
   const order=region==='TW'?['tw','jp']:['jp','tw'],titles={jp:t('日本'),tw:t('台灣')};
   const rows=order.filter(k=>groups[k].length).map(k=>`<div class="dqs-row"><span class="dqs-region">${titles[k]}</span>${groups[k].map(x=>`<a class="dqs-link" href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`).join('');
-  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><p class="dqs-hint" data-snk-price hidden></p>${region==='TW'?`<p class="dqs-hint">${t('鞋店是日版行情，不是台版價格。')}</p>`:''}`:'';
+  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><div class="dqs-hint" data-snk-price hidden></div>${region==='TW'?`<p class="dqs-hint">${t('鞋店是日版行情，不是台版價格。')}</p>`:''}`:'';
   const mine=collectKey?`<div class="detail-my-price" data-my-price="${e(collectKey)}"></div>`:'';
   return rows||leadHtml||mine?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${leadHtml}${mine}${rows}</div>`:'';
 }
-// 鞋店賣家最低開價（ADR 0068）：只有寶可夢日版卡有資料；台版卡借唯一對應的日版。有資料時按鈕改連到那張卡的商品頁。
+// 圖解用的小圖：未鑑定的單卡、PSA 硬殼、價格牌。
+const SNK_ART={
+  raw:'<path d="M4 1h8v1h1v12h-1v1H4v-1H3V2h1z"/><path class="snk-hole" d="M5 3h6v5H5zM5 10h6v1H5zM5 12h4v1H5z"/>',
+  slab:'<path d="M2 0h12v16H2z"/><path class="snk-hole" d="M3 1h10v3H3zM4 6h8v9H4z"/><path d="M4 2h4v1H4zM10 2h2v1h-2zM5 7h6v5H5zM5 13h4v1H5z"/>',
+  tag:'<path d="M7 1h8v8h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1V7h1V6h1V5h1V4h1V3h1V2h1z"/><path class="snk-hole" d="M11 3h2v2h-2zM5 8h1v1H5zM6 9h1v1H6zM7 10h1v1H7zM7 6h1v1H7zM8 7h1v1H8zM9 8h1v1H9z"/>'
+};
+function snkGuideMarkup(){
+  const row=(art,title,text)=>`<li><svg viewBox="0 0 16 16" width="48" height="48" aria-hidden="true" shape-rendering="crispEdges">${SNK_ART[art]}</svg><span><b>${title}</b>${text}</span></li>`;
+  return `<details class="snk-guide"><summary>${t('A 品、PSA10 是什麼？')}</summary><ul>${
+    row('raw',t('A 品'),t('沒有送鑑定的單卡。賣家從 A～D 選狀態，A 是最好的一級。'))}${
+    row('slab','PSA10',t('送 PSA 鑑定拿到最高的 10 分，封在硬殼裡，通常比較貴。'))}${
+    row('tag',t('賣家最低開價'),t('收集當天最低的標價，不是成交價，也不含運費和手續費。'))}</ul></details>`;
+}
+// 鞋店賣家最低開價（ADR 0068）：寶可夢台版卡借唯一對應的日版，其他遊戲的日版、台版是同一個卡片 ID。
+// 有資料時按鈕改連到那張卡的商品頁；遊戲王一頁有很多版本，逐項列出各自的連結，按鈕維持搜尋。
 async function fillSnkrdunkPrice(box,id,card,region,stale){
-  const slot=box.querySelector('[data-snk-price]');if(!slot||cardGameId(card)!=='pokemon')return;
-  const ids=region==='JP'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
+  const slot=box.querySelector('[data-snk-price]');if(!slot)return;
+  const ids=region==='JP'||cardGameId(card)!=='pokemon'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
   if(ids.length!==1)return;
   const body=await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(ids[0])).then(r=>r.ok?r.json():null).catch(()=>null);
-  const data=body?.data,url=data&&window.PriceTimeline?.snkrdunkItemUrl?.(data.item);
-  if(!url)return;
+  const data=body?.data,itemUrl=row=>window.PriceTimeline?.snkrdunkItemUrl?.(row?.item),url=itemUrl(data),versions=(data?.versions||[]).filter(itemUrl);
+  if(!url&&!versions.length)return;
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
-  const prices=[data.a&&`${t('A 品')} ${jpyText(data.a)}`,data.psa10&&`PSA10 ${jpyText(data.psa10)}`].filter(Boolean);
-  slot.innerHTML=`${prices.map(text=>`<b>${e(text)}</b>`).join('<br>')}<br>${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}`;
-  slot.hidden=false;box.querySelector('.dqs-main').href=url;
+  const prices=row=>[row.a&&`${t('A 品')} ${jpyText(row.a)}`,row.psa10&&`PSA10 ${jpyText(row.psa10)}`].filter(Boolean).map(text=>`<b>${e(text)}</b>`).join('<br>');
+  const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
+  const list=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`).join('');
+  slot.innerHTML=`${list?`<ul class="snk-versions">${list}</ul>`:`${prices(data)}<br>`}${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
+  slot.hidden=false;if(url)box.querySelector('.dqs-main').href=url;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
 function sameHeadlineLine(current,next,market){
