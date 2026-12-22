@@ -73,6 +73,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const sql = query => { writeFileSync(file, query); return JSON.parse(execFileSync(process.execPath, [RUN_SQL, file], { encoding: 'utf8' })); };
   const total = plan.series.reduce((n, s) => n + s.cards.length, 0);
   console.log(`${plan.batch}：${plan.series.length} 系列、${total} 張`);
+  if (new Set(plan.series.flatMap(s => s.cards.map(c => c.id))).size !== total) throw new Error('計畫裡有重複的卡片 id');
   if (apply) for (const s of plan.series) {
     const size = Number(sql('select pg_database_size(current_database()) v')[0].v);
     if (size >= CARDS_DB_LIMIT_BYTES) { console.error(`資料庫 ${Math.round(size / 1048576)} MB，達到上限，停在 ${s.code}`); process.exit(1); }

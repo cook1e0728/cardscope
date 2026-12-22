@@ -147,7 +147,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 
 | 遊戲 | 卡片資料來源 | 卡圖來源 | 價格 |
 |---|---|---|---|
-| 寶可夢 | 日版：日本官方卡片搜尋（pokemon-card.com）與 TCGdex。台版：台灣官方卡片搜尋（asia.pokemon-card.com/tw）與 TCGdex 繁中資料。美版：Pokémon TCG API。 | 日版、台版：多數外連官方卡片搜尋的圖，不轉存。部分用 TCGdex 的圖；日版少數缺圖的卡用 TCGplayer 的圖（卡圖標「TCGplayer 卡圖」）。美版：Pokémon TCG API 提供的圖。少數日版舊卡借用同一張卡的英文版圖，畫面上會標「暫用英文版」。 | 有，僅部分卡。Cardmarket 歐洲市場「平台參考價」（歐元）與 TCGplayer 美國市場參考價（美元），經 TCGdex 或 TCG API 取得，再用每日匯率換算新台幣。不是成交價，也不是台灣行情。台版沒有價格。詳細頁另有三個獨立區塊，見下方「其他來源」：eBay 現售掛牌價、eBay 鑑定卡成交價（第三方彙整，未驗證）、SNKRDUNK 外連。 |
+| 寶可夢 | 日版：日本官方卡片搜尋（pokemon-card.com）與 TCGdex，老卡用 TCGplayer 的商品資料。台版：台灣官方卡片搜尋（asia.pokemon-card.com/tw）與 TCGdex 繁中資料。美版：Pokémon TCG API。 | 日版、台版：多數外連官方卡片搜尋的圖，不轉存。部分用 TCGdex 的圖；日版老卡和少數缺圖的卡用 TCGplayer 的圖（卡圖標「TCGplayer 卡圖」）。美版：Pokémon TCG API 提供的圖。少數日版舊卡借用同一張卡的英文版圖，畫面上會標「暫用英文版」。 | 有，僅部分卡。Cardmarket 歐洲市場「平台參考價」（歐元）與 TCGplayer 美國市場參考價（美元），經 TCGdex 或 TCG API 取得，再用每日匯率換算新台幣。不是成交價，也不是台灣行情。台版沒有價格。詳細頁另有三個獨立區塊，見下方「其他來源」：eBay 現售掛牌價、eBay 鑑定卡成交價（第三方彙整，未驗證）、SNKRDUNK 外連。 |
 | 航海王 | 台灣、亞洲英文、美國英文三份官方卡表（onepiece-cardgame.com）。 | 官方卡表的圖，由 CardScope 伺服器代為讀取後轉給你，不儲存。美版圖有官方 SAMPLE 浮水印，保留不去除。 | 沒有參考價；部分熱門卡有鞋店賣家開價。 |
 | 遊戲王 | 卡片基本資料：YGOPRODeck。日版版本與日文卡名：官方卡片資料庫（日文版 db.yugioh-card.com）。 | YGOPRODeck 的圖（CardScope 會轉存一份到自己的儲存空間以免一直連線對方）；日版圖外連官方卡片資料庫，不轉存。 | 有，僅美版／英文版。YGOPRODeck 的「參考價」（美元，該站未標示平台），換算新台幣。找不到該版本價格時，改顯示跨版本最低參考價並標明。日版沒有價格。 |
 | 黑白雙翼（Weiß Schwarz） | 官方卡表：日版（ws-tcg.com）與英文版（en.ws-tcg.com），只收芙莉蓮系列。 | 官方卡表的圖，外連不轉存，保留官方 SAMPLE 浮水印。 | 沒有參考價；部分熱門卡有鞋店賣家開價。 |

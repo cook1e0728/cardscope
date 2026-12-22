@@ -42,7 +42,7 @@
 
 ### 1.3 為何本站目前找不到 `004/PLAY`
 
-> 2026-12-23 更新：`004/PLAY`、`005/PLAY` 已補進主庫（`docs/evidence/curated/pokemon-jp-play-20261223/import.sql`），卡名、卡號與卡圖來自 TCGplayer 日版分類（TCGCSV group 24155），兩張卡圖都親眼核對過。其餘 30 張仍未收錄。以下是補卡前的原因分析。
+> 2026-12-23 更新：日版老卡已大量補進主庫（121 個系列、5,105 張，含 PLAY 全套 32 張），做法、來源與沒收的項目見第 5 章。以下是補卡前的原因分析。
 
 1. **站內日版系列覆蓋下限在 2006 年底**：核對 `.agy-input/pokemon-series.tsv`，日版（`JP`）最早收錄的系列為 `2006-11-25` 發售的 `DP1`（`pokemon-official-ja-dp1`）。2003 年展開的 `PLAY` 推廣系列與整個 ADV／PCG 世代均完全不在 TSV 與資料庫中。
 2. **日本官網卡片搜尋未收錄早期推廣卡**：日本寶可夢官方卡片搜尋（`pokemon-card.com/card-search/`）基本未收錄 `WCP` 以外的 PCG 以前系列與 `PLAY` 推廣卡，且 `data/source-registry.json` 中 `pokemon-jp` 目前僅設定為 `link-only`（`collectionEnabled: false`）。
@@ -201,3 +201,16 @@ TSV 中所有 `US` 紀錄均來自 `pokemontcg.io`（`id` 前綴為 `pokemon-pok
    - 參考 `data/source-registry.json` 對 `pokemon-jp`、`snkrdunk` 的外連設計，在卡片詳情頁提供結構化的外部查證連結（例如導向 Bulbapedia 對應條目、Pokumon 推廣卡頁，或日本官方有收錄時導向 `pokemon-card.com` 單卡頁），讓玩家可自行前往原站檢視圖片，本站不自行抓取或轉存無授權圖檔。
 4. **建立「同作跨區印刷關聯」提示**：
    - 在資料模型上將日版 `004/PLAY`（缺圖）與美版 `POP Series 3` #5（Plusle）透過作品層／官方對照關係連結，在詳情頁清楚標明「同圖樣／同效果之海外英文版曾收錄於 POP Series 3 #5」，並分開呈現各區印刷的圖片與資料狀態，兼顧檢索便利與版本誠實性。
+
+---
+
+## 5. 2026-12-23 老卡補卡結果
+
+- **來源**：TCGCSV 公開的 TCGplayer「Pokemon Japan」分類（85）。英文名、卡號、稀有度與卡圖網址取自這裡；計畫檔 `docs/evidence/curated/pokemon-jp-old-20261223/plan.json`，匯入程式 `scripts/import-pokemon-jp-tcgplayer.mjs`（只新增、可重跑）。
+- **範圍**：121 個系列、5,105 張（neo、VS、web、e、ADV、PCG 各世代擴充包與牌組，DP～SM 的 P 特典，自動販賣機卡，活動與比賽特典）。
+- **日文名**：寶可夢名用官方對照規則推；訓練家、道具、能量因為各年代寫法不同（元気のかたまり／げんきのかたまり、きずぐすり／キズぐすり），有圖的逐張看卡面。沒有圖的比照同名同年代的卡，未經卡面核對。
+- **中文名**：只用資料庫裡唯一的官方對照，沒有就留空，不自行翻譯。
+- **系列日文名**：依官方 20 週年年表（https://www.pokemon-card.com/20th/chronicle/ ）；P 類特典等 26 個系列沒查到日文名，只顯示英文。
+- **沒收**：基本能量、鏡閃、同號同名的重複印刷、初代無稀有度標記版、本來就有的系列（PMCG1～6、ADV1、EP08）、2010 年後的牌組與近年系列。
+- **沒有卡圖**：438 張，頁面會顯示無圖，不拿美版圖代替。沒有印卡號的 946 張標 `numberStatus: not-printed`。
+- **價格**：`price_tcgcsv_targets()` 多回傳商品編號，每天 02:50 的工作直接用編號對價。
