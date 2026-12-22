@@ -514,6 +514,24 @@ export function buildBrowsePage(rows, {
   };
 }
 
+// 詳細頁的參考價照「打開的那個版本」取，和卡牆同一筆；合併後的代表卡 ID 可能是別的版本（例：日版卡的代表是台版）。
+// 這個版本沒有價格時才借別版：日版優先，前端會註明是哪一版的價格。priced＝每個版本 { id, referencePrice? }。
+export function detailPriceIds(data, id) {
+  return [...new Set([id, ...(data.printings || []).map(p => p.cardId), data.id].filter(Boolean).map(String))];
+}
+
+export function applyVersionReferencePrices(data, id, priced) {
+  const byId = new Map((priced || []).filter(row => row.referencePrice).map(row => [String(row.id), row.referencePrice]));
+  const printings = data.printings || [];
+  data.printings = printings.map(p => (byId.has(String(p.cardId)) ? { ...p, referencePrice: byId.get(String(p.cardId)) } : p));
+  const ordered = [String(id), ...printings.filter(p => p.region === 'JP').map(p => String(p.cardId)), ...detailPriceIds(data, id)];
+  const cardId = ordered.find(key => byId.has(key));
+  if (!cardId) return data;
+  const region = printings.find(p => String(p.cardId) === cardId)?.region || data.region || null;
+  data.referencePrice = { ...byId.get(cardId), cardId, ...(region ? { region } : {}) };
+  return data;
+}
+
 export function referencePriceFromRow(row) {
   const amount = Number(row?.amount);
   const date = String(row?.snapshot_date || '').slice(0, 10);

@@ -138,6 +138,8 @@ import {
   readBoundedBytes,
   referenceChange,
   referencePriceFromRow,
+  detailPriceIds,
+  applyVersionReferencePrices,
   regionLabel,
   searchQueryTerms,
   searchTimedOut,
@@ -4413,12 +4415,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             const ebayQueryName = resolvePokemonJaToEn(card.nameJa, pokemonJaEnDict);
             if (ebayQueryName) data.ebayQueryName = ebayQueryName;
           }
-          const priced = card.game === 'pokemon' ? await attachReferencePrices([data]) : null;
+          const priced = card.game === 'pokemon' ? await attachReferencePrices(detailPriceIds(data, tail).map(id => ({ id }))) : null;
           if (priced?.referenceFailed) data.referencePriceFailed = true;
-          if (data.referencePrice) {
-            const priceRegion = (data.printings || []).find(p => p.cardId === data.id)?.region || data.region || null;
-            data.referencePrice = { ...data.referencePrice, cardId: data.id, ...(priceRegion ? { region: priceRegion } : {}) };
-          }
+          if (priced) applyVersionReferencePrices(data, tail, priced);
           const cacheable = !catalog.fallbackReason && !priced?.referenceFailed;
           const res = jsonRes(
             200,
