@@ -4662,6 +4662,15 @@ html.look-clean body[data-view] :is(.fab-bar .nav-badge,nav.bottom button:not([a
   html.look-clean body[data-view] header.top{transition:translate .25s var(--ease)}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))):has(.fab-bar.is-on.is-past) header.top:not(:has(:focus-visible,[open])){translate:0 -110%}
 }
+/* 手機橫放只有約 390px 高：頂欄本來就會跟著捲走（catalog-layout.css），捲走後才出現縮小的浮動列 */
+@media (min-width:761px) and (max-height:500px){
+  html.look-clean body[data-view="landing"] .fab-bar{bottom:6px;padding:4px}
+  html.look-clean body[data-view="landing"] .fab-bar:not(.is-past){display:none}
+  html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_):not(#_#_){min-height:44px;font-size:15px}
+  html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:18px;height:18px}
+  html.look-clean body[data-view="landing"]{padding-bottom:70px}
+  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:66px}
+}
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
 html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}
@@ -4745,3 +4754,4 @@ html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.down:not(#_#_){stro
 html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.flat:not(#_#_){stroke:var(--bv-muted)}
 html.look-clean[data-theme="dark"] body[data-view] .ptl-body.flat:not(#_#_){fill:var(--bv-muted)}
 html.look-clean[data-theme="dark"] body[data-view] .favorite-toggle[aria-pressed="false"]:not(#_#_)::before{filter:grayscale(1) brightness(1.9);opacity:.75}
+html.look-clean[data-theme="dark"] :is(.sk-art,.sk-card i,.dsk-art,.dsk-line):not(#_#_){background:var(--bv-well)}
