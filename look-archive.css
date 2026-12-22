@@ -1376,7 +1376,7 @@ html.look-clean body[data-view="landing"] .ms-heading .kicker{
   white-space:nowrap;
 }
 
-html.look-clean body[data-view="landing"] .ms-title{
+html.look-clean body[data-view="landing"] .ms-title:not(#_#_){
   margin:0;
   font-size:clamp(19px,2.2cqw,22px);
   font-weight:900;
@@ -4589,3 +4589,86 @@ html.look-clean body[data-view] #detail .detail-head-collect:not(#_#_){margin-ri
 html.look-clean:lang(zh-Hans) body[data-view]{--bv-sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
 /* 「複製卡名／卡號」在窄欄不留一個字的孤行 */
 html.look-clean body[data-view] #detail .detail-copy-btn:not(#_#_){padding-inline:3px}
+
+/* 語言選單下半：淺色／深色／跟隨系統 */
+.theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
+html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}
+html.look-clean body[data-view] header.top .theme-set button[aria-pressed="true"]{background:var(--bv-ink);color:var(--bv-page);font-weight:900}
+
+/* ===== 深色模式（2026-12-22）=====
+   html 的 data-theme 由 index.html 頁首的程式決定（跟隨系統或使用者選的）。只換色票與寫死的顏色，不改版面。
+   黃底一律配墨字；選中的按鈕反過來變米白底墨字。 */
+html.look-clean[data-theme="dark"]{
+  color-scheme:dark;
+  --bv-ink:#F1ECDF;--bv-ink-hover:#FFFDF8;--bv-page:#171512;--bv-paper:#24211D;--bv-well:#312D27;--bv-muted:#BDB4A3;--bv-line:#3D3831;--bv-field:#8F8677;--bv-up:#FF9E90;--bv-down:#7FD8A4;
+  --bv-seigaiha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='-10' r='19.5' fill='%23171512' stroke='rgba(241,236,223,.055)'/%3E%3Ccircle cx='20' cy='-10' r='14.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='20' cy='-10' r='9.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='20' cy='-10' r='4.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='0' cy='10' r='19.5' fill='%23171512' stroke='rgba(241,236,223,.055)'/%3E%3Ccircle cx='0' cy='10' r='14.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='0' cy='10' r='9.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='0' cy='10' r='4.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='40' cy='10' r='19.5' fill='%23171512' stroke='rgba(241,236,223,.055)'/%3E%3Ccircle cx='40' cy='10' r='14.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='40' cy='10' r='9.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='40' cy='10' r='4.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='20' cy='30' r='19.5' fill='%23171512' stroke='rgba(241,236,223,.055)'/%3E%3Ccircle cx='20' cy='30' r='14.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='20' cy='30' r='9.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='20' cy='30' r='4.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='0' cy='50' r='19.5' fill='%23171512' stroke='rgba(241,236,223,.055)'/%3E%3Ccircle cx='0' cy='50' r='14.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='0' cy='50' r='9.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='0' cy='50' r='4.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='40' cy='50' r='19.5' fill='%23171512' stroke='rgba(241,236,223,.055)'/%3E%3Ccircle cx='40' cy='50' r='14.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='40' cy='50' r='9.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3Ccircle cx='40' cy='50' r='4.5' fill='none' stroke='rgba(241,236,223,.045)'/%3E%3C/svg%3E");
+  --px-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23F1ECDF' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E");
+  --px-frame-field:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%238F8677' d='M3 1h3v2h-3zM1 3h2v3h-2zM6 3h2v3h-2zM3 6h3v2h-3z'/%3E%3C/svg%3E");
+  --muted:var(--bv-muted);--line:var(--bv-line);--soft:var(--bv-well);--new-on:#22201D;--ip-2-on:#22201D;
+  --v2-shadow:0 0 0 1px rgba(241,236,223,.08);--v2-shadow-up:0 0 0 1px rgba(241,236,223,.24);--v2-shadow-pop:0 12px 28px rgba(0,0,0,.5),0 0 0 1px rgba(241,236,223,.14);
+}
+/* 淺色模式就是深底的區塊沿用淺色色票，連在裡面的字與框一起保持原樣 */
+html.look-clean[data-theme="dark"] body[data-view] :is(.bento-hero,.brand-footer,.fab-bar,.card-zoom,#syncHint){
+  --bv-ink:#22201D;--bv-ink-hover:#3A3631;--bv-page:#F1ECDF;--bv-paper:#FFFDF8;--bv-well:#E7E0D0;--bv-muted:#524C42;--bv-line:#D8D0C0;--bv-field:#857D6E;
+  --px-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2322201D' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E");--px-frame-field:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23857D6E' d='M3 1h3v2h-3zM1 3h2v3h-2zM6 3h2v3h-2zM3 6h3v2h-3z'/%3E%3C/svg%3E");
+  --v2-page:var(--bv-page);--v2-surface:var(--bv-paper);--v2-well:var(--bv-well);--v2-line:var(--bv-line);--v2-field:var(--bv-field);--v2-ink:var(--bv-ink);--v2-ink-2:var(--bv-muted);--v2-muted:var(--bv-muted);--lc-bg:var(--bv-page);--lc-surface:var(--bv-paper);--lc-ink:var(--bv-ink);--lc-ink-2:var(--bv-muted);--lc-hair:var(--bv-line);--paper:var(--bv-page);--paper-2:var(--bv-paper);--ink:var(--bv-ink);--ink-2:var(--bv-muted);--rule:var(--bv-line);
+}
+html.look-clean[data-theme="dark"] body[data-view] .brand-footer a:not(#_#_){color:#F1ECDF}
+/* 官方標誌與卡盒圖多半是深色字、白底圖，保留淺色底才看得清楚 */
+html.look-clean[data-theme="dark"] body[data-view] .channel .channel-art:not(#_#_){background:#F1ECDF!important;color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] .channel .ip-wordmark:not(#_#_){color:#22201D!important}
+html.look-clean[data-theme="dark"] body[data-view] :is(.band-tile-art,.selected-product-art):not(#_#_){background:#F1ECDF}
+html.look-clean[data-theme="dark"] body[data-view] header.top a.brand img:not(#_#_){background:#F1ECDF}
+/* 黃底固定墨字 */
+html.look-clean[data-theme="dark"] body[data-view] :is(.bento-badge,.badge-yellow,.hg-badge,.kicker:not(.bento-hero *),.tile-kicker,.detail-rarity,.band-tile-flag,.event-list .soon,.hero-eyebrow,.beta-chip,.tab-badge,.dkf-rarity,.dkf-rarity *):not(#_#_){color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] .card-rarity[data-tier="top"]:not(#_#_){color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] :is(.header-binder-btn,#go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,.coll-empty-cta,.sync-primary,[data-coll-import-confirm],.rail-collect,.detail-head-collect):not(.is-collected,:disabled,[aria-disabled="true"]):not(#_#_):not(#_#_){--px-text:#22201D;--px-edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%230B0A09' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E")}
+html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):not(#_#_):not(#_#_):not(#_#_){--px-text:var(--bv-ink);--px-edge:var(--px-frame-field)}
+html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):active:not(#_#_):not(#_#_):not(#_#_){--px-text:#22201D}
+@media (hover:hover) and (pointer:fine){html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):hover:not(#_#_):not(#_#_):not(#_#_){--px-text:#22201D}}
+html.look-clean[data-theme="dark"] body[data-view] button:is(.on,.is-on,.is-collected,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[aria-current="true"]):not(#_#_):not(#_#_):not(#_#_){--px-hi:#FFFFFF;--px-lo:#B9AF9B;--px-text:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] :is(.sync-danger:not([data-sync-confirm="stop"]),.tc-remove,[data-hist-clear],[data-danger]):not(#_#_):not(#_#_){--px-text:#FFFDF8}
+html.look-clean[data-theme="dark"] body[data-view] .header-binder-btn .nav-badge:not(#_#_):not(#_#_){background:#22201D;color:#FFFDF8}
+html.look-clean[data-theme="dark"] body[data-view] .skip-link:not(#_#_){background:#F1ECDF;color:#22201D}
+/* 其餘樣式表寫死的白底與深字 */
+html.look-clean[data-theme="dark"] body[data-view] :is(.help-item,.notice,.notice-state,.state,.search-empty,.cards-state,.coll-trade-calc,.tc-col,.tc-summary,.trend-card,.trend-empty,.trend-scope-item,.beta-guidance,.beta-guidance-grid article,.coverage-status,.coverage-status-card,.coverage-status-source,.catalog-health,#status,.hero-trust>span:not(.beta-chip),.lang-list,.account-menu,.sync-box,.coll-import,.coll-status:not(:empty),.info-toc,.source-table-wrap,.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.price-overview>*,#graded-prices>*,.share-url,.ptl-details .dpanel,.detail-ip,#eventsSection ul):not(.bento-hero *):not(#_#_){background:var(--bv-paper);border-color:var(--bv-line);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.coverage-baseline-status,.health-head-status,.health-meter,.source-table th,.source-table tbody tr:nth-child(even),.badge,.trend-image,.card-list .art):not(#_#_):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .source-table :is(tr,td,th,caption):not(#_#_){border-color:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] .source-table tbody tr:nth-child(odd):not(#_#_){background:transparent}
+html.look-clean[data-theme="dark"] body[data-view] :is(.beta-guidance,.coverage-status,.catalog-health) :is(p,.copy-seg,.meta,article>span):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.beta-report summary,.section-kicker):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] #eventsSection :is(.game,a):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] #eventsSection .soon:not(#_#_){color:var(--bv-mustard)}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card:not(#_#_){background:var(--bv-paper)!important;border-color:var(--bv-line)!important}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card :is(b,strong):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card small:not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .channel[data-ip="union-arena"] .channel-art:not(#_#_)::before{color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] :is(.help-item p,.coll-trade small,.ptl-howto summary,.ptl-now small,.dpanel td small,.market-kind,.tc-count,.tc-footnote,.coverage-status-card :is(span,small)):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.coverage-status-card :is(h3,b),.catalog-health :is(summary,b)):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.coll-step,.ebay-listings,.dpanel th,span.ptl-event-day):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .mobile-scope-sep:not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) :is(.ptl-val,dd,b,strong){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) :is(.ptl-when,.ptl-say,.ptl-held,.ptl-short,p,dt,.meta){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) dl>div{background:var(--bv-well)}
+html.look-clean[data-theme="dark"] body[data-view] .hero-trust:not(#_#_){background:var(--bv-well);border-color:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] #channels .hg-badge:not(#_#_){z-index:2}
+/* 走勢圖 */
+html.look-clean[data-theme="dark"] body[data-view] .price-trend:not(#_#_){--pt-surface:var(--bv-paper);--pt-1:#7DB2F2}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-grid:not(#_#_){stroke:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-axis:not(#_#_),html.look-clean[data-theme="dark"] body[data-view] .ptl-corner:not(.up,.down):not(#_#_){fill:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-tip:not(#_#_){fill:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-tip-text:not(#_#_){fill:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-event-line:not(#_#_){stroke:var(--bv-field)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-event:not(#_#_){fill:var(--bv-mustard);stroke:var(--bv-paper)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-ext,.ptl-rec):not(#_#_){fill:var(--bv-paper);stroke:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-ext-text:not(#_#_){fill:var(--bv-ink);stroke:var(--bv-paper)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-end,.ptl-dot):not(#_#_){fill:var(--bv-ink);stroke:var(--bv-paper)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-line,.ptl-past,.ptl-guide,.ptl-pin,.ptl-ring):not(#_#_){stroke:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-ma:not(#_#_){stroke:#7DB2F2}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-corner.up,.ptl-body.up,.ptl-band:not(.down)):not(#_#_){fill:var(--bv-up)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-corner.down,.ptl-body.down,.ptl-band.down):not(#_#_){fill:var(--bv-down)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.up:not(#_#_){stroke:var(--bv-up)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.down:not(#_#_){stroke:var(--bv-down)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.flat:not(#_#_){stroke:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-body.flat:not(#_#_){fill:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .favorite-toggle[aria-pressed="false"]:not(#_#_)::before{filter:grayscale(1) brightness(1.9);opacity:.75}
