@@ -4642,6 +4642,14 @@ html.look-clean body[data-view] :is(.fab-bar .nav-badge,nav.bottom button:not([a
   html.look-clean body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_):hover{--px-face:var(--bv-mustard);--px-text:#22201D;--px-hi:#F8E48C;--px-lo:#B8942A;--px-edge:var(--px-frame);--px-bevel:inset 2px 2px 0 var(--px-hi),inset -2px -2px 0 var(--px-lo)}
   html.look-clean body[data-view] :is(nav.bottom button:not([aria-current="page"]),.fab-bar button:not(.is-main)):not(#_#_):not(#_#_):not(#_#_):hover{background:var(--bv-mustard);color:#22201D;box-shadow:inset 2px 2px 0 #F8E48C,inset -2px -2px 0 #B8942A}
 }
+/* 首頁浮動列放大，寬度對齊內容區（左右各 32px、最寬 1576px，同 .wrap）；頁尾多留空間才不會被整條蓋住（站長 12-23） */
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] .fab-bar{width:min(100% - 64px,1576px);box-sizing:border-box;gap:6px}
+  html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_){flex:1 1 0;justify-content:center;gap:10px;min-height:60px;font-size:18px}
+  html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:24px;height:24px}
+  html.look-clean body[data-view="landing"]{padding-bottom:112px}
+  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:106px}
+}
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
 html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}
