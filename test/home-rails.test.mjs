@@ -227,8 +227,8 @@ test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既
   assert.match(section,/id="sec-pricing"[\s\S]*SELL[\s\S]*BUY[\s\S]*SOLD/);
   assert.match(section,/id="railsPanel-latest"><section class="home-latest" id="homeLatest" aria-labelledby="homeLatestTitle" hidden><div class="rails-head"><h3 id="homeLatestTitle" data-i18n>最新系列<\/h3>/);
   assert.match(section,/id="homeEvents"/,'第二層保留卡牌時事');
-  assert.match(section,/id="homeFranchisesFold"[\s\S]*id="homeFranchises"/,'第二層保留依作品找');
-  assert.match(section,/id="browseRegion"/,'第二層保留版本下拉選單');
+  assert.match(section,/id="homeFranchisesFold"[\s\S]*id="homeFranchises"[\s\S]*id="railsPanel-hot"/,'依作品找排在熱門卡片上面（站長 12-22）');
+  assert.match(section,/id="browseRegion"/,'保留版本下拉選單');
   assert.doesNotMatch(html.slice(html.indexOf('<section class="hero'),html.indexOf('<section class="home-rails')),/id="homeLatest"/,'#homeLatest 只剩一份');
   assert.ok(html.indexOf('<section class="home-rails')>html.indexOf('id="hero"'));
   assert.match(html,/const anchor=\$\('marketIntro'\)\|\|\$\('homeRails'\)\|\|hero;if\(anchor\.nextElementSibling!==trends\)anchor\.after\(trends\)/,'完整漲跌榜搬到行情頁，排在行情標題之後');
