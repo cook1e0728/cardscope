@@ -278,7 +278,7 @@ async function proxyOnePieceImage(req,res,value){
 
 const providerStatus=()=>({
   ...providerStatusFromEnv(process.env),
-  snkrdunk:{enabled:false,capability:'只提供外連（link-only），不抓資料；尚未申請授權（not-requested）'}
+  snkrdunk:{enabled:false,capability:'站上不連線；站長另外收集的賣家開價由 KV 提供（ADR 0068，未取得授權）'}
 });
 
 function supabaseConfigured(){return Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_KEY)}
@@ -1281,6 +1281,8 @@ const handleRequest=async(req,res)=>{
   if(rateLimited(req,url))return json(res,429,{error:'請求太頻繁，請稍後再試'},{'Retry-After':'60'});
   if(url.pathname==='/api/images/onepiece'&&req.method==='GET')return proxyOnePieceImage(req,res,url.searchParams.get('url'));
   if(url.pathname==='/api/graded-prices'&&req.method==='GET')return gradedPrices(res,url.searchParams);
+  // 鞋店開價存在 Workers KV，本機 Node 版讀不到，一律回沒有
+  if(url.pathname==='/api/snkrdunk-prices'&&req.method==='GET')return json(res,200,{data:null});
   if(url.pathname==='/api/ebay-listings'&&req.method==='GET')return ebayListings(res,url.searchParams);
   if(url.pathname==='/api/shop-listings'&&req.method==='GET')return shopListings(res,url.searchParams);
   if(url.pathname==='/api/providers')return json(res,200,{data:providerStatus()});
