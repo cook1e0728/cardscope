@@ -4411,14 +4411,23 @@ html.look-clean body[data-view="landing"] .ms:focus-visible{outline-color:var(--
 /* ===== 首頁第二輪（2026-12-19 站長定案） ===== */
 /* 頂欄：舊 look-showcase 的 ::before 遮罩圖示和新的像素 SVG 疊成兩個，只留像素 SVG */
 html.look-clean body .top .nav button::before{content:none!important;display:none!important}
-/* 桌機導覽置中；1280 以下維持流動排列，避免壓到左邊的「我的收藏冊」 */
-@media (min-width:1280px){
-  html.look-clean body[data-view] header.top .wrap.bar{position:relative}
-  html.look-clean body[data-view] header.top .nav{position:absolute;left:50%;top:50%;translate:-50% -50%;margin:0}
+/* 桌機導覽置中；1360 以下維持流動排列，避免壓到左邊的「我的收藏冊」。
+   只限頂欄沒有搜尋框時（首頁無搜尋結果）；有搜尋框的頁面置中會疊在搜尋框上 */
+@media (min-width:1360px){
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .wrap.bar{position:relative}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav{position:absolute;left:50%;top:50%;translate:-50% -50%;margin:0}
   /* 導覽離開流動排列後：左邊品牌＋收藏冊、右邊語言＋帳號 */
-  html.look-clean body[data-view] header.top .header-binder-btn{margin-left:16px;margin-right:auto}
-  html.look-clean body[data-view] header.top .lang-menu{margin-left:0;margin-right:12px}
-  html.look-clean body[data-view] header.top .account{margin-left:0}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .header-binder-btn{margin-left:16px;margin-right:auto}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .lang-menu{margin-left:0;margin-right:12px}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .account{margin-left:0}
+}
+/* 平板與窄桌機頂欄放不下全部元件，帳號鈕會被擠出畫面：先收「我的收藏冊」（導覽已有收藏冊），再把有搜尋框的頁面收成只留兔子標誌與目錄圖示 */
+@media (min-width:761px) and (max-width:1200px){
+  html.look-clean body[data-view] header.top .header-binder-btn{display:none}
+}
+@media (min-width:761px) and (max-width:999px){
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top a.brand span{display:none}
+  html.look-clean body[data-view] header.top .side-menu-btn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 /* 首頁收藏鈕：取消 look-v2 的右下角像素寶箱（字縮 0＋::before 圖示＋絕對定位），改成卡下整條文字鈕 */
 html.look-clean body[data-view] #homeRails .rail-collect{
