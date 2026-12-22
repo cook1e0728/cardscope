@@ -4,7 +4,7 @@
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  const HOT_LIMIT=12,MOVERS_DESKTOP_N=5,EVENTS_N=6,COVER_INTERVAL=6000;
+  const HOT_LIMIT=12,BINDER_SLOTS=6,MOVERS_DESKTOP_N=5,EVENTS_N=6,COVER_INTERVAL=6000;
   const shared=()=>root.priceMoversShared;
   const ln=row=>typeof root.localName==='function'?root.localName(row):''; // i18n.js：卡名依介面語系，中文介面回空字串
   const pad2=n=>String(n).padStart(2,'0');
@@ -131,14 +131,13 @@
   // ---- 區塊 4：漲跌榜（漲最多／跌最多切換，無品相切換） ----
   function moverRow(row,isUp){
     const name=ln(row)||row.name||row.cardNumber||t('未命名卡片');
-    const code=[ln({nameJa:row.seriesNameJa,nameEn:row.seriesNameEn})||row.seriesName||row.seriesCode,row.cardNumber].filter(Boolean).join('・');
+    const series=ln({nameJa:row.seriesNameJa,nameEn:row.seriesNameEn})||row.seriesName||row.seriesCode||'',number=row.cardNumber?`${series?'・':''}${row.cardNumber}`:'';
     const dates=formatDateRange(row.from?.date,row.to?.date);
-    const subParts=[code,dates].filter(Boolean).join(' ｜ ');
     const priceText=formatPriceTwd(row.to?.amountTwd);
     const deltaText=formatChangePercent(row.changePercent,isUp);
     return `<a class="mover-row" href="${esc(cardLink(row.game||'pokemon',row.cardId))}" data-do="openCard" data-arg="${esc(row.cardId)}">`+
       `<span class="mover-thumb">${shared().image(row.imageUrl,'')}</span>`+
-      `<span class="mover-info"><span class="mover-name">${esc(name)}</span>${subParts?`<span class="mover-sub mono-num">${esc(subParts)}</span>`:''}<span class="mover-price-line mono-num">${esc(priceText)}</span></span>`+
+      `<span class="mover-info"><span class="mover-name">${esc(name)}</span>${series||number?`<span class="mover-sub mono-num"><span class="mover-series">${esc(series)}</span><span>${esc(number)}</span></span>`:''}<span class="mover-price-line mono-num">${esc(priceText)}${dates?` <span class="mover-dates">${esc(dates)}</span>`:''}</span></span>`+
       `<span class="mover-delta ${isUp?'is-up':'is-down'} mono-num">${esc(deltaText)}</span></a>`;
   }
 
@@ -169,7 +168,7 @@
       const rawList=JSON.parse(root.localStorage?.getItem('cardscope-watchlist')||'{}');
       const rawMeta=JSON.parse(root.localStorage?.getItem('cardscope-watchlist-meta')||'{}');
       const ids=Object.keys(rawList||{}).filter(id=>Number(rawList[id])>0);
-      const recent=ids.slice(-3).reverse().map(id=>{
+      const recent=ids.slice(-BINDER_SLOTS).reverse().map(id=>{
         const m=rawMeta?.[id]||{};
         return {cardId:id,game:m.game||'',name:ln(m)||m.nameZh||m.nameJa||m.nameEn||m.officialCardNumber||id,imageUrl:m.image||''};
       });
@@ -179,7 +178,9 @@
 
   function binderPanel(summary=readCollectionFallback()){
     const count=Math.max(0,Number(summary?.count)||0);
-    const recent=Array.isArray(summary?.recent)?summary.recent.slice(0,3):[];
+    const recent=Array.isArray(summary?.recent)?summary.recent.slice(0,BINDER_SLOTS):[];
+    // 不足六張用空卡格補滿，像翻開的卡冊頁，也不會在小卡中間留一大塊空白；手機只顯示前 3 張（CSS）
+    const slots='<span class="binder-slot" aria-hidden="true"></span>'.repeat(BINDER_SLOTS-recent.length);
     const seriesCount=Math.max(0,Number(summary?.seriesCount)||0);
     const badgeText=summary?.synced?t('雲端同步中'):t('免登入・本機');
     const subNote=seriesCount>0?t('橫跨 {n} 個系列',{n:seriesCount}):t('只存在此裝置，不用登入');
@@ -187,8 +188,8 @@
       ?`<div class="binder-recent"><span class="caption-meta binder-recent-label">${t('最近收藏')}</span><div class="binder-thumbs">${recent.map(item=>{
         const itemName=item.name||item.cardId;
         return `<a class="binder-thumb" href="${esc(cardLink(item.game,item.cardId))}" data-do="openCard" data-arg="${esc(item.cardId)}"><span class="binder-thumb-art">${shared().image(item.imageUrl,'')}</span><span class="binder-thumb-name">${esc(itemName)}</span></a>`;
-      }).join('')}</div></div>`
-      :`<div class="binder-empty"><p>${t('還沒有收藏卡片')}</p><span class="caption-meta">${t('點卡片上的收藏鈕，就會出現在這裡。')}</span></div>`;
+      }).join('')}${slots}</div></div>`
+      :`<div class="binder-empty"><p>${t('還沒有收藏卡片')}</p><span class="caption-meta">${t('點卡片上的收藏鈕，就會出現在這裡。')}</span></div><div class="binder-thumbs is-empty">${slots}</div>`;
     return `<div class="binder-top"><div class="binder-head"><h3 class="sec-h3">${t('我的收藏冊')}</h3><span class="badge-yellow">${esc(badgeText)}</span></div>`+
       `<div class="binder-stats"><div class="binder-progress-row"><span class="binder-progress-num mono-num">${t('已收 {n} 張',{n:`<strong>${count.toLocaleString('en-US')}</strong>`})}</span></div><span class="caption-meta">${esc(subNote)}</span></div></div>`+
       thumbsHtml+

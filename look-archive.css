@@ -4609,6 +4609,27 @@ html.look-clean body[data-view="landing"] #homeFranchises .work-card{flex-basis:
 }
 html.look-clean body[data-view] .panel-more-link{color:var(--bv-ink)}
 
+/* 首頁第一排收緊（站長 12-22：筆電寬度空白太多）：右欄變矮，左邊熱門卡片就不會被撐高 */
+html.look-clean body[data-view="landing"] .bento-movers .movers-title-row{display:flex;align-items:center;gap:10px}
+html.look-clean body[data-view="landing"] .bento-movers .movers-heading-line{flex:1;margin-top:0}
+html.look-clean body[data-view="landing"] .bento-movers .movers-head{gap:8px}
+html.look-clean body[data-view="landing"] .bento-movers .movers-list{flex:1;justify-content:space-between}
+html.look-clean body[data-view="landing"] .bento-movers .mover-row{grid-template-columns:46px minmax(0,1fr) auto;gap:1px 10px;padding:6px 0;line-height:1.3}
+html.look-clean body[data-view="landing"] .bento-movers .mover-thumb{grid-row:1/4;width:46px}
+html.look-clean body[data-view="landing"] .bento-movers .mover-info{display:contents}
+html.look-clean body[data-view="landing"] .bento-movers .mover-delta{grid-area:1/3}
+html.look-clean body[data-view="landing"] .bento-movers :is(.mover-sub,.mover-price-line){grid-column:2/-1}
+html.look-clean body[data-view="landing"] .bento-movers .mover-sub{display:flex;white-space:nowrap}
+html.look-clean body[data-view="landing"] .bento-movers .mover-series{min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.look-clean body[data-view="landing"] .bento-movers .mover-dates{margin-left:8px;font-size:13px;font-weight:500;color:var(--bv-muted);white-space:nowrap}
+html.look-clean body[data-view="landing"] .prizes-head-copy{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+html.look-clean body[data-view="landing"] .prizes-head-copy>.caption-meta{flex-basis:100%}
+html.look-clean body[data-view="landing"] .binder-slot{aspect-ratio:63/88;border:1.5px dashed var(--bv-line);border-radius:8px;align-self:start}
+@media (min-width:1100px){html.look-clean body[data-view="landing"] .binder-thumbs{grid-template-columns:repeat(3,minmax(0,110px));justify-content:space-between}}
+@media (max-width:760px){
+  html.look-clean body[data-view="landing"] .binder-thumbs>:nth-child(n+4),
+  html.look-clean body[data-view="landing"] .binder-thumbs.is-empty{display:none}
+}
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
 html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}

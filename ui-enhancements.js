@@ -1764,7 +1764,7 @@ window.collectRailCard=row=>{
 // 供頂欄徽章、底部導覽與首頁「我的收藏冊」小卡讀取真實收藏數與最近收藏的卡圖
 window.cardscopeCollectionSummary=()=>{
   const ids=Object.keys(watchlist).filter(id=>watchQuantity(id)>0);
-  const recent=ids.slice(-3).reverse().map(id=>{
+  const recent=ids.slice(-6).reverse().map(id=>{
     const meta=watchlistMeta[id]||{},card=cardForWatch(id);
     const rawImg=meta.image||(card?image(card):'')||'';
     const img=rawImg&&(typeof displayImageUrl==='function'?displayImageUrl(rawImg):rawImg);
