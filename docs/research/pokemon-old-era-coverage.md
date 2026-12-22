@@ -42,6 +42,8 @@
 
 ### 1.3 為何本站目前找不到 `004/PLAY`
 
+> 2026-12-23 更新：`004/PLAY`、`005/PLAY` 已補進主庫（`docs/evidence/curated/pokemon-jp-play-20261223/import.sql`），卡名、卡號與卡圖來自 TCGplayer 日版分類（TCGCSV group 24155），兩張卡圖都親眼核對過。其餘 30 張仍未收錄。以下是補卡前的原因分析。
+
 1. **站內日版系列覆蓋下限在 2006 年底**：核對 `.agy-input/pokemon-series.tsv`，日版（`JP`）最早收錄的系列為 `2006-11-25` 發售的 `DP1`（`pokemon-official-ja-dp1`）。2003 年展開的 `PLAY` 推廣系列與整個 ADV／PCG 世代均完全不在 TSV 與資料庫中。
 2. **日本官網卡片搜尋未收錄早期推廣卡**：日本寶可夢官方卡片搜尋（`pokemon-card.com/card-search/`）基本未收錄 `WCP` 以外的 PCG 以前系列與 `PLAY` 推廣卡，且 `data/source-registry.json` 中 `pokemon-jp` 目前僅設定為 `link-only`（`collectionEnabled: false`）。
 3. **跨區關聯尚未回溯至此單卡**：雖然 `pokemontcg.io` 提供了對應的英文版 `POP Series 3`（TSV 第 583 行 `pokemon-pokemontcg-pop3`，內含英文版 Plusle #5/17），但依 `docs/PRODUCT_PLAN.md` 原則，本站不把美版印刷直接當作日版 `004/PLAY` 呈現。
