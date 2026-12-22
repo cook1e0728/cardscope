@@ -128,8 +128,8 @@ test('trade calculator runtime: quick-fill, price Map cache, 50-card cap, and su
   await new Promise(r => setImmediate(r));
 
   assert.equal(fetchCalls.length, 2, 'fetches give and get newly added ids');
-  assert.match(summary.innerHTML, /Cardmarket<\/b>：給出 NT\$ 1,200（1\/1 張有價）・換到 NT\$ 1,650（1\/2）・差額 \+NT\$ 450（你多拿）/);
-  assert.match(summary.innerHTML, /TCGplayer<\/b>：給出 NT\$ 900（1\/1 張有價）・換到 NT\$ 600（1\/2）・差額 −NT\$ 300（你少拿）/);
+  assert.match(summary.innerHTML, /歐洲 Cardmarket<\/b>：給出 NT\$ 1,200（1\/1 張有價）・換到 NT\$ 1,650（1\/2）・差額 \+NT\$ 450（你多拿）/);
+  assert.match(summary.innerHTML, /美國 TCGplayer<\/b>：給出 NT\$ 900（1\/1 張有價）・換到 NT\$ 600（1\/2）・差額 −NT\$ 300（你少拿）/);
   assert.match(summary.innerHTML, /有卡沒有該來源參考價時，差額只供參考。/);
 
   // 我的參考價：在計算機填的日圓價自成一列，只留在計算機裡
@@ -201,5 +201,5 @@ test('ADR 0064: trade calculator uses localPrice() for non-zh-TW currency displa
   vm.runInContext(between('// ── 面交計算機', 'function renderCollectionExtras'), sandbox);
   vm.runInContext('tradeCalc.open=true; tradeCalc.prices.set("a",[{provider:"cardmarket",variant:"holo",amountTwd:320}]); tradeCalc.prices.set("b",[{provider:"cardmarket",variant:"holo",amountTwd:640}]); tradeCalc.give=[{uid:1,id:"a",name:"A",sub:"",finish:""}]; tradeCalc.get=[{uid:2,id:"b",name:"B",sub:"",finish:""}]; renderTradeCalcLists();', sandbox);
   assert.match(summary.innerHTML, /\$10\.00.*\$20\.00.*\+\$10\.00/);
-  assert.equal(sandbox.tradeCalcItemPriceText({ id: 'a', finish: '' }, sandbox.tradeCalcFreshPrices()), 'Cardmarket $10.00');
+  assert.equal(sandbox.tradeCalcItemPriceText({ id: 'a', finish: '' }, sandbox.tradeCalcFreshPrices()), '歐洲 Cardmarket $10.00');
 });

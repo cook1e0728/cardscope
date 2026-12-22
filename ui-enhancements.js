@@ -95,7 +95,7 @@ function cardNumberLabel(card){return card.officialCardNumber||card.printings?.f
 function cardPriceLabel(price){return price&&Number.isFinite(Number(price.price))&&price.currency?t('{currency} {price} 買取',{currency:e(price.currency),price:Number(price.price).toLocaleString()}):''}
 // 卡牆參考價（只有寶可夢）：browse 回應的 referencePrice＝該 printing 最新一筆 Cardmarket 每日快照（EUR，14 天內）；有 amountTwd 時以新台幣為主。格狀只留一行「NT$ 金額＋來源平台名（Cardmarket／TCGplayer；使用者回饋縮寫看不懂）＋極短版本」，原幣、觀測日、完整來源名放 title／aria-label／滑過或長按（:active）提示，清單模式保留原幣；沒有資料就不顯示，不放 0。
 // Cardmarket 沒有這張卡的價格時，改用 TCGplayer 美元市價（TCGdex 或 TCGCSV 轉供）。
-const REFERENCE_SOURCE_NAMES={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'},REFERENCE_SOURCE_SHORT={cardmarket:t('Cardmarket 參考價'),tcgplayer:t('TCGplayer 市價')};
+const REFERENCE_SOURCE_NAMES={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'},REFERENCE_SOURCE_SHORT={cardmarket:t('歐洲 Cardmarket'),tcgplayer:t('美國 TCGplayer')};
 function referenceAmountText(amount,currency){const value=Number(amount);return Number.isFinite(value)?`${currency==='EUR'?'€':currency==='USD'?'US$':currency+' '}${value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`:''}
 // 近 7 天漲跌（server 的 referencePrice.changePct／changeFrom）：台灣慣例紅漲綠跌；沒有 changePct 就回 null，畫面不放 0。
 function referenceChangeInfo(ref){
@@ -109,8 +109,8 @@ function prefersReducedMotion(){return (typeof matchMedia==='function'&&matchMed
 function cardReferenceMarkup(card,openId){
   const ref=usableReference(card);if(!ref)return '';
   const amount=Number(ref.amount),chg=referenceChangeInfo(ref);
-  const source=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),variantKey=String(ref.variant||''),variant=variantKey?(typeof MARKET_VARIANTS!=='undefined'&&MARKET_VARIANTS[variantKey])||variantKey:'',seen=typeof marketDate==='function'?marketDate(ref.observedAt):'',
-    tipHead=ref.source==='tcgplayer'?t('{source} 平台參考價（美國市場，近全新品相）',{source}):t('{source} 平台參考價',{source}),tip=t('{head}{variant}{seen}；不是成交價或台灣行情',{head:tipHead,variant:variant?t('（{variant}）',{variant}):'',seen:seen?t('，更新於 {date}',{date:seen}):''}),label=t('{source} 參考',{source}),original=referenceAmountText(amount,ref.currency),twd=Number(ref.amountTwd),money=Number.isFinite(twd)&&twd>0?localPrice(twd,true):original,text=money===original?`${label} ${money}`:t('{label} 約 {money}（{original}）',{label,money,original});
+  const source=REFERENCE_SOURCE_SHORT[ref.source]||String(ref.source||t('參考來源')),variantKey=String(ref.variant||''),variant=variantKey?(typeof MARKET_VARIANTS!=='undefined'&&MARKET_VARIANTS[variantKey])||variantKey:'',seen=typeof marketDate==='function'?marketDate(ref.observedAt):'',
+    tipHead=ref.source==='tcgplayer'?t('{source} 平台參考價（美國市場，近全新品相）',{source:REFERENCE_SOURCE_NAMES[ref.source]}):t('{source} 平台參考價',{source}),tip=t('{head}{variant}{seen}；不是成交價或台灣行情',{head:tipHead,variant:variant?t('（{variant}）',{variant}):'',seen:seen?t('，更新於 {date}',{date:seen}):''}),label=t('{source} 參考',{source}),original=referenceAmountText(amount,ref.currency),twd=Number(ref.amountTwd),money=Number.isFinite(twd)&&twd>0?localPrice(twd,true):original,text=money===original?`${label} ${money}`:t('{label} 約 {money}（{original}）',{label,money,original});
   const short=REFERENCE_SOURCE_SHORT[ref.source]||String(source).slice(0,3).toUpperCase(),shortVariant=variant.split(' ')[0];
   return `<div class="card-price card-reference" data-card-open="${e(openId)}" aria-label="${e(text+(chg?'，'+chg.say:'')+'，'+tip)}"><span class="cr-amount">${e(money)}</span>${chg&&chg.dir!=='flat'?`<small class="cr-chg cr-${chg.dir}" aria-hidden="true">${e(chg.mark)}</small>`:''}<small class="cr-src" title="${e(seen?t('{source}；{original}；更新於 {date}；參考價，不是成交價',{source,original,date:seen}):t('{source}；{original}；參考價，不是成交價',{source,original}))}" aria-hidden="true">${e(short)}</small>${shortVariant?`<small class="cr-var" aria-hidden="true">${e(shortVariant)}</small>`:''}${money===original?'':`<small class="cr-original" aria-hidden="true">${e(original)}</small>`}<small class="card-reference-tip" aria-hidden="true">${e(tip)}</small></div>`;
 }
@@ -149,6 +149,8 @@ function headlineFromCardMarket(card,market,viewingRegion){
   const obs=Date.parse(best.observedAt||''),date=Number.isFinite(obs)?new Date(obs+8*3600000).toISOString().slice(5,10):'';
   return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone:'none',pct:'',provider:String(best.market||best.provider||'').toLowerCase(),market:best.market||best.provider||'',region:reg,regionName,cardId:best.cardId||'',variant:best.variant||'',date:/^\d{2}-\d{2}$/.test(date)?date:''};
 }
+// 平台名帶歐洲／美國，卡片版本放後面：「歐洲 Cardmarket 日版 NT$ 66」
+function placedMarket(market,regionName){const name=REFERENCE_SOURCE_SHORT[String(market||'').toLowerCase()]||market;return regionName?`${name} ${regionName}`:name}
 function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
   if(!primary)return [];
   const baseRegion=primary.region||viewingRegion||'',seen=new Set([`${primary.region||''}|${(primary.market||primary.provider||'').toLowerCase()}`]),out=[],
@@ -161,8 +163,7 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
       const key=`${row.region||''}|${(row.market||row.provider||'').toLowerCase()}`;
       if(seen.has(key))continue;
       seen.add(key);
-      const prefix=row.region&&row.region!==baseRegion&&row.regionName?`${row.regionName} `:'';
-      out.push(`${prefix}${row.market} ${row.twd}`);
+      out.push(`${placedMarket(row.market,row.region!==baseRegion&&row.region?row.regionName:'')} ${row.twd}`);
     }
     return out;
   }
@@ -172,8 +173,7 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
     const reg=r.region||'',mkt=r.market||r.provider||'',key=`${reg}|${mkt.toLowerCase()}`;
     if(!mkt||seen.has(key))continue;
     seen.add(key);
-    const prefix=reg&&reg!==baseRegion?`${rn(reg,gameId)} `:'';
-    out.push(`${prefix}${mkt} ${localPrice(r.priceTwd)}`);
+    out.push(`${placedMarket(mkt,reg&&reg!==baseRegion?rn(reg,gameId):'')} ${localPrice(r.priceTwd)}`);
   }
   return out;
 }
@@ -201,9 +201,9 @@ function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,
   if(!primary)return `<p class="dhp-empty">${t('目前沒有價格紀錄')}</p>`;
   if(confidence==='unreliable')return `<p class="dhp-empty">${t('平台的幾個價格差太多，暫不顯示參考價')}</p>`;
   const chgHtml=primary.tone==='up'?`<span class="dhp-chg cr-up">↑${e(primary.pct)}%</span>`:primary.tone==='down'?`<span class="dhp-chg cr-down">↓${e(primary.pct)}%</span>`:primary.tone==='flat'?`<span class="dhp-chg cr-flat">${t('持平')}</span>`:'';
-  const srcHead=[primary.regionName,primary.market].filter(Boolean).join(' '),srcLine=[srcHead,/^tcgplayer$/i.test(primary.market||'')?t('近全新品相'):'',primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
+  const kicker=/^cardmarket$/i.test(primary.market||'')?t('歐洲參考價'):/^tcgplayer$/i.test(primary.market||'')?t('美國參考價'):t('參考價'),srcHead=[primary.regionName,primary.market].filter(Boolean).join(' · '),srcLine=[srcHead,/^tcgplayer$/i.test(primary.market||'')?t('近全新品相'):'',primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
   const cross=viewingRegionName&&primary.regionName&&primary.regionName!==viewingRegionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:primary.regionName,viewing:viewingRegionName}))}</div>`:'',low=confidence==='low'?`<div class="dhp-flag">${t('成交少，價格僅供參考')}</div>`:'';
-  return `<div class="dhp-main"><span class="dhp-kicker">${t('參考價')}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${e(otherLine)}</div>`:''}`;
+  return `<div class="dhp-main"><span class="dhp-kicker">${kicker}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${e(otherLine)}</div>`:''}`;
 }
 // 詳細頁取得較新即時參考價時，同步更新卡牆資料與對應卡片價格列
 function syncWallCardPrice(openId,card,market,primary){
@@ -2094,7 +2094,7 @@ function rowPriceHtml(item,valuation){
   if(watchlistMeta[item.id]?.ambiguous)return `<span class="coll-skip">${t('未計入：請先選擇卡片版本')}</span>`;
   if(state==='loading'||state==='idle')return `<span class="meta">${t('查詢參考價中…')}</span>`;
   if(state==='error'||!entry)return '';
-  const priceLine=(provider,price,qty,stale)=>`<span class="${stale?'coll-skip':'coll-price-line'}">${t('{provider} 參考價 {currency} {amount}',{provider:e(CS.PROVIDER_LABELS[provider]),currency:e(price.currency),amount:Number(price.amount).toLocaleString()})}${Number.isFinite(price.amountTwd)?t('（約 {amount}）',{amount:e(fmtMoney(price.amountTwd))}):''} · ${provider==='tcgplayer'?`${t('近全新品相')} · `:''}${e(price.snapshotDate)}${stale?` · <b>${t('已過期')}</b>${t('，不計入')}`:''}</span>`,counted=new Set(entry.counted.map(x=>x.provider)),seen=new Set(),
+  const priceLine=(provider,price,qty,stale)=>`<span class="${stale?'coll-skip':'coll-price-line'}">${t('{provider} 參考價 {currency} {amount}',{provider:e(t(CS.PROVIDER_LABELS[provider])),currency:e(price.currency),amount:Number(price.amount).toLocaleString()})}${Number.isFinite(price.amountTwd)?t('（約 {amount}）',{amount:e(fmtMoney(price.amountTwd))}):''} · ${provider==='tcgplayer'?`${t('近全新品相')} · `:''}${e(price.snapshotDate)}${stale?` · <b>${t('已過期')}</b>${t('，不計入')}`:''}</span>`,counted=new Set(entry.counted.map(x=>x.provider)),seen=new Set(),
     stale=(collectionUi.prices[item.id]||[]).filter(price=>price.stale&&!counted.has(price.provider)&&(!item.finish||CS.finishKey(price.variant)===CS.finishKey(item.finish))&&!seen.has(price.provider)&&seen.add(price.provider)).map(price=>priceLine(price.provider,price,1,true)).join('');
   if(!entry.counted.length)return `<span class="coll-skip">${t('未計入：{reason}',{reason:e(stale?t('參考價已過期（超過 14 天）'):reasonText(item.id,entry.reason))})}</span>${stale}`;
   return entry.counted.map(({provider,price,qty})=>priceLine(provider,price,qty,false)).join('')+stale+(entry.needsFinish?`<span class="coll-skip">${t('另一來源有多個版本：選擇版本後才計入')}</span>`:'');
@@ -2106,8 +2106,8 @@ function valueHtml(valuation){
   const mineBlock=valuation.mine?.entries>0?`<h3>${t('我的參考價')}</h3><p>${t('已填 {n} 款，合計',{n:valuation.mine.entries})} <b>${e(jpyText(valuation.mine.jpy))}</b></p><p class="meta">${t('你自己填的日圓價，和平台參考價分開算，不相加。')}</p>`:'';
   if(state==='loading'||state==='idle')return `<h3>${t('參考總值')}</h3><p class="meta">${t('正在查詢參考價…')}</p>${mineBlock}`;
   if(state==='error')return `<h3>${t('參考總值')}</h3><p class="meta">${t('參考價暫時無法取得，不影響收藏本身。')}</p>${mineBlock}`;
-  const fx=collectionUi.priceMeta?.exchangeRates,sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>{const row=valuation.byProvider[key];return `<li><span>${t('{provider} 參考價小計',{provider:e(label)})}</span><b>${t('約 {amount}',{amount:e(fmtMoney(row.twd))})}</b><small>${t('{n} 款',{n:row.entries})}${row.missingFx?t('；{n} 款缺匯率未換算',{n:row.missingFx}):''}</small></li>`}).join('');
-  const cost=valuation?.cost,costRows=cost?.entries>0?Object.entries(CS.PROVIDER_LABELS).filter(([key])=>cost.byProvider?.[key]).map(([key,label])=>{const row=cost.byProvider[key],a=Math.round(row.twd),b=Math.round(row.cost),diff=a-b,pct=b>0?Math.round(diff/b*100):0,sign=diff<0?'−':'+';return `<li>${t('{provider} 參考價 NT$ {price}，成本 NT$ {cost}，帳面 {sign}NT$ {diff}（{sign}{pct}%）',{provider:e(label),price:a.toLocaleString(),cost:b.toLocaleString(),sign,diff:Math.abs(diff).toLocaleString(),pct:Math.abs(pct)})}</li>`}).join(''):'';
+  const fx=collectionUi.priceMeta?.exchangeRates,sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>{const row=valuation.byProvider[key];return `<li><span>${t('{provider} 參考價小計',{provider:e(t(label))})}</span><b>${t('約 {amount}',{amount:e(fmtMoney(row.twd))})}</b><small>${t('{n} 款',{n:row.entries})}${row.missingFx?t('；{n} 款缺匯率未換算',{n:row.missingFx}):''}</small></li>`}).join('');
+  const cost=valuation?.cost,costRows=cost?.entries>0?Object.entries(CS.PROVIDER_LABELS).filter(([key])=>cost.byProvider?.[key]).map(([key,label])=>{const row=cost.byProvider[key],a=Math.round(row.twd),b=Math.round(row.cost),diff=a-b,pct=b>0?Math.round(diff/b*100):0,sign=diff<0?'−':'+';return `<li>${t('{provider} 參考價 NT$ {price}，成本 NT$ {cost}，帳面 {sign}NT$ {diff}（{sign}{pct}%）',{provider:e(t(label)),price:a.toLocaleString(),cost:b.toLocaleString(),sign,diff:Math.abs(diff).toLocaleString(),pct:Math.abs(pct)})}</li>`}).join(''):'';
   const costBlock=cost?.entries>0?`<h3>${t('購入成本')}</h3><p>${t('已填 {n} 款，合計',{n:cost.entries})} <b>NT$ ${Math.round(cost.total).toLocaleString()}</b></p>${costRows?`<ul class="coll-cost-list">${costRows}</ul>`:''}<p class="meta">${t('只比較同時有成本與參考價的卡；參考價不是成交價。')}</p>`:'';
   const historyBlock=collectionUi?.filter?.list?'':valueHistoryHtml(readValueHistory());
   return `<h3>${t('參考總值')}</h3>${sums?`<ul class="coll-sums">${sums}</ul>`:`<p>${t('目前沒有可計入的參考價。')}</p>`}<p class="meta">${t('{counted}／{total} 款有參考價',{counted:valuation.counted,total:valuation.total})}${valuation.uncounted.length?t('；其餘 {n} 款未計入（原因標在各卡）',{n:valuation.uncounted.length}):''}。${valuation.dateFrom?t('快照日期 {from}{to}。',{from:e(valuation.dateFrom),to:valuation.dateTo!==valuation.dateFrom?t(' 至 {date}',{date:e(valuation.dateTo)}):''}):''}${t('不同來源不相加；品況不調整價格。')}${valuation.byProvider.tcgplayer?t('TCGplayer 參考價大約是近全新品相的行情，有磨損的卡通常便宜很多。'):''}${fx?.source==='fallback'?t('匯率為備用值，僅供概略。'):fx?.updatedAt?t('匯率日期 {date}。',{date:e(fx.updatedAt)}):''}</p><p class="meta">${e(collectionUi.priceMeta?.note?t(collectionUi.priceMeta.note):t('參考價不是成交價或台灣行情。'))}</p>${mineBlock}${costBlock}${historyBlock}`;
@@ -2146,7 +2146,7 @@ function recordValueHistory(valuation,now=new Date()){
 function valueHistoryHtml(history){
   if(!Array.isArray(history)||!history.length)return '';
   if(history.length===1)return `<h3>${t('總值走勢（這台裝置）')}</h3><p class="meta">${t('明天起會開始畫走勢（每天開收藏頁記一次）')}</p>`;
-  const series=Object.entries(CS.PROVIDER_LABELS).map(([key,label])=>({key,label,color:VALUE_HISTORY_COLORS[key]||'#5A5348',pts:history.map((row,i)=>typeof row.p?.[key]==='number'&&Number.isFinite(row.p[key])?{i,d:row.d,v:row.p[key]}:null).filter(Boolean)})).filter(s=>s.pts.length>0);
+  const series=Object.entries(CS.PROVIDER_LABELS).map(([key,label])=>({key,label:t(label),color:VALUE_HISTORY_COLORS[key]||'#5A5348',pts:history.map((row,i)=>typeof row.p?.[key]==='number'&&Number.isFinite(row.p[key])?{i,d:row.d,v:row.p[key]}:null).filter(Boolean)})).filter(s=>s.pts.length>0);
   if(!series.length)return '';
   const allVals=series.flatMap(s=>s.pts.map(pt=>pt.v)),minVal=Math.min(...allVals),maxVal=Math.max(...allVals);
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
@@ -2175,7 +2175,7 @@ function collectionValueLine(valuation){
   const cost=mine+(valuation?.cost?.entries>0?t('；已填成本 {n} 款 NT$ {amount}',{n:valuation.cost.entries,amount:Math.round(valuation.cost.total).toLocaleString()}):'');
   if(state==='loading'||state==='idle')return t('參考總值查詢中…')+cost;
   if(state==='error')return t('參考價暫時無法取得')+cost;
-  const sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>t('{provider} 參考價約 {amount}',{provider:label,amount:fmtMoney(valuation.byProvider[key].twd)}));
+  const sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>t('{provider} 參考價約 {amount}',{provider:t(label),amount:fmtMoney(valuation.byProvider[key].twd)}));
   return (sums.length?t('參考總值：{sums}',{sums:sums.join('；')}):t('目前沒有可計入的參考價'))+cost;
 }
 // 側板裡這張卡的參考價列（只有收藏頁查過價格才有）。
@@ -2458,7 +2458,7 @@ function tradeCalcItemPriceText(item,fresh){
   const v=CS.valuate([{id:item.id,quantity:1,condition:'',finish:item.finish||''}],fresh),entry=v.perEntry[item.id];
   const staleMsg=(tradeCalc.prices.get(item.id)||[]).some(p=>p.stale&&(!item.finish||CS.finishKey(p.variant)===CS.finishKey(item.finish)))?'參考價已過期（超過 14 天），未計入':'';
   if(!entry||!entry.counted.length)return entry?.reason==='choose'?t('有多個閃卡版本，未計入'):staleMsg?t('參考價已過期（超過 14 天），未計入'):t('尚無參考價');
-  const parts=entry.counted.filter(({price})=>Number.isFinite(price.amountTwd)).map(({provider,price})=>`${CS.PROVIDER_LABELS[provider]} ${fmtMoney(price.amountTwd)}`);
+  const parts=entry.counted.filter(({price})=>Number.isFinite(price.amountTwd)).map(({provider,price})=>`${t(CS.PROVIDER_LABELS[provider])} ${fmtMoney(price.amountTwd)}`);
   return parts.length?parts.join('・'):t('尚無參考換算價');
 }
 function renderTradeCalcLists(){
@@ -2506,7 +2506,7 @@ function renderTradeCalcSummary(){
   let hasMissing=false;
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
   // 自己填的日圓價放第一列，用日圓比較；平台價照舊各自比，彼此不相加。
-  const rows=[...(hasMine?[[t('我的參考價'),{give:mineGive.jpy,get:mineGet.jpy,giveCounted:mineGive.entries,getCounted:mineGet.entries},jpyText]]:[]),...providers.map(([key,label])=>[label,bal.byProvider[key],fmtMoney])];
+  const rows=[...(hasMine?[[t('我的參考價'),{give:mineGive.jpy,get:mineGet.jpy,giveCounted:mineGive.entries,getCounted:mineGet.entries},jpyText]]:[]),...providers.map(([key,label])=>[t(label),bal.byProvider[key],fmtMoney])];
   const rowsHtml=rows.map(([label,row,fmtMoney])=>{
     const gSum=Math.round(row.give),rSum=Math.round(row.get),diff=rSum-gSum;
     if(row.giveCounted<giveTotal||row.getCounted<getTotal)hasMissing=true;
@@ -2658,7 +2658,7 @@ function sharedListValuationText(){
   const fresh={};
   for(const [id,list] of Object.entries(sharedListUi.prices||{}))fresh[id]=(list||[]).filter(p=>!p.stale);
   const val=CS.valuate(sharedListUi.rows.map(row=>({id:row.id,quantity:1,condition:'',finish:''})),fresh);
-  const sums=Object.entries(CS.PROVIDER_LABELS).filter(([k])=>val.byProvider[k]).map(([k,label])=>t('{provider} 參考價約 {amount}',{provider:label,amount:fmtMoney(val.byProvider[k].twd)}));
+  const sums=Object.entries(CS.PROVIDER_LABELS).filter(([k])=>val.byProvider[k]).map(([k,label])=>t('{provider} 參考價約 {amount}',{provider:t(label),amount:fmtMoney(val.byProvider[k].twd)}));
   return sums.length?t('參考總值：{sums}',{sums:sums.join('；')}):t('目前沒有可計入的參考價');
 }
 function renderSharedListSummary(){
@@ -3635,7 +3635,7 @@ renderAccountAvatar();
     const orig=original(card),basis=String(card.metadata?.nameZhBasis||''),unofficial=basis.startsWith('derived');
     const date=String(ref?.snapshotDate||''),age=date?(Date.now()-Date.parse(date+'T00:00:00+08:00'))/86400000:0,stale=age>PEEK_STALE_DAYS;
     const facts=[[t('編號'),e([code,number].filter(Boolean).join(' '))],[t('稀有度'),cardRarityMarkup(card)],[t('版本'),cardVersionBadges(card)],[t('發售'),/^\d{4}-\d{2}-\d{2}$/.test(release)?e(release.replace(/-/g,'/')):'']].filter(([,v])=>v).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-    const src=REFERENCE_SOURCE_NAMES[ref?.source]||t('平台'),priceNote=date?t('{source} 參考價・{date}，非成交價',{source:src,date:date.slice(5).replace('-','/')}):t('{source} 參考價，非成交價',{source:src});
+    const src=REFERENCE_SOURCE_SHORT[ref?.source]||t('平台'),priceNote=date?t('{source} 參考價・{date}，非成交價',{source:src,date:date.slice(5).replace('-','/')}):t('{source} 參考價，非成交價',{source:src});
     return `<p class="cp-name">${e(name(card))}${unofficial?`<span class="cp-tag" title="${e(t('中文名是比對推得，不是官方譯名'))}">${t('非官方譯名')}</span>`:''}</p>${orig&&orig!==name(card)?`<p class="cp-orig">${e(orig)}</p>`:''}<dl class="cp-facts">${facts}</dl>${money?`<p class="cp-price"><b>${e(money)}</b>${chg?`<span class="cp-chg cp-${chg.dir}">${e(chg.label)}</span>`:''}<small>${e(priceNote)}${stale?`<span class="cp-stale">${t('較舊')}</span>`:''}</small></p>`:''}<p class="cp-foot">${qty?`<span class="cp-owned">${t('已收藏 {n} 張',{n:qty})}</span>`:`<span>${t('尚未收藏')}</span>`}</p>`;
   }
   function show(el){

@@ -53,7 +53,7 @@ test('頭條：低可信加註、跨版本講明、不可信不顯示數字', as
   assert.match(low, /成交少，價格僅供參考/);
   assert.match(low, /這是日版的價格，不是台版價格/);
   assert.doesNotMatch(low, /近全新品相/, 'Cardmarket 沒分卡況，不標');
-  assert.match(ctx.detailHeadlineMarkup({ primary: { ...primary, market: 'TCGplayer' } }), /日版 TCGplayer · 近全新品相 · 12-21 更新/);
+  assert.match(ctx.detailHeadlineMarkup({ primary: { ...primary, market: 'TCGplayer' } }), /美國參考價[^]*日版 · TCGplayer · 近全新品相 · 12-21 更新/);
   assert.doesNotMatch(ctx.detailHeadlineMarkup({ primary, confidence: 'high', viewingRegionName: '日版' }), /dhp-flag/);
   const bad = ctx.detailHeadlineMarkup({ primary, confidence: 'unreliable' });
   assert.doesNotMatch(bad, /7,633/);
