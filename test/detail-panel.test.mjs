@@ -297,8 +297,8 @@ test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資�
     others: ['TCGplayer NT$ 1,152', '日版 Cardmarket NT$ 66']
   })`);
   assert.equal((fullHtml.match(/class="dhp-amount"/g) || []).length, 1, '只有一個大參考價數字');
-  assert.match(fullHtml, /<span class="dhp-kicker">參考價<\/span><b class="dhp-amount">NT\$ 929<\/b><span class="dhp-chg cr-down">↓39%<\/span>/);
-  assert.match(fullHtml, /<div class="dhp-source">美版 Cardmarket · 12-03 更新<\/div>/);
+  assert.match(fullHtml, /<span class="dhp-kicker">歐洲參考價<\/span><b class="dhp-amount">NT\$ 929<\/b><span class="dhp-chg cr-down">↓39%<\/span>/);
+  assert.match(fullHtml, /<div class="dhp-source">美版 · Cardmarket · 12-03 更新<\/div>/);
   assert.match(fullHtml, /<div class="dhp-others">TCGplayer NT\$ 1,152 · 日版 Cardmarket NT\$ 66<\/div>/);
 
   // otherPlatformPrices 從 platforms.recent 抽出其他平台價格並排除主價格
@@ -311,7 +311,7 @@ test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資�
     ] },
     {}, 'pokemon', 'US'
   )`);
-  assert.deepEqual([...others], ['TCGplayer NT$ 1,152', '日版 Cardmarket NT$ 66']);
+  assert.deepEqual([...others], ['美國 TCGplayer NT$ 1,152', '歐洲 Cardmarket 日版 NT$ 66']);
 });
 
 test('各版本參考價：過濾明顯錯誤的極低價（NT$1 對上 NT$900 級），日版正常低價保留', () => {
@@ -319,7 +319,7 @@ test('各版本參考價：過濾明顯錯誤的極低價（NT$1 對上 NT$900 �
   assert.deepEqual(JSON.parse(h.run(`JSON.stringify([1,322,918,1355].map(plausibleTwdFilter([1,322,322,918,1006,1355])))`)), [false, true, true, true]);
   assert.deepEqual(JSON.parse(h.run(`JSON.stringify([66,929].map(plausibleTwdFilter([929,1152,66])))`)), [true, true], '日版約美版 7% 仍保留');
   assert.equal(h.run('plausibleTwdFilter([5])(5)'), true, '只有一筆時無從比較，照常顯示');
-  assert.match(ui, /fillVersionPrices\(box,m\)/, '市場資料回來後填入版本切換的價格');
+  assert.match(ui, /fillVersionPrices\(box,m,c\)/, '市場資料回來後填入版本切換的價格');
 });
 
 test('頭條參考價：參考價本身是極低異常值時改用其他合理市場價', () => {
