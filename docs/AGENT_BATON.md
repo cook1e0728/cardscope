@@ -7,6 +7,8 @@
 
 **現況：** 程式最後一次改動是 8f85f66，之後只有文件更新；正式站 Worker 是 d693d001（PR #219）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
+**待上線：** 頂欄導覽疊在搜尋框上已修（`look-archive.css`，分支 `fix/header-nav-overlap`），合併後需部署，不用跑 KV 快照。已知未修：寬度約 1000～1080 的收藏冊與搜尋結果頁，頂欄比畫面寬，右側帳號鈕會被切到（原本就有）。
+
 **這一輪上線的（價格）**
 - TCGCSV 日版價格：每天台灣 02:50 自動跑，6,485 張卡有參考價。306 個系列都對上；hsm、hst、hspm、hspp、hspt、ran 目前沒有價格。
 - 新增系列對不上時，改 `providers/tcgcsv-pricing.mjs` 的 `GROUP_OVERRIDES`，並核對卡名，不能只看系列代號（SVAW 曾因此配到別副牌組）。

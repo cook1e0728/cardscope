@@ -347,6 +347,12 @@ test('封面跨頁不顯示價錢，改顯示系列名與卡號；look-archive.c
   assert.equal(styles.at(-1),'/look-archive.css','look-archive.css 必須是最後載入的樣式表');
 });
 
+test('頂欄導覽只在沒有搜尋框時絕對置中，否則會疊在搜尋框上',async()=>{
+  const centered=(await read('look-archive.css')).split(/\r?\n/).filter(line=>/header\.top \.nav\{[^}]*position:absolute/.test(line));
+  assert.equal(centered.length,1);
+  assert.match(centered[0],/:where\(\[data-view="landing"\]:not\(:has\(#cardsSection\.has-results\)\)\)/);
+});
+
 test('樣式：≥1024px 首頁多欄（搜尋左／漲幅右、榜單左／跌幅與時事右）、缺一塊另一塊佔滿、<1024px 面板不顯示、.wrap 放寬',async()=>{
   const showcase=await read('look-showcase.css');
   const block=showcase.slice(showcase.indexOf('首頁電腦版多欄'));
