@@ -7,7 +7,8 @@
   const CONDITIONS=[['',t('未指定')],['NM',t('近全新 NM')],['LP',t('輕微使用痕跡 LP')],['MP',t('中度使用痕跡 MP')],['HP',t('明顯使用痕跡 HP')],['DMG',t('損傷 DMG')],['SLAB',t('鑑定卡（不計入參考總值）')]];
   const LIMITS={itemsMax:10000,fileMaxChars:2097152,idMax:128,finishMax:60,noteMax:200,quantityMax:999,costMax:10000000,refJpyMax:100000000};
   const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,BACKUP_VERSIONS=[1,2]; // v2 adds the optional seriesId／game／region hints; v1 files still import
-  const PROVIDER_LABELS={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'};
+  // 鍵＝繁中原文，畫面端用 t() 翻譯；帶地區名，避免「日版 Cardmarket」被當成日本行情
+  const PROVIDER_LABELS={cardmarket:'歐洲 Cardmarket',tcgplayer:'美國 TCGplayer'};
   const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/;
   const idOf=value=>typeof value==='string'&&value.length>0&&value.length<=LIMITS.idMax&&!/[\u0000-\u001f\u007f]/.test(value);
   const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);

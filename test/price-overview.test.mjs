@@ -23,8 +23,8 @@ const plain = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 test('the table names each price nature with NT$, original currency and update date', () => {
   const html = T.overviewMarkup({ platforms, ebay: 'yes', graded: 'yes', card, searchName: 'Pikachu ex' });
   assert.match(html, /<h4 id="pov-title">各平台價格<\/h4>/);
-  assert.match(html, /<b>Cardmarket 參考價<\/b> 歐版 · 普通版/);
-  assert.match(html, /<b>TCGplayer 市價<\/b> 美版 · Holofoil/);
+  assert.match(html, /<b>歐洲 Cardmarket 參考價<\/b> 歐版 · 普通版/);
+  assert.match(html, /<b>美國 TCGplayer 市價<\/b> 美版 · Holofoil/);
   assert.match(html, /<b>NT\$ 120<\/b><br><small>€3\.50・11-10 更新<\/small><\/td>/);
   assert.match(html, /href="https:\/\/www\.cardmarket\.com\/en\/Pokemon\/Products\/Singles\/x"/);
   assert.match(html, /到 TCGplayer 搜尋這張/, 'a row without a product page falls back to search');
