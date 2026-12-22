@@ -1348,7 +1348,8 @@ export const searchTimedOut = error => /57014|statement timeout|aborted due to t
 
 export function tcgdexLookups(card) {
   const seen = new Map();
-  for (const x of [card, ...(card.printings || [])]) {
+  // printings 先走：card.id 可能是合併後的代表 ID，不是這個版本的實體卡。
+  for (const x of [...(card.printings || []), card]) {
     const l = tcgdexLookupForPrinting(x, card, { enSetMap: TCGDEX_EN_SET_MAP });
     if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, { ...l, cardId: x.cardId || x.id || card.id, cardNumber: x.localCardNumber || x.officialCardNumber || null });
   }
