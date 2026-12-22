@@ -353,6 +353,19 @@ test('頂欄導覽只在沒有搜尋框時絕對置中，否則會疊在搜尋�
   assert.match(centered[0],/:where\(\[data-view="landing"\]:not\(:has\(#cardsSection\.has-results\)\)\)/);
 });
 
+test('像素風按鈕：四種底色的文字對比都 ≥4.5:1，且已收藏蓋過加入收藏的黃色',async()=>{
+  const css=await read('look-archive.css'),px=css.slice(css.indexOf('像素風按鈕（'));
+  const lum=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+  const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return (x+.05)/(y+.05)};
+  const token=name=>css.match(new RegExp(`${name}:(#[0-9A-F]{6})`,'i'))[1];
+  const ink=token('--bv-ink'),paper=token('--bv-paper');
+  for(const [bg,fg] of [[paper,ink],[token('--bv-mustard'),ink],[ink,paper],[token('--px-danger'),paper]])assert.ok(ratio(bg,fg)>=4.5,`${bg} / ${fg}`);
+  const boost=selector=>(selector.match(/:not\(#_#_\)/g)||[]).length;
+  const main=px.match(/\.rail-collect,\.detail-head-collect\s*\)([^{]*)\{--px-face:var\(--bv-mustard\)/)[1];
+  const selected=px.match(/\.is-collected[^{]*\{/)[0];
+  assert.ok(boost(selected)>boost(main));
+});
+
 test('樣式：≥1024px 首頁多欄（搜尋左／漲幅右、榜單左／跌幅與時事右）、缺一塊另一塊佔滿、<1024px 面板不顯示、.wrap 放寬',async()=>{
   const showcase=await read('look-showcase.css');
   const block=showcase.slice(showcase.indexOf('首頁電腦版多欄'));
