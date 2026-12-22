@@ -70,7 +70,8 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
   const snapshotRows = [
     { card_id: 'card-jp', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-10', amount: 4 },
     { card_id: 'card-jp', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-17', amount: 5.5 },
-    { card_id: 'card-us', provider: 'tcgplayer', variant: 'holofoil', currency: 'USD', snapshot_date: '2026-10-18', amount: 12 }
+    { card_id: 'card-us', provider: 'tcgplayer', variant: 'holofoil', currency: 'USD', snapshot_date: '2026-10-18', amount: 12 },
+    { card_id: 'card-us', provider: 'cardmarket', variant: '', currency: 'EUR', snapshot_date: '2026-10-18', amount: 5550 }
   ];
   const snapshotQueries = [];
   const mockSupabase = createServer((req, res) => {
@@ -78,6 +79,7 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
     req.resume();
     req.on('end', () => {
       let status = 200, body = [];
+      if (table === 'price_products_shared') body = ['card-us'];
       if (table === 'price_snapshots') {
         snapshotQueries.push(url.searchParams);
         const ids = (url.searchParams.get('card_id') || '').replace(/^in\.\(|\)$/g, '').split(',').map(x => x.replaceAll('"', ''));
@@ -102,7 +104,7 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
       ['card-jp', [['cardmarket', 'holo', 5.5, 220, '2026-10-17']]],
       ['card-us', [['tcgplayer', 'holofoil', 12, 384, '2026-10-18']]],
       ['card-none', []]
-    ]);
+    ], '和別張卡共用 Cardmarket 商品的歐元價不列，TCGplayer 照列');
     assert.equal(ok.body.data.meta.exchangeRates.source, 'ExchangeRate-API');
     assert.equal(snapshotQueries.length, 1, 'one indexed query for the whole batch');
     assert.equal(snapshotQueries[0].get('card_id'), 'in.("card-jp","card-us","card-none")');
