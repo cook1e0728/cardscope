@@ -22,7 +22,7 @@ export const GROUP_OVERRIDES = {
   'l3-b': 24024, 'mmb-p': 23985, 'mmb-s': 23986, ran: 24151, sa: 23860, 'sa-2': 23858, 'sa-3': 23862, 'sa-4': 23861, 'sa-5': 23857, sc: 23911,
   scs: 23854, 'scs-2': 23855, si: 23859, snpo: 23987, snpr: 23988, so: 23830, sval: 23809, svam: 23807, svaw: 23808, 'xy1-bx': 23914, 'xy1-by': 23915,
   'xy10-b': 23913, 'xy6-b': 23923, 'xy7-b': 23924, 'xy9-b': 23927, pmcg1: 23721, pmcg2: 23722, pmcg3: 23723, pmcg4: 23724, pmcg5: 23725,
-  pmcg6: 23726, sm1p: 23880, sm2p: 23693, sm3p: 23694, sm4p: 23707, sm5p: 23695, svls: 23793, play: 24155
+  pmcg6: 23726, sm1p: 23880, sm2p: 23693, sm3p: 23694, sm4p: 23707, sm5p: 23695, svls: 23793
 };
 const JA_EN = JSON.parse(readFileSync(new URL('../data/pokemon-ja-en.json', import.meta.url), 'utf8'));
 const USER_AGENT = 'CardSeek/1.0 (+https://cardseektcg.com)';
@@ -74,22 +74,28 @@ export function mapGroupsByCode(groups) {
 
 // 我們的卡 [{id, number, name}] 對 TCGCSV 的商品與價格；回傳 [{cardId, productId, variant, amount}]。
 export function matchGroupPrices(cards, products, prices) {
-  const listed = (products || []).filter(p => !isMirror(p));
+  // 從 TCGplayer 補進來的老卡帶商品編號，直接對；其餘照卡號或卡名。
+  const linked = (cards || []).filter(card => card?.product), listed = (products || []).filter(p => !isMirror(p));
+  cards = (cards || []).filter(card => !card?.product);
   const byName = !listed.some(productNumber);
   const theirs = uniqueBy(listed, byName ? p => enKey(p.name) : p => leadingNumber(productNumber(p)));
   const ours = uniqueBy(cards, byName ? card => englishKey(card?.name) : card => leadingNumber(card?.number));
   const priceRows = new Map();
   for (const row of prices || []) { if (!priceRows.has(row.productId)) priceRows.set(row.productId, []); priceRows.get(row.productId).push(row); }
   const out = [];
+  const add = (card, productId) => {
+    for (const row of priceRows.get(productId) || []) {
+      const amount = Math.round(Number(row.marketPrice) * 100) / 100;
+      if (Number.isFinite(amount) && amount > 0) out.push({ cardId: card.id, productId, variant: `tcgcsv-${slug(row.subTypeName)}`, amount });
+    }
+  };
+  for (const card of linked) add(card, Number(card.product));
   for (const [n, card] of ours) {
     const product = theirs.get(n);
     if (!card || !product) continue;
     const species = speciesOf(card.name);
     if (species && !enKey(product.name).includes(species)) continue;
-    for (const row of priceRows.get(product.productId) || []) {
-      const amount = Math.round(Number(row.marketPrice) * 100) / 100;
-      if (Number.isFinite(amount) && amount > 0) out.push({ cardId: card.id, productId: product.productId, variant: `tcgcsv-${slug(row.subTypeName)}`, amount });
-    }
+    add(card, product.productId);
   }
   return out;
 }
@@ -114,7 +120,7 @@ export async function runTcgcsvPricing({ db, fetchFn = globalThis.fetch, now = (
   const groups = mapGroupsByCode(await get('groups')), fetched = new Map();
   for (const target of targets || []) {
     const code = String(target.official_code || '').toLowerCase();
-    const groupId = GROUP_OVERRIDES[code] ?? groups.get(code);
+    const groupId = target.group_id ?? GROUP_OVERRIDES[code] ?? groups.get(code);
     if (!groupId) { result.unmapped++; continue; }
     // 幾副牌組共用同一個 TCGCSV 系列，只抓一次。
     if (!fetched.has(groupId)) fetched.set(groupId, [await get(`${groupId}/products`), await get(`${groupId}/prices`)]);

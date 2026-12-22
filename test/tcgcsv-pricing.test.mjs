@@ -57,3 +57,10 @@ test('寫入沿用快照規則：沒變不寫、跌破 0.5 照寫一筆', async 
   assert.deepEqual(writes.map(w => [w.card_id, w.variant, w.amount, w.snapshot_date]), [['b', 'tcgcsv-normal', 0.3, today]]);
   assert.deepEqual(result.skipped, { unchanged: 1, below: 1 });
 });
+
+test('帶商品編號的老卡直接用編號對價格，沒有卡號也可以；系列用資料庫給的 groupId', async () => {
+  const db = async path => path === '/rpc/price_tcgcsv_targets' ? [{ official_code: 'neo1', group_id: 23727, cards: [{ id: 'a', number: null, name: 'チコリータ', product: '9' }, { id: 'b', number: null, name: 'ワニノコ', product: '8' }] }] : null;
+  const files = { groups: [], '23727/products': [{ productId: 9, name: 'Chikorita', extendedData: [] }], '23727/prices': [price(9)] };
+  const result = await runTcgcsvPricing({ db, dryRun: true, gapMs: 0, log: {}, fetchFn: async url => ({ ok: true, json: async () => ({ results: files[url.split('/85/')[1]] }) }) });
+  assert.deepEqual(result.samples.map(m => [m.cardId, m.productId, m.amount]), [['a', 9, 9]]);
+});
