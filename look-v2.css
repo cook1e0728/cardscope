@@ -1222,6 +1222,20 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .dqs-main,html.look-clean #detail .dqs-main{color:var(--v2-surface)}
 .dqs-main:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
 .dqs-hint{margin:0;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.snk-versions,.snk-guide ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.snk-versions{margin-bottom:8px}
+.snk-versions li+li{padding-top:4px;border-top:1px solid var(--v2-line)}
+.snk-versions a{display:flex;align-items:center;min-height:44px;color:var(--v2-ink);overflow-wrap:anywhere}
+.snk-guide summary{display:flex;align-items:center;gap:6px;min-height:44px;width:fit-content;color:var(--v2-ink);list-style:none;cursor:pointer}
+.snk-guide summary::-webkit-details-marker{display:none}
+.snk-guide summary::after{content:"▾";color:var(--v2-ink-2)}
+.snk-guide[open] summary::after{transform:rotate(180deg)}
+.snk-guide summary:focus-visible,.snk-versions a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.snk-guide li{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start}
+.snk-guide li span{word-break:keep-all;overflow-wrap:anywhere}
+.snk-guide li b{display:block;color:var(--v2-ink)}
+.snk-guide svg{fill:var(--v2-ink)}
+.snk-guide .snk-hole{fill:var(--v2-surface)}
 .detail-my-price{display:grid;gap:4px}
 .detail-my-price label{display:grid;gap:4px;font-size:var(--fs-sub);font-weight:700}
 .detail-my-price input{width:100%;max-width:240px;min-height:44px;padding:0 10px;border:1px solid var(--v2-field);border-radius:10px;background:var(--v2-surface);color:var(--v2-ink);font:inherit;font-size:16px;font-weight:400;box-sizing:border-box}
