@@ -37,7 +37,7 @@ function harness({ fetch, mode = 'panel', tiles = () => [], scrollBy = () => {} 
   const dom = makeDom();
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
-    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : fetch(url)),
+    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(null)) : fetch(url)),
     matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:600px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
     setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
     localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }

@@ -166,7 +166,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 |---|---|---|---|
 | eBay 現售掛牌價 | eBay 官方 Browse API，開卡時才查、不存進資料庫；只顯示標題含卡號的固定價刊登（鑑定卡標題排除），照 eBay 回傳順序列前 5 筆，不依價格重排；縮圖、標題、賣家都屬該筆刊登，連回 eBay；有 eBay 使用者協議連結；不是分潤連結。只有同時有英文名、且卡號格式合規的卡才會查（例如航海王 OP05-060 這類卡號不查）。 | 現售的掛牌價，不是成交價，不會和參考價混在同一列。 | 已上線（需金鑰；未設金鑰時顯示「目前沒有開放」） |
 | eBay 鑑定卡成交價 | 只有寶可夢；PokemonPriceTracker 彙整 eBay、Fanatics 的成交紀錄，開卡時才查、不儲存。 | PSA、BGS、CGC 等鑑定卡的成交價，第三方彙整、未驗證；沒有裸卡成交價。台版與其他遊戲寫「目前沒有成交資料來源」。 | 已上線，不是每張卡都有 |
-| SNKRDUNK（日本） | 只有連結：詳細頁「到 SNKRDUNK 查看」連到它的搜尋頁；CardScope 不向它要資料，也不收它的圖片與文字。 | 不顯示。它的規約禁止擷取，我們還沒有取得書面授權（詢問信尚未寄出，寄出前不寫「已申請」）。 | 僅外連 |
+| SNKRDUNK（日本） | 每天收集部分寶可夢熱門卡的賣家最低開價（A 品與 PSA10），只存價格、商品編號與收集日期，不收它的圖片與文字。 | 顯示賣家最低開價，不是成交價。CardSeek 和它沒有合作關係，也沒有取得授權；超過 7 天沒更新就不顯示。（ADR 0068） | 已上線（詳細頁） |
 
 ### 貼上用的標記草稿
 
@@ -207,7 +207,7 @@ CSP 不必改：頁面只有文字與連結，沒有新圖片或腳本。
 來源登記：data/source-registry.json（version 3，reviewedAt 2026-11-18）。啟用的 runtime 來源：pokemontcg、tcgdex-zh-tw、tcgdex-pricing、ygoprodeck、onepiece-official-runtime、weiss-schwarz-official、haikyu-official、dbs-fw-official、yugioh-neuron、ebay、pokemonpricetracker、exchangerate-api。
   - 註冊表沒有 pokemon-card-official-jp、pokemon-tw-official、yugioh-official-us、optcg-api 的 sources 列，只在 imageDisplayPolicies 與 ui-enhancements.js 第 544 行 DETAIL_SOURCE_NAMES 出現；這四個的事實取自下列 ADR，不是註冊表。lead 若要嚴格以註冊表為準，這是一個缺口。
   - optcg-api：只出現在 data/catalog.json、註冊表政策與前端名稱表，原始碼沒有現行 provider；表格沒列。
-  - ebay：2026-11-18 已上線（providers/ebay-listings.mjs、/api/ebay-listings、price-timeline.js 的 ebayMarkup；ADR 0058）。早期寫「沒有 eBay」已過時。pokemonpricetracker 同日補登註冊表。snkrdunk：只外連，test/snkrdunk-no-fetch.test.mjs 擋住任何對它的請求。
+  - ebay：2026-11-18 已上線（providers/ebay-listings.mjs、/api/ebay-listings、price-timeline.js 的 ebayMarkup；ADR 0058）。早期寫「沒有 eBay」已過時。pokemonpricetracker 同日補登註冊表。snkrdunk：2026-12-23 起顯示站外收集的賣家開價（ADR 0068）；test/snkrdunk-no-fetch.test.mjs 仍擋住站上程式對它的請求。
   - 遊々亭（yuyutei）：2026-10-12 回信拒絕任何重用，collectionEnabled false；表格沒列。
 
 寶可夢：
