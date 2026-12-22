@@ -11,6 +11,8 @@
 
 **剛上線：** PR #221 頂欄修正（`look-archive.css`）：導覽不再疊在搜尋框上；寬度 761～1200 收起「我的收藏冊」鈕、761～999 收成標誌與圖示，帳號鈕不再被切到。正式站已用 ego 檢查首頁、行情、收藏冊、搜尋結果，寬度 390～1920 無重疊、無超出。
 
+**日版老卡大量補卡（2026-12-23）：** 121 個系列、5,105 張寫進主庫（neo、VS、web、e、ADV、PCG 全世代，DP～SM 特典，牌組、販賣機卡、活動特典），含站長要的 `004/PLAY`、`005/PLAY`。計畫檔 `docs/evidence/curated/pokemon-jp-old-20261223/plan.json`，匯入 `scripts/import-pokemon-jp-tcgplayer.mjs`（可重跑，只新增）；範圍、來源、沒收的項目在 `docs/research/pokemon-old-era-coverage.md` 第 5 章。照 ADR 0062 不和英文版合併。migration 20261223020000 已套用；TCGCSV 價格每天 02:50 用商品編號對價（跑在 GitHub Actions，合併即生效，不用部署 Worker）。沒圖 438 張、約 1,390 張沒有中文名，不自行翻譯。資料庫 392 → 400 MB，警戒線 430 MB。
+
 **這一輪上線的（價格）**
 - 鞋店賣家最低開價（ADR 0068，2026-12-23 站長決定放寬並上線，同日擴大到六個遊戲）：約 330 張熱門卡，日版、台版卡片頁鞋店按鈕下面顯示 A 品與 PSA10，附圖解。遊戲王逐項標版本。航海王每出新系列，要在站長電腦的配對程式 `other_games.py` 的 `PACKS` 加一行，否則新系列不會有開價。資料由站長桌機排程 `SnkrdunkDailyCards` 每天 05:30 收集後寫進 KV `snkrdunk-prices:v1`（7 天到期）。下架步驟在 ADR 0068「撤回」。
 - TCGCSV 日版價格：每天台灣 02:50 自動跑，6,485 張卡有參考價。306 個系列都對上；hsm、hst、hspm、hspp、hspt、ran 目前沒有價格。

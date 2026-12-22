@@ -74,22 +74,28 @@ export function mapGroupsByCode(groups) {
 
 // 我們的卡 [{id, number, name}] 對 TCGCSV 的商品與價格；回傳 [{cardId, productId, variant, amount}]。
 export function matchGroupPrices(cards, products, prices) {
-  const listed = (products || []).filter(p => !isMirror(p));
+  // 從 TCGplayer 補進來的老卡帶商品編號，直接對；其餘照卡號或卡名。
+  const linked = (cards || []).filter(card => card?.product), listed = (products || []).filter(p => !isMirror(p));
+  cards = (cards || []).filter(card => !card?.product);
   const byName = !listed.some(productNumber);
   const theirs = uniqueBy(listed, byName ? p => enKey(p.name) : p => leadingNumber(productNumber(p)));
   const ours = uniqueBy(cards, byName ? card => englishKey(card?.name) : card => leadingNumber(card?.number));
   const priceRows = new Map();
   for (const row of prices || []) { if (!priceRows.has(row.productId)) priceRows.set(row.productId, []); priceRows.get(row.productId).push(row); }
   const out = [];
+  const add = (card, productId) => {
+    for (const row of priceRows.get(productId) || []) {
+      const amount = Math.round(Number(row.marketPrice) * 100) / 100;
+      if (Number.isFinite(amount) && amount > 0) out.push({ cardId: card.id, productId, variant: `tcgcsv-${slug(row.subTypeName)}`, amount });
+    }
+  };
+  for (const card of linked) add(card, Number(card.product));
   for (const [n, card] of ours) {
     const product = theirs.get(n);
     if (!card || !product) continue;
     const species = speciesOf(card.name);
     if (species && !enKey(product.name).includes(species)) continue;
-    for (const row of priceRows.get(product.productId) || []) {
-      const amount = Math.round(Number(row.marketPrice) * 100) / 100;
-      if (Number.isFinite(amount) && amount > 0) out.push({ cardId: card.id, productId: product.productId, variant: `tcgcsv-${slug(row.subTypeName)}`, amount });
-    }
+    add(card, product.productId);
   }
   return out;
 }
@@ -114,7 +120,7 @@ export async function runTcgcsvPricing({ db, fetchFn = globalThis.fetch, now = (
   const groups = mapGroupsByCode(await get('groups')), fetched = new Map();
   for (const target of targets || []) {
     const code = String(target.official_code || '').toLowerCase();
-    const groupId = GROUP_OVERRIDES[code] ?? groups.get(code);
+    const groupId = target.group_id ?? GROUP_OVERRIDES[code] ?? groups.get(code);
     if (!groupId) { result.unmapped++; continue; }
     // 幾副牌組共用同一個 TCGCSV 系列，只抓一次。
     if (!fetched.has(groupId)) fetched.set(groupId, [await get(`${groupId}/products`), await get(`${groupId}/prices`)]);
