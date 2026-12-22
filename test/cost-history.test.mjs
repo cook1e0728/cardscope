@@ -289,6 +289,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
   assert.match(html1, /Cardmarket 參考價 NT\$ 1,500，成本 NT\$ 1,000，帳面 \+NT\$ 500（\+50%）/);
   assert.match(html1, /TCGplayer 參考價 NT\$ 800，成本 NT\$ 1,000，帳面 −NT\$ 200（−20%）/);
   assert.match(html1, /只比較同時有成本與參考價的卡；參考價不是成交價。/);
+  assert.match(html1, /TCGplayer 參考價大約是近全新品相的行情/);
   assert.match(html1, /明天起會開始畫走勢（每天開收藏頁記一次）/);
   assert.doesNotMatch(html1, /<svg/);
 

@@ -266,6 +266,7 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     assert.deepEqual(us.records.map(r => [r.market, r.variant, r.priceType, r.amount, r.currency, r.providerCardId, r.language]), [['TCGplayer', 'holofoil', 'market', 7.92, 'USD', 'sv03.5-006', 'en-US'], ['TCGplayer', 'holofoil', 'listing', 5.75, 'USD', 'sv03.5-006', 'en-US']]);
     assert.equal(us.records[0].cardName, 'Charizard ex');
     assert.deepEqual(us.records.map(r => r.region), ['US', 'US']);
+    assert.deepEqual(us.records.map(r => r.cardId), ['pokemon-pokemontcg-sv3pt5-6', 'pokemon-pokemontcg-sv3pt5-6']);
 
     const noExact = await market('yugioh-dm');
     assert.deepEqual(noExact.records, [], 'no exact-name match: no price, and never the first search result');
@@ -281,4 +282,11 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     await closeHttpServer(mockSupabase);
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('tcgdexLookups: every lookup carries the card id of its own printing, so a US price is never filed under the Japanese card', async () => {
+  const { tcgdexLookups } = await import('../providers/catalog-core.mjs');
+  const jp = { source: 'tcgdex-ja', providerId: 'SV2a-006', region: 'JP', cardId: 'jp-1', localSetCode: 'SV2a', localCardNumber: '006' };
+  const us = { source: 'pokemontcg', providerId: 'sv3pt5-6', region: 'US', cardId: 'us-1', localSetCode: 'sv3pt5', localCardNumber: '6', nameEn: 'Charizard ex' };
+  assert.deepEqual(tcgdexLookups({ id: 'jp-1', nameEn: 'Charizard ex', printings: [jp, us] }).map(x => [x.id, x.cardId]), [['SV2a-006', 'jp-1'], ['sv03.5-006', 'us-1']]);
 });

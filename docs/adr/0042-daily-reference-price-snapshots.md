@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: amended
 ---
 
 # 每天存參考價快照，只存有變動的值，為之後的參考價走勢累積資料
@@ -36,3 +36,14 @@ status: accepted
 ## 後續（2026-10-20）
 
 容量問題的結構性解法見 ADR 0046：`price_snapshots` 只留最近 30 天，更舊的列封存到私有 Storage bucket（寫入、讀回驗證後才刪），走勢請求合併兩邊；快照輪次在資料庫 ≥ 440 MiB 時自動暫停。本 ADR 的寫入規則（≥ 2% 或滿 7 天、低於 0.5 不存）不變。
+
+## 修訂（2026-12-22 整理）
+
+- 執行位置：Render 已停用，改由 GitHub Actions 的 `background-jobs.yml` 執行。每 6 小時檢查一次，當天已完成就結束；沒完成就從 cursor 接續。
+- 保留天數：資料庫只留最近 16 天，更舊的列封存到 Storage（ADR 0046 原訂 30 天，2026-11-26 縮短）。資料庫達 440 MiB 時自動暫停，取代上面的 450 MB。
+- 跌破 0.5 門檻時往回看 16 天，不是 7 天（2026-12-22 修）。
+- Cardmarket 三個讀數差太多（不可信）的價格不寫入（ADR 0066）。
+- `price_snapshots` 還有兩種不是 TCGdex 來的 TCGplayer 列，用 variant 前綴區分：
+  - `tcgcsv-*`：TCGCSV，每天更新。
+  - `tcgapi-*`：TCG API，限非商業使用；2026-12-22 起不排程，營利前要刪除。
+- 參考價有效視窗是 14 天（ADR 0064）。

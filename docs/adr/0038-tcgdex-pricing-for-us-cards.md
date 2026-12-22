@@ -1,10 +1,12 @@
 ---
-status: accepted
+status: amended
 ---
 
 # 美版寶可夢以系列對照表找到 TCGdex 英文卡，顯示 TCGplayer 與 Cardmarket 參考價
 
 **狀態：已採用（2026-10-13，依使用者「決策照建議執行」的授權）。擴大 ADR 0036 的範圍；同一來源（`tcgdex-pricing`，已登記為 risk-accepted），不是新來源。**
+
+**修訂（2026-12-22 整理）：** 對照表現有 173 個系列；新鮮度改為 14 天（ADR 0064）；Cardmarket 紀錄附 avg7／avg30（ADR 0054）並依此分級（ADR 0066）；TCGplayer 參考價標「近全新品相」（PR #214）。沒有 Cardmarket 價格的美版卡，卡牆也改用 TCGplayer 快照（migration 20261222200000，多約 3,300 張有價格）。每筆即時價的 `cardId` 是它自己那個版本，不是目前開啟的卡。
 
 美版寶可夢（PokemonTCG 資料，約 2 萬張）一直沒有價格。TCGdex 英文 API（`api.tcgdex.net/v2/en/cards/<id>`）在 `variants_detailed[].pricing` 同時提供 Cardmarket（EUR）與 TCGplayer（USD）；TCGplayer 是美版卡的主要市場。但 TCGdex 的系列 ID 與 PokemonTCG 不同（`sv03.5` 對 `sv3pt5`），卡號補零方式也依系列而異。
 

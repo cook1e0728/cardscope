@@ -136,7 +136,7 @@ export function pickTier(body, number, { altArt = false, tier, name = '', japane
 
 const taipeiDay = ms => new Date(ms + 8 * 3600e3).toISOString().slice(0, 10);
 
-// shortcut: token、快取、每日計數都只在記憶體，Render 重啟會歸零，所以上限設得遠低於官方額度。
+// shortcut: token、快取、每日計數都只在記憶體，行程重啟會歸零（正式站的 Worker 另把計數寫進 KV），所以上限設得低於官方額度。
 export function createEbayListings({ clientId, clientSecret, fetchFn, now = () => Date.now(), dailyLimit = EBAY_DAILY_LOOKUPS, maxEntries = 500, ttlMs = EBAY_TTL_MS }) {
   const caches = new Map();
   let day = '', used = 0, token = null, tokenPending = null;
