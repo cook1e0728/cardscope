@@ -178,13 +178,16 @@ function otherPlatformPrices(primary,platforms,market,gameId,viewingRegion){
   return out;
 }
 // 參考價下方的「去哪查行情」：冷門卡常沒有 Cardmarket 紀錄，日本實際行情要看 SNKRDUNK、メルカリ、卡店。只是搜尋連結，不讀取價格；目前看的版本那一區排前面。
-function detailQuickShopsMarkup(card,region){
+// 日版、台版卡把 SNKRDUNK（台灣玩家說的鞋店）放成主按鈕，下面接「我的參考價」：看完行情自己填回來，只存在自己的收藏。
+function detailQuickShopsMarkup(card,region,collectKey=''){
   const pt=window.PriceTimeline;if(!pt?.shopSearchLinks)return '';
-  const links=pt.shopSearchLinks(card,card?.game),snk=pt.snkrdunkUrl?.(card);
-  const groups={jp:[...(snk?[{label:'SNKRDUNK',url:snk}]:[]),...links.filter(x=>x.region==='jp')],tw:links.filter(x=>x.region==='tw')};
+  const links=pt.shopSearchLinks(card,card?.game),snk=pt.snkrdunkUrl?.(card),lead=snk&&(region==='JP'||region==='TW');
+  const groups={jp:[...(snk&&!lead?[{label:'SNKRDUNK',url:snk}]:[]),...links.filter(x=>x.region==='jp')],tw:links.filter(x=>x.region==='tw')};
   const order=region==='TW'?['tw','jp']:['jp','tw'],titles={jp:t('日本'),tw:t('台灣')};
   const rows=order.filter(k=>groups[k].length).map(k=>`<div class="dqs-row"><span class="dqs-region">${titles[k]}</span>${groups[k].map(x=>`<a class="dqs-link" href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`).join('');
-  return rows?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${rows}</div>`:'';
+  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><p class="dqs-hint">${region==='TW'?t('鞋店是日版行情，不是台版價格。CardSeek 不讀取它的價格。'):t('CardSeek 不讀取鞋店的價格。')}</p>`:'';
+  const mine=collectKey?`<div class="detail-my-price" data-my-price="${e(collectKey)}"></div>`:'';
+  return rows||leadHtml||mine?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${leadHtml}${mine}${rows}</div>`:'';
 }
 // ADR 0066：頭條對應的即時紀錄可信度（high／low／unreliable）；對不到就是空字串，照舊顯示。
 function headlineConfidence(primary,records){
@@ -272,7 +275,7 @@ function touchMeta(key){
   const qty=watchQuantity(key),meta=watchlistMeta[key];
   if(!qty&&!meta?.wish){delete watchlistMeta[key];return}
   if(meta&&meta.trade>0){if(!qty)delete meta.trade;else if(meta.trade>qty)meta.trade=qty}
-  if(meta&&!qty&&meta.cost)delete meta.cost;
+  if(meta&&!qty){delete meta.cost;delete meta.refJpy;delete meta.refDate}
   const card=renderedCards.get(key)||allKnownCards().find(item=>String(item.id)===key);
   if(card&&!card.__collection)watchlistMeta[key]={...watchlistMeta[key],...cardSnapshot(card,key),v:1};
 }
@@ -613,7 +616,7 @@ function setCollectionState(state){
 }
 
 // ☆ 與詳細頁的按鈕共用：未收藏 → 收藏；已收藏 → 直接取消。只有填過品況、版本或備註時先問，因為取消會一併刪掉（避免資料遺失）。回傳是否有變動。
-const hasCollectionNotes=key=>{const meta=watchlistMeta[String(key)];return Boolean(meta&&(meta.condition||meta.finish||meta.note||meta.cost>0))};
+const hasCollectionNotes=key=>{const meta=watchlistMeta[String(key)];return Boolean(meta&&(meta.condition||meta.finish||meta.note||meta.cost>0||meta.refJpy>0))};
 function toggleFavorite(id){
   const key=String(id),quantity=watchQuantity(key);
   if(!quantity){setWatchQuantity(key,1);return true}
@@ -779,8 +782,8 @@ function renderWatchlistSummary(){
 function csvCell(value){let text=String(value??'');if(/^[\s]*[=+@-]/.test(text))text="'"+text;return `"${text.replace(/"/g,'""')}"`}
 function downloadWatchlistCsv(){
   const items=typeof collectionEntries==='function'?collectionEntries():collectionItems();if(!items.length)return;
-  const header=['卡片 ID','名稱','原名','官方卡號','稀有度','數量','已驗證價格幣別','已驗證單價','已驗證小計','品況','版本','備註','作品層 ID','系列 ID','遊戲','地區','願望單','可換張數','購入成本'];
-  const rows=items.map(item=>{const id=item.id,quantity=item.quantity||0,card=cardForWatch(id),price=card&&!card.__watchlistSnapshot&&priceFor(card),amount=price&&Number(price.price),valid=Number.isFinite(amount)&&price.currency,known=card&&(!card.__watchlistSnapshot||card.v);return[id,known?name(card):'卡片資料待載入',known?original(card):'',known?(card.__watchlistSnapshot?card.officialCardNumber:cardNumberLabel(card)):'',known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'',quantity,valid?price.currency:'',valid?amount:'',valid?amount*quantity:'',CS.CONDITIONS.find(([key])=>key===item.condition)?.[1]||'',item.finish,item.note,item.canonicalId,item.seriesId||'',item.game||'',item.region||'',item.wish?'是':'',item.trade||'',item.cost||''].map(csvCell).join(',')});
+  const header=['卡片 ID','名稱','原名','官方卡號','稀有度','數量','已驗證價格幣別','已驗證單價','已驗證小計','品況','版本','備註','作品層 ID','系列 ID','遊戲','地區','願望單','可換張數','購入成本','我的參考價（日圓）','我的參考價日期'];
+  const rows=items.map(item=>{const id=item.id,quantity=item.quantity||0,card=cardForWatch(id),price=card&&!card.__watchlistSnapshot&&priceFor(card),amount=price&&Number(price.price),valid=Number.isFinite(amount)&&price.currency,known=card&&(!card.__watchlistSnapshot||card.v);return[id,known?name(card):'卡片資料待載入',known?original(card):'',known?(card.__watchlistSnapshot?card.officialCardNumber:cardNumberLabel(card)):'',known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'',quantity,valid?price.currency:'',valid?amount:'',valid?amount*quantity:'',CS.CONDITIONS.find(([key])=>key===item.condition)?.[1]||'',item.finish,item.note,item.canonicalId,item.seriesId||'',item.game||'',item.region||'',item.wish?'是':'',item.trade||'',item.cost||'',item.refJpy||'',item.refDate||''].map(csvCell).join(',')});
   downloadFile('cardscope-watchlist.csv','text/csv;charset=utf-8',`\uFEFF${[header.map(csvCell).join(','),...rows].join('\r\n')}`);
 }
 
@@ -1346,6 +1349,8 @@ function renderDetailCollect(){
   slot.innerHTML=wishBtn;
   if(quantity)slot.innerHTML+=collectionEditorHtml(key);
   slot.oninput=event=>{if(event.target.dataset?.collField)onCollectionField(event.target,key)};
+  const mine=document.querySelector('#detail [data-my-price]');
+  if(mine?.dataset.myPrice===key){mine.innerHTML=myPriceHtml(key);mine.oninput=slot.oninput}
   slot.onchange=event=>{const pick=event.target.dataset?.collPick;if(pick&&event.target.value)chooseCollectionVersion(pick,event.target.value)};
   slot.onclick=event=>{const act=event.target.closest('[data-collect-act]')?.dataset.collectAct;if(act==='toggle')toggleFavorite(key);else if(act==='wish')toggleWish(key);else if(act==='trade-inc'||act==='trade-dec'){setTrade(key,tradeQuantity(key)+(act==='trade-inc'?1:-1));if(!inCollectionView())renderDetailCollect()}};
   if(focused)(slot.querySelector(`[data-collect-act="${focused}"]`)||slot.querySelector('[data-collect-act="wish"]'))?.focus();
@@ -1694,7 +1699,7 @@ openCard=async function(id,options={}){
     const factsListHtml=`<dl class="card-identity">${hideZhPending||(zhPart.name&&!zhPart.note&&!["derived-same-name","derived-cross-series"].includes(c.metadata?.nameZhBasis))?"":`<div><dt>${t('中文名')}</dt><dd>${e(zhName)}${zhPart.note?` <small class="meta" title="${e(t('台版來源在名稱後附加的標記'))}">${e(zhPart.note)}</small>`:''}${c.nameZh&&['derived-same-name','derived-cross-series'].includes(c.metadata?.nameZhBasis)?` <small class="meta" title="${e(c.metadata.nameZhBasis==='derived-cross-series'?t('台版未收錄這張卡；中文名沿用其他系列同日文名卡片的台版官方名稱'):t('台版未收錄這張卡；中文名沿用同系列同日文名卡片的台版官方名稱'))}">${t('參考同名譯名')}</small>`:''}</dd></div>`}<div><dt>${t('卡號')}</dt><dd>${detailNumber(c,selectedPrinting)}${listingNote(c)}</dd></div><div><dt>${t('稀有度')}</dt><dd>${rarities}${ps.filter(p=>p.metadata?.rarityBeforeOfficial?.rarity&&p.rarity).map(p=>` <small class="meta" title="${e(t('依日本官方卡片資料修正；原資料來源標為 {rarity}',{rarity:p.metadata.rarityBeforeOfficial.rarity}))}">${e(t('{region}依官方修正（原資料為 {rarity}）',{region:rn(p.region,c.game),rarity:p.metadata.rarityBeforeOfficial.rarity}))}</small>`).join('')}</dd></div>${cardMetadataRows(c)}</dl>`;
     const morePanelHtml=`<details class="dpanel dpanel-more"><summary>${t('版本與資料來源')}</summary><div class="dpanel-more-body">${factsListHtml}<div class="dpanel-more-versions"><h4 class="dpanel-sub-title">${t('收錄版本')}</h4>${tipMarkup(t('收錄版本的顯示規則'),t('每個版本分別標示語言、卡號與稀有度；沒有日版時依序顯示台版、美版、韓版或其他版本。'))}<div class="version-list">${versions||`<div class="state">${t('版本待補')}</div>`}</div></div>${detailInfoMeta(c,ps,selectedPrinting)}${officialRulesLink(c,selectedPrinting)}</div></details>`;
     const keepScroll=options.keepPosition?{box:box.scrollTop||0,visual:box.querySelector('.detail-visual')?.scrollTop||0,related:box.querySelector('.detail-related')?.scrollTop||0}:null;
-    const thumbFrom=versionThumbState(box);box.removeAttribute('aria-busy');box.innerHTML=`${detailCrumbs}<div class="detail detail-flow" data-ip="${e(gid)}"><div class="detail-visual"><div class="detail-visual-stage"><div class="detail-art tilt-card" ${artAttrs}><div class="tilt-card-surface">${resilientImage(standIn?'':detailImageUrl,name(c),t('這張卡尚未收錄可公開顯示的圖片'),{...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,fallbacks:[...detailImageSources,...(c.fallbackImageUrls||[])]})}<span class="tilt-shine" aria-hidden="true"></span></div></div></div><div class="detail-position">${detailImageUrl?`<small class="meta detail-zoom-hint">${t('點擊卡圖可放大')}</small>`:`<small class="meta">${t('圖片來源待補')}</small>`}</div>${versionChips}${standIn?`<p class="detail-standin" role="status">${e(t('{region}卡圖還沒收錄，先顯示{from}的圖。',{region:rn(selectedPrinting.region,c.game),from:rn(standInFrom.region,c.game)}))}</p>`:''}<div class="detail-actions"><div class="detail-collect" data-detail-collect="${e(collectKey)}" role="group" aria-label="${e(t('我的收藏'))}"></div>${copyText?`<button type="button" class="detail-copy-btn" data-detail-copy="${e(copyText)}">${t('複製卡名／卡號')}</button>`:''}</div><p class="detail-ip">${e(c.game?.nameZh?t(c.game.nameZh):G(c.game).nameZh?t(G(c.game).nameZh):c.game)}</p></div><div class="detail-flow-main"><div class="detail-head"><div class="detail-title-row"><h2>${e(name(c))}</h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle" aria-pressed="false"></button></div>${subname?`<div class="detail-subname">${e(subname)}</div>`:''}</div>${detailKeyFacts(c,selectedPrinting)}<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><div class="detail-headline-box"><h3 class="detail-section-title sr-only" id="detailPriceTitle" tabindex="-1">${t('價格')}</h3><div class="detail-headline-price" data-price-headline aria-busy="true">${detailHeadlineMarkup({loading:true})}</div></div>${detailQuickShopsMarkup(c,viewingRegion)}<div data-price-body aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div></section>${cardTextBlock(c)}${morePanelHtml}</div></div>`;
+    const thumbFrom=versionThumbState(box);box.removeAttribute('aria-busy');box.innerHTML=`${detailCrumbs}<div class="detail detail-flow" data-ip="${e(gid)}"><div class="detail-visual"><div class="detail-visual-stage"><div class="detail-art tilt-card" ${artAttrs}><div class="tilt-card-surface">${resilientImage(standIn?'':detailImageUrl,name(c),t('這張卡尚未收錄可公開顯示的圖片'),{...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,fallbacks:[...detailImageSources,...(c.fallbackImageUrls||[])]})}<span class="tilt-shine" aria-hidden="true"></span></div></div></div><div class="detail-position">${detailImageUrl?`<small class="meta detail-zoom-hint">${t('點擊卡圖可放大')}</small>`:`<small class="meta">${t('圖片來源待補')}</small>`}</div>${versionChips}${standIn?`<p class="detail-standin" role="status">${e(t('{region}卡圖還沒收錄，先顯示{from}的圖。',{region:rn(selectedPrinting.region,c.game),from:rn(standInFrom.region,c.game)}))}</p>`:''}<div class="detail-actions"><div class="detail-collect" data-detail-collect="${e(collectKey)}" role="group" aria-label="${e(t('我的收藏'))}"></div>${copyText?`<button type="button" class="detail-copy-btn" data-detail-copy="${e(copyText)}">${t('複製卡名／卡號')}</button>`:''}</div><p class="detail-ip">${e(c.game?.nameZh?t(c.game.nameZh):G(c.game).nameZh?t(G(c.game).nameZh):c.game)}</p></div><div class="detail-flow-main"><div class="detail-head"><div class="detail-title-row"><h2>${e(name(c))}</h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle" aria-pressed="false"></button></div>${subname?`<div class="detail-subname">${e(subname)}</div>`:''}</div>${detailKeyFacts(c,selectedPrinting)}<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><div class="detail-headline-box"><h3 class="detail-section-title sr-only" id="detailPriceTitle" tabindex="-1">${t('價格')}</h3><div class="detail-headline-price" data-price-headline aria-busy="true">${detailHeadlineMarkup({loading:true})}</div></div>${detailQuickShopsMarkup(c,viewingRegion,collectKey)}<div data-price-body aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div></section>${cardTextBlock(c)}${morePanelHtml}</div></div>`;
     renderedCards.set(collectKey,c);activateDetailInteractions();renderDetailCollect();
     const copyBtn=box.querySelector('[data-detail-copy]');if(copyBtn)copyBtn.addEventListener('click',()=>copyCardText(copyBtn.dataset.detailCopy,copyBtn));
     const copyIdBtn=box.querySelector('[data-copy-id]');if(copyIdBtn)copyIdBtn.addEventListener('click',()=>copyCardText(copyIdBtn.dataset.copyId,copyIdBtn));
@@ -1850,6 +1855,8 @@ nextStageStyle.textContent=`
   .tc-item-info{min-width:0;display:grid;gap:2px}
   .tc-item-name{font-weight:700;font-size:14px;overflow-wrap:anywhere}
   .tc-item-sub,.tc-item-price{font-size:12px;color:#5A5348;overflow-wrap:anywhere}
+  .tc-jpy{display:grid;gap:4px;margin-top:4px;font-size:12px;color:#5A5348}
+  .tc-jpy input{width:100%;max-width:180px;min-height:44px;padding:8px 10px;border:1px solid #B9AF9B;border-radius:8px;background:#fff;color:#1F1B16;font:inherit;font-size:16px;box-sizing:border-box}
   .tc-summary{display:grid;gap:6px;padding:10px 12px;border:1px solid #E7E1D4;border-radius:10px;background:#fff;font-variant-numeric:tabular-nums}
   .tc-summary p{margin:0;font-size:14px;overflow-wrap:anywhere}
   .tc-warn{color:#7A4F01;font-size:13px}
@@ -2060,7 +2067,26 @@ function shownFinish(item){return item.finish||CS.soleFinish((collectionUi.price
 function finishChoices(item){const seen=new Set(),keys=['',...(collectionUi.prices[item.id]||[]).map(price=>price.variant).filter(Boolean),...COMMON_FINISHES];if(item.finish&&!keys.some(key=>CS.finishKey(key)===CS.finishKey(item.finish)))keys.push(item.finish);return keys.filter(key=>!seen.has(CS.finishKey(key))&&seen.add(CS.finishKey(key)))}
 // 伺服器把超過 14 天的快照標 stale:true（與詳細頁及 DB RPC 同規則，ADR 0064）：估值只用新鮮的；過期的仍在 collectionUi.prices 裡，只在各卡列標「已過期」。
 // 依目前分頁（全部／願望單／可換）過濾後重算總值；願望單可能數量為 0，計價以 1 張代入。
-function collectionValuation(listMode=collectionUi?.filter?.list||''){const fresh={};for(const [id,list] of Object.entries(collectionUi.prices))fresh[id]=list.filter(price=>!price.stale);const owned=collectionItems().map(item=>({...item,quantity:item.quantity||1}));const entries=listMode==='wish'?(typeof collectionEntries==='function'?collectionEntries():owned).filter(item=>item.wish).map(item=>({...item,quantity:1})):listMode==='trade'?owned.filter(item=>item.trade>0):owned;return CS.valuate(entries,fresh)}
+function collectionValuation(listMode=collectionUi?.filter?.list||''){const fresh={};for(const [id,list] of Object.entries(collectionUi.prices))fresh[id]=list.filter(price=>!price.stale);const owned=collectionItems().map(item=>({...item,quantity:item.quantity||1}));const entries=listMode==='wish'?(typeof collectionEntries==='function'?collectionEntries():owned).filter(item=>item.wish).map(item=>({...item,quantity:1})):listMode==='trade'?owned.filter(item=>item.trade>0):owned;return{...CS.valuate(entries,fresh),mine:CS.refTotal(entries)}}
+// 日圓參考價的換算匯率：收藏頁查價時會一起拿到；其他頁第一次要用時才查一次，查不到就只顯示日圓。
+let jpyRate=0,jpyRateRequest=null,jpyRetryAt=0;
+function loadJpyRate(){
+  if(Date.now()<jpyRetryAt)return;// 剛失敗過：一分鐘內不再問，免得每打一個字就查一次
+  return jpyRateRequest??=fetch('/api/exchange-rates').then(r=>{if(!r.ok)throw Error(`HTTP ${r.status}`);return r.json()}).then(body=>{jpyRate=Number(body.data?.rates?.JPY)||0;if(jpyRate){refreshCollectionValue();renderTradeCalcSummary()}}).catch(()=>{jpyRateRequest=null;jpyRetryAt=Date.now()+60000});
+}
+function jpyText(jpy){
+  const rate=Number(collectionUi.priceMeta?.exchangeRates?.rates?.JPY)||jpyRate,yen=`¥${Math.round(jpy).toLocaleString('en-US')}`;
+  if(typeof I18N!=='undefined'&&I18N.lang==='ja')return yen;
+  if(!rate){loadJpyRate();return yen}
+  return yen+t('（約 {amount}）',{amount:localPrice(jpy*rate)});
+}
+const parseJpy=value=>Math.min(CS.LIMITS.refJpyMax,Number(String(value??'').normalize('NFKC').replace(/\D/g,''))||0);
+function myPriceNote(meta){return meta?.refJpy>0?[jpyText(meta.refJpy),meta.refDate?t('{date} 填寫',{date:meta.refDate}):''].filter(Boolean).join(' · '):t('只有你看得到，會用在收藏總值和面交計算機。')}
+function myPriceHtml(key){
+  if(!watchQuantity(key))return `<p class="dqs-hint">${t('收藏這張卡後，可以在這裡記下你查到的日圓價。')}</p>`;
+  const meta=watchlistMeta[key]||{};
+  return `<label>${t('我的參考價（日圓）')}<input type="text" inputmode="numeric" maxlength="11" value="${meta.refJpy>0?e(meta.refJpy):''}" data-coll-field="refJpy" aria-describedby="myPriceNote" autocomplete="off"></label><p class="dqs-hint" id="myPriceNote">${e(myPriceNote(meta))}</p>`;
+}
 function reasonText(id,reason){return watchlistMeta[id]?.ambiguous?t('請先選擇卡片版本'):COLLECTION_REASONS[reason]||''}
 function rowPriceHtml(item,valuation){
   const state=collectionUi.pricesState,entry=valuation.perEntry[item.id];
@@ -2077,13 +2103,14 @@ function valueHtml(valuation){
   const state=collectionUi.pricesState;
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
   if(!valuation?.total)return '';
-  if(state==='loading'||state==='idle')return `<h3>${t('參考總值')}</h3><p class="meta">${t('正在查詢參考價…')}</p>`;
-  if(state==='error')return `<h3>${t('參考總值')}</h3><p class="meta">${t('參考價暫時無法取得，不影響收藏本身。')}</p>`;
+  const mineBlock=valuation.mine?.entries>0?`<h3>${t('我的參考價')}</h3><p>${t('已填 {n} 款，合計',{n:valuation.mine.entries})} <b>${e(jpyText(valuation.mine.jpy))}</b></p><p class="meta">${t('你自己填的日圓價，和平台參考價分開算，不相加。')}</p>`:'';
+  if(state==='loading'||state==='idle')return `<h3>${t('參考總值')}</h3><p class="meta">${t('正在查詢參考價…')}</p>${mineBlock}`;
+  if(state==='error')return `<h3>${t('參考總值')}</h3><p class="meta">${t('參考價暫時無法取得，不影響收藏本身。')}</p>${mineBlock}`;
   const fx=collectionUi.priceMeta?.exchangeRates,sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>{const row=valuation.byProvider[key];return `<li><span>${t('{provider} 參考價小計',{provider:e(label)})}</span><b>${t('約 {amount}',{amount:e(fmtMoney(row.twd))})}</b><small>${t('{n} 款',{n:row.entries})}${row.missingFx?t('；{n} 款缺匯率未換算',{n:row.missingFx}):''}</small></li>`}).join('');
   const cost=valuation?.cost,costRows=cost?.entries>0?Object.entries(CS.PROVIDER_LABELS).filter(([key])=>cost.byProvider?.[key]).map(([key,label])=>{const row=cost.byProvider[key],a=Math.round(row.twd),b=Math.round(row.cost),diff=a-b,pct=b>0?Math.round(diff/b*100):0,sign=diff<0?'−':'+';return `<li>${t('{provider} 參考價 NT$ {price}，成本 NT$ {cost}，帳面 {sign}NT$ {diff}（{sign}{pct}%）',{provider:e(label),price:a.toLocaleString(),cost:b.toLocaleString(),sign,diff:Math.abs(diff).toLocaleString(),pct:Math.abs(pct)})}</li>`}).join(''):'';
   const costBlock=cost?.entries>0?`<h3>${t('購入成本')}</h3><p>${t('已填 {n} 款，合計',{n:cost.entries})} <b>NT$ ${Math.round(cost.total).toLocaleString()}</b></p>${costRows?`<ul class="coll-cost-list">${costRows}</ul>`:''}<p class="meta">${t('只比較同時有成本與參考價的卡；參考價不是成交價。')}</p>`:'';
   const historyBlock=collectionUi?.filter?.list?'':valueHistoryHtml(readValueHistory());
-  return `<h3>${t('參考總值')}</h3>${sums?`<ul class="coll-sums">${sums}</ul>`:`<p>${t('目前沒有可計入的參考價。')}</p>`}<p class="meta">${t('{counted}／{total} 款有參考價',{counted:valuation.counted,total:valuation.total})}${valuation.uncounted.length?t('；其餘 {n} 款未計入（原因標在各卡）',{n:valuation.uncounted.length}):''}。${valuation.dateFrom?t('快照日期 {from}{to}。',{from:e(valuation.dateFrom),to:valuation.dateTo!==valuation.dateFrom?t(' 至 {date}',{date:e(valuation.dateTo)}):''}):''}${t('不同來源不相加；品況不調整價格。')}${valuation.byProvider.tcgplayer?t('TCGplayer 參考價大約是近全新品相的行情，有磨損的卡通常便宜很多。'):''}${fx?.source==='fallback'?t('匯率為備用值，僅供概略。'):fx?.updatedAt?t('匯率日期 {date}。',{date:e(fx.updatedAt)}):''}</p><p class="meta">${e(collectionUi.priceMeta?.note?t(collectionUi.priceMeta.note):t('參考價不是成交價或台灣行情。'))}</p>${costBlock}${historyBlock}`;
+  return `<h3>${t('參考總值')}</h3>${sums?`<ul class="coll-sums">${sums}</ul>`:`<p>${t('目前沒有可計入的參考價。')}</p>`}<p class="meta">${t('{counted}／{total} 款有參考價',{counted:valuation.counted,total:valuation.total})}${valuation.uncounted.length?t('；其餘 {n} 款未計入（原因標在各卡）',{n:valuation.uncounted.length}):''}。${valuation.dateFrom?t('快照日期 {from}{to}。',{from:e(valuation.dateFrom),to:valuation.dateTo!==valuation.dateFrom?t(' 至 {date}',{date:e(valuation.dateTo)}):''}):''}${t('不同來源不相加；品況不調整價格。')}${valuation.byProvider.tcgplayer?t('TCGplayer 參考價大約是近全新品相的行情，有磨損的卡通常便宜很多。'):''}${fx?.source==='fallback'?t('匯率為備用值，僅供概略。'):fx?.updatedAt?t('匯率日期 {date}。',{date:e(fx.updatedAt)}):''}</p><p class="meta">${e(collectionUi.priceMeta?.note?t(collectionUi.priceMeta.note):t('參考價不是成交價或台灣行情。'))}</p>${mineBlock}${costBlock}${historyBlock}`;
 }
 // 總值歷史（只存在這台裝置）：每天開收藏頁查價成功時記一筆，最多保留 400 天。
 const VALUE_HISTORY_KEY='cardscope-value-history',VALUE_HISTORY_MAX=400,VALUE_HISTORY_DAY=/^\d{4}-\d{2}-\d{2}$/,VALUE_HISTORY_COLORS={cardmarket:'var(--v2-ink,#211C17)',tcgplayer:'#B8860B'};
@@ -2144,7 +2171,8 @@ function valueHistoryHtml(history){
 function collectionValueLine(valuation){
   const state=collectionUi.pricesState;
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
-  const cost=valuation?.cost?.entries>0?t('；已填成本 {n} 款 NT$ {amount}',{n:valuation.cost.entries,amount:Math.round(valuation.cost.total).toLocaleString()}):'';
+  const mine=valuation?.mine?.entries>0?t('；我的參考價 {n} 款 {amount}',{n:valuation.mine.entries,amount:jpyText(valuation.mine.jpy)}):'';
+  const cost=mine+(valuation?.cost?.entries>0?t('；已填成本 {n} 款 NT$ {amount}',{n:valuation.cost.entries,amount:Math.round(valuation.cost.total).toLocaleString()}):'');
   if(state==='loading'||state==='idle')return t('參考總值查詢中…')+cost;
   if(state==='error')return t('參考價暫時無法取得')+cost;
   const sums=Object.entries(CS.PROVIDER_LABELS).filter(([key])=>valuation.byProvider[key]).map(([key,label])=>t('{provider} 參考價約 {amount}',{provider:label,amount:fmtMoney(valuation.byProvider[key].twd)}));
@@ -2158,6 +2186,7 @@ function refreshCollectionValue(){
   if(count)count.textContent=list==='wish'?t('徵 {n} 張',{n:collectionEntries().filter(item=>item.wish).length}):list==='trade'?t('可換 {n} 張',{n:collectionItems().reduce((sum,item)=>sum+(item.trade>0?item.trade:0),0)}):t('共 {n} 張',{n:collectionTotal()});
   const line=$('collValue');if(line)line.textContent=collectionValueLine(valuation);
   const detail=$('collValueDetail');if(detail)detail.innerHTML=valueHtml(valuation);
+  const myNote=$('myPriceNote');if(myNote)myNote.textContent=myPriceNote(watchlistMeta[myNote.closest('[data-my-price]').dataset.myPrice]);
   const price=document.querySelector('#detail [data-detail-collect] .coll-price');if(price)price.innerHTML=panelPriceHtml(price.closest('[data-detail-collect]').dataset.detailCollect);
 }
 // Alt-art versions can share region, set and number; add the id only when the label alone would not tell them apart.
@@ -2232,6 +2261,8 @@ function applyItems(items){
     if(item.wish)nextMeta.wish=true;else delete nextMeta.wish;
     if(trade>0)nextMeta.trade=trade;else delete nextMeta.trade;
     if(cost>0)nextMeta.cost=cost;else delete nextMeta.cost;
+    delete nextMeta.refJpy;delete nextMeta.refDate;
+    if(quantity>0&&item.refJpy>0)Object.assign(nextMeta,{refJpy:item.refJpy,...(item.refDate?{refDate:item.refDate}:{})});
     watchlistMeta[item.id]=nextMeta;
   });
   const saved=persistCollection();
@@ -2343,6 +2374,11 @@ function onCollectionField(input,id){
     if(input.value!==clean)input.value=clean;
     if(cost>0){watchlistMeta[id]={...watchlistMeta[id],id,cost};if(typeof touchMeta==='function')touchMeta(id)}
     else if(watchlistMeta[id])delete watchlistMeta[id].cost;
+  }else if(field==='refJpy'){
+    const refJpy=parseJpy(input.value),clean=refJpy>0?String(refJpy):'';
+    if(input.value!==clean)input.value=clean;
+    if(refJpy>0){if(watchlistMeta[id]?.refJpy!==refJpy)watchlistMeta[id]={...watchlistMeta[id],id,refJpy,refDate:localDateKey()};touchMeta(id)}
+    else if(watchlistMeta[id]){delete watchlistMeta[id].refJpy;delete watchlistMeta[id].refDate}
   }else{
     watchlistMeta[id]={...watchlistMeta[id],id,[field]:field==='note'?input.value.slice(0,CS.LIMITS.noteMax):input.value};
   }
@@ -2360,7 +2396,7 @@ function openCollection(){return window.openView?.('collection')}
 window.openCollection=openCollection;
 
 // 供語系鍵收集器收錄收藏頁／管理選單／面交計算機之介面文字（實際由 I18N.translateDom 於非繁中語系即時翻譯）。
-const COLL_I18N_KEYS=[t('管理'),t('管理我的收藏'),t('清單分類'),t('各系列集卡進度'),t('全部收藏'),t('願望單'),t('可換'),t('匯出備份'),t('把收藏存成 JSON 備份檔'),t('匯入備份'),t('匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV'),t('下載 CSV'),t('下載清單 CSV'),t('複製收藏清單'),t('複製成 PTT／LINE 可貼的文字'),t('複製收換清單'),t('複製徵卡與可換清單（PTT／LINE 可貼）'),t('面交計算機'),t('比較交換雙方卡片的參考總值'),t('雲端同步'),t('用同步碼在多台裝置同步收藏'),t('各系列進度'),t('參考總值與儲存方式'),t('收藏預設只存在這台裝置，不用登入；開啟「管理 → 雲端同步」才會上傳。清除瀏覽器資料或換裝置就會消失，建議定期用「管理 → 匯出備份」存檔。'),t('看卡牌行情'),t('關閉'),t('我給出'),t('我換到'),t('加入我的可換卡'),t('加入我的願望單'),t('搜尋卡名或卡號'),t('參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。')];
+const COLL_I18N_KEYS=[t('管理'),t('管理我的收藏'),t('清單分類'),t('各系列集卡進度'),t('全部收藏'),t('願望單'),t('可換'),t('匯出備份'),t('把收藏存成 JSON 備份檔'),t('匯入備份'),t('匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV'),t('下載 CSV'),t('下載清單 CSV'),t('複製收藏清單'),t('複製成 PTT／LINE 可貼的文字'),t('複製收換清單'),t('複製徵卡與可換清單（PTT／LINE 可貼）'),t('面交計算機'),t('比較交換雙方卡片的參考總值'),t('雲端同步'),t('用同步碼在多台裝置同步收藏'),t('各系列進度'),t('參考總值與儲存方式'),t('收藏預設只存在這台裝置，不用登入；開啟「管理 → 雲端同步」才會上傳。清除瀏覽器資料或換裝置就會消失，建議定期用「管理 → 匯出備份」存檔。'),t('看卡牌行情'),t('關閉'),t('我給出'),t('我換到'),t('加入我的可換卡'),t('加入我的願望單'),t('搜尋卡名或卡號'),t('參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。'),t('「我的參考價」請填日圓；在這裡改只影響這次計算，不會存進收藏。')];
 void COLL_I18N_KEYS;
 // 工具列右邊的「管理」按鈕與卡牆上方的狀態／摘要／匯入預覽／系列進度，第一次進收藏頁才建立。
 function ensureCollectionHosts(){
@@ -2440,24 +2476,39 @@ function renderTradeCalcLists(){
     const listEl=host.querySelector(`[data-tc-list="${side}"]`);
     if(listEl){
       const sideLabel=side==='give'?t('我給出'):t('我換到');
-      const act=listEl.ownerDocument?.activeElement,keep=act&&listEl.contains(act)&&act.matches?.('li.tc-item')?act.dataset.tcItem:'';// 價格回來重畫時焦點不掉
-      listEl.innerHTML=items.map(item=>`<li class="tc-item" tabindex="-1" data-tc-item="${item.uid}"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="${e(t('從{side}移除 {name}',{side:sideLabel,name:item.name}))}">${t('移除')}</button></li>`).join('');
+      const act=listEl.ownerDocument?.activeElement,typing=act&&listEl.contains(act)?act.dataset?.tcJpy||'':'',keep=act&&listEl.contains(act)&&act.matches?.('li.tc-item')?act.dataset.tcItem:'';// 價格回來重畫時焦點不掉
+      listEl.innerHTML=items.map(item=>`<li class="tc-item" tabindex="-1" data-tc-item="${item.uid}"><div class="tc-item-info"><span class="tc-item-name">${e(item.name)}</span>${item.sub?`<span class="tc-item-sub">${e(item.sub)}</span>`:''}<span class="tc-item-price">${e(tradeCalcItemPriceText(item,fresh))}</span><label class="tc-jpy">${t('我的參考價（日圓）')}<input type="text" inputmode="numeric" maxlength="11" value="${item.refJpy>0?e(item.refJpy):''}" data-tc-jpy="${item.uid}" autocomplete="off"></label></div><button type="button" class="tc-remove" data-tc-remove="${side}" data-tc-uid="${item.uid}" aria-label="${e(t('從{side}移除 {name}',{side:sideLabel,name:item.name}))}">${t('移除')}</button></li>`).join('');
       if(keep)listEl.querySelector(`[data-tc-item="${keep}"]`)?.focus({preventScroll:true});
+      else if(typing){const input=listEl.querySelector(`[data-tc-jpy="${typing}"]`);input?.focus({preventScroll:true});input?.setSelectionRange(input.value.length,input.value.length)}
     }
   }
+  renderTradeCalcSummary();
+}
+// 在計算機裡改的日圓價只影響這次計算，不寫回收藏。
+function setTradeCalcJpy(input){
+  const item=[...tradeCalc.give,...tradeCalc.get].find(x=>String(x.uid)===input.dataset.tcJpy);if(!item)return;
+  item.refJpy=parseJpy(input.value);const clean=item.refJpy>0?String(item.refJpy):'';if(input.value!==clean)input.value=clean;
+  renderTradeCalcSummary();
+}
+function renderTradeCalcSummary(){
+  const t=typeof globalThis.t==='function'?globalThis.t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k;
   const sumEl=$('tcSummary');if(!sumEl)return;
+  const fresh=tradeCalcFreshPrices();
   const giveTotal=tradeCalc.give.length,getTotal=tradeCalc.get.length;
   if(!giveTotal&&!getTotal){sumEl.innerHTML=`<p class="meta">${t('在兩邊加入卡片後，會依來源分別比較參考總值。')}</p>`;return}
   const bal=CS.tradeBalance(tradeCalc.give,tradeCalc.get,fresh);
   const providers=Object.entries(CS.PROVIDER_LABELS).filter(([k])=>bal.byProvider[k]);
-  if(!providers.length){
+  const mineGive=CS.refTotal(tradeCalc.give),mineGet=CS.refTotal(tradeCalc.get),hasMine=mineGive.entries+mineGet.entries>0;
+  if(!providers.length&&!hasMine){
     sumEl.innerHTML=tradeCalc.loading.size?`<p class="meta">${t('正在查詢參考價…')}</p>`:tradeCalc.priceError?`<p class="meta">${t('參考價暫時無法取得，請稍後再試。')}</p>`:`<p class="meta">${t('目前的卡片都沒有可計入的參考價。')}</p>`;
     return;
   }
   let hasMissing=false;
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
-  const rowsHtml=providers.map(([key,label])=>{
-    const row=bal.byProvider[key],gSum=Math.round(row.give),rSum=Math.round(row.get),diff=rSum-gSum;
+  // 自己填的日圓價放第一列，用日圓比較；平台價照舊各自比，彼此不相加。
+  const rows=[...(hasMine?[[t('我的參考價'),{give:mineGive.jpy,get:mineGet.jpy,giveCounted:mineGive.entries,getCounted:mineGet.entries},jpyText]]:[]),...providers.map(([key,label])=>[label,bal.byProvider[key],fmtMoney])];
+  const rowsHtml=rows.map(([label,row,fmtMoney])=>{
+    const gSum=Math.round(row.give),rSum=Math.round(row.get),diff=rSum-gSum;
     if(row.giveCounted<giveTotal||row.getCounted<getTotal)hasMissing=true;
     const diffText=!row.giveCounted||!row.getCounted?'無法比較（有一邊沒有這個來源的參考價）':diff>0?t('+{amount}（你多拿）',{amount:fmtMoney(diff)}):diff<0?t('−{amount}（你少拿）',{amount:fmtMoney(Math.abs(diff))}):t('{amount}（打平）',{amount:fmtMoney(0)});
     const shownDiff=!row.giveCounted||!row.getCounted?t('無法比較（有一邊沒有這個來源的參考價）'):diffText;
@@ -2471,7 +2522,7 @@ function renderTradeCalc(){
   if(!tradeCalc.open)return;
   if(!host.firstChild){
     const col=(side,title,fillLabel)=>`<div class="tc-col" data-tc-col="${side}"><div class="tc-col-head"><h4>${title} <span class="tc-count" data-tc-count="${side}">(0)</span></h4><button type="button" class="tc-fill" data-tc-fill="${side}">${fillLabel}</button></div><label class="tc-search"><span class="sr-only">搜尋加入「${title}」的卡片</span><input type="search" data-tc-q="${side}" placeholder="搜尋卡名或卡號" autocomplete="off"></label><p class="tc-note" data-tc-note="${side}" role="status" hidden></p><div class="tc-results" data-tc-results="${side}"></div><ul class="tc-list" data-tc-list="${side}"></ul></div>`;
-    host.innerHTML=`<div class="tc-head"><h3 id="collTradeCalcTitle" tabindex="-1">面交計算機</h3><button type="button" class="tc-close" data-tc-close>關閉</button></div><div class="tc-cols">${col('give','我給出','加入我的可換卡')}${col('get','我換到','加入我的願望單')}</div><div class="tc-summary" id="tcSummary" aria-live="polite"></div><p class="tc-footnote">參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。</p>`;
+    host.innerHTML=`<div class="tc-head"><h3 id="collTradeCalcTitle" tabindex="-1">面交計算機</h3><button type="button" class="tc-close" data-tc-close>關閉</button></div><div class="tc-cols">${col('give','我給出','加入我的可換卡')}${col('get','我換到','加入我的願望單')}</div><div class="tc-summary" id="tcSummary" aria-live="polite"></div><p class="tc-footnote">參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。</p><p class="tc-footnote">「我的參考價」請填日圓；在這裡改只影響這次計算，不會存進收藏。</p>`;
     typeof window!=='undefined'&&window.I18N?.translateDom?.(host);
   }
   renderTradeCalcLists();
@@ -2496,7 +2547,7 @@ function addTradeCalcCard(side,card){
   if(tradeCalc[side].length>=TRADE_CALC_MAX){tradeCalc.notice[side]=`每邊最多 ${TRADE_CALC_MAX} 張卡。`;renderTradeCalcLists();return}
   const id=String(cardOpenId(card)||card?.printings?.[0]?.cardId||card?.id||'');if(!id)return;
   const label=card.nameZh||card.nameEn||card.nameJa||id,sub=tradeCalcCardSub(card);
-  tradeCalc[side].push({uid:++tradeCalc.seq,id,name:label,sub,finish:''});
+  tradeCalc[side].push({uid:++tradeCalc.seq,id,name:label,sub,finish:'',refJpy:watchlistMeta[id]?.refJpy||0});
   tradeCalc.notice[side]='';renderTradeCalcLists();loadTradeCalcPrices([id]);
 }
 function fillTradeCalc(side){
@@ -2509,7 +2560,7 @@ function fillTradeCalc(side){
     const card=cardForWatch(item.id),known=card&&(!card.__watchlistSnapshot||card.v);
     const label=known?(card.nameZh||card.nameEn||card.nameJa||item.id):item.id;
     const sub=known?tradeCalcCardSub(card):'';
-    tradeCalc[side].push({uid:++tradeCalc.seq,id:item.id,name:label,sub,finish:item.finish||''});
+    tradeCalc[side].push({uid:++tradeCalc.seq,id:item.id,name:label,sub,finish:item.finish||'',refJpy:item.refJpy||0});
     existingIds.add(item.id);addedIds.push(item.id);
   }
   tradeCalc.notice[side]=capped?`已達每邊 ${TRADE_CALC_MAX} 張上限，其餘卡片未加入。`:'';
@@ -2965,7 +3016,7 @@ function refreshSyncTitleMeta(){
 const syncAllItems=()=>typeof collectionEntries==='function'?collectionEntries():CS.itemsFromLegacy([],watchlist,watchlistMeta).filter(item=>item.quantity>0||item.wish);
 // 只看使用者會改的欄位；seriesId／game／region 這類補存的提示不算改動。
 function syncSig(item){
-  const text=JSON.stringify([item.canonicalId,item.favorite,item.quantity,item.condition,item.finish,item.note,...(item.wish||item.trade>0?[Boolean(item.wish),Number(item.trade)||0]:[]),...(item.cost>0?[Number(item.cost)]:[])])/* 沒用到願望單／可換／成本的舊項目簽章不變，上線時才不會全部重新蓋時間 */;
+  const text=JSON.stringify([item.canonicalId,item.favorite,item.quantity,item.condition,item.finish,item.note,...(item.wish||item.trade>0?[Boolean(item.wish),Number(item.trade)||0]:[]),...(item.cost>0?[Number(item.cost)]:[]),...(item.refJpy>0?[['ref',item.refJpy,item.refDate||'']]:[])])/* 沒用到願望單／可換／成本／我的參考價的舊項目簽章不變，上線時才不會全部重新蓋時間 */;
   let a=0x811c9dc5,b=5381;for(let at=0;at<text.length;at++){const code=text.charCodeAt(at);a=Math.imul(a^code,16777619);b=Math.imul(b,33)^code}
   return (a>>>0).toString(36)+(b>>>0).toString(36);
 }
@@ -3437,6 +3488,7 @@ function onCollectionChange(event){
   if(target.id==='collFile'){const file=target.files?.[0];target.value='';importCollectionFile(file)}
 }
 function onCollectionInput(event){
+  if(event.target?.dataset?.tcJpy){setTradeCalcJpy(event.target);return}
   const input=event.target?.closest?.('[data-tc-q]');
   if(!input||event.isComposing)return;
   scheduleTradeCalcSearch(input.dataset.tcQ,input.value);

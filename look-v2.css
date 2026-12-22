@@ -1217,6 +1217,15 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .detail-quick-shops{margin:10px 0 12px;display:grid;gap:8px}
 .dqs-title{margin:0;font-size:var(--fs-sub);font-weight:700;color:var(--v2-ink)}
 .dqs-note{margin-left:8px;font-weight:400;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.dqs-main{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;background:var(--v2-ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.dqs-main::after{content:"↗";margin-left:6px}
+.dqs-main,html.look-clean #detail .dqs-main{color:var(--v2-surface)}
+.dqs-main:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.dqs-hint{margin:0;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.detail-my-price{display:grid;gap:4px}
+.detail-my-price label{display:grid;gap:4px;font-size:var(--fs-sub);font-weight:700}
+.detail-my-price input{width:100%;max-width:240px;min-height:44px;padding:0 10px;border:1px solid var(--v2-field);border-radius:10px;background:var(--v2-surface);color:var(--v2-ink);font:inherit;font-size:16px;font-weight:400;box-sizing:border-box}
+.detail-my-price input:focus-visible{outline:2px solid var(--v2-ink);outline-offset:1px}
 .dqs-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
 .dqs-region{min-width:2.5em;font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2)}
 .dqs-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 12px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-note);text-decoration:none;white-space:nowrap}

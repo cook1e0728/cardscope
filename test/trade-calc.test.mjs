@@ -106,6 +106,8 @@ test('trade calculator runtime: quick-fill, price Map cache, 50-card cap, and su
     CS, e: esc, $: id => nodes.get(id) || null,
     C: { series: [] },
     setCodeText: v => String(v || ''),
+    watchlistMeta: { t1: { refJpy: 5000 } },
+    jpyText: jpy => `¥${jpy.toLocaleString('en-US')}`, parseJpy: v => Number(String(v).replace(/\D/g, '')) || 0,
     cardOpenId: c => c.id,
     cardForWatch: id => ({ id, nameZh: `卡 ${id}`, officialCardNumber: id, v: 1 }),
     collectionItems: () => [{ id: 't1', quantity: 2, trade: 1, finish: '' }],
@@ -129,6 +131,15 @@ test('trade calculator runtime: quick-fill, price Map cache, 50-card cap, and su
   assert.match(summary.innerHTML, /Cardmarket<\/b>：給出 NT\$ 1,200（1\/1 張有價）・換到 NT\$ 1,650（1\/2）・差額 \+NT\$ 450（你多拿）/);
   assert.match(summary.innerHTML, /TCGplayer<\/b>：給出 NT\$ 900（1\/1 張有價）・換到 NT\$ 600（1\/2）・差額 −NT\$ 300（你少拿）/);
   assert.match(summary.innerHTML, /有卡沒有該來源參考價時，差額只供參考。/);
+
+  // 我的參考價：在計算機填的日圓價自成一列，只留在計算機裡
+  const jpyInput = { dataset: { tcJpy: String(vm.runInContext('tradeCalc.give[0].uid', sandbox)) }, value: '5,000' };
+  sandbox.setTradeCalcJpy(jpyInput);
+  assert.equal(jpyInput.value, '5000');
+  assert.match(summary.innerHTML, /我的參考價<\/b>：給出 ¥5,000（1\/1 張有價）・換到 ¥0（0\/2）・差額 無法比較/);
+  sandbox.setTradeCalcJpy({ dataset: { tcJpy: String(vm.runInContext('tradeCalc.get[0].uid', sandbox)) }, value: '8000' });
+  assert.match(summary.innerHTML, /換到 ¥8,000（1\/2）・差額 \+¥3,000（你多拿）/);
+  assert.equal(sandbox.watchlistMeta.w1, undefined, '不寫回收藏');
 
   // Adding an already-cached id does NOT trigger a new fetch
   const beforeCalls = fetchCalls.length;
