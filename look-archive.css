@@ -4587,3 +4587,5 @@ html.look-clean body[data-view] .header-binder-btn .nav-badge:not(#_#_){backgrou
 html.look-clean body[data-view] #detail .detail-head-collect:not(#_#_){margin-right:0}
 /* Noto Sans TC 缺簡體字，簡中按鈕會粗細混雜，改用系統簡體黑體 */
 html.look-clean:lang(zh-Hans) body[data-view]{--bv-sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
+/* 「複製卡名／卡號」在窄欄不留一個字的孤行 */
+html.look-clean body[data-view] #detail .detail-copy-btn:not(#_#_){padding-inline:3px}
