@@ -79,6 +79,8 @@ test('collection rows: a price older than 14 days is shown as 已過期 and left
   const row = id => sandbox.rowPriceHtml(items.find(item => item.id === id), valuation);
   assert.match(row('old'), /未計入：參考價已過期（超過 14 天）[^]*2026-10-01 · <b>已過期<\/b>，不計入/, 'only a stale price: not counted, and the date and 已過期 are shown');
   assert.match(row('fresh'), /2026-10-22/);
+  assert.doesNotMatch(row('fresh'), /近全新品相/, 'Cardmarket 沒分卡況，不標');
+  assert.match(row('mixed'), /TCGplayer 參考價[^]*近全新品相 · 2026-10-01/);
   assert.doesNotMatch(row('fresh'), /已過期/);
   assert.match(row('mixed'), /Cardmarket 參考價[^]*2026-10-22[^]*TCGplayer 參考價[^]*2026-10-01 · <b>已過期<\/b>/, 'fresh counted, stale listed beside it');
 });

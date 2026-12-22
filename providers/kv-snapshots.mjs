@@ -430,7 +430,7 @@ export function createSnapshotGenerator({
       const prices = new Map();
       for (const row of Array.isArray(rows) ? rows : []) {
         const price = referencePriceFromRow(row);
-        if (price) prices.set(row.card_id, { ...price, ...referenceChange(price, priorByKey.get(`${row.card_id}|${price.source}|${price.variant || ''}`)) });
+        if (price) prices.set(row.card_id, { ...price, ...referenceChange(price, priorByKey.get(`${row.card_id}|${price.source}|${row.variant || ''}`)) });
       }
       for (const card of cards || []) {
         const price = prices.get(card.id);

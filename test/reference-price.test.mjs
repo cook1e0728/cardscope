@@ -60,8 +60,9 @@ test('referencePrice rows: Cardmarket EUR, positive amounts only, never a zero o
   const row = { card_id: 'c1', variant: 'holo', currency: 'EUR', amount: '12.30', snapshot_date: '2026-10-22', observed_at: '2026-10-22T22:54:32.744+00:00' };
   assert.deepEqual(referencePriceFromRow(row), { amount: 12.3, currency: 'EUR', source: 'cardmarket', variant: 'holo', observedAt: '2026-10-22T22:54:32.744+00:00', snapshotDate: '2026-10-22' });
   assert.equal(referencePriceFromRow({ ...row, observed_at: null }).observedAt, '2026-10-22T00:00:00.000Z', '沒有來源時間就用快照日期');
-  for (const bad of [{ amount: 0 }, { amount: null }, { amount: 'x' }, { amount: -1 }, { currency: 'USD' }, { snapshot_date: null }, { card_id: '' }]) assert.equal(referencePriceFromRow({ ...row, ...bad }), null, JSON.stringify(bad));
+  for (const bad of [{ amount: 0 }, { amount: null }, { amount: 'x' }, { amount: -1 }, { currency: 'JPY' }, { snapshot_date: null }, { card_id: '' }]) assert.equal(referencePriceFromRow({ ...row, ...bad }), null, JSON.stringify(bad));
   assert.deepEqual(referencePriceFromRow({ ...row, variant: 'tcgapi-holofoil', currency: 'USD', amount: '4.5' }), { amount: 4.5, currency: 'USD', source: 'tcgplayer', variant: 'holofoil', observedAt: row.observed_at, snapshotDate: '2026-10-22' }, 'TCG API 的美元列標成 TCGplayer');
+  for (const [variant, shown] of [['tcgcsv-normal', 'normal'], ['reverse-holofoil', 'reverse-holofoil'], ['', '']]) assert.deepEqual([referencePriceFromRow({ ...row, variant, currency: 'USD' })].map(p => [p.source, p.variant]), [['tcgplayer', shown]], 'TCGCSV 與 TCGdex 轉來的美元列');
 });
 
 const printing = (cardId, region, extra = {}) => ({ cardId, region, language: { JP: 'ja-JP', TW: 'zh-TW', US: 'en-US' }[region], localSetCode: 'S1', localCardNumber: '001', ...extra });
@@ -258,7 +259,7 @@ test('card wall badge: source and price kind are spelled out, the observation da
     assert.equal(vm.runInContext(`cardReferenceMarkup(${JSON.stringify(bad)},'p1')`, context), '', JSON.stringify(bad.referencePrice));
   const usd = vm.runInContext(`cardReferenceMarkup(${JSON.stringify({ ...card, referencePrice: { amount: 4.5, amountTwd: 145, currency: 'USD', source: 'tcgplayer', variant: 'holofoil', observedAt: '2026-11-03T00:00:00Z' } })},'p1')`, context);
   assert.match(usd, /<span class="cr-amount">NT\$145<\/span><small class="cr-src" title="TCGplayer；US\$4\.50[^"]*" aria-hidden="true">TCGplayer 市價<\/small><small class="cr-var"[^>]*>[^<]+<\/small><small class="cr-original" aria-hidden="true">US\$4\.50<\/small>/,'Cardmarket 沒有價時改顯示 TCGplayer 美元價');
-  assert.match(usd, /TCGplayer 平台參考價（美國市場，經 TCG API）/);
+  assert.match(usd, /TCGplayer 平台參考價（美國市場，近全新品相）/);
   assert.match(ui, /referenceMarkup/, 'cardMarkup 的格狀與清單兩種版面都用它');
   assert.equal([...ui.matchAll(/\$\{referenceMarkup/g)].length, 2);
 });

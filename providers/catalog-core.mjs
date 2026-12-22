@@ -517,13 +517,13 @@ export function buildBrowsePage(rows, {
 export function referencePriceFromRow(row) {
   const amount = Number(row?.amount);
   const date = String(row?.snapshot_date || '').slice(0, 10);
-  const usd = row?.currency === 'USD' && /^tcg(api|csv)-/.test(String(row?.variant || ''));
+  const usd = row?.currency === 'USD';
   if (!row?.card_id || !Number.isFinite(amount) || amount <= 0 || !(row.currency === 'EUR' || usd) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   return {
     amount,
     currency: row.currency,
     source: usd ? 'tcgplayer' : 'cardmarket',
-    variant: usd ? String(row.variant).slice(7) : row.variant || '',
+    variant: usd ? String(row.variant || '').replace(/^tcg(api|csv)-/, '') : row.variant || '',
     observedAt: row.observed_at || `${date}T00:00:00.000Z`,
     snapshotDate: date
   };
@@ -1348,9 +1348,10 @@ export const searchTimedOut = error => /57014|statement timeout|aborted due to t
 
 export function tcgdexLookups(card) {
   const seen = new Map();
-  for (const x of [card, ...(card.printings || [])]) {
+  // printings 先走：card.id 可能是合併後的代表 ID，不是這個版本的實體卡。
+  for (const x of [...(card.printings || []), card]) {
     const l = tcgdexLookupForPrinting(x, card, { enSetMap: TCGDEX_EN_SET_MAP });
-    if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, { ...l, cardNumber: x.localCardNumber || x.officialCardNumber || null });
+    if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, { ...l, cardId: x.cardId || x.id || card.id, cardNumber: x.localCardNumber || x.officialCardNumber || null });
   }
   return [...seen.values()].slice(0, 3);
 }

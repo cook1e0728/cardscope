@@ -70,7 +70,7 @@ test('trade calculator UI wiring: menu item, quick-fill labels, aria-live, 44px 
   assert.match(ui, /id="collTradeCalcTitle" tabindex="-1">面交計算機/);
   assert.match(ui, /id="tcSummary" aria-live="polite"/);
   assert.match(ui, /有卡沒有該來源參考價時，差額只供參考。/);
-  assert.match(ui, /參考價是歐美平台行情換算，不是台灣成交價；面交請以雙方議定為準。/);
+  assert.match(ui, /參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。/);
   assert.match(ui, /@media\(max-width:639px\)\{\.tc-cols\{grid-template-columns:1fr\}\}/);
   assert.match(ui, /\.tc-close,\.tc-fill,\.tc-remove\{min-width:44px;min-height:44px/);
   assert.doesNotMatch(ui, /[\s"'`]on[a-z]+\s*=\s*\\?["']/);

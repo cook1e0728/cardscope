@@ -358,7 +358,7 @@ test('C1 後端: /api/search 回應在有參考價時附帶 referencePrice', asy
         });
       }
       if (path.endsWith('/rpc/price_reference_prior')) {
-        return new Response(JSON.stringify([]), {
+        return new Response(JSON.stringify([{ card_id: cardId, provider: 'tcgplayer', variant: 'tcgapi-holofoil', currency: 'USD', amount: 200, snapshot_date: '2026-11-24' }]), {
           status: 200,
           headers: { 'Content-Type': 'application/json' }
         });
@@ -388,4 +388,5 @@ test('C1 後端: /api/search 回應在有參考價時附帶 referencePrice', asy
   assert.equal(hit.referencePrice.amount, 250);
   assert.equal(hit.referencePrice.currency, 'USD');
   assert.equal(hit.referencePrice.amountTwd, 8000);
+  assert.equal(hit.referencePrice.changePct, 25, '漲跌用原始 variant（含 tcgapi-／tcgcsv- 前綴）配對');
 });

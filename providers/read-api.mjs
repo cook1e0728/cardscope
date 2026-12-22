@@ -1426,7 +1426,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       const priorByKey = new Map((Array.isArray(priorRows) ? priorRows : []).map(row => [`${row.card_id}|${row.provider}|${row.variant || ''}`, row]));
       for (const row of Array.isArray(rows) ? rows : []) {
         const price = referencePriceFromRow(row);
-        if (price) prices.set(row.card_id, { ...price, ...referenceChange(price, priorByKey.get(`${row.card_id}|${price.source}|${price.variant || ''}`)) });
+        if (price) prices.set(row.card_id, { ...price, ...referenceChange(price, priorByKey.get(`${row.card_id}|${price.source}|${row.variant || ''}`)) });
       }
     } catch (error) {
       prices.failed = true;
@@ -2593,12 +2593,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       const lookups = tcgdexLookups(card);
       if (lookups.length) {
         tasks.push(['tcgdex', async () => (
-          await Promise.all(lookups.map(x => (x.language === 'en' ? fetchTcgdexEn : fetchTcgdexJa)(x.id, { expectedName: x.expectedName }).then(rows => rows.map(r => ({ ...r, en: x.language === 'en', lookupNumber: x.cardNumber })))))
+          await Promise.all(lookups.map(x => (x.language === 'en' ? fetchTcgdexEn : fetchTcgdexJa)(x.id, { expectedName: x.expectedName }).then(rows => rows.map(r => ({ ...r, en: x.language === 'en', lookupCardId: x.cardId, lookupNumber: x.cardNumber })))))
         ).flat().map(r => ({
           ...withTwd(normalizeMarketRecord({
             provider: r.provider,
             market: r.market,
-            cardId: card.id,
+            cardId: r.lookupCardId,
             providerCardId: r.providerCardId,
             cardName: r.en ? (card.nameEn || card.nameZh) : (card.nameJa || card.nameZh),
             cardNumber: r.lookupNumber || card.officialCardNumber,
