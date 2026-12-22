@@ -1,11 +1,11 @@
 // 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
-// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?}；價格不存，只在看總值時向 /api/prices/reference 查。
+// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?, refJpy?, refDate?}；平台價格不存（refJpy 是使用者自己填的日圓參考價），只在看總值時向 /api/prices/reference 查。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   // 保留繁中原文供 CSV 匯入相容，畫面顯示走翻譯。
   const RAW_CONDITIONS=[['','未指定'],['NM','近全新 NM'],['LP','輕微使用痕跡 LP'],['MP','中度使用痕跡 MP'],['HP','明顯使用痕跡 HP'],['DMG','損傷 DMG'],['SLAB','鑑定卡（不計入參考總值）']];
   const CONDITIONS=[['',t('未指定')],['NM',t('近全新 NM')],['LP',t('輕微使用痕跡 LP')],['MP',t('中度使用痕跡 MP')],['HP',t('明顯使用痕跡 HP')],['DMG',t('損傷 DMG')],['SLAB',t('鑑定卡（不計入參考總值）')]];
-  const LIMITS={itemsMax:10000,fileMaxChars:2097152,idMax:128,finishMax:60,noteMax:200,quantityMax:999,costMax:10000000};
+  const LIMITS={itemsMax:10000,fileMaxChars:2097152,idMax:128,finishMax:60,noteMax:200,quantityMax:999,costMax:10000000,refJpyMax:100000000};
   const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,BACKUP_VERSIONS=[1,2]; // v2 adds the optional seriesId／game／region hints; v1 files still import
   const PROVIDER_LABELS={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'};
   const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/;
@@ -23,6 +23,7 @@
     if(!Number.isInteger(quantity)||quantity<0||quantity>LIMITS.quantityMax||(!(favorite||wish)&&quantity===0))return`數量必須是 1–${LIMITS.quantityMax} 的整數`;
     if(!Number.isInteger(trade)||trade<0||trade>quantity)return'可換張數必須是 0 到擁有數量的整數';
     if(!Number.isInteger(cost)||cost<0||cost>LIMITS.costMax)return`購入成本必須是 0–${LIMITS.costMax} 的整數`;
+    if(raw.refJpy!=null&&(!Number.isInteger(raw.refJpy)||raw.refJpy<0||raw.refJpy>LIMITS.refJpyMax))return`我的參考價必須是 0–${LIMITS.refJpyMax} 的整數`;
     if(!CONDITIONS.some(([key])=>key===condition))return'品況不認得';
     if(typeof finish!=='string'||finish.length>LIMITS.finishMax||!FINISH.test(finish))return'版本格式不合理';
     if(typeof note!=='string'||note.length>LIMITS.noteMax)return`備註超過 ${LIMITS.noteMax} 字`;
@@ -31,17 +32,19 @@
   // seriesId／game／region are hints for series progress: a malformed hint is dropped, never a reason to lose the card; empty ones are left out of the item.
   const HINT=/^[A-Za-z0-9._:-]{1,40}$/;
   const hintsOf=raw=>{const out={};if(idOf(raw.seriesId))out.seriesId=raw.seriesId;if(typeof raw.game==='string'&&HINT.test(raw.game))out.game=raw.game;if(typeof raw.region==='string'&&HINT.test(raw.region))out.region=raw.region;return out};
+  // 使用者自己填的日圓參考價與填寫日期：只跟著收藏中的卡；日期格式不對就只留價格。
+  const refOf=(raw,owned)=>owned&&raw.refJpy>0?{refJpy:raw.refJpy,...(/^\d{4}-\d{2}-\d{2}$/.test(raw.refDate)?{refDate:raw.refDate}:{})}:{};
   // Strict per-item check for untrusted input (backup files). Returns a clean item or null; never throws.
   function normalizeItem(raw){
     if(problem(raw))return null;
     const {id}=raw,canonicalId=raw.canonicalId||'',condition=raw.condition||'',finish=raw.finish||'',note=raw.note||'',quantity=raw.quantity||0,favorite=raw.favorite||false,wish=raw.wish===true,trade=raw.trade||0,cost=(quantity>0||favorite)&&raw.cost>0?raw.cost:0;
-    return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...hintsOf(raw)};
+    return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(raw,quantity>0||favorite),...hintsOf(raw)};
   }
 
   // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty.
   function mergeItem(a,b){
     const quantity=Math.max(a.quantity,b.quantity),wish=Boolean(a.wish||b.wish),trade=Math.min(quantity,Math.max(a.trade||0,b.trade||0)),cost=(quantity>0||a.favorite||b.favorite)?(a.cost||b.cost||0):0;
-    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region:a.region||b.region})};
+    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(a.refJpy>0?a:b,quantity>0||a.favorite||b.favorite),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region:a.region||b.region})};
   }
   function mergeItems(existing,incoming){
     const map=new Map(existing.map(item=>[item.id,item]));let added=0,merged=0;
@@ -50,7 +53,7 @@
   }
 
   // Compact on purpose (empty fields left out): 10,000 cards must still fit under the 2 MB import limit.
-  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,seriesId,game,region})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',seriesId,game,region}).filter(([,value])=>value!==''&&value!=null));
+  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,refJpy,refDate,seriesId,game,region})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',refJpy:refJpy>0?refJpy:'',refDate,seriesId,game,region}).filter(([,value])=>value!==''&&value!=null));
   function exportBackup(items,now=new Date()){return{app:BACKUP_APP,version:BACKUP_VERSION,exportedAt:now.toISOString(),items:items.map(exportItem)}}
 
   // The one validator behind both the old parseBackup and the import preview. Whole-file problems reject the file; single bad items are skipped with a reason.
@@ -97,7 +100,7 @@
     if(cell!==''||row.length){row.push(cell);rows.push(row)}
     return rows.filter(cells=>cells.some(value=>value!==''));
   }
-  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','願望單':'wish','可換張數':'trade','購入成本':'cost'};
+  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','願望單':'wish','可換張數':'trade','購入成本':'cost','我的參考價（日圓）':'refJpy','我的參考價日期':'refDate'};
   function readBackupCsv(text){
     const table=parseCsv(text),header=table[0]||[],cols=header.map(name=>CSV_COLUMNS[name.trim()]);
     if(!cols.includes('id')||!cols.includes('quantity'))return{error:'不是 CardSeek 匯出的 CSV（缺少「卡片 ID」或「數量」欄）'};
@@ -111,6 +114,7 @@
       if('wish' in raw){const w=String(raw.wish).trim();if(w===''||/^(否|false|0|no|n)$/i.test(w))delete raw.wish;else if(/^(是|true|1|yes|y)$/i.test(w))raw.wish=true}
       if('trade' in raw){const t=String(raw.trade).trim();if(t==='')delete raw.trade;else if(/^\d+$/.test(t))raw.trade=Number(t)}
       if('cost' in raw){const c=String(raw.cost).trim();if(c==='')delete raw.cost;else if(/^\d+$/.test(c))raw.cost=Number(c)}
+      if('refJpy' in raw){const r=String(raw.refJpy).trim();if(r==='')delete raw.refJpy;else if(/^\d+$/.test(r))raw.refJpy=Number(r)}
       return raw;
     })};
   }
@@ -233,10 +237,10 @@
     const has=id=>favoriteIds.has?favoriteIds.has(id):favoriteIds.includes(id);
     const wishIds=Object.keys(meta||{}).filter(id=>meta[id]?.wish===true);
     return[...new Set([...favoriteIds,...Object.keys(watchlist||{}),...wishIds])].map(id=>{
-      const m=meta?.[id]||{},count=Number(watchlist?.[id]),quantity=Number.isInteger(count)&&count>0?Math.min(count,LIMITS.quantityMax):0,wish=m.wish===true,rawTrade=Number(m.trade),trade=Number.isInteger(rawTrade)&&rawTrade>0?Math.min(rawTrade,quantity):0,rawCost=Number(m.cost),cost=(quantity>0||has(id))&&Number.isInteger(rawCost)&&rawCost>0?Math.min(rawCost,LIMITS.costMax):0;
-      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),seriesId:m.seriesId,game:m.game,region:m.region};
+      const m=meta?.[id]||{},count=Number(watchlist?.[id]),quantity=Number.isInteger(count)&&count>0?Math.min(count,LIMITS.quantityMax):0,wish=m.wish===true,rawTrade=Number(m.trade),trade=Number.isInteger(rawTrade)&&rawTrade>0?Math.min(rawTrade,quantity):0,rawCost=Number(m.cost),cost=(quantity>0||has(id))&&Number.isInteger(rawCost)&&rawCost>0?Math.min(rawCost,LIMITS.costMax):0,refJpy=Number(m.refJpy),ref=refOf({refJpy:Number.isInteger(refJpy)?Math.min(refJpy,LIMITS.refJpyMax):0,refDate:m.refDate},quantity>0||has(id));
+      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref,seriesId:m.seriesId,game:m.game,region:m.region};
       // An old stored entry that fails the strict check must not disappear: keep it with only what is certain.
-      return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:'',...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{})};
+      return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:'',...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref};
     });
   }
 
@@ -282,6 +286,9 @@
     dates.sort();
     return{byProvider,perEntry,uncounted,counted:owned.length-uncounted.length,total:owned.length,dateFrom:dates[0]||'',dateTo:dates.at(-1)||'',cost};
   }
+
+  // 自己填的日圓參考價合計：和平台參考價分開算、不相加；一張卡算一張（同 valuate）。
+  function refTotal(entries){const rows=entries.filter(entry=>entry.refJpy>0);return{jpy:rows.reduce((sum,entry)=>sum+entry.refJpy,0),entries:rows.length}}
 
   // 面交計算機：雙方各自以 valuate 計算，只在同一來源內比較（絕不把 Cardmarket 與 TCGplayer 混加）。
   function tradeBalance(give,get,pricesById){
@@ -477,5 +484,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);
