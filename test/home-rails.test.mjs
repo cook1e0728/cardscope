@@ -415,3 +415,20 @@ test('looksLikeHome：網址有 view=list、q 或 illustrator 時不算首頁，
     assert.deepEqual(calls, [], `${search} 不應提前請求首頁榜單`);
   }
 });
+
+test('首頁載入順序：封面圖優先，目次與漲跌榜小圖捲近才載，封面沒載完不換下一張',()=>{
+  const {rails}=load();
+  const hot=rails.hotPanel({rows:[hotRow(1),hotRow(2),hotRow(3)],meta:{}});
+  assert.match(hot,/ms-cover-art"><img src="[^"]+"[^>]*fetchpriority="high"/);
+  assert.equal((hot.match(/<img src=/g)||[]).length,1,'只有封面直接載，其他都是 data-src');
+  assert.match(railsSrc,/near\(moversPanel\(/);
+  assert.match(railsSrc,/\|\|offHome\|\|coverLoading;/);
+  assert.match(rails.moversPanel(undefined,'up'),/is-loading/);
+  assert.doesNotMatch(rails.moversPanel({up:[],down:[],meta:{}},'up'),/is-loading/,'沒有資料時不能留著載入中的高度');
+});
+
+test('字型樣式只列有用到的字族，字重寫成範圍（逐一列字重會讓擋住畫面的樣式檔從 35 KB 變 245 KB）',()=>{
+  const url=html.match(/fonts\.googleapis\.com\/css2\?[^"]*Noto\+Sans\+TC[^"]*/)[0];
+  assert.doesNotMatch(url,/wght@\d+;/);
+  assert.deepEqual([...url.matchAll(/family=([^:&]+)/g)].map(m=>m[1]).sort(),['JetBrains+Mono','Noto+Sans+TC','Oswald','Space+Grotesk']);
+});
