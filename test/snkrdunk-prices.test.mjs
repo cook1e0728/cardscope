@@ -64,8 +64,8 @@ test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、�
   assert.deepEqual(await call('?card=a', { SNAPSHOT_KV: kv }), [200, { item: 886017, a: 15222, psa10: 36000, collectedAt: '2026-12-22' }]);
   assert.deepEqual(await call('?card=zzz', { SNAPSHOT_KV: kv }), [200, null]);
   assert.deepEqual(await call('?rank=1', { SNAPSHOT_KV: kv }), [200, { collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }]);
-  assert.deepEqual(await call('?main=1', { SNAPSHOT_KV: kv }), [200, { cards: { a: 16200 } }]);
-  assert.deepEqual(await call('?main=1', {}), [200, { cards: {} }]);
+  assert.deepEqual(await call('?main=1', { SNAPSHOT_KV: kv }), [200, { cards: { a: 16200 }, late: 0 }]);
+  assert.deepEqual(await call('?main=1', {}), [200, { cards: {}, late: 0 }]);
   assert.deepEqual(await call('?rank=1', {}), [200, null]);
   assert.deepEqual(await call('?card=a', {}), [200, null]);
   assert.equal((await call('', { SNAPSHOT_KV: kv }))[0], 400);
@@ -185,8 +185,8 @@ test('估值說明的連結：頁面名稱有效，錨點在 index.html 裡', as
 
 test('卡牆名單：壞格式、過期不給；超過 5 天只留成交穩定的，和卡片頁降級的規則一樣', () => {
   const cards = { ok: [16200, 'high', '2026-12-22'], mid: [5000, 'mid', '2026-12-18'], lateHigh: [5000, 'high', '2026-12-17'], lateMid: [5000, 'mid', '2026-12-17'], last: [82000, 'last', '2026-12-22'], old: [5000, 'high', '2026-12-15'], bad: ['<b>', 'high', '2026-12-22'], tier: [5, 'constructor', '2026-12-22'], day: [5, 'high', '<b>'], odd: 5 };
-  assert.deepEqual(snkrdunkMain({ cards }, NOW), { cards: { ok: 16200, mid: 5000, lateHigh: 5000, last: 82000 } });
-  for (const empty of [null, {}, { cards: 'x' }]) assert.deepEqual(snkrdunkMain(empty, NOW), { cards: {} });
+  assert.deepEqual(snkrdunkMain({ cards }, NOW), { cards: { ok: 16200, mid: 5000, lateHigh: 5000, last: 82000 }, late: 2 }, '過期沒列出的 lateMid、old 要算進 late');
+  for (const empty of [null, {}, { cards: 'x' }]) assert.deepEqual(snkrdunkMain(empty, NOW), { cards: {}, late: 0 });
 });
 
 test('頭條：日版用鞋店 A 品估值，歐美價列在下面；台版借用要註明', async () => {
@@ -210,6 +210,9 @@ test('頭條：沒有估值時用日本最近成交，寫明日期和原因；¥
   const cheap = await paint({ data: priced({ a: { last: 1000, date: '2026-12-21', n: 5, floor: true, m: 5, w: 30 } }) });
   assert.match(cheap.slot.innerHTML, /暫不估價<\/b><\/p><p>鞋店成交都在 ¥1,000 以上，便宜的卡看不出真正價格/);
   assert.equal(cheap.shop, undefined);
+  const cut = await paint({ data: priced({ a: { last: 11000, date: '2026-12-21', n: 5, cut: true, m: 5, w: 30 } }) });
+  assert.match(cut.slot.innerHTML, /暫不估價<\/b><\/p><p>現在的最低開價不到成交價的一半/);
+  assert.equal(cut.shop, undefined, '現在一半的錢就買得到，成交價不能當主價格');
   for (const deal of [{ last: 1200, date: '2026-12-21', n: 2 }, { last: 9000, date: '2026-01-01' }]) assert.match((await paint({ data: priced({ a: deal }) })).headline({ primary: west }), /NT\$ 965<\/b>/);
   assert.equal((await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: [{ no: 'Y-1', rarity: 'SE', note: '', item: 1, a: 5 }] } })).shop, undefined, '多版本沒有單一價格');
 });

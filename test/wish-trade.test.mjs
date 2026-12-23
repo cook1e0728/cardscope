@@ -539,7 +539,7 @@ test('collectionValuation 依目前分頁（全部／願望單／可換）重算
     t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     CS,
     e: esc,
-    watchlistMeta: {},
+    watchlistMeta: {}, shopPrices: () => new Map(), shopReady: () => true,
     collectionItems: () => owned,
     collectionEntries: () => entries,
     collectionUi: {
