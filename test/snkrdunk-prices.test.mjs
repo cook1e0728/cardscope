@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createReadApi } from '../providers/read-api.mjs';
-import { SNKRDUNK_KV_KEY, snkrdunkPrice } from '../providers/snkrdunk-prices.mjs';
+import { SNKRDUNK_RANK_KEY, snkrdunkKvKey, snkrdunkPrice, snkrdunkRank } from '../providers/snkrdunk-prices.mjs';
 
 const NOW = Date.parse('2026-12-23T00:00:00Z');
 const saved = { collectedAt: '2026-12-22', cards: { a: { item: 886017, a: 15222, psa10: 36000 }, b: { item: 1, a: null, psa10: null }, c: { item: 2, a: '<b>', psa10: 5 }, d: { item: 'x', a: 1 } } };
@@ -15,6 +15,23 @@ test('只回資料正確的卡；原型鍵、壞格式、兩個價格都沒有�
   for (const bad of [null, {}, { cards: [] }, { ...saved, collectedAt: '昨天' }]) assert.equal(snkrdunkPrice(bad, 'a', NOW), null);
   assert.ok(snkrdunkPrice(saved, 'a', Date.parse('2026-12-29T00:00:00Z')), '第 7 天還在');
   assert.equal(snkrdunkPrice(saved, 'a', Date.parse('2026-12-29T00:00:01Z')), null, '超過 7 天');
+});
+
+test('分包的算法和站長電腦的 publish_site.py 一樣；排行過期就不給', () => {
+  assert.deepEqual(['pokemon-official-ja-s12a-211', 'yugioh-ygoprodeck-10000'].map(snkrdunkKvKey), ['snkrdunk-prices:v2:0', 'snkrdunk-prices:v2:7']);
+  const rank = { collectedAt: '2026-12-22', games: {} };
+  assert.deepEqual(snkrdunkRank(rank, NOW), rank);
+  for (const bad of [null, {}, { ...rank, collectedAt: '2026-12-10' }, { ...rank, games: null }]) assert.equal(snkrdunkRank(bad, NOW), null);
+});
+
+test('行情頁排行：全部遊戲合併後重新排名，只取前幾名', async () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(await readFile(new URL('../price-movers.js', import.meta.url), 'utf8'), sandbox);
+  const games = { pokemon: { ratio: [{ id: 'a', times: 5 }, { id: 'b', times: 2 }] }, yugioh: { ratio: [{ id: 'c', times: 3 }] } };
+  const ids = (...args) => Array.from(sandbox.window.ShopRank.shopRows(games, ...args), row => row.id);
+  assert.deepEqual(ids('all', 'ratio', 2), ['a', 'c']);
+  assert.deepEqual(ids('yugioh', 'ratio'), ['c']);
+  assert.deepEqual(ids('all', 'up'), []);
 });
 
 test('輪流重查：有 at 的卡用自己的收集日期，過期只影響那張', () => {
@@ -33,7 +50,7 @@ test('遊戲王一頁多版本：逐項驗證，壞的那項拿掉，全壞就�
 
 test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、參數錯誤', async () => {
   let fetches = 0;
-  const kv = { async get(key) { return key === SNKRDUNK_KV_KEY ? JSON.stringify(saved) : null; } };
+  const kv = { async get(key) { return { [snkrdunkKvKey('a')]: JSON.stringify(saved), [SNKRDUNK_RANK_KEY]: JSON.stringify({ collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }) }[key] ?? null; } };
   const api = createReadApi({ env: {}, fetchFn: async () => { fetches++; throw new Error('不該連外'); }, edgeCache: null, now: () => NOW });
   const call = async (query, env) => {
     const url = new URL(`https://cardseektcg.com/api/snkrdunk-prices${query}`);
@@ -42,6 +59,8 @@ test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、�
   };
   assert.deepEqual(await call('?card=a', { SNAPSHOT_KV: kv }), [200, { item: 886017, a: 15222, psa10: 36000, collectedAt: '2026-12-22' }]);
   assert.deepEqual(await call('?card=zzz', { SNAPSHOT_KV: kv }), [200, null]);
+  assert.deepEqual(await call('?rank=1', { SNAPSHOT_KV: kv }), [200, { collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }]);
+  assert.deepEqual(await call('?rank=1', {}), [200, null]);
   assert.deepEqual(await call('?card=a', {}), [200, null]);
   assert.equal((await call('', { SNAPSHOT_KV: kv }))[0], 400);
   assert.equal((await call(`?card=${'x'.repeat(129)}`, { SNAPSHOT_KV: kv }))[0], 400);
@@ -64,6 +83,16 @@ async function paint({ id = 'jp1', card = { game: { id: 'pokemon' }, printings: 
   await context.fillSnkrdunkPrice({ querySelector: q => (q === '.dqs-main' ? main : slot) }, id, card, region, stale);
   return { slot, main, asked };
 }
+
+test('上次的價格：格式正確才帶，漲跌寫出方向和日期', async () => {
+  const cards = { up: { item: 1, a: 1200, psa10: 3000, was: { a: 1000, psa10: 3000, date: '2026-12-21' } }, bad: { item: 1, a: 5, was: { a: 4, date: '<b>' } } };
+  assert.deepEqual(snkrdunkPrice({ ...saved, cards }, 'up', NOW).was, { a: 1000, psa10: 3000, date: '2026-12-21' });
+  assert.equal(snkrdunkPrice({ ...saved, cards }, 'bad', NOW).was, undefined);
+  const { innerHTML } = (await paint({ data: snkrdunkPrice({ ...saved, cards }, 'up', NOW) })).slot;
+  assert.match(innerHTML, /cr-up">▲ \+20\.0%（和 12\/21 比）/);
+  assert.equal(innerHTML.match(/snk-change/g).length, 1, 'PSA10 沒變就不寫');
+  assert.match(innerHTML, /A 品的 2\.5 倍/);
+});
 
 test('卡片頁：日版顯示 A 品與 PSA10、標明不是成交價，按鈕連到商品頁', async () => {
   const { slot, main, asked } = await paint();
