@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createReadApi } from '../providers/read-api.mjs';
-import { SNKRDUNK_RANK_KEY, snkrdunkKvKey, snkrdunkPrice, snkrdunkRank } from '../providers/snkrdunk-prices.mjs';
+import { SNKRDUNK_MAIN_KEY, SNKRDUNK_RANK_KEY, snkrdunkKvKey, snkrdunkMain, snkrdunkPrice, snkrdunkRank } from '../providers/snkrdunk-prices.mjs';
 
 const NOW = Date.parse('2026-12-23T00:00:00Z');
 const saved = { collectedAt: '2026-12-22', cards: { a: { item: 886017, a: 15222, psa10: 36000 }, b: { item: 1, a: null, psa10: null }, c: { item: 2, a: '<b>', psa10: 5 }, d: { item: 'x', a: 1 } } };
@@ -54,7 +54,7 @@ test('遊戲王一頁多版本：逐項驗證，壞的那項拿掉，全壞就�
 
 test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、參數錯誤', async () => {
   let fetches = 0;
-  const kv = { async get(key) { return { [snkrdunkKvKey('a')]: JSON.stringify(saved), [SNKRDUNK_RANK_KEY]: JSON.stringify({ collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }) }[key] ?? null; } };
+  const kv = { async get(key) { return { [snkrdunkKvKey('a')]: JSON.stringify(saved), [SNKRDUNK_RANK_KEY]: JSON.stringify({ collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }), [SNKRDUNK_MAIN_KEY]: JSON.stringify({ cards: { a: [16200, 'high', '2026-12-22'] } }) }[key] ?? null; } };
   const api = createReadApi({ env: {}, fetchFn: async () => { fetches++; throw new Error('不該連外'); }, edgeCache: null, now: () => NOW });
   const call = async (query, env) => {
     const url = new URL(`https://cardseektcg.com/api/snkrdunk-prices${query}`);
@@ -64,6 +64,8 @@ test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、�
   assert.deepEqual(await call('?card=a', { SNAPSHOT_KV: kv }), [200, { item: 886017, a: 15222, psa10: 36000, collectedAt: '2026-12-22' }]);
   assert.deepEqual(await call('?card=zzz', { SNAPSHOT_KV: kv }), [200, null]);
   assert.deepEqual(await call('?rank=1', { SNAPSHOT_KV: kv }), [200, { collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }]);
+  assert.deepEqual(await call('?main=1', { SNAPSHOT_KV: kv }), [200, { cards: { a: 16200 }, late: 0 }]);
+  assert.deepEqual(await call('?main=1', {}), [200, { cards: {}, late: 0 }]);
   assert.deepEqual(await call('?rank=1', {}), [200, null]);
   assert.deepEqual(await call('?card=a', {}), [200, null]);
   assert.equal((await call('', { SNAPSHOT_KV: kv }))[0], 400);
@@ -79,13 +81,13 @@ async function paint({ id = 'jp1', card = { game: { id: 'pokemon' }, printings: 
   const slot = { hidden: true, isConnected: true, innerHTML: '' }, main = { href: 'search' }, asked = [];
   const context = vm.createContext({
     window: timeline.window, t: (key, vars) => key.replace(/\{(\w+)\}/g, (m, n) => vars?.[n] ?? m), e: text => String(text).replace(/</g, '&lt;'),
-    yenText: value => `¥${value.toLocaleString('en-US')}`, jpyTwd: value => `NT$${value * 0.2}`, Date: class extends Date { static now() { return NOW; } }, loadJpyRate: async () => {}, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; }
+    rn: region => ({ JP: '日版', TW: '台版' })[region], placedMarket: (market, region) => `歐洲 ${market}${region && ` ${region}`}`, jpyText: value => `¥${value}`, yenText: value => `¥${value.toLocaleString('en-US')}`, jpyTwd: value => `NT$${value * 0.2}`, Date: class extends Date { static now() { return NOW; } }, loadJpyRate: async () => {}, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; }
   });
   vm.runInContext(source.match(/^function cardGameId.*$/m)[0], context);
   const start = source.indexOf('const SNK_ART=');
-  vm.runInContext(source.slice(start, source.indexOf('// 走勢圖讀完會回報', start)), context);
-  await context.fillSnkrdunkPrice({ querySelector: q => (q === '.dqs-main' ? main : slot) }, id, card, region, stale);
-  return { slot, main, asked };
+  vm.runInContext(source.slice(start, source.indexOf('// 詳細頁取得較新即時參考價時', start)), context);
+  const shop = await context.fillSnkrdunkPrice({ querySelector: q => (q === '.dqs-main' ? main : slot) }, id, card, region, stale);
+  return { slot, main, asked, shop, headline: options => context.detailHeadlineMarkup({ shop, ...options }) };
 }
 
 test('上次的價格：格式正確才帶，漲跌寫出方向和日期', async () => {
@@ -179,4 +181,49 @@ test('估值說明的連結：頁面名稱有效，錨點在 index.html 裡', as
   const [, view, anchor] = ui.match(/\?view=(\w+)#(snk\w+)/);
   assert.ok(nav.match(/const SITE_VIEWS=\[(.*?)\]/)[1].includes(`'${view}'`), view);
   assert.ok(html.includes(`id="${anchor}"`), anchor);
+});
+
+test('卡牆名單：壞格式、過期不給；超過 5 天只留成交穩定的，和卡片頁降級的規則一樣', () => {
+  const cards = { ok: [16200, 'high', '2026-12-22'], mid: [5000, 'mid', '2026-12-18'], lateHigh: [5000, 'high', '2026-12-17'], lateMid: [5000, 'mid', '2026-12-17'], last: [82000, 'last', '2026-12-22'], old: [5000, 'high', '2026-12-15'], bad: ['<b>', 'high', '2026-12-22'], tier: [5, 'constructor', '2026-12-22'], day: [5, 'high', '<b>'], odd: 5 };
+  assert.deepEqual(snkrdunkMain({ cards }, NOW), { cards: { ok: 16200, mid: 5000, lateHigh: 5000, last: 82000 }, late: 2 }, '過期沒列出的 lateMid、old 要算進 late');
+  for (const empty of [null, {}, { cards: 'x' }]) assert.deepEqual(snkrdunkMain(empty, NOW), { cards: {}, late: 0 });
+});
+
+test('頭條：日版用鞋店 A 品估值，歐美價列在下面；台版借用要註明', async () => {
+  const west = { twd: 'NT$ 965', twdNum: 965, market: 'Cardmarket', region: 'JP', regionName: '日版' };
+  const a = { last: 16000, date: '2026-12-21', n: 20, tier: 'high', est: 16200, m: 20, w: 9 };
+  const { headline } = await paint({ data: priced({ a }) }), html = headline({ primary: west, others: ['美國 TCGplayer NT$ 900'], viewingRegionName: '日版' });
+  assert.match(html, /日本成交行情<\/span><b class="dhp-amount">NT\$3240<\/b><\/div><div class="dhp-source">參考區間 ¥13,800～¥18,600 · 成交穩定<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥16,200 · 12-22 收集<\/div><div class="dhp-others">歐洲 Cardmarket NT\$ 965 · 美國 TCGplayer NT\$ 900<\/div>$/);
+  assert.match(headline({ primary: west, viewingRegionName: '台版' }), /這是日版的價格，不是台版價格/);
+  assert.doesNotMatch(headline({ primary: west, confidence: 'unreliable' }), /965/, '不可信的歐美價不列');
+  assert.match(headline({}), /NT\$3240/, '沒有歐美價（其他遊戲）也有頭條');
+});
+
+test('頭條：沒有估值時用日本最近成交，寫明日期和原因；¥1,000 上下、太久以前、收集太久的照舊用歐美價', async () => {
+  const west = { twd: 'NT$ 965', market: 'Cardmarket', region: 'JP', regionName: '日版' };
+  const thin = await paint({ data: priced({ a: { last: 82000, date: '2026-12-01', n: 2, m: 1, w: 30 } }) });
+  assert.match(thin.headline({ primary: west }), /日本最近成交<\/span><b class="dhp-amount">NT\$16400<\/b><\/div><div class="dhp-source">2026\/12\/01 成交 · 近 90 天只有 2 筆成交<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥82,000 · 12-22 收集<\/div><div class="dhp-others">歐洲 Cardmarket NT\$ 965<\/div>$/);
+  const wide = await paint({ data: priced({ a: { last: 82000, date: '2026-12-01', n: 9, m: 1, w: 30 } }) });
+  assert.match(wide.headline({}), /成交價格差太多/);
+  const late = await paint({ data: priced({ a: { last: 9000, date: '2026-12-01', n: 5, tier: 'mid', est: 9000 } }, Date.parse('2026-12-28T00:00:00Z')) });
+  assert.match(late.headline({ primary: west }), /NT\$ 965<\/b>/, '好幾天沒更新的估值不當主價格，和卡牆一致');
+  const cheap = await paint({ data: priced({ a: { last: 1000, date: '2026-12-21', n: 5, floor: true, m: 5, w: 30 } }) });
+  assert.match(cheap.slot.innerHTML, /暫不估價<\/b><\/p><p>鞋店成交都在 ¥1,000 以上，便宜的卡看不出真正價格/);
+  assert.equal(cheap.shop, undefined);
+  const cut = await paint({ data: priced({ a: { last: 11000, date: '2026-12-21', n: 5, cut: true, m: 5, w: 30 } }) });
+  assert.match(cut.slot.innerHTML, /暫不估價<\/b><\/p><p>現在的最低開價不到成交價的一半/);
+  assert.equal(cut.shop, undefined, '現在一半的錢就買得到，成交價不能當主價格');
+  for (const deal of [{ last: 1200, date: '2026-12-21', n: 2 }, { last: 9000, date: '2026-01-01' }]) assert.match((await paint({ data: priced({ a: deal }) })).headline({ primary: west }), /NT\$ 965<\/b>/);
+  assert.equal((await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: [{ no: 'Y-1', rarity: 'SE', note: '', item: 1, a: 5 }] } })).shop, undefined, '多版本沒有單一價格');
+});
+
+test('卡牆：有鞋店估值就用它並標明，依價格排序時維持歐美價；沒有的照舊', async () => {
+  const start = source.indexOf('let shopMain=null'), context = vm.createContext({ window: {}, t: key => key, e: String, yenText: value => `¥${value}`, jpyTwd: value => `NT$${value / 5}`, loadJpyRate: async () => {}, cardFilters: { sort: 'number-asc' }, usableReference: () => null, fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { jp1: 16200 } } }) }) });
+  vm.runInContext(source.slice(start, source.indexOf('// 詳細頁卡名下方的價格列', start)), context);
+  assert.equal(context.cardReferenceMarkup({}, 'jp1'), '', '名單還沒讀到');
+  await context.window.ShopMain.load();
+  assert.match(context.cardReferenceMarkup({}, 'jp1'), /cr-amount">NT\$3240<\/span><small class="cr-src"[^>]*>日本鞋店<\/small><small class="cr-original" aria-hidden="true">¥16200</);
+  for (const id of ['us1', 'constructor']) assert.equal(context.cardReferenceMarkup({}, id), '', id);
+  context.cardFilters.sort = 'price-desc';
+  assert.equal(context.cardReferenceMarkup({}, 'jp1'), '');
 });

@@ -40,7 +40,7 @@ The source reports 184 Japanese series and 18,031 cards; these are unverified so
 
 ## Production gates still required
 
-The pilot design was settled on 2026-10-01; see `docs/PRODUCT_PLAN.md` Phase 2C and `docs/adr/0001-jp-canonical-isolation.md`.
+The pilot design was settled on 2026-10-01; see `docs/PRODUCT_PLAN_HISTORY.md` Phase 2C and `docs/adr/0001-jp-canonical-isolation.md`.
 
 Decided:
 

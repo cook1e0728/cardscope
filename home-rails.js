@@ -7,7 +7,7 @@
   const HOT_LIMIT=12,BINDER_SLOTS=6,MOVERS_DESKTOP_N=5,EVENTS_N=6,COVER_INTERVAL=6000;
   const shared=()=>root.priceMoversShared;
   // 小縮圖也是官方原檔（單張可到 2.3 MB）：快捲到才載（loadWhenNear 在 ui-actions.js）
-  const near=html=>html.replace('<img src=','<img data-src=');
+  const near=html=>html.replaceAll('<img src=','<img data-src=');
   const ln=row=>typeof root.localName==='function'?root.localName(row):''; // i18n.js：卡名依介面語系，中文介面回空字串
   const pad2=n=>String(n).padStart(2,'0');
   const gameName=id=>{const n=(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';return n?t(n):''};
@@ -67,7 +67,7 @@
   }
 
   const load=url=>typeof fetch!=='function'?Promise.resolve(null):fetch(url).then(r=>r.ok?r.json():r.status===404?null:FAILED).catch(()=>FAILED);
-  const quiet=text=>`<p class="rails-note" role="status">${text}</p>`;
+  const quiet=(text,state='')=>`<p class="rails-note${state}" role="status">${text}</p>`;
   const failed=(text,id)=>`<div class="rails-note rails-failed" role="status"><p>${text}</p><button type="button" class="rails-retry" data-rails-retry="${id}">${t('重試')}</button></div>`;
   const cardLink=(game,cardId)=>typeof root.cardHref==='function'?root.cardHref(game,cardId):`/?${game?`game=${encodeURIComponent(game)}&`:''}card=${encodeURIComponent(cardId)}`;
   const seriesLink=(game,seriesId,region)=>typeof root.seriesHref==='function'?root.seriesHref(game,seriesId,region):`/?game=${encodeURIComponent(game)}&series=${encodeURIComponent(seriesId)}${region?`&region=${encodeURIComponent(region)}`:''}`;
@@ -95,7 +95,7 @@
       :`<div class="ms-controls"><span class="sr-only" id="msLive" aria-live="polite"></span></div>`;
     const head=`<div class="ms-head"><div class="ms-heading"><span class="kicker">${t('封面特集')}</span><h2 class="ms-title">${t('熱門卡片')}</h2>${info}</div>${controls}</div>`;
 
-    if(resolved.mode==='loading')return `<div class="ms">${head}<div class="ms-state">${quiet(t('讀取中…'))}</div></div>`;
+    if(resolved.mode==='loading')return `<div class="ms">${head}<div class="ms-state">${quiet(t('讀取中…'),' is-loading')}</div></div>`;
     if(resolved.mode==='error')return `<div class="ms">${head}<div class="ms-state">${failed(t('暫時讀不到熱門排行，請稍後再試。'),'hot')}</div></div>`;
     if(!total){
       return `<div class="ms">${head}<div class="rails-empty ms-empty"><img src="/assets/brand/web/rabbit-offline.webp" alt="" width="128" height="85" loading="lazy"><p>${t('熱門排行統計中，累積幾天後就會出現')}</p></div></div>`;
@@ -122,7 +122,7 @@
 
     return `<div class="ms" tabindex="0" role="region" aria-roledescription="${esc(t('雜誌封面跨頁'))}" aria-label="${esc(t('熱門卡片封面跨頁，可用左右方向鍵或下方目次切換'))}">${head}`+
       (total>1?'<div class="ms-progress-track" aria-hidden="true"><div class="ms-progress-fill"></div></div>':'')+
-      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(t('放大檢視 {name}',{name}))}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
+      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(t('放大檢視 {name}',{name}))}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'').replace('loading="lazy"','fetchpriority="high"')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
       `<div class="ms-ed-col"><div class="ms-issue-row"><span class="ms-no" aria-hidden="true">No.${pad2(cur+1)}</span><div class="ms-issue-meta">${gLabel?`<span class="ms-rarity">${esc(gLabel)}</span>`:''}<span class="ms-issue-tag">${esc(issueTag)}</span></div></div>`+
       `<h3 class="ms-name">${esc(name)}</h3>`+
       `<div class="ms-meta-block">${subSeries?`<p class="ms-series-line">${esc(subSeries)}</p>`:''}${codeText?`<p class="ms-code-line mono-num">${esc(codeText)}</p>`:''}${altTitle?`<p class="ms-orig-line">${esc(altTitle)}</p>`:''}</div>`+
@@ -155,7 +155,7 @@
       `<button type="button" class="${!isUp?'is-on':''}" aria-pressed="${!isUp}" data-movers-dir="down"><span class="tri tri-down" aria-hidden="true">▼</span>${t('跌最多')}</button>`+
       `</div></div></div>`;
     let body='';
-    if(!movers)body=quiet(t('讀取中…'));
+    if(!movers)body=quiet(t('讀取中…'),' is-loading');
     else if(movers.failed)body=failed(t('暫時讀不到漲跌榜，請稍後再試。'),'movers');
     else if(!rows.length)body=quiet(t('目前沒有近期的參考價漲跌資料'));
     else body=`<div class="movers-list">${rows.map(row=>moverRow(row,isUp)).join('')}</div>`;
@@ -222,7 +222,8 @@
     const altLabel=row.altArt||altMatch?(altMatch?t('異圖 {n}',{n:Number(altMatch[1])}):t('異圖')):'';
     const shortNo=String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,'');
     const codeLine=mixed?[gameName(row.game),row.seriesCode||shortNo].filter(Boolean).join('・'):[shortNo,regionText].filter(Boolean).join('・');
-    const priceHtml=twd>0
+    const shop=root.ShopMain?.text(String(row.cardId))||''; // 日版卡有鞋店估值或最近成交時優先，和卡片頁頭條一致（ADR 0070）
+    const priceHtml=shop?`<span class="prize-price mono-num">${esc(shop)}</span><small class="prize-price-note">${t('日本成交價')}</small>`:twd>0
       ?`<span class="prize-price mono-num">${esc(localPrice(twd,false))}</span><small class="prize-price-note">${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`
       :row.game==='pokemon'&&!mixed
         ?`<span class="prize-price is-none">—</span><small class="prize-price-note">${t('目前沒有參考價')}</small>`
@@ -314,7 +315,7 @@
     latestState=state;
 
     // 封面自動輪播與跟手滑動狀態
-    let coverHovered=false,coverFocused=false,coverTouching=false,coverElapsed=0,coverLastTs=0,coverCoolTimer=0,coverSwallowClick=false;
+    let coverHovered=false,coverFocused=false,coverTouching=false,coverElapsed=0,coverWait=0,coverLastTs=0,coverCoolTimer=0,coverSwallowClick=false;
     let coverSwipe=null,rafStarted=false;
 
     const currentCoverCards=()=>resolveHotCoverCards(state.hot,state.prizes||{loading:true},HOT_LIMIT).cards;
@@ -325,7 +326,7 @@
       const cards=resolveHotCoverCards(state.hot,prizesForCover,HOT_LIMIT).cards;
       if(cards.length)state.coverIndex=((state.coverIndex%cards.length)+cards.length)%cards.length;
       else state.coverIndex=0;
-      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);root.loadWhenNear?.(node);
+      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);coverWait=0;root.loadWhenNear?.(node,'0px');// scrollMargin 已提早 300px，再加會讓目次小圖跟封面搶頻寬
       node.hidden=false;
       if(dir&&motionAllowed()){
         const spread=node.querySelector?.('.ms-spread');
@@ -337,7 +338,7 @@
         live.textContent=t('第 {i}／{n} 張，{name}',{i:state.coverIndex+1,n:cards.length,name:ln(c)||c.name||c.nameJa||c.cardNumber||''});
       }
     };
-    const paintMovers=()=>{const node=panel('movers');if(!node)return;node.innerHTML=moversPanel(state.movers,state.moversDir);node.hidden=false};
+    const paintMovers=()=>{const node=panel('movers');if(!node)return;node.innerHTML=near(moversPanel(state.movers,state.moversDir));root.loadWhenNear?.(node,'0px');node.hidden=false};
     const paintBinder=()=>{const node=panel('binder');if(!node)return;node.innerHTML=binderPanel(readCollectionFallback());node.hidden=false};
     const paintTrending=()=>{const node=panel('trending');if(!node)return;node.innerHTML=trendingPanel(state.prizes,state.prizeRegion,state.prizeGame);node.hidden=false};
 
@@ -358,7 +359,8 @@
         const zoomOpen=Boolean(doc.getElementById('cardZoom')?.classList?.contains('open'));
         const modalOpen=Boolean(doc.getElementById('modal')?.classList?.contains('open'));
         const offHome=Boolean(doc.body?.dataset?.view)&&doc.body.dataset.view!=='landing'; // 離開首頁後首頁區塊隱藏，不必再換卡、畫進度條
-        const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen||offHome;
+        const coverLoading=panel('hot')?.querySelector?.('.ms-cover-art img')?.complete===false&&(coverWait+=dt)<20000; // 網路慢時先讓這張載完再換，不然每張都白載；圖床卡住時最多等 20 秒
+        const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen||offHome||coverLoading;
         if(!paused){
           coverElapsed+=dt;
           if(coverElapsed>=COVER_INTERVAL){
@@ -515,6 +517,7 @@
     const fetchPrizes=()=>load('/api/pack-prizes').then(body=>{
       state.prizes=cleanPrizes(body);
       paintTrending();
+      root.ShopMain?.load().then(()=>paintTrending());
       // 若熱門卡片為 0 張，本彈大獎到位後立即補進封面跨頁
       if(state.hot&&!state.hot.failed&&!state.hot.rows.length){paintHot();startCoverTicker()}
     });

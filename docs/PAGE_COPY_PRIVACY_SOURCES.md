@@ -212,13 +212,13 @@ CSP 不必改：頁面只有文字與連結，沒有新圖片或腳本。
 
 寶可夢：
   - 卡片資料：data/source-registry.json（pokemontcg、tcgdex-zh-tw）、docs/adr/0031（日版 pokemon-card-official-jp、台版 pokemon-tw-official）、ui-enhancements.js 第 544 行來源名稱表。
-  - 卡圖：docs/adr/0031（日台外連官方、不轉存）、docs/AGENT_BATON.md 11-03「TCG API 補圖」與「借用英文版同一張卡的圖」兩條（card_images source tcgplayer／pokemontcg）、ui-enhancements.js 第 200 行的「TCGplayer 卡圖」「暫用英文版」標示；CSP img-src 含 product-images.tcgplayer.com、images.pokemontcg.io、assets.tcgdex.net。
-  - 價格：docs/adr/0036（日版 tcgdex-ja）、0037（官方日版核准系列）、0038（美版對照表）、0042（每日快照）；providers/tcgapi-pricing.mjs 檔頭（TCGplayer 美元、補 Cardmarket 沒有的日版系列）；providers/graded-prices.mjs 與 AGENT_BATON 11-03「鑑定卡成交價」（PokemonPriceTracker、eBay／Fanatics 成交彙整、不存資料庫、24 小時記憶體快取）；ADR 0036 的「台版不顯示」、7 天新鮮度。匯率：ExchangeRate-API（ADR 0036 Consequences）。
-  - 「台版沒有價格」依 ADR 0036／0042（「台版、韓版不查」）。但 AGENT_BATON 11-03 寫「台版卡若沒有日版版本就不會顯示」鑑定價，暗示有日版對應的台版卡可能顯示鑑定價；我沒有實測，表格寫「台版沒有價格」可能略過這個例外。
+  - 卡圖：docs/adr/0031（日台外連官方、不轉存）、docs/BATON_HISTORY.md 11-03「TCG API 補圖」與「借用英文版同一張卡的圖」兩條（card_images source tcgplayer／pokemontcg）、ui-enhancements.js 第 200 行的「TCGplayer 卡圖」「暫用英文版」標示；CSP img-src 含 product-images.tcgplayer.com、images.pokemontcg.io、assets.tcgdex.net。
+  - 價格：docs/adr/0036（日版 tcgdex-ja）、0037（官方日版核准系列）、0038（美版對照表）、0042（每日快照）；providers/tcgapi-pricing.mjs 檔頭（TCGplayer 美元、補 Cardmarket 沒有的日版系列）；providers/graded-prices.mjs 與 BATON_HISTORY 11-03「鑑定卡成交價」（PokemonPriceTracker、eBay／Fanatics 成交彙整、不存資料庫、24 小時記憶體快取）；ADR 0036 的「台版不顯示」、7 天新鮮度。匯率：ExchangeRate-API（ADR 0036 Consequences）。
+  - 「台版沒有價格」依 ADR 0036／0042（「台版、韓版不查」）。但 BATON_HISTORY 11-03 寫「台版卡若沒有日版版本就不會顯示」鑑定價，暗示有日版對應的台版卡可能顯示鑑定價；我沒有實測，表格寫「台版沒有價格」可能略過這個例外。
 
-航海王：providers/catalog-sync.mjs（asia-tc、asia-en、en.onepiece-cardgame.com）、註冊表 onepiece-official-runtime 備註（2026-10-06 ADR 0027；11-05 擴大到美版 ADR 0055）、AGENT_BATON 11-05。價格：AGENT_BATON 約第 116 行「航海王、排球少年、芙莉蓮、遊戲王日版維持無價格」。圖片代理：server.mjs 第 80–103 行。美版 SAMPLE 浮水印：AGENT_BATON 11-05 第 35 行。
+航海王：providers/catalog-sync.mjs（asia-tc、asia-en、en.onepiece-cardgame.com）、註冊表 onepiece-official-runtime 備註（2026-10-06 ADR 0027；11-05 擴大到美版 ADR 0055）、BATON_HISTORY 11-05。價格：BATON_HISTORY「開始前必須重新核對」的 10-30 一條「航海王、排球少年、芙莉蓮、遊戲王日版維持無價格」。圖片代理：providers/catalog-core.mjs 的 `PROXIED_IMAGE_PATHS`。美版 SAMPLE 浮水印：BATON_HISTORY 11-05「都收 開始做」（ADR 0055）一條。
 
-遊戲王：註冊表 ygoprodeck（attributionRequired true）、yugioh-neuron 備註；providers/image-cache.mjs（從 images.ygoprodeck.com 下載、存進 Supabase bucket card-images，source cardscope-yugioh-cache）；yugioh-neuron 圖外連不轉存（備註 "hotlinked, not rehosted"）；價格 server.mjs 第 1042–1050 行（set_price 精確配對、日版 JP 一律不配、退回跨版本最低價並標明、YGOPRODeck 文件只寫 "$ value" 所以標「YGOPRODeck 參考價」）。
+遊戲王：註冊表 ygoprodeck（attributionRequired true）、yugioh-neuron 備註；providers/image-cache.mjs（從 images.ygoprodeck.com 下載、存進 Cloudflare R2 bucket cardseek-yugioh-images，由 img.cardseektcg.com 送出，source cardscope-yugioh-cache）；yugioh-neuron 圖外連不轉存（備註 "hotlinked, not rehosted"）；價格 server.mjs 第 1042–1050 行（set_price 精確配對、日版 JP 一律不配、退回跨版本最低價並標明、YGOPRODeck 文件只寫 "$ value" 所以標「YGOPRODeck 參考價」）。
 
 葬送的芙莉蓮：註冊表 weiss-schwarz-official 備註（ADR 0034、2026-11-04 英文版）、data/catalog.json（imagePolicy、「4 個系列」）；SAMPLE 浮水印：docs/PRODUCT_PLAN.md「官方 SAMPLE 圖；浮水印必須保留」。
 排球少年：註冊表 haikyu-official、ADR 0034。

@@ -2655,7 +2655,53 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     assert.equal(cmHolo.points.length, 3, '2 筆封存月份 + 1 筆資料庫近期快照 = 3 點');
     assert.deepEqual(cmHolo.points.map(p => p.amount), [10.5, 11.2, 12.5]);
 
-    // 分片預算超限（PRICE_ARCHIVE_SHARD_BUDGET=1 < 需要 2 個分片）-> 自動降級只回 DB 最近 30 天並標示 archiveUnavailable: true
+    // 封存分片放進 Edge Cache：換一個 isolate、再開一張卡，不再向 Supabase 下載同一個檔
+    const shardCache = createMockEdgeCache();
+    let shardDownloads = 0;
+    const countingFetch = (input, init) => { if (String(input?.url || input).includes('.json.gz')) shardDownloads++; return archiveAwareFetch(input, init); };
+    for (let isolate = 0; isolate < 3; isolate++) {
+      for (const key of [...shardCache.store.keys()]) if (!String(key).includes('/price-archive/')) shardCache.store.delete(key);
+      const res = await createWorkerHandler({ fetchFn: countingFetch, edgeCache: shardCache }).fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
+      assert.equal((await res.json()).series.find(s => s.cardId === 'pokemon-p1' && s.provider === 'cardmarket' && s.variant === 'holo').points.length, 3);
+    }
+    assert.equal(shardDownloads, 2, '兩個月份各下載一次');
+
+    // 快取那份壞掉：重新下載並蓋掉，下一個 isolate 不用再下載
+    const shardKey = [...shardCache.store.keys()].find(key => key.includes('/price-archive/'));
+    shardCache.store.set(shardKey, new Response(new Uint8Array([1, 2, 3])));
+    for (let isolate = 0; isolate < 2; isolate++) {
+      for (const key of [...shardCache.store.keys()]) if (!String(key).includes('/price-archive/')) shardCache.store.delete(key);
+      const res = await createWorkerHandler({ fetchFn: countingFetch, edgeCache: shardCache }).fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
+      assert.equal((await res.json()).meta.archiveUnavailable, undefined);
+    }
+    assert.equal(shardDownloads, 3, '只多下載壞掉的那一個');
+
+    // 需要 24 個分片、全部沒有快取：少畫最舊的月份，整次請求的下載＋快取操作不超過免費方案的 50 個
+    const manyFiles = new Map(), manyMonths = {};
+    for (let i = 0; i < 24; i++) {
+      const month = new Date(Date.UTC(2026, 7 + i, 1)).toISOString().slice(0, 7);
+      const shard = await encodeShard(month, p1Shard, [{ card_id: 'pokemon-p1', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: `${month}-15`, amount: 10 + i }]);
+      manyMonths[month] = { [p1ShardPad]: { n: 1, d: shortDigest(shard.digest) } };
+      manyFiles.set(`v1/${month}/${p1ShardPad}.json.gz`, shard.gz);
+    }
+    manyFiles.set('v1/manifest.json', Buffer.from(JSON.stringify({ v: 1, months: manyMonths })));
+    let subrequests = 0;
+    const manyShards = [];
+    const manyFetch = (input, init) => {
+      subrequests++;
+      const key = decodeURIComponent(new URL(String(input?.url || input)).pathname.split('/price-archive/')[1] || '');
+      if (!key) return baseWorkerFetch(input, init);
+      if (key.endsWith('.gz')) manyShards.push(key.slice(3, 10));
+      return Promise.resolve(new Response(manyFiles.get(key)));
+    };
+    const manyCache = createMockEdgeCache();
+    const countedCache = { match: req => { subrequests++; return manyCache.match(req); }, put: (req, res) => { subrequests++; return manyCache.put(req, res); } };
+    const manyRes = await createWorkerHandler({ fetchFn: manyFetch, edgeCache: countedCache }).fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
+    assert.equal((await manyRes.json()).meta.archiveUnavailable, undefined);
+    assert.deepEqual(manyShards.sort(), Object.keys(manyMonths).slice(-18), '留最新的 18 個月份');
+    assert.ok(subrequests <= 50, `一次請求用了 ${subrequests} 個子請求`);
+
+    // 分片預算 1、需要 2 個月份：只留最新的月份，不再整段消失
     const budgetEdgeCache = createMockEdgeCache();
     const budgetPhWorker = createWorkerHandler({ fetchFn: archiveAwareFetch, edgeCache: budgetEdgeCache });
     const budgetPhRes = await budgetPhWorker.fetch(
@@ -2664,21 +2710,19 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     );
     assert.equal(budgetPhRes.status, 200);
     const budgetPhJson = await budgetPhRes.json();
-    assert.equal(budgetPhJson.meta.archiveUnavailable, true, '超過分片讀取預算時應降級並標示 archiveUnavailable');
-    assert.equal(
-      budgetPhJson.series.find(s => s.cardId === 'pokemon-p1')?.points.length,
-      1,
-      '降級時仍應保留資料庫內最近 30 天點位'
-    );
-    assert.equal(budgetEdgeCache.store.size, 0, 'archiveUnavailable 降級回應不可寫入 1 小時 Edge Cache');
+    assert.equal(budgetPhJson.meta.archiveUnavailable, undefined);
+    assert.deepEqual(budgetPhJson.series.find(s => s.cardId === 'pokemon-p1' && s.provider === 'cardmarket' && s.variant === 'holo').points.map(p => p.amount), [11.2, 12.5]);
 
     // 封存分片損毀時亦優雅降級回傳 DB 點位與 archiveUnavailable: true
     state.corruptArchive = true;
-    const corruptPhWorker = createWorkerHandler({ fetchFn: archiveAwareFetch, edgeCache: null });
+    const corruptEdgeCache = createMockEdgeCache();
+    const corruptPhWorker = createWorkerHandler({ fetchFn: archiveAwareFetch, edgeCache: corruptEdgeCache });
     const corruptPhRes = await corruptPhWorker.fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
     assert.equal(corruptPhRes.status, 200);
     const corruptPhJson = await corruptPhRes.json();
     assert.equal(corruptPhJson.meta.archiveUnavailable, true);
+    assert.equal(corruptPhJson.series.find(s => s.cardId === 'pokemon-p1')?.points.length, 1, '降級時仍應保留資料庫內最近 30 天點位');
+    assert.equal([...corruptEdgeCache.store.keys()].filter(key => /price-history|price-archive/.test(key)).length, 0, '降級回應和壞分片都不可寫入 Edge Cache');
     state.corruptArchive = false;
 
     // 404 與 400 與 Node 完全一致

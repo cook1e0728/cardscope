@@ -1,9 +1,9 @@
 // SNKRDUNK（鞋店）賣家最低開價和成交價，ADR 0068。站上的程式不連它的網站：站長的電腦每天收集、配對後寫進 KV，這裡只讀。
-// 依卡片 ID 分成 16 包，開一張卡只讀一包。每包 {collectedAt, cards:{卡片 ID:{item, a, psa10, was}}}，was 是上次收集時的開價；sold 是成交摘要 {a, psa10}（ADR 0069）：最近一筆 last、日期 date、近 90 天筆數 n、行情估值 est 與可信度 tier、近 w 天賣出 m 筆、近 13 週每週中位數 week；遊戲王一張卡合併很多版本，改放 {versions:[{no, rarity, note, item, a, psa10}]}。
+// 依卡片 ID 分成 16 包，開一張卡只讀一包。每包 {collectedAt, cards:{卡片 ID:{item, a, psa10, was}}}，was 是上次收集時的開價；sold 是成交摘要 {a, psa10}（ADR 0069）：最近一筆 last、日期 date、近 90 天筆數 n、行情估值 est 與可信度 tier（便宜到看不出真正價格時改給 floor，現在開價不到一半時改給 cut，ADR 0071）、近 w 天賣出 m 筆、近 13 週每週中位數 week；遊戲王一張卡合併很多版本，改放 {versions:[{no, rarity, note, item, a, psa10}]}。
 // 卡片輪流重查，不是最新那天收集的卡另有 at（自己的收集日期）。
 // 收集超過 7 天就不顯示。排行另外一包，由站長的電腦算好。全部下架的步驟見 ADR 0068。
 const BUCKETS = 16;
-export const SNKRDUNK_RANK_KEY = 'snkrdunk-rank:v2';
+export const SNKRDUNK_RANK_KEY = 'snkrdunk-rank:v2', SNKRDUNK_MAIN_KEY = 'snkrdunk-main:v1';
 export const snkrdunkKvKey = cardId => `snkrdunk-prices:v2:${[...cardId].reduce((sum, c) => sum + c.codePointAt(0), 0) % BUCKETS}`;
 const MAX_AGE_MS = 7 * 86400000;
 
@@ -28,6 +28,8 @@ function dealOf(deal, late) {
     last, date: deal.date, n: yen(deal.n) || 0,
     ...(tier && { tier, est, low: round3(est * (1 - RANGE[tier])), high: round3(est * (1 + RANGE[tier])) }),
     ...(known && !tier && { late: true }),
+    ...(!known && deal.floor === true && { floor: true }),
+    ...(!known && deal.cut === true && { cut: true }),
     ...(w && w <= 30 && { w, m: yen(deal.m) || 0 }),
     ...(Array.isArray(deal.week) && deal.week.length === 13 && deal.week.filter(yen).length >= 4 && { week: deal.week.map(yen) })
   };
@@ -60,4 +62,17 @@ export function snkrdunkPrice(saved, cardId, now) {
 // 排行 {collectedAt, games:{遊戲:{up, down, hot, ratio, high}}}；過期就整份不給。
 export function snkrdunkRank(saved, now) {
   return saved?.games && typeof saved.games === 'object' && fresh(saved.collectedAt, now) ? { collectedAt: saved.collectedAt, games: saved.games } : null;
+}
+
+// 日版卡的主價格（ADR 0070）{cards:{卡片 ID: A 品日圓}}：卡牆、版本列、首頁大獎用。存的是 {卡片 ID: [估值, 可信度, 收集日]}，沒有估值的是 [最近成交, 'last', 收集日]；過期和降級的規則和卡片頁一樣。late 是因此沒列出的張數：收集停擺時會逐天變多，收藏總值靠它知道名單不完整（ADR 0071）。
+export function snkrdunkMain(saved, now) {
+  const cards = {};
+  let late = 0;
+  for (const [id, row] of Object.entries(saved?.cards && typeof saved.cards === 'object' ? saved.cards : {})) {
+    const [price, tier, day] = Array.isArray(row) ? row : [];
+    if (!yen(price) || !['high', 'mid', 'last'].includes(tier) || !isDay(day)) continue;
+    if (fresh(day, now) && (tier !== 'mid' || now - Date.parse(day) <= LATE_MS)) cards[id] = price;
+    else late++;
+  }
+  return { cards, late };
 }

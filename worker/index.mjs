@@ -16,7 +16,7 @@ import { KV_KEYS } from '../providers/kv-snapshots.mjs';
 import { SECOND_DB_GAMES } from '../providers/supabase-client.mjs';
 import { googleCallbackLocation } from '../providers/auth-sync.mjs';
 import { createReadApi, priceHistoryNote } from '../providers/read-api.mjs';
-import { isBot } from '../providers/page-stats.mjs';
+import { isBot, isCrawler } from '../providers/page-stats.mjs';
 import { shopQuery } from '../providers/shop-listings.mjs';
 import { applyNoindexToHtml, applySeoToHtml, homeSeo, normalizeBaseUrl, renderRobotsTxt, viewSeo, withSeriesPages } from '../providers/seo.mjs';
 
@@ -678,6 +678,12 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         const version = String(env?.APP_VERSION || env?.CF_VERSION_METADATA?.id || '1.0.0');
         const res = respondJson(url.pathname, 200, { ok: true, status: 'ok', version }, API_CSP);
         return request.method === 'HEAD' ? new Response(null, { status: 200, headers: res.headers }) : res;
+      }
+
+      // robots.txt 已禁止爬 /api/，但會執行網頁程式的爬蟲（2026-12-23：meta-webindexer）仍會呼叫，每開一張卡多打 6～7 次。
+      // 頁面本身的標題與說明已在 HTML 裡，這裡直接拒絕，不碰資料庫。圖片（連結預覽）與健康檢查照常。
+      if (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/images/') && url.pathname !== '/api/catalog/health' && isCrawler(request.headers.get('user-agent'))) {
+        return respondJson(url.pathname, 403, { error: '爬蟲請依 robots.txt，不要讀取 API' }, API_CSP);
       }
 
       // Google 登入回呼：/api/* 其餘路徑會轉給 Render，這條要先攔下。
