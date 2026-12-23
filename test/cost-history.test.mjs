@@ -167,7 +167,7 @@ test('recordValueHistory: same-day overwrite, 400-day cap, corrupt data safe, 0 
   let failWrite = false;
   const sandbox = vm.createContext({
     t: tStub,
-    CS, e: esc,
+    CS, e: esc, collectionUi: { priceMeta: null }, ready: true, shopReady: () => sandbox.ready,
     uiLocal: {
       get: (k, fb) => storage.get(k) ?? fb,
       set: (k, v) => { if (failWrite) throw new Error('quota'); storage.set(k, v); return true; }
@@ -183,7 +183,7 @@ test('recordValueHistory: same-day overwrite, 400-day cap, corrupt data safe, 0 
   sandbox.recordValueHistory({ total: 2, counted: 2, byProvider: { cardmarket: { twd: 1000.4, entries: 2, missingFx: 0 } }, cost: { total: 800, entries: 1, byProvider: {} } }, new Date(2026, 11, 1));
   sandbox.recordValueHistory({ total: 3, counted: 2, byProvider: { cardmarket: { twd: 1250.6, entries: 2, missingFx: 0 }, tcgplayer: { twd: 1400, entries: 1, missingFx: 0 } }, cost: { total: 900, entries: 2, byProvider: {} } }, new Date(2026, 11, 1));
   const afterOverwrite = JSON.parse(storage.get('cardscope-value-history'));
-  assert.deepEqual(afterOverwrite, [{ d: '2026-12-01', p: { cardmarket: 1251, tcgplayer: 1400 }, n: 2, t: 3, c: 900 }]);
+  assert.deepEqual(afterOverwrite, [{ d: '2026-12-01', p: { main: 2651 }, n: 2, t: 3, c: 900 }]);
 
   // 400-entry cap keeps newest 400 sorted ascending
   const seed = Array.from({ length: 400 }, (_, i) => {
@@ -197,10 +197,22 @@ test('recordValueHistory: same-day overwrite, 400-day cap, corrupt data safe, 0 
   assert.equal(capped.length, 400);
   assert.equal(capped[0].d, seed[1].d, 'oldest dropped');
   assert.equal(capped.at(-1).d, '2026-12-03');
-  assert.equal(capped.at(-1).p.cardmarket, 9999);
+  assert.equal(capped.at(-1).p.main, 9999);
+  assert.equal(capped[0].p.cardmarket, 101, '改算法以前的紀錄留著');
+
+  // 名單不完整、匯率是備用值或缺匯率的那天不記，也不動舊紀錄
+  const before = storage.get('cardscope-value-history'), day = { total: 1, counted: 1, byProvider: { snkrdunk: { twd: 5, entries: 1, missingFx: 0 } }, cost: { total: 0, entries: 0, byProvider: {} } };
+  sandbox.ready = false;
+  sandbox.recordValueHistory(day, new Date(2026, 11, 5));
+  sandbox.ready = true;
+  sandbox.collectionUi.priceMeta = { exchangeRates: { source: 'fallback' } };
+  sandbox.recordValueHistory(day, new Date(2026, 11, 5));
+  sandbox.collectionUi.priceMeta = null;
+  sandbox.recordValueHistory({ ...day, byProvider: { snkrdunk: { twd: 0, entries: 1, missingFx: 1 } } }, new Date(2026, 11, 5));
+  assert.equal(storage.get('cardscope-value-history'), before);
 
   // Corrupt data in localStorage never throws and resets cleanly
-  for (const corrupt of ['{not json', '"str"', '{}', 'null', JSON.stringify([{ d: 'bad-date', p: {}, n: 1, t: 1, c: 0 }]), JSON.stringify([{ d: '2026-12-01', p: { cardmarket: 'bad' }, n: 1, t: 1, c: 0 }]), JSON.stringify([{ d: '2026-12-01', p: {}, n: -1, t: 1, c: 0 }])]) {
+  for (const corrupt of ['{not json', '"str"', '{}', 'null', JSON.stringify([{ d: 'bad-date', p: {}, n: 1, t: 1, c: 0 }]), JSON.stringify([{ d: '2026-99-99', p: {}, n: 1, t: 1, c: 0 }]), JSON.stringify([{ d: '2026-12-01', p: { cardmarket: 'bad' }, n: 1, t: 1, c: 0 }]), JSON.stringify([{ d: '2026-12-01', p: {}, n: -1, t: 1, c: 0 }])]) {
     storage.set('cardscope-value-history', corrupt);
     assert.deepEqual([...sandbox.readValueHistory()], [], `corrupt ${corrupt.slice(0, 24)} -> []`);
     assert.doesNotThrow(() => sandbox.recordValueHistory({ total: 1, counted: 1, byProvider: { cardmarket: { twd: 300, entries: 1, missingFx: 0 } }, cost: { total: 0, entries: 0, byProvider: {} } }, new Date(2026, 11, 3)));
@@ -258,19 +270,19 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
   const sandbox = vm.createContext({
     t: tStub,
     CS, e: esc,
-    collectionUi: { pricesState: 'ready', priceMeta: { note: '參考價不是成交價。' } },
+    collectionUi: { pricesState: 'ready', priceMeta: { note: '參考價不是成交價。' } }, shopReady: () => true,
     collectionItems: () => [item({ id: 'a', cost: 1000 }), item({ id: 'b', cost: 500 })],
     uiLocal: { get: (k, fb) => storage.get(k) ?? fb, set: (k, v) => { storage.set(k, v); return true; } }
   });
   vm.runInContext(between('function valueHtml', 'function panelPriceHtml'), sandbox);
 
   const valuation = {
-    byProvider: { cardmarket: { twd: 1500, entries: 2, missingFx: 0 }, tcgplayer: { twd: 800, entries: 1, missingFx: 0 } },
+    byProvider: { snkrdunk: { twd: 1500, entries: 2, missingFx: 0 }, tcgplayer: { twd: 800, entries: 1, missingFx: 0 } },
     perEntry: {}, uncounted: [], counted: 2, total: 2, dateFrom: '2026-12-03', dateTo: '2026-12-03',
     cost: {
       total: 1500, entries: 2,
       byProvider: {
-        cardmarket: { cost: 1000, twd: 1500, entries: 1 },
+        snkrdunk: { cost: 1000, twd: 1500, entries: 1 },
         tcgplayer: { cost: 1000, twd: 800, entries: 1 }
       }
     }
@@ -278,7 +290,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
 
   // collectionValueLine appends cost summary when entries > 0
   const lineWithCost = sandbox.collectionValueLine(valuation);
-  assert.match(lineWithCost, /；已填成本 2 款 NT\$ 1,500$/);
+  assert.match(lineWithCost, /^參考總值：約 NT\$ 2,300 · 日本鞋店 2 款・歐美參考價 1 款；已填成本 2 款 NT\$ 1,500$/);
   const lineNoCost = sandbox.collectionValueLine({ ...valuation, cost: { total: 0, entries: 0, byProvider: {} } });
   assert.doesNotMatch(lineNoCost, /已填成本/);
 
@@ -286,8 +298,9 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
   storage.set('cardscope-value-history', JSON.stringify([{ d: '2026-12-03', p: { cardmarket: 1500 }, n: 2, t: 2, c: 1500 }]));
   const html1 = sandbox.valueHtml(valuation);
   assert.match(html1, /<h3>購入成本<\/h3>/);
-  assert.match(html1, /Cardmarket 參考價 NT\$ 1,500，成本 NT\$ 1,000，帳面 \+NT\$ 500（\+50%）/);
-  assert.match(html1, /TCGplayer 參考價 NT\$ 800，成本 NT\$ 1,000，帳面 −NT\$ 200（−20%）/);
+  assert.match(html1, /參考總值 NT\$ 2,300，成本 NT\$ 2,000，帳面 \+NT\$ 300（\+15%）/);
+  assert.match(sandbox.valueHtml({ ...valuation, cost: { total: 1000, entries: 1, byProvider: { tcgplayer: { cost: 1000, twd: 800, entries: 1 } } } }), /參考總值 NT\$ 800，成本 NT\$ 1,000，帳面 −NT\$ 200（−20%）/);
+  assert.match(html1, /<b>約 NT\$ 2,300<\/b><\/p><ul class="coll-sums"><li><span>日本鞋店<\/span><b>約 NT\$ 1,500<\/b><small>2 款<\/small><\/li><li><span>美國 TCGplayer<\/span>/);
   assert.match(html1, /只比較同時有成本與參考價的卡；參考價不是成交價。/);
   assert.match(html1, /TCGplayer 參考價大約是近全新品相的行情/);
   assert.match(html1, /明天起會開始畫走勢（每天開收藏頁記一次）/);
@@ -307,6 +320,22 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
   assert.match(html2, />NT\$ 1,500</);
   assert.match(html2, />NT\$ 800</);
   assert.equal((html2.match(/<polyline /g) || []).length, 2, 'one polyline per provider');
+  assert.doesNotMatch(html2, /不能直接比/, '還沒有新算法的紀錄就不用說');
+
+  // 換算法：新總值是自己的一條實線，舊線改虛線、停在換之前，不寫金額；橫軸照日期，不照筆數
+  const switched = sandbox.valueHistoryHtml([
+    { d: '2026-12-01', p: { cardmarket: 1000 }, n: 2, t: 2, c: 0 },
+    { d: '2026-12-02', p: { cardmarket: 1100 }, n: 2, t: 2, c: 0 },
+    { d: '2026-12-10', p: { main: 2000 }, n: 2, t: 2, c: 0 },
+    { d: '2026-12-11', p: { main: 2100 }, n: 2, t: 2, c: 0 }
+  ]);
+  assert.match(switched, /2026-12-10 起總值改成優先用日本鞋店價，和之前的虛線不能直接比。/);
+  assert.match(switched, /aria-label="總值走勢：從 2026-12-10 的 NT\$ 2,000 到 2026-12-11 的 NT\$ 2,100"/);
+  assert.equal((switched.match(/<polyline /g) || []).length, 2);
+  assert.equal((switched.match(/stroke-dasharray/g) || []).length, 1);
+  assert.doesNotMatch(switched, /NT\$ 1,100/, '舊線的金額不能蓋在新線上');
+  const [main, old] = [...switched.matchAll(/points="([^"]+)"/g)].map(m => m[1].split(' ').map(point => Number(point.split(',')[0])));
+  assert.ok(Math.abs((main[1] - main[0]) - (old[1] - old[0])) < 0.2 && main[0] - old[1] > 7 * (old[1] - old[0]), '中間空八天，距離就是一天的八倍');
   assert.doesNotMatch(html2, /\son[a-z]+\s*=/i, 'no inline event handlers in SVG/HTML');
 });
 
@@ -320,14 +349,14 @@ test('loadCollectionPrices records history on ready and skips on error; detail e
 
   // loadCollectionPrices wiring test
   const recorded = [];
-  let fetchOk = true;
+  let fetchOk = true, shopLoads = 0;
   const sb = vm.createContext({
     CS,
     watchlistMeta: { a: { id: 'a', cost: 500 } },
     collectionUi: { prices: {}, priceMeta: null, pricesState: 'idle' },
     collectionItems: () => [item({ id: 'a', cost: 500 })],
     collectionValuation: () => CS.valuate([item({ id: 'a', cost: 500 })], sb.collectionUi.prices),
-    recordValueHistory: v => recorded.push(v),
+    recordValueHistory: v => recorded.push(v), loadShopMain: async () => { shopLoads++; },
     refreshCollectionValue() {},
     fetch: async () => fetchOk
       ? { ok: true, json: async () => ({ data: { cards: [{ cardId: 'a', prices: [price('cardmarket', 'holo', 20, 700)] }], meta: {} } }) }
@@ -344,6 +373,7 @@ test('loadCollectionPrices records history on ready and skips on error; detail e
   await sb.loadCollectionPrices();
   assert.equal(sb.collectionUi.pricesState, 'ready');
   assert.equal(recorded.length, 1);
+  assert.equal(shopLoads, 2, '總值要等鞋店名單');
   assert.equal(recorded[0].byProvider.cardmarket.twd, 700);
   assert.equal(recorded[0].cost.total, 500);
 
@@ -412,4 +442,43 @@ test('loadCollectionPrices records history on ready and skips on error; detail e
   await devA.run('syncIfStale(true)');
   await devA.idle();
   assert.equal(devA.watchlistMeta.o1.cost, 2600);
+});
+
+test('總值（ADR 0071）：每張卡只算一個價格，鞋店 → 歐洲 → 美國；面交計算機照舊各來源分開', () => {
+  const shop = amountTwd => ({ variant: '', currency: 'JPY', amount: 16200, amountTwd });
+  const both = [price('cardmarket', 'holo', 30, 1000), price('tcgplayer', 'holofoil', 45, 1400)];
+  const prices = { jp: both, us: both, usOnly: [price('tcgplayer', 'holofoil', 9, 300)], mirror: [price('cardmarket', 'reverse', 2, 80)], slab: both, multi: [price('cardmarket', 'holo', 1, 1), price('cardmarket', 'reverse', 2, 2), price('tcgplayer', 'holofoil', 9, 50)] };
+  const shops = new Map([['jp', shop(3300)], ['mirror', shop(3300)], ['slab', shop(3300)], ['noWest', shop(500)], ['noRate', shop(null)]]);
+  const v = CS.valuate([item({ id: 'jp', cost: 1000 }), item({ id: 'us' }), item({ id: 'usOnly' }), item({ id: 'mirror', finish: 'reverse' }), item({ id: 'slab', condition: 'SLAB' }), item({ id: 'noWest', finish: 'holo' }), item({ id: 'noRate' }), item({ id: 'multi' }), item({ id: 'constructor' })], prices, shops);
+  assert.deepEqual(v.byProvider, {
+    snkrdunk: { twd: 3800, entries: 3, missingFx: 1 },
+    cardmarket: { twd: 1080, entries: 2, missingFx: 0 },
+    tcgplayer: { twd: 350, entries: 2, missingFx: 0 }
+  }, '反閃不用鞋店的一般版價格；同一張卡不會在兩個來源各算一次');
+  assert.deepEqual(v.cost.byProvider, { snkrdunk: { cost: 1000, twd: 3300, entries: 1 } });
+  assert.deepEqual(v.uncounted, [{ id: 'slab', reason: 'slab' }, { id: 'constructor', reason: 'none' }]);
+  assert.equal(v.counted, 7);
+  assert.deepEqual([v.dateFrom, v.dateTo], ['2026-12-03', '2026-12-03']);
+  assert.deepEqual(Object.keys(CS.tradeBalance([{ id: 'jp' }], [{ id: 'us' }], prices).byProvider), ['cardmarket', 'tcgplayer'], '計算機不混來源');
+});
+
+test('鞋店名單：還沒選版本的卡不用；空的、讀不到、過期超過 5% 就算不完整', () => {
+  const sandbox = vm.createContext({ window: {}, collectionUi: { priceMeta: { exchangeRates: { rates: { JPY: 0.2 } } } }, jpyRate: 0, watchlistMeta: { b: { ambiguous: true } } });
+  vm.runInContext(between('let shopMain=null', 'function cardReferenceMarkup'), sandbox);
+  const ready = (count, late) => { sandbox.count = count; sandbox.late = late; return vm.runInContext('shopMain=count<0?null:Object.fromEntries(Array.from({length:count},(_,i)=>["c"+i,100]));shopLate=late;shopReady()', sandbox); };
+  assert.deepEqual([ready(-1, 0), ready(0, 0), ready(1, 0), ready(96, 5), ready(95, 5)], [false, false, true, true, false]);
+  vm.runInContext('shopMain={a:16200,b:5000}', sandbox);
+  const rows = sandbox.shopPrices([{ id: 'a' }, { id: 'b' }, { id: 'constructor' }]);
+  assert.deepEqual(JSON.parse(JSON.stringify([...rows])), [['a', { variant: '', currency: 'JPY', amount: 16200, amountTwd: 3240 }]]);
+});
+
+test('側板價格列：寫計入總值的那一個；日版沒有鞋店價時說明改用歐美價', () => {
+  const sandbox = vm.createContext({ t: tStub, e: esc, CS, watchlistMeta: { jp: { region: 'JP' }, us: { region: 'US' } }, shopReady: () => true, yenText: v => `¥${v.toLocaleString('en-US')}`, collectionUi: { pricesState: 'ready', prices: { jp: [price('cardmarket', 'holo', 30, 1000, '2026-10-01')].map(p => ({ ...p, stale: true })) } } });
+  vm.runInContext(between('function reasonText', 'function valueHtml'), sandbox);
+  const west = { provider: 'cardmarket', price: price('cardmarket', 'holo', 30, 1000) }, row = (id, counted) => sandbox.rowPriceHtml(item({ id }), { perEntry: { [id]: { counted: [counted], reason: '' } } });
+  assert.equal(row('jp', { provider: 'snkrdunk', price: { variant: '', currency: 'JPY', amount: 16200, amountTwd: 3240 } }), '<span class="coll-price-line">日本鞋店 ¥16,200（約 NT$ 3,240） · A 品</span>');
+  assert.match(row('jp', west), /歐洲 Cardmarket 參考價[^]*沒有可用的日本鞋店價，先用歐美參考價/);
+  assert.doesNotMatch(row('us', west), /沒有可用的日本鞋店價/);
+  sandbox.shopReady = () => false;
+  assert.doesNotMatch(row('jp', west), /沒有可用的日本鞋店價/, '名單沒讀到時不能說這張卡沒有');
 });

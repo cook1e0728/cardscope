@@ -1,4 +1,4 @@
-// 首頁「最夯＝本彈大獎」（docs/AGENT_BATON.md 2026-11-13 提案）：每個主流遊戲取近 90 天最新的主流補充包，列出最高稀有度的卡。
+// 首頁「最夯＝本彈大獎」（docs/BATON_HISTORY.md 2026-11-13 提案）：每個主流遊戲取近 90 天最新的主流補充包，列出最高稀有度的卡。
 // 只有挑選規則，沒有 I/O；server.mjs 的 loadPackPrizes 負責讀卡與快取。
 import {DECK_RE,ACCESSORY_RE,PROMO_RE} from './products.mjs';
 import {rarityRank,rarityDisplayLabel,rarityCanonicalCode} from './normalize.mjs';
