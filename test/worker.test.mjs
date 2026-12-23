@@ -1027,3 +1027,18 @@ test('prepareWorkerAssets：index.html 的 JS／CSS 壓縮成 /v/ 雜湊檔名�
     await rmDir(outDir, { recursive: true, force: true });
   }
 });
+
+test('爬蟲呼叫 /api/ 直接 403、不碰資料庫；圖片、健康檢查、連結預覽與一般訪客照常', async () => {
+  let upstream = 0;
+  const handler = createWorkerHandler({ edgeCache: null, fetchFn: async () => { upstream++; return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }); } });
+  const env = { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'k', ASSETS: { async fetch() { return new Response('<!doctype html><title>CardSeek</title>', { status: 200 }); } } };
+  const get = (path, ua) => handler.fetch(new Request(`https://cardseektcg.com${path}`, { headers: { 'user-agent': ua, 'sec-fetch-dest': 'empty' } }), env, { waitUntil() {} });
+  const meta = 'Mozilla/5.0 Chrome/159.0.0.0 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))';
+  for (const path of ['/api/cards/pokemon-a', '/api/cards/pokemon-a/price-history', '/api/shop-listings?game=pokemon&name=a', '/api/catalog']) assert.equal((await get(path, meta)).status, 403, path);
+  assert.equal(upstream, 0);
+  assert.equal((await get('/', meta)).status, 200);
+  assert.notEqual((await get('/api/images/onepiece?url=x', meta)).status, 403);
+  assert.notEqual((await get('/api/catalog/health?storage=1', meta)).status, 403);
+  assert.notEqual((await get('/api/hot-cards', 'facebookexternalhit/1.1')).status, 403);
+  assert.notEqual((await get('/api/hot-cards', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Safari/604.1')).status, 403);
+});

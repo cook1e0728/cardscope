@@ -118,7 +118,17 @@
   - 約 21～24 MB 是真的新資料：日版老卡 5,105 張連索引約 13～16 MB、價格快照約 5 MB、`price_reference_mat` 3.5 MB。
   - 其餘約 27～30 MB 是重建留下的空位：寶可夢排序鍵三天內整份重建 4 次。`browse_card_keys_mat` 佔 45.8 MB，實際只需要約 21 MB；`price_snapshots` 也有約 10 MB 空位。
   - 不會照這個速度一直長：空位會被下次重建重複使用。會再往上推的是大量匯入。
-  - 待站長決定：半夜對這兩張表做 `VACUUM FULL`（不刪資料，約可收回 30～35 MB；執行時卡牆會停幾十秒）。11-30 做過一次。
+  - 站長已同意收回：pg_cron 排在台灣 12-24 04:00 對這兩張表做 `VACUUM FULL`（不刪資料，預估 407 → 375 MB；執行時卡牆會停幾十秒），04:10 一般 vacuum，04:35 自動取消這三個排程。之後要核對：`cron.job` 只剩 id 1 和 5、`cron.job_run_details` 成功、主庫大小。11-30 做過一次。
+
+## 流量承受與先壞的地方（2026-12-23，分支 `fix/traffic-readiness`）
+
+- 完整數字、每天人數推算、分級做法、出事順序在 `docs/TRAFFIC_PLAN.md`。結論：先用完的是免費額度，不是程式或資料庫。
+- 程式改動：
+  - 爬蟲（`isCrawler`，`providers/page-stats.mjs`）呼叫 `/api/` 回 403，圖片與健康檢查除外。自家程式的識別字不要含 `bot`、`crawl`、`spider`，否則也會被擋。
+  - 價格歸檔檔案放 Edge Cache 30 天；讀取上限 6 → 18 個檔，超過就少畫最舊的月份。
+  - 漲跌榜先回 KV `lastgood:v1:price-movers`，滿 6 小時才由一個 isolate 在背景重算。這個 key 只由 `loadPriceMovers` 寫。
+- 待站長決定：遊戲王卡圖（14,555 張、383 MB）搬到 R2 自有圖片網址；Cloudflare 後台加 WAF 規則擋爬蟲的 `/api/`；Workers 付費（每月 5 美元）與 Supabase Pro（每月 25 美元）的升級時機。
+- 上線幾天後要看：Supabase 紀錄裡 `price-archive` 的下載次數有沒有從一天約 1.5 萬次降下來。
 
 ## 社群首發準備（2026-12-23，機器人資料夾沒有 git，改前原檔在 `backup_20261223/`）
 - **卡住的地方：Meta 授權被擋，現在按核准一定失敗。** 唯讀測試結果：FB／IG 回 code 190（頁面權限未授予），Threads 回 code 200、subcode 5258005（API access blocked）。原因未確認，要站長登入 developers.facebook.com 看 App 狀態。修好後用 `setup_meta.py` 換 FB／IG token，Threads 另外換。

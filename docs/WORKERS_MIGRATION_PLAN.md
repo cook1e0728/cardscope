@@ -330,7 +330,7 @@
 ### 2. 剩餘公開端點、Sitemap 與需 DB SEO 頁全數搬上 Workers（共 36 項）
 - **`GET /api/cards/:id/price-history`（`card-price-history`）**：
   - 於 `providers/read-api.mjs` 實作純 Web 標準 `createWebArchiveReader`：以 `DecompressionStream('gzip')` 串流解壓 Supabase Storage `price-archive` 分片（嚴格限制單檔解壓上限 `64 MB`）、`crypto.subtle.digest('SHA-1')` Big-Endian `DataView.getUint32(0, false) % 32` 計算分片編號、`crypto.subtle.digest('SHA-256')` 驗證 manifest 12 碼 digest。
-  - 實作**單次請求分片讀取預算**（預設 `DEFAULT_ARCHIVE_SHARD_BUDGET = 6`，可由 `PRICE_ARCHIVE_SHARD_BUDGET` 調整）：當跨越分片數超過預算、Storage 逾時或分片損毀時，自動降級為回傳資料庫最近 30 天點位並標示 `meta.archiveUnavailable = true`（且降級回應不寫入 1 小時 Edge Cache）。
+  - 實作**單次請求分片讀取預算**（預設 `DEFAULT_ARCHIVE_SHARD_BUDGET = 18`，2026-12-23 由 6 調高，可由 `PRICE_ARCHIVE_SHARD_BUDGET` 調整；超過預算時只留最新的月份）：當 Storage 逾時或分片損毀時，自動降級為回傳資料庫最近 30 天點位並標示 `meta.archiveUnavailable = true`（且降級回應不寫入 1 小時 Edge Cache）。
 - **`/sitemap.xml`、`/sitemaps/*.xml`（`sitemaps`）**：
   - `/sitemaps/pages.xml` 由 Worker 直接以 `WORKER_GAME_IDS` 與 `pageSitemapEntries` 產生，零 DB／KV 讀取。
   - `/sitemap.xml`、`/sitemaps/series.xml`、`/sitemaps/cards-<n>.xml` 併入 `scripts/build-kv-snapshots.mjs` 與 `.github/workflows/kv-snapshots.yml`（預設 targets：`pack-prizes,series-hits,catalog-coverage,sitemaps`），預產寫入 `SNAPSHOT_KV`（`snapshot:sitemap-index:v1`、`snapshot:sitemap-series:v1`、`snapshot:sitemap-cards:v1:<n>`）。
