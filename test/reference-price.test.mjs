@@ -39,6 +39,17 @@ test('migration 20261030150000: reference window widened to 14 days, still lates
   assert.match(windowMigration, /revoke all on function public\.price_reference_best\(text\[\]\) from public, anon, authenticated;\s*grant execute on function public\.price_reference_best\(text\[\]\) to service_role;/);
 });
 
+test('migration 20261223120000: price sort reads the precomputed prices, server-only, refreshed hourly without blocking reads', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/20261223120000_price_reference_mat.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create materialized view public\.price_reference_mat as\s+select b\.card_id, b\.currency, b\.amount from public\.price_reference_best\(null\) b;/, '價格規則仍只有 price_reference_best 一份');
+  assert.match(sql, /create unique index \w+ on public\.price_reference_mat \(card_id\)/, 'concurrently 需要唯一索引');
+  assert.match(sql, /'40 \* \* \* \*', 'refresh materialized view concurrently public\.price_reference_mat'/);
+  assert.match(sql, /revoke all on public\.price_reference_mat from public, anon, authenticated;/, 'materialized view 沒有 RLS');
+  const priced = sql.slice(sql.indexOf('FUNCTION public.browse_cards_priced'));
+  assert.match(priced, /join public\.price_reference_mat b on b\.card_id = s\.id/);
+  assert.doesNotMatch(priced, /price_reference_best/, '排序時不再重算全站參考價');
+});
+
 test('only Pokemon may sort by price; every other game keeps number order', () => {
   assert.equal(normalizeBrowseSort('price-desc', 'pokemon'), 'price-desc');
   assert.equal(normalizeBrowseSort('PRICE-ASC', 'pokemon'), 'price-asc');
