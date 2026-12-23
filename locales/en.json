@@ -1409,5 +1409,6 @@
  "SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。": "Lowest SNKRDUNK asking prices, not sale prices. Collected {date}.",
  "排行方式": "Ranking",
  "這個排行目前沒有卡": "No cards in this ranking yet",
- "漲跌要有不同天的兩次開價才算得出來，資料會每天累積。": "Changes need asking prices from two different days. More data is added every day."
+ "漲跌要有不同天的兩次開價才算得出來，資料會每天累積。": "Changes need asking prices from two different days. More data is added every day.",
+ "其餘 {n} 個版本": "{n} more versions"
 }
