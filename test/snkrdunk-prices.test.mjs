@@ -52,6 +52,16 @@ test('遊戲王一頁多版本：逐項驗證，壞的那項拿掉，全壞就�
   for (const id of ['bad', 'odd']) assert.equal(snkrdunkPrice({ ...saved, cards }, id, NOW), null, id);
 });
 
+test('初版（1ED）、鏡面版另外放：逐項驗證，不混進主價格；只有其他印刷也要給，主價格過期不影響它們', () => {
+  const ed = { note: '1ed', item: 7, a: 40000, psa10: null, at: '2026-12-21' }, clean = { note: '1ed', item: 7, a: 40000, psa10: null, collectedAt: '2026-12-21' };
+  const others = [ed, { ...ed, note: '<img>' }, { ...ed, note: 'constructor' }, { ...ed, item: 0 }, { ...ed, a: null }, { ...ed, at: '2026-12-10' }, { ...ed, at: undefined }, null, 5];
+  const cards = { both: { item: 1, a: 100, psa10: null, others }, only: { others }, stale: { item: 1, a: 100, at: '2026-12-10', others }, bad: { others: others.slice(1) }, odd: { others: 'x' } };
+  const read = id => snkrdunkPrice({ ...saved, cards }, id, NOW);
+  assert.deepEqual(read('both'), { item: 1, a: 100, psa10: null, others: [clean], collectedAt: '2026-12-22' });
+  for (const id of ['only', 'stale']) assert.deepEqual(read(id), { others: [clean], collectedAt: '2026-12-21' }, id);
+  for (const id of ['bad', 'odd']) assert.equal(read(id), null, id);
+});
+
 test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、參數錯誤', async () => {
   let fetches = 0;
   const kv = { async get(key) { return { [snkrdunkKvKey('a')]: JSON.stringify(saved), [SNKRDUNK_RANK_KEY]: JSON.stringify({ collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }), [SNKRDUNK_MAIN_KEY]: JSON.stringify({ cards: { a: [16200, 'high', '2026-12-22'] } }) }[key] ?? null; } };
@@ -163,6 +173,20 @@ test('卡片頁：其他遊戲日版、台版都用自己的 ID；遊戲王逐�
   const many = Array.from({ length: 7 }, (_, i) => ({ ...version, no: `AAA-JP00${i}`, a: 100 * (i + 1), psa10: null }));
   const html = (await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: many } })).slot.innerHTML;
   assert.match(html, /^<ul class="snk-versions"><li>[^<]*<a[^>]*>AAA-JP006[\s\S]*AAA-JP002[\s\S]*<details class="snk-more"><summary>其餘 2 個版本<[\s\S]*AAA-JP001[\s\S]*AAA-JP000/);
+});
+
+test('卡片頁：其他印刷標明是哪一種、連到自己的商品頁，不當頭條；沒有一般版價格時說清楚', async () => {
+  const sold = { a: { last: 40000, date: '2026-12-20', n: 5, tier: 'high', est: 41000, low: 34900, high: 47200, m: 3, w: 30 } }, ed = { note: '1ed', item: 7, a: 39000, psa10: null, sold, collectedAt: '2026-12-21' };
+  const both = await paint({ data: { ...snkrdunkPrice(saved, 'a', NOW), others: [ed, { ...ed, note: 'mirror', item: 8 }, { ...ed, item: 'javascript:1' }] } });
+  assert.match(both.slot.innerHTML, /¥15,222[\s\S]*同一張卡的其他印刷，價格和一般版不同<[\s\S]*href="https:\/\/snkrdunk\.com\/apparels\/7"[^>]*>初版（卡面有 1ED 標記）<[\s\S]*¥41,000[\s\S]*2026\/12\/20（1 天前）[\s\S]*apparels\/8"[^>]*>鏡面版</);
+  assert.equal(both.main.href, 'https://snkrdunk.com/apparels/886017');
+  assert.equal(both.shop, undefined);
+  assert.equal(both.slot.innerHTML.match(/<small>2026-12-21 收集<\/small>/g).length, 2, '收集日和一般版不同，各自寫出來');
+  const only = await paint({ data: { others: [{ ...ed, note: 'first' }], collectedAt: '2026-12-21' } });
+  assert.match(only.slot.innerHTML, /^<p><b>鞋店目前沒有一般版的價格，只有以下印刷<[\s\S]*最早的初版（沒有稀有度符號）/);
+  assert.doesNotMatch(only.slot.innerHTML, /<small>2026-12-21 收集/, '和頁尾同一天就不重複寫');
+  assert.deepEqual([only.slot.hidden, only.main.href, only.shop], [false, 'search', undefined], '初版的價格不能當這張卡的主價格');
+  assert.doesNotMatch(both.slot.innerHTML + only.slot.innerHTML, /undefined|null|NaN|javascript/);
 });
 
 test('卡片頁：寶可夢台版只借唯一對應的日版；沒資料、已換卡都不顯示', async () => {
