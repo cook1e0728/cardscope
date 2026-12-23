@@ -267,21 +267,25 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   const ids=region==='JP'||cardGameId(card)!=='pokemon'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
   if(ids.length!==1)return;
   const body=await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(ids[0])).then(r=>r.ok?r.json():null).catch(()=>null);
-  const data=body?.data,itemUrl=row=>window.PriceTimeline?.snkrdunkItemUrl?.(row?.item),url=itemUrl(data),high=v=>Math.max(v.a||0,v.psa10||0),versions=(data?.versions||[]).filter(itemUrl).sort((x,y)=>high(y)-high(x));
-  if(!url&&!versions.length)return;
+  const data=body?.data,itemUrl=row=>window.PriceTimeline?.snkrdunkItemUrl?.(row?.item),url=itemUrl(data),high=v=>Math.max(v.a||0,v.psa10||0),versions=(data?.versions||[]).filter(itemUrl).sort((x,y)=>high(y)-high(x)),others=(data?.others||[]).filter(itemUrl);
+  if(!url&&!versions.length&&!others.length)return;
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
   const prices=row=>{
     const sold=row.sold||{},est=k=>sold[k]?.tier&&sold[k].est;
-    const grades=[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]||sold[k]).map(([k,label])=>snkGradeMarkup(label,sold[k],row[k]?`${yenText(row[k])}${snkChange(row,k)}`:'',data.collectedAt));
+    const grades=[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]||sold[k]).map(([k,label])=>snkGradeMarkup(label,sold[k],row[k]?`${yenText(row[k])}${snkChange(row,k)}`:'',row.collectedAt||data.collectedAt));
     const times=est('a')&&est('psa10')>=est('a')*1.05?`<p>${e(t('PSA10 約是 A 品的 {n} 倍',{n:(est('psa10')/est('a')).toFixed(1)}))}</p>`:'';
     return `<div class="snk-grades">${grades.join('')}</div>${times}${snkWeeksMarkup(sold,data.collectedAt)}`;
   };
+  const outside=`<span class="sr-only">${t('（外部網站，另開分頁）')}</span>`;
   const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
-  const items=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`),ul=rows=>`<ul class="snk-versions">${rows.join('')}</ul>`;
+  const items=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}${outside}</a>${prices(v)}</li>`),ul=rows=>`<ul class="snk-versions">${rows.join('')}</ul>`;
   // 熱門卡有四十幾個版本，先列開價最高的 5 個，其餘收起來
   const list=items.length&&ul(items.slice(0,5))+(items.length>5?`<details class="snk-more"><summary>${e(t('其餘 {n} 個版本',{n:items.length-5}))}</summary>${ul(items.slice(5))}</details>`:'');
-  slot.innerHTML=`${list||prices(data)}${e([data,...versions].some(row=>row.sold)?t('SNKRDUNK 的成交紀錄和賣家最低開價；{date} 收集。',{date:data.collectedAt}):t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
+  // 初版（1ED）、鏡面版是同一張卡的另一種印刷，價格常差很多：一定標名稱、排在一般版下面，不進頭條（ADR 0072）
+  const prints={'1ed':t('初版（卡面有 1ED 標記）'),first:t('最早的初版（沒有稀有度符號）'),mirror:t('鏡面版')};
+  const more=others.length?`<p><b>${url||versions.length?t('同一張卡的其他印刷，價格和一般版不同'):t('鞋店目前沒有一般版的價格，只有以下印刷')}</b></p>${ul(others.map(o=>`<li><a href="${e(itemUrl(o))}" target="_blank" rel="noopener noreferrer">${e(prints[o.note])}${outside}</a>${prices(o)}</li>`))}`:'';
+  slot.innerHTML=`${list||(url?prices(data):'')}${more}${e([data,...versions,...others].some(row=>row.sold)?t('SNKRDUNK 的成交紀錄和賣家最低開價；{date} 收集。',{date:data.collectedAt}):t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
   slot.hidden=false;if(url)box.querySelector('.dqs-main').href=url;
   const deal=data.sold?.a;
   if(versions.length||!deal||deal.floor||deal.cut||deal.late||!(deal.tier||deal.n&&deal.last>=1500))return;
