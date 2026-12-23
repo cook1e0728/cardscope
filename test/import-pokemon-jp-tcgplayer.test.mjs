@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCards, cardsSql } from '../scripts/import-pokemon-jp-tcgplayer.mjs';
+import { buildCards, cardsSql, seriesSql } from '../scripts/import-pokemon-jp-tcgplayer.mjs';
 
 const p = (productId, name, number, rarity = 'Common', type) => ({ productId, name, extendedData: [{ name: 'Rarity', value: rarity }, ...(number ? [{ name: 'Number', value: number }] : []), ...(type ? [{ name: 'CardType', value: type }] : [])] });
 const JA = { Plusle: 'プラスル', Mewtwo: 'ミュウツー', Totodile: 'ワニノコ', "Rocket's Zapdos": 'R団のサンダー' };
@@ -25,4 +25,16 @@ test('卡名裡的單引號會跳脫，既有卡不會被改寫', () => {
   assert.match(sql, /Rocket''s Zapdos/);
   assert.match(sql, /on conflict \(id\) do nothing/);
   assert.doesNotMatch(sql, /do update|delete /i);
+});
+
+test('補進既有系列不建新系列；英文版用自己的地區、語言與編號', () => {
+  const card = { id: 'x', product: '1', number: '015', ja: 'ホウオウLEGEND', en: 'Ho-Oh Legend', image: false };
+  const existing = { seriesId: 'pokemon-official-ja-l1-bhg', code: 'L1-Bhg', groupId: 24025, date: '2009-10-09' };
+  assert.equal(seriesSql(existing, 'b'), '');
+  assert.match(cardsSql(existing, [card], 'b'), /'pokemon', 'pokemon-official-ja-l1-bhg'/);
+  const us = { region: 'US', code: 'PCP', groupId: 1455, en: 'Prize Pack', date: null };
+  assert.match(seriesSql(us, 'b'), /'pokemon-tcgplayer-en-pcp'.*'US', 'en-US', 'en-US', 'tcgplayer', 'https:\/\/tcgcsv\.com\/tcgplayer\/3\/1455\/products'/s);
+  const sql = cardsSql(us, [card], 'b');
+  assert.match(sql, /product, 'US', 'en-US', 'en-US', 'PCP'/);
+  assert.doesNotMatch(sql, /ja-JP/);
 });
