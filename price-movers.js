@@ -112,7 +112,7 @@
   root.renderShopRank=()=>{
     const section=root.document?.getElementById('shopRankSection');if(!section)return;
     if(root.document.body?.dataset?.view!=='market'){section.hidden=true;return}
-    shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>body.data).catch(()=>{shopPending=null;return null});
+    shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>body.data||Promise.reject(new Error('no data'))).catch(()=>{shopPending=null;return null});
     return shopPending.then(data=>{section.hidden=!data;if(data&&!section.innerHTML)drawShopRank(section,data)});
   };
   root.ShopRank={shopRows};

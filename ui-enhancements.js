@@ -223,7 +223,7 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
   const prices=row=>[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]).map(([k,label])=>`<b>${e(`${label} ${jpyText(row[k])}`)}</b>${snkChange(row,k)}`).join('<br>')
-    +(row.a&&row.psa10>row.a?`<br>${e(t('PSA10 開價是 A 品的 {n} 倍',{n:(row.psa10/row.a).toFixed(1)}))}`:'');
+    +(row.a&&row.psa10>=row.a*1.05?`<br>${e(t('PSA10 開價是 A 品的 {n} 倍',{n:(row.psa10/row.a).toFixed(1)}))}`:'');
   const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
   const list=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`).join('');
   slot.innerHTML=`${list?`<ul class="snk-versions">${list}</ul>`:`${prices(data)}<br>`}${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
