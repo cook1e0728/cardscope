@@ -1,5 +1,5 @@
 // 參考價漲跌榜：把 /api/price-movers 畫進首頁（以及寶可夢遊戲頁）原本的 #trendsSection（遊々亭買取漲幅已停用，空出這個位置）。
-// 只是 Cardmarket 平台參考價的變動，不是成交價、買取價或價差；文字標示 ↑／↓ 與正負號，不只靠顏色。點卡片開本站詳細頁看完整走勢。
+// 只是 Cardmarket 平台參考價的變動，不是成交價、買取價或價差；文字標示 ▲／▼ 與正負號，不只靠顏色。點卡片開本站詳細頁看完整走勢。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
@@ -20,15 +20,24 @@
     if(!src&&rgb)return rgbFallback(rgb);
     return src?`<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" data-img-error="swap-hidden">${fallback(true)}`:fallback(false);
   }
+  const pctLabel=(row,up)=>`${up?'▲ +':'▼ −'}${Math.abs(Number(row.changePercent)).toLocaleString('en-US',{maximumFractionDigits:1})}%`;
+  // 站長看卡的順序是先金額、再漲跌幅（2026-12-23 選版 2）：前後金額在上，底部色帶放漲跌幅和差額，不蓋卡圖。
   function card(row,up){
-    const pct=Number(row.changePercent),label=`${up?'↑ +':'↓ '}${pct.toLocaleString('en-US',{maximumFractionDigits:1})}%`;
-    const price=`${twd(row.from.amountTwd)} → ${twd(row.to.amountTwd)}`;
+    const from=row.from.amountTwd,to=row.to.amountTwd,diff=from==null||to==null?'':`${up?'+':'−'}${twd(Math.abs(to-from))}`;
     return `<a class="trend-card${up?'':' trend-fall'}" href="${esc(window.cardHref?.(row.game||'pokemon',row.cardId))}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${image(row.imageUrl,'')}</div>`+
-      `<div class="trend-card-head"><b>${esc(ln(row)||row.name)}</b><span class="trend-rise">${esc(label)}</span></div>`+
-      `<span class="trend-card-number">${esc([row.seriesCode,row.cardNumber].filter(Boolean).join(' · '))}</span><strong>${esc(price)}</strong>`+
-      `<small>${esc(eur(row.from.amount))} → ${esc(eur(row.to.amount))}<br>${esc(md(row.from.date))} → ${esc(md(row.to.date))}</small></a>`;
+      `<div class="trend-card-head"><b>${esc(ln(row)||row.name)}</b></div>`+
+      `<span class="trend-card-number">${esc([row.seriesCode,row.cardNumber].filter(Boolean).join(' · '))}</span>`+
+      `<strong class="mv-price"><span>${esc(twd(from))} →</span> <span>${esc(twd(to))}</span></strong><small>${esc(md(row.from.date))} → ${esc(md(row.to.date))}</small>`+
+      `<span class="mv-band"><b class="mv-pct">${esc(pctLabel(row,up))}</b>${diff?`<span class="mv-diff">${esc(diff)}</span>`:''}</span></a>`;
   }
-  const rail=(rows,up,title)=>`<div class="movers-col"><h3 class="movers-head">${title}</h3><div class="trend-rail">${rows.length?rows.map(row=>card(row,up)).join(''):`<div class="trend-empty"><b>${t('目前沒有符合條件的卡')}</b></div>`}</div></div>`;
+  // 自己畫的 16×16 像素箭頭；跌幅用 CSS 上下翻轉。
+  const ARROW='<svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges" aria-hidden="true"><path fill="#22201D" d="M7 1h2v1h1v1h1v1h1v1h1v1h1v1h1v2h-4v6h-6v-6h-4v-2h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1z"/><path fill="#FFFDF8" d="M7 2h2v1h1v1h1v1h1v1h1v1h1v1h-4v6h-4v-6h-4v-1h1v-1h1v-1h1v-1h1v-1h1v-1h1z"/><path fill="#E9C94A" d="M7 3h1v1h-1zM6 4h1v1h-1zM5 5h1v1h-1zM6 8h1v5h-1z"/></svg>';
+  function head(rows,up,title,days){
+    const top=rows[0];
+    return `<div class="movers-head${up?'':' trend-fall'}"><span class="mv-icon">${ARROW}</span><div><h3>${title}</h3><small>${t('近 {days} 天・{n} 張',{days:esc(days),n:rows.length})}</small></div>`+
+      `${top?`<div class="mv-top"><small>${esc(ln(top)||top.name)}</small><b class="mv-pct">${esc(pctLabel(top,up))}</b></div>`:''}</div>`;
+  }
+  const rail=(rows,up,title,days)=>`<div class="movers-col">${head(rows,up,title,days)}<div class="trend-rail">${rows.length?rows.map(row=>card(row,up)).join(''):`<div class="trend-empty"><b>${t('目前沒有符合條件的卡')}</b></div>`}</div></div>`;
   let pending=null;
   // 部署後第一個請求常因冷快取逾時（502）：隔 3 秒再試一次；仍失敗就清掉，下次進頁再試
   const get=()=>fetch('/api/price-movers').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status))));
@@ -45,7 +54,7 @@
       `<p><b>${t('適用範圍')}</b>${t('只含寶可夢；共 {total} 張上榜（漲 {up}、跌 {down}）；已排除 €{min} 以下的低價卡與單日異常跳動。',{total:rows.length,up:up.length,down:down.length,min:esc(meta.minAmount||5)})}${bigNote}</p>`+
       `<p>${esc(meta.note||'')}</p>`);
   }
-  root.priceMoversShared={request,card,image,info,rgbLetter};
+  root.priceMoversShared={request,card,image,info,rgbLetter,head};
   root.renderPriceMovers=section=>{
     const onMarket=typeof document!=='undefined'&&document.body?.dataset?.view==='market';
     if(onMarket&&!section.innerHTML){
@@ -74,7 +83,7 @@
       // 標題下只留一句「不是成交價」；其餘都收進 ⓘ。
       const info=root.priceMoversShared.info(up,down,meta);
       section.innerHTML=`<div class="title"><div><h2>${t('近 {days} 天參考價漲跌（寶可夢）',{days:esc(meta.windowDays||14)})}</h2><div class="title-note"><span class="meta">${t('歐洲平台參考價，不是成交價')}</span>${info}</div></div></div>`+
-        `<div class="movers-cols">${rail(up,true,t('漲幅'))}${rail(down,false,t('跌幅'))}</div>`;
+        `<div class="movers-cols">${rail(up,true,t('漲幅榜'),meta.windowDays||14)}${rail(down,false,t('跌幅榜'),meta.windowDays||14)}</div>`;
     });
   };
 

@@ -64,7 +64,8 @@ test('深色色票：內文、次要文字、漲跌與黃底按鈕的對比都 �
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
   for (const bg of ['--bv-page', '--bv-paper', '--bv-well'].map(token)) for (const fg of ['--bv-ink', '--bv-muted', '--bv-up', '--bv-down'].map(token)) assert.ok(ratio(bg, fg) >= 4.5, `${bg} / ${fg}`);
   assert.ok(ratio('#E9C94A', '#22201D') >= 4.5);
-  assert.ok(ratio(css.match(/data-theme="dark"\]\{--nav-tint:(#[0-9A-F]{6})/i)[1], '#22201D') >= 4.5, '深色導覽鈕');
+  const [, navTint, navText] = css.match(/html\[data-theme="dark"\]\{--nav-tint:(#[0-9A-F]{6});--nav-text:(#[0-9A-F]{6})\}/i);
+  assert.ok(ratio(navTint, navText) >= 4.5, '深色導覽鈕');
   const light = name => css.match(new RegExp(`${name}:(#[0-9A-F]{6})`, 'i'))[1];
   for (const bg of ['--bv-page', '--bv-paper'].map(light)) for (const fg of ['--bv-ink', '--bv-muted', '--bv-up', '--bv-down'].map(light)) assert.ok(ratio(bg, fg) >= 4.5, `淺色 ${bg} / ${fg}`);
 });
