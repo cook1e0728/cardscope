@@ -151,7 +151,7 @@
   const landingTile = id => [...doc.querySelectorAll('body[data-view="landing"] #channels .channel')].find(n => n.dataset.ip === id);
   const topBar = () => doc.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
   const onScreen = node => { const box = node?.getBoundingClientRect(); return Boolean(box?.width && box.bottom > topBar() && box.top < innerHeight); };
-  let turning = null, playing = null, last = { t: -1e9, x: 0, y: 0 }, tapped = '', named = null;
+  let turning = null, playing = null, press = { t: -1e9, x: 0, y: 0 }, opened = press, twice = false, tapped = '', named = null;
   const nameTile = node => { if (named) named.style.viewTransitionName = ''; named = node; if (node) node.style.viewTransitionName = 'fx-tile'; }; // 名字同時只能有一格
   const pageNow = () => doc.body.dataset.view + doc.body.dataset.game;
   function pageTurn(run, { kind = 'fade', id = '' } = {}) {
@@ -213,14 +213,20 @@
   doc.addEventListener('click', event => {
     const node = event.target.closest?.('body[data-view="landing"] #channels .channel');
     if (!node || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    tapped = node.dataset.ip; setTimeout(() => { tapped = ''; }, 0);
+    opened = press; tapped = node.dataset.ip; setTimeout(() => { tapped = ''; }, 0);
   }, true);
 
-  // 動畫播放中按下：只跳過動畫，不代替使用者點擊。同一處 0.6 秒內的第二下是連點：不跳過，免得手指放開時點到新畫面的東西。
+  // 動畫播放中按下：只跳過動畫，不代替使用者點擊。
+  // 點遊戲格後 0.6 秒內在同一處再按是連點：整下忽略，免得誤開新畫面上的卡片（鍵盤觸發的點擊 detail 是 0，不受影響）。
   doc.addEventListener('pointerdown', event => {
-    const { timeStamp: t, clientX: x, clientY: y } = event, twice = t - last.t < 600 && Math.hypot(x - last.x, y - last.y) < 24;
-    last = { t, x, y };
+    const { timeStamp: t, clientX: x, clientY: y } = event;
+    twice = t - opened.t < 600 && Math.hypot(x - opened.x, y - opened.y) < 24;
+    press = { t, x, y };
     if (playing && event.target === root && !twice) playing.skipTransition();
+  }, true);
+  window.addEventListener('click', event => {
+    if (twice && event.detail) { event.stopImmediatePropagation(); event.preventDefault(); }
+    twice = false;
   }, true);
 
   // ---- 3. 價格圖畫入 ----

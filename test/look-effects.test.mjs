@@ -87,5 +87,6 @@ test('換頁轉場：0.3 秒內、等待有上限、不擋點擊、減少動態�
   assert.match(css, /html\[data-fx-turn\]::view-transition\{pointer-events:none/);
   assert.match(js, /if \(playing && event\.target === root && !twice\) playing\.skipTransition\(\)/, '動畫中按下只跳過動畫；連點的第二下不算');
   assert.doesNotMatch(js, /dispatchEvent\(new MouseEvent|elementFromPoint\([^)]*\)\?\.click/, '不代替使用者點擊：會誤開卡片、改到收藏');
+  assert.match(js, /if \(twice && event\.detail\) \{ event\.stopImmediatePropagation\(\); event\.preventDefault\(\); \}/, '點遊戲格的慢連點不會點到新畫面');
   assert.doesNotMatch(js + css, /fx-wipe|wipeInto/);
 });
