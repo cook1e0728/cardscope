@@ -16,7 +16,7 @@
 **依價格排序加速（2026-12-23）：** migration 20261223120000。`browse_cards_priced` 改讀 materialized view `price_reference_mat`（約 3.5 MB），pg_cron `price-reference-refresh` 每小時 :40 重整。只影響排序順序，最多晚一小時；卡片上的價格仍是即時查。改 `price_reference_best` 的規則後要手動 `refresh materialized view concurrently public.price_reference_mat`。撤回：把函式的 join 改回 `price_reference_best(null)`，再取消排程、刪 view。
 
 **這一輪上線的（價格）**
-- 鞋店賣家最低開價（ADR 0068，2026-12-23 站長決定放寬並上線，同日擴大到六個遊戲）：約 330 張熱門卡，日版、台版卡片頁鞋店按鈕下面顯示 A 品與 PSA10，附圖解。遊戲王逐項標版本。航海王每出新系列，要在站長電腦的配對程式 `other_games.py` 的 `PACKS` 加一行，否則新系列不會有開價。資料由站長桌機排程 `SnkrdunkDailyCards` 每天 05:30 收集後寫進 KV `snkrdunk-prices:v1`（7 天到期）。下架步驟在 ADR 0068「撤回」。
+- 鞋店賣家最低開價（ADR 0068，2026-12-23 站長決定放寬並上線，同日擴大到六個遊戲，再改成逐步收集整份列表）：張數逐日增加（起點約 330 張），舊卡輪流重查，每張顯示自己的收集日期；日版、台版卡片頁鞋店按鈕下面顯示 A 品與 PSA10，附圖解。遊戲王逐項標版本。航海王每出新系列，要在站長電腦的配對程式 `other_games.py` 的 `PACKS` 加一行，否則新系列不會有開價。資料由站長桌機排程 `SnkrdunkDailyCards` 每天 05:30 收集後寫進 KV `snkrdunk-prices:v1`（7 天到期）。下架步驟在 ADR 0068「撤回」。
 - TCGCSV 日版價格：每天台灣 02:50 自動跑，6,485 張卡有參考價。306 個系列都對上；hsm、hst、hspm、hspp、hspt、ran 目前沒有價格。
 - 新增系列對不上時，改 `providers/tcgcsv-pricing.mjs` 的 `GROUP_OVERRIDES`，並核對卡名，不能只看系列代號（SVAW 曾因此配到別副牌組）。
 - TCGplayer 參考價標「近全新品相」（PR #214）。這是抽查官網價格得出的判斷，不是官方定義；初代噴火龍差約兩成。走勢圖那段說明只在本機預覽看過。

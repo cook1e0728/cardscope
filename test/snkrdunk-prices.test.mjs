@@ -17,6 +17,12 @@ test('只回資料正確的卡；原型鍵、壞格式、兩個價格都沒有�
   assert.equal(snkrdunkPrice(saved, 'a', Date.parse('2026-12-29T00:00:01Z')), null, '超過 7 天');
 });
 
+test('輪流重查：有 at 的卡用自己的收集日期，過期只影響那張', () => {
+  const row = { item: 1, a: 100, psa10: null }, cards = { today: row, older: { ...row, at: '2026-12-18' }, gone: { ...row, at: '2026-12-10' }, odd: { ...row, at: '<b>' } };
+  const dates = Object.keys(cards).map(id => snkrdunkPrice({ ...saved, cards }, id, NOW)?.collectedAt);
+  assert.deepEqual(dates, ['2026-12-22', '2026-12-18', undefined, undefined]);
+});
+
 test('遊戲王一頁多版本：逐項驗證，壞的那項拿掉，全壞就回 null', () => {
   const good = { no: 'YAC1-JP073', rarity: '25th SE', note: 'manga-mono', item: 9, a: 9000, psa10: null };
   const versions = [good, { ...good, note: '<img>' }, { ...good, no: '"><b>' }, { ...good, rarity: '<b>' }, { ...good, item: 0 }, { ...good, a: null }, null, 5];
