@@ -205,4 +205,19 @@
 {"id":"pokemon-tcgplayer-en-tk-sm-r-17","from":"阿羅拉雷丘","zh":"阿羅拉 雷丘"},
 {"id":"pokemon-tcgplayer-en-tk-sm-r-30","from":"阿羅拉雷丘","zh":"阿羅拉 雷丘"},
 {"id":"pokemon-tcgplayer-en-ttbb23-102","from":"伽勒爾死神板","zh":"伽勒爾 死神板"},
-{"id":"pokemon-tcgplayer-en-ttbb24-24","from":"厄鬼椪碧草面具","zh":"厄鬼椪 碧草面具"}]}
+{"id":"pokemon-tcgplayer-en-ttbb24-24","from":"厄鬼椪碧草面具","zh":"厄鬼椪 碧草面具"}],"fix":[
+{"id":"pokemon-tcgplayer-ja-cll-007","ja":"ホウオウex","zh":"鳳王ex","en":"Ho-Oh ex"},
+{"id":"pokemon-tcgplayer-ja-bwxy-er-016","ja":"MサーナイトEX","zh":null,"en":"M Gardevoir EX"},
+{"id":"pokemon-tcgplayer-ja-bwxy-er-020","ja":"MレックウザEX","zh":null,"en":"M Rayquaza EX"},
+{"id":"pokemon-tcgplayer-ja-bestxy-150","ja":"フラダリ","zh":"弗拉達利","en":"Lysandre"},
+{"id":"pokemon-tcgplayer-ja-smf-019","ja":"フラダリ","zh":"弗拉達利","en":"Lysandre"},
+{"id":"pokemon-tcgplayer-ja-smb-014","ja":"フラダリ","zh":"弗拉達利","en":"Lysandre"},
+{"id":"pokemon-tcgplayer-ja-xy7-b-083","ja":"MジュカインEX","zh":null,"en":"M Sceptile EX"},
+{"id":"pokemon-tcgplayer-ja-xy7-b-086","ja":"MデンリュウEX","zh":null,"en":"M Ampharos EX"},
+{"id":"pokemon-tcgplayer-ja-xy6-b-081","ja":"MエルレイドEX","zh":null,"en":"M Gallade EX"},
+{"id":"pokemon-tcgplayer-ja-xy6-b-086","ja":"MレックウザEX","zh":null,"en":"M Rayquaza EX"},
+{"id":"pokemon-tcgplayer-ja-xy4-097","ja":"MゲンガーEX","zh":null,"en":"M Gengar EX"},
+{"id":"pokemon-tcgplayer-ja-xy3-104","ja":"MヘラクロスEX","zh":null,"en":"M Heracross EX"},
+{"id":"pokemon-tcgplayer-ja-xy3-105","ja":"MルカリオEX","zh":null,"en":"M Lucario EX"},
+{"id":"pokemon-tcgplayer-en-pwcp-25","ja":"そらをとぶピカチュウ","zh":"飛翔皮卡丘","en":"Flying Pikachu"},
+{"id":"pokemon-tcgplayer-en-pwcp-28","ja":"なみのりピカチュウ","zh":"衝浪皮卡丘","en":"Surfing Pikachu"}]}

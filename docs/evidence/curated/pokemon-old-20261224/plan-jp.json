@@ -64,7 +64,7 @@
 {"id":"pokemon-tcgplayer-ja-cll-004","product":"591912","number":"004","rarity":null,"tier":null,"ja":"ポニータ","zh":"小火馬","en":"Ponyta","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-cll-005","product":"591913","number":"005","rarity":null,"tier":null,"ja":"ギャロップ","zh":"烈焰馬","en":"Rapidash","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-cll-006","product":"591914","number":"006","rarity":null,"tier":null,"ja":"ブーバー","zh":"鴨嘴火獸","en":"Magmar","raw":"None","image":true},
-{"id":"pokemon-tcgplayer-ja-cll-007","product":"591915","number":"007","rarity":null,"tier":null,"ja":"ホウオウex","zh":"鳳王ex","en":"Ho-oh ex","raw":"None","image":true},
+{"id":"pokemon-tcgplayer-ja-cll-007","product":"591915","number":"007","rarity":null,"tier":null,"ja":"ホウオウex","zh":"鳳王ex","en":"Ho-Oh ex","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-cll-008","product":"591916","number":"008","rarity":null,"tier":null,"ja":"ピカチュウ","zh":"皮卡丘","en":"Pikachu","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-cll-009","product":"591917","number":"009","rarity":null,"tier":null,"ja":"ライチュウ","zh":"雷丘","en":"Raichu","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-cll-010","product":"591918","number":"010","rarity":null,"tier":null,"ja":"ビリリダマ","zh":"霹靂電球","en":"Voltorb","raw":"None","image":true},
@@ -162,11 +162,11 @@
 {"id":"pokemon-tcgplayer-ja-bwxy-er-013","product":"660452","number":"013","rarity":null,"tier":null,"ja":"ゾロア","zh":"索羅亞","en":"Zorua","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-014","product":"660453","number":"014","rarity":null,"tier":null,"ja":"ゾロアーク","zh":"索羅亞克","en":"Zoroark","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-015","product":"660454","number":"015","rarity":null,"tier":null,"ja":"サーナイトEX","zh":null,"en":"Gardevoir EX","raw":null,"image":true},
-{"id":"pokemon-tcgplayer-ja-bwxy-er-016","product":"660455","number":"016","rarity":null,"tier":null,"ja":"MサーナイトEX","zh":null,"en":"Mega Gardevoir EX","raw":"Common","image":true},
+{"id":"pokemon-tcgplayer-ja-bwxy-er-016","product":"660455","number":"016","rarity":null,"tier":null,"ja":"MサーナイトEX","zh":null,"en":"M Gardevoir EX","raw":"Common","image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-017","product":"660456","number":"017","rarity":null,"tier":null,"ja":"シュシュプ","zh":"粉香香","en":"Spritzee","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-018","product":"660457","number":"018","rarity":null,"tier":null,"ja":"フレフワン","zh":"芳香精","en":"Aromatisse","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-019","product":"660458","number":"019","rarity":null,"tier":null,"ja":"レックウザEX","zh":"烈空坐EX","en":"Rayquaza EX","raw":null,"image":true},
-{"id":"pokemon-tcgplayer-ja-bwxy-er-020","product":"660459","number":"020","rarity":null,"tier":null,"ja":"MレックウザEX","zh":null,"en":"Mega Rayquaza EX","raw":"Common","image":true},
+{"id":"pokemon-tcgplayer-ja-bwxy-er-020","product":"660459","number":"020","rarity":null,"tier":null,"ja":"MレックウザEX","zh":null,"en":"M Rayquaza EX","raw":"Common","image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-021","product":"660460","number":"021","rarity":null,"tier":null,"ja":"シェイミEX","zh":"謝米EX","en":"Shaymin EX","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-022","product":"660461","number":"022","rarity":null,"tier":null,"ja":"スペシャルチャージ","zh":null,"en":"Special Charge","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-bwxy-er-023","product":"660462","number":"023","rarity":null,"tier":null,"ja":"ダークパッチ","zh":"暗黑修正檔","en":"Dark Patch","raw":null,"image":true},
@@ -344,7 +344,7 @@
 {"id":"pokemon-tcgplayer-ja-bestxy-147","product":"598986","number":"147","rarity":null,"tier":null,"ja":"センパイとコウハイ","zh":null,"en":"Teammates","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-bestxy-148","product":"598966","number":"148","rarity":null,"tier":null,"ja":"フウロ","zh":"風露","en":"Skyla","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-bestxy-149","product":"598914","number":"149","rarity":null,"tier":null,"ja":"プラターヌ博士","zh":null,"en":"Professor Sycamore","raw":"None","image":true},
-{"id":"pokemon-tcgplayer-ja-bestxy-150","product":"598859","number":"150","rarity":null,"tier":null,"ja":"フラダリ","zh":"弗拉達利◇","en":"Lysandre","raw":"None","image":true},
+{"id":"pokemon-tcgplayer-ja-bestxy-150","product":"598859","number":"150","rarity":null,"tier":null,"ja":"フラダリ","zh":"弗拉達利","en":"Lysandre","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-bestxy-151","product":"598982","number":"151","rarity":null,"tier":null,"ja":"フレア団のしたっぱ","zh":null,"en":"Team Flare Grunt","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-bestxy-152","product":"598910","number":"152","rarity":null,"tier":null,"ja":"ポケモンレンジャー","zh":null,"en":"Pokemon Ranger","raw":"None","image":true},
 {"id":"pokemon-tcgplayer-ja-bestxy-153","product":"598937","number":"153","rarity":null,"tier":null,"ja":"うねりの大海","zh":null,"en":"Rough Seas","raw":"None","image":true},
@@ -732,7 +732,7 @@
 {"id":"pokemon-tcgplayer-ja-smf-016","product":"599080","number":"016","rarity":null,"tier":null,"ja":"N","zh":"N","en":"N","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-smf-017","product":"599081","number":"017","rarity":null,"tier":null,"ja":"フウロ","zh":"風露","en":"Skyla","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-smf-018","product":"599082","number":"018","rarity":null,"tier":null,"ja":"プラターヌ博士","zh":null,"en":"Professor Sycamore","raw":null,"image":true},
-{"id":"pokemon-tcgplayer-ja-smf-019","product":"599083","number":"019","rarity":null,"tier":null,"ja":"フラダリ","zh":"弗拉達利◇","en":"Lysandre","raw":null,"image":true},
+{"id":"pokemon-tcgplayer-ja-smf-019","product":"599083","number":"019","rarity":null,"tier":null,"ja":"フラダリ","zh":"弗拉達利","en":"Lysandre","raw":null,"image":true},
 {"id":"pokemon-tcgplayer-ja-smf-020","product":"599084","number":"020","rarity":null,"tier":null,"ja":"ストロングエネルギー","zh":null,"en":"Strong Energy","raw":null,"image":true}]},{"groupId":23682,"seriesId":"pokemon-tcgdex-ja-sm4a","code":"SM4A","date":"2017-09-15","cards":[
 {"id":"pokemon-tcgplayer-ja-sm4a-062","product":"572058","number":"062","rarity":"UR","tier":2,"ja":"基本水エネルギー","zh":"基本水能量","en":"Basic Water Energy","raw":"Ultra Rare","image":true}]},{"groupId":23693,"seriesId":"pokemon-tcgdex-ja-sm2p","code":"SM2p","date":"2017-04-21","cards":[
 {"id":"pokemon-tcgplayer-ja-sm2p-066","product":"573847","number":"066","rarity":"UR","tier":2,"ja":"基本悪エネルギー","zh":"基本惡能量","en":"Basic Darkness Energy","raw":"Ultra Rare","image":true}]},{"groupId":23677,"seriesId":"pokemon-tcgdex-ja-sm2k","code":"SM2K","date":"2017-03-17","cards":[
@@ -744,7 +744,7 @@
 {"id":"pokemon-tcgplayer-ja-smb-011","product":"597550","number":"011","rarity":null,"tier":null,"ja":"N","zh":"N","en":"N","raw":null,"image":false},
 {"id":"pokemon-tcgplayer-ja-smb-012","product":"597551","number":"012","rarity":null,"tier":null,"ja":"フウロ","zh":"風露","en":"Skyla","raw":null,"image":false},
 {"id":"pokemon-tcgplayer-ja-smb-013","product":"597552","number":"013","rarity":null,"tier":null,"ja":"プラターヌ博士","zh":null,"en":"Professor Sycamore","raw":null,"image":false},
-{"id":"pokemon-tcgplayer-ja-smb-014","product":"597553","number":"014","rarity":null,"tier":null,"ja":"フラダリ","zh":"弗拉達利◇","en":"Lysandre","raw":null,"image":false},
+{"id":"pokemon-tcgplayer-ja-smb-014","product":"597553","number":"014","rarity":null,"tier":null,"ja":"フラダリ","zh":"弗拉達利","en":"Lysandre","raw":null,"image":false},
 {"id":"pokemon-tcgplayer-ja-smb-015","product":"597554","number":"015","rarity":null,"tier":null,"ja":"うねりの大海","zh":null,"en":"Rough Seas","raw":null,"image":false},
 {"id":"pokemon-tcgplayer-ja-smb-016","product":"597555","number":"016","rarity":null,"tier":null,"ja":"巨大植物の森","zh":null,"en":"Forest of Giant Plants","raw":null,"image":false},
 {"id":"pokemon-tcgplayer-ja-smb-017","product":"597556","number":"017","rarity":null,"tier":null,"ja":"ストロングエネルギー","zh":null,"en":"Strong Energy","raw":null,"image":false},
@@ -791,10 +791,10 @@
 {"id":"pokemon-tcgplayer-ja-xy8-bb-065","product":"604028","number":"065","rarity":"UR","tier":2,"ja":"ミュウツーEX","zh":"超夢EX","en":"Mewtwo EX","raw":"Ultra Rare","image":true}]},{"groupId":23926,"seriesId":"pokemon-official-ja-xy8-br","code":"XY8-Br","date":"2015-09-26","cards":[
 {"id":"pokemon-tcgplayer-ja-xy8-br-065","product":"604098","number":"065","rarity":"UR","tier":2,"ja":"ミュウツーEX","zh":"超夢EX","en":"Mewtwo EX","raw":"Ultra Rare","image":true}]},{"groupId":23924,"seriesId":"pokemon-official-ja-xy7-b","code":"XY7-B","date":"2015-06-20","cards":[
 {"id":"pokemon-tcgplayer-ja-xy7-b-082","product":"603975","number":"082","rarity":"SR","tier":7,"ja":"ジュカインEX","zh":"蜥蜴王EX","en":"Sceptile EX","raw":"Super Rare","image":true},
-{"id":"pokemon-tcgplayer-ja-xy7-b-083","product":"603973","number":"083","rarity":"SR","tier":7,"ja":"MジュカインEX","zh":null,"en":"Mega Sceptile EX","raw":"Super Rare","image":true},
+{"id":"pokemon-tcgplayer-ja-xy7-b-083","product":"603973","number":"083","rarity":"SR","tier":7,"ja":"MジュカインEX","zh":null,"en":"M Sceptile EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy7-b-084","product":"603940","number":"084","rarity":"SR","tier":7,"ja":"キュレムEX","zh":"酋雷姆EX","en":"Kyurem EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy7-b-085","product":"603902","number":"085","rarity":"SR","tier":7,"ja":"デンリュウEX","zh":"電龍EX","en":"Ampharos EX","raw":"Super Rare","image":true},
-{"id":"pokemon-tcgplayer-ja-xy7-b-086","product":"603900","number":"086","rarity":"SR","tier":7,"ja":"MデンリュウEX","zh":null,"en":"Mega Ampharos EX","raw":"Super Rare","image":true},
+{"id":"pokemon-tcgplayer-ja-xy7-b-086","product":"603900","number":"086","rarity":"SR","tier":7,"ja":"MデンリュウEX","zh":null,"en":"M Ampharos EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy7-b-087","product":"603935","number":"087","rarity":"SR","tier":7,"ja":"フーパEX","zh":"胡帕EX","en":"Hoopa EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy7-b-088","product":"603947","number":"088","rarity":"SR","tier":7,"ja":"カイリキーEX","zh":"怪力EX","en":"Machamp EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy7-b-089","product":"603983","number":"089","rarity":"SR","tier":7,"ja":"バンギラスEX","zh":"班基拉斯EX","en":"Tyranitar EX","raw":"Super Rare","image":true},
@@ -805,12 +805,12 @@
 {"id":"pokemon-tcgplayer-ja-xy7-b-097","product":"603979","number":"097","rarity":"UR","tier":2,"ja":"トレーナーズポスト","zh":null,"en":"Trainers' Mail","raw":"Ultra Rare","image":true}]},{"groupId":23923,"seriesId":"pokemon-official-ja-xy6-b","code":"XY6-B","date":"2015-03-14","cards":[
 {"id":"pokemon-tcgplayer-ja-xy6-b-079","product":"603875","number":"079","rarity":"SR","tier":7,"ja":"ボルトロスEX","zh":"雷電雲EX","en":"Thundurus EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-080","product":"603834","number":"080","rarity":"SR","tier":7,"ja":"エルレイドEX","zh":"艾路雷朵EX","en":"Gallade EX","raw":"Super Rare","image":true},
-{"id":"pokemon-tcgplayer-ja-xy6-b-081","product":"603832","number":"081","rarity":"SR","tier":7,"ja":"MエルレイドEX","zh":null,"en":"Mega Gallade EX","raw":"Super Rare","image":true},
+{"id":"pokemon-tcgplayer-ja-xy6-b-081","product":"603832","number":"081","rarity":"SR","tier":7,"ja":"MエルレイドEX","zh":null,"en":"M Gallade EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-082","product":"603844","number":"082","rarity":"SR","tier":7,"ja":"ラティオスEX","zh":"拉帝歐斯EX","en":"Latios EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-083","product":"603842","number":"083","rarity":"SR","tier":7,"ja":"MラティオスEX","zh":null,"en":"M Latios EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-084","product":"603839","number":"084","rarity":"SR","tier":7,"ja":"サザンドラEX","zh":"三首惡龍EX","en":"Hydreigon EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-085","product":"603856","number":"085","rarity":"SR","tier":7,"ja":"レックウザEX","zh":"烈空坐EX","en":"Rayquaza EX","raw":"Super Rare","image":true},
-{"id":"pokemon-tcgplayer-ja-xy6-b-086","product":"603854","number":"086","rarity":"SR","tier":7,"ja":"MレックウザEX","zh":null,"en":"Mega Rayquaza Ex","raw":"Super Rare","image":true},
+{"id":"pokemon-tcgplayer-ja-xy6-b-086","product":"603854","number":"086","rarity":"SR","tier":7,"ja":"MレックウザEX","zh":null,"en":"M Rayquaza EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-087","product":"603861","number":"087","rarity":"SR","tier":7,"ja":"シェイミEX","zh":"謝米EX","en":"Shaymin EX","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-088","product":"603892","number":"088","rarity":"SR","tier":7,"ja":"ナギ","zh":null,"en":"Winona","raw":"Super Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy6-b-089","product":"603888","number":"089","rarity":"SR","tier":7,"ja":"ミツル","zh":null,"en":"Wally","raw":"Super Rare","image":true},
@@ -821,10 +821,10 @@
 {"id":"pokemon-tcgplayer-ja-xy5-bt-079","product":"603744","number":"079","rarity":"UR","tier":2,"ja":"改造ハンマー","zh":"改造之錘","en":"Enhanced Hammer","raw":"Ultra Rare","image":false},
 {"id":"pokemon-tcgplayer-ja-xy5-bt-080","product":"603740","number":"080","rarity":"UR","tier":2,"ja":"ダイブボール","zh":null,"en":"Dive Ball","raw":"Ultra Rare","image":false}]},{"groupId":23920,"seriesId":"pokemon-official-ja-xy4","code":"XY4","date":"2014-09-13","cards":[
 {"id":"pokemon-tcgplayer-ja-xy4-096","product":"603605","number":"096","rarity":"UR","tier":2,"ja":"MライボルトEX","zh":null,"en":"M Manectric EX","raw":"Ultra Rare","image":true},
-{"id":"pokemon-tcgplayer-ja-xy4-097","product":"603571","number":"097","rarity":"UR","tier":2,"ja":"MゲンガーEX","zh":null,"en":"Mega Gengar EX","raw":"Ultra Rare","image":true}]},{"groupId":23959,"seriesId":"pokemon-official-ja-xyb","code":"XYB","date":"2014-09-13","cards":[
+{"id":"pokemon-tcgplayer-ja-xy4-097","product":"603571","number":"097","rarity":"UR","tier":2,"ja":"MゲンガーEX","zh":null,"en":"M Gengar EX","raw":"Ultra Rare","image":true}]},{"groupId":23959,"seriesId":"pokemon-official-ja-xyb","code":"XYB","date":"2014-09-13","cards":[
 {"id":"pokemon-tcgplayer-ja-xyb-019","product":"605119","number":"019","rarity":null,"tier":null,"ja":"ディアルガEX","zh":"帝牙盧卡EX","en":"Dialga EX","raw":"None","image":true}]},{"groupId":23919,"seriesId":"pokemon-official-ja-xy3","code":"XY3","date":"2014-06-14","cards":[
-{"id":"pokemon-tcgplayer-ja-xy3-104","product":"603476","number":"104","rarity":"UR","tier":2,"ja":"MヘラクロスEX","zh":null,"en":"Mega Heracross EX","raw":"Ultra Rare","image":true},
-{"id":"pokemon-tcgplayer-ja-xy3-105","product":"603494","number":"105","rarity":"UR","tier":2,"ja":"MルカリオEX","zh":null,"en":"Mega Lucario EX","raw":"Ultra Rare","image":true}]},{"groupId":23918,"seriesId":"pokemon-official-ja-xy2","code":"XY2","date":"2014-03-15","cards":[
+{"id":"pokemon-tcgplayer-ja-xy3-104","product":"603476","number":"104","rarity":"UR","tier":2,"ja":"MヘラクロスEX","zh":null,"en":"M Heracross EX","raw":"Ultra Rare","image":true},
+{"id":"pokemon-tcgplayer-ja-xy3-105","product":"603494","number":"105","rarity":"UR","tier":2,"ja":"MルカリオEX","zh":null,"en":"M Lucario EX","raw":"Ultra Rare","image":true}]},{"groupId":23918,"seriesId":"pokemon-official-ja-xy2","code":"XY2","date":"2014-03-15","cards":[
 {"id":"pokemon-tcgplayer-ja-xy2-088","product":"603337","number":"088","rarity":"UR","tier":2,"ja":"MリザードンEX","zh":null,"en":"M Charizard EX","raw":"Ultra Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy2-089","product":"603336","number":"089","rarity":"UR","tier":2,"ja":"MリザードンEX","zh":null,"en":"M Charizard EX","raw":"Ultra Rare","image":true},
 {"id":"pokemon-tcgplayer-ja-xy2-090","product":"603363","number":"090","rarity":"UR","tier":2,"ja":"MガルーラEX","zh":null,"en":"M Kangaskhan EX","raw":"Ultra Rare","image":true}]},{"groupId":23912,"seriesId":"pokemon-official-ja-bw10-b","code":"BW10-B","date":"2013-07-13","cards":[
