@@ -298,7 +298,7 @@ test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資�
   })`);
   assert.equal((fullHtml.match(/class="dhp-amount"/g) || []).length, 1, '只有一個大參考價數字');
   assert.match(fullHtml, /<span class="dhp-kicker">歐洲參考價<\/span><b class="dhp-amount">NT\$ 929<\/b><span class="dhp-chg cr-down">↓39%<\/span>/);
-  assert.match(fullHtml, /<div class="dhp-source">美版 · Cardmarket · 12-03 更新<\/div>/);
+  assert.match(fullHtml, /<div class="dhp-source">美版 · Cardmarket · <span class="nowrap">12-03<\/span> 更新<\/div>/);
   assert.match(fullHtml, /<div class="dhp-others"><span class="nowrap">TCGplayer NT\$ 1,152<\/span> · <span class="nowrap">日版 Cardmarket NT\$ 66<\/span><\/div>/);
 
   // otherPlatformPrices 從 platforms.recent 抽出其他平台價格並排除主價格
@@ -339,7 +339,7 @@ const headlineOf = async (game, regions, region, shop) => {
   return h.byId.get('detail').querySelector('[data-price-headline]').innerHTML;
 };
 const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, withShop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
-const usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約\u00a0NT\$\u00a023,770 · 12-24 更新<\/div>$/;
+const usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約\u00a0NT\$\u00a023,770 · <span class="nowrap">12-24<\/span> 更新<\/div>$/;
 
 test('台美共用 ID：看台版或亞洲版時主價格仍寫沒有價格，下面另列一行美版市價', async () => {
   for (const region of [undefined, 'all', 'TW', 'ASIA']) {
@@ -359,7 +359,7 @@ test('日美共用 ID：看日版另列一行；從美版卡牆點進去才以�
   assert.match(jp, /日本成交行情<\/span><b class="dhp-amount">NT\$ 2,000<\/b>/);
   assert.match(jp, usLine);
   const us = await headlineOf('weiss-schwarz', ['JP', 'US'], 'US', usOnly);
-  assert.match(us, /美國市價<\/span><b class="dhp-amount">NT\$ 23,770<\/b>[^]*美版 · TCGplayer · US\$742\.81 · 近全新品相 · 12-24 更新</);
+  assert.match(us, /美國市價<\/span><b class="dhp-amount">NT\$ 23,770<\/b>[^]*美版 · TCGplayer · US\$742\.81 · 近全新品相 · <span class="nowrap">12-24<\/span> 更新</);
   assert.doesNotMatch(us, /美版市價（TCGplayer）/);
 });
 
@@ -373,7 +373,7 @@ test('鞋店價和美版市價共用同一次請求', async () => {
 
 test('寶可夢日版：TCGplayer 的日文卡市價當主價格，不寫成美版市價', async () => {
   const out = await headlineOf('pokemon', ['JP'], undefined, { us: { usd: .12, at: '2026-12-24' } });
-  assert.match(out, /美國市價<\/span><b class="dhp-amount">NT\$ 4<\/b>[^]*日版 · TCGplayer · US\$0\.12 · 近全新品相 · 12-24 更新</);
+  assert.match(out, /美國市價<\/span><b class="dhp-amount">NT\$ 4<\/b>[^]*日版 · TCGplayer · US\$0\.12 · 近全新品相 · <span class="nowrap">12-24<\/span> 更新</);
   assert.doesNotMatch(out, /美版/);
 });
 

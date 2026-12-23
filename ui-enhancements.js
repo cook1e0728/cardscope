@@ -307,7 +307,8 @@ async function loadUsPrice(cardId,gid,region){
   const own=gid==='pokemon'?region:'US',twdNum=us.usd*usdRate,usd=`US$${us.usd.toFixed(2)}`;
   return {twd:twdNum>=1?localPrice(twdNum):usd,twdNum,usd,provider:'tcgplayer',market:'TCGplayer',region:own,regionName:rn(own,gid),cardId,date:us.at.slice(5)};
 }
-const usPriceLine=us=>`<div class="dhp-others">${e([t('美版市價（TCGplayer）'),us.usd,us.twd===us.usd?'':t('約 {amount}',{amount:us.twd}).replace(/ /g,'\u00a0'),t('{date} 更新',{date:us.date})].filter(Boolean).join(' · '))}</div>`;
+const usPriceLine=us=>`<div class="dhp-others">${keepDate(e([t('美版市價（TCGplayer）'),us.usd,us.twd===us.usd?'':t('約 {amount}',{amount:us.twd}).replace(/ /g,'\u00a0'),t('{date} 更新',{date:us.date})].filter(Boolean).join(' · ')))}</div>`;
+// 手機窄螢幕會把日期從「-」拆成兩行；傳進來的已經跳脫過
 // 頭條（ADR 0070）：鞋店 A 品有估值就當主價格；沒有估值但 90 天內有 ¥1,500 以上的成交，用最近一筆。歐美參考價列在下面。
 // 每個平台的「版本＋金額」自成一組，手機換行時不拆成「美版／NT$ 66」
 const priceItems=line=>line.split(' · ').map(item=>`<span class="nowrap">${e(item)}</span>`).join(' · ');
@@ -315,7 +316,7 @@ function shopHeadlineMarkup(shop,west,viewingRegionName){
   const twd=jpyTwd(shop.price),cross=viewingRegionName&&viewingRegionName!==shop.regionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:shop.regionName,viewing:viewingRegionName}))}</div>`:'';
   const source=['SNKRDUNK',t('A 品'),twd?yenText(shop.price):'',t('{date} 收集',{date:shop.collectedAt.slice(5)})].filter(Boolean).join(' · ');
   const how=shop.tier?`${t('參考區間 {low}～{high}',{low:yenText(shop.low),high:yenText(shop.high)})} · ${shop.tier==='high'?t('成交穩定'):t('區間較寬')}`:`${t('{date} 成交',{date:shop.date.replace(/-/g,'/')})} · ${shop.n<3?t('近 90 天只有 {n} 筆成交',{n:shop.n}):t('成交價格差太多')}`;
-  return `<div class="dhp-main"><span class="dhp-kicker">${shop.tier?t('日本成交行情'):t('日本最近成交')}</span><b class="dhp-amount">${e(twd||yenText(shop.price))}</b></div>${cross}<div class="dhp-source">${e(how)}</div><div class="dhp-source">${e(source)}</div>${west?`<div class="dhp-others">${priceItems(west)}</div>`:''}`;
+  return `<div class="dhp-main"><span class="dhp-kicker">${shop.tier?t('日本成交行情'):t('日本最近成交')}</span><b class="dhp-amount">${e(twd||yenText(shop.price))}</b></div>${cross}<div class="dhp-source">${e(how)}</div><div class="dhp-source">${keepDate(e(source))}</div>${west?`<div class="dhp-others">${priceItems(west)}</div>`:''}`;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
 function sameHeadlineLine(current,next,market){
@@ -328,6 +329,7 @@ function headlineConfidence(primary,records){
   const hit=(Array.isArray(records)?records:[]).find(r=>r?.priceType==='market'&&r.confidence&&String(r.market||'').toLowerCase()===market&&(!primary.region||r.region===primary.region)&&(!primary.variant||(r.variant||'')===primary.variant));
   return hit?hit.confidence:'';
 }
+const keepDate=html=>html.replace(/\d\d-\d\d/g,'<span class="nowrap">$&</span>');
 function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,confidence='',viewingRegionName='',shop=null}={}){
   if(loading)return `<p class="dhp-state" role="status">${t('正在讀取價格…')}</p>`;
   if(shop)return shopHeadlineMarkup(shop,[primary&&confidence!=='unreliable'?`${placedMarket(primary.market,primary.regionName===shop.regionName?'':primary.regionName)} ${primary.twd}`:'',...others].filter(Boolean).join(' · '),viewingRegionName);
@@ -337,7 +339,7 @@ function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,
   const chgHtml=primary.tone==='up'?`<span class="dhp-chg cr-up">↑${e(primary.pct)}%</span>`:primary.tone==='down'?`<span class="dhp-chg cr-down">↓${e(primary.pct)}%</span>`:primary.tone==='flat'?`<span class="dhp-chg cr-flat">${t('持平')}</span>`:'';
   const kicker=/^cardmarket$/i.test(primary.market||'')?t('歐洲參考價'):primary.usd?t('美國市價'):/^tcgplayer$/i.test(primary.market||'')?t('美國參考價'):t('參考價'),srcHead=[primary.regionName,primary.market].filter(Boolean).join(' · '),srcLine=[srcHead,primary.usd===primary.twd?'':primary.usd,/^tcgplayer$/i.test(primary.market||'')?t('近全新品相'):'',primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
   const cross=viewingRegionName&&primary.regionName&&primary.regionName!==viewingRegionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:primary.regionName,viewing:viewingRegionName}))}</div>`:'',low=confidence==='low'?`<div class="dhp-flag">${t('成交少，價格僅供參考')}</div>`:'';
-  return `<div class="dhp-main"><span class="dhp-kicker">${kicker}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${priceItems(otherLine)}</div>`:''}`;
+  return `<div class="dhp-main"><span class="dhp-kicker">${kicker}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${keepDate(e(srcLine))}</div>`:''}${otherLine?`<div class="dhp-others">${priceItems(otherLine)}</div>`:''}`;
 }
 // 詳細頁取得較新即時參考價時，同步更新卡牆資料與對應卡片價格列
 function syncWallCardPrice(openId,card,market,primary){
@@ -1469,7 +1471,7 @@ function versionPriceTable(market,gameId,selectedCardId){
     seen=value=>{const text=typeof marketDate==='function'?marketDate(value):'';return text?`<time datetime="${e(value)}">${e(text)}</time>`:'—'};
   const rows=versions.map(version=>{
     const label=`<th scope="row"><b>${e(rn(version.region,gameId))}</b>${String(version.cardId)===String(selectedCardId)?` <span class="badge">${t('目前顯示')}</span>`:''}<small>${e([printingLanguage(version,gameId),setCodeText(version.localSetCode),version.localCardNumber,version.variantName].filter(Boolean).join(' · '))}</small></th>`;
-    if(!pricesOf(version).length)return `<tr>${label}<td colspan="2" class="vp-none">${typeof noPriceSource==='function'&&noPriceSource(gameId)?t('沒有各平台價格'):t('目前沒有參考價')}</td></tr>`;
+    if(!pricesOf(version).length)return `<tr>${label}<td colspan="2" class="vp-none">${t('沒有各平台價格')}</td></tr>`;
     return pricesOf(version).map((price,index)=>`<tr>${index?`<th scope="row" class="vp-same"><span class="sr-only">${e(rn(version.region,gameId))}</span></th>`:label}<td>${e(price.source)}<small>${e([types[price.priceType]||price.priceType,variantName(price.variant),price.origin==='snapshot'&&t('每日快照')].filter(Boolean).join(' · '))}</small></td><td class="vp-price"><b>${twd(price.amountTwd)}</b><small>${amount(price.amount,price.currency)}・${seen(price.observedAt)}</small></td></tr>`).join('');
   }).join('');
   return `<section class="dpanel dpanel-prices"><h4 class="dpanel-title">${t('各版本價格對照')}</h4>${tipMarkup(t('各版本價格對照的規則'),`<p>${t('只並列各版本自己的價格，不判斷哪裡比較便宜；來源、價格種類與版本不同的價格不合併，新台幣為換算參考。')}</p>`)}<div class="version-prices" role="region" aria-label="${e(t('各版本價格對照'))}" tabindex="0"><table class="version-price-table"><thead><tr><th scope="col">${t('版本')}</th><th scope="col">${t('來源・價格種類')}</th><th scope="col" class="vp-price">${t('新台幣')}<small>${t('原幣・更新日期')}</small></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
