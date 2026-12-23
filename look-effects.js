@@ -146,12 +146,12 @@
   // ---- 7. 換頁轉場（View Transitions）----
   // 點首頁遊戲格：那一格長大成整頁；返回首頁：縮回那一格；其他換頁只做短淡換。
   // run（真正換頁的程式）一定只跑一次。畫面最多停 120ms 就開演，資料晚到直接補在新畫面上。
-  // 轉場中瀏覽器不讓點到底下的東西：動畫開演後一按下就跳過動畫，點擊補給新畫面上的那個位置。開演前（拍畫面時）點不到。
+  // 轉場中瀏覽器不讓點到底下的東西：動畫開演後一按下就跳過動畫，再點一次就點得到。
   const TURN = { open: 280, close: 220 };
   const landingTile = id => [...doc.querySelectorAll('body[data-view="landing"] #channels .channel')].find(n => n.dataset.ip === id);
   const topBar = () => doc.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
   const onScreen = node => { const box = node?.getBoundingClientRect(); return Boolean(box?.width && box.bottom > topBar() && box.top < innerHeight); };
-  let turning = null, playing = null, cut = false, pressed = 0, tapped = '', named = null;
+  let turning = null, playing = null, last = { t: -1e9, x: 0, y: 0 }, tapped = '', named = null;
   const nameTile = node => { if (named) named.style.viewTransitionName = ''; named = node; if (node) node.style.viewTransitionName = 'fx-tile'; }; // 名字同時只能有一格
   const pageNow = () => doc.body.dataset.view + doc.body.dataset.game;
   function pageTurn(run, { kind = 'fade', id = '' } = {}) {
@@ -216,11 +216,11 @@
     tapped = node.dataset.ip; setTimeout(() => { tapped = ''; }, 0);
   }, true);
 
-  // 動畫播放中按下：跳過動畫。觸控放開時會自己點到新畫面；滑鼠的點擊會落在 html 上，補點一次。0.3 秒內的第二下算連點，不處理，免得誤開新畫面上的東西。
-  doc.addEventListener('pointerdown', event => { cut = Boolean(playing) && event.target === root && event.timeStamp - pressed > 300; pressed = event.timeStamp; if (cut) playing.skipTransition(); }, true);
-  doc.addEventListener('click', event => {
-    if (cut && event.target === root) doc.elementFromPoint(event.clientX, event.clientY)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY })); // 圖示是 SVG，沒有 click()
-    cut = false;
+  // 動畫播放中按下：只跳過動畫，不代替使用者點擊。同一處 0.6 秒內的第二下是連點：不跳過，免得手指放開時點到新畫面的東西。
+  doc.addEventListener('pointerdown', event => {
+    const { timeStamp: t, clientX: x, clientY: y } = event, twice = t - last.t < 600 && Math.hypot(x - last.x, y - last.y) < 24;
+    last = { t, x, y };
+    if (playing && event.target === root && !twice) playing.skipTransition();
   }, true);
 
   // ---- 3. 價格圖畫入 ----

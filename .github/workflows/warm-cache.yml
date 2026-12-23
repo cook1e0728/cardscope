@@ -1,0 +1,26 @@
+name: warm-cache
+
+# 開最常看的卡牆第一頁，盡量讓 KV 那份不超過 24 小時，久沒人看的頁面第一個人也不用等資料庫。
+# GitHub 排程會延遲或漏跑：每 2 小時排一次，實際約 7～10 小時跑一次（同頻率的 card-image-fill 實測）。
+# 每次 13 個請求；KV 還新的不會重查資料庫。台灣 03:50～06:00 由腳本自己跳過，因為延遲後的時間排不準。
+on:
+  schedule:
+    - cron: '20 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-cache
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node scripts/warm-cache.mjs
