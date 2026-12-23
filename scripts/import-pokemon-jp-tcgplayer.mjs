@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // 日版寶可夢老卡（官方卡片搜尋與 TCGdex 都沒有的系列）：以 TCGCSV 的 TCGplayer 日版分類補卡。只新增，不改既有列。
+// 計畫檔的系列可帶 seriesId（補進站內既有系列，不建新系列）與 region: 'US'（英文版，TCGplayer 分類 3）。
 // 用法：node scripts/import-pokemon-jp-tcgplayer.mjs <plan.json>（預設只印摘要）[--apply]
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -38,16 +39,22 @@ export function buildCards({ code, products, nameJa, nameZh, hasImage }) {
   });
 }
 
+const REGION = { JP: { category: 85, language: 'ja-JP', prefix: 'ja' }, US: { category: 3, language: 'en-US', prefix: 'en' } };
+const regionOf = s => REGION[s.region || 'JP'];
+const seriesIdOf = s => s.seriesId || `pokemon-tcgplayer-${regionOf(s).prefix}-${s.code}`.toLowerCase();
+
 const lit = value => value == null ? 'null' : `'${String(value).replaceAll("'", "''")}'`;
 
 export function seriesSql(s, batch) {
+  if (s.seriesId) return '';
+  const { category, language } = regionOf(s);
   return `insert into public.tcg_series (id, game_id, official_code, provider_id, name_ja, name_en, region, language, source_locale, source, source_url, release_date, metadata)
-values (${[`pokemon-tcgplayer-ja-${s.code}`.toLowerCase(), 'pokemon', s.code, s.code, s.ja, s.en, 'JP', 'ja-JP', 'ja-JP', 'tcgplayer', `https://tcgcsv.com/tcgplayer/85/${s.groupId}/products`, s.date].map(lit).join(', ')},
+values (${[seriesIdOf(s), 'pokemon', s.code, s.code, s.ja, s.en, s.region || 'JP', language, language, 'tcgplayer', `https://tcgcsv.com/tcgplayer/${category}/${s.groupId}/products`, s.date].map(lit).join(', ')},
   jsonb_build_object('tcgplayerGroupId', ${Number(s.groupId)}, 'curatedBatch', ${lit(batch)})) on conflict do nothing;`;
 }
 
 export function cardsSql(s, cards, batch) {
-  const series = lit(`pokemon-tcgplayer-ja-${s.code}`.toLowerCase());
+  const series = lit(seriesIdOf(s)), region = lit(s.region || 'JP'), language = lit(regionOf(s).language);
   return `with src as (select * from jsonb_to_recordset(${lit(JSON.stringify(cards))}::jsonb) as x(id text, product text, number text, rarity text, tier int, ja text, zh text, en text, raw text, image boolean)
 ), c as (
   insert into public.tcg_cards (id, canonical_id, game_id, series_id, provider_id, official_card_number, rarity, rarity_tier, name_ja, name_zh, name_en, aliases, search_text, source, data_status, metadata)
@@ -58,11 +65,11 @@ export function cardsSql(s, cards, batch) {
   from src on conflict (id) do nothing returning id
 ), p as (
   insert into public.tcg_printings (card_id, series_id, provider_id, region, language, source_locale, local_set_code, local_card_number, rarity, rarity_code, rarity_label, source, source_url, release_date, data_status, image_rights_status, image_rehost_required, metadata)
-  select s.id, ${series}, product, 'JP', 'ja-JP', 'ja-JP', ${lit(s.code)}, number, rarity, rarity, rarity, 'tcgplayer', 'https://www.tcgplayer.com/product/' || product, ${lit(s.date)}::date, 'pending', 'not-provided', false, jsonb_build_object('tcgplayerProductId', product)
+  select s.id, ${series}, product, ${region}, ${language}, ${language}, ${lit(s.code)}, number, rarity, rarity, rarity, 'tcgplayer', 'https://www.tcgplayer.com/product/' || product, ${lit(s.date)}::date, 'pending', 'not-provided', false, jsonb_build_object('tcgplayerProductId', product)
   from src s join c on c.id = s.id returning card_id
 ), i as (
   insert into public.card_images (card_id, canonical_id, language, source, image_url, source_url, is_primary, image_rights_status, rights_note)
-  select s.id, s.id, 'ja-JP', 'tcgplayer', 'https://product-images.tcgplayer.com/fit-in/400x400/' || product || '.jpg', 'https://www.tcgplayer.com/product/' || product, true, 'not-provided', 'ADR 0031 curated ' || ${lit(batch)}
+  select s.id, s.id, ${language}, 'tcgplayer', 'https://product-images.tcgplayer.com/fit-in/400x400/' || product || '.jpg', 'https://www.tcgplayer.com/product/' || product, true, 'not-provided', 'ADR 0031 curated ' || ${lit(batch)}
   from src s join c on c.id = s.id where s.image returning card_id
 )
 select (select count(*) from c) cards, (select count(*) from p) printings, (select count(*) from i) images;`;
