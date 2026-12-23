@@ -201,8 +201,11 @@
     closeDetail();
     if(back){skipRestore=true;setTimeout(()=>{skipRestore=false},1500);history.back()}else writeUrl('replace',{card:''});
   }
+  // 使用者在還原等目錄的空檔自己搜尋或換了遊戲：以使用者的動作為準，還原不能再蓋過去。
+  const liveSearch=()=>typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.state===browse&&activeSearch.game===game?activeSearch:null;
   async function restore(state=readLocation()){
     restoring=true;
+    const searchBefore=liveSearch(),gameBefore=game;let search=searchBefore;
     // 貼網址／重新整理帶搜尋、又沒有存過捲動位置：讓 search() 把畫面捲到結果；有存過位置（返回、重新整理）就以它為準，search() 不要再捲。
     const landOnResults=Boolean(state.query||state.illustrator)&&!state.scrollY&&history.state?.scrollY==null;window.cardscopeKeepScroll=!landOnResults;
     // 系列／稀有度網址同理：沒有存過位置時，載入完成後捲到卡牆（固定頂欄下方），不要停在首屏頂端。
@@ -214,6 +217,8 @@
       if(state.view!=='collection'&&state.view!=='list')await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
       if(state.card&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
+      search=liveSearch();
+      if((search&&search!==searchBefore)||game!==gameBefore)return;
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
       // 網址的 region 與系列不符（舊連結、手打）一律改用系列自己的版本：版本選單只列有系列的版本，留著別的版本會被 series-band 的 ensureRegion 換成第一個版本而顯示 0 張
       const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
@@ -243,7 +248,7 @@
         else if(!landOnResults)requestAnimationFrame(()=>window.scrollTo({top:state.scrollY,behavior:'auto'}));
       }
     }finally{
-      window.cardscopeKeepScroll=false;restoring=false;writeUrl('replace',{card:state.card||'',...(state.illustrator?{illustrator:state.illustrator,query:''}:{})});
+      window.cardscopeKeepScroll=false;restoring=false;writeUrl('replace',{card:state.card||'',...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
       const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
       if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
     }

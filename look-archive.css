@@ -346,23 +346,7 @@ html.look-clean body[data-view] header.top .nav button[aria-current="page"]::aft
   content:none;
 }
 
-/* 桌機頁首「我的收藏冊 N」膠囊按鈕與數字徽章 */
-html.look-clean body[data-view] header.top .header-binder-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  flex:none;
-  min-height:var(--btn-h);
-  padding:0 16px;
-  border:1.5px solid var(--bv-ink);
-  border-radius:var(--btn-r);
-  background:var(--bv-ink);
-  color:var(--bv-page);
-  font-size:14px;
-  font-weight:700;
-  white-space:nowrap;
-  cursor:pointer;
-}
+/* 導覽與浮動列的收藏數字徽章 */
 
 html.look-clean body[data-view] .nav-badge{
   display:inline-flex;
@@ -420,10 +404,6 @@ html.look-clean body[data-view] header.top .header-search-mobile .px-ic{
     font-size:13px;
   }
 
-  html.look-clean body[data-view] header.top .header-binder-btn{
-    padding:0 12px;
-    font-size:13px;
-  }
 }
 
 /* 頂欄搜尋採紙白膠囊配墨色搜尋鈕，焦點以芥末黃提示 */
@@ -3494,7 +3474,6 @@ html.look-clean body[data-view] .cards-state.error{
     background:var(--bv-page);
   }
 
-  html.look-clean body[data-view] header.top .header-binder-btn:hover,
   html.look-clean body[data-view="landing"] .btn-mag:hover{
     background:var(--bv-ink-hover);
     border-color:var(--bv-ink-hover);
@@ -3565,8 +3544,7 @@ html.look-clean body[data-view] .cards-state.error{
     max-width:100%;
   }
 
-  html.look-clean body[data-view] header.top .nav,
-  html.look-clean body[data-view] header.top .header-binder-btn{
+  html.look-clean body[data-view] header.top .nav{
     display:none!important;
   }
 
@@ -4413,19 +4391,18 @@ html.look-clean body[data-view="landing"] .ms:focus-visible{outline-color:var(--
 /* ===== 首頁第二輪（2026-12-19 站長定案） ===== */
 /* 頂欄：舊 look-showcase 的 ::before 遮罩圖示和新的像素 SVG 疊成兩個，只留像素 SVG */
 html.look-clean body .top .nav button::before{content:none!important;display:none!important}
-/* 桌機導覽置中；1360 以下維持流動排列，避免壓到左邊的「我的收藏冊」。
+/* 桌機導覽置中；1360 以下維持流動排列，避免壓到左邊的品牌名稱。
    只限頂欄沒有搜尋框時（首頁無搜尋結果）；有搜尋框的頁面置中會疊在搜尋框上 */
 @media (min-width:1360px){
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .wrap.bar{position:relative}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav{position:absolute;left:50%;top:50%;translate:-50% -50%;margin:0}
-  /* 導覽離開流動排列後：左邊品牌＋收藏冊、右邊語言＋帳號 */
-  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .header-binder-btn{margin-left:16px;margin-right:auto}
+  /* 導覽離開流動排列後：左邊品牌、右邊語言＋帳號 */
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .lang-menu{margin-left:0;margin-right:12px}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .account{margin-left:0}
 }
-/* 平板與窄桌機頂欄放不下全部元件，帳號鈕會被擠出畫面：先收「我的收藏冊」（導覽已有收藏冊），再把有搜尋框的頁面收成只留兔子標誌與目錄圖示 */
+/* 平板與窄桌機頂欄放不下全部元件，帳號鈕會被擠出畫面：把有搜尋框的頁面收成只留兔子標誌與目錄圖示 */
 @media (min-width:761px) and (max-width:1279px){
-  html.look-clean body[data-view] header.top .header-binder-btn{display:none}
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top .nav .nav-badge{display:none}
 }
 @media (min-width:761px) and (max-width:999px){
   html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top a.brand span{display:none}
@@ -4530,7 +4507,7 @@ html.look-clean body[data-view] :is(#detail,.detail-bar,.prize-foot,.coll-summar
 html.look-clean body[data-view] :is(button:not(.favorite-toggle,.ms-cover-btn,.ms-cast-card,.ms-toc-item,.work-card,.band-tile,.channel,.account-btn,.search-clear,.coll-side-btn,.side-toggle,.side-close,.strip-card,.mover-row,.lang-list button,.tc-res-btn,.version-switch,.detail-price,.illustrator-link,[data-hist-del],nav.bottom button,.fab-bar button:not(.is-main),[role="option"],[role^="menuitem"]),a.btn-mag,a.load-more,a.text-action,a.ms-detail-link,a.dqs-main,a.dqs-link,a.ptl-ext-link,a.source-link,a.dkf-chip,a.sync-btn,a.showcase-link,.empty-recovery a,.lang-menu>summary,#moreTools>summary,.more-tools>summary):not(#_#_) :is(.count,small,b,span):not(.nav-badge){color:inherit}
 /* 黃：每區的主要動作 */
 html.look-clean body[data-view] :is(
-  .header-binder-btn,#go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,
+  #go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,
   .coll-empty-cta,.sync-primary,[data-coll-import-confirm],.fab-bar .is-main,[data-sync-hint="login"],
   .rail-collect,.detail-head-collect
 ):not(#_#_):not(#_#_){--px-face:var(--bv-mustard);--px-hi:#F8E48C;--px-lo:#B8942A;--px-edge:var(--px-frame);--px-bevel:inset 2px 2px 0 var(--px-hi),inset -2px -2px 0 var(--px-lo);font-weight:900!important}
@@ -4585,7 +4562,6 @@ html.look-clean body[data-view] nav.bottom button{border-radius:0}
   html.look-clean body[data-view] header.top .nav{gap:2px}
   html.look-clean body[data-view] header.top :is(.nav button,.lang-menu>summary):not(#_#_){padding-inline:5px;gap:3px}
 }
-html.look-clean body[data-view] .header-binder-btn .nav-badge:not(#_#_){background:var(--bv-ink);color:var(--bv-paper)}
 html.look-clean body[data-view] #detail .detail-head-collect:not(#_#_){margin-right:0}
 /* Noto Sans TC 缺簡體字，簡中按鈕會粗細混雜，改用系統簡體黑體 */
 html.look-clean:lang(zh-Hans) body[data-view]{--bv-sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
@@ -4639,18 +4615,18 @@ html.look-clean body[data-view] header.top .nav button:not([aria-current="page"]
 html.look-clean body[data-view] nav.bottom{gap:4px;border-radius:0}
 html.look-clean body[data-view] nav.bottom button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_){background:var(--nav-tint);color:var(--nav-text)}
 html.look-clean body[data-view] .fab-bar button:not(.is-main):not(#_#_):not(#_#_):not(#_#_){border-radius:0;background:var(--nav-tint);color:var(--nav-text)}
-html.look-clean body[data-view] :is(.fab-bar .nav-badge,nav.bottom button:not([aria-current="page"]) .tab-badge):not(#_#_):not(#_#_):not(#_#_){background:#22201D;color:#FFFDF8}
+html.look-clean body[data-view] :is(.fab-bar .nav-badge,header.top .nav button:not([aria-current="page"]) .nav-badge,nav.bottom button:not([aria-current="page"]) .tab-badge):not(#_#_):not(#_#_):not(#_#_){background:#22201D;color:#FFFDF8}
 @media (hover:hover) and (pointer:fine){
   html.look-clean body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_):hover{--px-face:var(--bv-mustard);--px-text:#22201D;--px-hi:#F8E48C;--px-lo:#B8942A;--px-edge:var(--px-frame);--px-bevel:inset 2px 2px 0 var(--px-hi),inset -2px -2px 0 var(--px-lo)}
   html.look-clean body[data-view] :is(nav.bottom button:not([aria-current="page"]),.fab-bar button:not(.is-main)):not(#_#_):not(#_#_):not(#_#_):hover{background:var(--bv-mustard);color:#22201D;box-shadow:inset 2px 2px 0 #F8E48C,inset -2px -2px 0 #B8942A}
 }
-/* 首頁浮動列放大，寬度對齊內容區（左右各 32px、最寬 1576px，同 .wrap）；頁尾多留空間才不會被整條蓋住（站長 12-23） */
+/* 首頁浮動列：往下滑才升起的置中小條（站長 12-23 看過等寬大列後選的，只遮約 3% 畫面） */
 @media (min-width:761px){
-  html.look-clean body[data-view="landing"] .fab-bar{width:min(100% - 64px,1576px);box-sizing:border-box;gap:6px}
-  html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_){flex:1 1 0;justify-content:center;gap:10px;min-height:60px;font-size:18px}
-  html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:24px;height:24px}
-  html.look-clean body[data-view="landing"]{padding-bottom:112px}
-  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:106px}
+  html.look-clean body[data-view="landing"] .fab-bar{bottom:14px;padding:4px}
+  html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_){padding:0 18px;font-size:15px}
+  html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:18px;height:18px}
+  html.look-clean body[data-view="landing"]{padding-bottom:80px}
+  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:76px}
 }
 /* 首頁頂欄沒有搜尋框，四顆導覽鈕放大填滿中間空白（站長 12-23）；有搜尋框的頁面維持原尺寸。
    往下滑時頂欄收起、底部浮動列升起，兩排不同時佔畫面；鍵盤操作或選單打開時頂欄不收 */
@@ -4658,19 +4634,41 @@ html.look-clean body[data-view] :is(.fab-bar .nav-badge,nav.bottom button:not([a
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav:not(#_#_):not(#_#_):not(#_#_){position:static;translate:none;flex:1 1 0;max-width:860px;margin:0 auto;padding-inline:16px;gap:10px}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav button:not(#_#_):not(#_#_):not(#_#_){flex:1 1 0;min-height:56px;gap:10px;font-size:18px}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav .px-ic{width:24px;height:24px}
-  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .header-binder-btn:not(#_#_):not(#_#_):not(#_#_){display:none}
 }
 @media (min-width:761px){
   html.look-clean body[data-view] header.top{transition:translate .25s var(--ease)}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))):has(.fab-bar.is-on) header.top:not(:has(:focus-visible,[open])){translate:0 -110%}
 }
-/* 手機橫放只有約 390px 高：頂欄本來就會跟著捲走（catalog-layout.css），浮動列改用縮小版 */
 @media (min-width:761px) and (max-height:500px){
-  html.look-clean body[data-view="landing"] .fab-bar{bottom:6px;padding:4px}
-  html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_):not(#_#_){min-height:44px;font-size:15px}
-  html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:18px;height:18px}
-  html.look-clean body[data-view="landing"]{padding-bottom:70px}
-  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:66px}
+  html.look-clean body[data-view="landing"] .fab-bar{bottom:6px}
+}
+/* 系列頁首屏：系列標題壓成一列、篩選排成一列，筆電第一屏才看得到卡（站長 12-23） */
+html.look-clean body[data-view] .selected-product.open{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;padding:12px 16px}
+html.look-clean body[data-view] .selected-product :is(.selected-product-art,.band-tile-art){width:64px;height:64px}
+html.look-clean body[data-view] .selected-product-info{flex:1 1 200px;min-width:0}
+html.look-clean body[data-view] .selected-product-info :is(h2,p){margin:0}
+html.look-clean body[data-view] .selected-product-actions,html.look-clean body[data-view] .selected-other-regions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+html.look-clean body[data-view] .selected-product-actions .series-share-btn:not(#_#_){margin:0}
+html.look-clean body[data-view="game"] #cardsSection{margin-top:12px}
+html.look-clean body[data-view="game"] #seriesCrumbs ol{margin-bottom:0}
+html.look-clean body[data-view="game"] #cardsSection>.title{min-height:0;margin-bottom:8px}
+html.look-clean body[data-view="game"] #cardsSection>.title>div:first-child:not(#_#_){min-height:0}
+html.look-clean body[data-view] #cardTools{margin-block:8px 12px}
+html.look-clean body[data-view] #filterSummary[hidden]{display:none}
+@media (min-width:761px){
+  html.look-clean body[data-view] #cardControls{flex:0 1 auto}
+}
+/* 側欄看得到時已有版本切換，工具列就不重複；側欄收合或右側開著卡片時再顯示 */
+@media (min-width:1000px) and (min-height:501px){
+  html.look-clean:not([data-side-collapsed]) body[data-side="game"]:not(:has(#modal.open)) #cardControls .filter-region{display:none}
+}
+/* 手機：上方「選系列」鈕已寫出遊戲、版本、系列，麵包屑不再重複 */
+@media (max-width:760px){
+  html.look-clean body[data-view="game"] #seriesCrumbs{display:none}
+  html.look-clean body[data-view] .selected-product.open{margin-top:12px;padding:12px;gap:8px 12px}
+  html.look-clean body[data-view] .selected-product :is(.selected-product-art,.band-tile-art){width:48px;height:48px}
+  html.look-clean body[data-view] .selected-product-actions button:not(#_#_):not(#_#_):not(#_#_){padding-inline:8px}
+  html.look-clean body[data-view] .selected-other-regions>.meta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
@@ -4705,13 +4703,12 @@ html.look-clean[data-theme="dark"] body[data-view] .feature-tour>summary img:not
 /* 黃底固定墨字 */
 html.look-clean[data-theme="dark"] body[data-view] :is(.bento-badge,.badge-yellow,.hg-badge,.kicker:not(.bento-hero *),.tile-kicker,.detail-rarity,.band-tile-flag,.event-list .soon,.hero-eyebrow,.beta-chip,.tab-badge,.dkf-rarity,.dkf-rarity *):not(#_#_){color:#22201D}
 html.look-clean[data-theme="dark"] body[data-view] .card-rarity[data-tier="top"]:not(#_#_){color:#22201D}
-html.look-clean[data-theme="dark"] body[data-view] :is(.header-binder-btn,#go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,.coll-empty-cta,.sync-primary,[data-coll-import-confirm],.rail-collect,.detail-head-collect):not(.is-collected,:disabled,[aria-disabled="true"]):not(#_#_):not(#_#_){--px-text:#22201D;--px-edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%230B0A09' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E")}
+html.look-clean[data-theme="dark"] body[data-view] :is(#go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,.coll-empty-cta,.sync-primary,[data-coll-import-confirm],.rail-collect,.detail-head-collect):not(.is-collected,:disabled,[aria-disabled="true"]):not(#_#_):not(#_#_){--px-text:#22201D;--px-edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%230B0A09' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E")}
 html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):not(#_#_):not(#_#_):not(#_#_){--px-text:var(--bv-ink);--px-edge:var(--px-frame-field)}
 html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):active:not(#_#_):not(#_#_):not(#_#_){--px-text:#22201D}
 @media (hover:hover) and (pointer:fine){html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):hover:not(#_#_):not(#_#_):not(#_#_){--px-text:#22201D}}
 html.look-clean[data-theme="dark"] body[data-view] button:is(.on,.is-on,.is-collected,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[aria-current="true"]):not(#_#_):not(#_#_):not(#_#_){--px-hi:#FFFFFF;--px-lo:#B9AF9B;--px-text:#22201D}
 html.look-clean[data-theme="dark"] body[data-view] :is(.sync-danger:not([data-sync-confirm="stop"]),.tc-remove,[data-hist-clear],[data-danger]):not(#_#_):not(#_#_){--px-text:#FFFDF8}
-html.look-clean[data-theme="dark"] body[data-view] .header-binder-btn .nav-badge:not(#_#_):not(#_#_){background:#22201D;color:#FFFDF8}
 html.look-clean[data-theme="dark"] body[data-view] .skip-link:not(#_#_){background:#F1ECDF;color:#22201D}
 /* 其餘樣式表寫死的白底與深字 */
 html.look-clean[data-theme="dark"] body[data-view] :is(.help-item,.notice,.notice-state,.state,.search-empty,.cards-state,.coll-trade-calc,.tc-col,.tc-summary,.trend-card,.trend-empty,.trend-scope-item,.beta-guidance,.beta-guidance-grid article,.coverage-status,.coverage-status-card,.coverage-status-source,.catalog-health,#status,.hero-trust>span:not(.beta-chip),.lang-list,.account-menu,.sync-box,.coll-import,.coll-status:not(:empty),.info-toc,.source-table-wrap,.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.price-overview>*,#graded-prices>*,.share-url,.ptl-details .dpanel,.detail-ip,#eventsSection ul):not(.bento-hero *):not(#_#_){background:var(--bv-paper);border-color:var(--bv-line);color:var(--bv-ink)}

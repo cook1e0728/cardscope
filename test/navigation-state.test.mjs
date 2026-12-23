@@ -368,3 +368,14 @@ test('empty search input does not pushState on click or Enter', async () => {
   await new Promise(resolve => setTimeout(resolve, 20));
   assert.equal(h.historyCalls.filter(c => c.method === 'push').length, pushesBefore, '空字串搜尋不應 pushState');
 });
+test('慢網下還原還在等目錄時使用者先搜尋：不重畫首頁、不清掉關鍵字，網址補上 q', async () => {
+  const h=navigationHarness('',[],[]);await h.flush();
+  h.run("var activeSearch={q:'皮卡丘',illustrator:'',game,state:browse}");
+  h.nodes.get('q').value='皮卡丘';
+  h.run("C.games.push({id:'pokemon',nameZh:'寶可夢'})");
+  await new Promise(resolve=>setTimeout(resolve,300));
+  assert.equal(h.context.chooseCalls.length,0,'restore must not re-render the landing over the results');
+  assert.equal(h.nodes.get('q').value,'皮卡丘');
+  assert.equal(new URLSearchParams(h.context.location.search).get('q'),'皮卡丘');
+  assert.match(html,/if\(activeSearch\?\.state===browse&&activeSearch\.game===game\)\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
+});
