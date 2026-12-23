@@ -4673,6 +4673,28 @@ html.look-clean body[data-view] #filterSummary[hidden]{display:none}
   html.look-clean body[data-view] .selected-product-actions button:not(#_#_):not(#_#_):not(#_#_){padding-inline:8px}
   html.look-clean body[data-view] .selected-other-regions>.meta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
+/* 頂欄深淺色切換鈕：圖示是按下去會變成的模式（淺色時月亮、深色時太陽） */
+html.look-clean body[data-view] header.top .theme-btn:not(#_#_):not(#_#_):not(#_#_){display:inline-grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
+html.look-clean body[data-view] header.top .theme-btn{order:60}
+html:not([data-theme="dark"]) .px-ic-sun,html[data-theme="dark"] .px-ic-moon{display:none}
+/* 有搜尋框的頁面在窄桌機放不下：圖示縮回 16px、語言鈕只留地球、品牌不再撐到側欄寬 */
+@media (min-width:761px) and (max-width:1279px){
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top .lang-cur{display:none}
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top .nav .px-ic{width:16px;height:16px}
+}
+@media (min-width:1000px) and (max-width:1199px){
+  html.look-clean body[data-side] header.top .bar>.brand{min-width:auto}
+}
+@media (max-width:760px){
+  html.look-clean body[data-view] header.top .theme-btn{order:3;margin-left:auto}
+  html.look-clean body[data-view] header.top .theme-btn+.lang-menu:not(#_#_){margin-left:0}
+  html.look-clean body[data-view="landing"]:not(:has(#cardsSection.has-results)) header.top .theme-btn{margin-left:0}
+}
+/* 小手機：品牌排成「好卡在／CardSeek」兩行，四顆鈕才留得在同一列 */
+@media (max-width:389px){
+  html.look-clean body[data-view] header.top .bar>.brand{max-width:calc(100% - 200px)}
+  html.look-clean body[data-view] header.top a.brand span{width:min-content;white-space:normal;word-break:keep-all;font-size:14px;line-height:1.2;overflow:visible}
+}
 /* 語言選單下半：淺色／深色／跟隨系統 */
 .theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
 html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}

@@ -18,7 +18,7 @@ function boot({ saved = null, systemDark = false, storageBlocked = false } = {})
     localStorage: storageBlocked ? { getItem: blocked, setItem: blocked } : { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) },
     matchMedia: () => system,
   });
-  return { root, meta, store, system, on, pressed: () => buttons.filter(b => b['aria-pressed'] === 'true').map(b => b.dataset.themeSet).join(), pick: name => on.click({ target: buttons.find(b => b.dataset.themeSet === name) }) };
+  return { root, meta, store, system, on, pressed: () => buttons.filter(b => b['aria-pressed'] === 'true').map(b => b.dataset.themeSet).join(), toggle: () => on.click({ target: { dataset: {}, closest() { return this; } } }), pick: name => on.click({ target: buttons.find(b => b.dataset.themeSet === name) }) };
 }
 
 test('深淺色：沒選過跟隨系統並隨系統切換；選過就固定並記住', () => {
@@ -35,6 +35,16 @@ test('深淺色：沒選過跟隨系統並隨系統切換；選過就固定並�
   assert.equal(page.pressed(), 'dark');
   assert.equal(boot({ saved: 'light', systemDark: true }).root.dataset.theme, 'light');
   assert.equal(boot({ saved: '亂填', systemDark: true }).pressed(), 'system');
+});
+
+test('深淺色：頂欄按鈕切到目前畫面的相反模式並記住', () => {
+  const page = boot({ systemDark: true });
+  page.toggle();
+  assert.equal(page.root.dataset.theme, 'light');
+  assert.equal(page.store.get('cardseek-theme'), 'light');
+  page.toggle();
+  assert.equal(page.pressed(), 'dark');
+  assert.match(html, /<button type="button" class="theme-btn" data-theme-toggle aria-label=/);
 });
 
 test('深淺色：瀏覽器擋儲存空間時照樣能切換', () => {
