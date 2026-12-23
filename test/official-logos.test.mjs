@@ -7,7 +7,7 @@ const visuals=[];
 (function walk(node){if(Array.isArray(node))node.forEach(walk);else if(node&&typeof node==='object'){if(node.categoryVisual&&node.id!=='all')visuals.push([node.id,node.categoryVisual]);Object.values(node).forEach(walk)}})(taxonomy);
 
 test('ADR 0028: each game navigates with its official logo, kept locally with its source recorded',async()=>{
-  assert.deepEqual(visuals.map(([id])=>id).sort(),['dragonball-fw','frieren','haikyuu','onepiece','pokemon','yugioh']);
+  assert.deepEqual(visuals.map(([id])=>id).sort(),['dragonball-fw','frieren','haikyuu','onepiece','pokemon','weiss-schwarz','yugioh']);
   for(const [id,visual] of visuals){
     assert.equal(visual.kind,'official-logo',id);
     assert.equal(visual.official,true,id);

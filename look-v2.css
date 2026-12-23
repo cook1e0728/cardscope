@@ -1316,8 +1316,6 @@ html.look-clean #detail .dqs-link{color:var(--v2-ink)}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{max-height:26px;max-width:68px}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-tag{display:none}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{margin:0;font-size:12px;line-height:1.25;white-space:nowrap;color:var(--v2-ink)}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .ip-wordmark{display:none}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .channel-art::before{content:"UA";position:static;inset:auto;transform:none;animation:none;opacity:1;display:grid;place-items:center;width:40px;height:24px;border-radius:6px;background:var(--v2-ink);color:#fff;font:700 12px/1 var(--lc-num);letter-spacing:.06em}
   /* 遊戲頁與卡牆手機收斂 */
   html.look-clean body[data-view] .selected-product-art .band-tile-art.is-type:before{font-size:12px}
   html.look-clean body[data-view] #watchlistSummary:has(#downloadWatchlist:disabled){display:none}

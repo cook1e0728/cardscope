@@ -1076,7 +1076,7 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   justify-content:space-between;
   gap:10px;
   min-width:0;
-  min-height:142px;
+  min-height:158px;
   padding:16px 12px 14px;
   border:1.5px solid var(--bv-line);
   border-radius:20px;
@@ -1086,11 +1086,6 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   text-align:center;
   text-decoration:none;
   transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s;
-}
-
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{
-  grid-column:span 2;
-  border-color:rgba(34,32,29,.34);
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{
@@ -1111,28 +1106,21 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   align-items:center;
   justify-content:center;
   width:100%;
-  height:56px;
+  height:72px;
   margin:0;
-  padding:2px 4px;
+  padding:6px 10px;
+  box-sizing:border-box;
   border:0;
   border-radius:8px;
   background:transparent;
 }
 
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{
-  height:64px;
-}
-
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{
   max-width:100%;
-  max-height:52px;
+  max-height:100%;
   width:auto;
   height:auto;
   object-fit:contain;
-}
-
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{
-  max-height:58px;
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-tag{
@@ -1156,13 +1144,8 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   font-size:15px;
   font-weight:800;
   line-height:1.25;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{
-  font-size:17px;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-cta{
@@ -1178,10 +1161,12 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   padding:5px 10px;
   color:var(--bv-ink);
   font-family:var(--bv-display);
-  font-size:13px;
+  font-size:15px;
   font-weight:700;
   letter-spacing:.06em;
-  white-space:nowrap;
+  white-space:normal;
+  max-width:100%;
+  box-sizing:border-box;
 }
 
 /* 排球少年 SVG 補寬高比例避免在縮排容器內算成 0 寬 */
@@ -3684,100 +3669,25 @@ html.look-clean body[data-view] .cards-state.error{
     gap:8px;
   }
 
+  /* 大格子：上標誌、下名稱；標誌只縮不切 */
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]{
-    order:2;
-    flex-direction:row;
-    align-items:center;
-    justify-content:flex-start;
+    justify-content:center;
     gap:8px;
-    min-height:54px;
-    padding:6px 10px;
-    border-radius:14px;
-    text-align:left;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]:not([data-ip="pokemon"]) .hg-cta{
-    display:none;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{
-    order:1;
-    grid-column:1/-1;
-    padding:8px 14px;
-    border-color:rgba(34,32,29,.34);
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{
-    top:-8px;
-    right:12px;
-    font-size:12px;
-    padding:2px 8px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{
-    width:112px;
-    height:38px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{
-    max-width:112px;
-    max-height:38px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-meta{
-    flex:1;
-    flex-direction:row;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    text-align:left;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{
-    font-size:16px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-cta{
-    display:inline;
-    white-space:nowrap;
+    min-height:124px;
+    padding:12px;
+    border-radius:16px;
   }
 
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art{
-    flex:none;
-    width:56px;
-    height:32px;
-    padding:0;
-    overflow:hidden;
+    height:64px;
   }
 
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{
-    max-width:56px;
-    max-height:32px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-meta{
-    align-items:flex-start;
-    text-align:left;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{
-    font-size:14px;
-    white-space:normal;
-  }
-
-  /* UNION ARENA 無官方 logo 圖，手機隱藏文字框改置中顯示名稱避免重複 */
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"]{
-    justify-content:center;
-    text-align:center;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .channel-art{
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-cta{
     display:none;
   }
 
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .hg-meta{
-    align-items:center;
-    text-align:center;
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{
+    font-size:16px;
   }
 
   /* W27-4 熱門卡片：拿掉 kicker 與同場收錄、標題單行、目次 6 欄且 ≥44px */
@@ -4363,21 +4273,12 @@ html.look-clean body[data-view="landing"] #homeRails .prize-foot .collect-btn.ra
 /* 本彈大獎卡圖偏右：卡圖連結也帶 .trend-card，吃到橫列的 flex:0 0 190px 而比卡片寬、突出右邊 */
 html.look-clean body[data-view="landing"] #homeRails .prize-card .prize-art{flex:0 0 auto;width:100%;max-width:100%}
 /* 遊戲格：每個遊戲等大（桌機 4×2、手機 2×4 剛好排滿），熱門只在角落掛小標，不再讓寶可夢佔兩格或整列 */
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{grid-column:auto!important;order:0!important}
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:8px;right:8px;padding:2px 8px;font-size:11px}
-@media (min-width:761px){
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{padding:16px 12px 14px!important}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-cta{display:block!important}
-}
-/* 手機：寶可夢和其他格同一個樣子（圖示＋名稱），角標貼在格子右上角外緣 */
+/* 日文「ヴァイスシュヴァルツ」要剛好一行，不從字中間斷開 */
+html.look-clean:lang(ja) body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{font-size:13px}
+/* 手機：角標貼在格子右上角外緣，不蓋到標誌 */
 @media (max-width:760px){
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{order:2!important;padding:6px 10px!important}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-cta{display:none}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-meta{flex:initial;flex-direction:column;align-items:flex-start;gap:0}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{font-size:14px}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{width:56px;height:32px}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{max-width:56px;max-height:32px}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:-8px;right:8px;font-size:11px}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:-8px}
 }
 /* 依作品找：拿掉摺疊框，整列可左右滑的作品圖卡；「版本」和「重看導覽」降成下方一行小工具 */
 html.look-clean body[data-view="landing"] .home-franchises-fold{flex:1 1 100%;min-width:0;border:0;background:transparent}
