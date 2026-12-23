@@ -262,11 +262,11 @@
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
     doc.querySelectorAll('[data-nav="home"],[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav==='browse'?'browse':'home';syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
-    // 桌機浮動快捷列：首頁一打開就常駐（站長 12-23）；is-past＝已往下滑，樣式表用它收起頂欄，離首頁立即隱藏
+    // 桌機浮動快捷列：往下滑約一格滾輪才升起，樣式表同時收起頂欄（站長 12-23：常駐太擋視線）；離首頁立即隱藏
     const fab=$('#homeFabBar');
     if(fab){
       let pastHero=false;
-      const syncFab=()=>{fab.classList.toggle('is-on',landing()&&!doc.body.dataset.side);fab.classList.toggle('is-past',pastHero)};
+      const syncFab=()=>{fab.classList.toggle('is-on',pastHero&&landing()&&!doc.body.dataset.side)};
       const onScroll=()=>{const next=window.scrollY>60;if(next!==pastHero){pastHero=next;syncFab()}};syncFab();
       window.addEventListener('scroll',onScroll,{passive:true});onScroll();
       new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
