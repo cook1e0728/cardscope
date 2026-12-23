@@ -56,7 +56,7 @@ test('desktop and mobile brand layouts keep rabbit artwork separate from copy',(
 
 test('primary navigation is real buttons and the logo tiles are the only game chooser',()=>{
   const nav=html.match(/<nav class="nav"[^]*?<\/nav>/)[0];
-  assert.deepEqual([...nav.matchAll(/data-nav="([^"]+)"[^>]*>[\s\S]*?<span data-i18n>([^<]+)<\/span><\/button>/g)].map(match=>[match[1],match[2]]),[['home','首頁'],['browse','圖鑑'],['market','行情'],['collection','收藏冊']]);
+  assert.deepEqual([...nav.matchAll(/data-nav="([^"]+)"[^>]*>[\s\S]*?<span data-i18n>([^<]+)<\/span>(?:<span class="nav-badge" data-binder-count>0<\/span>)?<\/button>/g)].map(match=>[match[1],match[2]]),[['home','首頁'],['browse','圖鑑'],['market','行情'],['collection','收藏冊']]);
   assert.doesNotMatch(nav,/<b[ >]/,'the old non-focusable <b> labels are gone');
   assert.doesNotMatch(switcher,/\.game-pick|className='game-switch'|picker\.classList|aria-haspopup/,'the header drop-down and its dialog duplicated the tiles');
   assert.match(switcher,/scope\.openCollection/);

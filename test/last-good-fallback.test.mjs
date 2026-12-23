@@ -10,11 +10,12 @@ function setup() {
   let dbCalls = 0;
   const store = new Map();
   let writes = 0;
+  const lastPut = new Map(); // 正式的 KV：同一個 key 每秒只收一次寫入
   const env = {
     SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'k',
     SNAPSHOT_KV: {
       async get(key) { return store.get(key) ?? null; },
-      async put(key, value) { writes++; store.set(key, value); }
+      async put(key, value) { if (clock - lastPut.get(key) < 1000) throw new Error('KV PUT failed: 429 Too Many Requests'); lastPut.set(key, clock); writes++; store.set(key, value); }
     }
   };
   const fetchFn = async url => {
@@ -81,7 +82,7 @@ test('漲跌榜過期時，很多 isolate 同時來只有一份在算，而且�
 
 test('Edge Cache 回的舊漲跌榜不會在 KV 被蓋上新時間（否則永遠不更新）', async () => {
   const s = setup(), edge = new Map(), url = new URL('https://cardseektcg.com/api/price-movers');
-  const cache = { async match(req) { return edge.get(req.url)?.clone(); }, async put(req, res) { edge.set(req.url, res.clone()); } };
+  const cache = { async match(req) { return edge.get(req.url)?.clone(); }, async put(req, res) { const copy = new Response(await res.clone().text(), res); copy.headers.delete('X-Edge-Fresh-Until'); edge.set(req.url, copy); } }; // 不記新鮮期限＝一直算新的，不觸發背景更新
   const ask = () => s.fresh(cache).handle('price-movers', new Request(url), url, null, s.env);
   await ask();
   await new Promise(done => setTimeout(done, 5));
