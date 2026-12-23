@@ -10,8 +10,8 @@
   let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
   // 每次換頁、每新增一筆歷史就加一：慢網路時較早那次載完，不能再改網址或畫面。
   let moves=0;
-  // 已寫好新的一筆、畫面還沒換過去：這時的捲動位置是上一頁的，不能記進新的一筆。
-  let arriving=false;
+  // 已寫好新的一筆、畫面還沒換過去：這時的捲動位置是上一頁的，不能記進新的一筆。存的是那次換頁的序號，之後又有別的動作就自動失效。
+  let arriving=-1;
 
   const node=id=>document.getElementById(id);
   const clean=value=>String(value||'').trim();
@@ -110,7 +110,7 @@
   window.nextPageHref=()=>urlFor({card:'',pages:typeof activeSearch!=='undefined'&&activeSearch?1:Math.min(20,Math.ceil(number(browse?.offset,0)/PAGE_SIZE)+1)});
 
   function saveScroll(){
-    if(!history.replaceState||arriving)return;
+    if(!history.replaceState||arriving===moves)return;
     history.replaceState({...history.state,scrollY:Math.max(0,Math.round(window.scrollY||0))},'',location.href);
   }
 
@@ -191,8 +191,8 @@
     const changed=id!==game;
     writeUrl('push',{...fresh,series:entry?.series||'',...(id==='all'?{region:'all'}:{view:entry?.all?'all':''}),...(changed?{scrollY:0}:{})});
     const move=moves,turn=changed&&window.CardScopeEffects?.pageTurn;
-    arriving=changed;
-    const run=()=>{if(move!==moves)return;arriving=false;const loading=originalChoose(id);if(changed)window.scrollTo({top:0,behavior:'auto'});return loading};
+    if(changed)arriving=moves;
+    const run=()=>{if(move!==moves)return;arriving=-1;const loading=originalChoose(id);if(changed)window.scrollTo({top:0,behavior:'auto'});return loading};
     const result=await(turn?turn(run,{kind:'tap',id}):run());
     if(move===moves)writeUrl('replace',fresh);
     return result;
@@ -224,7 +224,7 @@
   // 使用者在還原等目錄的空檔自己搜尋或換了遊戲：以使用者的動作為準，還原不能再蓋過去。
   const liveSearch=()=>typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.state===browse&&activeSearch.game===game?activeSearch:null;
   async function restore(state=readLocation()){
-    const move=++moves;let landed=false;restoring=true;arriving=false;
+    const move=++moves;let landed=false;restoring=true;
     const searchBefore=liveSearch(),gameBefore=game;let search=searchBefore;
     // 貼網址／重新整理帶搜尋、又沒有存過捲動位置：讓 search() 把畫面捲到結果；有存過位置（返回、重新整理）就以它為準，search() 不要再捲。
     const landOnResults=Boolean(state.query||state.illustrator)&&!state.scrollY&&history.state?.scrollY==null;window.cardscopeKeepScroll=!landOnResults;
@@ -254,7 +254,7 @@
       window.cardscopeEntry=state.game!=='all'&&(state.series||state.view==='all')?{series:state.series,all:!state.series&&state.view==='all'}:null;
       const page=()=>game+document.body?.dataset?.view,pageBefore=page(),loading=originalChoose?.(state.game);
       // 站內換頁：畫面一換好就先捲到位，不等價格載完；捲到位了，最後那次就不再捲，免得把已經往下看的人拉回來。
-      if(move>1&&page()!==pageBefore&&!landOnSeries&&!landOnResults&&!location.hash){window.scrollTo({top:state.scrollY,behavior:'auto'});landed=Math.abs((window.scrollY||0)-state.scrollY)<2}
+      if(move>1&&page()!==pageBefore&&!landOnSeries&&!landOnResults&&!(location.hash&&history.state?.scrollY==null)){window.scrollTo({top:state.scrollY,behavior:'auto'});landed=Math.abs((window.scrollY||0)-state.scrollY)<2}
       await loading;
       await waitFor(()=>!browse?.loading).catch(()=>{});
       if(move!==moves)return;

@@ -476,3 +476,16 @@ test('進遊戲從最上面開始；離開前的捲動位置留在首頁那一�
   assert.equal(states.at(-1), 0);
   assert.deepEqual(scrolls, [0]);
 });
+
+test('換頁途中又搜尋：之後的捲動位置照樣記得住', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  let go; h.context.CardScopeEffects = { pageTurn: run => new Promise(resolve => { go = () => resolve(run()); }) };
+  const tapped = h.run("window.choose('onepiece')");
+  h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail: { q: '魯夫' } });
+  go(); await tapped;
+  delete h.context.CardScopeEffects;
+  h.context.scrollY = 512; h.historyCalls.length = 0;
+  await h.run("window.choose('pokemon')");
+  assert.equal(h.historyCalls[0].state.scrollY, 512);
+});

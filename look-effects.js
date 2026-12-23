@@ -150,37 +150,38 @@
   const landingTile = id => [...doc.querySelectorAll('body[data-view="landing"] #channels .channel')].find(n => n.dataset.ip === id);
   const topBar = () => doc.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
   const onScreen = node => { const box = node?.getBoundingClientRect(); return Boolean(box?.width && box.bottom > topBar() && box.top < innerHeight); };
-  let turning = null, tapped = '';
+  let turning = null, tapped = '', named = null;
+  const nameTile = node => { if (named) named.style.viewTransitionName = ''; named = node; if (node) node.style.viewTransitionName = 'fx-tile'; }; // 名字同時只能有一格
+  const pageNow = () => doc.body.dataset.view + doc.body.dataset.game;
   function pageTurn(run, { kind = 'fade', id = '' } = {}) {
     let tile = kind === 'open' || (kind === 'tap' && tapped === id) ? landingTile(id) : null;
     tapped = '';
     if (!motionOK() || doc.hidden || typeof doc.startViewTransition !== 'function') return run();
     if (kind !== 'close') kind = onScreen(tile) ? 'open' : 'fade';
-    const name = value => { if (tile) tile.style.viewTransitionName = value; };
     let bar = topBar(), started = false;
-    if (kind === 'open') name('fx-tile');
+    nameTile(kind === 'open' ? tile : null);
     root.dataset.fxTurn = kind; delete root.dataset.fxNew;
     return new Promise((resolve, reject) => {
-      const from = doc.body.dataset.view + doc.body.dataset.game;
+      const from = pageNow();
       const turn = turning = doc.startViewTransition(async () => {
         started = true;
-        root.dataset.fxNew = ''; // 新畫面換另一個名字拍，新舊兩張才能各自縮放
-        if (kind === 'open') name('');
+        if (turning === turn) { nameTile(null); root.dataset.fxNew = ''; } // 新畫面換另一個名字拍，新舊兩張才能各自縮放
         try { resolve(run()); } catch (error) { reject(error); return; }
-        const until = Date.now() + 120, shown = () => doc.body.dataset.view + doc.body.dataset.game !== from && (kind !== 'open' || doc.querySelector('#selectedProduct.open .selected-product-art'));
-        while (!shown() && Date.now() < until) await sleep(16);
+        const until = Date.now() + 120, shown = () => pageNow() !== from && (kind !== 'open' || doc.querySelector('#selectedProduct.open .selected-product-art'));
+        while (turning === turn && !shown() && Date.now() < until) await sleep(16);
         if (turning !== turn) return; // 已經又換頁：這次不演
+        if (pageNow() === from) { turn.skipTransition(); return; } // 換頁作廢或畫面還沒換：沒東西可演
         if (kind === 'open') bar = topBar();
         if (kind === 'close') {
           tile = landingTile(id);
-          if (onScreen(tile)) name('fx-tile'); else { tile = null; root.dataset.fxTurn = kind = 'fade'; }
+          if (onScreen(tile)) nameTile(tile); else { root.dataset.fxTurn = kind = 'fade'; }
         }
       });
-      // 畫面沒在渲染（被遮住的分頁）時回呼不會跑：0.3 秒後放棄轉場，直接換頁
-      setTimeout(() => { if (!started) turn.skipTransition(); }, 300);
+      // 畫面沒在渲染（被遮住的分頁）時回呼不會跑：0.8 秒後放棄轉場，直接換頁（慢手機拍舊畫面就要 0.3 秒以上，不能更短）
+      setTimeout(() => { if (!started) turn.skipTransition(); }, 800);
       turn.ready.then(() => { if (kind !== 'fade') zoomTile(kind, bar); }).catch(() => {});
       turn.updateCallbackDone.catch(() => {});
-      turn.finished.catch(() => {}).finally(() => { name(''); if (turning === turn) { turning = null; delete root.dataset.fxTurn; delete root.dataset.fxNew; } });
+      turn.finished.catch(() => {}).finally(() => { if (turning === turn) { nameTile(null); turning = null; delete root.dataset.fxTurn; delete root.dataset.fxNew; } });
     });
   }
   // 遊戲頁的快照（頂欄另外拍，不跟著縮放）在「整頁」和「那一格」之間縮放。外框縮放、內容反向縮放，等於裁切；
