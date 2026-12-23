@@ -194,11 +194,15 @@ const SEO_CACHE_MAX = 500;
 
 // Cloudflare Edge Cache（caches.default）TTL 與回給瀏覽器的 SHORT_CACHE 分離：
 // 瀏覽器仍收 SHORT_CACHE（60s + 300s SWR）維持即時感與 parity，邊緣節點則快取 30 分鐘～12 小時大幅降低 Supabase Egress 與 Log Ingestion。
-const EDGE_CACHE_CATALOG = 'public, max-age=3600, stale-while-revalidate=86400';
+// Cloudflare 的 cache.put／cache.match 不支援 stale-while-revalidate，由 writeEdgeCache／matchEdgeCache 自己做：
+// 過了 max-age 先回舊的並在背景更新，最久舊到 max-age＋stale-while-revalidate。沒寫 stale-while-revalidate 的到期就重查。
+const EDGE_CACHE_CATALOG = 'public, max-age=3600, stale-while-revalidate=21600';
 const EDGE_CACHE_BROWSE = 'public, max-age=1800, stale-while-revalidate=3600';
 const EDGE_CACHE_DETAIL = 'public, max-age=3600, stale-while-revalidate=7200';
 const EDGE_CACHE_SNAPSHOT = 'public, max-age=3600, stale-while-revalidate=7200';
-const EDGE_CACHE_PRICE_HISTORY = 'public, max-age=21600';
+const EDGE_CACHE_PRICE_HISTORY = 'public, max-age=21600, stale-while-revalidate=21600';
+const EDGE_FRESH_UNTIL = 'X-Edge-Fresh-Until';
+const EDGE_STALE = 'X-Edge-Stale';
 const EDGE_CACHE_MARKET = 'public, max-age=1800';
 const EDGE_CACHE_SITEMAP = 'public, max-age=21600';
 const CATALOG_KV_KEY = 'snapshot:catalog:v1';
@@ -959,21 +963,27 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     let toStore = response.clone();
     if (cacheControlForEdge) {
       const headers = new Headers(toStore.headers);
-      headers.set('Cache-Control', cacheControlForEdge);
+      const fresh = Number(/max-age=(\d+)/.exec(cacheControlForEdge)?.[1]), stale = Number(/stale-while-revalidate=(\d+)/.exec(cacheControlForEdge)?.[1]);
+      headers.set('Cache-Control', stale ? `public, max-age=${fresh + stale}` : cacheControlForEdge);
+      if (stale) headers.set(EDGE_FRESH_UNTIL, String(now() + fresh * 1000));
       toStore = new Response(toStore.body, { status: toStore.status, statusText: toStore.statusText, headers });
     }
     const task = resolvedEdgeCache.put(cacheReq, toStore).catch(() => {});
     if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(task);
   }
 
-  async function matchEdgeCache(cacheReq, clientCacheControl = null) {
-    if (!resolvedEdgeCache || typeof resolvedEdgeCache.match !== 'function') return null;
+  // 過了新鮮期的回應帶 EDGE_STALE，由 handleWithRefresh 收掉並在背景更新；更新那一次（reqState.refresh）不讀快取。
+  async function matchEdgeCache(cacheReq, clientCacheControl = null, reqState = null) {
+    if (reqState?.refresh || !resolvedEdgeCache || typeof resolvedEdgeCache.match !== 'function') return null;
     try {
       const hit = await resolvedEdgeCache.match(cacheReq);
       if (!hit) return null;
       if (!clientCacheControl) return hit;
       const headers = new Headers(hit.headers);
       headers.set('Cache-Control', clientCacheControl);
+      const freshUntil = Number(headers.get(EDGE_FRESH_UNTIL));
+      headers.delete(EDGE_FRESH_UNTIL);
+      if (freshUntil && now() >= freshUntil) headers.set(EDGE_STALE, '1');
       return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers });
     } catch {
       return null;
@@ -1537,12 +1547,23 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return !rarity && !seriesId && (sort === 'number-asc' || sort === 'number-desc');
   }
 
-  async function loadBrowseRarityMap(game, targetDb, { refresh = false } = {}) {
+  // 卡牆的資料庫原始結果也放 KV，換機房或久沒人看時不用等資料庫暖起來（冷的時候 1～6 秒）。這裡不含價格，價格每次另外即時查。
+  // 只收數量固定的 key（第一頁＋常用排序、篩選數字、稀有度清單），KV 免費方案每天只有 1000 次寫入。
+  // SQL 函式的輸出格式改了要把 v1 加一。
+  const BROWSE_KV_SORTS = new Set(['number-asc', 'rarity-desc', 'price-desc']);
+  function browseKvFirst(cacheKey, loader, { ctx, useful, refresh = false, priceSort = false }) {
+    return kvFirst(`browse:v1:${cacheKey}`, loader, ctx, { freshMs: (priceSort ? 3 : 12) * 3600000, maxStaleMs: (priceSort ? 6 : 24) * 3600000, useful, refresh });
+  }
+  // 只有寶可夢有站內參考價，價格排序只收寶可夢。
+  const browsePageKvEligible = ({ game, sort, take, skip, token = '' }) => skip === 0 && !token && (take === 48 || take === 40) && BROWSE_KV_SORTS.has(sort) && (sort !== 'price-desc' || game === 'pokemon');
+  const browsePageUseful = page => Array.isArray(page?.cards) && page.cards.length > 0 && Number.isFinite(Number(page.total)) && !page.unmapped;
+
+  async function loadBrowseRarityMap(game, targetDb, { refresh = false, ctx = null } = {}) {
     const key = `rarity-values:${targetDb}:${game}`;
     if (refresh) browseCache.delete(key);
     const values = await cachedBrowseRows(
       key,
-      () => db.fetchJson('/rpc/browse_rarity_values', { db: targetDb, method: 'POST', body: JSON.stringify({ p_game: game }), timeoutMs: BROWSE_HEAVY_TIMEOUT_MS }),
+      () => browseKvFirst(key, () => db.fetchJson('/rpc/browse_rarity_values', { db: targetDb, method: 'POST', body: JSON.stringify({ p_game: game }), timeoutMs: BROWSE_HEAVY_TIMEOUT_MS }), { ctx, refresh, useful: values => Array.isArray(values) && values.length > 0 }),
       60 * 60 * 1000
     );
     return (Array.isArray(values) ? values : []).map(raw => {
@@ -1562,36 +1583,43 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const token = options.rarity ? rarityCanonicalToken(safeGame, options.rarity) : '';
     const rpcCall = (name, body) => db.fetchJson(`/rpc/${name}`, { db: targetDb, method: 'POST', body: JSON.stringify(body), timeoutMs: BROWSE_HEAVY_TIMEOUT_MS });
 
+    const loadFacets = async (facetKey, rmap, refresh) => {
+      if (now() - (browseFacetFailures.get(facetKey) || 0) < 60000) return null;
+      try {
+        const facets = await cachedBrowseRows(
+          facetKey,
+          () => browseKvFirst(facetKey, async () => rpcCall('browse_cards_facets', { p_game: safeGame, p_region: region || null, p_rmap: await rmap() }), { ctx: options.ctx, refresh, useful: value => Boolean(value?.rarity) && typeof value.rarity === 'object' && !value.unmapped }),
+          30 * 60 * 1000
+        );
+        return facets && typeof facets.rarity === 'object' ? facets : null;
+      } catch (error) {
+        browseFacetFailures.set(facetKey, now());
+        console.error('browse facets failed; page sent without them', error?.message || error);
+        return null;
+      }
+    };
+
     for (let attempt = 0; ; attempt++) {
-      const rmap = await loadBrowseRarityMap(safeGame, targetDb, { refresh: attempt > 0 });
+      // 只有真的要查資料庫時才需要對照表；頁面和篩選數字共用同一次。
+      let rmapPending = null;
+      const rmap = () => (rmapPending ??= loadBrowseRarityMap(safeGame, targetDb, { refresh: attempt > 0, ctx: options.ctx }));
       const pageKey = `rpc:browse_cards_filtered:${targetDb}:${safeGame}|${region || ''}|${token}|${sort}|${take}|${skip}`;
       const facetKey = `rpc:browse_cards_facets:${targetDb}:${safeGame}|${region || ''}`;
+      const loadPage = async () => priceSort
+        ? rpcCall('browse_cards_priced', { p_game: safeGame, p_region: region || null, p_token: token || null, p_desc: sort === 'price-desc', p_limit: take, p_offset: skip, p_rmap: await rmap() })
+        : rpcCall('browse_cards_filtered', { p_game: safeGame, p_region: region || null, p_token: token || null, p_sort: sort, p_limit: take, p_offset: skip, p_rmap: await rmap() });
+      const facetsPending = loadFacets(facetKey, rmap, attempt > 0); // 和這一頁同時查，自己處理錯誤
       let page;
       try {
-        page = await cachedBrowseRows(pageKey, () =>
-          priceSort
-            ? rpcCall('browse_cards_priced', { p_game: safeGame, p_region: region || null, p_token: token || null, p_desc: sort === 'price-desc', p_limit: take, p_offset: skip, p_rmap: rmap })
-            : rpcCall('browse_cards_filtered', { p_game: safeGame, p_region: region || null, p_token: token || null, p_sort: sort, p_limit: take, p_offset: skip, p_rmap: rmap })
-        );
+        page = await cachedBrowseRows(pageKey, () => browsePageKvEligible({ game: safeGame, sort, take, skip, token })
+          ? browseKvFirst(pageKey, loadPage, { ctx: options.ctx, useful: browsePageUseful, refresh: attempt > 0, priceSort })
+          : loadPage());
       } catch (error) {
         if (!priceSort) throw error;
         console.error('price-sorted browse failed; using number order', error?.message || error);
         return browseDatabaseCardsFiltered(game, { ...options, sort: 'number-asc' }, targetDb);
       }
-      let facets = null;
-      if (now() - (browseFacetFailures.get(facetKey) || 0) >= 60000) {
-        try {
-          facets = await cachedBrowseRows(
-            facetKey,
-            () => rpcCall('browse_cards_facets', { p_game: safeGame, p_region: region || null, p_rmap: rmap }),
-            30 * 60 * 1000
-          );
-          if (!facets || typeof facets.rarity !== 'object') facets = null;
-        } catch (error) {
-          browseFacetFailures.set(facetKey, now());
-          console.error('browse facets failed; page sent without them', error?.message || error);
-        }
-      }
+      const facets = await facetsPending;
       if (!page || !Array.isArray(page.cards) || !Number.isFinite(Number(page.total))) throw new Error('BROWSE_FILTERED_BAD_RESPONSE');
       if ((page.unmapped || facets?.unmapped) && attempt === 0) {
         browseCache.delete(pageKey);
@@ -1626,13 +1654,16 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const region = normalizeBrowseRegion(options.region);
     let rpc = null;
     try {
-      rpc = await cachedBrowseRows(`rpc:browse_cards_page:${targetDb}:${safeGame}|${take}|${skip}|${direction}|${region || ''}`, () =>
+      const pageKey = `rpc:browse_cards_page:${targetDb}:${safeGame}|${take}|${skip}|${direction}|${region || ''}`;
+      const loadPage = () =>
         db.fetchJson('/rpc/browse_cards_page', {
           db: targetDb,
           method: 'POST',
           body: JSON.stringify({ p_game: safeGame, p_limit: take, p_offset: skip, p_desc: direction === 'desc', ...(region ? { p_region: region } : {}) })
-        })
-      );
+        });
+      rpc = await cachedBrowseRows(pageKey, () => browsePageKvEligible({ game: safeGame, sort: `number-${direction}`, take, skip })
+        ? browseKvFirst(pageKey, loadPage, { ctx: options.ctx, useful: browsePageUseful })
+        : loadPage());
     } catch (error) {
       console.error('browse rpc failed; using PostgREST queries', error?.message || error);
     }
@@ -2722,24 +2753,35 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 漲跌榜一次要算 5～20 秒，各機房的快取同時過期時會好幾份一起算（2026-12-22 台北同時 6 份）。
   // 先用 KV 那份；滿 6 小時就回舊的，只讓搶到的那一個在背景重算。KV 只由這裡寫：若讓 saveLastGood 存，快取裡的舊榜單會被蓋上新時間，永遠不更新。
   async function loadPriceMovers(ctx = null) {
-    const activeEnv = currentEnv, key = 'lastgood:v1:price-movers';
+    return priceMoversCache.get(() => kvFirst('lastgood:v1:price-movers', computePriceMovers, ctx), { waitUntil: p => ctx?.waitUntil?.(p) });
+  }
+
+  // 先回 KV 那份；過了 freshMs 就回舊的，只讓搶到的那一個在背景重算；超過 maxStaleMs 不用舊的。refresh＝不讀 KV，重算後存回。
+  async function kvFirst(key, compute, ctx, { freshMs = LAST_GOOD_REFRESH_MS, maxStaleMs = Infinity, useful = value => lastGoodUseful(JSON.stringify(value)), refresh = false } = {}) {
+    const activeEnv = currentEnv;
+    if (!(activeEnv?.SNAPSHOT_KV || activeEnv?.CARDSCOPE_KV)) return compute();
     const computeAndSave = async () => {
-      const fresh = await computePriceMovers(), body = JSON.stringify(fresh);
-      if (lastGoodUseful(body)) await writeKvRaw(activeEnv, key, { savedAt: new Date(now()).toISOString(), body }, 30 * 86400);
+      const fresh = await compute();
+      if (useful(fresh)) {
+        const save = writeKvRaw(activeEnv, key, { savedAt: new Date(now()).toISOString(), body: JSON.stringify(fresh) }, 30 * 86400);
+        if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(save); else await save;
+      }
       return fresh;
     };
-    return priceMoversCache.get(async () => {
-      const saved = parseKvJson(await readKvRaw(activeEnv, key));
-      const value = parseKvJson(saved?.body), age = now() - Date.parse(saved?.savedAt || '');
-      if (!value || !Number.isFinite(age)) return computeAndSave();
-      if (age >= LAST_GOOD_REFRESH_MS) {
-        // 先把時間往後推 15 分鐘當作「有人在算了」；算失敗就 15 分鐘後再有人重試。
-        await writeKvRaw(activeEnv, key, { savedAt: new Date(now() - LAST_GOOD_REFRESH_MS + CATALOG_HEALTH_REFRESH_CLAIM_MS).toISOString(), body: saved.body }, 30 * 86400);
-        const refresh = computeAndSave().catch(error => console.error('price movers refresh failed', error?.message || error));
-        ctx?.waitUntil?.(refresh);
-      }
-      return value;
-    }, { waitUntil: p => ctx?.waitUntil?.(p) });
+    if (refresh) return computeAndSave();
+    const saved = parseKvJson(await readKvRaw(activeEnv, key));
+    const value = parseKvJson(saved?.body), age = now() - Date.parse(saved?.savedAt || '');
+    if (!value || !(age < maxStaleMs)) return computeAndSave();
+    if (age >= freshMs) {
+      // 先把時間往後推 15 分鐘當作「有人在算了」；算失敗就 15 分鐘後再有人重試。
+      // at 是真正算出來的時間：一直算失敗時，時間不會被越推越新而超過 maxStaleMs。
+      const at = Date.parse(saved.at || saved.savedAt);
+      if (now() - at >= maxStaleMs) return computeAndSave();
+      await writeKvRaw(activeEnv, key, { savedAt: new Date(now() - freshMs + CATALOG_HEALTH_REFRESH_CLAIM_MS).toISOString(), at: new Date(at).toISOString(), body: saved.body }, 30 * 86400);
+      const task = computeAndSave().catch(error => console.error('kv refresh failed', key, error?.message || error));
+      ctx?.waitUntil?.(task);
+    }
+    return value;
   }
 
   async function computePriceMovers() {
@@ -2752,10 +2794,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
   async function loadHotCards(ctx = null) {
     return readSnapshotAllowPartial(hotCardsCache, async () => {
-      const rows = await loadHotCardRows((path, options) => db.fetchJson(path, options), { p_days: HOT_CARDS_DAYS, p_limit: HOT_CARDS_LIMIT, p_min: HOT_CARDS_MIN_OPENS }, { secondDbConfigured: db.secondDbConfigured(), secondDbTimeoutMs: db.secondDbTimeoutMs });
-      const payload = buildHotCardsPayload(rows, now());
-      if (rows.partial) throwPartial('HOT_CARDS', payload);
-      return payload;
+      return kvFirst('lastgood:v1:hot-cards', async () => {
+        const rows = await loadHotCardRows((path, options) => db.fetchJson(path, options), { p_days: HOT_CARDS_DAYS, p_limit: HOT_CARDS_LIMIT, p_min: HOT_CARDS_MIN_OPENS }, { secondDbConfigured: db.secondDbConfigured(), secondDbTimeoutMs: db.secondDbTimeoutMs });
+        const payload = buildHotCardsPayload(rows, now());
+        if (rows.partial) throwPartial('HOT_CARDS', payload);
+        return payload;
+      }, ctx);
     }, { waitUntil: p => ctx?.waitUntil?.(p) });
   }
 
@@ -2849,7 +2893,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const current = now();
     const ids = priceHistoryCardIds(card, requestedId);
     const from = new Date(current - PRICE_HISTORY_DAYS * 86400000).toISOString().slice(0, 10);
-    const [rows, fxResult] = await Promise.all([
+    let archiveUnavailable = false;
+    // 四份資料互不相依，同時抓。
+    const [rows, fxResult, archived, catalogEvents] = await Promise.all([
       db.fetchAll(
         `/price_snapshots?${new URLSearchParams({
           select: 'card_id,provider,variant,currency,snapshot_date,amount,observed_at',
@@ -2860,23 +2906,20 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         1000,
         { db: 'main', maxPages: 25 }
       ),
-      getTwdRates()
+      getTwdRates(),
+      archiveReader.rowsFor(ids, { from }).catch(error => {
+        archiveUnavailable = true;
+        console.error('price archive unavailable', error?.message || error);
+        return [];
+      }),
+      loadCatalogEvents(current).catch(() => [])
     ]);
-    let archived = [];
-    let archiveUnavailable = false;
-    try {
-      archived = await archiveReader.rowsFor(ids, { from });
-    } catch (error) {
-      archiveUnavailable = true;
-      console.error('price archive unavailable', error?.message || error);
-    }
     const body = buildPriceHistory(mergeSnapshotRowsWeb(rows, archived), {
       card,
       requestedId,
       fx: fxResult.data,
       now: current
     });
-    const catalogEvents = await loadCatalogEvents(current).catch(() => []);
     body.meta.events = mergeMarketEvents(
       body.meta.events,
       catalogEvents.filter(event => event.game === card?.game && event.date >= from)
@@ -3470,21 +3513,39 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     });
   }
 
+  const edgeRefreshAt = new Map();
+  async function handleWithRefresh(apiKey, request, url, ctx, runtimeEnv) {
+    const res = await handleRoute(apiKey, request, url, ctx, runtimeEnv);
+    if (!res.headers.has(EDGE_STALE)) return res;
+    const headers = new Headers(res.headers);
+    headers.delete(EDGE_STALE);
+    // 同一個網址一分鐘內只更新一次；失敗就維持舊的，到期後照原本流程重查。
+    if (now() - (edgeRefreshAt.get(url.href) || 0) >= 60000) {
+      edgeRefreshAt.set(url.href, now());
+      while (edgeRefreshAt.size > 200) edgeRefreshAt.delete(edgeRefreshAt.keys().next().value);
+      const refreshUrl = new URL(url);
+      refreshUrl.searchParams.delete('open'); // 開頁次數已經記過
+      const refresh = handleRoute(apiKey, request, refreshUrl, ctx, runtimeEnv, { refresh: true }).catch(error => console.error('edge refresh failed', error?.message || error));
+      ctx?.waitUntil?.(refresh);
+    }
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  }
+
   async function handle(apiKey, request, url, ctx, runtimeEnv = env) {
     const activeEnv = runtimeEnv || env;
     currentEnv = activeEnv;
     const kv = activeEnv?.SNAPSHOT_KV || activeEnv?.CARDSCOPE_KV;
     const key = kv ? lastGoodKey(apiKey, request, url) : null;
-    if (!key) return handleRoute(apiKey, request, url, ctx, runtimeEnv);
+    if (!key) return handleWithRefresh(apiKey, request, url, ctx, runtimeEnv);
     if ((lastGoodFailedUntil.get(key) || 0) > now()) {
       const saved = await readLastGood(activeEnv, key);
       if (saved) return saved;
     }
-    const res = await handleRoute(apiKey, request, url, ctx, runtimeEnv);
+    const res = await handleWithRefresh(apiKey, request, url, ctx, runtimeEnv);
     // 部分結果（第二庫失敗）回的是 no-store：不當成「好的」存進 KV。
     if (res.status === 200 && db.supabaseConfigured() && res.headers.get('Cache-Control') !== 'no-store') {
       lastGoodFailedUntil.delete(key);
-      if (apiKey === 'price-movers' || !lastGoodDue(key)) return res; // 漲跌榜由 loadPriceMovers 自己存
+      if (apiKey === 'price-movers' || apiKey === 'hot-cards' || !lastGoodDue(key)) return res; // 漲跌榜、最熱卡由 kvFirst 自己存
       const save = saveLastGood(activeEnv, key, res.clone().text()).catch(error => console.error('last-good save failed', key, error?.message || error));
       if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(save); else await save;
       return res;
@@ -3709,7 +3770,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'catalog': {
           const cacheReq = canonicalEdgeKeyRequest('catalog', '/api/catalog');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           const data = await loadCatalogShared(ctx);
           let res;
@@ -3735,7 +3796,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'products': {
           const cacheReq = canonicalEdgeKeyRequest('products', '/api/products');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           try {
             const catalog = await loadProductSets(ctx);
@@ -3788,13 +3849,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             limit,
             offset
           });
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
 
           if (requestedGame && db.supabaseConfigured()) {
             try {
               const started = performance.now();
-              const page = await browseDatabaseCards(requestedGame, { region, rarity, seriesId, sort, limit, offset });
+              const page = await browseDatabaseCards(requestedGame, { region, rarity, seriesId, sort, limit, offset, ctx });
               const priced = requestedGame === 'pokemon' ? await attachReferencePrices(page.data) : null;
               const serverTiming = Object.entries(page.timings || {})
                 .map(([name, dur]) => `${name};dur=${dur}`)
@@ -3881,7 +3942,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             fields: suggestOnly ? 'suggest' : '',
             alias: noAlias ? 'off' : ''
           });
-          const edgeHit = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const edgeHit = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (edgeHit) return edgeHit;
 
           const budget = reqState?.searchBudget || createSearchBudget();
@@ -4228,7 +4289,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const id = tail.slice(0, -14);
           if (!validCardId(id)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
           const cacheReq = canonicalEdgeKeyRequest('price-history', `/api/cards/${encodeURIComponent(id)}/price-history`);
-          const cached = await matchEdgeCache(cacheReq, 'no-store');
+          const cached = await matchEdgeCache(cacheReq, 'no-store', reqState);
           if (cached) return cached;
           const result = await priceHistoryResponse(id);
           const res = jsonRes(result.status, result.body);
@@ -4399,7 +4460,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const id = tail.slice(0, -8);
           if (!validCardId(id)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
           const cacheReq = canonicalEdgeKeyRequest('related', `/api/cards/${encodeURIComponent(id)}/related`);
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           const [{ card }, catalog] = await Promise.all([getCard(id), loadCatalogShared(ctx)]);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
@@ -4448,7 +4509,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }
           if (!validCardId(tail)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
           const cacheReq = canonicalEdgeKeyRequest('card-detail', `/api/cards/${encodeURIComponent(tail)}`);
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) { recordCardOpen(request, url, tail, ctx); return cached; } // 快取裡有就代表這張卡存在
           const { catalog, card } = await getCard(tail);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
@@ -4489,7 +4550,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         case 'hot-cards': {
           if (!db.supabaseConfigured()) return jsonRes(200, { data: [], meta: { unavailable: 'not-configured' } });
           const cacheReq = canonicalEdgeKeyRequest('hot', '/api/hot-cards');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           try {
             const snapshot = await loadHotCards(ctx);
@@ -4509,7 +4570,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const validGame = !game || db.catalogGameIds().has(game);
           const cacheReq = canonicalEdgeKeyRequest('events', '/api/market-events', { game });
           if (validGame) {
-            const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+            const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
             if (cached) return cached;
           }
           const { payload, degraded } = await marketEventsResult(game);
@@ -4521,7 +4582,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         case 'price-movers': {
           if (!db.supabaseConfigured()) return jsonRes(200, { data: { up: [], down: [] }, meta: { unavailable: 'not-configured' } });
           const cacheReq = canonicalEdgeKeyRequest('movers', '/api/price-movers');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           try {
             const snapshot = await loadPriceMovers(ctx);
@@ -4640,7 +4701,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'pack-prizes': {
           const cacheReq = canonicalEdgeKeyRequest('pack-prizes', '/api/pack-prizes');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           const kvValue = normalizeKvPackPrizes(await readKvRaw(currentEnv, KV_KEYS.packPrizes));
           if (kvValue) {
@@ -4653,7 +4714,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'series-hits': {
           const cacheReq = canonicalEdgeKeyRequest('series-hits', '/api/series-hits');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           const kvValue = normalizeKvSeriesHits(await readKvRaw(currentEnv, KV_KEYS.seriesHits));
           if (kvValue) {
@@ -4666,7 +4727,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
         case 'catalog-coverage': {
           const cacheReq = canonicalEdgeKeyRequest('catalog-coverage', '/api/catalog/coverage');
-          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control']);
+          const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
           const kvValue = normalizeKvCatalogCoverage(await readKvRaw(currentEnv, KV_KEYS.catalogCoverage), {
             nowMs: now(),

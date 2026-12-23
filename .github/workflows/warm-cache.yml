@@ -1,0 +1,25 @@
+name: warm-cache
+
+# 每 6 小時開一次最常看的卡牆第一頁，讓 KV 那份不超過 24 小時，久沒人看的頁面第一個人也不用等資料庫。
+# 每次 13 個請求；滿 12 小時的才會真的重查資料庫。避開台灣 04:00～05:30 的資料庫維護與鞋店更新。
+on:
+  schedule:
+    - cron: '20 4,10,16,22 * * *' # 台灣 12:20、18:20、00:20、06:20
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: warm-cache
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node scripts/warm-cache.mjs
