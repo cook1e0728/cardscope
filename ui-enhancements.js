@@ -218,15 +218,17 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   const ids=region==='JP'||cardGameId(card)!=='pokemon'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
   if(ids.length!==1)return;
   const body=await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(ids[0])).then(r=>r.ok?r.json():null).catch(()=>null);
-  const data=body?.data,itemUrl=row=>window.PriceTimeline?.snkrdunkItemUrl?.(row?.item),url=itemUrl(data),versions=(data?.versions||[]).filter(itemUrl);
+  const data=body?.data,itemUrl=row=>window.PriceTimeline?.snkrdunkItemUrl?.(row?.item),url=itemUrl(data),high=v=>Math.max(v.a||0,v.psa10||0),versions=(data?.versions||[]).filter(itemUrl).sort((x,y)=>high(y)-high(x));
   if(!url&&!versions.length)return;
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
   const prices=row=>[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]).map(([k,label])=>`<b>${e(`${label} ${jpyText(row[k])}`)}</b>${snkChange(row,k)}`).join('<br>')
     +(row.a&&row.psa10>=row.a*1.05?`<br>${e(t('PSA10 開價是 A 品的 {n} 倍',{n:(row.psa10/row.a).toFixed(1)}))}`:'');
   const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
-  const list=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`).join('');
-  slot.innerHTML=`${list?`<ul class="snk-versions">${list}</ul>`:`${prices(data)}<br>`}${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
+  const items=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`),ul=rows=>`<ul class="snk-versions">${rows.join('')}</ul>`;
+  // 熱門卡有四十幾個版本，先列開價最高的 5 個，其餘收起來
+  const list=items.length&&ul(items.slice(0,5))+(items.length>5?`<details class="snk-more"><summary>${e(t('其餘 {n} 個版本',{n:items.length-5}))}</summary>${ul(items.slice(5))}</details>`:'');
+  slot.innerHTML=`${list||`${prices(data)}<br>`}${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
   slot.hidden=false;if(url)box.querySelector('.dqs-main').href=url;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
