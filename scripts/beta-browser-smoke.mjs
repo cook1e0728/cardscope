@@ -738,23 +738,7 @@ async function runCollectionChecks(browser,viewport){
   return {viewport:viewport.name,checks:['collection-page','manage-menu','panel-edit','export-import','market-page']};
 }
 
-const launchOptions={headless:true};
-if(requestedChannel)launchOptions.channel=requestedChannel;
-let browser;
-try{
-  browser=await chromium.launch(launchOptions);
-}catch(error){
-  if(requestedChannel||process.env.CI)throw error;
-  // The bundled Windows runtime commonly has Edge but not a downloaded
-  // Chromium. Keep local validation reproducible while CI pins Chromium.
-  browser=await chromium.launch({headless:true,channel:'msedge'});
-}
-try{
-  const results=[];
-  for(const viewport of viewports)results.push(await runViewport(browser,viewport));
-  results.push(await runPhaseTwoChecks(browser));
-  results.push(await runSidebarChecks(browser));
-  for(const viewport of [viewports[0],viewports[2]])results.push(await runCollectionChecks(browser,viewport));
+async function runZoomCheck(browser){
   // 200% zoom on a 1280x800 screen: the header scrolls away and nothing overflows sideways.
   const zoomed=await browser.newPage({viewport:{width:640,height:400},deviceScaleFactor:1});
   try{
@@ -774,8 +758,29 @@ try{
     // 開卡有 View Transition（look-effects.js）：轉場期間 elementFromPoint 只拿到 <html>，所以等最多 3 秒讓它結束再量。
     const closeHit=await zoomed.waitForFunction(()=>{const box=document.getElementById('close').getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight&&document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest('#close')!==null},null,{timeout:3000}).then(()=>true,()=>false);
     assert.ok(closeHit,'200% zoom: the detail close button is off screen or covered');
-    results.push({viewport:'zoom-200',header:layout.header});
+    return {viewport:'zoom-200',header:layout.header};
   }finally{await zoomed.close()}
+}
+
+const launchOptions={headless:true};
+if(requestedChannel)launchOptions.channel=requestedChannel;
+let browser;
+try{
+  browser=await chromium.launch(launchOptions);
+}catch(error){
+  if(requestedChannel||process.env.CI)throw error;
+  // The bundled Windows runtime commonly has Edge but not a downloaded
+  // Chromium. Keep local validation reproducible while CI pins Chromium.
+  browser=await chromium.launch({headless:true,channel:'msedge'});
+}
+try{
+  const results=[];
+  // CI 用 SMOKE_SHARD=1/3 把這些互不相干的檢查分給三台機器同時跑；不設就全部跑。
+  const [shard,shards]=(process.env.SMOKE_SHARD||'1/1').split('/').map(Number);
+  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser)];
+  const mine=checks.filter((_,index)=>index%shards===shard-1);
+  assert.ok(mine.length,`SMOKE_SHARD=${process.env.SMOKE_SHARD} selects no checks`);
+  for(const check of mine){const started=Date.now(),result=await check();results.push({...result,seconds:Math.round((Date.now()-started)/1000)})}
   console.log(`Beta browser smoke passed: ${JSON.stringify(results)}`);
 }finally{
   await browser.close();

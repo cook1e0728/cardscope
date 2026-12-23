@@ -13,7 +13,7 @@ html.look-clean{--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:4
   --lc-shadow:0 1px 2px rgba(31,27,22,.07);
   --lc-sleeve:#2B2F35;        /* 槍鐵灰卡套（變薄） */
   --lc-r-sm:8px;--lc-r-md:12px;
-  --lc-num:'Space Grotesk',var(--font-cjk),sans-serif;--lc-display:'Chiron GoRound TC',var(--font-cjk),sans-serif;}
+  --lc-num:'Space Grotesk',var(--font-cjk),sans-serif;--lc-display:var(--font-cjk),sans-serif;}
 
 /* ===== 基底與字級 ===== */
 html.look-clean body{background:var(--lc-bg);color:var(--lc-ink);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}

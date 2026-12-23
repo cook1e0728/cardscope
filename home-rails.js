@@ -7,7 +7,7 @@
   const HOT_LIMIT=12,MOVERS_DESKTOP_N=5,EVENTS_N=6,COVER_INTERVAL=6000;
   const shared=()=>root.priceMoversShared;
   // 小縮圖也是官方原檔（單張可到 2.3 MB）：快捲到才載（loadWhenNear 在 ui-actions.js）
-  const near=html=>html.replace('<img src=','<img data-src=');
+  const near=html=>html.replaceAll('<img src=','<img data-src=');
   const ln=row=>typeof root.localName==='function'?root.localName(row):''; // i18n.js：卡名依介面語系，中文介面回空字串
   const pad2=n=>String(n).padStart(2,'0');
   const gameName=id=>{const n=(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';return n?t(n):''};
@@ -122,7 +122,7 @@
 
     return `<div class="ms" tabindex="0" role="region" aria-roledescription="${esc(t('雜誌封面跨頁'))}" aria-label="${esc(t('熱門卡片封面跨頁，可用左右方向鍵或下方目次切換'))}">${head}`+
       (total>1?'<div class="ms-progress-track" aria-hidden="true"><div class="ms-progress-fill"></div></div>':'')+
-      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(t('放大檢視 {name}',{name}))}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
+      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(t('放大檢視 {name}',{name}))}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'').replace('loading="lazy"','fetchpriority="high"')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
       `<div class="ms-ed-col"><div class="ms-issue-row"><span class="ms-no" aria-hidden="true">No.${pad2(cur+1)}</span><div class="ms-issue-meta">${gLabel?`<span class="ms-rarity">${esc(gLabel)}</span>`:''}<span class="ms-issue-tag">${esc(issueTag)}</span></div></div>`+
       `<h3 class="ms-name">${esc(name)}</h3>`+
       `<div class="ms-meta-block">${subSeries?`<p class="ms-series-line">${esc(subSeries)}</p>`:''}${codeText?`<p class="ms-code-line mono-num">${esc(codeText)}</p>`:''}${altTitle?`<p class="ms-orig-line">${esc(altTitle)}</p>`:''}</div>`+
@@ -324,7 +324,7 @@
       const cards=resolveHotCoverCards(state.hot,prizesForCover,HOT_LIMIT).cards;
       if(cards.length)state.coverIndex=((state.coverIndex%cards.length)+cards.length)%cards.length;
       else state.coverIndex=0;
-      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);root.loadWhenNear?.(node);
+      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);root.loadWhenNear?.(node,'0px');// scrollMargin 已提早 300px，再加會讓目次小圖跟封面搶頻寬
       node.hidden=false;
       if(dir&&motionAllowed()){
         const spread=node.querySelector?.('.ms-spread');
@@ -336,7 +336,7 @@
         live.textContent=t('第 {i}／{n} 張，{name}',{i:state.coverIndex+1,n:cards.length,name:ln(c)||c.name||c.nameJa||c.cardNumber||''});
       }
     };
-    const paintMovers=()=>{const node=panel('movers');if(!node)return;node.innerHTML=moversPanel(state.movers,state.moversDir);node.hidden=false};
+    const paintMovers=()=>{const node=panel('movers');if(!node)return;node.innerHTML=near(moversPanel(state.movers,state.moversDir));root.loadWhenNear?.(node,'0px');node.hidden=false};
     const paintBinder=()=>{const node=panel('binder');if(!node)return;node.innerHTML=binderPanel(readCollectionFallback());node.hidden=false};
     const paintTrending=()=>{const node=panel('trending');if(!node)return;node.innerHTML=trendingPanel(state.prizes,state.prizeRegion,state.prizeGame);node.hidden=false};
 
@@ -357,7 +357,8 @@
         const zoomOpen=Boolean(doc.getElementById('cardZoom')?.classList?.contains('open'));
         const modalOpen=Boolean(doc.getElementById('modal')?.classList?.contains('open'));
         const offHome=Boolean(doc.body?.dataset?.view)&&doc.body.dataset.view!=='landing'; // 離開首頁後首頁區塊隱藏，不必再換卡、畫進度條
-        const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen||offHome;
+        const coverLoading=panel('hot')?.querySelector?.('.ms-cover-art img')?.complete===false; // 網路慢時先讓這張載完再換，不然每張都白載
+        const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen||offHome||coverLoading;
         if(!paused){
           coverElapsed+=dt;
           if(coverElapsed>=COVER_INTERVAL){
