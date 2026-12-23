@@ -5,7 +5,7 @@
 
 ## 從這裡接手（2026-12-22）
 
-**現況：** 正式站 Worker 是 5b009d50（PR #243，2026-12-23；回復用的上一版 314cfa02，那版不顯示成交價。再往前的 cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+**現況：** 正式站 Worker 是 6c64687b（PR #246，2026-12-23；回復用的上一版 5b009d50。再往前的 314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **待站長看過才上線：** 全站像素風按鈕（分支 `feat/pixel-buttons`，規格在 `docs/BRAND_VISUAL.md` 第 5 節，程式在 `look-archive.css` 最後一段）。純前端，不用跑 KV 快照。登入後的同步視窗、匯入預覽、面交計算機還沒在真實畫面看過。
 
@@ -63,7 +63,7 @@
 - 查資料庫（唯讀）：`node scripts/run-sql.mjs --read-only -e "<sql>"`
 - 手動更新日版價格：`gh workflow run background-jobs.yml -f job=tcgcsv-pricing`
 - 本機預覽：launch.json 的 `preview-main`（port 4310），卡片網址用 `/?card=<cardId>`
-- 純前端改動不要跑 KV 快照。主資料庫約 409 MB，警戒線 440 MB。
+- 純前端改動不要跑 KV 快照。主資料庫 407 MB（2026-12-23），警戒線 440 MB。
 
 ## 整站完整度盤點（2026-12-19，見 `docs/AUDIT_20261219.md`）
 - 7 款遊戲卡表、詳細頁、搜尋、收藏、語言、法務頁實測正常；手機 375 無溢出。
@@ -106,6 +106,18 @@
   - 12-15 的 3 篇舊稿（mina 風格）還在待審，建議在 Discord 捨棄；週日 21:00 會自動備新稿（卡圖物語＋漲幅榜）。
   - 注意：漲幅榜前幾名常是低價老卡暴漲（例 +907%），像資料異常，核准前要看。
 - （已由下一節取代）社群首發暫停（站長 12-19）：先討論圖文形式（背景、輪播圖文、穿插短片）與文案規範，定案後才做首發。原定驗收：選一篇卡圖物語「立即發」做首發驗收（FB 留言、IG 輪播＋限動、Threads 多圖＋回覆）。新欄目候選：版本二選一投票、14 天跌幅撿漏榜。
+
+## 社群進站三個漏洞與資料庫成長（2026-12-23，PR #246 已上線）
+
+- **圖片**：官方卡圖是原檔，瀏覽器內建 lazy 會提早 1,250～2,500px 下載。大圖一律寫 `data-src`，插入頁面後呼叫 `window.loadWhenNear(容器)`（`ui-actions.js`）；漏呼叫圖就不會出現。正式站手機首次載入：卡片頁 11.7 → 4.0 MB，首頁 8.8 → 3.5 MB。剩下最大的是 Google 字型（1.3～1.7 MB）。
+- **App 內建瀏覽器**：`inAppBrowser()`（`ui-enhancements.js`）認 Instagram、Threads、Facebook、LINE 和 Android 內嵌網頁。同步對話框不放 Google 登入鈕，改放說明並展開同步碼；第 1 次收藏就提醒。只用模擬的瀏覽器識別字測過，還沒用真手機從 App 點進來試。
+- **來源統計**：`page_stats_daily.counts` 多了 `from-instagram`、`from-threads`、`from-facebook`（migration 20261223200000 已套用），和頁面種類重疊，不要加進總數。新增來源要同時改 `SOURCES` 和 `page_stats_add` 的鍵清單。12-23 的三個來源各有 1 次是上線測試。
+- 查成效：`select day, counts from page_stats_daily order by day desc limit 14`。
+- **資料庫 356 → 407 MB 的原因**（12-20 到 12-23；沒有當時的分表紀錄，以下是用現在的大小回推）：
+  - 約 21～24 MB 是真的新資料：日版老卡 5,105 張連索引約 13～16 MB、價格快照約 5 MB、`price_reference_mat` 3.5 MB。
+  - 其餘約 27～30 MB 是重建留下的空位：寶可夢排序鍵三天內整份重建 4 次。`browse_card_keys_mat` 佔 45.8 MB，實際只需要約 21 MB；`price_snapshots` 也有約 10 MB 空位。
+  - 不會照這個速度一直長：空位會被下次重建重複使用。會再往上推的是大量匯入。
+  - 待站長決定：半夜對這兩張表做 `VACUUM FULL`（不刪資料，約可收回 30～35 MB；執行時卡牆會停幾十秒）。11-30 做過一次。
 
 ## 社群首發準備（2026-12-23，機器人資料夾沒有 git，改前原檔在 `backup_20261223/`）
 - **卡住的地方：Meta 授權被擋，現在按核准一定失敗。** 唯讀測試結果：FB／IG 回 code 190（頁面權限未授予），Threads 回 code 200、subcode 5258005（API access blocked）。原因未確認，要站長登入 developers.facebook.com 看 App 狀態。修好後用 `setup_meta.py` 換 FB／IG token，Threads 另外換。
