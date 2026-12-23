@@ -175,7 +175,11 @@ const ARCHIVE_CACHE_TTL_MS = 60 * 60 * 1000;
 const ARCHIVE_MANIFEST_TTL_MS = 5 * 60 * 1000;
 const ARCHIVE_STORAGE_TIMEOUT_MS = 20000;
 const ARCHIVE_READ_DEADLINE_MS = 8000;
-const DEFAULT_ARCHIVE_SHARD_BUDGET = 6;
+// 180 天最多跨 7 個月，每個版本每月一個分片：2 個版本要 14 個。原本 6 個，3 個版本以上的卡只畫得出最近幾天（2026-12-23）。
+// 免費方案每次請求共 50 個子請求（Cache API 也算），走勢圖其他查詢約用 11 個，分片最多用 36 個：查快取＋下載各 1，剩下的才存快取。
+// shortcut: 超過 18 個就少畫最舊的月份（3 個版本滿 7 個月起），升級 Workers 付費（1000 個）後可調高。
+const DEFAULT_ARCHIVE_SHARD_BUDGET = 18;
+const ARCHIVE_SUBREQUEST_BUDGET = 36;
 const ARCHIVE_DIGEST_LENGTH = 12;
 const ARCHIVE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ARCHIVE_PROVIDERS = new Set(['cardmarket', 'tcgplayer']);
@@ -386,7 +390,8 @@ async function decodeShardWeb(gzBytes, { month, shard } = {}) {
     })
   );
   for (const row of rows) {
-    if (archiveMonthOf(row.snapshot_date) !== doc.month || (await shardOfWeb(row.card_id)) !== doc.shard) {
+    // 不逐列重算分片雜湊（每次請求約 30 ms CPU，免費方案只給 10 ms）：呼叫端會用整份檔案的雜湊和清單比對，寫入端也已逐列檢查。
+    if (archiveMonthOf(row.snapshot_date) !== doc.month) {
       throw new Error(`ARCHIVE_CORRUPT: row outside ${doc.month}/${doc.shard}`);
     }
   }
@@ -394,7 +399,7 @@ async function decodeShardWeb(gzBytes, { month, shard } = {}) {
   return { rows, digest, month: doc.month, shard: doc.shard };
 }
 
-function createWebArchiveReader({ getEnv, fetchFn, now }) {
+function createWebArchiveReader({ getEnv, fetchFn, now, edgeCache = null }) {
   const cache = new Map();
   const pending = new Map();
   let manifestEntry = null;
@@ -483,7 +488,7 @@ function createWebArchiveReader({ getEnv, fetchFn, now }) {
     return manifestPending;
   }
 
-  async function loadShardRows(cfg, month, shard, expected) {
+  async function loadShardRows(cfg, month, shard, expected, store) {
     const key = `${month}|${shard}|${expected}`;
     const hit = cache.get(key);
     if (hit && now() - hit.at < ARCHIVE_CACHE_TTL_MS) {
@@ -492,18 +497,26 @@ function createWebArchiveReader({ getEnv, fetchFn, now }) {
       return hit.byCard;
     }
     if (hit) drop(key);
-    if (pending.has(key)) { const shared = pending.get(key); return joinInFlight(shared, () => { if (pending.get(key) === shared) pending.delete(key); }, () => loadShardRows(cfg, month, shard, expected)); }
+    if (pending.has(key)) { const shared = pending.get(key); return joinInFlight(shared, () => { if (pending.get(key) === shared) pending.delete(key); }, () => loadShardRows(cfg, month, shard, expected, store)); }
     const task = (async () => {
       const path = `${ARCHIVE_PREFIX}/${month}/${archivePad(shard)}.json.gz`;
-      let bytes = await storageGetBytes(cfg, path, { version: expected });
-      if (!bytes) throw new Error(`ARCHIVE_FILE_MISSING: ${month}/${archivePad(shard)} is in the manifest but not in the bucket`);
-      let decoded = await decodeShardWeb(bytes, { month, shard });
-      if (archiveShortDigest(decoded.digest) !== expected) {
-        bytes = await storageGetBytes(cfg, path);
-        decoded = bytes ? await decodeShardWeb(bytes, { month, shard }) : decoded;
+      // 檔名加內容雜湊就不會變：放 Edge Cache，不讓每個 isolate 都向 Supabase 下載（2.2 MB 的檔案曾一天傳 310 MB，超過免費的每月 5 GB）。
+      const edgeKey = new Request(`https://cardseek-cache.invalid/price-archive/${path}?v=${expected}`);
+      const saved = await edgeCache?.match?.(edgeKey).catch(() => null);
+      let decoded = saved ? await saved.arrayBuffer().then(raw => decodeShardWeb(new Uint8Array(raw), { month, shard })).catch(() => null) : null;
+      // 快取那份壞掉或對不上就當作沒有，重新下載並蓋掉。
+      if (!decoded || archiveShortDigest(decoded.digest) !== expected) {
+        let bytes = await storageGetBytes(cfg, path, { version: expected });
+        if (!bytes) throw new Error(`ARCHIVE_FILE_MISSING: ${month}/${archivePad(shard)} is in the manifest but not in the bucket`);
+        decoded = await decodeShardWeb(bytes, { month, shard });
         if (archiveShortDigest(decoded.digest) !== expected) {
-          throw new Error(`ARCHIVE_STALE: ${month}/${archivePad(shard)} expected ${expected}, got ${archiveShortDigest(decoded.digest)}`);
+          bytes = await storageGetBytes(cfg, path);
+          decoded = bytes ? await decodeShardWeb(bytes, { month, shard }) : decoded;
+          if (archiveShortDigest(decoded.digest) !== expected) {
+            throw new Error(`ARCHIVE_STALE: ${month}/${archivePad(shard)} expected ${expected}, got ${archiveShortDigest(decoded.digest)}`);
+          }
         }
+        if (store) await edgeCache?.put?.(edgeKey, new Response(bytes, { headers: { 'Cache-Control': 'public, max-age=2592000' } })).catch(() => {});
       }
       const byCard = new Map();
       for (const row of decoded.rows) {
@@ -541,8 +554,13 @@ function createWebArchiveReader({ getEnv, fetchFn, now }) {
           if (entry) plan.push([month, shard, entry.d]);
         }
       }
-      if (plan.length > cfg.shardBudget) {
-        throw new Error(`ARCHIVE_SHARD_BUDGET_EXCEEDED: ${plan.length} shards needed, budget is ${cfg.shardBudget}`);
+      const needed = plan.length;
+      while (plan.length > cfg.shardBudget) {
+        const oldest = plan[0][0];
+        plan.splice(0, plan.filter(([month]) => month === oldest).length);
+      }
+      if (needed && !plan.length) {
+        throw new Error(`ARCHIVE_SHARD_BUDGET_EXCEEDED: ${needed} shards needed, budget is ${cfg.shardBudget}`);
       }
       const out = [];
       const started = now();
@@ -552,7 +570,7 @@ function createWebArchiveReader({ getEnv, fetchFn, now }) {
           throw new Error(`ARCHIVE_READ_TIMEOUT: ${i} of ${plan.length} files read`);
         }
         const loaded = await Promise.all(
-          plan.slice(i, i + concurrency).map(([month, shard, digest]) => loadShardRows(cfg, month, shard, digest))
+          plan.slice(i, i + concurrency).map(([month, shard, digest], j) => loadShardRows(cfg, month, shard, digest, i + j < ARCHIVE_SUBREQUEST_BUDGET - 2 * plan.length))
         );
         for (const byCard of loaded) {
           for (const id of wanted) {
@@ -737,7 +755,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const browseFacetFailures = new Map();
   const seriesBundleCache = new WeakMap();
   const priceHistoryCache = new Map();
-  const archiveReader = createWebArchiveReader({ getEnv: () => currentEnv, fetchFn, now });
+  const archiveReader = createWebArchiveReader({ getEnv: () => currentEnv, fetchFn, now, edgeCache: resolvedEdgeCache });
   const seoCache = new Map();
   const gradedCache = new Map();
   const gradedPending = new Map();
@@ -2701,14 +2719,35 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     };
   }
 
+  // 漲跌榜一次要算 5～20 秒，各機房的快取同時過期時會好幾份一起算（2026-12-22 台北同時 6 份）。
+  // 先用 KV 那份；滿 6 小時就回舊的，只讓搶到的那一個在背景重算。KV 只由這裡寫：若讓 saveLastGood 存，快取裡的舊榜單會被蓋上新時間，永遠不更新。
   async function loadPriceMovers(ctx = null) {
+    const activeEnv = currentEnv, key = 'lastgood:v1:price-movers';
+    const computeAndSave = async () => {
+      const fresh = await computePriceMovers(), body = JSON.stringify(fresh);
+      if (lastGoodUseful(body)) await writeKvRaw(activeEnv, key, { savedAt: new Date(now()).toISOString(), body }, 30 * 86400);
+      return fresh;
+    };
     return priceMoversCache.get(async () => {
-      const [rows, fxResult] = await Promise.all([
-        db.fetchJson('/rpc/price_movers', { db: 'main', method: 'POST', body: JSON.stringify({ p_days: PRICE_MOVERS_DAYS, p_min: PRICE_MOVERS_MIN_EUR, p_limit: 20 }), timeoutMs: BROWSE_HEAVY_TIMEOUT_MS }),
-        getTwdRates()
-      ]);
-      return buildPriceMovers(rows, fxResult.data, now());
+      const saved = parseKvJson(await readKvRaw(activeEnv, key));
+      const value = parseKvJson(saved?.body), age = now() - Date.parse(saved?.savedAt || '');
+      if (!value || !Number.isFinite(age)) return computeAndSave();
+      if (age >= LAST_GOOD_REFRESH_MS) {
+        // 先把時間往後推 15 分鐘當作「有人在算了」；算失敗就 15 分鐘後再有人重試。
+        await writeKvRaw(activeEnv, key, { savedAt: new Date(now() - LAST_GOOD_REFRESH_MS + CATALOG_HEALTH_REFRESH_CLAIM_MS).toISOString(), body: saved.body }, 30 * 86400);
+        const refresh = computeAndSave().catch(error => console.error('price movers refresh failed', error?.message || error));
+        ctx?.waitUntil?.(refresh);
+      }
+      return value;
     }, { waitUntil: p => ctx?.waitUntil?.(p) });
+  }
+
+  async function computePriceMovers() {
+    const [rows, fxResult] = await Promise.all([
+      db.fetchJson('/rpc/price_movers', { db: 'main', method: 'POST', body: JSON.stringify({ p_days: PRICE_MOVERS_DAYS, p_min: PRICE_MOVERS_MIN_EUR, p_limit: 20 }), timeoutMs: BROWSE_HEAVY_TIMEOUT_MS }),
+      getTwdRates()
+    ]);
+    return buildPriceMovers(rows, fxResult.data, now());
   }
 
   async function loadHotCards(ctx = null) {
@@ -3445,7 +3484,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     // 部分結果（第二庫失敗）回的是 no-store：不當成「好的」存進 KV。
     if (res.status === 200 && db.supabaseConfigured() && res.headers.get('Cache-Control') !== 'no-store') {
       lastGoodFailedUntil.delete(key);
-      if (!lastGoodDue(key)) return res;
+      if (apiKey === 'price-movers' || !lastGoodDue(key)) return res; // 漲跌榜由 loadPriceMovers 自己存
       const save = saveLastGood(activeEnv, key, res.clone().text()).catch(error => console.error('last-good save failed', key, error?.message || error));
       if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(save); else await save;
       return res;

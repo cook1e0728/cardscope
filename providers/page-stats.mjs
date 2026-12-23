@@ -10,6 +10,10 @@ const BOT_PATTERN = /\b(?!cubot\b)[a-z]*bot(?:\b|\/)|crawl|spider|slurp|facebook
 
 export const isBot = userAgent => BOT_PATTERN.test(String(userAgent || ''));
 
+// 自報身分的搜尋／AI／SEO 爬蟲。不含連結預覽（facebookexternalhit）、監測（UptimeRobot）與我們自己的 curl、headless 測試。
+const CRAWLER_PATTERN = /\b(?!cubot\b|uptimerobot\b)[a-z]*bot(?:\b|\/)|crawl|spider|slurp|meta-(?:external|web)/i;
+export const isCrawler = userAgent => CRAWLER_PATTERN.test(String(userAgent || ''));
+
 // The most specific parameter wins: ?card=… is a card page whatever else is in the URL.
 export function pageKind(params) {
   if (params.get('card')) return 'card';
