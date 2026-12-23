@@ -159,17 +159,21 @@ test('走勢：4 個點以上才畫，空的那週跳過；文字說明寫出頭
   assert.equal(innerHTML.match(/<circle /g).length, 4);
 });
 
-test('卡片頁：美版市價只給正在看的美版；沒有匯率時寫美元', async () => {
+test('卡片頁：美版市價帶原始美元；沒有匯率或不到 NT$1 只寫美元；寶可夢只給正在看的美版', async () => {
   const load = async (args, data, rate) => {
     const asked = [], context = vm.createContext({ usdRate: rate, loadJpyRate: async () => {}, rn: region => region, localPrice: v => `NT$ ${Math.round(v)}`, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; } });
     const start = source.indexOf('async function loadUsPrice');
-    vm.runInContext(source.slice(start, source.indexOf('// 頭條（ADR 0070）', start)), context);
+    vm.runInContext(source.slice(start, source.indexOf('const usPriceLine', start)), context);
     return { found: await context.loadUsPrice(...args), asked };
   };
-  const data = { us: { usd: 21.44, at: '2026-12-22' } }, hit = (await load(['a/b', 'onepiece', 'US'], data, 32)).found;
-  assert.deepEqual([hit.twd, hit.market, hit.region, hit.date, hit.cardId], ['NT$ 686', 'TCGplayer', 'US', '12-22', 'a/b']);
+  const data = { us: { usd: 21.44, at: '2026-12-22' } };
+  for (const region of ['US', 'TW']) {
+    const hit = (await load(['a/b', 'onepiece', region], data, 32)).found;
+    assert.deepEqual([hit.twd, hit.usd, hit.market, hit.region, hit.date, hit.cardId], ['NT$ 686', 'US$21.44', 'TCGplayer', 'US', '12-22', 'a/b'], region);
+  }
   assert.equal((await load(['a', 'onepiece', 'US'], data, 0)).found.twd, 'US$21.44');
-  for (const args of [['a', 'onepiece', 'TW'], ['a', 'onepiece', 'ASIA'], ['a', 'pokemon', 'JP']]) assert.deepEqual(await load(args, data, 32), { found: null, asked: [] }, args.join());
+  assert.equal((await load(['a', 'onepiece', 'US'], { us: { usd: .02, at: '2026-12-22' } }, 32)).found.twd, 'US$0.02');
+  assert.deepEqual(await load(['a', 'pokemon', 'JP'], data, 32), { found: null, asked: [] });
   assert.equal((await load(['a', 'onepiece', 'US'], null, 32)).found, null);
 });
 

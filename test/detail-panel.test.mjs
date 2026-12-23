@@ -33,11 +33,11 @@ function makeDom() {
   return { document, node, byId };
 }
 
-function harness({ fetch, mode = 'panel', tiles = () => [], scrollBy = () => {} }) {
+function harness({ fetch, shop = null, mode = 'panel', tiles = () => [], scrollBy = () => {} }) {
   const dom = makeDom();
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
-    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(null)) : fetch(url)),
+    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(shop)) : /exchange-rates/.test(url) ? Promise.resolve(json({ rates: { USD: 32, JPY: .2 } })) : fetch(url)),
     matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:600px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
     setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
     localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
@@ -327,4 +327,34 @@ test('頭條參考價：參考價本身是極低異常值時改用其他合理�
   const r = JSON.parse(h.run(`JSON.stringify(headlineFromCardMarket({game:'pokemon',referencePrice:null,printings:[]},{records:[{priceType:'market',priceTwd:1,region:'JP',market:'Cardmarket'},{priceType:'market',priceTwd:918,region:'US',market:'Cardmarket'},{priceType:'market',priceTwd:1355,region:'US',market:'TCGplayer'}]},'JP'))`));
   assert.equal(r.twdNum, 918, '日版 NT$1 被略過，改顯示美版並標出地區');
   assert.equal(r.region, 'US');
+});
+
+// ADR 0074：台版、日版和美版共用一個卡片 ID。走完整個 openCard，才測得到「實際選到哪個版本」
+const sharedCard = (game, regions) => ({ ...cardOf('s', '共用卡'), game, region: regions[0], printings: regions.map((region, i) => ({ id: i + 1, cardId: 's', region, language: region === 'US' ? 'en' : 'ja', localSetCode: 'S1', localCardNumber: '001', rarity: 'R' })) });
+const headlineOf = async (game, regions, region, shop) => {
+  const h = harness({ shop, fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(sharedCard(game, regions))) });
+  h.context.PriceTimeline = { snkrdunkItemUrl: item => item && `https://snkrdunk.com/apparels/${item}` };
+  await h.run(`openCard("s",{region:${JSON.stringify(region)}})`);
+  await tick();
+  return h.byId.get('detail').querySelector('[data-price-headline]').innerHTML;
+};
+const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約 NT\$ 23,770 · 12-24 更新<\/div>$/;
+
+test('台美共用 ID：看台版時主價格仍寫沒有價格，下面另列一行美版市價', async () => {
+  for (const region of [undefined, 'all', 'TW']) {
+    const out = await headlineOf('dragonball-fw', ['TW', 'US'], region, usOnly);
+    assert.match(out, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/, String(region));
+    assert.match(out, usLine);
+    assert.doesNotMatch(out, /dhp-amount/);
+  }
+});
+
+test('日美共用 ID：看日版另列一行；從美版卡牆點進去才以美版市價為主，日本鞋店價改列下面', async () => {
+  const shop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
+  const jp = await headlineOf('weiss-schwarz', ['JP', 'US'], 'JP', shop);
+  assert.match(jp, /日本成交行情<\/span><b class="dhp-amount">NT\$ 2,000<\/b>/);
+  assert.match(jp, usLine);
+  const us = await headlineOf('weiss-schwarz', ['JP', 'US'], 'US', shop);
+  assert.match(us, /美國市價<\/span><b class="dhp-amount">NT\$ 23,770<\/b>[^]*美版 · TCGplayer · US\$742\.81 · 近全新品相 · 12-24 更新<[^]*dhp-others">SNKRDUNK 日版 NT\$ 2,000</);
+  assert.doesNotMatch(us, /美版市價（TCGplayer）|日本成交行情/);
 });
