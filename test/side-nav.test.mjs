@@ -142,7 +142,7 @@ test('樣式：暫停動態與 prefers-reduced-motion 時側欄沒有動畫，�
 
 test('瀏覽器驗收（smoke）涵蓋側欄：桌機、平板抽屜、手機選單、封鎖儲存、上一頁',()=>{
   assert.match(smoke,/async function runSidebarChecks/);
-  assert.match(smoke,/results\.push\(await runSidebarChecks\(browser\)\)/);
+  assert.match(smoke,/const checks=\[.*\(\)=>runSidebarChecks\(browser\)/);
   assert.match(smoke,/storage blocked/);
   assert.match(smoke,/goBack/);
   assert.doesNotMatch(smoke,/mobile-quick-grid \.mqg-tile/);
