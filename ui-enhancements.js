@@ -215,7 +215,7 @@ function snkGradeMarkup(label,deal,ask,collectedAt){
   let head='';
   if(deal?.tier){
     const twd=jpyTwd(deal.est);
-    head=`<p>${t('行情估值')}</p><p class="snk-est"><b>${e(yenText(deal.est))}</b>${twd?` <span>${e(t('約 {amount}',{amount:twd}))}</span>`:''}</p><p>${e(t('參考區間 {low}～{high}',{low:yenText(deal.low),high:yenText(deal.high)}))}</p><p class="snk-tier" data-tier="${deal.tier==='high'?'high':'mid'}">${deal.tier==='high'?t('成交穩定'):t('波動較大')}</p>`;
+    head=`<p>${t('行情估值')}</p><p class="snk-est"><b>${e(yenText(deal.est))}</b>${twd?` <span>${e(t('約 {amount}',{amount:twd}))}</span>`:''}</p><p>${e(t('參考區間 {low}～{high}',{low:yenText(deal.low),high:yenText(deal.high)}))}</p><p class="snk-tier" data-tier="${deal.tier==='high'?'high':'mid'}">${deal.tier==='high'?t('成交穩定'):t('區間較寬')}</p>`;
   }else if(deal){
     const why=deal.late?t('資料好幾天沒更新'):!deal.n?t('近 90 天沒有成交'):deal.n<3?t('近 90 天只有 {n} 筆成交',{n:deal.n}):t('成交價格差太多');
     head=`<p class="snk-est snk-none"><b>${t('暫不估價')}</b></p><p>${e(why)}</p>`;

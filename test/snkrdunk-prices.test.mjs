@@ -121,7 +121,7 @@ test('卡片頁：估值、區間、可信度、賣出筆數、倍數；估不�
   const html = async (value, options) => (await paint({ data: priced(value), ...options })).slot.innerHTML;
   const full = await html({ a: { last: 9000, date: '2026-12-21', n: 11, tier: 'high', est: 9500, m: 6, w: 30 }, psa10: { last: 40000, date: '2026-12-22', n: 20, tier: 'mid', est: 41000, m: 20, w: 4 } });
   assert.match(full, /A 品<\/h4><p>行情估值<\/p><p class="snk-est"><b>¥9,500<\/b> <span>約 NT\$1900<\/span><\/p><p>參考區間 ¥8,080～¥10,900<\/p><p class="snk-tier" data-tier="high">成交穩定<[\s\S]*¥9,000 <span>2026\/12\/21（1 天前）<[\s\S]*近 30 天 6 筆[\s\S]*最低開價<\/dt><dd>¥8,500/);
-  assert.match(full, /PSA10<\/h4>[\s\S]*波動較大<[\s\S]*2026\/12\/22<\/span>[\s\S]*近 4 天至少 20 筆[\s\S]*PSA10 約是 A 品的 4\.3 倍[\s\S]*成交紀錄和賣家最低開價；2026-12-22 收集/);
+  assert.match(full, /PSA10<\/h4>[\s\S]*區間較寬<[\s\S]*2026\/12\/22<\/span>[\s\S]*近 4 天至少 20 筆[\s\S]*PSA10 約是 A 品的 4\.3 倍[\s\S]*成交紀錄和賣家最低開價；2026-12-22 收集/);
   const old = await html({ a: { last: 700, date: '2025-01-02', m: 0, w: 30 }, psa10: { last: 700, date: '2026-12-01', n: 2, m: 1, w: 30 } });
   assert.match(old, /暫不估價<\/b><\/p><p>近 90 天沒有成交[\s\S]*¥700 [\s\S]*近 30 天 0 筆[\s\S]*近 90 天只有 2 筆成交/);
   const split = await html({ a: { last: 700, date: '2026-12-01', n: 5, m: 1, w: 30 } });

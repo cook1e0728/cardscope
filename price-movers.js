@@ -100,7 +100,7 @@
     const kinds=shopKinds(),names=shopGames(),games=data.games;
     if(!shopPick.kind)shopPick.kind=Object.keys(kinds).find(kind=>shopRows(games,'all',kind).length>=3)||'high';
     const rows=shopRows(games,shopPick.game,shopPick.kind,10,shopPick),kind=kinds[shopPick.kind];
-    const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('依 SNKRDUNK 成交算出的行情估值，兩種等級都估得出來才列；{date} 收集。',{date}):shopPick.kind==='hot'?t('SNKRDUNK 單張成交筆數，賣得越快排越前面；{date} 收集。',{date}):t('SNKRDUNK 成交中位數，近 14 天和 28～59 天前比，兩段都要有 4 筆以上。這是已經發生的變動，不是預測；{date} 收集。',{date});
+    const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('依 SNKRDUNK 成交算出的行情估值，兩種等級都估得出來才列；{date} 收集。',{date}):shopPick.kind==='hot'?t('依 SNKRDUNK 每天平均成交筆數排序；來源最多只給 20 筆，標「+」的可能更多；{date} 收集。',{date}):t('SNKRDUNK 成交中位數，近 14 天和 28～59 天前比，兩段都要有 4 筆以上，只列差 10% 以上的。這是已經發生的變動，不是預測；{date} 收集。',{date});
     const seg=(key,label,options)=>`<div class="seg-group" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
     const pick=(key,label,options)=>`<label>${esc(label)}<select data-shop-pick="${key}">${options.map(([id,text])=>`<option value="${id}"${shopPick[key]===id?' selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
     const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
