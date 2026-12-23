@@ -291,9 +291,9 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   if(versions.length||!deal||deal.floor||deal.cut||deal.late||!(deal.tier||deal.n&&deal.last>=1500))return;
   return {...deal,price:deal.tier?deal.est:deal.last,collectedAt:data.collectedAt,regionName:rn('JP',cardGameId(card))};
 }
-// 航海王、七龍珠、黑白雙翼美版的 TCGplayer 市價（ADR 0073）：同一個卡片 ID 台版、美版共用，只有正在看美版才拿來當頭條。
+// 美版的 TCGplayer 市價（ADR 0073）：同一個卡片 ID 台版、美版共用，只有正在看美版、又沒有其他參考價時才拿來當頭條。
 async function loadUsPrice(cardId,gid,region){
-  if(region!=='US'||gid==='pokemon')return null;
+  if(region!=='US')return null;
   const us=(await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(cardId)).then(r=>r.ok?r.json():null).catch(()=>null))?.data?.us;
   if(!us)return null;
   await loadJpyRate();
