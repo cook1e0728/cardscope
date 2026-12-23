@@ -159,18 +159,23 @@ test('走勢：4 個點以上才畫，空的那週跳過；文字說明寫出頭
   assert.equal(innerHTML.match(/<circle /g).length, 4);
 });
 
-test('卡片頁：TCGplayer 市價只給正在看的美版和寶可夢日版；沒有匯率時寫美元', async () => {
+test('卡片頁：美版市價帶原始美元；沒有匯率或不到 NT$1 只寫美元；寶可夢只給美版和日版自己', async () => {
   const load = async (args, data, rate) => {
     const asked = [], context = vm.createContext({ usdRate: rate, loadJpyRate: async () => {}, rn: region => region, localPrice: v => `NT$ ${Math.round(v)}`, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; } });
-    const start = source.indexOf('async function loadUsPrice');
-    vm.runInContext(source.slice(start, source.indexOf('// 頭條（ADR 0070）', start)), context);
+    const start = source.indexOf('async function loadUsPrice'), shared = source.indexOf('let snkrdunkPending');
+    vm.runInContext(source.slice(shared, source.indexOf('async function fillSnkrdunkPrice', shared)), context);
+    vm.runInContext(source.slice(start, source.indexOf('const usPriceLine', start)), context);
     return { found: await context.loadUsPrice(...args), asked };
   };
-  const data = { us: { usd: 21.44, at: '2026-12-22' } }, hit = (await load(['a/b', 'onepiece', 'US'], data, 32)).found;
-  assert.deepEqual([hit.twd, hit.market, hit.region, hit.date, hit.cardId], ['NT$ 686', 'TCGplayer', 'US', '12-22', 'a/b']);
+  const data = { us: { usd: 21.44, at: '2026-12-22' } };
+  for (const region of ['US', 'TW']) {
+    const hit = (await load(['a/b', 'onepiece', region], data, 32)).found;
+    assert.deepEqual([hit.twd, hit.usd, hit.market, hit.region, hit.date, hit.cardId], ['NT$ 686', 'US$21.44', 'TCGplayer', 'US', '12-22', 'a/b'], region);
+  }
   assert.equal((await load(['a', 'onepiece', 'US'], data, 0)).found.twd, 'US$21.44');
-  for (const args of [['a', 'onepiece', 'TW'], ['a', 'onepiece', 'ASIA'], ['a', 'yugioh', 'JP'], ['a', 'pokemon', 'TW']]) assert.deepEqual(await load(args, data, 32), { found: null, asked: [] }, args.join());
+  assert.equal((await load(['a', 'onepiece', 'US'], { us: { usd: .02, at: '2026-12-22' } }, 32)).found.twd, 'US$0.02');
   assert.equal((await load(['a', 'pokemon', 'JP'], data, 32)).found.region, 'JP');
+  assert.deepEqual(await load(['a', 'pokemon', 'TW'], data, 32), { found: null, asked: [] });
   assert.equal((await load(['a', 'onepiece', 'US'], null, 32)).found, null);
 });
 
@@ -204,8 +209,10 @@ test('卡片頁：其他印刷標明是哪一種、連到自己的商品頁，�
   assert.match(both.slot.innerHTML, /¥15,222[\s\S]*同一張卡的其他印刷，價格和一般版不同<[\s\S]*href="https:\/\/snkrdunk\.com\/apparels\/7"[^>]*>初版（卡面有 1ED 標記）<[\s\S]*¥41,000[\s\S]*2026\/12\/20（1 天前）[\s\S]*apparels\/8"[^>]*>鏡面版</);
   assert.equal(both.main.href, 'https://snkrdunk.com/apparels/886017');
   assert.equal(both.shop, undefined);
+  assert.equal(both.slot.innerHTML.match(/<small>2026-12-21 收集<\/small>/g).length, 2, '收集日和一般版不同，各自寫出來');
   const only = await paint({ data: { others: [{ ...ed, note: 'first' }], collectedAt: '2026-12-21' } });
   assert.match(only.slot.innerHTML, /^<p><b>鞋店目前沒有一般版的價格，只有以下印刷<[\s\S]*最早的初版（沒有稀有度符號）/);
+  assert.doesNotMatch(only.slot.innerHTML, /<small>2026-12-21 收集/, '和頁尾同一天就不重複寫');
   assert.deepEqual([only.slot.hidden, only.main.href, only.shop], [false, 'search', undefined], '初版的價格不能當這張卡的主價格');
   assert.doesNotMatch(both.slot.innerHTML + only.slot.innerHTML, /undefined|null|NaN|javascript/);
 });

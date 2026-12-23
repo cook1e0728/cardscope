@@ -1,5 +1,5 @@
 // SNKRDUNK（鞋店）賣家最低開價和成交價，ADR 0068。站上的程式不連它的網站：站長的電腦每天收集、配對後寫進 KV，這裡只讀。
-// 依卡片 ID 分成 16 包，開一張卡只讀一包。每包 {collectedAt, cards:{卡片 ID:{item, a, psa10, was}}}，was 是上次收集時的開價；sold 是成交摘要 {a, psa10}（ADR 0069）：最近一筆 last、日期 date、近 90 天筆數 n、行情估值 est 與可信度 tier（便宜到看不出真正價格時改給 floor，現在開價不到一半時改給 cut，ADR 0071）、近 w 天賣出 m 筆、近 13 週每週中位數 week；遊戲王一張卡合併很多版本，改放 {versions:[{no, rarity, note, item, a, psa10}]}。同一張卡的初版（1ED）等其他印刷另外放在 others:[{note, item, a, psa10, sold, at}]，不當主價格（ADR 0072）。美版卡和寶可夢日版卡（那個版本自己）的 TCGplayer 市價放在 us:{usd, at}，沒有其他價格時才顯示（ADR 0073）。
+// 依卡片 ID 分成 16 包，開一張卡只讀一包。每包 {collectedAt, cards:{卡片 ID:{item, a, psa10, was}}}，was 是上次收集時的開價；sold 是成交摘要 {a, psa10}（ADR 0069）：最近一筆 last、日期 date、近 90 天筆數 n、行情估值 est 與可信度 tier（便宜到看不出真正價格時改給 floor，現在開價不到一半時改給 cut，ADR 0071）、近 w 天賣出 m 筆、近 13 週每週中位數 week；遊戲王一張卡合併很多版本，改放 {versions:[{no, rarity, note, item, a, psa10}]}。同一張卡的初版（1ED）等其他印刷另外放在 others:[{note, item, a, psa10, sold, at}]，不當主價格（ADR 0073）。美版卡和寶可夢日版卡（那個版本自己）的 TCGplayer 市價放在 us:{usd, at}，沒有其他價格時才當主價格（ADR 0074）。
 // 卡片輪流重查，不是最新那天收集的卡另有 at（自己的收集日期）。
 // 收集超過 7 天就不顯示。排行另外一包，由站長的電腦算好。全部下架的步驟見 ADR 0068。
 const BUCKETS = 16;
