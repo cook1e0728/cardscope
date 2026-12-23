@@ -7,7 +7,7 @@
 
 程式和資料庫撐得住爆紅，**免費方案的額度撐不住**。最先用完的是 Supabase 圖片傳輸量，再來是 Cloudflare 每天 10 萬次請求。
 
-## 現況（實測）
+## 現況（實測，PR #251 上線前）
 
 | 項目 | 數字 | 上限 |
 |---|---|---|
@@ -59,7 +59,9 @@
 
 ## 分級做法
 
-### 第 0 級：已做（這個 PR）
+### 第 0 級：已做（PR #251，2026-12-23 台灣 17:35 上線）
+上線前 20 分鐘與上線後 14 分鐘相比（扣掉我自己測試的時段）：主庫請求每分鐘約 70 → 15 次；歸檔下載 185 → 3 次，換算每天約 310 → 7 MB。時間很短，要看滿一天才準。
+
 1. 自報身分的爬蟲呼叫 `/api/` 一律 403，不碰資料庫（robots.txt 本來就禁止，但會執行網頁程式的爬蟲仍會呼叫）。連結預覽、圖片、健康檢查照常。
 2. 價格歸檔檔案放 Edge Cache，不再重複從 Supabase 下載。
 3. 漲跌榜先回 KV 那份，過期時只有一個 isolate 在背景重算。
@@ -68,8 +70,11 @@
 6. 主庫兩張表的空位排在台灣 12-24 04:00 收回，讓更多資料放得進記憶體。
 
 ### 第 1 級：發文宣傳前（免費）
-1. **遊戲王卡圖（14,555 張、383 MB）搬到 R2，用自己的圖片網址**，不經 Worker、不經 Supabase。R2 免費 10 GB、流量不收費。
-2. **Cloudflare 後台加一條 WAF 規則**（站長操作）：在 Worker 之前就擋掉爬蟲的 `/api/` 請求，才不會算進每天 10 萬次。
+1. **已完成（2026-12-23）：遊戲王卡圖（14,555 張、383 MB）搬到 R2，由 `img.cardseektcg.com` 送出**，不經 Worker、不經 Supabase。R2 免費 10 GB、流量不收費。實測第一次開約 0.25 秒（原本 0.55 秒）。上表「Supabase 圖片／月」是搬之前的數字，搬完後遊戲王這部分趨近 0。
+2. **已完成（2026-12-23）：Cloudflare 後台加一條 WAF 規則**：在 Worker 之前就擋掉爬蟲的 `/api/` 請求，才不會算進每天 10 萬次。Security → WAF → Custom rules，動作 Block：
+   ```
+   (starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/api/images/") and (lower(http.user_agent) contains "meta-webindexer" or lower(http.user_agent) contains "meta-externalagent" or lower(http.user_agent) contains "semrushbot"))
+   ```
 3. 航海王／UNION ARENA 的圖也改走圖片網址，抓不到才回 Worker。
 
 ### 第 2 級：Workers 付費，每月 5 美元（站長決定）

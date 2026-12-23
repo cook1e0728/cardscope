@@ -5,7 +5,7 @@
 
 ## 從這裡接手（2026-12-22）
 
-**現況：** 正式站 Worker 是 4924b8bb（PR #248，2026-12-23；回復用的上一版 6c64687b，讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+**現況：** 正式站 Worker 是 4deb1d78（PR #255，2026-12-23；回復用的上一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」）。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **待站長看過才上線：** 全站像素風按鈕（分支 `feat/pixel-buttons`，規格在 `docs/BRAND_VISUAL.md` 第 5 節，程式在 `look-archive.css` 最後一段）。純前端，不用跑 KV 快照。登入後的同步視窗、匯入預覽、面交計算機還沒在真實畫面看過。
 
@@ -16,6 +16,7 @@
 **依價格排序加速（2026-12-23）：** migration 20261223120000。`browse_cards_priced` 改讀 materialized view `price_reference_mat`（約 3.5 MB），pg_cron `price-reference-refresh` 每小時 :40 重整。只影響排序順序，最多晚一小時；卡片上的價格仍是即時查。改 `price_reference_best` 的規則後要手動 `refresh materialized view concurrently public.price_reference_mat`。撤回：把函式的 join 改回 `price_reference_best(null)`，再取消排程、刪 view。
 
 **這一輪上線的（價格）**
+- **日版卡以鞋店成交為主價格（ADR 0070）：** 卡片頁頭條、卡牆、版本列、首頁大獎用鞋店 A 品估值；沒有估值但 90 天內有 ¥1,500 以上成交的用最近一筆（標「日本最近成交」）；歐美參考價列在下面。收藏總值、面交計算機、依價格排序仍用歐美價。估值低於 ¥1,500 不估、低於 ¥3,000 最多「區間較寬」、成交差 1.5 倍以上不估。名單 `/api/snkrdunk-prices?main=1`，KV `snkrdunk-main:v1`（KV 共 18 筆）。日本其他來源（遊々亭等）查過都沒加，原因列在 ADR。
 - 鞋店行情估值（ADR 0069，PR #248）：卡片頁改成行情估值、參考區間、「成交穩定／區間較寬」、賣出筆數、近 13 週走勢，估不出來寫原因；行情頁多「賣最快」和等級、價位篩選，漲跌改比近 14 天與 28～59 天前並做檢定；算法說明在 `/?view=privacy#snkPriceMethod`。改規則前先重跑 ADR 裡的回測，並和 agy 討論。站長電腦的 `publish_site.py` 上架前會自動檢查，異常就不更新並跳通知，確定沒問題用 `--force`。漲跌是和前一段時間比，不是和上次收集比。
 - 鞋店成交價與賣家最低開價（ADR 0068；成交價 PR #243，站長 2026-12-23 取消「不收成交紀錄」：最近一筆、近 90 天中位數，漲跌與 PSA10 倍數改用成交價，2026-12-23 站長決定放寬並上線，同日擴大到六個遊戲，再改成逐步收集整份列表）：2026-12-23 用站長電腦一次補齊整份列表，之後張數仍會慢慢增加；舊卡 5 天內輪流重查一圈，每張顯示自己的收集日期；日版、台版卡片頁鞋店按鈕下面顯示 A 品與 PSA10，附圖解、和上次收集比的漲跌、PSA10 倍數。行情頁有「鞋店行情排行」（漲最多、跌最多、PSA10 價差、開價最高，可依遊戲篩選；PR #240）。遊戲王逐項標版本，超過 5 個收合（PR #241）。航海王每出新系列，要在站長電腦的配對程式 `other_games.py` 的 `PACKS` 加一行，否則新系列不會有開價。資料由站長桌機排程 `SnkrdunkDailyCards` 每天 05:30 收集後寫進 KV `snkrdunk-prices:v2:0`～`15`（依卡片 ID 分 16 包）和 `snkrdunk-rank:v2`（排行），都是 7 天到期；每次更新寫 17 個 key。下架步驟在 ADR 0068「撤回」。
 - TCGCSV 日版價格：每天台灣 02:50 自動跑，6,485 張卡有參考價。306 個系列都對上；hsm、hst、hspm、hspp、hspt、ran 目前沒有價格。
@@ -120,15 +121,21 @@
   - 不會照這個速度一直長：空位會被下次重建重複使用。會再往上推的是大量匯入。
   - 站長已同意收回：pg_cron 排在台灣 12-24 04:00 對這兩張表做 `VACUUM FULL`（不刪資料，預估 407 → 375 MB；執行時卡牆會停幾十秒），04:10 一般 vacuum，04:35 自動取消這三個排程。之後要核對：`cron.job` 只剩 id 1 和 5、`cron.job_run_details` 成功、主庫大小。11-30 做過一次。
 
-## 流量承受與先壞的地方（2026-12-23，分支 `fix/traffic-readiness`）
+## 流量承受與先壞的地方（2026-12-23，PR #251 已上線）
 
 - 完整數字、每天人數推算、分級做法、出事順序在 `docs/TRAFFIC_PLAN.md`。結論：先用完的是免費額度，不是程式或資料庫。
 - 程式改動：
   - 爬蟲（`isCrawler`，`providers/page-stats.mjs`）呼叫 `/api/` 回 403，圖片與健康檢查除外。自家程式的識別字不要含 `bot`、`crawl`、`spider`，否則也會被擋。
   - 價格歸檔檔案放 Edge Cache 30 天；讀取上限 6 → 18 個檔，超過就少畫最舊的月份。
   - 漲跌榜先回 KV `lastgood:v1:price-movers`，滿 6 小時才由一個 isolate 在背景重算。這個 key 只由 `loadPriceMovers` 寫。
-- 待站長決定：遊戲王卡圖（14,555 張、383 MB）搬到 R2 自有圖片網址；Cloudflare 後台加 WAF 規則擋爬蟲的 `/api/`；Workers 付費（每月 5 美元）與 Supabase Pro（每月 25 美元）的升級時機。
-- 上線幾天後要看：Supabase 紀錄裡 `price-archive` 的下載次數有沒有從一天約 1.5 萬次降下來。
+- **遊戲王卡圖搬到 R2（2026-12-23 完成，站長同意）**：
+  - 14,555 張在 bucket `cardseek-yugioh-images`，網址 `https://img.cardseektcg.com/yugioh/<數字>.jpg`，逐張核對大小與 MD5 全對。不能放 `cardseek-card-images`，那個 bucket 30 天自動刪除。
+  - 第二庫 `card_images`（source=`cardscope-yugioh-cache`）14,091 列已改成新網址，`tcg_printings` 沒有用到。
+  - 退回：把 `https://img.cardseektcg.com/yugioh/` 換回 `https://ubiaftrvmywwmifqzmik.supabase.co/storage/v1/object/public/card-images/yugioh/`。Supabase 舊檔（383 MB）還留著，要刪先問站長。
+  - 遊戲王新卡的圖目前不會自動存檔：來源政策 `ygoprodeck` 是 `rights-review-required`，`yugioh-images` 工作會直接略過。這是既有設定。開放後還要確認 Actions 的 `CF_API_TOKEN` 能寫入 R2（目前只確認能列出）。
+- **WAF 規則已生效（2026-12-23，站長在後台加的）**：meta-webindexer、meta-externalagent、semrushbot 讀 `/api/`（圖片除外）在 Worker 之前就被擋，已測頁面、圖片、連結預覽、Googlebot 首頁、UptimeRobot、一般使用者都正常。規則文字在 `docs/TRAFFIC_PLAN.md` 第 1 級；要改只能進後台，wrangler 沒有這個權限。其他爬蟲仍由程式的 `isCrawler` 擋。
+- 待站長決定：Workers 付費（每月 5 美元）與 Supabase Pro（每月 25 美元）的升級時機。
+- 上線後 14 分鐘：主庫請求每分鐘約 70 → 15 次，歸檔下載 185 → 3 次。滿一天後再看一次 Supabase 紀錄（原本一天約 1.5 萬次、310 MB）。
 
 ## 社群首發準備（2026-12-23，機器人資料夾沒有 git，改前原檔在 `backup_20261223/`）
 - **卡住的地方：Meta 授權被擋，現在按核准一定失敗。** 唯讀測試結果：FB／IG 回 code 190（頁面權限未授予），Threads 回 code 200、subcode 5258005（API access blocked）。原因未確認，要站長登入 developers.facebook.com 看 App 狀態。修好後用 `setup_meta.py` 換 FB／IG token，Threads 另外換。

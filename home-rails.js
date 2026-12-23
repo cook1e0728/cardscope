@@ -221,7 +221,8 @@
     const altLabel=row.altArt||altMatch?(altMatch?t('異圖 {n}',{n:Number(altMatch[1])}):t('異圖')):'';
     const shortNo=String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,'');
     const codeLine=mixed?[gameName(row.game),row.seriesCode||shortNo].filter(Boolean).join('・'):[shortNo,regionText].filter(Boolean).join('・');
-    const priceHtml=twd>0
+    const shop=root.ShopMain?.text(String(row.cardId))||''; // 日版卡有鞋店估值或最近成交時優先，和卡片頁頭條一致（ADR 0070）
+    const priceHtml=shop?`<span class="prize-price mono-num">${esc(shop)}</span><small class="prize-price-note">${t('日本成交價')}</small>`:twd>0
       ?`<span class="prize-price mono-num">${esc(localPrice(twd,false))}</span><small class="prize-price-note">${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`
       :row.game==='pokemon'&&!mixed
         ?`<span class="prize-price is-none">—</span><small class="prize-price-note">${t('目前沒有參考價')}</small>`
@@ -515,6 +516,7 @@
     const fetchPrizes=()=>load('/api/pack-prizes').then(body=>{
       state.prizes=cleanPrizes(body);
       paintTrending();
+      root.ShopMain?.load().then(()=>paintTrending());
       // 若熱門卡片為 0 張，本彈大獎到位後立即補進封面跨頁
       if(state.hot&&!state.hot.failed&&!state.hot.rows.length){paintHot();startCoverTicker()}
     });
