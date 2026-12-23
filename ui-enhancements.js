@@ -708,11 +708,13 @@ function toggleWish(id){
 }
 
 // 柔性登入提示：沒登入、沒開同步碼的人，第 3 次收藏成功時提醒一次「收藏只在這台裝置」。不擋操作；按任一鈕、自己收起都不再出現（localStorage，讀寫失敗就不顯示）。
+// Instagram、Threads（Barcelona）、Facebook、LINE 的內建瀏覽器，以及其他 Android App 的內嵌網頁（; wv)）：Google 一律拒絕登入，收藏也和手機的 Safari／Chrome 分開存，所以第 1 次收藏就提醒。
+const inAppBrowser=()=>typeof navigator!=='undefined'&&/Instagram|Barcelona|FBAN|FBAV|FB_IAB|\bLine\/|; wv\)/.test(navigator.userAgent||'');
 const SYNC_HINT_ADDS='cardscope-collect-adds',SYNC_HINT_SEEN='cardscope-sync-hint-seen';
 function syncHintDue(){
   if(syncState||uiLocal.get(SYNC_HINT_SEEN,''))return false;
   const count=(Number(uiLocal.get(SYNC_HINT_ADDS,'0'))||0)+1;
-  return uiLocal.set(SYNC_HINT_ADDS,String(count))&&count===3;
+  return uiLocal.set(SYNC_HINT_ADDS,String(count))&&(inAppBrowser()||count===3);
 }
 function showSyncHint(){
   // 兩者在手機位置相同，顯示同步提示前先把還在畫面上的收藏小卡收起，避免重疊
@@ -721,7 +723,8 @@ function showSyncHint(){
   let hint=$('syncHint');
   if(!hint){
     hint=document.createElement('div');hint.id='syncHint';hint.className='sync-hint';hint.setAttribute('role','status');hint.hidden=true;
-    hint.innerHTML=`<p>${t('收藏只存在這台裝置的瀏覽器。登入 Google 可以在其他裝置同步。')}</p><div><button type="button" data-sync-hint="login">${t('登入同步')}</button><button type="button" data-sync-hint="dismiss">${t('不用了')}</button></div>`;
+    const inApp=inAppBrowser();
+    hint.innerHTML=`<p>${inApp?t('收藏只存在這個 App 的內建瀏覽器，換用手機瀏覽器會看不到。用同步碼就能帶過去。'):t('收藏只存在這台裝置的瀏覽器。登入 Google 可以在其他裝置同步。')}</p><div><button type="button" data-sync-hint="login">${inApp?t('雲端同步'):t('登入同步')}</button><button type="button" data-sync-hint="dismiss">${t('不用了')}</button></div>`;
     hint.addEventListener('click',event=>{const act=event.target.closest?.('[data-sync-hint]')?.dataset.syncHint;if(!act)return;hint.hidden=true;if(act==='login')openSyncDialog()});
     document.body.append(hint);
   }
@@ -1660,7 +1663,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
     const recImg=(item,w)=>{
       const h=Math.round(w*1.396),safeUrl=recImgUrl(item),alt=[name(item),item.rarity,item.officialCardNumber].filter(Boolean).join(' ');
       if(!safeUrl)return `<span class="rec-art-missing">${t('圖片待補')}</span>`;
-      return `<img src="${e(safeUrl)}" alt="${e(alt)}" loading="lazy" width="${w}" height="${h}" data-img-error="swap-hidden"><span class="rec-art-missing" hidden>${t('圖片待補')}</span>`;
+      return `<img data-src="${e(safeUrl)}" alt="${e(alt)}" loading="lazy" width="${w}" height="${h}" data-img-error="swap-hidden"><span class="rec-art-missing" hidden>${t('圖片待補')}</span>`;
     };
     const showcaseStrips=[];
     const showcaseBtn=list=>{
@@ -1714,6 +1717,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
     if(priceSec&&typeof priceSec.insertAdjacentHTML==='function')priceSec.insertAdjacentHTML('afterend',relatedHtml);
     else host.insertAdjacentHTML('beforeend',relatedHtml);
     const rel=host.querySelector('.detail-related');
+    window.loadWhenNear?.(rel);
     if(rel&&ctx.relatedScroll)rel.scrollTop=ctx.relatedScroll;
     rel?.querySelectorAll?.('[data-strip-showcase]').forEach(btn=>{
       btn.addEventListener('click',()=>{
@@ -2902,8 +2906,13 @@ async function makePkce(){
   const digest=await cryptoApi.subtle.digest('SHA-256',utf8Bytes(verifier));
   return{verifier,challenge:base64Url(new Uint8Array(digest))};
 }
+const inAppLoginText=()=>t('App 內建的瀏覽器不能用 Google 登入。請從 App 的「⋯」選單改用手機瀏覽器開啟；這裡已有的收藏，可以用同步碼帶過去。');
 async function startGoogleLogin(){
   if(syncUi.authBusy||syncUi.joining)return;
+  if(inAppBrowser()){
+    if(!$('syncDialog')?.open)openSyncDialog();
+    return setSyncNotice(syncState?inAppLoginText():'');// 還沒同步時，對話框已經把登入鈕換成這段說明
+  }
   syncUi.authBusy=true;setSyncNotice('正在前往 Google 登入…');
   try{
     let base=syncUi.authUrl,clientId=syncUi.googleClientId;
@@ -3237,7 +3246,7 @@ function stopSync(notice){
   try{localStorage.removeItem(SYNC_KEY)}catch{}
   Object.assign(syncUi,{status:'idle',text:'',again:false,confirm:'',notice});
   refreshSyncTitleMeta();
-  if($('syncDialog')?.open)renderSyncDialog('[data-sync-google]');
+  if($('syncDialog')?.open)renderSyncDialog('[data-sync-google],[data-sync-start]');
 }
 async function deleteCloud(){
   if(!syncState)return;
@@ -3258,7 +3267,7 @@ const SYNC_CHEVRON='<svg class="sync-chevron" viewBox="0 0 20 20" width="18" hei
 function syncDialogHtml(){
   const t=typeof globalThis.t==='function'?globalThis.t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k;
   const top=`<div class="sync-top"><h2 id="syncTitle" tabindex="-1">${t('雲端同步')}</h2><button type="button" class="sync-close" data-sync-close aria-label="${e(t('關閉'))}">×</button></div>`;
-  if(!syncState)return `<div class="sync-box">${top}<div class="sync-hero"><p class="sync-lead"><span class="sync-line">${t('登入後，手機與電腦')}<b>${t('自動共用同一份收藏')}</b>，</span><span class="sync-line">${t('現有收藏會')}<b>${t('自動合併、不覆蓋')}</b>。</span></p><button type="button" class="sync-btn sync-google-btn" data-sync-google>${GOOGLE_G_ICON}<span>${t('用 Google 登入，自動同步')}</span></button><ul class="sync-facts"><li><b>${t('不寄信、不公開')}</b>${t('，隨時可登出或刪除雲端資料')}</li><li><b>${t('超過 180 天')}</b>${t('未同步或更新，雲端資料會自動清除')}</li></ul></div><details class="sync-alt"><summary><span>${t('不想登入？改用同步碼')}</span>${SYNC_CHEVRON}</summary><div class="sync-alt-body"><p class="meta">${t('免登入，')}<b>${t('同步碼就是密碼')}</b>${t('，遺失無法重設或找回，請自行妥善記下。')}</p><button type="button" class="sync-btn" data-sync-start>${t('開啟雲端同步（產生同步碼）')}</button><form class="sync-join" data-sync-join novalidate><label for="syncJoinCode">${t('已有同步碼？輸入後加入')}</label><div class="sync-row"><input id="syncJoinCode" class="sync-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="${e(t('貼上 28 碼同步碼'))}" aria-describedby="syncNotice"><button type="submit" class="sync-btn">${t('加入')}</button></div></form></div></details><p class="sync-notice" id="syncNotice" role="status" aria-live="polite">${e(syncUi.notice)}</p></div>`;
+  if(!syncState)return `<div class="sync-box">${top}<div class="sync-hero"><p class="sync-lead"><span class="sync-line">${t('登入後，手機與電腦')}<b>${t('自動共用同一份收藏')}</b>，</span><span class="sync-line">${t('現有收藏會')}<b>${t('自動合併、不覆蓋')}</b>。</span></p>${inAppBrowser()?`<p class="sync-lead">${e(inAppLoginText())}</p>`:`<button type="button" class="sync-btn sync-google-btn" data-sync-google>${GOOGLE_G_ICON}<span>${t('用 Google 登入，自動同步')}</span></button>`}<ul class="sync-facts"><li><b>${t('不寄信、不公開')}</b>${t('，隨時可登出或刪除雲端資料')}</li><li><b>${t('超過 180 天')}</b>${t('未同步或更新，雲端資料會自動清除')}</li></ul></div><details class="sync-alt"${inAppBrowser()?' open':''}><summary><span>${t('不想登入？改用同步碼')}</span>${SYNC_CHEVRON}</summary><div class="sync-alt-body"><p class="meta">${t('免登入，')}<b>${t('同步碼就是密碼')}</b>${t('，遺失無法重設或找回，請自行妥善記下。')}</p><button type="button" class="sync-btn" data-sync-start>${t('開啟雲端同步（產生同步碼）')}</button><form class="sync-join" data-sync-join novalidate><label for="syncJoinCode">${t('已有同步碼？輸入後加入')}</label><div class="sync-row"><input id="syncJoinCode" class="sync-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="${e(t('貼上 28 碼同步碼'))}" aria-describedby="syncNotice"><button type="submit" class="sync-btn">${t('加入')}</button></div></form></div></details><p class="sync-notice" id="syncNotice" role="status" aria-live="polite">${e(syncUi.notice)}</p></div>`;
   const isGoogle=Boolean(syncState.google),stop=syncUi.confirm==='stop';
   const confirm=syncUi.confirm?`<section class="sync-confirm" aria-labelledby="syncConfirmTitle"><h3 id="syncConfirmTitle" tabindex="-1">${stop?(isGoogle?t('登出 Google 帳號？'):t('停止同步？')):t('刪除雲端資料？')}</h3><p>${stop?(isGoogle?t('這台裝置會停止同步，本機收藏不會刪；下次用同帳號登入即可接回。'):t('只會清掉這台裝置上的同步碼，雲端資料不會刪。重新加入需使用同一組同步碼。')):t('會永久刪除雲端上的收藏，這台裝置也會停止同步（本機收藏不受影響）。')}</p><div class="sync-actions"><button type="button" class="sync-btn sync-danger" data-sync-confirm="${stop?'stop':'delete'}">${stop?(isGoogle?t('登出'):t('停止同步')):t('刪除雲端資料')}</button><button type="button" class="sync-btn" data-sync-cancel>${t('取消')}</button></div></section>`:'';
   if(isGoogle){

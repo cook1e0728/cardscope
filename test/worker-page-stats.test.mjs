@@ -1,8 +1,9 @@
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 
 // Render 停用後，頁面開啟數與最熱卡改由 Worker 記：每次開啟一筆 page_stats_add／card_hot_add，只送種類或卡號。
-test('Worker counts page opens (bots apart, fetch() and HEAD not counted) without sending IP or user agent', async () => {
+test('Worker counts page opens (bots apart, fetch() and HEAD not counted) without sending IP or user agent', async t => {
+  mock.timers.enable({ apis: ['setTimeout'] }); t.after(() => mock.timers.reset());
   const { createWorkerHandler } = await import('../worker/index.mjs');
   const rpcs = [];
   const fetchFn = async (input, init = {}) => {
@@ -18,16 +19,29 @@ test('Worker counts page opens (bots apart, fetch() and HEAD not counted) withou
   const open = (path, headers = {}, method = 'GET') => handler.fetch(new Request(`https://cardseektcg.com${path}`, { method, headers: { 'cf-connecting-ip': '203.0.113.9', ...headers } }), env, ctx);
   await open('/?game=pokemon', { 'sec-fetch-dest': 'document', 'user-agent': 'Mozilla/5.0' });
   await open('/?card=pokemon-x-1', { 'user-agent': 'Googlebot/2.1' });
-  await open('/?q=pikachu', { 'user-agent': 'Mozilla/5.0' });
+  await open('/?q=pikachu&utm_source=threads&utm_medium=social', { 'user-agent': 'Mozilla/5.0' });
   await open('/', { 'sec-fetch-dest': 'empty' });
   await open('/', {}, 'HEAD');
   clock += 10_000;
   await open('/', { 'user-agent': 'Mozilla/5.0' });
+  mock.timers.tick(10_000);
   await Promise.all(waits);
   // 冷 isolate 第一次不立刻寫，避免搶鎖；滿 10 秒後的開啟把前面累積的次數一起寫出，fetch() 與 HEAD 不算
-  assert.deepEqual(rpcs.map(r => [r.rpc, r.body.p_counts]), [['page_stats_add', { game: 1, bot: 1, search: 1, home: 1 }]]);
+  assert.deepEqual(rpcs.map(r => [r.rpc, r.body.p_counts]), [['page_stats_add', { game: 1, bot: 1, search: 1, 'from-threads': 1, home: 1 }]]);
   assert.equal(rpcs[0].body.p_day, '2026-11-25');
   for (const r of rpcs) assert.doesNotMatch(r.raw, /203\.0\.113\.9|Mozilla|Googlebot/);
+
+  // 之後沒有別的請求，這一筆也要自己寫出去；只有爬蟲時照舊等 10 分鐘
+  rpcs.length = 0; waits.length = 0;
+  await open('/?utm_source=instagram', { 'user-agent': 'Mozilla/5.0' });
+  await open('/', { 'user-agent': 'Googlebot/2.1' });
+  assert.equal(rpcs.length, 0);
+  clock += 10_000; mock.timers.tick(10_000);
+  await Promise.all(waits);
+  assert.deepEqual(rpcs.map(r => r.body.p_counts), [{ home: 1, 'from-instagram': 1, bot: 1 }]);
+  const pending = waits.length;
+  await open('/', { 'user-agent': 'Googlebot/2.1' });
+  assert.equal(waits.length, pending, '只有爬蟲時不排寫入');
 });
 
 test('read-api counts a card open only for ?open=1 from a person, on a cache hit too', async () => {

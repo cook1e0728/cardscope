@@ -792,7 +792,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .sync-codebox{display:grid;justify-items:start;gap:10px;padding:14px 16px;border:1px solid var(--v2-line);border-radius:12px;background:var(--v2-page)}
 .sync-codebox b{font-size:13px;color:var(--v2-ink-2)}
 .sync-code{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-surface);font:700 16px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.05em;overflow-wrap:anywhere;user-select:all}
-.sync-join{display:grid;gap:8px;width:100%;padding-top:12px;border-top:1px solid var(--v2-line)}
+.sync-join{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;padding-top:12px;border-top:1px solid var(--v2-line)}
 .sync-join label{font-size:13px;font-weight:700;color:var(--v2-ink)}
 .sync-row{display:flex;align-items:center;gap:8px}
 .sync-input{flex:1 1 0;min-width:0;min-height:var(--btn-h);padding:0 12px;border:1.5px solid #857D6E;border-radius:10px;background:var(--v2-page);color:var(--v2-ink);font:inherit;font-size:14px;text-transform:uppercase}
@@ -810,7 +810,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .sync-chevron{flex:none;width:16px;height:16px;overflow:visible;color:var(--v2-ink-2);transform-origin:50% 50%;transition:transform .16s var(--ease)}
 .sync-alt[open] summary{color:var(--v2-ink)}
 .sync-alt[open] .sync-chevron{transform:rotate(180deg);color:var(--v2-ink)}
-.sync-alt-body{display:grid;justify-items:start;gap:12px;padding:10px 0 2px}
+.sync-alt-body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:12px;padding:10px 0 2px}
 .sync-alt-body>[data-sync-start]{width:100%}
 .sync-upgrade{padding-top:12px;border-top:1px solid var(--v2-line)}
 .sync-dialog :is(.sync-btn,.sync-close,.sync-input,.sync-code,.sync-alt summary):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}

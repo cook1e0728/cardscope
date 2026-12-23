@@ -86,13 +86,13 @@
     const entries=game==='all'?franchiseEntries('all'):[];
     host.hidden=!entries.length;
     if(fold)fold.hidden=!entries.length;
-    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';
+    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';window.loadWhenNear?.(host);
   }
   // 首頁版：可左右滑的作品圖卡（站長 12-19：摺疊框裡的文字膠囊不會想點）；按鈕屬性和膠囊相同，共用同一個點擊處理
   function franchiseCardsHtml(entries){
     return`<div class="franchise-shortcuts-list works-rail">${entries.map(item=>{
       const raw=FRANCHISE_COVERS[item.id],cover=raw&&typeof displayImageUrl==='function'?displayImageUrl(raw):raw;
-      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img src="${esc(cover)}" alt="" loading="lazy" decoding="async">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
+      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" loading="lazy" decoding="async">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
     }).join('')}</div>`;
   }
   async function openFranchiseShortcut(gameId,query){
@@ -171,7 +171,7 @@
   function tile(kind,item,extra=''){
     const imageUrl=kind==='series'?cover(item):item.imageUrl,name=kind==='product'?productName(item):seriesName(item),code=item.officialCode||'',upcoming=item.releaseDate&&item.releaseDate>today(),fresh=!upcoming&&item.releaseDate&&item.releaseDate>=recentSince();
     // 官方站（pokemon-card.com、onepiece-cardgame.com）偶爾單次載入失敗：先隔 1.5 秒重試一次，仍失敗才改成代碼磚。
-    const art=imageUrl?`<img src="${esc(thumb(imageUrl))}" alt="" loading="lazy" data-img-error="retry-type">`:'';
+    const art=imageUrl?`<img data-src="${esc(thumb(imageUrl))}" alt="" loading="lazy" data-img-error="retry-type">`:'';
     const sub=(extra?extra+' · ':'')+(code||(kind==='product'?item.productSubtype||item.productType||item.releaseDate||'':t('代碼待補')));
     return`<${kind==='series'?`a href="${esc(window.seriesHref?.(item.game,item.id,item.region))}"`:'button type="button"'} class="band-tile" data-kind="${kind}" data-id="${esc(item.id)}" data-game="${esc(item.game)}" title="${esc([name,code,item.releaseDate].filter(Boolean).join('・'))}">`
       +`<span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||name)}">${art}${upcoming?`<span class="band-tile-flag">${t('即將發售')}</span>`:fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>`
@@ -188,8 +188,8 @@
     const SC=window.homeSeriesCard,{title,original}=SC.names(item),code=item.officialCode||'',hits=SC.hitsOf(SC.setFor(item,hitSets)),imageUrl=cover(item),
       upcoming=item.releaseDate&&item.releaseDate>today(),fresh=!upcoming&&item.releaseDate&&item.releaseDate>=recentSince(),facts=SC.facts(item,hits,today()),
       show=typeof displayImageUrl==='function'?displayImageUrl:String;
-    const art=imageUrl?`<img src="${esc(thumb(imageUrl))}" alt="" loading="lazy" data-img-error="retry-type">`:'';
-    const thumbs=hits.length?`<span class="band-card-hits" aria-hidden="true">${hits.map(hit=>`<span class="band-card-hit"><img src="${esc(show(hit.imageUrl))}" alt="" loading="lazy" data-img-error="remove"></span>`).join('')}</span>`:'';
+    const art=imageUrl?`<img data-src="${esc(thumb(imageUrl))}" alt="" loading="lazy" data-img-error="retry-type">`:'';
+    const thumbs=hits.length?`<span class="band-card-hits" aria-hidden="true">${hits.map(hit=>`<span class="band-card-hit"><img data-src="${esc(show(hit.imageUrl))}" alt="" loading="lazy" data-img-error="remove"></span>`).join('')}</span>`:'';
     return`<a href="${esc(window.seriesHref?.(item.game,item.id,item.region))}" class="band-tile band-card" data-kind="series" data-id="${esc(item.id)}" data-game="${esc(item.game)}" title="${esc([title,original,code,item.releaseDate].filter(Boolean).join('・'))}">`
       +`<span class="band-card-visual"><span class="band-tile-art${art?'':code?' is-type':' is-type is-text'}" data-code="${esc(code||title)}">${art}${upcoming?`<span class="band-tile-flag">${t('即將發售')}</span>`:fresh?'<span class="band-tile-flag is-new">NEW</span>':''}</span>${thumbs}</span>`
       +`<span class="band-tile-code">${esc([extra,code].filter(Boolean).join(' · '))}</span><b class="band-tile-name">${esc(title)}</b><span class="band-card-orig">${esc(original)}</span><span class="band-card-facts">${esc(facts.join(' · '))}</span></a>`;
@@ -337,7 +337,7 @@
     const left=rail.scrollLeft,paint=window.homeSeriesCard?homeCard:(item,extra)=>tile('series',item,extra);
     rail.innerHTML=list.map(item=>paint(item,[gameDisplayName(item.game),regionText(item.region,item.game)||item.region||''].filter(Boolean).join(' '))).join('');
     rail.scrollLeft=left;
-    railNav(rail);if(window.homeSeriesCard)loadHits();
+    window.loadWhenNear?.(rail);railNav(rail);if(window.homeSeriesCard)loadHits();
     rail.onclick=event=>{
       const button=event.target.closest('.band-tile'),item=button&&(C.series||[]).find(row=>row.id===button.dataset.id);if(!item)return;
       if(button.tagName==='A'){if(!window.plainClick(event))return;event.preventDefault()}
@@ -387,6 +387,7 @@
     const paint=()=>{
       const rail=band.querySelector('.series-band-rail'),{grid,filtering,html}=railMarkup();
       rail.innerHTML=html;band.classList.toggle('is-grid',grid);band.classList.toggle('is-filtering',filtering);railNav(rail);
+      window.loadWhenNear?.(rail,'0px');// 手機的側欄收在畫面外緣，提早載會把沒打開的抽屜也算進去
       // 按鈕看「網格是否顯示」（展開或篩選中），paint 不重建按鈕所以在這裡同步
       const toggle=band.querySelector('[data-band-expand]');if(toggle){toggle.textContent=grid?t('收合'):t('展開全部');toggle.setAttribute('aria-expanded',grid)}
       const scope=band.querySelector('.series-band-scope');if(scope)scope.hidden=!filtering;

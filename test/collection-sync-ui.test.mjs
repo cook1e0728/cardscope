@@ -12,7 +12,7 @@ new Function('window', read('collection-store.js'))(win);
 const CS = win.CollectionStore;
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const ENGINE = [between('function persistCollection', '// 舊 ☆ 清單只在'), between('// 把 items 寫回三個既有 localStorage 鍵', '// 舊資料搬移'), between('// ── 雲端同步（docs/NEXT_PHASE_PLAN.md Y4）──', '// ── 雲端同步結束 ──')].join('\n');
+const ENGINE = [between('const inAppBrowser', 'const SYNC_HINT_ADDS'), between('function persistCollection', '// 舊 ☆ 清單只在'), between('// 把 items 寫回三個既有 localStorage 鍵', '// 舊資料搬移'), between('// ── 雲端同步（docs/NEXT_PHASE_PLAN.md Y4）──', '// ── 雲端同步結束 ──')].join('\n');
 
 function fakeCloud() {
   const cloud = { row: null, googleRow: null, calls: [], down: false, force: null, authUrl: 'https://ip2.example.supabase.co', token: 'access-tok-1', refreshToken: 'refresh-tok-1', email: 'trainer@gmail.com' };
@@ -428,6 +428,22 @@ test('startSync("") does not persist sync code when server returns 503', async (
   assert.equal(a.storage.has('cardscope-sync'), false);
   assert.deepEqual(a.counts(), { c1: 2 });
   assert.match(a.ui().notice, /沒有開放.*沒有開啟同步/);
+});
+
+test('App 內建瀏覽器：Google 登入不送出，改開同步對話框說明做法並展開同步碼', async () => {
+  const { cloud, clock } = world();
+  for (const ua of ['Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/21F90 Instagram 390.0.0', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/21F90 Barcelona 400.0', 'Mozilla/5.0 (Linux; Android 15; wv) Chrome/140 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/500.0;]', 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Safari Line/15.1.0', 'Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36']) {
+    const w = world(), a = device(w.cloud, w.clock), before = a.loc.href;
+    a.sandbox.navigator.userAgent = ua; a.sandbox.t = key => key; a.sandbox.openSyncDialog = () => { a.opened = true; };
+    await a.run('startGoogleLogin()');
+    assert.equal(a.loc.href, before, ua); assert.equal(a.opened, true, ua); assert.equal(a.sessionStore.has('cardscope-pkce'), false);
+    const off = a.run('syncDialogHtml()');
+    assert.match(off, /App 內建的瀏覽器不能用 Google 登入/); assert.doesNotMatch(off, /data-sync-google/, '不能用的登入鈕不放'); assert.match(off, /<details class="sync-alt" open>/);
+    await a.run('startSync("")'); await a.idle(); await a.run('startGoogleLogin()');
+    assert.match(a.run('syncUi.notice'), /App 內建的瀏覽器不能用 Google 登入/, '已用同步碼時，按「改用 Google 登入」也要說明'); assert.equal(a.run('syncUi.authBusy'), false);
+  }
+  const b = device(cloud, clock); b.sandbox.navigator.userAgent = 'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/19.0 Mobile Safari/604.1';
+  await b.run('startGoogleLogin()'); assert.match(b.loc.href, /provider=google/, 'Safari 照常登入');
 });
 
 test('OAuth ?error=access_denied strips URL params, clears PKCE verifier, and keeps syncUi.notice until openSyncDialog()', () => {
