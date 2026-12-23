@@ -12,14 +12,14 @@ html.look-clean{
   --bv-muted:#524C42;
   --bv-line:#D8D0C0;
   --bv-field:#857D6E;
-  --bv-up:#C8453A;
+  --bv-up:#B83A30;
   --bv-down:#26774B;
   --bv-up-dark:#FF9E90;
   --bv-down-dark:#7FD8A4;
   --bv-sans:"Noto Sans TC",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
   --bv-display:"Oswald","Noto Sans TC",system-ui,sans-serif;
   --bv-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
-  --bv-seigaiha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='-10' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.11)'/%3E%3Ccircle cx='20' cy='-10' r='14.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='20' cy='-10' r='9.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='20' cy='-10' r='4.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='0' cy='10' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.11)'/%3E%3Ccircle cx='0' cy='10' r='14.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='0' cy='10' r='9.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='0' cy='10' r='4.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='40' cy='10' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.11)'/%3E%3Ccircle cx='40' cy='10' r='14.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='40' cy='10' r='9.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='40' cy='10' r='4.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='20' cy='30' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.11)'/%3E%3Ccircle cx='20' cy='30' r='14.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='20' cy='30' r='9.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='20' cy='30' r='4.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='0' cy='50' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.11)'/%3E%3Ccircle cx='0' cy='50' r='14.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='0' cy='50' r='9.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='0' cy='50' r='4.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='40' cy='50' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.11)'/%3E%3Ccircle cx='40' cy='50' r='14.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='40' cy='50' r='9.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3Ccircle cx='40' cy='50' r='4.5' fill='none' stroke='rgba(34,32,29,.09)'/%3E%3C/svg%3E") 0 0/40px 40px,#F1ECDF;
+  --bv-seigaiha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='-10' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.07)'/%3E%3Ccircle cx='20' cy='-10' r='14.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='20' cy='-10' r='9.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='20' cy='-10' r='4.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='0' cy='10' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.07)'/%3E%3Ccircle cx='0' cy='10' r='14.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='0' cy='10' r='9.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='0' cy='10' r='4.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='40' cy='10' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.07)'/%3E%3Ccircle cx='40' cy='10' r='14.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='40' cy='10' r='9.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='40' cy='10' r='4.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='20' cy='30' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.07)'/%3E%3Ccircle cx='20' cy='30' r='14.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='20' cy='30' r='9.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='20' cy='30' r='4.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='0' cy='50' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.07)'/%3E%3Ccircle cx='0' cy='50' r='14.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='0' cy='50' r='9.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='0' cy='50' r='4.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='40' cy='50' r='19.5' fill='%23F1ECDF' stroke='rgba(34,32,29,.07)'/%3E%3Ccircle cx='40' cy='50' r='14.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='40' cy='50' r='9.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3Ccircle cx='40' cy='50' r='4.5' fill='none' stroke='rgba(34,32,29,.055)'/%3E%3C/svg%3E") 0 0/40px 40px,#F1ECDF;
 
   --y:var(--bv-mustard);
   --yellow:var(--bv-mustard);
@@ -220,7 +220,6 @@ html.look-clean body[data-view] :is(.home-examples>span,.browse-regions label,.f
 /* 站內文字連結改用墨色配底線，避免出現靛藍字色 */
 html.look-clean body[data-view] :is(
   .info-page a,
-  .brand-footer a,
   .rails-more a,
   .coll-market-link,
   .panel-more a,
@@ -269,41 +268,37 @@ html.look-clean body[data-view] header.top a.brand{
   white-space:nowrap;
 }
 
+/* 標誌：放大鏡裡的煤炭＋兩行字（站長 2026-12-23 選，取代 Seek 黃底線） */
 html.look-clean body[data-view] header.top a.brand img,
 html.look-clean body[data-view="landing"] header.top a.brand img{
   display:block;
   flex:none;
-  width:38px;
-  height:38px;
-  padding:2px;
-  border:1.5px solid var(--bv-ink);
-  border-radius:10px;
-  background:var(--bv-page);
+  width:auto;
+  height:46px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
   object-fit:contain;
   filter:none;
 }
 
 html.look-clean body[data-view] header.top a.brand span{
-  display:inline;
-  font-family:var(--bv-sans);
-  font-size:19px;
-  font-weight:900;
-  letter-spacing:-.01em;
+  display:block;
+  overflow:visible;
   color:var(--bv-ink);
   white-space:nowrap;
 }
 
-/* 品牌 Seek 字尾改用芥末黃底線取代舊青色與靛藍 */
-html.look-clean body[data-view] header.top a.brand span i{
-  font-style:normal;
-  color:var(--bv-ink);
-  box-shadow:inset 0 -.26em 0 var(--bv-mustard);
-}
+html.look-clean body[data-view] header.top a.brand span :is(b,i){display:block;font-style:normal;color:var(--bv-ink)}
+html.look-clean body[data-view] header.top a.brand span b{font:900 20px/1.1 var(--bv-sans);letter-spacing:0}
+html.look-clean body[data-view] header.top a.brand span i{margin-top:2px;font:700 13px/1.2 "Space Grotesk",var(--bv-sans);color:var(--bv-muted)}
 
-/* 像素風單色圖示（BRAND_VISUAL 第 5 節）：硬邊 16×16，顏色跟隨文字 */
+/* 彩色像素圖示（BRAND_VISUAL 第 5 節）：圖案在 index.html 的 .px-sprite，最外圈跟隨文字色 */
+.px-sprite{position:absolute}
 .px-ic{
-  width:16px;
-  height:16px;
+  width:24px;
+  height:24px;
   flex:none;
   image-rendering:pixelated;
 }
@@ -346,23 +341,7 @@ html.look-clean body[data-view] header.top .nav button[aria-current="page"]::aft
   content:none;
 }
 
-/* 桌機頁首「我的收藏冊 N」膠囊按鈕與數字徽章 */
-html.look-clean body[data-view] header.top .header-binder-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  flex:none;
-  min-height:var(--btn-h);
-  padding:0 16px;
-  border:1.5px solid var(--bv-ink);
-  border-radius:var(--btn-r);
-  background:var(--bv-ink);
-  color:var(--bv-page);
-  font-size:14px;
-  font-weight:700;
-  white-space:nowrap;
-  cursor:pointer;
-}
+/* 導覽與浮動列的收藏數字徽章 */
 
 html.look-clean body[data-view] .nav-badge{
   display:inline-flex;
@@ -402,8 +381,8 @@ html.look-clean body[data-view] header.top .header-search-mobile{
 }
 
 html.look-clean body[data-view] header.top .header-search-mobile .px-ic{
-  width:20px;
-  height:20px;
+  width:24px;
+  height:24px;
 }
 
 @media (max-width:1080px){
@@ -420,10 +399,6 @@ html.look-clean body[data-view] header.top .header-search-mobile .px-ic{
     font-size:13px;
   }
 
-  html.look-clean body[data-view] header.top .header-binder-btn{
-    padding:0 12px;
-    font-size:13px;
-  }
 }
 
 /* 頂欄搜尋採紙白膠囊配墨色搜尋鈕，焦點以芥末黃提示 */
@@ -542,8 +517,8 @@ html.look-clean body[data-view] nav.bottom button{
 }
 
 html.look-clean body[data-view] nav.bottom .px-ic{
-  width:22px;
-  height:22px;
+  width:24px;
+  height:24px;
 }
 
 html.look-clean body[data-view] nav.bottom .tab-icon-wrap{
@@ -556,7 +531,7 @@ html.look-clean body[data-view] nav.bottom .tab-icon-wrap{
 html.look-clean body[data-view] nav.bottom .tab-badge{
   position:absolute;
   top:-6px;
-  right:-14px;
+  right:-20px;
   min-width:18px;
   height:18px;
   padding:0 4px;
@@ -1011,56 +986,25 @@ html.look-clean body[data-view="landing"] .home-examples button{
   box-shadow:none;
 }
 
-/* 吉祥物煤炭（去背版 guide/point.png），站在左欄右下角朝向搜尋框 */
-html.look-clean body[data-view="landing"] .ph-left .hero-art{
+/* 首頁煤炭：從搜尋框後面的星空鏡片躍出。右側留白跟著 --coal-h 走（圖片接近正方形），標題永遠不會被蓋到 */
+html.look-clean body[data-view="landing"] .ph-left{--coal-h:160px;--coal-gap:12px}
+html.look-clean body[data-view="landing"] .ph-left .hero-intro{
   position:relative;
-  align-self:flex-end;
-  margin:-8px 0 0;
-  padding:0;
-  border:0;
-  border-radius:0;
-  background:transparent;
-  outline:none;
-  box-shadow:none;
-  width:clamp(88px,7.6vw,120px);
-  height:clamp(88px,7.6vw,120px);
-  min-height:0;
-  aspect-ratio:1;
-  pointer-events:none;
-  transform:scaleX(-1);
+  width:100%;
+  box-sizing:border-box;
+  padding-right:calc(var(--coal-h) + 14px);
+  container-type:inline-size;
 }
-
-html.look-clean body[data-view="landing"] .ph-left .hero-art::after{
-  content:"";
+/* 「找卡、比價、收藏」八個字剛好一行：字級跟著扣掉煤炭後的寬度縮 */
+html.look-clean body[data-view="landing"]:not([data-side]) .ph-left .hero-intro h1{font-size:clamp(24px,calc(100cqw / 8),60px)}
+html.look-clean body[data-view="landing"] .hero-coal{
   position:absolute;
-  left:14%;
-  right:14%;
-  bottom:-4px;
-  height:12px;
-  border-radius:50%;
-  background:rgba(34,32,29,.2);
-  filter:blur(3px);
+  right:8px;
+  bottom:calc(-4px - var(--coal-gap));
+  width:auto;
+  height:var(--coal-h);
+  max-width:none;
   pointer-events:none;
-}
-
-html.look-clean body[data-view="landing"] .ph-left .hero-art img{
-  display:block;
-  width:100%;
-  height:100%;
-  object-fit:contain;
-  opacity:1;
-  filter:drop-shadow(0 8px 8px rgba(34,32,29,.18));
-}
-
-html.look-clean body[data-view="landing"] .ph-left .hero-art :is(.cs1-sheen,.cs1-twinkle,.cs1-shoot){
-  display:none;
-}
-
-html.look-clean body[data-view="landing"] .ph-left .hero-art .cs1-tilt{
-  display:block;
-  width:100%;
-  height:100%;
-  transform:none!important;
 }
 
 /* 右欄：7 大 TCG 官方 logo 入口（4 欄×2 列：寶可夢佔 2 格＋其他 6 款各 1 格） */
@@ -1132,7 +1076,7 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   justify-content:space-between;
   gap:10px;
   min-width:0;
-  min-height:142px;
+  min-height:158px;
   padding:16px 12px 14px;
   border:1.5px solid var(--bv-line);
   border-radius:20px;
@@ -1142,11 +1086,6 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   text-align:center;
   text-decoration:none;
   transition:transform .2s var(--ease),box-shadow .2s var(--ease),border-color .2s;
-}
-
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{
-  grid-column:span 2;
-  border-color:rgba(34,32,29,.34);
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{
@@ -1167,28 +1106,21 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   align-items:center;
   justify-content:center;
   width:100%;
-  height:56px;
+  height:72px;
   margin:0;
-  padding:2px 4px;
+  padding:6px 10px;
+  box-sizing:border-box;
   border:0;
   border-radius:8px;
   background:transparent;
 }
 
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{
-  height:64px;
-}
-
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{
   max-width:100%;
-  max-height:52px;
+  max-height:100%;
   width:auto;
   height:auto;
   object-fit:contain;
-}
-
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{
-  max-height:58px;
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-tag{
@@ -1212,13 +1144,8 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   font-size:15px;
   font-weight:800;
   line-height:1.25;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{
-  font-size:17px;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-cta{
@@ -1234,10 +1161,12 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[da
   padding:5px 10px;
   color:var(--bv-ink);
   font-family:var(--bv-display);
-  font-size:13px;
+  font-size:15px;
   font-weight:700;
   letter-spacing:.06em;
-  white-space:nowrap;
+  white-space:normal;
+  max-width:100%;
+  box-sizing:border-box;
 }
 
 /* 排球少年 SVG 補寬高比例避免在縮排容器內算成 0 寬 */
@@ -1250,10 +1179,6 @@ img[src$="haikyuu.svg"]{
   html.look-clean body[data-view="landing"] .ph-split{
     grid-template-columns:minmax(0,1fr);
     gap:20px;
-  }
-
-  html.look-clean body[data-view="landing"] .ph-left .hero-art{
-    display:none;
   }
 }
 
@@ -1334,7 +1259,7 @@ html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loa
 }
 @media (max-width:760px){
   html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loading)){min-height:920px}
-  html.look-clean body[data-view="landing"] #railsPanel-movers:is(:empty,:has(.is-loading)){min-height:590px}
+  html.look-clean body[data-view="landing"] #railsPanel-movers:is(:empty,:has(.is-loading)){min-height:454px}
 }
 
 /* ----- 區塊 3：熱門卡片雜誌封面跨頁（深墨底＋芥末黃編號＋12 張目次） ----- */
@@ -1386,7 +1311,7 @@ html.look-clean body[data-view="landing"] .ms-heading .kicker{
   white-space:nowrap;
 }
 
-html.look-clean body[data-view="landing"] .ms-title{
+html.look-clean body[data-view="landing"] .ms-title:not(#_#_){
   margin:0;
   font-size:clamp(19px,2.2cqw,22px);
   font-weight:900;
@@ -2823,11 +2748,13 @@ html.look-clean body[data-view] .fab-bar{
   box-shadow:0 10px 28px rgba(34,32,29,.28),0 0 0 1px rgba(233,201,74,.38);
   transform:translate(-50%,150%);
   opacity:0;
+  visibility:hidden;
   pointer-events:none;
-  transition:transform .3s var(--ease),opacity .25s ease;
+  transition:transform .3s var(--ease),opacity .25s ease,visibility .3s;
 }
 
 html.look-clean body[data-view="landing"]:not([data-side]) .fab-bar.is-on{
+  visibility:visible;
   transform:translate(-50%,0);
   opacity:1;
   pointer-events:auto;
@@ -2911,7 +2838,7 @@ html.look-clean body[data-view] .cards .card:not(.card-list) .card-flags .badge{
 
 html.look-clean body[data-view] .cards .card .card-alt-badge{
   background:var(--bv-mustard);
-  color:var(--bv-ink);
+  color:#22201D;
 }
 
 html.look-clean body[data-view] .cards .card.card-list{
@@ -3192,8 +3119,7 @@ html.look-clean body[data-view] #detail .card-rules-text{
   color:var(--bv-ink);
 }
 
-/* 行情頁改紙白卡片配紅漲綠跌標記，清除靛藍標頭 */
-html.look-clean body[data-view="market"] #trendsSection .movers-head,
+/* 行情頁改紙白卡片，清除靛藍標頭 */
 html.look-clean body[data-view="market"] #eventsSection .title{
   padding:10px 14px;
   border:1px solid var(--bv-line);
@@ -3204,7 +3130,6 @@ html.look-clean body[data-view="market"] #eventsSection .title{
   margin-bottom:12px;
 }
 
-html.look-clean body[data-view="market"] #trendsSection .movers-head :is(h2,h3),
 html.look-clean body[data-view="market"] #eventsSection .title :is(h2,h3){
   color:var(--bv-ink);
 }
@@ -3215,21 +3140,6 @@ html.look-clean body[data-view="market"] #trendsSection .trend-card{
   background:var(--bv-paper);
   color:var(--bv-ink);
   box-shadow:var(--v2-shadow);
-}
-
-html.look-clean body[data-view="market"] #trendsSection .trend-rise{
-  padding:2px 8px;
-  border:1px solid rgba(200,69,58,.28);
-  border-radius:var(--btn-r);
-  background:rgba(200,69,58,.08)!important;
-  color:var(--bv-up)!important;
-  font-weight:800;
-}
-
-html.look-clean body[data-view="market"] #trendsSection .trend-fall .trend-rise{
-  border:1px solid rgba(38,119,75,.28);
-  background:rgba(38,119,75,.08)!important;
-  color:var(--bv-down)!important;
 }
 
 html.look-clean body[data-view="market"] #eventsSection ul,
@@ -3261,7 +3171,10 @@ html.look-clean body[data-view] .brand-footer{
 }
 
 html.look-clean body[data-view] .brand-footer>img{
-  filter:brightness(0) invert(1);
+  width:auto;
+  height:44px;
+  object-fit:contain;
+  filter:none;
 }
 
 html.look-clean body[data-view] .brand-footer b,
@@ -3502,7 +3415,6 @@ html.look-clean body[data-view] .cards-state.error{
     background:var(--bv-page);
   }
 
-  html.look-clean body[data-view] header.top .header-binder-btn:hover,
   html.look-clean body[data-view="landing"] .btn-mag:hover{
     background:var(--bv-ink-hover);
     border-color:var(--bv-ink-hover);
@@ -3573,8 +3485,7 @@ html.look-clean body[data-view] .cards-state.error{
     max-width:100%;
   }
 
-  html.look-clean body[data-view] header.top .nav,
-  html.look-clean body[data-view] header.top .header-binder-btn{
+  html.look-clean body[data-view] header.top .nav{
     display:none!important;
   }
 
@@ -3681,13 +3592,18 @@ html.look-clean body[data-view] .cards-state.error{
   }
 
   html.look-clean body[data-view="landing"] .ph-left{
+    --coal-h:112px;
+    --coal-gap:10px;
     gap:10px;
   }
 
   html.look-clean body[data-view="landing"] .hero-intro{
-    padding:0 72px 0 0;
     max-width:100%;
     overflow-wrap:anywhere;
+  }
+
+  html.look-clean body[data-view="landing"]:not([data-side]) .ph-left .hero-intro h1{
+    font-size:clamp(24px,calc(100cqw / 8),29px);
   }
 
   html.look-clean body[data-view="landing"] .hero-intro h1{
@@ -3709,22 +3625,6 @@ html.look-clean body[data-view] .cards-state.error{
 
   html.look-clean body[data-view="landing"] .ph-help{
     font-size:14px;
-  }
-
-  html.look-clean body[data-view="landing"] .ph-left .hero-art{
-    display:block;
-    position:absolute;
-    top:0;
-    right:0;
-    width:64px;
-    height:64px;
-    margin:0;
-    z-index:2;
-    transform:scaleX(-1);
-  }
-
-  html.look-clean body[data-view="landing"] .ph-left .hero-art::after{
-    display:none;
   }
 
   html.look-clean body[data-view="landing"] .home-examples{
@@ -3779,100 +3679,25 @@ html.look-clean body[data-view] .cards-state.error{
     gap:8px;
   }
 
+  /* 大格子：上標誌、下名稱；標誌只縮不切 */
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]{
-    order:2;
-    flex-direction:row;
-    align-items:center;
-    justify-content:flex-start;
+    justify-content:center;
     gap:8px;
-    min-height:54px;
-    padding:6px 10px;
-    border-radius:14px;
-    text-align:left;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip]:not([data-ip="pokemon"]) .hg-cta{
-    display:none;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{
-    order:1;
-    grid-column:1/-1;
-    padding:8px 14px;
-    border-color:rgba(34,32,29,.34);
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{
-    top:-8px;
-    right:12px;
-    font-size:12px;
-    padding:2px 8px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{
-    width:112px;
-    height:38px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{
-    max-width:112px;
-    max-height:38px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-meta{
-    flex:1;
-    flex-direction:row;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    text-align:left;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{
-    font-size:16px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-cta{
-    display:inline;
-    white-space:nowrap;
+    min-height:124px;
+    padding:12px;
+    border-radius:16px;
   }
 
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art{
-    flex:none;
-    width:56px;
-    height:32px;
-    padding:0;
-    overflow:hidden;
+    height:64px;
   }
 
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{
-    max-width:56px;
-    max-height:32px;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-meta{
-    align-items:flex-start;
-    text-align:left;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{
-    font-size:14px;
-    white-space:normal;
-  }
-
-  /* UNION ARENA 無官方 logo 圖，手機隱藏文字框改置中顯示名稱避免重複 */
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"]{
-    justify-content:center;
-    text-align:center;
-  }
-
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .channel-art{
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-cta{
     display:none;
   }
 
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .hg-meta{
-    align-items:center;
-    text-align:center;
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{
+    font-size:16px;
   }
 
   /* W27-4 熱門卡片：拿掉 kicker 與同場收錄、標題單行、目次 6 欄且 ≥44px */
@@ -4421,19 +4246,18 @@ html.look-clean body[data-view="landing"] .ms:focus-visible{outline-color:var(--
 /* ===== 首頁第二輪（2026-12-19 站長定案） ===== */
 /* 頂欄：舊 look-showcase 的 ::before 遮罩圖示和新的像素 SVG 疊成兩個，只留像素 SVG */
 html.look-clean body .top .nav button::before{content:none!important;display:none!important}
-/* 桌機導覽置中；1360 以下維持流動排列，避免壓到左邊的「我的收藏冊」。
+/* 桌機導覽置中；1360 以下維持流動排列，避免壓到左邊的品牌名稱。
    只限頂欄沒有搜尋框時（首頁無搜尋結果）；有搜尋框的頁面置中會疊在搜尋框上 */
 @media (min-width:1360px){
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .wrap.bar{position:relative}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav{position:absolute;left:50%;top:50%;translate:-50% -50%;margin:0}
-  /* 導覽離開流動排列後：左邊品牌＋收藏冊、右邊語言＋帳號 */
-  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .header-binder-btn{margin-left:16px;margin-right:auto}
+  /* 導覽離開流動排列後：左邊品牌、右邊語言＋帳號 */
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .lang-menu{margin-left:0;margin-right:12px}
   html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .account{margin-left:0}
 }
-/* 平板與窄桌機頂欄放不下全部元件，帳號鈕會被擠出畫面：先收「我的收藏冊」（導覽已有收藏冊），再把有搜尋框的頁面收成只留兔子標誌與目錄圖示 */
+/* 平板與窄桌機頂欄放不下全部元件，帳號鈕會被擠出畫面：把有搜尋框的頁面收成只留兔子標誌與目錄圖示 */
 @media (min-width:761px) and (max-width:1279px){
-  html.look-clean body[data-view] header.top .header-binder-btn{display:none}
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top .nav .nav-badge{display:none}
 }
 @media (min-width:761px) and (max-width:999px){
   html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top a.brand span{display:none}
@@ -4459,27 +4283,18 @@ html.look-clean body[data-view="landing"] #homeRails .prize-foot .collect-btn.ra
 /* 本彈大獎卡圖偏右：卡圖連結也帶 .trend-card，吃到橫列的 flex:0 0 190px 而比卡片寬、突出右邊 */
 html.look-clean body[data-view="landing"] #homeRails .prize-card .prize-art{flex:0 0 auto;width:100%;max-width:100%}
 /* 遊戲格：每個遊戲等大（桌機 4×2、手機 2×4 剛好排滿），熱門只在角落掛小標，不再讓寶可夢佔兩格或整列 */
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{grid-column:auto!important;order:0!important}
 html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:8px;right:8px;padding:2px 8px;font-size:11px}
-@media (min-width:761px){
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{padding:16px 12px 14px!important}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .hg-cta{display:block!important}
-}
-/* 手機：寶可夢和其他格同一個樣子（圖示＋名稱），角標貼在格子右上角外緣 */
+/* 日文「ヴァイスシュヴァルツ」要剛好一行，不從字中間斷開 */
+html.look-clean:lang(ja) body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{font-size:13px}
+/* 手機：角標貼在格子右上角外緣，不蓋到標誌 */
 @media (max-width:760px){
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"]{order:2!important;padding:6px 10px!important}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-cta{display:none}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .hg-meta{flex:initial;flex-direction:column;align-items:flex-start;gap:0}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] b{font-size:14px}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art{width:56px;height:32px}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="pokemon"] .channel-art img{max-width:56px;max-height:32px}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:-8px;right:8px;font-size:11px}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:-8px}
 }
 /* 依作品找：拿掉摺疊框，整列可左右滑的作品圖卡；「版本」和「重看導覽」降成下方一行小工具 */
 html.look-clean body[data-view="landing"] .home-franchises-fold{flex:1 1 100%;min-width:0;border:0;background:transparent}
 html.look-clean body[data-view="landing"] .home-works-title{margin:0 0 10px;font-size:18px;font-weight:900;color:var(--bv-ink)}
 html.look-clean body[data-view="landing"] .home-franchises-fold #homeFranchises{padding:0}
-html.look-clean body[data-view="landing"] #homeFranchises .works-rail{display:flex;flex-wrap:nowrap;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+html.look-clean body[data-view="landing"] #homeFranchises .works-rail{display:flex;flex-wrap:nowrap;gap:12px;max-width:100%;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
 html.look-clean body[data-view="landing"] #homeFranchises .work-card{
   flex:0 0 132px;display:flex;flex-direction:column;align-items:stretch;gap:8px;
   min-height:0;height:auto;padding:8px;border:1.5px solid var(--bv-line);border-radius:14px;
@@ -4538,7 +4353,7 @@ html.look-clean body[data-view] :is(#detail,.detail-bar,.prize-foot,.coll-summar
 html.look-clean body[data-view] :is(button:not(.favorite-toggle,.ms-cover-btn,.ms-cast-card,.ms-toc-item,.work-card,.band-tile,.channel,.account-btn,.search-clear,.coll-side-btn,.side-toggle,.side-close,.strip-card,.mover-row,.lang-list button,.tc-res-btn,.version-switch,.detail-price,.illustrator-link,[data-hist-del],nav.bottom button,.fab-bar button:not(.is-main),[role="option"],[role^="menuitem"]),a.btn-mag,a.load-more,a.text-action,a.ms-detail-link,a.dqs-main,a.dqs-link,a.ptl-ext-link,a.source-link,a.dkf-chip,a.sync-btn,a.showcase-link,.empty-recovery a,.lang-menu>summary,#moreTools>summary,.more-tools>summary):not(#_#_) :is(.count,small,b,span):not(.nav-badge){color:inherit}
 /* 黃：每區的主要動作 */
 html.look-clean body[data-view] :is(
-  .header-binder-btn,#go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,
+  #go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,
   .coll-empty-cta,.sync-primary,[data-coll-import-confirm],.fab-bar .is-main,[data-sync-hint="login"],
   .rail-collect,.detail-head-collect
 ):not(#_#_):not(#_#_){--px-face:var(--bv-mustard);--px-hi:#F8E48C;--px-lo:#B8942A;--px-edge:var(--px-frame);--px-bevel:inset 2px 2px 0 var(--px-hi),inset -2px -2px 0 var(--px-lo);font-weight:900!important}
@@ -4593,9 +4408,270 @@ html.look-clean body[data-view] nav.bottom button{border-radius:0}
   html.look-clean body[data-view] header.top .nav{gap:2px}
   html.look-clean body[data-view] header.top :is(.nav button,.lang-menu>summary):not(#_#_){padding-inline:5px;gap:3px}
 }
-html.look-clean body[data-view] .header-binder-btn .nav-badge:not(#_#_){background:var(--bv-ink);color:var(--bv-paper)}
 html.look-clean body[data-view] #detail .detail-head-collect:not(#_#_){margin-right:0}
 /* Noto Sans TC 缺簡體字，簡中按鈕會粗細混雜，改用系統簡體黑體 */
 html.look-clean:lang(zh-Hans) body[data-view]{--bv-sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif}
 /* 「複製卡名／卡號」在窄欄不留一個字的孤行 */
 html.look-clean body[data-view] #detail .detail-copy-btn:not(#_#_){padding-inline:3px}
+
+/* 遊戲格先出現一部分、目錄到了才補齊：先留好全部的高度，下面不會被推開 */
+html.look-clean body[data-view="landing"]:not([data-side]) #channels{min-height:328px;align-content:start}
+@media (max-width:760px){html.look-clean body[data-view="landing"]:not([data-side]) #channels{min-height:520px}}
+/* 這段寬度標題只有一行，煤炭矮一點耳朵才不會伸進頂欄 */
+@media (min-width:480px) and (max-width:760px){html.look-clean body[data-view="landing"] .ph-left{--coal-h:96px}}
+
+/* 上一張／下一張：‹ › 字元太細小，改畫 15×21 的像素箭頭（站長 12-22） */
+html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button):not(#_#_):not(#_#_){font-size:0;line-height:0;align-content:center}
+html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button)::before{content:"";width:15px;height:21px;background:currentColor;clip-path:polygon(0 0,6px 0px,6px 3px,9px 3px,9px 6px,12px 6px,12px 9px,15px 9px,15px 12px,12px 12px,12px 15px,9px 15px,9px 18px,6px 18px,6px 21px,0px 21px,0px 18px,3px 18px,3px 15px,6px 15px,6px 12px,9px 12px,9px 9px,6px 9px,6px 6px,3px 6px,3px 3px,0px 3px)}
+html.look-clean body[data-view] :is(.ms-prev,.card-zoom-prev)::before{scale:-1 1}
+/* 依作品找移到首頁搜尋區正下方：桌機把「版本」和「看導覽」收進標題列右側，少佔一行 */
+html.look-clean body[data-view="landing"] .home-secondary-tools{position:relative;min-height:337px;margin-bottom:16px}
+html.look-clean body[data-view="landing"] #homeFranchises .work-card{flex-basis:140px;min-width:0}
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] .home-works-title{min-height:44px;line-height:44px}
+  html.look-clean body[data-view="landing"]:not([data-side]) .home-secondary-tools .browse-regions{position:absolute;top:14px;right:18px}
+}
+@media (max-width:760px){
+  html.look-clean body[data-view="landing"] .home-secondary-tools{min-height:373px}
+  html.look-clean body[data-view="landing"] .home-secondary-tools .browse-regions{flex-wrap:nowrap}
+  html.look-clean body[data-view="landing"] .home-secondary-tools .browse-regions select{flex:1 1 0;min-width:0}
+  html.look-clean body[data-view="landing"] .home-secondary-tools .browse-regions :is(label,.cs1-replay){flex:none;white-space:nowrap}
+}
+html.look-clean body[data-view] .panel-more-link{color:var(--bv-ink)}
+
+/* 首頁第一排收緊（站長 12-22：筆電寬度空白太多）：右欄變矮，左邊熱門卡片就不會被撐高 */
+html.look-clean body[data-view="landing"] .bento-movers .movers-title-row{display:flex;align-items:center;gap:10px}
+html.look-clean body[data-view="landing"] .bento-movers .movers-heading-line{flex:1;margin-top:0}
+html.look-clean body[data-view="landing"] .bento-movers .movers-head{gap:8px}
+html.look-clean body[data-view="landing"] .bento-movers .movers-list{flex:1;justify-content:space-between}
+html.look-clean body[data-view="landing"] .bento-movers .mover-row{grid-template-columns:46px minmax(0,1fr) auto;gap:1px 10px;padding:6px 0;line-height:1.3}
+html.look-clean body[data-view="landing"] .bento-movers .mover-thumb{grid-row:1/4;width:46px}
+html.look-clean body[data-view="landing"] .bento-movers .mover-info{display:contents}
+html.look-clean body[data-view="landing"] .bento-movers .mover-delta{grid-area:1/3}
+html.look-clean body[data-view="landing"] .bento-movers :is(.mover-sub,.mover-price-line){grid-column:2/-1}
+html.look-clean body[data-view="landing"] .bento-movers .mover-sub{display:flex;white-space:nowrap}
+html.look-clean body[data-view="landing"] .bento-movers .mover-series{min-width:0;overflow:hidden;text-overflow:ellipsis}
+html.look-clean body[data-view="landing"] .bento-movers .mover-dates{margin-left:8px;font-size:13px;font-weight:500;color:var(--bv-muted);white-space:nowrap}
+html.look-clean body[data-view="landing"] .prizes-head-copy{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+html.look-clean body[data-view="landing"] .prizes-head-copy>.caption-meta{flex-basis:100%}
+html.look-clean body[data-view="landing"] .binder-slot{aspect-ratio:63/88;border:1.5px dashed var(--bv-line);border-radius:8px;align-self:start}
+@media (min-width:1100px){html.look-clean body[data-view="landing"] .binder-thumbs{grid-template-columns:repeat(3,minmax(0,110px));justify-content:space-between}}
+@media (max-width:760px){
+  html.look-clean body[data-view="landing"] .binder-thumbs>:nth-child(n+4),
+  html.look-clean body[data-view="landing"] .binder-thumbs.is-empty{display:none}
+}
+/* 導覽鈕平常就有底色（站長 12-22）：頂欄、首頁浮動列、手機底部列同一套。淺芥末＝可按、亮黃＝滑過、墨＝目前頁面；深色模式是深底黃字加黃框（站長 12-23 選），滑過才變亮黃整塊 */
+:root{--nav-tint:#F4E3A0;--nav-text:#22201D}
+html[data-theme="dark"]{--nav-tint:#262422;--nav-text:#E9C94A}
+html.look-clean[data-theme="dark"] body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_){--px-bevel:inset 0 0 0 2px #B8942A}
+html.look-clean[data-theme="dark"] body[data-view] :is(nav.bottom button:not([aria-current="page"]),.fab-bar button:not(.is-main)):not(#_#_):not(#_#_):not(#_#_){box-shadow:inset 0 0 0 2px #B8942A}
+html.look-clean body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_){--px-face:var(--nav-tint);--px-text:var(--nav-text)}
+html.look-clean body[data-view] nav.bottom{gap:4px;border-radius:0}
+html.look-clean body[data-view] nav.bottom button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_){background:var(--nav-tint);color:var(--nav-text)}
+html.look-clean body[data-view] .fab-bar button:not(.is-main):not(#_#_):not(#_#_):not(#_#_){border-radius:0;background:var(--nav-tint);color:var(--nav-text)}
+html.look-clean body[data-view] :is(.fab-bar .nav-badge,header.top .nav button:not([aria-current="page"]) .nav-badge,nav.bottom button:not([aria-current="page"]) .tab-badge):not(#_#_):not(#_#_):not(#_#_){background:#22201D;color:#FFFDF8}
+html.look-clean[data-theme="dark"] body[data-view] :is(.fab-bar .nav-badge,header.top .nav button:not([aria-current="page"]) .nav-badge,nav.bottom button:not([aria-current="page"]) .tab-badge):not(#_#_):not(#_#_):not(#_#_){background:#E9C94A;color:#22201D}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean[data-theme] body[data-view] header.top .nav button:not([aria-current="page"]):not(#_#_):not(#_#_):not(#_#_):hover{--px-face:var(--bv-mustard);--px-text:#22201D;--px-hi:#F8E48C;--px-lo:#B8942A;--px-edge:var(--px-frame);--px-bevel:inset 2px 2px 0 var(--px-hi),inset -2px -2px 0 var(--px-lo)}
+  html.look-clean[data-theme] body[data-view] :is(nav.bottom button:not([aria-current="page"]),.fab-bar button:not(.is-main)):not(#_#_):not(#_#_):not(#_#_):hover{background:var(--bv-mustard);color:#22201D;box-shadow:inset 2px 2px 0 #F8E48C,inset -2px -2px 0 #B8942A}
+}
+/* 首頁浮動列：往下滑才升起的置中小條（站長 12-23 看過等寬大列後選的，只遮約 3% 畫面） */
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] .fab-bar{bottom:14px;padding:4px}
+  html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_){padding:0 18px;font-size:15px}
+  html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:24px;height:24px}
+  html.look-clean body[data-view="landing"]{padding-bottom:80px}
+  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:76px}
+}
+/* 窄桌機與平板的頂欄放不下大圖示和張數：圖示用原尺寸 16px，把寬度留給搜尋框 */
+@media (min-width:761px) and (max-width:1099px){html.look-clean body[data-view] header.top .nav .px-ic{width:16px;height:16px}html.look-clean body[data-view] header.top .nav .nav-badge:not(#_#_):not(#_#_):not(#_#_){display:none}}
+/* 首頁頂欄沒有搜尋框，四顆導覽鈕放大填滿中間空白（站長 12-23）；有搜尋框的頁面維持原尺寸。
+   往下滑時頂欄收起、底部浮動列升起，兩排不同時佔畫面；鍵盤操作或選單打開時頂欄不收 */
+@media (min-width:1000px){
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav:not(#_#_):not(#_#_):not(#_#_){position:static;translate:none;flex:1 1 0;max-width:860px;margin:0 auto;padding-inline:16px;gap:10px}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav button:not(#_#_):not(#_#_):not(#_#_){flex:1 1 0;min-height:56px;gap:10px;font-size:clamp(16px,(100vw - 1199px)*99,18px)}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))) header.top .nav .px-ic{width:clamp(16px,(100vw - 1199px)*99,32px);height:clamp(16px,(100vw - 1199px)*99,32px)}
+}
+@media (min-width:761px){
+  html.look-clean body[data-view] header.top{transition:translate .25s var(--ease)}
+  html.look-clean body[data-view]:where([data-view="landing"]:not(:has(#cardsSection.has-results))):has(.fab-bar.is-on) header.top:not(:has(:focus-visible,[open])){translate:0 -110%}
+}
+@media (min-width:761px) and (max-height:500px){
+  html.look-clean body[data-view="landing"] .fab-bar{bottom:6px}
+}
+/* 系列頁首屏：系列標題壓成一列、篩選排成一列，筆電第一屏才看得到卡（站長 12-23） */
+html.look-clean body[data-view] .selected-product.open{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:16px;padding:12px 16px}
+html.look-clean body[data-view] .selected-product :is(.selected-product-art,.band-tile-art){width:64px;height:64px}
+html.look-clean body[data-view] .selected-product-info{flex:1 1 200px;min-width:0}
+html.look-clean body[data-view] .selected-product-info :is(h2,p){margin:0}
+html.look-clean body[data-view] .selected-product-actions,html.look-clean body[data-view] .selected-other-regions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+html.look-clean body[data-view] .selected-product-actions .series-share-btn:not(#_#_){margin:0}
+html.look-clean body[data-view="game"] #cardsSection{margin-top:12px}
+html.look-clean body[data-view="game"] #seriesCrumbs ol{margin-bottom:0}
+html.look-clean body[data-view="game"] #cardsSection>.title{min-height:0;margin-bottom:8px}
+html.look-clean body[data-view="game"] #cardsSection>.title>div:first-child:not(#_#_){min-height:0}
+html.look-clean body[data-view] #cardTools{margin-block:8px 12px}
+html.look-clean body[data-view] #filterSummary[hidden]{display:none}
+@media (min-width:761px){
+  html.look-clean body[data-view] #cardControls{flex:0 1 auto}
+}
+/* 側欄看得到時已有版本切換，工具列就不重複；側欄收合或右側開著卡片時再顯示 */
+@media (min-width:1000px) and (min-height:501px){
+  html.look-clean:not([data-side-collapsed]) body[data-side="game"]:not(:has(#modal.open)) #cardControls .filter-region{display:none}
+}
+/* 手機：上方「選系列」鈕已寫出遊戲、版本、系列，麵包屑不再重複 */
+@media (max-width:760px){
+  html.look-clean body[data-view="game"] #seriesCrumbs{display:none}
+  html.look-clean body[data-view] .selected-product.open{margin-top:12px;padding:12px;gap:8px 12px}
+  html.look-clean body[data-view] .selected-product :is(.selected-product-art,.band-tile-art){width:48px;height:48px}
+  html.look-clean body[data-view] .selected-product-actions button:not(#_#_):not(#_#_):not(#_#_){padding-inline:8px}
+  html.look-clean body[data-view] .selected-other-regions>.meta{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+/* 對比掃描補正（2026-12-23）：這幾處原本字色和底色太接近 */
+html.look-clean body[data-view] .cs-motion-toggle[aria-checked="true"] .cs-motion-state:not(#_#_):not(#_#_):not(#_#_):not(#_#_){color:#FFFDF8!important}
+html.look-clean body[data-view] .version-price-table th small:not(#_#_){color:inherit}
+html.look-clean body[data-view] .brand-showcase-copy>:is(span,p),html.look-clean body[data-view] .brand-showcase-copy>p *{color:var(--bv-muted)}
+/* 頂欄深淺色切換鈕：圖示是按下去會變成的模式（淺色時月亮、深色時太陽） */
+html.look-clean body[data-view] header.top .theme-btn:not(#_#_):not(#_#_):not(#_#_){display:inline-grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
+html.look-clean body[data-view] header.top .theme-btn{order:60}
+html:not([data-theme="dark"]) .px-ic-sun,html[data-theme="dark"] .px-ic-moon{display:none}
+/* 有搜尋框的頁面在窄桌機放不下：圖示縮回 16px、語言鈕只留地球、品牌不再撐到側欄寬 */
+@media (min-width:761px) and (max-width:1279px){
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top .lang-cur{display:none}
+  html.look-clean body[data-view]:where(:not([data-view="landing"]),:has(#cardsSection.has-results)) header.top .nav .px-ic{width:16px;height:16px}
+}
+@media (min-width:1000px) and (max-width:1199px){
+  html.look-clean body[data-side] header.top .bar>.brand{min-width:auto}
+}
+@media (max-width:760px){
+  html.look-clean body[data-view] header.top .theme-btn{order:3;margin-left:auto}
+  html.look-clean body[data-view] header.top .theme-btn+.lang-menu:not(#_#_){margin-left:0}
+  html.look-clean body[data-view="landing"]:not(:has(#cardsSection.has-results)) header.top .theme-btn{margin-left:0}
+}
+/* 語言選單下半：淺色／深色／跟隨系統 */
+.theme-set{display:grid;grid-template-columns:repeat(3,auto);gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--bv-line)}
+html.look-clean body[data-view] header.top .theme-set button{padding:0 8px;text-align:center}
+html.look-clean body[data-view] header.top .theme-set button[aria-pressed="true"]{background:var(--bv-ink);color:var(--bv-page);font-weight:900}
+
+/* ===== 深色模式（2026-12-22）=====
+   html 的 data-theme 由 index.html 頁首的程式決定（跟隨系統或使用者選的）。只換色票與寫死的顏色，不改版面。
+   黃底一律配墨字；選中的按鈕反過來變米白底墨字。 */
+html.look-clean[data-theme="dark"]{
+  color-scheme:dark;
+  --bv-ink:#ECE7DB;--bv-ink-hover:#FFFDF8;--bv-page:#151413;--bv-paper:#262422;--bv-well:#36332E;--bv-muted:#C4BCAC;--bv-line:#4A463F;--bv-field:#978E7E;--bv-up:#FF8F7E;--bv-up-dark:#FF8F7E;--logo-tile:#DCD5C5;--bv-down:#7FD8A4;
+  --bv-seigaiha:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='20' cy='-10' r='19.5' fill='%23151413' stroke='rgba(236,231,219,.04)'/%3E%3Ccircle cx='20' cy='-10' r='14.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='20' cy='-10' r='9.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='20' cy='-10' r='4.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='0' cy='10' r='19.5' fill='%23151413' stroke='rgba(236,231,219,.04)'/%3E%3Ccircle cx='0' cy='10' r='14.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='0' cy='10' r='9.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='0' cy='10' r='4.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='40' cy='10' r='19.5' fill='%23151413' stroke='rgba(236,231,219,.04)'/%3E%3Ccircle cx='40' cy='10' r='14.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='40' cy='10' r='9.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='40' cy='10' r='4.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='20' cy='30' r='19.5' fill='%23151413' stroke='rgba(236,231,219,.04)'/%3E%3Ccircle cx='20' cy='30' r='14.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='20' cy='30' r='9.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='20' cy='30' r='4.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='0' cy='50' r='19.5' fill='%23151413' stroke='rgba(236,231,219,.04)'/%3E%3Ccircle cx='0' cy='50' r='14.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='0' cy='50' r='9.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='0' cy='50' r='4.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='40' cy='50' r='19.5' fill='%23151413' stroke='rgba(236,231,219,.04)'/%3E%3Ccircle cx='40' cy='50' r='14.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='40' cy='50' r='9.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3Ccircle cx='40' cy='50' r='4.5' fill='none' stroke='rgba(236,231,219,.03)'/%3E%3C/svg%3E");
+  --px-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23ECE7DB' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E");
+  --px-frame-field:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23978E7E' d='M3 1h3v2h-3zM1 3h2v3h-2zM6 3h2v3h-2zM3 6h3v2h-3z'/%3E%3C/svg%3E");
+  --muted:var(--bv-muted);--line:var(--bv-line);--soft:var(--bv-well);--new-on:#22201D;--ip-2-on:#22201D;
+  --v2-shadow:0 0 0 1px rgba(241,236,223,.08);--v2-shadow-up:0 0 0 1px rgba(241,236,223,.24);--v2-shadow-pop:0 12px 28px rgba(0,0,0,.5),0 0 0 1px rgba(241,236,223,.14);
+}
+/* 淺色模式就是深底的區塊沿用淺色色票，連在裡面的字與框一起保持原樣 */
+html.look-clean[data-theme="dark"] body[data-view] :is(.bento-hero,.brand-footer,.fab-bar,.card-zoom,#syncHint){
+  --bv-ink:#22201D;--bv-ink-hover:#3A3631;--bv-page:#ECE7DB;--bv-paper:#ECE7DB;--bv-well:#E7E0D0;--bv-muted:#524C42;--bv-line:#D8D0C0;--bv-field:#857D6E;
+  --px-frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%2322201D' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E");--px-frame-field:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%23857D6E' d='M3 1h3v2h-3zM1 3h2v3h-2zM6 3h2v3h-2zM3 6h3v2h-3z'/%3E%3C/svg%3E");
+  --v2-page:var(--bv-page);--v2-surface:var(--bv-paper);--v2-well:var(--bv-well);--v2-line:var(--bv-line);--v2-field:var(--bv-field);--v2-ink:var(--bv-ink);--v2-ink-2:var(--bv-muted);--v2-muted:var(--bv-muted);--lc-bg:var(--bv-page);--lc-surface:var(--bv-paper);--lc-ink:var(--bv-ink);--lc-ink-2:var(--bv-muted);--lc-hair:var(--bv-line);--paper:var(--bv-page);--paper-2:var(--bv-paper);--ink:var(--bv-ink);--ink-2:var(--bv-muted);--rule:var(--bv-line);
+}
+/* 大面積亮色收斂：分隔線與搜尋框用框線色，最亮的米白只留給文字和目前所在的按鈕 */
+html.look-clean[data-theme="dark"] body[data-view] header.top:not(#_#_){border-bottom-color:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] :is(header.top .search,.home-search):not(:focus-within):not(#_#_):not(#_#_):not(#_#_){border-image-source:var(--px-frame-field)}
+/* 官方標誌與卡盒圖多半是深色字、白底圖，保留淺色底才看得清楚 */
+html.look-clean[data-theme="dark"] body[data-view] .channel .channel-art:not(#_#_){background:var(--logo-tile)!important;color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] .channel .ip-wordmark:not(#_#_){color:#22201D!important}
+html.look-clean[data-theme="dark"] body[data-view] :is(.band-tile-art,.selected-product-art):not(#_#_){background:var(--logo-tile)}
+html.look-clean[data-theme="dark"] body[data-view] .feature-tour>summary img:not(#_#_){background:var(--logo-tile);border-radius:8px}
+html.look-clean[data-theme="dark"] body[data-view] :is(.band-tile-art,.selected-product-art) img:not(#_#_){mix-blend-mode:multiply}
+/* 黃底固定墨字 */
+html.look-clean[data-theme="dark"] body[data-view] :is(.bento-badge,.badge-yellow,.hg-badge,.kicker:not(.bento-hero *),.tile-kicker,.detail-rarity,.band-tile-flag,.event-list .soon,.hero-eyebrow,.beta-chip,.tab-badge,.dkf-rarity,.dkf-rarity *):not(#_#_){color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] .card-rarity[data-tier="top"]:not(#_#_){color:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] :is(#go,.home-search button,.btn-mag,.load-more,.notice-retry,.rails-retry,.detail-price-retry,.ptl-retry,.coll-empty-cta,.sync-primary,[data-coll-import-confirm],.rail-collect,.detail-head-collect):not(.is-collected,:disabled,[aria-disabled="true"]):not(#_#_):not(#_#_){--px-text:#22201D;--px-edge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' shape-rendering='crispEdges'%3E%3Cpath fill='%230B0A09' d='M3 0h3v3h-3zM0 3h3v3h-3zM6 3h3v3h-3zM3 6h3v3h-3z'/%3E%3C/svg%3E")}
+html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):not(#_#_):not(#_#_):not(#_#_){--px-text:var(--bv-ink);--px-edge:var(--px-frame-field)}
+html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):active:not(#_#_):not(#_#_):not(#_#_){--px-text:#22201D}
+@media (hover:hover) and (pointer:fine){html.look-clean[data-theme="dark"] body[data-view] .prize-foot .rail-collect:not(.is-collected):hover:not(#_#_):not(#_#_):not(#_#_){--px-text:#22201D}}
+html.look-clean[data-theme="dark"] body[data-view] button:is(.on,.is-on,.is-collected,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[aria-current="true"]):not(#_#_):not(#_#_):not(#_#_){--px-hi:#FFFFFF;--px-lo:#B9AF9B;--px-text:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] :is(.sync-danger:not([data-sync-confirm="stop"]),.tc-remove,[data-hist-clear],[data-danger]):not(#_#_):not(#_#_){--px-text:#FFFDF8}
+html.look-clean[data-theme="dark"] body[data-view] .skip-link:not(#_#_){background:#F1ECDF;color:#22201D}
+/* 其餘樣式表寫死的白底與深字 */
+html.look-clean[data-theme="dark"] body[data-view] :is(.help-item,.notice,.notice-state,.state,.search-empty,.cards-state,.coll-trade-calc,.tc-col,.tc-summary,.trend-card,.trend-empty,.trend-scope-item,.beta-guidance,.beta-guidance-grid article,.coverage-status,.coverage-status-card,.coverage-status-source,.catalog-health,#status,.hero-trust>span:not(.beta-chip),.lang-list,.account-menu,.sync-box,.coll-import,.coll-status:not(:empty),.info-toc,.source-table-wrap,.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.price-overview>*,#graded-prices>*,.share-url,.ptl-details .dpanel,.detail-ip,#eventsSection ul):not(.bento-hero *):not(#_#_){background:var(--bv-paper);border-color:var(--bv-line);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.tc-item,.tc-res-btn,.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.coverage-baseline-status,.health-head-status,.health-meter,.source-table th,.source-table tbody tr:nth-child(even),.badge,.trend-image,.card-list .art):not(#_#_):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .source-table :is(tr,td,th,caption):not(#_#_){border-color:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] .source-table tbody tr:nth-child(odd):not(#_#_){background:transparent}
+html.look-clean[data-theme="dark"] body[data-view] :is(.beta-guidance,.coverage-status,.catalog-health) :is(p,.copy-seg,.meta,article>span):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.beta-report summary,.section-kicker):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] #eventsSection :is(.game,a):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] #eventsSection .soon:not(#_#_){color:var(--bv-mustard)}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card:not(#_#_){background:var(--bv-paper)!important;border-color:var(--bv-line)!important}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card :is(b,strong):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card small:not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] #trendsSection :is(.trend-scope-item,.trend-empty) :is(b,span,small):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .channel[data-ip="union-arena"] .channel-art:not(#_#_)::before{color:#22201D;background:transparent}
+html.look-clean[data-theme="dark"] body[data-view] :is(.help-item p,.coll-trade small,.ptl-howto summary,.ptl-now small,.dpanel td small,.market-kind,.tc-count,.tc-footnote,.tc-item-sub,.tc-item-price,.tc-jpy,.tc-res-sub,.coll-series-count,.health-metric span,.coverage-status-card :is(span,small)):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.coverage-status-card :is(h3,b),.catalog-health :is(summary,b)):not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.coll-step,.ebay-listings,.dpanel th,span.ptl-event-day):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .mobile-scope-sep:not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.tc-note,.tc-warn):not(#_#_){color:var(--bv-mustard)}
+html.look-clean[data-theme="dark"] body[data-view] .tc-search input:not(#_#_)::placeholder{color:var(--bv-muted);opacity:1}
+html.look-clean[data-theme="dark"] body[data-view] .cards-empty b:not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.health-scope,.health-metric>small):not(#_#_){color:var(--bv-muted)!important}
+/* 沒有卡圖時的底色在 theme-binder.css 寫死成淺色（!important），深色要一起換 */
+html.look-clean[data-theme="dark"] body[data-view] .unified-image-fallback:not(.rgb-fallback):not(#_#_){background:var(--bv-well)!important}
+html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) :is(.ptl-val,dd,b,strong){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) :is(.ptl-when,.ptl-say,.ptl-held,.ptl-short,p,dt,.meta){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) dl>div{background:var(--bv-well)}
+html.look-clean[data-theme="dark"] body[data-view] .hero-trust:not(#_#_){background:var(--bv-well);border-color:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] #channels .hg-badge:not(#_#_){z-index:2}
+/* 走勢圖 */
+html.look-clean[data-theme="dark"] body[data-view] .price-trend:not(#_#_){--pt-surface:var(--bv-paper);--pt-1:#7DB2F2}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-grid:not(#_#_){stroke:var(--bv-line)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-axis:not(#_#_),html.look-clean[data-theme="dark"] body[data-view] .ptl-corner:not(.up,.down):not(#_#_){fill:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-tip:not(#_#_){fill:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-tip-text:not(#_#_){fill:#22201D}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-event-line:not(#_#_){stroke:var(--bv-field)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-event:not(#_#_){fill:var(--bv-mustard);stroke:var(--bv-paper)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-ext,.ptl-rec):not(#_#_){fill:var(--bv-paper);stroke:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-ext-text:not(#_#_){fill:var(--bv-ink);stroke:var(--bv-paper)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-end,.ptl-dot):not(#_#_){fill:var(--bv-ink);stroke:var(--bv-paper)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-line,.ptl-past,.ptl-guide,.ptl-pin,.ptl-ring):not(#_#_){stroke:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-ma:not(#_#_){stroke:#7DB2F2}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-corner.up,.ptl-body.up,.ptl-band:not(.down)):not(#_#_){fill:var(--bv-up)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.ptl-corner.down,.ptl-body.down,.ptl-band.down):not(#_#_){fill:var(--bv-down)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.up:not(#_#_){stroke:var(--bv-up)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.down:not(#_#_){stroke:var(--bv-down)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-wick.flat:not(#_#_){stroke:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .ptl-body.flat:not(#_#_){fill:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] .favorite-toggle[aria-pressed="false"]:not(#_#_)::before{filter:grayscale(1) brightness(1.35);opacity:.6}
+html.look-clean[data-theme="dark"] :is(.sk-art,.sk-card i,.dsk-art,.dsk-line):not(#_#_){background:var(--bv-well)}
+/* 行情頁漲跌榜（站長 2026-12-23 選版 2）：色塊像素箭頭標題列；卡片先看前後金額，底部整條色帶放漲跌幅與差額 */
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head{--mv:var(--bv-up);display:flex;align-items:stretch;gap:12px;min-height:64px;margin:0 0 12px;padding:0 14px 0 0;border:1px solid var(--bv-line);border-radius:0;background:var(--bv-paper);color:var(--bv-ink)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head.trend-fall{--mv:var(--bv-down)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head>div{align-self:center;min-width:0}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head h3{margin:0;font-size:20px;font-weight:900;line-height:1.2;color:var(--bv-ink)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head small{display:block;font-size:13px;font-weight:500;line-height:1.4;color:var(--bv-muted)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-icon{flex:none;display:grid;place-items:center;width:64px;background:var(--mv)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .trend-fall .mv-icon svg{transform:scaleY(-1)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head>.mv-top{flex:1;min-width:min-content;text-align:right}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-top small{width:0;min-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-pct{font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mv)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-top .mv-pct{font-size:20px;line-height:1.2}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .trend-card{--mv:var(--bv-up);display:flex;flex-direction:column;overflow:hidden}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .trend-card.trend-fall{--mv:var(--bv-down)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-price{display:flex;flex-wrap:wrap;gap:0 5px;margin-top:8px;font-size:15px;font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-price span{white-space:nowrap}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .trend-card small{font-size:13px;margin-bottom:8px}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin:auto calc(var(--card-pad)*-1) -10px;padding:8px var(--card-pad);border-top:2px solid var(--mv);background:color-mix(in srgb,var(--mv) 10%,var(--bv-paper));color:var(--bv-ink)}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-band .mv-pct{font-size:18px}
+html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-diff{font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:760px){html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-band{margin-inline:-10px;padding-inline:10px}}
+@media (max-width:999px){html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .movers-head{gap:8px;padding-right:10px}html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) .mv-icon{width:48px}}
+/* 英日韓的首頁標題較長，字級再小一點才不會拉成五行 */
+html.look-clean:not([lang^="zh"]) body[data-view="landing"]:not([data-side]) .ph-left .hero-intro h1:not(#_#_){font-size:clamp(24px,calc(100cqw / 10.4),46px)}
+/* 320 寬：標誌縮一點，帳號鈕才留得在同一列 */
+@media (max-width:359px){
+  html.look-clean body[data-view] header.top .bar>.brand{gap:5px;max-width:calc(100% - 200px)}
+  html.look-clean body[data-view] header.top a.brand img:not(#_#_){height:38px}
+  html.look-clean body[data-view] header.top a.brand span b{font-size:17px}
+  html.look-clean body[data-view] header.top a.brand span i{font-size:11px}
+}
+
+/* 側欄系列清單常有四百到六百多項：畫面外的先不排版，換遊戲時主執行緒少忙一半（55px 是實際平均高度） */
+html.look-clean #sideNav .band-tile{content-visibility:auto;contain-intrinsic-size:auto 55px}
+.nowrap{white-space:nowrap}

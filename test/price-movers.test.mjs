@@ -75,3 +75,21 @@ test('漲跌榜的資料庫函式冷啟動很慢：開機預熱，而且不用�
   assert.match(server, /'\/rpc\/price_movers'[^\n]*signal:AbortSignal\.timeout\(BROWSE_HEAVY_TIMEOUT_MS\)/);
   assert.match(server, /CATALOG_WARM_ON_START[^\n]*loadPriceMovers\(\)\.catch/);
 });
+
+test('行情頁漲跌卡：先前後金額，底部色帶放漲跌幅與差額；標題列帶第一名；缺台幣價就不寫差額', async () => {
+  const {default: vm} = await import('node:vm');
+  const source = await readFile(new URL('../price-movers.js', import.meta.url), 'utf8');
+  const window = {cardHref: (game, id) => `/${game}/${id}`};
+  vm.runInNewContext(source, {window});
+  const row = {cardId: 'a', name: '<火爆獸>', seriesCode: 'ex15', cardNumber: '12', changePercent: 159.1, from: {date: '2026-12-06', amount: 9.6, amountTwd: 340}, to: {date: '2026-12-20', amount: 24.9, amountTwd: 881}};
+  const {card, head} = window.priceMoversShared, up = card(row, true);
+  assert.ok(up.indexOf('NT$ 340 →') < up.indexOf('NT$ 881') && up.indexOf('NT$ 881') < up.indexOf('▲ +159.1%'), '金額在漲跌幅前面');
+  assert.match(up, /class="mv-diff">\+NT\$ 541</);
+  assert.match(up, /&lt;火爆獸&gt;/);
+  assert.doesNotMatch(up, /trend-rise/, '漲跌幅不再疊在卡圖旁');
+  const down = card({...row, changePercent: -64.8, from: row.to, to: row.from}, false);
+  assert.match(down, /▼ −64\.8%/); assert.match(down, /−NT\$ 541/);
+  assert.doesNotMatch(card({...row, to: {...row.to, amountTwd: null}}, true), /mv-diff/);
+  assert.match(head([row], true, '漲幅榜', 14), /<h3>漲幅榜<\/h3>.*近 14 天・1 張.*&lt;火爆獸&gt;.*▲ \+159\.1%/);
+  assert.doesNotMatch(head([], false, '跌幅榜', 14), /mv-top/);
+});

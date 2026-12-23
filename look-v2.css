@@ -1228,8 +1228,8 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .snk-versions a{display:flex;align-items:center;min-height:44px;color:var(--v2-ink);overflow-wrap:anywhere}
 .dqs-hint[data-snk-price] p{margin:0 0 8px}
 .snk-change{font-variant-numeric:tabular-nums;white-space:nowrap}
-.snk-change.cr-up,.shop-rank-value .cr-up{color:#C4000F}
-.snk-change.cr-down,.shop-rank-value .cr-down{color:#1F6F43}
+.snk-change.cr-up,.shop-rank-value .cr-up{color:var(--bv-up)}
+.snk-change.cr-down,.shop-rank-value .cr-down{color:var(--bv-down)}
 .snk-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:0 16px}
 .snk-grade{min-width:0;padding:10px 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-2)}
 .snk-grade h4{margin:0;font-size:16px;color:var(--v2-ink)}
@@ -1316,8 +1316,6 @@ html.look-clean #detail .dqs-link{color:var(--v2-ink)}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{max-height:26px;max-width:68px}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-tag{display:none}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{margin:0;font-size:12px;line-height:1.25;white-space:nowrap;color:var(--v2-ink)}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .ip-wordmark{display:none}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .channel-art::before{content:"UA";position:static;inset:auto;transform:none;animation:none;opacity:1;display:grid;place-items:center;width:40px;height:24px;border-radius:6px;background:var(--v2-ink);color:#fff;font:700 12px/1 var(--lc-num);letter-spacing:.06em}
   /* 遊戲頁與卡牆手機收斂 */
   html.look-clean body[data-view] .selected-product-art .band-tile-art.is-type:before{font-size:12px}
   html.look-clean body[data-view] #watchlistSummary:has(#downloadWatchlist:disabled){display:none}

@@ -392,6 +392,7 @@ async function runViewport(browser,viewport){
     // Cross-IP search remains available from the all-games landing state and
     // must show an honest zero result without fixture/demo cards.
     await clickIp(page,'all');
+    await page.waitForFunction(()=>document.body.dataset.view==='landing',null,{timeout:3000}); // 換頁轉場晚一兩格畫面才切過去，先等到再判斷用哪個搜尋框
     const heroSearch=await page.locator('#heroQ').isVisible();
     await page.locator(heroSearch?'#heroQ':'#q').fill('no-such-card');
     await page.locator(heroSearch?'#heroGo':'#go').click();
@@ -738,6 +739,32 @@ async function runCollectionChecks(browser,viewport){
   return {viewport:viewport.name,checks:['collection-page','manage-menu','panel-edit','export-import','market-page']};
 }
 
+// 首頁點遊戲、還沒載完就按返回：要回到首頁，不能離開網站，轉場也要收乾淨。
+async function runBackCheck(browser){
+  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  try{
+    await installFixtures(page,makeFixtureState(fixtureCatalog()));
+    await page.goto(baseUrl,{waitUntil:'domcontentloaded'});
+    const tile=page.locator('#channels .channel[data-ip="onepiece"]');
+    await waitForVisible(tile,'back check: game tiles did not render');
+    await page.waitForLoadState('networkidle');
+    await page.route('**/api/cards?*',async route=>{await sleep(1500);await route.fallback()});
+    for(const wait of [50,600,2600]){
+      await tile.click();
+      await page.waitForTimeout(wait);
+      assert.equal(new URL(page.url()).searchParams.get('game'),'onepiece',`back check (${wait} ms): the game entry was not written on tap`);
+      if(wait>1500)assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxTurn),undefined,'back check: the page transition did not finish');
+      await page.goBack();
+      await page.waitForFunction(()=>document.body.dataset.view==='landing'&&!location.search&&!document.documentElement.dataset.fxTurn,undefined,{timeout:5000}).catch(()=>{throw Error(`back check (${wait} ms): Back did not return to the landing page`)});
+      await page.waitForTimeout(1800);
+      assert.equal(new URL(page.url()).search,'',`back check (${wait} ms): a late response rewrote the landing URL`);
+    }
+    assert.deepEqual(errors,[],'back check: page errors');
+    return {viewport:'back-390',checks:['back-while-loading','page-turn']};
+  }finally{await page.close()}
+}
+
 async function runZoomCheck(browser){
   // 200% zoom on a 1280x800 screen: the header scrolls away and nothing overflows sideways.
   const zoomed=await browser.newPage({viewport:{width:640,height:400},deviceScaleFactor:1});
@@ -777,7 +804,7 @@ try{
   const results=[];
   // CI 用 SMOKE_SHARD=1/3 把這些互不相干的檢查分給三台機器同時跑；不設就全部跑。
   const [shard,shards]=(process.env.SMOKE_SHARD||'1/1').split('/').map(Number);
-  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser)];
+  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser),()=>runBackCheck(browser)];
   const mine=checks.filter((_,index)=>index%shards===shard-1);
   assert.ok(mine.length,`SMOKE_SHARD=${process.env.SMOKE_SHARD} selects no checks`);
   for(const check of mine){const started=Date.now(),result=await check();results.push({...result,seconds:Math.round((Date.now()-started)/1000)})}

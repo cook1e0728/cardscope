@@ -49,7 +49,7 @@ test('the rules that moved into ⓘ are still reachable: movers source/time/scop
   assert.match(ui,/tipMarkup\(t\('收錄版本的顯示規則'\)/);
   assert.match(ui,/tipMarkup\(t\('我的收藏的儲存方式與總價'\),`<p>\$\{t\('僅儲存在此裝置，不會送出採購或販售。'\)\}<\/p>/);
   assert.match(html,/id="priceInfoBody"/);
-  assert.match(html,/function setFilterSummary\(text\)\{[^}]*priceScopeNote\(\)/,'the price-scope text (and referenceSortHint side effects) still runs on every render');
+  assert.match(html,/function setFilterSummary\(text,redundant=false\)\{[^}]*priceScopeNote\(\)/,'the price-scope text (and referenceSortHint side effects) still runs on every render');
   assert.doesNotMatch(html,/<span>一次搜全部遊戲；可先選日版／台版縮小範圍<\/span>/);
 });
 

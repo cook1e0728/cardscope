@@ -15,14 +15,14 @@
       // 用 ?card= 連結進站時伺服器把 h1 換成卡名（給搜尋引擎），這裡換回原標題。
       const text=(h.dataset.home?t(h.dataset.home):h.textContent).trim(),vis=el('span');
       h.dataset.cs1='1';h.setAttribute('aria-label',text);vis.setAttribute('aria-hidden','true');
-      // 繁中主標維持 W28 兩段不斷字與「一次」芥末黃底線；其他語系沿用逐詞斷行
+      // 繁中主標維持 W28 兩段不斷字與「一次」芥末黃底線；其他語系沿用逐詞斷行，日文沒有空格，改在「・」「を」後面斷
       let i=0;
       const appendChars=(parent,str)=>{[...str].forEach(c=>{const s=el('span','cs1-ch',c);s.style.setProperty('--i',i++);parent.append(s)})};
       if(text==='找卡、比價、收藏一次搞定'){
         const a=el('span','nobr'),b=el('span','nobr'),mk=el('mark','hero-h1-mark');
         appendChars(a,'找卡、比價、收藏');appendChars(mk,'一次');b.append(mk);appendChars(b,'搞定');vis.append(a,b);
       }else{
-        text.split(/( )/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z぀-ヿ가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.whiteSpace='nowrap';vis.append(box)}appendChars(box,part)});
+        text.split(/(?<= )|(?= )|(?<=[・を])/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z぀-ヿ가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.cssText='display:inline-block;white-space:nowrap';vis.append(box)}appendChars(box,part)});
       }
       h.textContent='';h.append(vis);
     }
@@ -262,12 +262,12 @@
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
     doc.querySelectorAll('[data-nav="home"],[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav==='browse'?'browse':'home';syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
-    // 桌機浮動快捷列：首頁捲過半個螢幕就淡入（站長 12-19：等首屏整個捲走才出現太慢），離首頁立即隱藏
+    // 桌機浮動快捷列：往下滑約一格滾輪才升起，樣式表同時收起頂欄（站長 12-23：常駐太擋視線）；離首頁立即隱藏
     const fab=$('#homeFabBar');
     if(fab){
       let pastHero=false;
-      const syncFab=()=>fab.classList.toggle('is-on',pastHero&&landing()&&!doc.body.dataset.side);
-      const onScroll=()=>{const next=window.scrollY>window.innerHeight*0.5;if(next!==pastHero){pastHero=next;syncFab()}};
+      const syncFab=()=>{fab.classList.toggle('is-on',pastHero&&landing()&&!doc.body.dataset.side)};
+      const onScroll=()=>{const next=window.scrollY>60;if(next!==pastHero){pastHero=next;syncFab()}};syncFab();
       window.addEventListener('scroll',onScroll,{passive:true});onScroll();
       new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
     }

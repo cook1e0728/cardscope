@@ -25,7 +25,10 @@
 | `assets/brand/rabbit-success.jpg` | 加入收藏成功提示 |
 | `assets/brand/rabbit-profile.jpg` | 頭像、底部導覽「我的」 |
 | `assets/brand/rabbit-offline.png` | 離線頁（`sw.js`） |
-| `assets/brand/rabbit-silhouette.jpg`、`cardscope-rabbit-mark.png` | 剪影標誌、「全部遊戲」圖示、PWA 圖示來源 |
+| `assets/brand/coal-lens.png`（web：`coal-lens-144.webp`、`pwa-icon-*.png`） | 網站標誌簡化版：頂欄、頁尾、App 圖示；不畫劍和寶箱（2026-12-23，agy 生圖） |
+| `assets/brand/coal-lens-face.png`（web：`coal-lens-64.png`） | 分頁小圖示：正臉＋紫色鏡片，16px 也看得出兔子 |
+| `assets/brand/coal-magnifier.png`（web：`coal-magnifier-400.webp`） | 首頁主視覺：煤炭從星空鏡片躍出；web 版裁掉下方兩成、底部是平的，要貼著搜尋框上緣放 |
+| `assets/brand/rabbit-silhouette.jpg`、`cardscope-rabbit-mark.png` | 剪影標誌、「全部遊戲」圖示 |
 | `assets/brand/guide/*.png` | 嚮導姿勢（512×512 透明 PNG，同一裁切框，換姿勢不會跳）：`wave-a/b` 揮手兩格、`talk-a/b` 說話閉口／開口、`idle`（＝talk-a 複本）、`point` 指向右邊、`cheer` 雙手歡呼；`hop-1`～`hop-4` 側面四腳跳躍（蹲、蹬、騰空、落地＝蹲的複本），已縮到 80% 和坐姿同大小，缺淺灰外框 |
 
 網頁實際載入的是 `assets/brand/web/` 的縮圖與 webp；原圖改了要重新輸出那裡的檔案。

@@ -1,4 +1,4 @@
-// 互動動效：全息閃光、收藏迸發、價格圖畫入、捲動進場、開卡轉場、手機傾斜。樣式在 look-effects.css。
+// 互動動效：全息閃光、收藏迸發、價格圖畫入、捲動進場、開卡轉場、手機傾斜、換頁轉場。樣式在 look-effects.css。
 // 全部從外面掛：事件委派＋一個 MutationObserver，不改既有渲染程式。動效三道閘門與全站一致：
 // prefers-reduced-motion、(hover:hover) and (pointer:fine)（桌面懸停）、html[data-cs-paused]（使用者的暫停開關）。
 (() => {
@@ -141,6 +141,92 @@
     if (collectBtn && !collectBtn.disabled) buzz();
     const button = target.closest(FAV);
     if (button && !button.disabled && button.getAttribute('aria-pressed') !== 'true' && motionOK()) burst(button);
+  }, true);
+
+  // ---- 7. 換頁轉場（View Transitions）----
+  // 點首頁遊戲格：那一格長大成整頁；返回首頁：縮回那一格；其他換頁只做短淡換。
+  // run（真正換頁的程式）一定只跑一次。畫面最多停 120ms 就開演，資料晚到直接補在新畫面上。
+  // 轉場中瀏覽器不讓點到底下的東西：動畫開演後一按下就跳過動畫，再點一次就點得到。
+  const TURN = { open: 280, close: 220 };
+  const landingTile = id => [...doc.querySelectorAll('body[data-view="landing"] #channels .channel')].find(n => n.dataset.ip === id);
+  const topBar = () => doc.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
+  const onScreen = node => { const box = node?.getBoundingClientRect(); return Boolean(box?.width && box.bottom > topBar() && box.top < innerHeight); };
+  let turning = null, playing = null, press = { t: -1e9, x: 0, y: 0 }, opened = press, twice = false, tapped = '', named = null;
+  const nameTile = node => { if (named) named.style.viewTransitionName = ''; named = node; if (node) node.style.viewTransitionName = 'fx-tile'; }; // 名字同時只能有一格
+  const pageNow = () => doc.body.dataset.view + doc.body.dataset.game;
+  function pageTurn(run, { kind = 'fade', id = '' } = {}) {
+    let tile = kind === 'open' || (kind === 'tap' && tapped === id) ? landingTile(id) : null;
+    tapped = '';
+    if (!motionOK() || doc.hidden || typeof doc.startViewTransition !== 'function') return run();
+    if (kind !== 'close') kind = onScreen(tile) ? 'open' : 'fade';
+    let bar = topBar(), started = false;
+    nameTile(kind === 'open' ? tile : null);
+    root.dataset.fxTurn = kind; delete root.dataset.fxNew;
+    return new Promise((resolve, reject) => {
+      const from = pageNow();
+      const turn = turning = doc.startViewTransition(async () => {
+        started = true;
+        if (turning === turn) { nameTile(null); root.dataset.fxNew = ''; } // 新畫面換另一個名字拍，新舊兩張才能各自縮放
+        try { resolve(run()); } catch (error) { reject(error); return; }
+        const until = Date.now() + 120, shown = () => pageNow() !== from && (kind !== 'open' || doc.querySelector('#selectedProduct.open .selected-product-art'));
+        while (turning === turn && !shown() && Date.now() < until) await sleep(16);
+        if (turning !== turn) return; // 已經又換頁：這次不演
+        if (pageNow() === from) { turn.skipTransition(); return; } // 換頁作廢或畫面還沒換：沒東西可演
+        if (kind === 'open') bar = topBar();
+        if (kind === 'close') {
+          tile = landingTile(id);
+          if (onScreen(tile)) nameTile(tile); else { root.dataset.fxTurn = kind = 'fade'; }
+        }
+      });
+      // 畫面沒在渲染（被遮住的分頁）時回呼不會跑：0.8 秒後放棄轉場，直接換頁（慢手機拍舊畫面就要 0.3 秒以上，不能更短）
+      setTimeout(() => { if (!started) turn.skipTransition(); }, 800);
+      turn.ready.then(() => { playing = turn; if (kind !== 'fade') zoomTile(kind, bar); }).catch(() => {});
+      turn.updateCallbackDone.catch(() => {});
+      turn.finished.catch(() => {}).finally(() => { if (playing === turn) playing = null; if (turning === turn) { nameTile(null); turning = null; delete root.dataset.fxTurn; delete root.dataset.fxNew; } });
+    });
+  }
+  // 遊戲頁的快照（頂欄另外拍，不跟著縮放）在「整頁」和「那一格」之間縮放。外框縮放、內容反向縮放，等於裁切；
+  // 只動 transform 和 opacity，卡牆正在載入、主執行緒很忙時也照樣順。位置讀瀏覽器算好的格子快照，手機網址列高度不會算錯。
+  function zoomTile(kind, bar) {
+    const open = kind === 'open', duration = TURN[kind], page = open ? 'fx-new' : 'fx-old', under = open ? 'fx-old' : 'fx-new';
+    const at = getComputedStyle(root, '::view-transition-group(fx-tile)'), all = getComputedStyle(root, `::view-transition-group(${page})`);
+    const box = new DOMMatrix(at.transform), w = parseFloat(at.width), h = parseFloat(at.height), W = parseFloat(all.width), H = parseFloat(all.height);
+    if (!(w && h && W && H)) return;
+    const frame = [], inner = [], STEPS = 20;
+    for (let i = 0; i <= STEPS; i++) {
+      const eased = 1 - (1 - i / STEPS) ** 3, p = open ? eased : 1 - eased, mix = (from, to) => from + (to - from) * p;
+      const width = mix(w, W), height = mix(h, H - bar), k = width / W * H / height;
+      frame.push({ transform: `translate(${mix(box.e, 0)}px,${mix(box.f, bar)}px) scale(${width / W},${height / H})` });
+      inner.push({ transform: `translateY(${-bar * k}px) scaleY(${k})` });
+    }
+    const parts = [], play = (part, frames, options) => {
+      const run = root.animate(frames, { duration, easing: 'linear', fill: 'both', ...options, pseudoElement: `::view-transition-${part}` });
+      run.pause(); parts.push(run);
+    };
+    const show = [{ opacity: 0 }, { opacity: 1 }], hide = [{ opacity: 1 }, { opacity: 0 }], late = { duration: 90, delay: duration - 90 };
+    play(`group(${page})`, frame); play(`image-pair(${page})`, inner);
+    play(`group(${page})`, open ? show : hide, open ? { duration: 90 } : late);
+    play(`group(${under})`, open ? [{ opacity: 1 }, { opacity: .45 }] : [{ opacity: .45 }, { opacity: 1 }]);
+    play('group(fx-tile)', open ? hide : show, open ? { duration: 110 } : late);
+    requestAnimationFrame(() => requestAnimationFrame(() => parts.forEach(run => run.play()))); // 第一格畫出來才開始跑，載入再忙也不會跳掉開頭
+  }
+  doc.addEventListener('click', event => {
+    const node = event.target.closest?.('body[data-view="landing"] #channels .channel');
+    if (!node || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    opened = press; tapped = node.dataset.ip; setTimeout(() => { tapped = ''; }, 0);
+  }, true);
+
+  // 動畫播放中按下：只跳過動畫，不代替使用者點擊。
+  // 點遊戲格後 0.6 秒內在同一處再按是連點：整下忽略，免得誤開新畫面上的卡片（鍵盤觸發的點擊 detail 是 0，不受影響）。
+  doc.addEventListener('pointerdown', event => {
+    const { timeStamp: t, clientX: x, clientY: y } = event;
+    twice = t - opened.t < 600 && Math.hypot(x - opened.x, y - opened.y) < 24;
+    press = { t, x, y };
+    if (playing && event.target === root && !twice) playing.skipTransition();
+  }, true);
+  window.addEventListener('click', event => {
+    if (twice && event.detail) { event.stopImmediatePropagation(); event.preventDefault(); }
+    twice = false;
   }, true);
 
   // ---- 3. 價格圖畫入 ----
@@ -320,7 +406,7 @@
     if (canGyro && needAsk && slot && !slot.querySelector('.fx-tilt-btn')) slot.prepend(buildTiltButton('zoom'));
     zoomPrepTimer = setTimeout(() => { if (zoomOpen() && motionOK() && !gyro) swayStart(); }, 480);
   }
-  window.CardScopeEffects = { motionOK, buzz, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt };
+  window.CardScopeEffects = { motionOK, buzz, pageTurn, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt };
   const modal = doc.getElementById('modal');
   if (modal) new MutationObserver(() => { if (!modal.classList.contains('open')) gyroStop(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
 

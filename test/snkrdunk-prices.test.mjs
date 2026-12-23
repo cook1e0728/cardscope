@@ -193,7 +193,7 @@ test('頭條：日版用鞋店 A 品估值，歐美價列在下面；台版借�
   const west = { twd: 'NT$ 965', twdNum: 965, market: 'Cardmarket', region: 'JP', regionName: '日版' };
   const a = { last: 16000, date: '2026-12-21', n: 20, tier: 'high', est: 16200, m: 20, w: 9 };
   const { headline } = await paint({ data: priced({ a }) }), html = headline({ primary: west, others: ['美國 TCGplayer NT$ 900'], viewingRegionName: '日版' });
-  assert.match(html, /日本成交行情<\/span><b class="dhp-amount">NT\$3240<\/b><\/div><div class="dhp-source">參考區間 ¥13,800～¥18,600 · 成交穩定<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥16,200 · 12-22 收集<\/div><div class="dhp-others">歐洲 Cardmarket NT\$ 965 · 美國 TCGplayer NT\$ 900<\/div>$/);
+  assert.match(html, /日本成交行情<\/span><b class="dhp-amount">NT\$3240<\/b><\/div><div class="dhp-source">參考區間 ¥13,800～¥18,600 · 成交穩定<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥16,200 · 12-22 收集<\/div><div class="dhp-others"><span class="nowrap">歐洲 Cardmarket NT\$ 965<\/span> · <span class="nowrap">美國 TCGplayer NT\$ 900<\/span><\/div>$/);
   assert.match(headline({ primary: west, viewingRegionName: '台版' }), /這是日版的價格，不是台版價格/);
   assert.doesNotMatch(headline({ primary: west, confidence: 'unreliable' }), /965/, '不可信的歐美價不列');
   assert.match(headline({}), /NT\$3240/, '沒有歐美價（其他遊戲）也有頭條');
@@ -202,7 +202,7 @@ test('頭條：日版用鞋店 A 品估值，歐美價列在下面；台版借�
 test('頭條：沒有估值時用日本最近成交，寫明日期和原因；¥1,000 上下、太久以前、收集太久的照舊用歐美價', async () => {
   const west = { twd: 'NT$ 965', market: 'Cardmarket', region: 'JP', regionName: '日版' };
   const thin = await paint({ data: priced({ a: { last: 82000, date: '2026-12-01', n: 2, m: 1, w: 30 } }) });
-  assert.match(thin.headline({ primary: west }), /日本最近成交<\/span><b class="dhp-amount">NT\$16400<\/b><\/div><div class="dhp-source">2026\/12\/01 成交 · 近 90 天只有 2 筆成交<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥82,000 · 12-22 收集<\/div><div class="dhp-others">歐洲 Cardmarket NT\$ 965<\/div>$/);
+  assert.match(thin.headline({ primary: west }), /日本最近成交<\/span><b class="dhp-amount">NT\$16400<\/b><\/div><div class="dhp-source">2026\/12\/01 成交 · 近 90 天只有 2 筆成交<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥82,000 · 12-22 收集<\/div><div class="dhp-others"><span class="nowrap">歐洲 Cardmarket NT\$ 965<\/span><\/div>$/);
   const wide = await paint({ data: priced({ a: { last: 82000, date: '2026-12-01', n: 9, m: 1, w: 30 } }) });
   assert.match(wide.headline({}), /成交價格差太多/);
   const late = await paint({ data: priced({ a: { last: 9000, date: '2026-12-01', n: 5, tier: 'mid', est: 9000 } }, Date.parse('2026-12-28T00:00:00Z')) });

@@ -918,7 +918,7 @@ test('Egress 降流：catalog／products 冷啟動優先吃 SNAPSHOT_KV（0 DB �
     assert.equal(kvStore.has('snapshot:catalog:v1'), true);
     assert.equal(kvStore.has('snapshot:products:v1'), true);
     const edgeCacheControls = [...edgeStore.values()].map(r => r.headers.get('cache-control'));
-    assert.ok(edgeCacheControls.every(cc => cc === 'public, max-age=3600, stale-while-revalidate=86400'));
+    assert.ok(edgeCacheControls.every(cc => cc === 'public, max-age=25200'));
   }
 
   // 全新冷啟動 isolate（清空 Edge Cache，只留 SNAPSHOT_KV）：對兩庫皆為 0 次 DB 請求
