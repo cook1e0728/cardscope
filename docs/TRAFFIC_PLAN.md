@@ -71,7 +71,7 @@
 
 ### 第 1 級：發文宣傳前（免費）
 1. **已完成（2026-12-23）：遊戲王卡圖（14,555 張、383 MB）搬到 R2，由 `img.cardseektcg.com` 送出**，不經 Worker、不經 Supabase。R2 免費 10 GB、流量不收費。實測第一次開約 0.25 秒（原本 0.55 秒）。上表「Supabase 圖片／月」是搬之前的數字，搬完後遊戲王這部分趨近 0。
-2. **Cloudflare 後台加一條 WAF 規則**（站長操作）：在 Worker 之前就擋掉爬蟲的 `/api/` 請求，才不會算進每天 10 萬次。Security → WAF → Custom rules，動作 Block：
+2. **已完成（2026-12-23）：Cloudflare 後台加一條 WAF 規則**：在 Worker 之前就擋掉爬蟲的 `/api/` 請求，才不會算進每天 10 萬次。Security → WAF → Custom rules，動作 Block：
    ```
    (starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/api/images/") and (lower(http.user_agent) contains "meta-webindexer" or lower(http.user_agent) contains "meta-externalagent" or lower(http.user_agent) contains "semrushbot"))
    ```
