@@ -62,6 +62,23 @@ function fakeDocument() {
   return { listeners, querySelectorAll: () => [], addEventListener: (type, fn, capture) => listeners.push({ type, fn, capture: Boolean(capture) }), dispatch: (type, event) => listeners.filter(l => l.type === type).forEach(l => l.fn(event)) };
 }
 
+test('loadWhenNear: 快捲到才換上真正的圖片網址，每張只換一次；沒有 IntersectionObserver 就直接載', async () => {
+  const source = await readFile(new URL('ui-actions.js', root), 'utf8');
+  const image = src => ({ dataset: { src }, src: '', getAttribute: name => ({ width: '220', height: '307' })[name], removeAttribute(name) { if (name === 'data-src') delete this.dataset.src; } });
+  const load = Observer => { const window = {}; vm.runInContext(source, vm.createContext({ document: fakeDocument(), window, ...(Observer ? { IntersectionObserver: Observer } : {}) })); return window.loadWhenNear; };
+  let seen;
+  class Observer { constructor(fn, options) { this.fn = fn; this.options = options; this.targets = new Set(); seen = this; } observe(x) { this.targets.add(x); } unobserve(x) { this.targets.delete(x); } }
+  const near = image('https://x/near.png'), far = image('https://x/far.png');
+  load(Observer)({ querySelectorAll: () => [near, far] }, '0px');
+  assert.equal(seen.options.rootMargin, '0px'); assert.match(near.src, /^data:image\/svg\+xml,.*viewBox='0 0 220 307'/, '同比例佔位，版面不跳動');
+  seen.fn([{ target: near, isIntersecting: true }, { target: far, isIntersecting: false }]);
+  assert.equal(near.src, 'https://x/near.png'); assert.equal(near.dataset.src, undefined); assert.match(far.src, /^data:/); assert.deepEqual([...seen.targets], [far]);
+  const again = image('https://x/near.png'), next = load(Observer); next({ querySelectorAll: () => [again] }); seen.fn([{ target: again, isIntersecting: true }]);
+  const repaint = image('https://x/near.png'); next({ querySelectorAll: () => [repaint] }); assert.equal(repaint.src, 'https://x/near.png', '載過的圖重畫時直接換上，不閃');
+  const old = image('https://x/old.png'); load(null)({ querySelectorAll: () => [old] }); assert.equal(old.src, 'https://x/old.png');
+  assert.doesNotThrow(() => load(Observer)(null));
+});
+
 test('ui-actions.js: data-do clicks reach the current window function; unknown actions and non-functions are ignored; image errors are handled in the capture phase', async () => {
   const document = fakeDocument(), calls = [], timers = [], window = { choose: id => calls.push(['choose', id]), openCard: id => calls.push(['openCard', id]), openProduct: id => calls.push(['openProduct', id]), chooseProductCategory: id => calls.push(['cat', id]), alert: () => calls.push(['BAD']) };
   vm.runInContext(await readFile(new URL('ui-actions.js', root), 'utf8'), vm.createContext({ document, window, setTimeout: (fn, ms) => timers.push([fn, ms]), Object }));

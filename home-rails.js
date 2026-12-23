@@ -6,6 +6,8 @@
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const HOT_LIMIT=12,MOVERS_DESKTOP_N=5,EVENTS_N=6,COVER_INTERVAL=6000;
   const shared=()=>root.priceMoversShared;
+  // 小縮圖也是官方原檔（單張可到 2.3 MB）：快捲到才載（loadWhenNear 在 ui-actions.js）
+  const near=html=>html.replace('<img src=','<img data-src=');
   const ln=row=>typeof root.localName==='function'?root.localName(row):''; // i18n.js：卡名依介面語系，中文介面回空字串
   const pad2=n=>String(n).padStart(2,'0');
   const gameName=id=>{const n=(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';return n?t(n):''};
@@ -110,12 +112,12 @@
     const castCount=Math.min(3,Math.max(0,total-1));
     const castHtml=castCount?`<div class="ms-cast"><span class="ms-cast-label">${t('同場收錄')}</span><div class="ms-cast-list" aria-label="${esc(t('同場收錄熱門卡片'))}">${Array.from({length:castCount},(_,offset)=>{
       const subIdx=(cur+offset+1)%total,sub=cards[subIdx],subName=ln(sub)||sub.name||sub.nameJa||sub.cardNumber||t('未命名卡片');
-      return `<button type="button" class="ms-cast-card" data-cover-zoom="${subIdx}" aria-label="${esc(t('放大檢視 {name}',{name:subName}))}"><span class="ms-cast-art">${shared().image(sub.imageUrl,'')}</span><span class="ms-cast-name">${esc(subName)}</span></button>`;
+      return `<button type="button" class="ms-cast-card" data-cover-zoom="${subIdx}" aria-label="${esc(t('放大檢視 {name}',{name:subName}))}"><span class="ms-cast-art">${near(shared().image(sub.imageUrl,''))}</span><span class="ms-cast-name">${esc(subName)}</span></button>`;
     }).join('')}</div></div>`:'';
 
     const tocHtml=`<div class="ms-toc" aria-label="${esc(t('熱門卡片目次'))}"><span class="ms-toc-label">${t('目次')}</span><div class="ms-toc-list" role="list">${cards.map((item,idx)=>{
       const itemName=ln(item)||item.name||item.nameJa||item.cardNumber||t('未命名卡片'),on=idx===cur;
-      return `<button type="button" class="ms-toc-item${on?' is-active':''}" role="listitem" data-cover-pick="${idx}"${on?' aria-current="true"':''} aria-label="${esc(t('切換到 No.{num} {name}',{num:pad2(idx+1),name:itemName}))}"><span class="ms-toc-thumb">${shared().image(item.imageUrl,'')}</span><span class="ms-toc-num mono-num">${pad2(idx+1)}</span></button>`;
+      return `<button type="button" class="ms-toc-item${on?' is-active':''}" role="listitem" data-cover-pick="${idx}"${on?' aria-current="true"':''} aria-label="${esc(t('切換到 No.{num} {name}',{num:pad2(idx+1),name:itemName}))}"><span class="ms-toc-thumb">${near(shared().image(item.imageUrl,''))}</span><span class="ms-toc-num mono-num">${pad2(idx+1)}</span></button>`;
     }).join('')}</div></div>`;
 
     return `<div class="ms" tabindex="0" role="region" aria-roledescription="${esc(t('雜誌封面跨頁'))}" aria-label="${esc(t('熱門卡片封面跨頁，可用左右方向鍵或下方目次切換'))}">${head}`+
@@ -322,7 +324,7 @@
       const cards=resolveHotCoverCards(state.hot,prizesForCover,HOT_LIMIT).cards;
       if(cards.length)state.coverIndex=((state.coverIndex%cards.length)+cards.length)%cards.length;
       else state.coverIndex=0;
-      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);
+      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);root.loadWhenNear?.(node);
       node.hidden=false;
       if(dir&&motionAllowed()){
         const spread=node.querySelector?.('.ms-spread');
