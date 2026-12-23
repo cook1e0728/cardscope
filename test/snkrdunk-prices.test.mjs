@@ -32,6 +32,10 @@ test('行情頁排行：全部遊戲合併後重新排名，只取前幾名', as
   assert.deepEqual(ids('all', 'ratio', 2), ['a', 'c']);
   assert.deepEqual(ids('yugioh', 'ratio'), ['c']);
   assert.deepEqual(ids('all', 'up'), []);
+  const up = { pokemon: { up: [{ id: 'a', grade: 'a', to: 9999, pct: 9 }, { id: 'b', grade: 'psa10', to: 10000, pct: 8 }, { id: 'c', grade: 'psa10', to: 50000, pct: 7 }], ratio: [{ id: 'r', times: 2 }] } };
+  const pick = (kind, options) => Array.from(sandbox.window.ShopRank.shopRows(up, 'all', kind, 10, options), row => row.id);
+  assert.deepEqual([pick('up', { grade: 'psa10' }), pick('up', { band: 'low' }), pick('up', { grade: 'psa10', band: 'mid' }), pick('up', { band: 'top' })], [['b', 'c'], ['a'], ['b'], ['c']]);
+  assert.deepEqual(pick('ratio', { grade: 'a', band: 'top' }), ['r'], '倍數一列有兩種等級，不套用這兩項篩選');
 });
 
 test('輪流重查：有 at 的卡用自己的收集日期，過期只影響那張', () => {
@@ -75,7 +79,7 @@ async function paint({ id = 'jp1', card = { game: { id: 'pokemon' }, printings: 
   const slot = { hidden: true, isConnected: true, innerHTML: '' }, main = { href: 'search' }, asked = [];
   const context = vm.createContext({
     window: timeline.window, t: (key, vars) => key.replace(/\{(\w+)\}/g, (m, n) => vars?.[n] ?? m), e: text => String(text).replace(/</g, '&lt;'),
-    jpyText: value => `¥${value}`, loadJpyRate: async () => {}, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; }
+    yenText: value => `¥${value.toLocaleString('en-US')}`, jpyTwd: value => `NT$${value * 0.2}`, Date: class extends Date { static now() { return NOW; } }, loadJpyRate: async () => {}, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; }
   });
   vm.runInContext(source.match(/^function cardGameId.*$/m)[0], context);
   const start = source.indexOf('const SNK_ART=');
@@ -91,29 +95,55 @@ test('上次的價格：格式正確才帶，漲跌寫出方向和日期', async
   const { innerHTML } = (await paint({ data: snkrdunkPrice({ ...saved, cards }, 'up', NOW) })).slot;
   assert.match(innerHTML, /cr-up">▲ \+20\.0%（和 12\/21 比）/);
   assert.equal(innerHTML.match(/snk-change/g).length, 1, 'PSA10 沒變就不寫');
-  assert.match(innerHTML, /A 品的 2\.5 倍/);
 });
 
-test('成交價：格式正確才帶；寫出日期、中位數，倍數改用成交價，太久以前的要標明', async () => {
-  const a = { last: 9000, date: '2026-12-21', mid: 10000, n: 11 }, sold = { a, psa10: { last: 40000, date: '2026-12-01', mid: 42000, n: 3 } };
-  const priced = value => snkrdunkPrice({ ...saved, cards: { x: { item: 1, a: 8500, psa10: 99999, sold: value } } }, 'x', NOW);
-  assert.deepEqual(priced(sold).sold, sold);
+const priced = (value, now = NOW) => snkrdunkPrice({ ...saved, cards: { x: { item: 1, a: 8500, psa10: 99999, sold: value } } }, 'x', now);
+
+test('估值：格式正確才帶，區間照可信度；收集日超過 5 天降一級', () => {
+  const a = { last: 9000, date: '2026-12-21', mid: 10000, n: 11, tier: 'high', est: 9500, m: 6, w: 30 }, psa10 = { last: 40000, date: '2026-12-01', n: 3, tier: 'mid', est: 41000, m: 20, w: 4 };
+  assert.deepEqual(priced({ a, psa10 }).sold, {
+    a: { last: 9000, date: '2026-12-21', n: 11, tier: 'high', est: 9500, low: 8080, high: 10900, w: 30, m: 6 },
+    psa10: { last: 40000, date: '2026-12-01', n: 3, tier: 'mid', est: 41000, low: 30800, high: 51300, w: 4, m: 20 }
+  });
+  const day = Date.parse('2026-12-27T00:00:00Z');
+  assert.equal(priced({ a, psa10 }, day).sold.a.tier, 'high', '第 5 天還不降');
+  const late = priced({ a, psa10 }, day + 1).sold;
+  assert.deepEqual([late.a.tier, late.a.low, late.psa10.tier, late.psa10.est, late.psa10.late], ['mid', 7130, undefined, undefined, true]);
   assert.equal(priced({ a: { last: '<b>', date: '2026-12-21' }, psa10: { last: 5, date: 'x' } }).sold, undefined);
-  assert.equal(snkrdunkPrice({ ...saved, cards: { x: { item: 1, a: null, psa10: null, sold } } }, 'x', NOW).sold.a.last, 9000, '沒人在賣也有成交價');
-  const html = async value => (await paint({ data: priced(value) })).slot.innerHTML;
-  const full = await html(sold);
-  assert.match(full, /A 品 最近成交 ¥9000<\/b> 2026\/12\/21<br>近 90 天 11 筆中位數 ¥10000<br>最低開價 ¥8500[\s\S]*PSA10 最近成交 ¥40000[\s\S]*PSA10 成交價是 A 品的 4\.2 倍[\s\S]*成交紀錄和賣家最低開價；2026-12-22 收集/);
-  const old = await html({ a: { last: 700, date: '2025-01-02' } });
-  assert.match(old, /¥700<\/b> 2025\/01\/02，已超過 90 天<br>最低開價 ¥8500/);
-  assert.match(old, /PSA10 開價是 A 品的 11\.8 倍/, '成交筆數不夠時用開價');
-  assert.doesNotMatch(full + old, /undefined|null|NaN/);
+  for (const bad of [{ tier: 'constructor' }, { tier: '<b>' }, { est: '<b>' }, { w: 31 }, { week: ['<b>'] }, { week: Array(13).fill('<b>') }]) {
+    const deal = priced({ a: { ...a, ...bad } }).sold.a;
+    assert.doesNotMatch(JSON.stringify(deal), /<b>|constructor|NaN|"w":31/, JSON.stringify(bad));
+  }
+  assert.equal(snkrdunkPrice({ ...saved, cards: { x: { item: 1, a: null, psa10: null, sold: { a } } } }, 'x', NOW).sold.a.last, 9000, '沒人在賣也有成交價');
+});
+
+test('卡片頁：估值、區間、可信度、賣出筆數、倍數；估不出來寫原因', async () => {
+  const html = async (value, options) => (await paint({ data: priced(value), ...options })).slot.innerHTML;
+  const full = await html({ a: { last: 9000, date: '2026-12-21', n: 11, tier: 'high', est: 9500, m: 6, w: 30 }, psa10: { last: 40000, date: '2026-12-22', n: 20, tier: 'mid', est: 41000, m: 20, w: 4 } });
+  assert.match(full, /A 品<\/h4><p>行情估值<\/p><p class="snk-est"><b>¥9,500<\/b> <span>約 NT\$1900<\/span><\/p><p>參考區間 ¥8,080～¥10,900<\/p><p class="snk-tier" data-tier="high">成交穩定<[\s\S]*¥9,000 <span>2026\/12\/21（1 天前）<[\s\S]*近 30 天 6 筆[\s\S]*最低開價<\/dt><dd>¥8,500/);
+  assert.match(full, /PSA10<\/h4>[\s\S]*區間較寬<[\s\S]*2026\/12\/22<\/span>[\s\S]*近 4 天至少 20 筆[\s\S]*PSA10 約是 A 品的 4\.3 倍[\s\S]*成交紀錄和賣家最低開價；2026-12-22 收集/);
+  const old = await html({ a: { last: 700, date: '2025-01-02', m: 0, w: 30 }, psa10: { last: 700, date: '2026-12-01', n: 2, m: 1, w: 30 } });
+  assert.match(old, /暫不估價<\/b><\/p><p>近 90 天沒有成交[\s\S]*¥700 [\s\S]*近 30 天 0 筆[\s\S]*近 90 天只有 2 筆成交/);
+  const split = await html({ a: { last: 700, date: '2026-12-01', n: 5, m: 1, w: 30 } });
+  assert.match(split, /成交價格差太多[\s\S]*PSA10<\/h4><p class="snk-est snk-none"><b>暫不估價<\/b><\/p><p>沒有成交紀錄/);
+  assert.match(await html(null, { data: priced({ a: { last: 700, date: '2026-12-21', n: 5, tier: 'mid', est: 700 } }, Date.parse('2026-12-28T00:00:00Z')) }), /資料好幾天沒更新/);
+  assert.doesNotMatch(old + split, /倍/, '有一邊估不出來就不算倍數');
+  assert.doesNotMatch(full + old + split, /undefined|null|NaN|snk-weeks/);
+});
+
+test('走勢：4 個點以上才畫，空的那週跳過；文字說明寫出頭尾與高低', async () => {
+  const week = [null, 1000, 1100, null, 1200, null, null, null, null, null, null, null, 1500], deal = { last: 1500, date: '2026-12-21', n: 9, tier: 'high', est: 1500, m: 9, w: 30 };
+  const { innerHTML } = (await paint({ data: priced({ a: { ...deal, week }, psa10: { ...deal, week: week.map((v, i) => (i < 4 ? null : v)) } }) })).slot;
+  assert.equal(innerHTML.match(/<svg viewBox="0 0 300 90"/g).length, 1, 'PSA10 只有 2 個點不畫');
+  assert.match(innerHTML, /aria-label="A 品 每週成交中位數：10\/06 是 ¥1,000，12\/22 是 ¥1,500；最高 ¥1,500，最低 ¥1,000"><polyline points="30\.0,80\.0 54\.0,66\.0 102\.0,52\.0 294\.0,10\.0"\/>/);
+  assert.equal(innerHTML.match(/<circle /g).length, 4);
 });
 
 test('卡片頁：日版顯示 A 品與 PSA10、標明不是成交價，按鈕連到商品頁', async () => {
   const { slot, main, asked } = await paint();
   assert.deepEqual(asked, ['/api/snkrdunk-prices?card=jp1']);
   assert.equal(slot.hidden, false);
-  assert.match(slot.innerHTML, /A 品<\/b> 最低開價 ¥15222[\s\S]*PSA10<\/b> 最低開價 ¥36000[\s\S]*不是成交價；2026-12-22 收集/);
+  assert.match(slot.innerHTML, /A 品<\/h4>[\s\S]*沒有成交紀錄[\s\S]*最低開價<\/dt><dd>¥15,222[\s\S]*PSA10<\/h4>[\s\S]*最低開價<\/dt><dd>¥36,000[\s\S]*不是成交價；2026-12-22 收集/);
   assert.equal(main.href, 'https://snkrdunk.com/apparels/886017');
 });
 
@@ -123,7 +153,7 @@ test('卡片頁：其他遊戲日版、台版都用自己的 ID；遊戲王逐�
   const version = { no: 'YAC1-JP073', rarity: 'SE', note: 'manga-mono', item: 904789, a: 9000, psa10: 42500 };
   const { slot, main } = await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: [version, { ...version, item: 'javascript:1', no: 'BAD' }, { ...version, note: '', rarity: 'UR', psa10: null }] } });
   assert.equal(slot.hidden, false);
-  assert.match(slot.innerHTML, /href="https:\/\/snkrdunk\.com\/apparels\/904789"[^>]*>YAC1-JP073 SE · 漫畫風黑白版<[\s\S]*A 品<\/b> 最低開價 ¥9000[\s\S]*PSA10<\/b> 最低開價 ¥42500[\s\S]*>YAC1-JP073 UR</);
+  assert.match(slot.innerHTML, /href="https:\/\/snkrdunk\.com\/apparels\/904789"[^>]*>YAC1-JP073 SE · 漫畫風黑白版<[\s\S]*A 品<\/h4>[\s\S]*最低開價<\/dt><dd>¥9,000[\s\S]*PSA10<\/h4>[\s\S]*最低開價<\/dt><dd>¥42,500[\s\S]*>YAC1-JP073 UR</);
   assert.doesNotMatch(slot.innerHTML, /BAD|undefined|null/);
   assert.match(slot.innerHTML, /<details class="snk-guide">[\s\S]*A 是最好的一級/);
   assert.equal(main.href, 'search', '多版本時按鈕維持搜尋');
@@ -142,4 +172,11 @@ test('卡片頁：寶可夢台版只借唯一對應的日版；沒資料、已�
     assert.equal(slot.hidden, true);
     assert.equal(main.href, 'search');
   }
+});
+
+test('估值說明的連結：頁面名稱有效，錨點在 index.html 裡', async () => {
+  const [ui, nav, html] = await Promise.all(['../ui-enhancements.js', '../navigation-state.js', '../index.html'].map(file => readFile(new URL(file, import.meta.url), 'utf8')));
+  const [, view, anchor] = ui.match(/\?view=(\w+)#(snk\w+)/);
+  assert.ok(nav.match(/const SITE_VIEWS=\[(.*?)\]/)[1].includes(`'${view}'`), view);
+  assert.ok(html.includes(`id="${anchor}"`), anchor);
 });

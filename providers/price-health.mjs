@@ -68,9 +68,18 @@ const rpc = (db, name, args = {}) => db(`/rpc/${name}`, { method: 'POST', body: 
 const cardName = row => row.name_zh || row.name_ja || row.name_en || '';
 const cardLink = id => `https://cardseektcg.com/?card=${encodeURIComponent(id)}`;
 
-export function healthMarkdown({ fx, jumps, staleness, sample, audit, date }) {
+// 鞋店價格由站長的電腦每天寫進 KV；電腦沒開或收集失敗時，網站第 7 天會整批消失，所以落後 2 天就亮紅燈（ADR 0069）。
+export async function snkrdunkFreshness({ fetchFn = globalThis.fetch, now = Date.now, site }) {
+  const response = await fetchFn(`${site}/api/snkrdunk-prices?rank=1`, { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const collectedAt = (await response.json())?.data?.collectedAt || null;
+  return { collectedAt, late: !collectedAt || now() - Date.parse(collectedAt) > 2.5 * 86400000 };
+}
+
+export function healthMarkdown({ fx, jumps, staleness, sample, audit, snkrdunk, date }) {
   const lines = [`# 價格健檢 ${date}`, ''];
   lines.push('## 匯率', fx.status === 'saved' ? `已寫入 ${fx.rateDate}：EUR ${fx.rates.EUR.toFixed(2)}、USD ${fx.rates.USD.toFixed(2)}、JPY ${fx.rates.JPY.toFixed(4)}` : fx.status === 'jump' ? `⚠️ ${fx.currency} 從 ${fx.before} 跳到 ${fx.after}，超過 5%，沒寫入，請人工確認` : `⚠️ 抓匯率失敗：${fx.error}`, '');
+  lines.push('## 鞋店價格', snkrdunk.error ? `⚠️ 查不到：${snkrdunk.error}` : snkrdunk.late ? `⚠️ ${snkrdunk.collectedAt ? `停在 ${snkrdunk.collectedAt}` : '網站上沒有資料'}，請檢查站長電腦的排程 SnkrdunkDailyCards（output/每日紀錄.log）。` : `最新收集日 ${snkrdunk.collectedAt}`, '');
   lines.push('## 各來源停更', '| 來源 | 有價格的卡 | 超過 7 天沒更新 | 最新一天 |', '| --- | ---: | ---: | --- |');
   for (const row of staleness) lines.push(`| ${row.provider} | ${row.cards} | ${row.stale_7d}（${row.cards ? Math.round(row.stale_7d / row.cards * 100) : 0}%） | ${row.latest} |`);
   lines.push('', `## 近 2 天漲跌超過 40%（${jumps.length} 筆）`);
@@ -100,8 +109,10 @@ export async function runPriceHealth({ db, fetchFn = globalThis.fetch, now = Dat
   const [jumps, staleness] = await Promise.all([rpc(db, 'price_health_jumps', { p_days: 2, p_pct: 40, p_min: 10, p_limit: 30 }), rpc(db, 'price_health_staleness')]);
   const sample = new Date(now()).getUTCDay() === 1 ? await rpc(db, 'price_health_sample') : null;
   const audit = sample ? await cardmarketAudit(sample, fetchFn, site).catch(error => ({ error: error?.message || String(error) })) : null;
-  const markdown = healthMarkdown({ fx, jumps: jumps || [], staleness: staleness || [], sample, audit, date: new Date(now()).toISOString().slice(0, 10) });
+  const snkrdunk = await snkrdunkFreshness({ fetchFn, now, site }).catch(error => ({ error: error?.message || String(error) }));
+  const markdown = healthMarkdown({ fx, snkrdunk, jumps: jumps || [], staleness: staleness || [], sample, audit, date: new Date(now()).toISOString().slice(0, 10) });
   log.log(markdown);
-  // 匯率寫不進去才算失敗（亮紅燈）；異常價格只是清單，不算失敗。
-  return { status: fx.status === 'saved' ? 'completed' : 'failed', error: fx.status === 'saved' ? undefined : `FX_${fx.status}`, jumps: (jumps || []).length, markdown };
+  // 匯率寫不進去、鞋店價格停更才算失敗（亮紅燈）；異常價格只是清單，網站一時連不上也不算。
+  const error = fx.status !== 'saved' ? `FX_${fx.status}` : snkrdunk.late ? 'SNKRDUNK_STALE' : undefined;
+  return { status: error ? 'failed' : 'completed', error, jumps: (jumps || []).length, markdown };
 }

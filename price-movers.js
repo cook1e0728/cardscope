@@ -84,30 +84,37 @@
     up:{label:t('漲最多'),value:r=>r.pct,big:r=>`▲ +${r.pct.toFixed(1)}%`,tone:'cr-up',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r.to)}`},
     down:{label:t('跌最多'),value:r=>-r.pct,big:r=>`▼ −${Math.abs(r.pct).toFixed(1)}%`,tone:'cr-down',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r.to)}`},
     ratio:{label:t('PSA10 價差'),value:r=>r.times,big:r=>t('{n} 倍',{n:r.times.toFixed(1)}),small:r=>`${gradeName('a')} ${yen(r.soldA)} / PSA10 ${yen(r.soldPsa10)}`},
+    hot:{label:t('賣最快'),value:r=>r.m/r.w,big:r=>r.w<30?t('{w} 天 {n}+ 筆',{w:r.w,n:r.m}):t('30 天 {n} 筆',{n:r.m}),small:r=>`${gradeName(r.grade)} ${yen(r.to)}`},
     high:{label:t('開價最高'),value:r=>Math.max(r.a||0,r.psa10||0),big:r=>yen(Math.max(r.a||0,r.psa10||0)),small:r=>gradeName((r.psa10||0)>=(r.a||0)?'psa10':'a')}
   });
   const shopGames=()=>({pokemon:t('寶可夢'),onepiece:t('航海王'),yugioh:t('遊戲王'),'dragonball-fw':t('七龍珠超'),'union-arena':'UNION ARENA','weiss-schwarz':t('黑白雙翼')});
+  // 漲跌和賣最快一列是一張卡的一種等級，可以再依等級、價位篩選；另外兩種排行沒有這兩項。
+  const SHOP_BANDS={all:[0,Infinity],low:[0,10000],mid:[10000,50000],top:[50000,Infinity]};
   // 純函式：選一個遊戲或全部，依這種排行由高到低取前 10 名。
-  function shopRows(games,game,kind,limit=10){
-    const value=shopKinds()[kind].value;
-    return Object.entries(games||{}).filter(([id])=>game==='all'||id===game).flatMap(([id,lists])=>(lists?.[kind]||[]).map(row=>({...row,game:id}))).sort((x,y)=>value(y)-value(x)).slice(0,limit);
+  function shopRows(games,game,kind,limit=10,{grade='all',band='all'}={}){
+    const value=shopKinds()[kind].value,[from,to]=SHOP_BANDS[band];
+    return Object.entries(games||{}).filter(([id])=>game==='all'||id===game).flatMap(([id,lists])=>(lists?.[kind]||[]).map(row=>({...row,game:id}))).filter(row=>!row.grade||(grade==='all'||row.grade===grade)&&row.to>=from&&row.to<to).sort((x,y)=>value(y)-value(x)).slice(0,limit);
   }
-  let shopPending=null,shopPick={kind:'',game:'all'};
+  let shopPending=null,shopPick={kind:'',game:'all',grade:'all',band:'all'};
   function drawShopRank(section,data){
     const kinds=shopKinds(),names=shopGames(),games=data.games;
     if(!shopPick.kind)shopPick.kind=Object.keys(kinds).find(kind=>shopRows(games,'all',kind).length>=3)||'high';
-    const rows=shopRows(games,shopPick.game,shopPick.kind),kind=kinds[shopPick.kind];
-    const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('SNKRDUNK 近 90 天成交中位數，兩種等級都要有 3 筆以上；{date} 收集。',{date}):t('SNKRDUNK 近 90 天成交，較新的一半和較舊的一半比中位數，要有 6 筆以上；{date} 收集。',{date});
+    const rows=shopRows(games,shopPick.game,shopPick.kind,10,shopPick),kind=kinds[shopPick.kind];
+    const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('依 SNKRDUNK 成交算出的行情估值，兩種等級都估得出來才列；{date} 收集。',{date}):shopPick.kind==='hot'?t('依 SNKRDUNK 每天平均成交筆數排序；來源最多只給 20 筆，標「+」的可能更多；{date} 收集。',{date}):t('SNKRDUNK 成交中位數，近 14 天和 28～59 天前比，兩段都要有 4 筆以上，只列差 10% 以上的。這是已經發生的變動，不是預測；{date} 收集。',{date});
     const seg=(key,label,options)=>`<div class="seg-group" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
+    const pick=(key,label,options)=>`<label>${esc(label)}<select data-shop-pick="${key}">${options.map(([id,text])=>`<option value="${id}"${shopPick[key]===id?' selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
     const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
       `<span class="shop-rank-name"><b>${esc(ln(row)||row.nameZh||row.nameJa||row.no)}</b><small>${esc([shopPick.game==='all'?names[row.game]:'',row.no].filter(Boolean).join(' · '))}</small></span>`+
       `<span class="shop-rank-value"><b class="${kind.tone||''}">${esc(kind.big(row))}</b><small>${esc(kind.small(row))}</small></span></a></li>`;
     section.innerHTML=`<div class="title"><div><h2>${t('鞋店行情排行')}</h2><span class="meta">${note}</span></div></div>`+
-      `<div class="shop-rank-tools">${seg('kind',t('排行方式'),Object.entries(kinds).map(([id,k])=>[id,k.label]))}${seg('game',t('遊戲'),[['all',t('全部')],...Object.keys(names).filter(id=>games[id]).map(id=>[id,names[id]])])}</div>`+
+      `<div class="shop-rank-tools">${seg('kind',t('排行方式'),Object.entries(kinds).map(([id,k])=>[id,k.label]))}${seg('game',t('遊戲'),[['all',t('全部')],...Object.keys(names).filter(id=>games[id]).map(id=>[id,names[id]])])}${kind===kinds.ratio||kind===kinds.high?'':`<div class="shop-rank-filters">${pick('grade',t('等級'),[['all',t('全部')],['a',t('A 品')],['psa10','PSA10']])}${pick('band',t('價位'),[['all',t('全部')],['low',t('¥10,000 以下')],['mid','¥10,000～50,000'],['top',t('¥50,000 以上')]])}</div>`}</div>`+
       (rows.length?`<ol class="shop-rank">${rows.map(item).join('')}</ol>`:`<div class="trend-empty" role="status"><b>${t('這個排行目前沒有卡')}</b>${shopPick.kind==='high'?'':`<p class="meta">${t('成交筆數不夠的卡不列入，資料會每天累積。')}</p>`}</div>`);
     section.querySelectorAll('[data-shop-kind],[data-shop-game]').forEach(button=>button.addEventListener('click',()=>{
       const key=button.dataset.shopKind?'kind':'game';shopPick[key]=button.dataset.shopKind||button.dataset.shopGame;
       drawShopRank(section,data);section.querySelector(`[data-shop-${key}][aria-pressed="true"]`)?.focus();
+    }));
+    section.querySelectorAll('[data-shop-pick]').forEach(select=>select.addEventListener('change',()=>{
+      shopPick[select.dataset.shopPick]=select.value;drawShopRank(section,data);section.querySelector(`[data-shop-pick="${select.dataset.shopPick}"]`)?.focus();
     }));
   }
   root.renderShopRank=()=>{

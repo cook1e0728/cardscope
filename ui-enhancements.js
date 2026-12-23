@@ -201,14 +201,43 @@ const SNK_ART={
 };
 function snkGuideMarkup(){
   const row=(art,title,text)=>`<li><svg viewBox="0 0 16 16" width="48" height="48" aria-hidden="true" shape-rendering="crispEdges">${SNK_ART[art]}</svg><span><b>${title}</b>${text}</span></li>`;
-  return `<details class="snk-guide"><summary>${t('A 品、PSA10 是什麼？')}</summary><ul>${
+  return `<details class="snk-guide"><summary>${t('A 品、PSA10、估值是什麼？')}</summary><ul>${
     row('raw',t('A 品'),t('沒有送鑑定的單卡。賣家從 A～D 選狀態，A 是最好的一級。'))}${
     row('slab','PSA10',t('送 PSA 鑑定拿到最高的 10 分，封在硬殼裡，通常比較貴。'))}${
     row('tag',t('賣家最低開價'),t('收集當天最低的標價，不是成交價，也不含運費和手續費。'))}${
-    row('tag',t('成交價'),t('真的賣出的單張價格。中位數是近 90 天的成交由低到高排，取中間那個。'))}</ul></details>`;
+    row('tag',t('行情估值'),t('最後一筆成交和最近 5 筆中位數的平均，只用成交價，不看開價，也不預測漲跌。成交太少或價格差太多就不估。'))}</ul><p><a href="/?view=privacy#snkPriceMethod" data-spa>${t('估值怎麼算、有哪些限制')}</a></p></details>`;
 }
 // 鞋店成交價與賣家最低開價（ADR 0068）：寶可夢台版卡借唯一對應的日版，其他遊戲的日版、台版是同一個卡片 ID。
 // 有資料時按鈕改連到那張卡的商品頁；遊戲王一頁有很多版本，逐項列出各自的連結，按鈕維持搜尋。
+// 一個等級一格：行情估值、參考區間、最近成交、賣得快不快、最低開價（ADR 0069）。估不出來要寫原因，不留空白。
+function snkGradeMarkup(label,deal,ask,collectedAt){
+  const row=(name,value)=>value?`<div><dt>${e(name)}</dt><dd>${value}</dd></div>`:'';
+  let head='';
+  if(deal?.tier){
+    const twd=jpyTwd(deal.est);
+    head=`<p>${t('行情估值')}</p><p class="snk-est"><b>${e(yenText(deal.est))}</b>${twd?` <span>${e(t('約 {amount}',{amount:twd}))}</span>`:''}</p><p>${e(t('參考區間 {low}～{high}',{low:yenText(deal.low),high:yenText(deal.high)}))}</p><p class="snk-tier" data-tier="${deal.tier==='high'?'high':'mid'}">${deal.tier==='high'?t('成交穩定'):t('區間較寬')}</p>`;
+  }else if(deal){
+    const why=deal.late?t('資料好幾天沒更新'):!deal.n?t('近 90 天沒有成交'):deal.n<3?t('近 90 天只有 {n} 筆成交',{n:deal.n}):t('成交價格差太多');
+    head=`<p class="snk-est snk-none"><b>${t('暫不估價')}</b></p><p>${e(why)}</p>`;
+  }else head=`<p class="snk-est snk-none"><b>${t('暫不估價')}</b></p><p>${t('沒有成交紀錄')}</p>`;
+  const days=deal?Math.floor((Date.parse(collectedAt)-Date.parse(deal.date))/86400000):0;
+  return `<section class="snk-grade"><h4>${e(label)}</h4>${head}<dl>${
+    row(t('最近成交'),deal&&`${e(yenText(deal.last))} <span>${e(deal.date.replace(/-/g,'/'))}${days>0?e(t('（{n} 天前）',{n:days})):''}</span>`)}${
+    row(t('賣出'),deal?.w?e(deal.w<30?t('近 {w} 天至少 {n} 筆',{w:deal.w,n:deal.m}):t('近 30 天 {n} 筆',{n:deal.m})):'')}${
+    row(t('最低開價'),ask)}</dl></section>`;
+}
+// 近 13 週每週成交中位數；少於 2 筆的那週沒有點，直接連到下一點。上下至少留一成，小波動不會看起來像大漲大跌。
+function snkWeeksMarkup(sold,collectedAt){
+  const day=i=>new Date(Date.parse(collectedAt)-(12-i)*7*86400000).toISOString().slice(5,10).replace('-','/');
+  const charts=[['a',t('A 品')],['psa10','PSA10']].map(([k,label])=>{
+    const points=(sold[k]?.week||[]).map((value,i)=>({value,i})).filter(p=>p.value);if(points.length<4)return '';
+    const values=points.map(p=>p.value),top=Math.max(...values),bottom=Math.min(...values),middle=(top+bottom)/2,hi=Math.max(top,middle*1.1),lo=Math.min(bottom,middle*.9);
+    const x=i=>(6+i*24).toFixed(1),y=value=>(10+(hi-value)/(hi-lo)*70).toFixed(1),first=points[0],last=points.at(-1);
+    const text=t('{grade} 每週成交中位數：{from} 是 {first}，{to} 是 {last}；最高 {top}，最低 {bottom}',{grade:label,from:day(first.i),first:yenText(first.value),to:day(last.i),last:yenText(last.value),top:yenText(top),bottom:yenText(bottom)});
+    return `<figure><figcaption><b>${e(label)}</b> <span>${e(t('最高 {top}・最低 {bottom}',{top:yenText(top),bottom:yenText(bottom)}))}</span></figcaption><svg viewBox="0 0 300 90" role="img" aria-label="${e(text)}"><polyline points="${points.map(p=>`${x(p.i)},${y(p.value)}`).join(' ')}"/>${points.map(p=>`<circle cx="${x(p.i)}" cy="${y(p.value)}" r="3"/>`).join('')}</svg><div class="snk-axis" aria-hidden="true"><span>${day(0)}</span><span>${day(12)}</span></div></figure>`;
+  }).join('');
+  return charts?`<details class="snk-weeks"${window.innerWidth>760?' open':''}><summary>${t('近 13 週成交走勢')}</summary>${charts}<p>${t('每個點是一週成交的中位數，一週少於 2 筆就不畫。')}</p></details>`:'';
+}
 // 和上次收集（更早一天）比的漲跌；沒變或沒有上次就不寫。
 function snkChange(row,k){
   const was=row.was?.[k],pct=was&&row[k]?(row[k]/was-1)*100:0;if(Math.abs(pct)<.05)return '';
@@ -224,17 +253,10 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
   const prices=row=>{
-    const sold=row.sold||{},ask=k=>row[k]?`${e(t('最低開價 {price}',{price:jpyText(row[k])}))}${snkChange(row,k)}`:'';
-    const lines=[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]||sold[k]).map(([k,label])=>{
-      const deal=sold[k];if(!deal)return `<b>${e(label)}</b> ${ask(k)}`;
-      const date=deal.date.replace(/-/g,'/');
-      return [`<b>${e(`${label} ${t('最近成交 {price}',{price:jpyText(deal.last)})}`)}</b> ${e(deal.n?date:t('{date}，已超過 90 天',{date}))}`,
-        deal.n>1?e(t('近 90 天 {n} 筆中位數 {price}',{n:deal.n,price:jpyText(deal.mid)})):'',ask(k)].filter(Boolean).join('<br>');
-    });
-    // 兩種等級都有 3 筆以上成交才用成交價算倍數，不然用開價
-    const deals=sold.a?.n>=3&&sold.psa10?.n>=3,[a,psa10]=deals?[sold.a.mid,sold.psa10.mid]:[row.a,row.psa10];
-    if(a&&psa10>=a*1.05)lines.push(e(deals?t('PSA10 成交價是 A 品的 {n} 倍',{n:(psa10/a).toFixed(1)}):t('PSA10 開價是 A 品的 {n} 倍',{n:(psa10/a).toFixed(1)})));
-    return lines.map(line=>`<p>${line}</p>`).join('');
+    const sold=row.sold||{},est=k=>sold[k]?.tier&&sold[k].est;
+    const grades=[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]||sold[k]).map(([k,label])=>snkGradeMarkup(label,sold[k],row[k]?`${yenText(row[k])}${snkChange(row,k)}`:'',data.collectedAt));
+    const times=est('a')&&est('psa10')>=est('a')*1.05?`<p>${e(t('PSA10 約是 A 品的 {n} 倍',{n:(est('psa10')/est('a')).toFixed(1)}))}</p>`:'';
+    return `<div class="snk-grades">${grades.join('')}</div>${times}${snkWeeksMarkup(sold,data.collectedAt)}`;
   };
   const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
   const items=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`),ul=rows=>`<ul class="snk-versions">${rows.join('')}</ul>`;
@@ -2139,11 +2161,17 @@ function loadJpyRate(){
   if(Date.now()<jpyRetryAt)return;// 剛失敗過：一分鐘內不再問，免得每打一個字就查一次
   return jpyRateRequest??=fetch('/api/exchange-rates').then(r=>{if(!r.ok)throw Error(`HTTP ${r.status}`);return r.json()}).then(body=>{jpyRate=Number(body.data?.rates?.JPY)||0;if(jpyRate){refreshCollectionValue();renderTradeCalcSummary()}}).catch(()=>{jpyRateRequest=null;jpyRetryAt=Date.now()+60000});
 }
+const yenText=value=>`¥${Math.round(value).toLocaleString('en-US')}`;
+// 日圓換成使用者選的幣別；日文介面或還沒有匯率時是空字串。
+function jpyTwd(jpy){
+  const rate=Number(collectionUi.priceMeta?.exchangeRates?.rates?.JPY)||jpyRate;
+  if(typeof I18N!=='undefined'&&I18N.lang==='ja')return '';
+  if(!rate){loadJpyRate();return ''}
+  return localPrice(jpy*rate);
+}
 function jpyText(jpy){
-  const rate=Number(collectionUi.priceMeta?.exchangeRates?.rates?.JPY)||jpyRate,yen=`¥${Math.round(jpy).toLocaleString('en-US')}`;
-  if(typeof I18N!=='undefined'&&I18N.lang==='ja')return yen;
-  if(!rate){loadJpyRate();return yen}
-  return yen+t('（約 {amount}）',{amount:localPrice(jpy*rate)});
+  const amount=jpyTwd(jpy);
+  return yenText(jpy)+(amount?t('（約 {amount}）',{amount}):'');
 }
 const parseJpy=value=>Math.min(CS.LIMITS.refJpyMax,Number(String(value??'').normalize('NFKC').replace(/\D/g,''))||0);
 function myPriceNote(meta){return meta?.refJpy>0?[jpyText(meta.refJpy),meta.refDate?t('{date} 填寫',{date:meta.refDate}):''].filter(Boolean).join(' · '):t('只有你看得到，會用在收藏總值和面交計算機。')}
