@@ -149,9 +149,9 @@ test('收錄版本: the series name follows the displayed printing, never the Ta
   const tw = { id: 'pokemon-official-tw-m4', nameZh: '忍者飛旋', officialCode: 'M4', region: 'TW' };
   const jp = { seriesId: 'pokemon-tcgdex-ja-m4', region: 'JP', localSetCode: 'M4' };
   const out = run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify(jp)})`);
-  assert.match(out, /ニンジャスピナー（日版・M4）/);
+  assert.match(out, /ニンジャスピナー<span class="nowrap">（日版・M4）/);
   assert.doesNotMatch(out, /忍者飛旋|台版/);
-  assert.match(run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify({ seriesId: tw.id, region: 'TW' })})`), /忍者飛旋（台版・M4）/);
+  assert.match(run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify({ seriesId: tw.id, region: 'TW' })})`), /忍者飛旋<span class="nowrap">（台版・M4）/);
   const unknown = run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify({ seriesId: 'not-in-catalog', region: 'JP', localSetCode: 'M4' })})`);
   assert.match(unknown, /系列待補（日版・M4）/, 'a series the catalog cannot name is said to be missing, not replaced by the Taiwan name');
   assert.doesNotMatch(unknown, /忍者飛旋/);

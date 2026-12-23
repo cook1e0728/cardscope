@@ -86,13 +86,13 @@
     const entries=game==='all'?franchiseEntries('all'):[];
     host.hidden=!entries.length;
     if(fold)fold.hidden=!entries.length;
-    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';window.loadWhenNear?.(host);
+    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';window.loadWhenNear?.(host,'0px','0px');/* 封面是官方原檔，合計約 1 MB：手機第一屏看不到，捲到才載 */
   }
   // 首頁版：可左右滑的作品圖卡（站長 12-19：摺疊框裡的文字膠囊不會想點）；按鈕屬性和膠囊相同，共用同一個點擊處理
   function franchiseCardsHtml(entries){
     return`<div class="franchise-shortcuts-list works-rail">${entries.map(item=>{
       const raw=FRANCHISE_COVERS[item.id],cover=raw&&typeof displayImageUrl==='function'?displayImageUrl(raw):raw;
-      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" loading="lazy" decoding="async">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
+      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" decoding="async" fetchpriority="low" data-img-error="remove">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
     }).join('')}</div>`;
   }
   async function openFranchiseShortcut(gameId,query){
@@ -119,7 +119,7 @@
     if(j<0)return null;event.preventDefault();return tabs[j];
   };
   // 發售日以台灣日期為準：UTC 在台灣 00:00–08:00 還是前一天，會把當天發售的系列標成即將發售。
-  const taipeiDate=(daysAgo=0)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(Date.now()-daysAgo*864e5);window.taipeiDate=taipeiDate;
+  const taipeiDate=(()=>{const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'});return(daysAgo=0)=>day.format(Date.now()-daysAgo*864e5)})();window.taipeiDate=taipeiDate;
   const today=()=>taipeiDate();
   const regionSelect=()=>document.getElementById('browseRegion');
   function recent(){try{return JSON.parse(localStorage.getItem(recentKey)||'[]')}catch{return[]}}
@@ -254,7 +254,7 @@
     const box=document.getElementById('selectedProduct');box.classList.add('open');
     const art=cover(item),others=regionsFor(item.game).filter(region=>region!==item.region).map(region=>sameSeries(item,region)).filter(Boolean);
     const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="${esc(t('同系列其他版本'))}"><span class="meta">${t('其他版本：')}</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
-    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(thumb(art))}" alt="" data-img-error="retry-type">`:''}</span></div><div><span class="badge">${t('系列卡表')}</span><span class="badge">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))}</span><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}<div class="selected-product-actions"><button type="button" class="series-share-btn" data-share-series>${t('分享此系列')}</button></div>${otherLinks}</div>`;
+    box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(thumb(art))}" alt="" data-img-error="retry-type">`:''}</span></div><div class="selected-product-info"><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))} · ${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}</div><div class="selected-product-actions">${otherLinks}<button type="button" class="series-share-btn" data-share-series>${t('分享此系列')}</button></div>`;
     const shareBtn=box.querySelector('[data-share-series]');
     if(shareBtn){
       const shareHref=window.seriesHref?.(item.game,item.id,item.region)||`/?game=${encodeURIComponent(item.game)}&series=${encodeURIComponent(item.id)}${item.region?`&region=${encodeURIComponent(item.region)}`:''}`;
@@ -275,7 +275,9 @@
     // 換版本走原本的版本切換（change 事件），由 pendingSame 開同代號的系列
     box.querySelectorAll('[data-other-region]').forEach(button=>button.onclick=()=>{const select=regionSelect();if(select&&select.value!==button.dataset.otherRegion){focusTitleUntil=Date.now()+10000;select.value=button.dataset.otherRegion;select.dispatchEvent(new Event('change',{bubbles:true}))}});
     if(!auto)scrollBelowHeader(box);
-    await loadCardsPage(true);render();if(!auto)window.announceBrowse?.(true);
+    // 先寫歷史再等載入：載到一半按返回才會回到前一個系列
+    const loading=loadCardsPage(true);if(!auto)window.announceBrowse?.(true);
+    await loading;render();if(!auto&&browse.seriesId===item.id)window.announceBrowse?.(false);
     // 從「其他版本」鈕切過來：舊的鈕已被換掉，焦點放到新系列標題，不要掉回 body
     if(Date.now()<focusTitleUntil){focusTitleUntil=0;document.querySelector('#selectedProduct h2')?.focus({preventScroll:true})}
   }

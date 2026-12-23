@@ -108,3 +108,18 @@ html[data-cs-paused] .fx-tilt-btn{display:none}
 }
 @media (hover:none),(pointer:coarse){.card-peek{display:none}}
 @media print{.card-peek{display:none}}
+
+/* ---- 7. 換頁轉場（look-effects.js 的 pageTurn）：頂欄、底部導覽另外拍，換頁時留在原位；open／close 的縮放由程式補間 ---- */
+html[data-fx-turn] header.top{view-transition-name:fx-top}
+html[data-fx-turn] nav.bottom{view-transition-name:fx-nav}
+html[data-fx-turn]::view-transition{pointer-events:none;background:var(--bv-page)}
+html[data-fx-turn]::view-transition-group(*){animation-duration:.2s;animation-timing-function:var(--fx-ease)}
+html[data-fx-turn]::view-transition-old(*),html[data-fx-turn]::view-transition-new(*){animation-duration:.14s}
+html:is([data-fx-turn="open"],[data-fx-turn="close"]){view-transition-name:fx-old}
+html:is([data-fx-turn="open"],[data-fx-turn="close"])[data-fx-new]{view-transition-name:fx-new}
+html:is([data-fx-turn="open"],[data-fx-turn="close"])::view-transition-old(fx-old),html:is([data-fx-turn="open"],[data-fx-turn="close"])::view-transition-new(fx-new),html[data-fx-turn]::view-transition-old(fx-tile),html[data-fx-turn]::view-transition-new(fx-tile){animation:none}
+html[data-fx-turn="open"]::view-transition-group(fx-new),html[data-fx-turn="close"]::view-transition-group(fx-old){z-index:1;overflow:clip;transform-origin:0 0}
+html[data-fx-turn="open"]::view-transition-image-pair(fx-new),html[data-fx-turn="close"]::view-transition-image-pair(fx-old){transform-origin:0 0}
+html[data-fx-turn]::view-transition-group(fx-tile){z-index:2}
+html[data-fx-turn]::view-transition-group(fx-top),html[data-fx-turn]::view-transition-group(fx-nav){z-index:3}
+html[data-fx-turn] nav.bottom :is(button,button *){transition:none!important}

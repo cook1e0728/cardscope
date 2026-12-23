@@ -115,7 +115,13 @@
       "nameEn": "Weiß Schwarz",
       "languages": ["日文"],
       "regions": ["JP"],
-      "categoryVisual": null,
+      "categoryVisual": {
+        "path": "/assets/ip-logos/weiss-schwarz.webp",
+        "kind": "official-logo",
+        "official": true,
+        "usage": "game-navigation",
+        "source": "https://ws-tcg.com/wordpress/wp-content/themes/ws-tcg_re/assets/img/common/logo.png"
+      },
       "franchises": [
         {
           "id": "frieren",
