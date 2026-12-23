@@ -291,9 +291,9 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   if(versions.length||!deal||deal.floor||deal.cut||deal.late||!(deal.tier||deal.n&&deal.last>=1500))return;
   return {...deal,price:deal.tier?deal.est:deal.last,collectedAt:data.collectedAt,regionName:rn('JP',cardGameId(card))};
 }
-// 美版的 TCGplayer 市價（ADR 0073）：同一個卡片 ID 台版、美版共用，只有正在看美版、又沒有其他參考價時才拿來當頭條。
+// 美版和寶可夢日版的 TCGplayer 市價（ADR 0073）：沒有其他參考價時才拿來當頭條。其他遊戲同一個卡片 ID 台版、美版共用，只有正在看美版才給；寶可夢每個版本各有自己的 ID。
 async function loadUsPrice(cardId,gid,region){
-  if(region!=='US')return null;
+  if(region!=='US'&&!(region==='JP'&&gid==='pokemon'))return null;
   const us=(await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(cardId)).then(r=>r.ok?r.json():null).catch(()=>null))?.data?.us;
   if(!us)return null;
   await loadJpyRate();
