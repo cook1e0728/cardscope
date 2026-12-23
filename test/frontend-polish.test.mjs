@@ -40,7 +40,7 @@ test('price copy: games without a price source say so; Pokemon summary says Card
   context.game = 'onepiece';
   assert.match(vm.runInContext('priceScopeNote()', context), /價格只採可查證的店家收購價/);
   assert.equal(vm.runInContext("noPriceSource('onepiece')&&noPriceSource({id:'haikyuu'})&&noPriceSource('dragonball-fw')&&!noPriceSource('pokemon')&&!noPriceSource('yugioh')&&!noPriceSource(undefined)", context), true);
-  assert.match(vm.runInContext("marketBlock({records:[],meta:{}},'onepiece')", context), /尚未接入價格來源/);
+  assert.match(vm.runInContext("marketBlock({records:[],meta:{}},'onepiece')", context), /沒有走勢和各平台價格/);
   assert.match(vm.runInContext("marketBlock({records:[],meta:{}},'pokemon')", context), /目前沒有這個版本的參考價/);
 });
 

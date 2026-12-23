@@ -77,3 +77,16 @@ test('tilt button labels go through t() so English and Korean are translated', (
   assert.match(js, /textContent = t\('傾斜卡片'\)/);
   assert.match(js, /textContent = t\('未取得傾斜權限'\)/);
 });
+
+test('換頁轉場：0.3 秒內、等待有上限、不擋點擊、減少動態或不支援時直接換頁', () => {
+  const [, open, close] = js.match(/const TURN = \{ open: (\d+), close: (\d+) \}/);
+  assert.ok(open <= 300 && close <= 300);
+  assert.match(js, /if \(!motionOK\(\) \|\| doc\.hidden \|\| typeof doc\.startViewTransition !== 'function'\) return run\(\);/);
+  assert.match(js, /const until = Date\.now\(\) \+ 120/, '資料再慢也會開演');
+  assert.match(js, /if \(!started\) turn\.skipTransition\(\)/);
+  assert.match(css, /html\[data-fx-turn\]::view-transition\{pointer-events:none/);
+  assert.match(js, /if \(playing && event\.target === root && !twice\) playing\.skipTransition\(\)/, '動畫中按下只跳過動畫；連點的第二下不算');
+  assert.doesNotMatch(js, /dispatchEvent\(new MouseEvent|elementFromPoint\([^)]*\)\?\.click/, '不代替使用者點擊：會誤開卡片、改到收藏');
+  assert.match(js, /if \(twice && event\.detail\) \{ event\.stopImmediatePropagation\(\); event\.preventDefault\(\); \}/, '點遊戲格的慢連點不會點到新畫面');
+  assert.doesNotMatch(js + css, /fx-wipe|wipeInto/);
+});

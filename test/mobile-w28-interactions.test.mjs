@@ -167,7 +167,7 @@ test('W28 樣式與程式接線：look-archive.css 尾端區塊、橫列 overscr
   assert.doesNotMatch(w28, /#F4B860|#EFC57E/i, '不使用已退場的舊暖黃色');
 
   assert.match(fxSrc, /navigator\?\.vibrate === 'function'\) navigator\.vibrate\(10\)/);
-  assert.match(fxSrc, /window\.CardScopeEffects = \{ motionOK, buzz, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt \}/);
+  assert.match(fxSrc, /window\.CardScopeEffects = \{ motionOK, buzz, pageTurn, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt \}/);
   assert.match(uiSrc, /class="card-zoom-nav"/);
   assert.match(uiSrc, /event\.key==='ArrowLeft'\|\|event\.key==='ArrowRight'/);
   assert.match(uiSrc, /attachPullDownClose\(\{root:more,handle:moreSum,panel:moreBody,scroller:moreBody/);
