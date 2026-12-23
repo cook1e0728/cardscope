@@ -208,6 +208,11 @@ function snkGuideMarkup(){
 }
 // 鞋店賣家最低開價（ADR 0068）：寶可夢台版卡借唯一對應的日版，其他遊戲的日版、台版是同一個卡片 ID。
 // 有資料時按鈕改連到那張卡的商品頁；遊戲王一頁有很多版本，逐項列出各自的連結，按鈕維持搜尋。
+// 和上次收集（更早一天）比的漲跌；沒變或沒有上次就不寫。
+function snkChange(row,k){
+  const was=row.was?.[k],pct=was&&row[k]?(row[k]/was-1)*100:0;if(Math.abs(pct)<.05)return '';
+  return ` <span class="snk-change ${pct>0?'cr-up':'cr-down'}">${e(t('{change}（和 {date} 比）',{change:`${pct>0?'▲ +':'▼ −'}${Math.abs(pct).toFixed(1)}%`,date:row.was.date.slice(5).replace('-','/')}))}</span>`;
+}
 async function fillSnkrdunkPrice(box,id,card,region,stale){
   const slot=box.querySelector('[data-snk-price]');if(!slot)return;
   const ids=region==='JP'||cardGameId(card)!=='pokemon'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
@@ -217,7 +222,8 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   if(!url&&!versions.length)return;
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
-  const prices=row=>[row.a&&`${t('A 品')} ${jpyText(row.a)}`,row.psa10&&`PSA10 ${jpyText(row.psa10)}`].filter(Boolean).map(text=>`<b>${e(text)}</b>`).join('<br>');
+  const prices=row=>[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]).map(([k,label])=>`<b>${e(`${label} ${jpyText(row[k])}`)}</b>${snkChange(row,k)}`).join('<br>')
+    +(row.a&&row.psa10>row.a?`<br>${e(t('PSA10 開價是 A 品的 {n} 倍',{n:(row.psa10/row.a).toFixed(1)}))}`:'');
   const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
   const list=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`).join('');
   slot.innerHTML=`${list?`<ul class="snk-versions">${list}</ul>`:`${prices(data)}<br>`}${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
