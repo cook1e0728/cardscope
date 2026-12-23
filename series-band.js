@@ -119,7 +119,7 @@
     if(j<0)return null;event.preventDefault();return tabs[j];
   };
   // 發售日以台灣日期為準：UTC 在台灣 00:00–08:00 還是前一天，會把當天發售的系列標成即將發售。
-  const taipeiDate=(daysAgo=0)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}).format(Date.now()-daysAgo*864e5);window.taipeiDate=taipeiDate;
+  const taipeiDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}),taipeiDate=(daysAgo=0)=>taipeiDay.format(Date.now()-daysAgo*864e5);window.taipeiDate=taipeiDate;
   const today=()=>taipeiDate();
   const regionSelect=()=>document.getElementById('browseRegion');
   function recent(){try{return JSON.parse(localStorage.getItem(recentKey)||'[]')}catch{return[]}}

@@ -36,7 +36,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
     addEventListener(type,handler){const handlers=documentListeners.get(type)||[];handlers.push(handler);documentListeners.set(type,handlers)}
   };
   const applyUrl=url=>{const parsed=new URL(url,location.origin);location.pathname=parsed.pathname;location.search=parsed.search;location.hash=parsed.hash};
-  const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
+  const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url,state});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url,state});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
     C:{games,series:catalogSeries},game:initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
@@ -387,7 +387,7 @@ const announce = h => h.dispatchDocument('cardscope:browse', { type: 'cardscope:
 test('從首頁點遊戲：點下去就寫新的一筆，載入中的 cardscope:browse 不會蓋掉首頁那一筆', async () => {
   const h = navigationHarness('');
   await h.flush();
-  h.context.CardScopeEffects = { wipeInto: run => { h.context.duringWipe = stackOf(h); const loading = run(); h.run("browse.seriesId='op-1'"); announce(h); return loading; } };
+  h.context.CardScopeEffects = { pageTurn: run => { h.context.duringWipe = stackOf(h); const loading = run(); h.run("browse.seriesId='op-1'"); announce(h); return loading; } };
   await h.run("window.choose('onepiece')");
   assert.deepEqual(h.context.duringWipe, ['', '?game=onepiece'], '還沒開始載入，歷史就有兩筆');
   assert.deepEqual(stackOf(h), ['', '?game=onepiece&series=op-1'], '首頁那一筆還是首頁');
@@ -396,7 +396,7 @@ test('從首頁點遊戲：點下去就寫新的一筆，載入中的 cardscope:
 test('轉場還沒換頁就按返回：先前點的遊戲不會再載入，網址停在首頁', async () => {
   const h = navigationHarness('');
   await h.flush();
-  let go; h.context.CardScopeEffects = { wipeInto: run => new Promise(resolve => { go = () => resolve(run()); }) };
+  let go; h.context.CardScopeEffects = { pageTurn: run => new Promise(resolve => { go = () => resolve(run()); }) };
   const tapped = h.run("window.choose('onepiece')");
   h.setSearch('');
   await h.dispatchPopstate();
@@ -420,21 +420,21 @@ test('從遊戲頁返回首頁不等目錄；有轉場就由轉場換頁，瀏�
   const h = navigationHarness('?game=onepiece');
   await h.flush();
   h.run('C.games.length=0');
-  const wiped = []; h.context.CardScopeEffects = { wipeBack: (id, run) => { wiped.push(id); return run(); } };
+  const turned = []; h.context.CardScopeEffects = { pageTurn: (run, { kind, id }) => { turned.push(kind + ' ' + id); return run(); } };
   h.setSearch('');
   await h.dispatchPopstate();
-  assert.deepEqual(wiped, ['onepiece']);
+  assert.deepEqual(turned, ['close onepiece']);
   assert.equal(h.context.game, 'all');
   h.run("game='onepiece'"); h.setSearch('');
   await h.context.dispatchEvent({ type: 'popstate', hasUAVisualTransition: true });
-  assert.equal(wiped.length, 1);
+  assert.equal(turned.length, 1);
   assert.equal(h.context.game, 'all');
 });
 
 test('遊戲還在載入時使用者就搜尋：載完後搜尋網址還在', async () => {
   const h = navigationHarness('');
   await h.flush();
-  let done; h.context.CardScopeEffects = { wipeInto: run => { run(); return new Promise(resolve => { done = resolve; }); } };
+  let done; h.context.CardScopeEffects = { pageTurn: run => { run(); return new Promise(resolve => { done = resolve; }); } };
   const tapped = h.run("window.choose('onepiece')");
   h.run("var activeSearch={q:'魯夫',illustrator:'',game,state:browse}");
   h.nodes.get('q').value = '魯夫';
@@ -451,4 +451,28 @@ test('較早的還原還在等資料時又換頁：不會再繼續搜尋或關�
   await h.flush(); await h.flush();
   assert.deepEqual(searches, []);
   assert.equal(new URLSearchParams(h.context.location.search).get('game'), 'onepiece');
+});
+
+test('換頁轉場：點遊戲交給 tap、前進回遊戲是 open、導覽到收藏冊是短淡換；同一頁內不演', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  const turned = []; h.context.CardScopeEffects = { pageTurn: (run, { kind, id } = {}) => { turned.push([kind, id].join(' ').trim()); return run(); } };
+  await h.run("window.choose('onepiece')");
+  h.setSearch(''); await h.dispatchPopstate();
+  h.setSearch('?game=onepiece'); await h.dispatchPopstate();
+  h.setSearch('?game=onepiece&sort=price-desc'); await h.dispatchPopstate();
+  await h.context.openView('collection');
+  assert.deepEqual(turned, ['tap onepiece', 'close onepiece', 'open onepiece', '']);
+});
+
+test('進遊戲從最上面開始；離開前的捲動位置留在首頁那一筆', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  const scrolls = []; h.context.scrollTo = options => { scrolls.push(options.top); h.context.scrollY = options.top; };
+  h.context.scrollY = 640;
+  await h.run("window.choose('onepiece')");
+  const states = h.historyCalls.map(call => call.state?.scrollY);
+  assert.ok(states.includes(640), '首頁那一筆記住 640');
+  assert.equal(states.at(-1), 0);
+  assert.deepEqual(scrolls, [0]);
 });

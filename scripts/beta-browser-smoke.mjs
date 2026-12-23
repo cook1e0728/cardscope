@@ -738,7 +738,7 @@ async function runCollectionChecks(browser,viewport){
   return {viewport:viewport.name,checks:['collection-page','manage-menu','panel-edit','export-import','market-page']};
 }
 
-// 首頁點遊戲、還沒載完就按返回：要回到首頁，不能離開網站，也不能留下轉場的星空層。
+// 首頁點遊戲、還沒載完就按返回：要回到首頁，不能離開網站，轉場也要收乾淨。
 async function runBackCheck(browser){
   const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -753,14 +753,14 @@ async function runBackCheck(browser){
       await tile.click();
       await page.waitForTimeout(wait);
       assert.equal(new URL(page.url()).searchParams.get('game'),'onepiece',`back check (${wait} ms): the game entry was not written on tap`);
-      if(wait>1500)assert.equal(await page.locator('.fx-wipe').count(),0,'back check: the star layer is still there after the page opened');
+      if(wait>1500)assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxTurn),undefined,'back check: the page transition did not finish');
       await page.goBack();
-      await page.waitForFunction(()=>document.body.dataset.view==='landing'&&!location.search&&!document.querySelector('.fx-wipe'),undefined,{timeout:5000}).catch(()=>{throw Error(`back check (${wait} ms): Back did not return to the landing page`)});
+      await page.waitForFunction(()=>document.body.dataset.view==='landing'&&!location.search&&!document.documentElement.dataset.fxTurn,undefined,{timeout:5000}).catch(()=>{throw Error(`back check (${wait} ms): Back did not return to the landing page`)});
       await page.waitForTimeout(1800);
       assert.equal(new URL(page.url()).search,'',`back check (${wait} ms): a late response rewrote the landing URL`);
     }
     assert.deepEqual(errors,[],'back check: page errors');
-    return {viewport:'back-390',checks:['back-while-loading','star-wipe']};
+    return {viewport:'back-390',checks:['back-while-loading','page-turn']};
   }finally{await page.close()}
 }
 

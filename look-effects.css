@@ -109,19 +109,17 @@ html[data-cs-paused] .fx-tilt-btn{display:none}
 @media (hover:none),(pointer:coarse){.card-peek{display:none}}
 @media print{.card-peek{display:none}}
 
-/* ---- 7. 首頁遊戲格轉場：星空圓圈（半徑 --fx-wr 由 look-effects.js 補間；disc 是實心圓，hole 是中間開洞） ---- */
-@property --fx-wr{syntax:"<length>";inherits:false;initial-value:0px}
-.fx-wipe{
-  --sky:radial-gradient(#fff 1.5px,transparent 2px) 0 0/97px 113px,radial-gradient(#CDBCFF 1px,transparent 1.5px) 31px 47px/61px 71px,radial-gradient(circle at var(--fx-wx) var(--fx-wy),#7D63D2,#5440A6 35%,#35246F 75%);
-  position:fixed;inset:0;z-index:2147483000;pointer-events:none;
-}
-.fx-wipe-disc{
-  background:radial-gradient(circle at var(--fx-wx) var(--fx-wy),transparent max(0px,calc(var(--fx-wr) - 12px)),#F7E58C 0,#E9C94A calc(var(--fx-wr) - 8px),#B8862B calc(var(--fx-wr) + 1px),transparent 0),var(--sky);
-  -webkit-mask:radial-gradient(circle at var(--fx-wx) var(--fx-wy),#000 var(--fx-wr),transparent 0);
-  mask:radial-gradient(circle at var(--fx-wx) var(--fx-wy),#000 var(--fx-wr),transparent 0);
-}
-.fx-wipe-hole{
-  background:radial-gradient(circle at var(--fx-wx) var(--fx-wy),transparent var(--fx-wr),#E9C94A 0,#B8862B calc(var(--fx-wr) + 10px),transparent 0),var(--sky);
-  -webkit-mask:radial-gradient(circle at var(--fx-wx) var(--fx-wy),transparent var(--fx-wr),#000 0);
-  mask:radial-gradient(circle at var(--fx-wx) var(--fx-wy),transparent var(--fx-wr),#000 0);
-}
+/* ---- 7. 換頁轉場（look-effects.js 的 pageTurn）：頂欄、底部導覽另外拍，換頁時留在原位；open／close 的縮放由程式補間 ---- */
+html[data-fx-turn] header.top{view-transition-name:fx-top}
+html[data-fx-turn] nav.bottom{view-transition-name:fx-nav}
+html[data-fx-turn]::view-transition{pointer-events:none;background:var(--bv-page)}
+html[data-fx-turn]::view-transition-group(*){animation-duration:.2s;animation-timing-function:var(--fx-ease)}
+html[data-fx-turn]::view-transition-old(*),html[data-fx-turn]::view-transition-new(*){animation-duration:.14s}
+html:is([data-fx-turn="open"],[data-fx-turn="close"]){view-transition-name:fx-old}
+html:is([data-fx-turn="open"],[data-fx-turn="close"])[data-fx-new]{view-transition-name:fx-new}
+html:is([data-fx-turn="open"],[data-fx-turn="close"])::view-transition-old(fx-old),html:is([data-fx-turn="open"],[data-fx-turn="close"])::view-transition-new(fx-new),html[data-fx-turn]::view-transition-old(fx-tile),html[data-fx-turn]::view-transition-new(fx-tile){animation:none}
+html[data-fx-turn="open"]::view-transition-group(fx-new),html[data-fx-turn="close"]::view-transition-group(fx-old){z-index:1;overflow:clip;transform-origin:0 0}
+html[data-fx-turn="open"]::view-transition-image-pair(fx-new),html[data-fx-turn="close"]::view-transition-image-pair(fx-old){transform-origin:0 0}
+html[data-fx-turn]::view-transition-group(fx-tile){z-index:2}
+html[data-fx-turn]::view-transition-group(fx-top),html[data-fx-turn]::view-transition-group(fx-nav){z-index:3}
+html[data-fx-turn] nav.bottom :is(button,button *){transition:none!important}

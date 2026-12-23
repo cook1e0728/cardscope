@@ -4665,3 +4665,6 @@ html.look-clean:not([lang^="zh"]) body[data-view="landing"]:not([data-side]) .ph
   html.look-clean body[data-view] header.top a.brand span b{font-size:17px}
   html.look-clean body[data-view] header.top a.brand span i{font-size:11px}
 }
+
+/* 側欄系列清單常有四百到六百多項：畫面外的先不排版，換遊戲時主執行緒少忙一半（55px 是實際平均高度） */
+html.look-clean #sideNav .band-tile{content-visibility:auto;contain-intrinsic-size:auto 55px}

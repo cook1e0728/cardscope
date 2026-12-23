@@ -78,10 +78,12 @@ test('tilt button labels go through t() so English and Korean are translated', (
   assert.match(js, /textContent = t\('未取得傾斜權限'\)/);
 });
 
-test('星空圓圈：三道閘門、開場有時間上限、不接收點擊、一定會移除', () => {
-  assert.match(js, /const canWipe = \(\) => motionOK\(\) && !doc\.hidden && !wiping && [^;]*CSS\.registerProperty/);
-  assert.match(js, /Promise\.race\(\[ready\(result\), sleep\(450\)\]\)/, '資料再慢也會打開');
-  assert.match(js, /catch \{\} finally \{ clear\(\); \}/);
-  assert.match(css, /\.fx-wipe\{[^}]*pointer-events:none/);
-  assert.match(css, /@property --fx-wr\{syntax:"<length>"/);
+test('換頁轉場：0.3 秒內、等待有上限、不擋點擊、減少動態或不支援時直接換頁', () => {
+  const [, open, close] = js.match(/const TURN = \{ open: (\d+), close: (\d+) \}/);
+  assert.ok(open <= 300 && close <= 300);
+  assert.match(js, /if \(!motionOK\(\) \|\| doc\.hidden \|\| typeof doc\.startViewTransition !== 'function'\) return run\(\);/);
+  assert.match(js, /const until = Date\.now\(\) \+ 120/, '資料再慢也會開演');
+  assert.match(js, /if \(!started\) turn\.skipTransition\(\)/);
+  assert.match(css, /html\[data-fx-turn\]::view-transition\{pointer-events:none/);
+  assert.doesNotMatch(js + css, /fx-wipe|wipeInto/);
 });
