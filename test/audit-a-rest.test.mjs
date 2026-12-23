@@ -277,8 +277,10 @@ test('S4: getTwdRates 與 ebayPending 單飛去重，sync-status 與 /?card= SEO
   const html = '<!doctype html><html><head><title>CardSeek</title></head><body></body></html>';
   const assets = { async fetch() { return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); } };
   const envSeo = { ...env, ASSETS: assets };
+  // sec-fetch-dest 不是 document：不算開頁，ctx 不會多等 10 秒的統計寫入
+  const seoRequest = () => new Request('https://cardseektcg.com/?card=pokemon-sv8a-217', { headers: { 'sec-fetch-dest': 'empty' } });
   const w1 = createWorkerHandler({ fetchFn, edgeCache, now: () => clock });
-  const rSeo1 = await w1.fetch(new Request('https://cardseektcg.com/?card=pokemon-sv8a-217'), envSeo, ctx);
+  const rSeo1 = await w1.fetch(seoRequest(), envSeo, ctx);
   await ctx.flush();
   assert.equal(rSeo1.status, 200);
   assert.match(await rSeo1.text(), /月亮伊布ex/);
@@ -286,7 +288,7 @@ test('S4: getTwdRates 與 ebayPending 單飛去重，sync-status 與 /?card= SEO
   assert.ok(callsAfterFirstSeo >= 1);
 
   const w2 = createWorkerHandler({ fetchFn, edgeCache, now: () => clock });
-  const rSeo2 = await w2.fetch(new Request('https://cardseektcg.com/?card=pokemon-sv8a-217'), envSeo, ctx);
+  const rSeo2 = await w2.fetch(seoRequest(), envSeo, ctx);
   assert.equal(rSeo2.status, 200);
   assert.match(await rSeo2.text(), /月亮伊布ex/);
   assert.equal(seoCardCalls, callsAfterFirstSeo, '新 isolate 應命中 SEO Edge Cache，不再查 DB');

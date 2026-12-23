@@ -35,6 +35,19 @@
     const tip=event.key==='Escape'&&document.querySelector('details.info-tip[open]');if(!tip)return;
     tip.open=false;tip.querySelector('summary').focus();event.stopPropagation();event.preventDefault();
   },true);
+  // 官方卡圖與商品圖是原檔（一張 0.2～2.8 MB），瀏覽器內建的 lazy 會提早 1,250～2,500px 下載。標記寫 data-src，插入頁面後呼叫這支，快捲到才換上網址。
+  // 先放同比例的透明圖佔位，載入前後版面不跳動；margin 是提早多少開始載。載過的網址直接換上，重畫時不閃。
+  const loaded=new Set();
+  window.loadWhenNear=(root,margin='300px')=>{
+    const show=img=>{if(!img.dataset.src)return;loaded.add(img.dataset.src);img.src=img.dataset.src;img.removeAttribute('data-src')},imgs=[...root?.querySelectorAll?.('img[data-src]')||[]];
+    if(typeof IntersectionObserver!=='function')return imgs.forEach(show);
+    const watch=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){watch.unobserve(entry.target);show(entry.target)}},{rootMargin:margin,scrollMargin:'300px'});
+    for(const img of imgs){
+      if(loaded.has(img.dataset.src)){show(img);continue}
+      img.src=`data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${img.getAttribute('width')||1} ${img.getAttribute('height')||1}'/%3E`;
+      watch.observe(img);
+    }
+  };
   const FAILED={
     remove:img=>img.remove(),
     'swap-display':img=>{img.style.display='none';img.nextElementSibling.style.display='grid'},

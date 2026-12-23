@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPageStats, createCardHotStats, CARD_ID_PATTERN, isBot, pageKind, taipeiDay, PAGE_KINDS } from '../providers/page-stats.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createPageStats, createCardHotStats, CARD_ID_PATTERN, isBot, openCounts, pageKind, taipeiDay, PAGE_KINDS, SOURCES } from '../providers/page-stats.mjs';
 
 // F4: daily page-open counts. Pure logic with an injected clock and database; the HTTP side is in page-stats-server.test.mjs.
 const params = query => new URLSearchParams(query);
@@ -13,7 +14,7 @@ test('page kinds: the most specific parameter wins', () => {
 });
 
 test('bots are recognised by a simple user-agent pattern', () => {
-  for (const ua of ['Googlebot/2.1', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'Mozilla/5.0 (compatible; AhrefsBot/7.0)', 'facebookexternalhit/1.1', 'curl/8.4', 'Wget/1.21', 'python-requests/2.31', 'Mozilla/5.0 HeadlessChrome/120', 'Slackbot-LinkExpanding', 'UptimeRobot/2.0', 'Mozilla/5.0 (Windows) Preview', 'Baiduspider', 'Yahoo! Slurp']) assert.equal(isBot(ua), true, ua);
+  for (const ua of ['Googlebot/2.1', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'Mozilla/5.0 (compatible; AhrefsBot/7.0)', 'facebookexternalhit/1.1', 'meta-externalfetcher/1.1', 'curl/8.4', 'Wget/1.21', 'python-requests/2.31', 'Mozilla/5.0 HeadlessChrome/120', 'Slackbot-LinkExpanding', 'UptimeRobot/2.0', 'Mozilla/5.0 (Windows) Preview', 'Baiduspider', 'Yahoo! Slurp']) assert.equal(isBot(ua), true, ua);
   for (const ua of [BROWSER, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', 'Mozilla/5.0 (Linux; Android 13; CUBOT P80) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 12; Cubot KingKong 7) AppleWebKit/537.36 Chrome/118.0.0.0 Mobile Safari/537.36', '', undefined]) assert.equal(isBot(ua), false, String(ua));
 });
 
@@ -37,6 +38,20 @@ test('record counts by kind, sends bots to their own counter and keeps nothing p
   stats.record(params(''), BROWSER, 'empty');
   stats.record(params(''), BROWSER, 'document');
   assert.equal(stats.pending()['2026-11-12'].home, 2);
+});
+
+test('opens through our own social links add from-<source> next to the page kind; other sources and bots do not', () => {
+  assert.deepEqual(openCounts(params('utm_source=instagram&utm_medium=social'), BROWSER), { home: 1, 'from-instagram': 1 });
+  assert.deepEqual(openCounts(params('card=x&utm_source=threads'), BROWSER), { card: 1, 'from-threads': 1 });
+  for (const source of ['newsletter', 'Instagram', 'constructor', '']) assert.deepEqual(openCounts(params('utm_source=' + source), BROWSER), { home: 1 }, source);
+  assert.deepEqual(openCounts(params('utm_source=facebook'), 'facebookexternalhit/1.1'), { bot: 1 });
+});
+
+test('page_stats_add keeps every key the server sends: the RPC drops unknown keys without an error', () => {
+  const dir = new URL('../supabase/migrations/', import.meta.url);
+  const latest = readdirSync(dir).sort().map(name => readFileSync(new URL(name, dir), 'utf8')).filter(sql => /function public\.page_stats_add\(p_day/.test(sql)).at(-1);
+  const allowed = latest.match(/where e\.key in \(([^)]*)\)/)[1].match(/[\w-]+/g);
+  assert.deepEqual(allowed.sort(), [...PAGE_KINDS, ...SOURCES.map(source => 'from-' + source)].sort());
 });
 
 test('the Taipei day rolls over at 16:00 UTC', () => {
