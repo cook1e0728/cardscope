@@ -5,7 +5,7 @@
 
 ## 從這裡接手（2026-12-22）
 
-**現況：** 正式站 Worker 是 6961970f（PR #251，2026-12-23 台灣 17:35；回復用的上一版 4924b8bb，KV 格式相同。再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+**現況：** 正式站 Worker 是 6ffacd79（PR #253，2026-12-23；回復用的上一版 6961970f。**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」）。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **待站長看過才上線：** 全站像素風按鈕（分支 `feat/pixel-buttons`，規格在 `docs/BRAND_VISUAL.md` 第 5 節，程式在 `look-archive.css` 最後一段）。純前端，不用跑 KV 快照。登入後的同步視窗、匯入預覽、面交計算機還沒在真實畫面看過。
 
@@ -127,7 +127,13 @@
   - 爬蟲（`isCrawler`，`providers/page-stats.mjs`）呼叫 `/api/` 回 403，圖片與健康檢查除外。自家程式的識別字不要含 `bot`、`crawl`、`spider`，否則也會被擋。
   - 價格歸檔檔案放 Edge Cache 30 天；讀取上限 6 → 18 個檔，超過就少畫最舊的月份。
   - 漲跌榜先回 KV `lastgood:v1:price-movers`，滿 6 小時才由一個 isolate 在背景重算。這個 key 只由 `loadPriceMovers` 寫。
-- 待站長決定：遊戲王卡圖（14,555 張、383 MB）搬到 R2 自有圖片網址；Cloudflare 後台加 WAF 規則擋爬蟲的 `/api/`；Workers 付費（每月 5 美元）與 Supabase Pro（每月 25 美元）的升級時機。
+- **遊戲王卡圖搬到 R2（2026-12-23 完成，站長同意）**：
+  - 14,555 張在 bucket `cardseek-yugioh-images`，網址 `https://img.cardseektcg.com/yugioh/<數字>.jpg`，逐張核對大小與 MD5 全對。不能放 `cardseek-card-images`，那個 bucket 30 天自動刪除。
+  - 第二庫 `card_images`（source=`cardscope-yugioh-cache`）14,091 列已改成新網址，`tcg_printings` 沒有用到。
+  - 退回：把 `https://img.cardseektcg.com/yugioh/` 換回 `https://ubiaftrvmywwmifqzmik.supabase.co/storage/v1/object/public/card-images/yugioh/`。Supabase 舊檔（383 MB）還留著，要刪先問站長。
+  - 遊戲王新卡的圖目前不會自動存檔：來源政策 `ygoprodeck` 是 `rights-review-required`，`yugioh-images` 工作會直接略過。這是既有設定。開放後還要確認 Actions 的 `CF_API_TOKEN` 能寫入 R2（目前只確認能列出）。
+- 等站長：Cloudflare 後台加 WAF 規則擋爬蟲的 `/api/`（wrangler 沒有這個權限；規則文字在 `docs/TRAFFIC_PLAN.md` 第 1 級）。
+- 待站長決定：Workers 付費（每月 5 美元）與 Supabase Pro（每月 25 美元）的升級時機。
 - 上線後 14 分鐘：主庫請求每分鐘約 70 → 15 次，歸檔下載 185 → 3 次。滿一天後再看一次 Supabase 紀錄（原本一天約 1.5 萬次、310 MB）。
 
 ## 社群首發準備（2026-12-23，機器人資料夾沒有 git，改前原檔在 `backup_20261223/`）

@@ -218,7 +218,7 @@ CSP 不必改：頁面只有文字與連結，沒有新圖片或腳本。
 
 航海王：providers/catalog-sync.mjs（asia-tc、asia-en、en.onepiece-cardgame.com）、註冊表 onepiece-official-runtime 備註（2026-10-06 ADR 0027；11-05 擴大到美版 ADR 0055）、AGENT_BATON 11-05。價格：AGENT_BATON 約第 116 行「航海王、排球少年、芙莉蓮、遊戲王日版維持無價格」。圖片代理：server.mjs 第 80–103 行。美版 SAMPLE 浮水印：AGENT_BATON 11-05 第 35 行。
 
-遊戲王：註冊表 ygoprodeck（attributionRequired true）、yugioh-neuron 備註；providers/image-cache.mjs（從 images.ygoprodeck.com 下載、存進 Supabase bucket card-images，source cardscope-yugioh-cache）；yugioh-neuron 圖外連不轉存（備註 "hotlinked, not rehosted"）；價格 server.mjs 第 1042–1050 行（set_price 精確配對、日版 JP 一律不配、退回跨版本最低價並標明、YGOPRODeck 文件只寫 "$ value" 所以標「YGOPRODeck 參考價」）。
+遊戲王：註冊表 ygoprodeck（attributionRequired true）、yugioh-neuron 備註；providers/image-cache.mjs（從 images.ygoprodeck.com 下載、存進 Cloudflare R2 bucket cardseek-yugioh-images，由 img.cardseektcg.com 送出，source cardscope-yugioh-cache）；yugioh-neuron 圖外連不轉存（備註 "hotlinked, not rehosted"）；價格 server.mjs 第 1042–1050 行（set_price 精確配對、日版 JP 一律不配、退回跨版本最低價並標明、YGOPRODeck 文件只寫 "$ value" 所以標「YGOPRODeck 參考價」）。
 
 葬送的芙莉蓮：註冊表 weiss-schwarz-official 備註（ADR 0034、2026-11-04 英文版）、data/catalog.json（imagePolicy、「4 個系列」）；SAMPLE 浮水印：docs/PRODUCT_PLAN.md「官方 SAMPLE 圖；浮水印必須保留」。
 排球少年：註冊表 haikyu-official、ADR 0034。
