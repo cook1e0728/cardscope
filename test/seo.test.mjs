@@ -175,6 +175,7 @@ test('robots.txt allows everything but /api/, and points to the sitemap index', 
   const robots = renderRobotsTxt('https://example.test/');
   assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
   assert.match(robots, /\nDisallow: \/api\/\n/);
+  assert.match(robots, /\nUser-agent: SemrushBot\nUser-agent: SERankingBacklinksBot\nDisallow: \/\n/);
   assert.match(robots, /\nSitemap: https:\/\/example\.test\/sitemap\.xml\n$/);
   assert.ok(robots.indexOf('Allow: /api/images/') < robots.indexOf('Disallow: /api/'), 'the image proxy stays reachable for link previews');
 });

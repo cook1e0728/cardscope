@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { createPageStats, createCardHotStats, CARD_ID_PATTERN, isBot, openCounts, pageKind, taipeiDay, PAGE_KINDS, SOURCES } from '../providers/page-stats.mjs';
+import { createPageStats, createCardHotStats, CARD_ID_PATTERN, isBot, isCrawler, openCounts, pageKind, taipeiDay, PAGE_KINDS, SOURCES } from '../providers/page-stats.mjs';
 
 // F4: daily page-open counts. Pure logic with an injected clock and database; the HTTP side is in page-stats-server.test.mjs.
 const params = query => new URLSearchParams(query);
@@ -16,6 +16,11 @@ test('page kinds: the most specific parameter wins', () => {
 test('bots are recognised by a simple user-agent pattern', () => {
   for (const ua of ['Googlebot/2.1', 'Mozilla/5.0 (compatible; bingbot/2.0)', 'Mozilla/5.0 (compatible; AhrefsBot/7.0)', 'facebookexternalhit/1.1', 'meta-externalfetcher/1.1', 'curl/8.4', 'Wget/1.21', 'python-requests/2.31', 'Mozilla/5.0 HeadlessChrome/120', 'Slackbot-LinkExpanding', 'UptimeRobot/2.0', 'Mozilla/5.0 (Windows) Preview', 'Baiduspider', 'Yahoo! Slurp']) assert.equal(isBot(ua), true, ua);
   for (const ua of [BROWSER, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1', 'Mozilla/5.0 (Linux; Android 13; CUBOT P80) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', 'Mozilla/5.0 (Linux; Android 12; Cubot KingKong 7) AppleWebKit/537.36 Chrome/118.0.0.0 Mobile Safari/537.36', '', undefined]) assert.equal(isBot(ua), false, String(ua));
+});
+
+test('crawlers are the bots that must not call /api/: not link previews, monitors, our own tools or real browsers', () => {
+  for (const ua of ['Mozilla/5.0 (Macintosh) Chrome/159.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))', 'meta-externalagent/1.1', 'Googlebot/2.1', 'Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)', 'Baiduspider']) assert.equal(isCrawler(ua), true, ua);
+  for (const ua of [BROWSER, 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)', 'curl/8.4', 'Mozilla/5.0 HeadlessChrome/120', 'Mozilla/5.0 (Linux; Android 13; CUBOT P80) Mobile Safari/537.36', 'node', '', undefined]) assert.equal(isCrawler(ua), false, String(ua));
 });
 
 test('the day key is the Asia/Taipei calendar date', () => {

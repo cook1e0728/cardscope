@@ -308,7 +308,8 @@ export function applyNoindexToHtml(html, content = 'noindex') {
 
 export function renderRobotsTxt(baseUrl) {
   const base = normalizeBaseUrl(baseUrl);
-  return ['User-agent: *', 'Allow: /', 'Allow: /api/images/', 'Disallow: /api/', '', `Sitemap: ${base}/sitemap.xml`, ''].join('\n');
+  // 只賣反向連結資料的爬蟲：對搜尋排名與訪客都沒有幫助，2026-12-23 取樣約佔爬蟲請求的兩成。
+  return ['User-agent: *', 'Allow: /', 'Allow: /api/images/', 'Disallow: /api/', '', 'User-agent: SemrushBot', 'User-agent: SERankingBacklinksBot', 'Disallow: /', '', `Sitemap: ${base}/sitemap.xml`, ''].join('\n');
 }
 
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>\n';
