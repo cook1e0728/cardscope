@@ -10,7 +10,7 @@ name: Background jobs
 # - union-arena-sync：每週日一次或手動觸發，增量抓取 UNION ARENA 官方新卡寫入第二庫（未設定 SUPABASE2_URL／SUPABASE2_SERVICE_KEY 時優雅略過不紅燈）。
 # 排程避開整點（GitHub 整點最擠、最常略過排程），2026-12-04 從每天約 33 次減到約 11 次。
 # 每種工作各自一個 concurrency 群組（遊戲王卡圖跟目錄同步共用），同一種不會同時跑兩個。
-# 需要的 Secrets（只列名稱）：SUPABASE_URL、SUPABASE_SERVICE_KEY、SUPABASE2_URL、SUPABASE2_SERVICE_KEY；選用 TCGAPI_KEY。
+# 需要的 Secrets（只列名稱）：SUPABASE_URL、SUPABASE_SERVICE_KEY、SUPABASE2_URL、SUPABASE2_SERVICE_KEY、CF_ACCOUNT_ID、CF_API_TOKEN（要有 Workers R2 Storage: Edit）；選用 TCGAPI_KEY。
 on:
   schedule:
     - cron: '23 2 * * *'       # catalog-sync（每日一次，台灣時間 10:23）
@@ -78,6 +78,9 @@ jobs:
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           SUPABASE2_URL: ${{ secrets.SUPABASE2_URL }}
           SUPABASE2_SERVICE_KEY: ${{ secrets.SUPABASE2_SERVICE_KEY }}
+          # 遊戲王卡圖存 R2（cardseek-yugioh-images）
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           TCGAPI_KEY: ${{ secrets.TCGAPI_KEY }}
           # 營利開關（repo variable）：on 時停跑限非商業的 TCG API。
           MONETIZATION: ${{ vars.MONETIZATION }}
