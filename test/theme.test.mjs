@@ -24,7 +24,7 @@ function boot({ saved = null, systemDark = false, storageBlocked = false } = {})
 test('深淺色：沒選過跟隨系統並隨系統切換；選過就固定並記住', () => {
   const page = boot({ systemDark: true });
   assert.equal(page.root.dataset.theme, 'dark');
-  assert.equal(page.meta.content, '#171512');
+  assert.equal(page.meta.content, '#151413');
   assert.equal(page.pressed(), 'system');
   page.system.matches = false; page.on.system();
   assert.equal(page.root.dataset.theme, 'light');
@@ -64,4 +64,13 @@ test('深色色票：內文、次要文字、漲跌與黃底按鈕的對比都 �
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
   for (const bg of ['--bv-page', '--bv-paper', '--bv-well'].map(token)) for (const fg of ['--bv-ink', '--bv-muted', '--bv-up', '--bv-down'].map(token)) assert.ok(ratio(bg, fg) >= 4.5, `${bg} / ${fg}`);
   assert.ok(ratio('#E9C94A', '#22201D') >= 4.5);
+  assert.ok(ratio(css.match(/data-theme="dark"\]\{--nav-tint:(#[0-9A-F]{6})/i)[1], '#22201D') >= 4.5, '深色導覽鈕');
+  const light = name => css.match(new RegExp(`${name}:(#[0-9A-F]{6})`, 'i'))[1];
+  for (const bg of ['--bv-page', '--bv-paper'].map(light)) for (const fg of ['--bv-ink', '--bv-muted', '--bv-up', '--bv-down'].map(light)) assert.ok(ratio(bg, fg) >= 4.5, `淺色 ${bg} / ${fg}`);
+});
+
+test('頁尾是墨底：連結不能套用墨色的站內連結樣式', async () => {
+  const css = await read('look-archive.css');
+  assert.doesNotMatch(css.match(/站內文字連結改用墨色[^]*?\{/)[0], /brand-footer/);
+  assert.match(css, /\.brand-footer a\{\s*color:#FFFDF8/);
 });

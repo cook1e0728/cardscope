@@ -1227,8 +1227,8 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .snk-versions li+li{padding-top:4px;border-top:1px solid var(--v2-line)}
 .snk-versions a{display:flex;align-items:center;min-height:44px;color:var(--v2-ink);overflow-wrap:anywhere}
 .snk-change{font-variant-numeric:tabular-nums;white-space:nowrap}
-.snk-change.cr-up,.shop-rank-value .cr-up{color:#C4000F}
-.snk-change.cr-down,.shop-rank-value .cr-down{color:#1F6F43}
+.snk-change.cr-up,.shop-rank-value .cr-up{color:var(--bv-up)}
+.snk-change.cr-down,.shop-rank-value .cr-down{color:var(--bv-down)}
 .shop-rank-tools{display:grid;gap:10px;margin:14px 0}
 .shop-rank-tools .seg-group{display:flex;flex-wrap:wrap}
 .shop-rank{margin:0;padding:0;list-style:none;display:grid;gap:0 32px}
