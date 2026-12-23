@@ -1,6 +1,6 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
-> 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `HANDOFF.md`。每節上線並驗證後，整節搬到 `docs/BATON_HISTORY.md`。
+> 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `BATON_HISTORY.md`（更早的看 `HANDOFF.md`）。每節上線並驗證後，整節搬到 `docs/BATON_HISTORY.md`。
 > 上次更新：2026-12-23（台灣）｜更新者：Claude Code
 
 ## 從這裡接手（2026-12-22）
@@ -116,6 +116,10 @@
 - `VACUUM FULL` 排在台灣 02:00～05:00，避開每小時 :25 的重建、快照與目錄同步。
 - 開源遊戲王中文庫（ygocdb、mycard 等）未核准，不可匯入。
 - TCGdex 的 PCG、e、neo、VS、web 日文名是機器翻譯，不可用。
+- 不可以用 eBay 掛單算中位數、平均或參考價，掛單內容也不入庫（ADR 0063 的條款核對）。只能原樣列出掛單。
+- 寶可夢官網限制圖片轉載：官方卡圖只作驗證或外連，不下載、不轉存（ADR 0031）。TCGdex 的資料授權不代表卡圖授權。
+- 卡片 `metadata` 只能合併、不能覆寫：用 `coalesce(metadata,'{}') || jsonb_build_object(...)`，否則會洗掉既有欄位。
+- 美版寶可夢新彈同步後，要手動跑 `node scripts/fill-pokemon-en-ja-names.mjs`（預設乾跑，加 `--apply` 才寫入）補日文名。
 - 新增卡圖來源主機要加進 `providers/http-security.mjs` 的 `PAGE_IMG_SOURCES`，否則圖會被擋。
 
 ## 卡住的地方

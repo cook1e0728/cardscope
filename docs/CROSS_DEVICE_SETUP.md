@@ -55,6 +55,6 @@ Supabase 與 Cloudflare 的密鑰維持在各服務或裝置的安全儲存區�
 
 ## 安全限制
 
-- 不把 Supabase service role、Render token、eBay secret 或管理端 scrape secret 寫入儲存庫。
+- 不把 Supabase service role、Cloudflare API token、eBay secret 或管理端 scrape secret 寫入儲存庫。
 - 不自動安裝未列入鎖定清單的 GitHub／Reddit 第三方工具。
 - 新技能須先驗證來源、授權、版本、權限與實際必要性，再更新鎖定清單。
