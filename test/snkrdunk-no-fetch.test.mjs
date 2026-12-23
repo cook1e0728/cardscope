@@ -110,7 +110,7 @@ test('C1-C4 pages: sources table lists eBay as planned and SNKRDUNK prices as un
   assert.equal(tables.length, 2);
   assert.match(tables[1], /<th scope="row">UNION ARENA<\/th>/);
   assert.match(tables[1], /<th scope="row">eBay 現售掛牌價<\/th>[\s\S]*已上線（詳細頁）/);
-  assert.match(tables[1], /<th scope="row">SNKRDUNK（日本）<\/th>[\s\S]*最近成交價、近 90 天成交中位數和賣家最低開價，分開標明[\s\S]*沒有取得授權/);
+  assert.match(tables[1], /<th scope="row">SNKRDUNK（日本）<\/th>[\s\S]*行情估值、參考區間、最近成交、賣出筆數、每週中位數和賣家最低開價，分開標明[\s\S]*沒有取得授權/);
   assert.doesNotMatch(tables[1], /已向|已申請|申請中/, '授權信寄出前，頁面不寫已申請');
   const rights = html.match(/<section class="info-page" id="rights"[\s\S]*?<\/section>/)[0];
   assert.match(rights, /<h2 id="rightsTitle">權利人聯絡與移除流程<\/h2>/);
