@@ -1,10 +1,12 @@
 // F4 (SITE_IMPROVEMENT_PLAN decision 4): how many times each kind of page was opened per day.
-// Totals only. Never stores an IP, user agent, query string or referrer: record() reads them, bumps one integer and forgets them.
+// Totals only. Never stores an IP, user agent, query string or referrer: record() reads them, bumps the counters and forgets them.
 // Counts live in memory and are added into one database row per Taipei day by the page_stats_add RPC.
 
 export const PAGE_KINDS = ['home', 'game', 'series', 'card', 'search', 'other', 'bot'];
+// Our own social links carry utm_source; these three are counted as from-<source> next to the page kind. The page_stats_add RPC drops any key it does not know, so a new source also needs a migration.
+export const SOURCES = ['instagram', 'threads', 'facebook'];
 // bot 採詞界比對並排除 Cubot 手機型號，避免把一般 Android 瀏覽器誤算成爬蟲。
-const BOT_PATTERN = /\b(?!cubot\b)[a-z]*bot(?:\b|\/)|crawl|spider|slurp|facebookexternalhit|preview|uptimerobot|curl|wget|python|headless/i;
+const BOT_PATTERN = /\b(?!cubot\b)[a-z]*bot(?:\b|\/)|crawl|spider|slurp|facebookexternalhit|meta-external|preview|uptimerobot|curl|wget|python|headless/i;
 
 export const isBot = userAgent => BOT_PATTERN.test(String(userAgent || ''));
 
@@ -18,6 +20,13 @@ export function pageKind(params) {
   return 'home';
 }
 
+// One page open as counters: a bot, or the page kind plus which of our social links it came from.
+export function openCounts(params, userAgent) {
+  if (isBot(userAgent)) return { bot: 1 };
+  const source = params.get('utm_source');
+  return { [pageKind(params)]: 1, ...(SOURCES.includes(source) ? { [`from-${source}`]: 1 } : {}) };
+}
+
 // Taiwan has no daylight saving time, so a fixed +8 h shift is the Asia/Taipei calendar date.
 export const taipeiDay = ms => new Date(ms + 8 * 3600 * 1000).toISOString().slice(0, 10);
 
@@ -28,10 +37,10 @@ export function createPageStats({ db, enabled = () => true, now = Date.now, inte
   function record(params, userAgent, fetchDest) {
     // Browsers label a page navigation "document"; the service worker's precache and fetch() calls are not page opens.
     if (!enabled() || (fetchDest && fetchDest !== 'document')) return;
-    const kind = isBot(userAgent) ? 'bot' : pageKind(params), day = taipeiDay(now());
+    const day = taipeiDay(now());
     let row = days.get(day);
     if (!row) { row = {}; days.set(day, row); while (days.size > maxDays) days.delete([...days.keys()].sort()[0]); } // a long outage cannot grow memory
-    row[kind] = (row[kind] || 0) + 1;
+    for (const [key, n] of Object.entries(openCounts(params, userAgent))) row[key] = (row[key] || 0) + n;
   }
 
   async function flushOnce() {

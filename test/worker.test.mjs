@@ -976,12 +976,14 @@ test('Egress 降流：SEO 頁內部 Edge Cache 拉長至 12 小時且負向 404 
     SUPABASE_SERVICE_KEY: 'main-key',
     ASSETS: { async fetch() { return new Response('<!doctype html><title>CardSeek</title>', { status: 200 }); } }
   };
+  // sec-fetch-dest 不是 document：不算開頁，ctx 不會多等 10 秒的統計寫入
+  const seoRequest = query => new Request(`https://cardseektcg.com/${query}`, { headers: { 'sec-fetch-dest': 'empty' } });
   const pending = [];
   const ctx = { waitUntil(p) { pending.push(Promise.resolve(p)); } };
 
   const h1 = createWorkerHandler({ fetchFn, edgeCache });
-  const okRes = await h1.fetch(new Request('https://cardseektcg.com/?series=pokemon-jp-sv2a'), env, ctx);
-  const missRes = await h1.fetch(new Request('https://cardseektcg.com/?card=pokemon-nonexistent-999'), env, ctx);
+  const okRes = await h1.fetch(seoRequest('?series=pokemon-jp-sv2a'), env, ctx);
+  const missRes = await h1.fetch(seoRequest('?card=pokemon-nonexistent-999'), env, ctx);
   await Promise.all(pending);
 
   assert.equal(okRes.status, 200);
@@ -996,8 +998,8 @@ test('Egress 降流：SEO 頁內部 Edge Cache 拉長至 12 小時且負向 404 
   // 換全新 isolate 重打同一系列與同一 404 卡片：全由 Edge Cache 命中，0 次 DB 請求
   const callsBefore = dbCalls;
   const h2 = createWorkerHandler({ fetchFn, edgeCache });
-  const okAgain = await h2.fetch(new Request('https://cardseektcg.com/?series=pokemon-jp-sv2a'), env, ctx);
-  const missAgain = await h2.fetch(new Request('https://cardseektcg.com/?card=pokemon-nonexistent-999'), env, ctx);
+  const okAgain = await h2.fetch(seoRequest('?series=pokemon-jp-sv2a'), env, ctx);
+  const missAgain = await h2.fetch(seoRequest('?card=pokemon-nonexistent-999'), env, ctx);
   assert.equal(okAgain.status, 200);
   assert.equal(missAgain.status, 404);
   assert.equal(dbCalls, callsBefore, 'SEO 正向與負向結果皆應命中 Edge Cache，不重查 DB');
