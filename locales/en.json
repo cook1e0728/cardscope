@@ -1399,5 +1399,15 @@
  "我的參考價": "My reference price",
  "你自己填的日圓價，和平台參考價分開算，不相加。": "Yen prices you entered yourself, totaled separately from marketplace reference prices.",
  "；我的參考價 {n} 款 {amount}": "; my reference price for {n}: {amount}",
- "「我的參考價」請填日圓；在這裡改只影響這次計算，不會存進收藏。": "Enter \"My reference price\" in yen. Changes here affect only this calculation and are not saved to your collection."
+ "「我的參考價」請填日圓；在這裡改只影響這次計算，不會存進收藏。": "Enter \"My reference price\" in yen. Changes here affect only this calculation and are not saved to your collection.",
+ "PSA10 開價是 A 品的 {n} 倍": "PSA 10 asks are {n}× the raw grade A price",
+ "{change}（和 {date} 比）": "{change} (vs {date})",
+ "PSA10 價差": "PSA 10 premium",
+ "開價最高": "Highest asks",
+ "{n} 倍": "{n}×",
+ "鞋店開價排行": "SNKRDUNK asking price rankings",
+ "SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。": "Lowest SNKRDUNK asking prices, not sale prices. Collected {date}.",
+ "排行方式": "Ranking",
+ "這個排行目前沒有卡": "No cards in this ranking yet",
+ "漲跌要有不同天的兩次開價才算得出來，資料會每天累積。": "Changes need asking prices from two different days. More data is added every day."
 }

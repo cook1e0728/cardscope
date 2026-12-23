@@ -77,4 +77,44 @@
         `<div class="movers-cols">${rail(up,true,t('漲幅'))}${rail(down,false,t('跌幅'))}</div>`;
     });
   };
+
+  // 行情頁的鞋店開價排行（ADR 0068）：/api/snkrdunk-prices?rank=1 是站長電腦每天算好的名次，這裡只切換和排版。
+  const yen=v=>`¥${Number(v).toLocaleString('en-US')}`,gradeName=g=>g==='a'?t('A 品'):'PSA10';
+  const shopKinds=()=>({
+    up:{label:t('漲最多'),value:r=>r.pct,big:r=>`▲ +${r.pct.toFixed(1)}%`,tone:'cr-up',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r[r.grade])}`},
+    down:{label:t('跌最多'),value:r=>-r.pct,big:r=>`▼ −${Math.abs(r.pct).toFixed(1)}%`,tone:'cr-down',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r[r.grade])}`},
+    ratio:{label:t('PSA10 價差'),value:r=>r.times,big:r=>t('{n} 倍',{n:r.times.toFixed(1)}),small:r=>`${gradeName('a')} ${yen(r.a)} / PSA10 ${yen(r.psa10)}`},
+    high:{label:t('開價最高'),value:r=>Math.max(r.a||0,r.psa10||0),big:r=>yen(Math.max(r.a||0,r.psa10||0)),small:r=>gradeName((r.psa10||0)>=(r.a||0)?'psa10':'a')}
+  });
+  const shopGames=()=>({pokemon:t('寶可夢'),onepiece:t('航海王'),yugioh:t('遊戲王'),'dragonball-fw':t('七龍珠超'),'union-arena':'UNION ARENA','weiss-schwarz':t('黑白雙翼')});
+  // 純函式：選一個遊戲或全部，依這種排行由高到低取前 10 名。
+  function shopRows(games,game,kind,limit=10){
+    const value=shopKinds()[kind].value;
+    return Object.entries(games||{}).filter(([id])=>game==='all'||id===game).flatMap(([id,lists])=>(lists?.[kind]||[]).map(row=>({...row,game:id}))).sort((x,y)=>value(y)-value(x)).slice(0,limit);
+  }
+  let shopPending=null,shopPick={kind:'',game:'all'};
+  function drawShopRank(section,data){
+    const kinds=shopKinds(),names=shopGames(),games=data.games;
+    if(!shopPick.kind)shopPick.kind=Object.keys(kinds).find(kind=>shopRows(games,'all',kind).length>=3)||'high';
+    const rows=shopRows(games,shopPick.game,shopPick.kind),kind=kinds[shopPick.kind];
+    const seg=(key,label,options)=>`<div class="seg-group" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
+    const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
+      `<span class="shop-rank-name"><b>${esc(ln(row)||row.nameZh||row.nameJa||row.no)}</b><small>${esc([shopPick.game==='all'?names[row.game]:'',row.no].filter(Boolean).join(' · '))}</small></span>`+
+      `<span class="shop-rank-value"><b class="${kind.tone||''}">${esc(kind.big(row))}</b><small>${esc(kind.small(row))}</small></span></a></li>`;
+    section.innerHTML=`<div class="title"><div><h2>${t('鞋店開價排行')}</h2><span class="meta">${t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date:esc(data.collectedAt)})}</span></div></div>`+
+      `<div class="shop-rank-tools">${seg('kind',t('排行方式'),Object.entries(kinds).map(([id,k])=>[id,k.label]))}${seg('game',t('遊戲'),[['all',t('全部')],...Object.keys(names).filter(id=>games[id]).map(id=>[id,names[id]])])}</div>`+
+      (rows.length?`<ol class="shop-rank">${rows.map(item).join('')}</ol>`:`<div class="trend-empty" role="status"><b>${t('這個排行目前沒有卡')}</b>${kind.tone?`<p class="meta">${t('漲跌要有不同天的兩次開價才算得出來，資料會每天累積。')}</p>`:''}</div>`);
+    section.querySelectorAll('[data-shop-kind],[data-shop-game]').forEach(button=>button.addEventListener('click',()=>{
+      const key=button.dataset.shopKind?'kind':'game';shopPick[key]=button.dataset.shopKind||button.dataset.shopGame;
+      drawShopRank(section,data);section.querySelector(`[data-shop-${key}][aria-pressed="true"]`)?.focus();
+    }));
+  }
+  root.renderShopRank=()=>{
+    const section=root.document?.getElementById('shopRankSection');if(!section)return;
+    if(root.document.body?.dataset?.view!=='market'){section.hidden=true;return}
+    shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>body.data||Promise.reject(new Error('no data'))).catch(()=>{shopPending=null;return null});
+    return shopPending.then(data=>{section.hidden=!data;if(data&&!section.innerHTML)drawShopRank(section,data)});
+  };
+  root.ShopRank={shopRows};
+  root.renderShopRank();
 })(window);
