@@ -86,13 +86,13 @@
     const entries=game==='all'?franchiseEntries('all'):[];
     host.hidden=!entries.length;
     if(fold)fold.hidden=!entries.length;
-    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';window.loadWhenNear?.(host);
+    host.innerHTML=entries.length?franchiseCardsHtml(entries):'';window.loadWhenNear?.(host,'0px','0px');/* 封面是官方原檔，合計約 1 MB：手機第一屏看不到，捲到才載 */
   }
   // 首頁版：可左右滑的作品圖卡（站長 12-19：摺疊框裡的文字膠囊不會想點）；按鈕屬性和膠囊相同，共用同一個點擊處理
   function franchiseCardsHtml(entries){
     return`<div class="franchise-shortcuts-list works-rail">${entries.map(item=>{
       const raw=FRANCHISE_COVERS[item.id],cover=raw&&typeof displayImageUrl==='function'?displayImageUrl(raw):raw;
-      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" loading="lazy" decoding="async">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
+      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" decoding="async" fetchpriority="low">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
     }).join('')}</div>`;
   }
   async function openFranchiseShortcut(gameId,query){

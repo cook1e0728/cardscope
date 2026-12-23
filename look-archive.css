@@ -1259,7 +1259,7 @@ html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loa
 }
 @media (max-width:760px){
   html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loading)){min-height:920px}
-  html.look-clean body[data-view="landing"] #railsPanel-movers:is(:empty,:has(.is-loading)){min-height:590px}
+  html.look-clean body[data-view="landing"] #railsPanel-movers:is(:empty,:has(.is-loading)){min-height:454px}
 }
 
 /* ----- 區塊 3：熱門卡片雜誌封面跨頁（深墨底＋芥末黃編號＋12 張目次） ----- */
@@ -4414,6 +4414,10 @@ html.look-clean:lang(zh-Hans) body[data-view]{--bv-sans:"PingFang SC","Microsoft
 /* 「複製卡名／卡號」在窄欄不留一個字的孤行 */
 html.look-clean body[data-view] #detail .detail-copy-btn:not(#_#_){padding-inline:3px}
 
+/* 遊戲格先出現一部分、目錄到了才補齊：先留好全部的高度，下面不會被推開 */
+html.look-clean body[data-view="landing"]:not([data-side]) #channels{min-height:328px;align-content:start}
+@media (max-width:760px){html.look-clean body[data-view="landing"]:not([data-side]) #channels{min-height:520px}}
+
 /* 上一張／下一張：‹ › 字元太細小，改畫 15×21 的像素箭頭（站長 12-22） */
 html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button):not(#_#_):not(#_#_){font-size:0;line-height:0;align-content:center}
 html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button)::before{content:"";width:15px;height:21px;background:currentColor;clip-path:polygon(0 0,6px 0px,6px 3px,9px 3px,9px 6px,12px 6px,12px 9px,15px 9px,15px 12px,12px 12px,12px 15px,9px 15px,9px 18px,6px 18px,6px 21px,0px 21px,0px 18px,3px 18px,3px 15px,6px 15px,6px 12px,9px 12px,9px 9px,6px 9px,6px 6px,3px 6px,3px 3px,0px 3px)}
@@ -4423,7 +4427,7 @@ html.look-clean body[data-view="landing"] .home-secondary-tools{position:relativ
 html.look-clean body[data-view="landing"] #homeFranchises .work-card{flex-basis:140px;min-width:0}
 @media (min-width:761px){
   html.look-clean body[data-view="landing"] .home-works-title{min-height:44px;line-height:44px}
-  html.look-clean body[data-view="landing"] .home-franchises-fold:not([hidden])+.browse-regions{position:absolute;top:14px;right:18px}
+  html.look-clean body[data-view="landing"]:not([data-side]) .home-secondary-tools .browse-regions{position:absolute;top:14px;right:18px}
 }
 @media (max-width:760px){
   html.look-clean body[data-view="landing"] .home-secondary-tools{min-height:373px}
