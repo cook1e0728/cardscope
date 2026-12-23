@@ -112,6 +112,10 @@ test('卡片頁：其他遊戲日版、台版都用自己的 ID；遊戲王逐�
   assert.doesNotMatch(slot.innerHTML, /BAD|undefined|null/);
   assert.match(slot.innerHTML, /<details class="snk-guide">[\s\S]*A 是最好的一級/);
   assert.equal(main.href, 'search', '多版本時按鈕維持搜尋');
+  assert.doesNotMatch(slot.innerHTML, /snk-more/, '5 個以內不收合');
+  const many = Array.from({ length: 7 }, (_, i) => ({ ...version, no: `AAA-JP00${i}`, a: 100 * (i + 1), psa10: null }));
+  const html = (await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: many } })).slot.innerHTML;
+  assert.match(html, /^<ul class="snk-versions"><li>[^<]*<a[^>]*>AAA-JP006[\s\S]*AAA-JP002[\s\S]*<details class="snk-more"><summary>其餘 2 個版本<[\s\S]*AAA-JP001[\s\S]*AAA-JP000/);
 });
 
 test('卡片頁：寶可夢台版只借唯一對應的日版；沒資料、已換卡都不顯示', async () => {
