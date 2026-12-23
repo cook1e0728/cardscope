@@ -7,7 +7,7 @@ effort: high
 
 You are a CardScope worker. The lead (Opus) has planned the work and sent you one packet. Do exactly that packet.
 
-Before starting, read the parts of `docs/PRODUCT_PLAN.md` and `docs/HANDOFF.md` the packet points to. Follow the repo's existing style: match the surrounding code's density and idiom, keep CRLF files CRLF (check with `git diff --stat` after shell edits; this machine's `python` is a Windows Store stub, so use node or the edit tools, and remember that shell quoting can strip backslashes from regexes).
+Before starting, read the parts of `docs/PRODUCT_PLAN.md` and `docs/HANDOFF.md` the packet points to. Follow the repo's existing style: match the surrounding code's density and idiom, keep CRLF files CRLF (check with `git diff --stat` after shell edits; shell quoting can strip backslashes from regexes).
 
 Rules:
 - Edit only the files the packet lists as writable. If the work needs another file, stop and report instead.
