@@ -9,6 +9,7 @@
   const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,BACKUP_VERSIONS=[1,2]; // v2 adds the optional seriesId／game／region hints; v1 files still import
   // 鍵＝繁中原文，畫面端用 t() 翻譯；帶地區名，避免「日版 Cardmarket」被當成日本行情
   const PROVIDER_LABELS={cardmarket:'歐洲 Cardmarket',tcgplayer:'美國 TCGplayer'};
+  const SOURCE_LABELS={snkrdunk:'日本鞋店',...PROVIDER_LABELS}; // 總值用的來源，依優先順序（ADR 0071）
   const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/;
   const idOf=value=>typeof value==='string'&&value.length>0&&value.length<=LIMITS.idMax&&!/[\u0000-\u001f\u007f]/.test(value);
   const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -263,25 +264,29 @@
   const soleFinish=prices=>{const rows=prices||[];return rows.length&&new Set(rows.map(p=>finishKey(p.variant))).size===1?rows[0].variant||'':''};
 
   // Reference total. Per provider and entry: a chosen finish must match a snapshot variant (same finish key); with no finish chosen, one variant is used
-  // and several variants mean "choose a version" (never picked for the user). Slabs and cards without snapshots are not counted. Sources are never added together.
-  function valuate(entries,pricesById){
+  // and several variants mean "choose a version" (never picked for the user). Slabs and cards without snapshots are not counted.
+  // 給了 shopById（Map：卡片 ID → 日本鞋店價）就是算總值：每張卡只算一個價格，依 SOURCE_LABELS 的順序取第一個（ADR 0071）。沒給就是面交計算機：各來源分開算，不能相加。
+  function valuate(entries,pricesById,shopById){
     const owned=entries.filter(entry=>collectedQuantity(entry)>0);
     const byProvider={},perEntry={},uncounted=[],dates=[],cost={total:0,entries:0,byProvider:{}};
     for(const {id,condition,finish,cost:rawCost} of owned){
-      const qty=1/* 收藏不計張數（2026-11-27）：舊資料的多張也只算一張 */,prices=pricesById[id]||[],counted=[];let needsFinish=false,reason='';
+      const qty=1/* 收藏不計張數（2026-11-27）：舊資料的多張也只算一張 */,prices=Object.hasOwn(pricesById,id)&&pricesById[id]||[],counted=[];let needsFinish=false,reason='';
       const itemCost=Number.isInteger(rawCost)&&rawCost>0?rawCost:0;
       if(itemCost>0){cost.total+=itemCost;cost.entries++}
+      const shop=['','normal','holo'].includes(finishKey(finish))&&shopById?.get(id); // 鞋店只配對一般版，選了反閃等版本就不能用
       if(condition==='SLAB')reason='slab';
+      else if(shop)counted.push({provider:'snkrdunk',price:shop,qty});
       else if(!prices.length)reason='none';
       else for(const provider of Object.keys(PROVIDER_LABELS)){
         const own=prices.filter(p=>p.provider===provider);if(!own.length)continue;
         const pick=finish?own.filter(p=>finishKey(p.variant)===finishKey(finish)):own.length===1?own:[];
         if(pick.length!==1){if(!finish)needsFinish=true;continue}
         counted.push({provider,price:pick[0],qty});
+        if(shopById)break;
       }
       if(!reason&&!counted.length)reason=needsFinish?'choose':'no-match';
       perEntry[id]={counted,reason,needsFinish};
-      if(counted.length){for(const {provider,price} of counted){const row=byProvider[provider]??={twd:0,entries:0,missingFx:0};row.entries++;if(Number.isFinite(price.amountTwd)){row.twd+=price.amountTwd*qty;if(itemCost>0){const crow=cost.byProvider[provider]??={cost:0,twd:0,entries:0};crow.cost+=itemCost;crow.twd+=price.amountTwd*qty;crow.entries++}}else row.missingFx++;dates.push(price.snapshotDate)}}
+      if(counted.length){for(const {provider,price} of counted){const row=byProvider[provider]??={twd:0,entries:0,missingFx:0};row.entries++;if(Number.isFinite(price.amountTwd)){row.twd+=price.amountTwd*qty;if(itemCost>0){const crow=cost.byProvider[provider]??={cost:0,twd:0,entries:0};crow.cost+=itemCost;crow.twd+=price.amountTwd*qty;crow.entries++}}else row.missingFx++;if(price.snapshotDate)dates.push(price.snapshotDate)}}
       else uncounted.push({id,reason});
     }
     dates.sort();
@@ -485,5 +490,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);

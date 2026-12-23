@@ -147,7 +147,7 @@ test('ADR 0064: collection valuation & account button use localPrice() multi-cur
     t: tEn,
     e: s => String(s ?? ''),
     localPrice: usdPrice,
-    collectionUi: { pricesState: 'ready', priceMeta: null, filter: { list: '' } },
+    collectionUi: { pricesState: 'ready', priceMeta: null, filter: { list: '' } }, shopReady: () => true,
     uiLocal: { get: () => '[{"d":"2026-12-01","p":{"cardmarket":320},"n":1,"t":1,"c":0},{"d":"2026-12-02","p":{"cardmarket":640},"n":1,"t":1,"c":0}]', set() {} }
   });
   vm.runInContext(between('function valueHtml', 'function panelPriceHtml'), sandbox);
@@ -162,7 +162,7 @@ test('ADR 0064: collection valuation & account button use localPrice() multi-cur
     t: tEn,
     e: s => String(s ?? ''),
     localPrice: v => `₩${Math.round(Number(v) * 43).toLocaleString('en-US')}`,
-    collectionUi: { pricesState: 'ready', priceMeta: null, filter: { list: '' } },
+    collectionUi: { pricesState: 'ready', priceMeta: null, filter: { list: '' } }, shopReady: () => true,
     uiLocal: { get: () => '[{"d":"2026-12-01","p":{"cardmarket":100000},"n":1,"t":1,"c":0},{"d":"2026-12-02","p":{"cardmarket":300000},"n":1,"t":1,"c":0}]', set() {} }
   });
   vm.runInContext(between('function valueHtml', 'function panelPriceHtml'), krwSandbox);
