@@ -1230,6 +1230,28 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .snk-change{font-variant-numeric:tabular-nums;white-space:nowrap}
 .snk-change.cr-up,.shop-rank-value .cr-up{color:#C4000F}
 .snk-change.cr-down,.shop-rank-value .cr-down{color:#1F6F43}
+.snk-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:0 16px}
+.snk-grade{min-width:0;padding:10px 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-2)}
+.snk-grade h4{margin:0;font-size:16px;color:var(--v2-ink)}
+.dqs-hint[data-snk-price] .snk-grade p{margin:0}
+.snk-est b{font-size:22px;line-height:1.35;color:var(--v2-ink);font-variant-numeric:tabular-nums}
+.snk-none b{font-size:16px}
+#snkPriceMethod{scroll-margin-top:calc(var(--side-top,66px) + 12px)}
+.snk-est span,.snk-grade dd span{white-space:nowrap}
+.dqs-hint[data-snk-price] .snk-grade .snk-tier{width:fit-content;margin-top:4px;padding:1px 8px;border:1px solid currentColor;border-radius:4px;color:var(--v2-ink)}
+.snk-tier[data-tier="mid"]{border-style:dashed}
+.snk-grade dl{margin:8px 0 0;display:grid;gap:6px}
+.snk-grade dt{font-size:12px}
+.snk-grade dd{margin:0;color:var(--v2-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.snk-weeks figure{margin:0 0 12px}
+.snk-weeks svg{display:block;width:100%;height:auto;margin:4px 0}
+.snk-weeks polyline{fill:none;stroke:var(--v2-ink);stroke-width:2;stroke-linejoin:round}
+.snk-weeks circle{fill:var(--v2-ink)}
+.snk-axis{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.shop-rank-filters{display:flex;flex-wrap:wrap;gap:10px 16px}
+.shop-rank-filters label{display:flex;align-items:center;gap:8px}
+.shop-rank-filters select{min-height:var(--btn-h);padding:0 10px;border-radius:10px;color:var(--v2-ink);font:inherit}
+.shop-rank-filters select:focus-visible,.snk-guide a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
 .shop-rank-tools{display:grid;gap:10px;margin:14px 0}
 .shop-rank-tools .seg-group{display:flex;flex-wrap:wrap}
 .shop-rank{margin:0;padding:0;list-style:none;display:grid;gap:0 32px}
@@ -1247,11 +1269,11 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 .shop-rank-value b{font-size:18px;white-space:nowrap}
 @media (min-width:761px){.shop-rank{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column}}
 @media (max-width:480px){.shop-rank-value small{max-width:9.5em}}
-:is(.snk-guide,.snk-more) summary{display:flex;align-items:center;gap:6px;min-height:44px;width:fit-content;color:var(--v2-ink);list-style:none;cursor:pointer}
-:is(.snk-guide,.snk-more) summary::-webkit-details-marker{display:none}
-:is(.snk-guide,.snk-more) summary::after{content:"▾";color:var(--v2-ink-2)}
-:is(.snk-guide,.snk-more)[open] summary::after{transform:rotate(180deg)}
-:is(.snk-guide,.snk-more) summary:focus-visible,.snk-versions a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+:is(.snk-guide,.snk-more,.snk-weeks) summary{display:flex;align-items:center;gap:6px;min-height:44px;width:fit-content;color:var(--v2-ink);list-style:none;cursor:pointer}
+:is(.snk-guide,.snk-more,.snk-weeks) summary::-webkit-details-marker{display:none}
+:is(.snk-guide,.snk-more,.snk-weeks) summary::after{content:"▾";color:var(--v2-ink-2)}
+:is(.snk-guide,.snk-more,.snk-weeks)[open] summary::after{transform:rotate(180deg)}
+:is(.snk-guide,.snk-more,.snk-weeks) summary:focus-visible,.snk-versions a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
 .snk-guide li{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start}
 .snk-guide li span{word-break:keep-all;overflow-wrap:anywhere}
 .snk-guide li b{display:block;color:var(--v2-ink)}

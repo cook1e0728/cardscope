@@ -34,9 +34,20 @@ test('正常就寫入當天匯率；7 天內跳超過 5% 就不寫', async () =>
   assert.equal(jumpCalls.some(c => c[1] === 'POST'), false);
 });
 
+test('鞋店價格落後 2 天或整批消失就算失敗；網站連不上只提醒', async () => {
+  const run = snk => runPriceHealth({ db: fakeDb(storedRows), fetchFn: async url => url.includes('snkrdunk') ? snk : erApi(), now: () => NOW, log: { log() {} } });
+  const reply = data => ({ ok: true, json: async () => ({ data }) });
+  const fresh = await run(reply({ collectedAt: '2026-12-20' })), stale = await run(reply({ collectedAt: '2026-12-19' })), gone = await run(reply(null)), down = await run({ ok: false, status: 503 });
+  assert.deepEqual([fresh.status, stale.status, stale.error, gone.status, down.status], ['completed', 'failed', 'SNKRDUNK_STALE', 'failed', 'completed']);
+  assert.match(fresh.markdown, /最新收集日 2026-12-20/);
+  assert.match(stale.markdown, /停在 2026-12-19/);
+  assert.match(down.markdown, /查不到：HTTP 503/);
+});
+
 test('健檢摘要列出異常與停更；週一才抽查；匯率失敗算失敗', async () => {
   const quiet = { log() {} };
-  const ok = await runPriceHealth({ db: fakeDb(storedRows), fetchFn: async () => erApi(), now: () => NOW, log: quiet });
+  const withSnk = fetchFn => async url => url.includes('snkrdunk') ? { ok: true, json: async () => ({ data: { collectedAt: '2026-12-21' } }) } : fetchFn(url);
+  const ok = await runPriceHealth({ db: fakeDb(storedRows), fetchFn: withSnk(async () => erApi()), now: () => NOW, log: quiet });
   assert.equal(ok.status, 'completed');
   assert.match(ok.markdown, /Snorlax/);
   assert.match(ok.markdown, /\+200\.0%/);
