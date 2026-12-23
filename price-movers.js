@@ -78,12 +78,12 @@
     });
   };
 
-  // 行情頁的鞋店開價排行（ADR 0068）：/api/snkrdunk-prices?rank=1 是站長電腦每天算好的名次，這裡只切換和排版。
+  // 行情頁的鞋店行情排行（ADR 0068；漲跌和價差用成交價）：/api/snkrdunk-prices?rank=1 是站長電腦每天算好的名次，這裡只切換和排版。
   const yen=v=>`¥${Number(v).toLocaleString('en-US')}`,gradeName=g=>g==='a'?t('A 品'):'PSA10';
   const shopKinds=()=>({
-    up:{label:t('漲最多'),value:r=>r.pct,big:r=>`▲ +${r.pct.toFixed(1)}%`,tone:'cr-up',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r[r.grade])}`},
-    down:{label:t('跌最多'),value:r=>-r.pct,big:r=>`▼ −${Math.abs(r.pct).toFixed(1)}%`,tone:'cr-down',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r[r.grade])}`},
-    ratio:{label:t('PSA10 價差'),value:r=>r.times,big:r=>t('{n} 倍',{n:r.times.toFixed(1)}),small:r=>`${gradeName('a')} ${yen(r.a)} / PSA10 ${yen(r.psa10)}`},
+    up:{label:t('漲最多'),value:r=>r.pct,big:r=>`▲ +${r.pct.toFixed(1)}%`,tone:'cr-up',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r.to)}`},
+    down:{label:t('跌最多'),value:r=>-r.pct,big:r=>`▼ −${Math.abs(r.pct).toFixed(1)}%`,tone:'cr-down',small:r=>`${gradeName(r.grade)} ${yen(r.from)} → ${yen(r.to)}`},
+    ratio:{label:t('PSA10 價差'),value:r=>r.times,big:r=>t('{n} 倍',{n:r.times.toFixed(1)}),small:r=>`${gradeName('a')} ${yen(r.soldA)} / PSA10 ${yen(r.soldPsa10)}`},
     high:{label:t('開價最高'),value:r=>Math.max(r.a||0,r.psa10||0),big:r=>yen(Math.max(r.a||0,r.psa10||0)),small:r=>gradeName((r.psa10||0)>=(r.a||0)?'psa10':'a')}
   });
   const shopGames=()=>({pokemon:t('寶可夢'),onepiece:t('航海王'),yugioh:t('遊戲王'),'dragonball-fw':t('七龍珠超'),'union-arena':'UNION ARENA','weiss-schwarz':t('黑白雙翼')});
@@ -97,13 +97,14 @@
     const kinds=shopKinds(),names=shopGames(),games=data.games;
     if(!shopPick.kind)shopPick.kind=Object.keys(kinds).find(kind=>shopRows(games,'all',kind).length>=3)||'high';
     const rows=shopRows(games,shopPick.game,shopPick.kind),kind=kinds[shopPick.kind];
+    const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('SNKRDUNK 近 90 天成交中位數，兩種等級都要有 3 筆以上；{date} 收集。',{date}):t('SNKRDUNK 近 90 天成交，較新的一半和較舊的一半比中位數，要有 6 筆以上；{date} 收集。',{date});
     const seg=(key,label,options)=>`<div class="seg-group" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
     const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
       `<span class="shop-rank-name"><b>${esc(ln(row)||row.nameZh||row.nameJa||row.no)}</b><small>${esc([shopPick.game==='all'?names[row.game]:'',row.no].filter(Boolean).join(' · '))}</small></span>`+
       `<span class="shop-rank-value"><b class="${kind.tone||''}">${esc(kind.big(row))}</b><small>${esc(kind.small(row))}</small></span></a></li>`;
-    section.innerHTML=`<div class="title"><div><h2>${t('鞋店開價排行')}</h2><span class="meta">${t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date:esc(data.collectedAt)})}</span></div></div>`+
+    section.innerHTML=`<div class="title"><div><h2>${t('鞋店行情排行')}</h2><span class="meta">${note}</span></div></div>`+
       `<div class="shop-rank-tools">${seg('kind',t('排行方式'),Object.entries(kinds).map(([id,k])=>[id,k.label]))}${seg('game',t('遊戲'),[['all',t('全部')],...Object.keys(names).filter(id=>games[id]).map(id=>[id,names[id]])])}</div>`+
-      (rows.length?`<ol class="shop-rank">${rows.map(item).join('')}</ol>`:`<div class="trend-empty" role="status"><b>${t('這個排行目前沒有卡')}</b>${kind.tone?`<p class="meta">${t('漲跌要有不同天的兩次開價才算得出來，資料會每天累積。')}</p>`:''}</div>`);
+      (rows.length?`<ol class="shop-rank">${rows.map(item).join('')}</ol>`:`<div class="trend-empty" role="status"><b>${t('這個排行目前沒有卡')}</b>${shopPick.kind==='high'?'':`<p class="meta">${t('成交筆數不夠的卡不列入，資料會每天累積。')}</p>`}</div>`);
     section.querySelectorAll('[data-shop-kind],[data-shop-game]').forEach(button=>button.addEventListener('click',()=>{
       const key=button.dataset.shopKind?'kind':'game';shopPick[key]=button.dataset.shopKind||button.dataset.shopGame;
       drawShopRank(section,data);section.querySelector(`[data-shop-${key}][aria-pressed="true"]`)?.focus();

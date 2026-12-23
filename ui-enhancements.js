@@ -204,9 +204,10 @@ function snkGuideMarkup(){
   return `<details class="snk-guide"><summary>${t('A 品、PSA10 是什麼？')}</summary><ul>${
     row('raw',t('A 品'),t('沒有送鑑定的單卡。賣家從 A～D 選狀態，A 是最好的一級。'))}${
     row('slab','PSA10',t('送 PSA 鑑定拿到最高的 10 分，封在硬殼裡，通常比較貴。'))}${
-    row('tag',t('賣家最低開價'),t('收集當天最低的標價，不是成交價，也不含運費和手續費。'))}</ul></details>`;
+    row('tag',t('賣家最低開價'),t('收集當天最低的標價，不是成交價，也不含運費和手續費。'))}${
+    row('tag',t('成交價'),t('真的賣出的單張價格。中位數是近 90 天的成交由低到高排，取中間那個。'))}</ul></details>`;
 }
-// 鞋店賣家最低開價（ADR 0068）：寶可夢台版卡借唯一對應的日版，其他遊戲的日版、台版是同一個卡片 ID。
+// 鞋店成交價與賣家最低開價（ADR 0068）：寶可夢台版卡借唯一對應的日版，其他遊戲的日版、台版是同一個卡片 ID。
 // 有資料時按鈕改連到那張卡的商品頁；遊戲王一頁有很多版本，逐項列出各自的連結，按鈕維持搜尋。
 // 和上次收集（更早一天）比的漲跌；沒變或沒有上次就不寫。
 function snkChange(row,k){
@@ -222,13 +223,24 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   if(!url&&!versions.length)return;
   await loadJpyRate();
   if(stale()||!slot.isConnected)return;
-  const prices=row=>[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]).map(([k,label])=>`<b>${e(`${label} ${jpyText(row[k])}`)}</b>${snkChange(row,k)}`).join('<br>')
-    +(row.a&&row.psa10>=row.a*1.05?`<br>${e(t('PSA10 開價是 A 品的 {n} 倍',{n:(row.psa10/row.a).toFixed(1)}))}`:'');
+  const prices=row=>{
+    const sold=row.sold||{},ask=k=>row[k]?`${e(t('最低開價 {price}',{price:jpyText(row[k])}))}${snkChange(row,k)}`:'';
+    const lines=[['a',t('A 品')],['psa10','PSA10']].filter(([k])=>row[k]||sold[k]).map(([k,label])=>{
+      const deal=sold[k];if(!deal)return `<b>${e(label)}</b> ${ask(k)}`;
+      const date=deal.date.replace(/-/g,'/');
+      return [`<b>${e(`${label} ${t('最近成交 {price}',{price:jpyText(deal.last)})}`)}</b> ${e(deal.n?date:t('{date}，已超過 90 天',{date}))}`,
+        deal.n>1?e(t('近 90 天 {n} 筆中位數 {price}',{n:deal.n,price:jpyText(deal.mid)})):'',ask(k)].filter(Boolean).join('<br>');
+    });
+    // 兩種等級都有 3 筆以上成交才用成交價算倍數，不然用開價
+    const deals=sold.a?.n>=3&&sold.psa10?.n>=3,[a,psa10]=deals?[sold.a.mid,sold.psa10.mid]:[row.a,row.psa10];
+    if(a&&psa10>=a*1.05)lines.push(e(deals?t('PSA10 成交價是 A 品的 {n} 倍',{n:(psa10/a).toFixed(1)}):t('PSA10 開價是 A 品的 {n} 倍',{n:(psa10/a).toFixed(1)})));
+    return lines.map(line=>`<p>${line}</p>`).join('');
+  };
   const notes={'manga-color':t('漫畫風彩色版'),'manga-mono':t('漫畫風黑白版'),'over-frame':t('Over Frame 版')};
   const items=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>${prices(v)}</li>`),ul=rows=>`<ul class="snk-versions">${rows.join('')}</ul>`;
   // 熱門卡有四十幾個版本，先列開價最高的 5 個，其餘收起來
   const list=items.length&&ul(items.slice(0,5))+(items.length>5?`<details class="snk-more"><summary>${e(t('其餘 {n} 個版本',{n:items.length-5}))}</summary>${ul(items.slice(5))}</details>`:'');
-  slot.innerHTML=`${list||`${prices(data)}<br>`}${e(t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
+  slot.innerHTML=`${list||prices(data)}${e([data,...versions].some(row=>row.sold)?t('SNKRDUNK 的成交紀錄和賣家最低開價；{date} 收集。',{date:data.collectedAt}):t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
   slot.hidden=false;if(url)box.querySelector('.dqs-main').href=url;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
