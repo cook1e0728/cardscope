@@ -379,3 +379,54 @@ test('慢網下還原還在等目錄時使用者先搜尋：不重畫首頁、�
   assert.equal(new URLSearchParams(h.context.location.search).get('q'),'皮卡丘');
   assert.match(html,/if\(activeSearch\?\.state===browse&&activeSearch\.game===game\)\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
 });
+
+// ---- 返回鍵：先寫歷史再載入 ----
+const stackOf = h => h.historyCalls.reduce((stack, { method, url }) => { if (method === 'push') stack.push(url); else if (method === 'replace') stack[stack.length - 1] = url; return stack; }, ['']).map(url => new URL(url, 'http://localhost').search);
+const announce = h => h.dispatchDocument('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+
+test('從首頁點遊戲：點下去就寫新的一筆，載入中的 cardscope:browse 不會蓋掉首頁那一筆', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  h.context.CardScopeEffects = { wipeInto: run => { h.context.duringWipe = stackOf(h); const loading = run(); h.run("browse.seriesId='op-1'"); announce(h); return loading; } };
+  await h.run("window.choose('onepiece')");
+  assert.deepEqual(h.context.duringWipe, ['', '?game=onepiece'], '還沒開始載入，歷史就有兩筆');
+  assert.deepEqual(stackOf(h), ['', '?game=onepiece&series=op-1'], '首頁那一筆還是首頁');
+});
+
+test('轉場還沒換頁就按返回：先前點的遊戲不會再載入，網址停在首頁', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  let go; h.context.CardScopeEffects = { wipeInto: run => new Promise(resolve => { go = () => resolve(run()); }) };
+  const tapped = h.run("window.choose('onepiece')");
+  h.setSearch('');
+  await h.dispatchPopstate();
+  go(); await tapped;
+  assert.equal(h.context.chooseCalls.includes('onepiece'), false);
+  assert.equal(h.context.game, 'all');
+  assert.equal(h.context.location.search, '');
+});
+
+test('目錄還沒到就點遊戲：照樣多一筆歷史，之後目錄到了也不改首頁那一筆', async () => {
+  const h = navigationHarness('', [], []);
+  await h.flush();
+  await h.run("window.choose('onepiece')");
+  h.run("C.games.push({id:'onepiece',nameZh:'航海王'})");
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.deepEqual(stackOf(h), ['', '?game=onepiece']);
+  assert.deepEqual(h.context.chooseCalls, ['onepiece'], '較早的還原作廢，不會把畫面換回首頁');
+});
+
+test('從遊戲頁返回首頁不等目錄；有轉場就由轉場換頁，瀏覽器自己有返回動畫時不疊加', async () => {
+  const h = navigationHarness('?game=onepiece');
+  await h.flush();
+  h.run('C.games.length=0');
+  const wiped = []; h.context.CardScopeEffects = { wipeBack: (id, run) => { wiped.push(id); return run(); } };
+  h.setSearch('');
+  await h.dispatchPopstate();
+  assert.deepEqual(wiped, ['onepiece']);
+  assert.equal(h.context.game, 'all');
+  h.run("game='onepiece'"); h.setSearch('');
+  await h.context.dispatchEvent({ type: 'popstate', hasUAVisualTransition: true });
+  assert.equal(wiped.length, 1);
+  assert.equal(h.context.game, 'all');
+});

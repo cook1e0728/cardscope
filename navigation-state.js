@@ -8,6 +8,8 @@
   const allowedPrices=new Set(['all','priced','unpriced']);
   const SITE_VIEWS=['about','privacy','collection','market','list'];
   let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
+  // 每次換頁（點遊戲、返回、站內連結）加一：慢網路時較早那次載完，不能再改網址或畫面。
+  let moves=0;
 
   const node=id=>document.getElementById(id);
   const clean=value=>String(value||'').trim();
@@ -77,6 +79,8 @@
       scrollY:number(history.state?.scrollY,number(params.get('scroll'),0))
     };
   }
+
+  const isLanding=state=>state.game==='all'&&!state.view&&!state.query&&!state.illustrator&&!state.card;
 
   // 遊戲頁的搜尋是跨遊戲、不帶地區（index.html search()）：網址不能還掛著舊的 game／series／region，否則重新整理會回到那個遊戲的系列。
   const crossGameSearch=()=>typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all';
@@ -176,14 +180,23 @@
   const originalChoose=window.choose;
   if(typeof originalChoose==='function')window.choose=async id=>{
     saveScroll();
-    const result=await originalChoose(id);
-    if(!restoring)writeUrl('push',{game:id,rarity:'all',query:'',illustrator:'',pages:1});
+    // 先寫歷史再載入：等載完才寫，載入中的 cardscope:browse 會把首頁那一筆改成遊戲頁，這時按返回也會直接離開網站。
+    // 還原途中（慢網路等目錄）使用者就點了遊戲：以使用者為準，還原作廢。
+    const move=++moves,entry=window.cardscopeEntry,fresh={game:id,rarity:'all',query:'',illustrator:'',pages:1};
+    restoring=false;pendingSpaUrl=pendingSpaAfter=null;window.cardscopeKeepScroll=false;
+    writeUrl('push',{...fresh,series:entry?.series||'',...(id==='all'?{region:'all'}:{view:entry?.all?'all':''})});
+    const run=()=>move===moves?originalChoose(id):undefined,wipe=window.CardScopeEffects?.wipeInto;
+    const result=await(wipe?wipe(run):run());
+    if(move===moves)writeUrl('replace',fresh);
     return result;
   };
 
   const originalOpenProduct=window.openProduct;
   if(typeof originalOpenProduct==='function')window.openProduct=async id=>{
-    saveScroll();const result=await originalOpenProduct(id);if(!restoring)writeUrl('push',{series:browse?.seriesId||'',query:'',illustrator:'',pages:1});return result;
+    saveScroll();const before=game,loading=originalOpenProduct(id),push=()=>{if(!restoring)writeUrl('push',{series:browse?.seriesId||'',query:'',illustrator:'',pages:1})};
+    // 同遊戲：先寫歷史再等載入；換遊戲時 choose 已經先寫一筆，等它載完才知道系列。
+    if(game===before){push();return loading}
+    const move=moves,result=await loading;if(move===moves)push();return result;
   };
 
   const originalOpenCard=window.openCard;
@@ -204,7 +217,7 @@
   // 使用者在還原等目錄的空檔自己搜尋或換了遊戲：以使用者的動作為準，還原不能再蓋過去。
   const liveSearch=()=>typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.state===browse&&activeSearch.game===game?activeSearch:null;
   async function restore(state=readLocation()){
-    restoring=true;
+    const move=++moves;restoring=true;
     const searchBefore=liveSearch(),gameBefore=game;let search=searchBefore;
     // 貼網址／重新整理帶搜尋、又沒有存過捲動位置：讓 search() 把畫面捲到結果；有存過位置（返回、重新整理）就以它為準，search() 不要再捲。
     const landOnResults=Boolean(state.query||state.illustrator)&&!state.scrollY&&history.state?.scrollY==null;window.cardscopeKeepScroll=!landOnResults;
@@ -213,12 +226,12 @@
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
     const earlyCard=state.card&&typeof originalOpenCard==='function'&&!node('modal')?.classList.contains('open')?originalOpenCard(state.card).then(installDetailShare).catch(()=>{}):null;
     try{
-      // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）。
-      if(state.view!=='collection'&&state.view!=='list')await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
+      // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）；從遊戲頁退回首頁也不等，否則會停在遊戲頁。
+      if(state.view!=='collection'&&state.view!=='list'&&!(gameBefore!=='all'&&isLanding(state)))await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
       if(state.card&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
       search=liveSearch();
-      if((search&&search!==searchBefore)||game!==gameBefore)return;
+      if((search&&search!==searchBefore)||game!==gameBefore||move!==moves)return;
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
       // 網址的 region 與系列不符（舊連結、手打）一律改用系列自己的版本：版本選單只列有系列的版本，留著別的版本會被 series-band 的 ensureRegion 換成第一個版本而顯示 0 張
       const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
@@ -234,6 +247,7 @@
       window.cardscopeEntry=state.game!=='all'&&(state.series||state.view==='all')?{series:state.series,all:!state.series&&state.view==='all'}:null;
       await originalChoose?.(state.game);
       await waitFor(()=>!browse?.loading).catch(()=>{});
+      if(move!==moves)return;
       // 換遊戲時 choose 會把稀有度重設成全部；網址指定了稀有度就再套用一次
       if(state.game!=='all'&&state.rarity&&state.rarity!=='all'&&cardFilters.rarity!==state.rarity){cardFilters.rarity=state.rarity;if(node('rarityFilter'))node('rarityFilter').value=state.rarity;if(typeof loadCardsPage==='function')await loadCardsPage(true);await waitFor(()=>!browse?.loading).catch(()=>{})}
       while(state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
@@ -248,9 +262,11 @@
         else if(!landOnResults)requestAnimationFrame(()=>window.scrollTo({top:state.scrollY,behavior:'auto'}));
       }
     }finally{
-      window.cardscopeKeepScroll=false;restoring=false;writeUrl('replace',{card:state.card||'',...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
-      const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
-      if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
+      if(move===moves){
+        window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */writeUrl(search&&search!==searchBefore?'push':'replace',{card:state.card||'',...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
+        const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
+        if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
+      }
     }
   }
 
@@ -319,7 +335,14 @@
     return restore(readLocation()).then(()=>{window.scrollTo({top:0,behavior:'auto'});node(view==='market'?'marketTitle':view==='collection'?'cardsTitle':'main')?.focus?.({preventScroll:true})});
   };
   window.addEventListener('beforeunload',saveScroll);
-  window.addEventListener('popstate',()=>{if(skipRestore){skipRestore=false;return}return restore(readLocation())});
+  window.addEventListener('popstate',event=>{
+    if(skipRestore){skipRestore=false;return}
+    // 從遊戲頁退回首頁：星空圓圈倒著播。瀏覽器自己已經有返回動畫（iPhone 邊緣滑動）就不再疊一層。
+    const wipe=window.CardScopeEffects?.wipeBack;
+    if(!wipe||game==='all'||event?.hasUAVisualTransition||!isLanding(readLocation()))return restore();
+    const move=++moves;restoring=true;
+    return wipe(game,()=>move===moves?restore():undefined);
+  });
   if('scrollRestoration'in history)history.scrollRestoration='manual';
   moveSecondaryContent();
   restore(readLocation());

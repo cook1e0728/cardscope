@@ -16,7 +16,7 @@ const backup = items => JSON.stringify({ app: 'cardscope-collection', version: 2
 test('route: 我的收藏 and 行情 are SPA views — pushState then restore, popstate restores, so the back button returns to the page before', () => {
   assert.match(nav, /const SITE_VIEWS=\['about','privacy','collection','market','list'\]/);
   assert.match(nav, /history\.pushState\(\{\},'',view\?`\$\{location\.pathname\}\?view=\$\{view\}`:location\.pathname\);\s*return restore\(readLocation\(\)\)/, 'openView pushes a new history step (never replaceState)');
-  assert.match(nav, /window\.addEventListener\('popstate',\(\)=>\{if\(skipRestore\)\{skipRestore=false;return\}return restore\(readLocation\(\)\)\}\)/);
+  assert.match(nav, /window\.addEventListener\('popstate',event=>\{\s*if\(skipRestore\)\{skipRestore=false;return\}[\s\S]*?!isLanding\(readLocation\(\)\)\)return restore\(\);/);
   assert.match(nav, /game:allowedGames\.has\(requestedGame\)&&!\['collection','market','list'\]\.includes\(view\)\?requestedGame:'all'/, 'these pages belong to no game');
   assert.match(ui, /function openCollection\(\)\{return window\.openView\?\.\('collection'\)\}/);
   assert.match(switcher, /scope\.openCollection\(\)/, '頂欄與底部導覽的收藏鈕走 openCollection');

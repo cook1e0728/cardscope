@@ -1,4 +1,4 @@
-// 互動動效：全息閃光、收藏迸發、價格圖畫入、捲動進場、開卡轉場、手機傾斜。樣式在 look-effects.css。
+// 互動動效：全息閃光、收藏迸發、價格圖畫入、捲動進場、開卡轉場、手機傾斜、遊戲格星空圓圈。樣式在 look-effects.css。
 // 全部從外面掛：事件委派＋一個 MutationObserver，不改既有渲染程式。動效三道閘門與全站一致：
 // prefers-reduced-motion、(hover:hover) and (pointer:fine)（桌面懸停）、html[data-cs-paused]（使用者的暫停開關）。
 (() => {
@@ -141,6 +141,57 @@
     if (collectBtn && !collectBtn.disabled) buzz();
     const button = target.closest(FAV);
     if (button && !button.disabled && button.getAttribute('aria-pressed') !== 'true' && motionOK()) burst(button);
+  }, true);
+
+  // ---- 7. 首頁遊戲格轉場：星空圓圈 ----
+  // 進遊戲：星空從點的那一格蓋滿，換頁後再從同一點打開；返回首頁倒著播，最後縮回那一格。
+  // 換頁只等 240ms、開場前最多再等 450ms，資料多慢都會打開；整層不接收點擊。
+  const canWipe = () => motionOK() && !doc.hidden && !wiping && typeof CSS !== 'undefined' && typeof CSS.registerProperty === 'function'; // 不支援 @property 就無法補間半徑
+  const landingTile = id => [...doc.querySelectorAll('body[data-view="landing"] #channels .channel')].find(n => n.dataset.ip === id);
+  const centreOf = node => {
+    const box = node?.getBoundingClientRect();
+    return box?.width && box.bottom > 0 && box.top < innerHeight ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
+  };
+  let wiping = false, tapped = null, lastPoint = null;
+  function wipePhase(layer, kind, point, opening, duration) {
+    const far = Math.hypot(Math.max(point.x, innerWidth - point.x), Math.max(point.y, innerHeight - point.y)) + 16;
+    layer.className = 'fx-wipe fx-wipe-' + kind;
+    layer.style.setProperty('--fx-wx', point.x + 'px'); layer.style.setProperty('--fx-wy', point.y + 'px');
+    const radii = [kind === 'hole' ? '-12px' : '0px', far + 'px'];
+    if (!opening) radii.reverse();
+    layer.getAnimations().forEach(a => a.cancel());
+    const run = layer.animate(radii.map(r => ({ '--fx-wr': r })), { duration, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'both' });
+    return Promise.race([run.finished.catch(() => {}), sleep(duration + 150)]); // 背景分頁的動畫時間會停，不能只等 finished
+  }
+  async function wipe(run, cover, ready, open) {
+    const layer = make('div', 'fx-wipe');
+    wiping = true; doc.body.append(layer);
+    const clear = () => { layer.remove(); wiping = false; };
+    try { await cover(layer); } catch {}
+    let result;
+    try { result = run(); } catch (error) { clear(); throw error; }
+    (async () => {
+      try { await Promise.race([ready(result), sleep(450)]); await open(layer); } catch {} finally { clear(); }
+    })();
+    return result; // 不等開場動畫，載入流程照常往下走
+  }
+  const gameShown = async () => { while (wiping && !(doc.body.dataset.view === 'game' && doc.querySelector('#selectedProduct.open .selected-product-art'))) await sleep(16); };
+  function wipeInto(run) {
+    const point = tapped; tapped = null;
+    if (!point || !canWipe()) return run();
+    lastPoint = point;
+    return wipe(run, layer => wipePhase(layer, 'disc', point, true, 240), gameShown, layer => wipePhase(layer, 'hole', point, true, 300));
+  }
+  function wipeBack(id, run) {
+    if (!canWipe()) return run();
+    const middle = { x: innerWidth / 2, y: innerHeight / 2 }, from = lastPoint && lastPoint.x < innerWidth && lastPoint.y < innerHeight ? lastPoint : middle;
+    const settled = async result => { await result; await new Promise(requestAnimationFrame); }; // 還原最後一個畫面才捲回原位
+    return wipe(run, layer => wipePhase(layer, 'hole', from, false, 240), settled, layer => wipePhase(layer, 'disc', centreOf(landingTile(id)) || middle, false, 300));
+  }
+  doc.addEventListener('click', event => {
+    const node = event.target.closest?.('body[data-view="landing"] #channels .channel');
+    if (!node || node.dataset.ip === 'all' || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    tapped = centreOf(node); setTimeout(() => { tapped = null; }, 0);
   }, true);
 
   // ---- 3. 價格圖畫入 ----
@@ -320,7 +371,7 @@
     if (canGyro && needAsk && slot && !slot.querySelector('.fx-tilt-btn')) slot.prepend(buildTiltButton('zoom'));
     zoomPrepTimer = setTimeout(() => { if (zoomOpen() && motionOK() && !gyro) swayStart(); }, 480);
   }
-  window.CardScopeEffects = { motionOK, buzz, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt };
+  window.CardScopeEffects = { motionOK, buzz, wipeInto, wipeBack, gyroStart, gyroStop, prepZoomTilt, stopZoomTilt };
   const modal = doc.getElementById('modal');
   if (modal) new MutationObserver(() => { if (!modal.classList.contains('open')) gyroStop(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
 

@@ -77,3 +77,11 @@ test('tilt button labels go through t() so English and Korean are translated', (
   assert.match(js, /textContent = t\('傾斜卡片'\)/);
   assert.match(js, /textContent = t\('未取得傾斜權限'\)/);
 });
+
+test('星空圓圈：三道閘門、開場有時間上限、不接收點擊、一定會移除', () => {
+  assert.match(js, /const canWipe = \(\) => motionOK\(\) && !doc\.hidden && !wiping && [^;]*CSS\.registerProperty/);
+  assert.match(js, /Promise\.race\(\[ready\(result\), sleep\(450\)\]\)/, '資料再慢也會打開');
+  assert.match(js, /catch \{\} finally \{ clear\(\); \}/);
+  assert.match(css, /\.fx-wipe\{[^}]*pointer-events:none/);
+  assert.match(css, /@property --fx-wr\{syntax:"<length>"/);
+});
