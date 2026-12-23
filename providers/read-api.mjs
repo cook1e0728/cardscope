@@ -29,7 +29,7 @@ import {
   pickGradedCard,
   summarizeGrades
 } from './graded-prices.mjs';
-import { SNKRDUNK_RANK_KEY, snkrdunkKvKey, snkrdunkPrice, snkrdunkRank } from './snkrdunk-prices.mjs';
+import { SNKRDUNK_MAIN_KEY, SNKRDUNK_RANK_KEY, snkrdunkKvKey, snkrdunkMain, snkrdunkPrice, snkrdunkRank } from './snkrdunk-prices.mjs';
 import {
   KV_KEYS,
   buildFallbackPackPrizes,
@@ -4244,10 +4244,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'snkrdunk-prices': {
-          const cardId = (url.searchParams.get('card') || '').trim(), rank = url.searchParams.get('rank') === '1';
-          if (!rank && (!cardId || cardId.length > 128)) return jsonRes(400, { error: '參數無效' });
-          const saved = parseKvJson(await readKvRaw(currentEnv, rank ? SNKRDUNK_RANK_KEY : snkrdunkKvKey(cardId)));
-          const data = rank ? snkrdunkRank(saved, now()) : snkrdunkPrice(saved, cardId, now());
+          const cardId = (url.searchParams.get('card') || '').trim(), rank = url.searchParams.get('rank') === '1', main = url.searchParams.get('main') === '1';
+          if (!rank && !main && (!cardId || cardId.length > 128)) return jsonRes(400, { error: '參數無效' });
+          const saved = parseKvJson(await readKvRaw(currentEnv, main ? SNKRDUNK_MAIN_KEY : rank ? SNKRDUNK_RANK_KEY : snkrdunkKvKey(cardId)));
+          const data = main ? snkrdunkMain(saved, now()) : rank ? snkrdunkRank(saved, now()) : snkrdunkPrice(saved, cardId, now());
           return jsonRes(200, { data }, { 'Cache-Control': 'public, max-age=300' });
         }
 
