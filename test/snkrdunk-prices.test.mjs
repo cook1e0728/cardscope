@@ -162,7 +162,8 @@ test('走勢：4 個點以上才畫，空的那週跳過；文字說明寫出頭
 test('卡片頁：美版市價帶原始美元；沒有匯率或不到 NT$1 只寫美元；寶可夢只給正在看的美版', async () => {
   const load = async (args, data, rate) => {
     const asked = [], context = vm.createContext({ usdRate: rate, loadJpyRate: async () => {}, rn: region => region, localPrice: v => `NT$ ${Math.round(v)}`, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; } });
-    const start = source.indexOf('async function loadUsPrice');
+    const start = source.indexOf('async function loadUsPrice'), shared = source.indexOf('let snkrdunkPending');
+    vm.runInContext(source.slice(shared, source.indexOf('async function fillSnkrdunkPrice', shared)), context);
     vm.runInContext(source.slice(start, source.indexOf('const usPriceLine', start)), context);
     return { found: await context.loadUsPrice(...args), asked };
   };

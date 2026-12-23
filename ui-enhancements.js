@@ -262,11 +262,17 @@ function snkChange(row,k){
   const was=row.was?.[k],pct=was&&row[k]?(row[k]/was-1)*100:0;if(Math.abs(pct)<.05)return '';
   return ` <span class="snk-change ${pct>0?'cr-up':'cr-down'}">${e(t('{change}（和 {date} 比）',{change:`${pct>0?'▲ +':'▼ −'}${Math.abs(pct).toFixed(1)}%`,date:row.was.date.slice(5).replace('-','/')}))}</span>`;
 }
+// 同一張卡的鞋店價和美版價在同一份回應裡，正在讀就共用，不多發一次請求
+let snkrdunkPending=null;
+function snkrdunkBody(id){
+  if(snkrdunkPending?.id!==id){const p=snkrdunkPending={id};p.body=fetch('/api/snkrdunk-prices?card='+encodeURIComponent(id)).then(r=>r.ok?r.json():null).catch(()=>null).finally(()=>{if(snkrdunkPending===p)snkrdunkPending=null})}
+  return snkrdunkPending.body;
+}
 async function fillSnkrdunkPrice(box,id,card,region,stale){
   const slot=box.querySelector('[data-snk-price]');if(!slot)return;
   const ids=region==='JP'||cardGameId(card)!=='pokemon'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
   if(ids.length!==1)return;
-  const body=await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(ids[0])).then(r=>r.ok?r.json():null).catch(()=>null);
+  const body=await snkrdunkBody(ids[0]);
   const data=body?.data,itemUrl=row=>window.PriceTimeline?.snkrdunkItemUrl?.(row?.item),url=itemUrl(data),high=v=>Math.max(v.a||0,v.psa10||0),versions=(data?.versions||[]).filter(itemUrl).sort((x,y)=>high(y)-high(x)),others=(data?.others||[]).filter(itemUrl);
   if(!url&&!versions.length&&!others.length)return;
   await loadJpyRate();
@@ -294,7 +300,7 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
 // 美版的 TCGplayer 市價（ADR 0074）：台版、日版和美版常共用一個卡片 ID。正在看美版時可以當頭條，看別的版本只在主價格下面另列一行。
 async function loadUsPrice(cardId,gid,region){
   if(gid==='pokemon'&&region!=='US')return null;
-  const us=(await fetch('/api/snkrdunk-prices?card='+encodeURIComponent(cardId)).then(r=>r.ok?r.json():null).catch(()=>null))?.data?.us;
+  const us=(await snkrdunkBody(cardId))?.data?.us;
   if(!us)return null;
   await loadJpyRate();
   // 沒有匯率，或換算後不到 NT$1（會變成 NT$ 0）：直接寫美元
@@ -1822,7 +1828,8 @@ openCard=async function(id,options={}){
     if(stale())return;
     if(!cr.ok)throw Error(cb.error);
     const c=cb.data;
-    const ps=c.printings||[],ref=ps.find(p=>p.region==='JP')||ps.find(p=>p.region==='TW')||ps.find(p=>p.region==='US')||ps.find(p=>p.region==='KR')||ps[0],selectedPrinting=ps.find(p=>p.cardId&&String(p.cardId)===String(id)&&p.region===options.region)||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref,versions=versionOrder(ps).map(p=>{const diff=[];if(ref&&p!==ref&&p.localCardNumber&&p.localCardNumber!==ref.localCardNumber)diff.push(t('卡號不同'));if(ref&&p!==ref&&p.rarity&&ref.rarity&&p.rarity!==ref.rarity)diff.push(t('稀有度不同'));const switchable=p!==selectedPrinting&&p.cardId&&String(p.cardId)!==String(selectedPrinting?.cardId),body=`<b>${e(rn(p.region,c.game))}</b>${p===selectedPrinting?`<span class="ver-seg"> · <span class="badge">${t('目前顯示')}</span></span>`:''}<span class="ver-seg"> · ${e(printingLanguage(p,cardGameId(c)))}</span><span class="ver-seg"> · ${e(setCodeText(p.localSetCode)||t('系列未標示'))}</span>${p.localCardNumber?`<span class="ver-seg"> · ${e(p.localCardNumber)}</span>`:''}<span class="ver-seg">${parallelLabel(p,cardGameId(c))?` · <span class="badge">${e(parallelLabel(p,cardGameId(c)))}</span>`:''}</span><span class="ver-seg">${p.rarity?` · ${rarityMarkup(p.rarity,cardGameId(c))}`:''}</span>${p.metadata?.variantName?`<span class="ver-seg"> · ${e(p.metadata.variantName)}</span>`:''}${diff.length?`<br><span class="meta">${t('版本差異：{diff}',{diff:e(diff.join('、'))})}</span>`:''}${switchable?`<span class="sr-only">${t('，點擊查看此版本的卡圖')}</span>`:''}`;return switchable?`<button type="button" class="state version-switch" data-version-card="${e(p.cardId)}" data-version-region="${e(p.region||'')}">${body}</button>`:`<div class="state${p===selectedPrinting?' is-current':''}"${p===selectedPrinting?' aria-current="true"':''}>${body}</div>`}).join('');
+    // 台版、日版和美版常共用一個卡片 ID：從美版卡牆點進來才選美版，其他地區照原本的順序（亞洲版改選自己會看不到日本鞋店價）
+    const ps=c.printings||[],ref=ps.find(p=>p.region==='JP')||ps.find(p=>p.region==='TW')||ps.find(p=>p.region==='US')||ps.find(p=>p.region==='KR')||ps[0],selectedPrinting=ps.find(p=>options.region==='US'&&p.region==='US'&&p.cardId&&String(p.cardId)===String(id))||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref,versions=versionOrder(ps).map(p=>{const diff=[];if(ref&&p!==ref&&p.localCardNumber&&p.localCardNumber!==ref.localCardNumber)diff.push(t('卡號不同'));if(ref&&p!==ref&&p.rarity&&ref.rarity&&p.rarity!==ref.rarity)diff.push(t('稀有度不同'));const switchable=p!==selectedPrinting&&p.cardId&&String(p.cardId)!==String(selectedPrinting?.cardId),body=`<b>${e(rn(p.region,c.game))}</b>${p===selectedPrinting?`<span class="ver-seg"> · <span class="badge">${t('目前顯示')}</span></span>`:''}<span class="ver-seg"> · ${e(printingLanguage(p,cardGameId(c)))}</span><span class="ver-seg"> · ${e(setCodeText(p.localSetCode)||t('系列未標示'))}</span>${p.localCardNumber?`<span class="ver-seg"> · ${e(p.localCardNumber)}</span>`:''}<span class="ver-seg">${parallelLabel(p,cardGameId(c))?` · <span class="badge">${e(parallelLabel(p,cardGameId(c)))}</span>`:''}</span><span class="ver-seg">${p.rarity?` · ${rarityMarkup(p.rarity,cardGameId(c))}`:''}</span>${p.metadata?.variantName?`<span class="ver-seg"> · ${e(p.metadata.variantName)}</span>`:''}${diff.length?`<br><span class="meta">${t('版本差異：{diff}',{diff:e(diff.join('、'))})}</span>`:''}${switchable?`<span class="sr-only">${t('，點擊查看此版本的卡圖')}</span>`:''}`;return switchable?`<button type="button" class="state version-switch" data-version-card="${e(p.cardId)}" data-version-region="${e(p.region||'')}">${body}</button>`:`<div class="state${p===selectedPrinting?' is-current':''}"${p===selectedPrinting?' aria-current="true"':''}>${body}</div>`}).join('');
     const detailImageSources=cardImageSourceCandidates(c,selectedPrinting),detailImageUrl=detailImageSources[0]||image(c),zhPart=zhParts(c.nameZh),zhName=zhPart.name||t('中文名稱待補'),gid=cardGameId(c),rarityCodes=new Set(),rarities=[selectedPrinting?.rarity,c.rarity,...ps.map(p=>p.rarity)].filter(Boolean).map(rarityText).filter(value=>{const key=rarityInfo(value,gid).code||value;if(rarityCodes.has(key))return false;rarityCodes.add(key);return true}).map(value=>rarityMarkup(value,gid,true)).join('、')||t('稀有度待補');
     const collectKey=[selectedPrinting?.cardId,id,c.id].filter(Boolean).map(String).find(key=>watchQuantity(key)>0||isWish(key))||String(selectedPrinting?.cardId||id),watermarkOptions=cardWatermarkOptions(c,detailImageUrl),zoomSourceAttribute=detailImageSources.length?`data-card-zoom-src="${e(detailImageSources[0])}" data-card-zoom-sources="${e(JSON.stringify(detailImageSources))}" data-card-zoom-alt="${e(name(c))}" data-card-embedded-sample="${watermarkOptions.embeddedSample?'1':'0'}" data-card-suppress-sample="${watermarkOptions.suppressOverlay?'1':'0'}"`:'';
     // 選的版本沒有自己的卡圖（例如日版 M6a 新卡）：不把別版的圖當成這版，改標「暫用台版卡圖」
@@ -1869,17 +1876,15 @@ openCard=async function(id,options={}){
       if(patch.primary&&sameHeadlineLine(hlState.primary,patch.primary,m)&&(!(Number(patch.primary.twdNum)>0)||plausibleTwdFilter([patch.primary.twdNum,...(m.records||[]).map(r=>r.priceTwd)])(patch.primary.twdNum)))hlState.primary=patch.primary;
       if('platforms' in patch)hlState.platforms=patch.platforms;
       // 主價格那個平台不可信時，改用其他可信平台（例如 Cardmarket 三個讀數差太多、TCGplayer 正常）
-      // 看美版時美版市價可以當頭條；黑白雙翼等日美共用 ID 的卡，日本鞋店價改列在下面
-      const us=viewingRegion==='US'?usPrice:null,lead=us&&gid!=='pokemon'?null:shop;
+      const us=viewingRegion==='US'?usPrice:null;
       let shown=hlState.primary||us,confidence=headlineConfidence(shown,m.records);
       if(confidence==='unreliable'){const alt=headlineFromCardMarket({...c,referencePrice:null},m,viewingRegion);if(alt){shown=alt;confidence=headlineConfidence(alt,m.records)}}
       const others=otherPlatformPrices(shown,hlState.platforms,m,gid,viewingRegion);
-      if(shop&&!lead)others.push(`${placedMarket('SNKRDUNK',shop.regionName)} ${shopText(shop.price)}`);
-      hlSlot.innerHTML=detailHeadlineMarkup({primary:shown,others,confidence,shop:lead,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')})+(usPrice&&!us?usPriceLine(usPrice):'');
+      hlSlot.innerHTML=detailHeadlineMarkup({primary:shown,others,confidence,shop,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!hlState.primary&&Boolean(c?.referencePriceFailed&&gid==='pokemon')})+(usPrice&&!us?usPriceLine(usPrice):'');
       hlSlot.removeAttribute('aria-busy');
       // 左欄各版本價格裡，主價格那個版本改寫成和頭條同一個數字，不會一邊 NT$1、一邊 NT$10
       // 只改目前選中的版本，而且頭條價格要是同一個地區（cardId 可能是代表卡，不能拿來對版本）
-      const p=confidence==='unreliable'?null:shown,main=lead?{twd:shopText(lead.price),region:'JP',regionName:lead.regionName,market:'SNKRDUNK'}:p,slot=main&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
+      const p=confidence==='unreliable'?null:shown,main=shop?{twd:shopText(shop.price),region:'JP',regionName:shop.regionName,market:'SNKRDUNK'}:p,slot=main&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
       if(slot&&main.twd&&main.region&&slot.dataset.vsRegion===main.region){slot.textContent=main.twd;slot.classList.remove('vs-none');slot.title=[main.regionName,main.market].filter(Boolean).join(' ')}
       syncWallCardPrice(id,c,m,p);
       const retry=hlSlot.querySelector?.('[data-detail-price-retry]');

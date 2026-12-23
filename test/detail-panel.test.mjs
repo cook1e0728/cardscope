@@ -338,23 +338,35 @@ const headlineOf = async (game, regions, region, shop) => {
   await tick();
   return h.byId.get('detail').querySelector('[data-price-headline]').innerHTML;
 };
-const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約 NT\$ 23,770 · 12-24 更新<\/div>$/;
+const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, withShop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
+const usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約 NT\$ 23,770 · 12-24 更新<\/div>$/;
 
-test('台美共用 ID：看台版時主價格仍寫沒有價格，下面另列一行美版市價', async () => {
-  for (const region of [undefined, 'all', 'TW']) {
-    const out = await headlineOf('dragonball-fw', ['TW', 'US'], region, usOnly);
+test('台美共用 ID：看台版或亞洲版時主價格仍寫沒有價格，下面另列一行美版市價', async () => {
+  for (const region of [undefined, 'all', 'TW', 'ASIA']) {
+    const out = await headlineOf('dragonball-fw', ['TW', 'US', 'ASIA'], region, usOnly);
     assert.match(out, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/, String(region));
     assert.match(out, usLine);
     assert.doesNotMatch(out, /dhp-amount/);
   }
+  // 卡牆選亞洲版時照舊選台版，日本鞋店價才不會跟著消失
+  const asia = await headlineOf('onepiece', ['TW', 'US', 'ASIA'], 'ASIA', withShop);
+  assert.match(asia, /NT\$ 2,000<[^]*這是日版的價格，不是亞洲日文版價格/);
+  assert.match(asia, usLine);
 });
 
-test('日美共用 ID：看日版另列一行；從美版卡牆點進去才以美版市價為主，日本鞋店價改列下面', async () => {
-  const shop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
-  const jp = await headlineOf('weiss-schwarz', ['JP', 'US'], 'JP', shop);
+test('日美共用 ID：看日版另列一行；從美版卡牆點進去才以美版市價為主', async () => {
+  const jp = await headlineOf('weiss-schwarz', ['JP', 'US'], 'JP', withShop);
   assert.match(jp, /日本成交行情<\/span><b class="dhp-amount">NT\$ 2,000<\/b>/);
   assert.match(jp, usLine);
-  const us = await headlineOf('weiss-schwarz', ['JP', 'US'], 'US', shop);
-  assert.match(us, /美國市價<\/span><b class="dhp-amount">NT\$ 23,770<\/b>[^]*美版 · TCGplayer · US\$742\.81 · 近全新品相 · 12-24 更新<[^]*dhp-others">SNKRDUNK 日版 NT\$ 2,000</);
-  assert.doesNotMatch(us, /美版市價（TCGplayer）|日本成交行情/);
+  const us = await headlineOf('weiss-schwarz', ['JP', 'US'], 'US', usOnly);
+  assert.match(us, /美國市價<\/span><b class="dhp-amount">NT\$ 23,770<\/b>[^]*美版 · TCGplayer · US\$742\.81 · 近全新品相 · 12-24 更新</);
+  assert.doesNotMatch(us, /美版市價（TCGplayer）/);
+});
+
+test('鞋店價和美版市價共用同一次請求', async () => {
+  const asked = [], h = harness({ fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(sharedCard('onepiece', ['TW', 'US']))) }), real = h.context.fetch;
+  h.context.fetch = url => { asked.push(url); return real(url); };
+  await h.run('openCard("s")');
+  await tick();
+  assert.equal(asked.filter(url => /snkrdunk-prices/.test(url)).length, 1);
 });
