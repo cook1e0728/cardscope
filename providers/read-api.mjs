@@ -1617,7 +1617,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       } catch (error) {
         if (!priceSort) throw error;
         console.error('price-sorted browse failed; using number order', error?.message || error);
-        return browseDatabaseCardsFiltered(game, { ...options, sort: 'number-asc' }, targetDb);
+        return { ...await browseDatabaseCardsFiltered(game, { ...options, sort: 'number-asc' }, targetDb), sortFallback: true };
       }
       const facets = await facetsPending;
       if (!page || !Array.isArray(page.cards) || !Number.isFinite(Number(page.total))) throw new Error('BROWSE_FILTERED_BAD_RESPONSE');
@@ -2773,11 +2773,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const value = parseKvJson(saved?.body), age = now() - Date.parse(saved?.savedAt || '');
     if (!value || !(age < maxStaleMs)) return computeAndSave();
     if (age >= freshMs) {
-      // 先把時間往後推 15 分鐘當作「有人在算了」；算失敗就 15 分鐘後再有人重試。
-      // at 是真正算出來的時間：一直算失敗時，時間不會被越推越新而超過 maxStaleMs。
-      const at = Date.parse(saved.at || saved.savedAt);
-      if (now() - at >= maxStaleMs) return computeAndSave();
-      await writeKvRaw(activeEnv, key, { savedAt: new Date(now() - freshMs + CATALOG_HEALTH_REFRESH_CLAIM_MS).toISOString(), at: new Date(at).toISOString(), body: saved.body }, 30 * 86400);
+      // 占位寫在另一個 key：KV 同一個 key 每秒只收一次寫入，和存回共用的話，算得快時新資料會被 429 擋掉。
+      // 占位 15 分鐘內不再重算；占位寫不進去（別人剛占走，或額度用完）也不算。
+      const claimKey = `${key}:claim`;
+      if (now() - Number(await readKvRaw(activeEnv, claimKey) || 0) < CATALOG_HEALTH_REFRESH_CLAIM_MS) return value;
+      if (!(await writeKvRaw(activeEnv, claimKey, String(now()), CATALOG_HEALTH_REFRESH_CLAIM_MS / 1000))) return value;
       const task = computeAndSave().catch(error => console.error('kv refresh failed', key, error?.message || error));
       ctx?.waitUntil?.(task);
     }
@@ -3884,7 +3884,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 },
                 { ...SHORT_CACHE, 'Server-Timing': serverTiming }
               );
-              if (!priced?.referenceFailed) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
+              // 價格排序失敗、改用卡號順序的那份不存，免得蓋掉還能用的舊資料。
+              if (!priced?.referenceFailed && !page.sortFallback) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
               return res;
             } catch (error) {
               if (error?.code === 'BROWSE_BUSY') return jsonRes(503, { error: '目前篩選與排序的請求較多，請稍後再試' }, { 'Retry-After': '5' });

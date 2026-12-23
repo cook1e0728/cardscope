@@ -6,8 +6,8 @@ const arg = (name, fallback = '') => { const i = process.argv.indexOf(name); ret
 const base = arg('--base', 'https://cardseektcg.com');
 const only = arg('--only');
 
-const page = (params) => `/api/cards?${new URLSearchParams({ limit: '60', offset: '0', region: 'all', rarity: 'all', sort: 'number-asc', ...params })}`;
-const search = (q, more = {}) => `/api/search?${new URLSearchParams({ q, region: 'ALL', limit: '60', offset: '0', ...more })}`;
+const page = (params) => `/api/cards?${new URLSearchParams({ limit: '48', offset: '0', region: 'all', rarity: 'all', sort: 'number-asc', ...params })}`;
+const search = (q, more = {}) => `/api/search?${new URLSearchParams({ q, region: 'ALL', limit: '48', offset: '0', ...more })}`;
 const cards = ['pokemon-tcgdex-ja-m6a-001', 'pokemon-tcgdex-ja-mc-766', 'pokemon-tcgdex-ja-sv8-132'];
 
 const GROUPS = {

@@ -10,11 +10,12 @@ function setup() {
   let dbCalls = 0;
   const store = new Map();
   let writes = 0;
+  const lastPut = new Map(); // 正式的 KV：同一個 key 每秒只收一次寫入
   const env = {
     SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'k',
     SNAPSHOT_KV: {
       async get(key) { return store.get(key) ?? null; },
-      async put(key, value) { writes++; store.set(key, value); }
+      async put(key, value) { if (clock - lastPut.get(key) < 1000) throw new Error('KV PUT failed: 429 Too Many Requests'); lastPut.set(key, clock); writes++; store.set(key, value); }
     }
   };
   const fetchFn = async url => {

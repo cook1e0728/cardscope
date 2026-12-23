@@ -1,6 +1,6 @@
 -- 有地區的卡牆第一次開很慢：原本把整個地區約 2.7 萬張卡的整列讀進來排序，只用其中 48 張。
 -- 改成先用索引排出這一頁的 id，最後才讀那幾張的整列。輸出完全相同（2026-12-24 在正式庫唯讀比對 5 組參數，md5 一致）。
--- 還原：重跑 20261014140000_official_listing_in_browse_and_search.sql 裡的 browse_cards_page。
+-- 還原：重跑 20261014140000_official_listing_in_browse_and_search.sql 裡 browse_cards_page 那一段（不要整檔重跑，裡面還有其他函式）。
 
 CREATE OR REPLACE FUNCTION public.browse_cards_page(p_game text, p_limit integer DEFAULT 60, p_offset integer DEFAULT 0, p_desc boolean DEFAULT false, p_region text DEFAULT NULL::text)
  RETURNS jsonb
