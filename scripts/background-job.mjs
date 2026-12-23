@@ -69,6 +69,7 @@ export const pausedProviders = env => new Set(String(env.CATALOG_SYNC_PAUSE || '
 export async function runYugiohImages({ db, env = process.env }) {
   if (pausedProviders(env).has('yugioh')) return { status: 'paused', note: 'CATALOG_SYNC_PAUSE 含 yugioh' };
   if (!imageCollectionAllowed('yugioh')) return { status: 'disabled', note: '來源政策尚未允許保存遊戲王卡圖' };
+  if (!env.CF_ACCOUNT_ID || !env.CF_API_TOKEN) return { status: 'not-configured', note: '沒有 CF_ACCOUNT_ID／CF_API_TOKEN，不存遊戲王卡圖' };
   return cacheYugiohImages(db, { limit: Number(env.CARD_IMAGE_CACHE_LIMIT || 15000), concurrency: Number(env.CARD_IMAGE_CACHE_CONCURRENCY || 4) });
 }
 

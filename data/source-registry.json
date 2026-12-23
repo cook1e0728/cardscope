@@ -49,6 +49,7 @@
       { "host": "images.ygoprodeck.com", "pathPrefix": "/images/cards" }
     ],
     "cardscope-yugioh-cache": [
+      { "host": "img.cardseektcg.com", "pathPrefix": "/yugioh/" },
       { "host": "ubiaftrvmywwmifqzmik.supabase.co", "pathPrefix": "/storage/v1/object/public/card-images/yugioh/" }
     ],
     "onepiece-official": [

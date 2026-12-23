@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { canonicalizeCatalog, cardImageFields, hotCardRowsFromIds, loadHotCardRows, loadSecondHealthSnapshot, mergeHealthSnapshots } from '../providers/catalog-core.mjs';
 import { syncCatalog } from '../providers/catalog-sync.mjs';
 import { cacheYugiohImages, yugiohImageStatus } from '../providers/image-cache.mjs';
+import { buildPageCsp } from '../providers/http-security.mjs';
+import { findSourcesForImageUrl } from '../providers/source-policy.mjs';
 import { createSnapshotGenerator } from '../providers/kv-snapshots.mjs';
 import { createWorkerHandler } from '../worker/index.mjs';
 
@@ -86,10 +88,10 @@ test('syncCatalog: yugioh writes data tables to the second project, sync runs st
   assert.deepEqual(tables('/rpc/browse_keys_stale').map(([, target]) => target).sort(), ['ip2', 'main']);
 });
 
-test('cacheYugiohImages: tables go to the second project, the image file and its public URL stay on main storage', async () => {
-  const saved = { fetch: globalThis.fetch, url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_KEY };
-  process.env.SUPABASE_URL = 'https://main.example.supabase.co';
-  process.env.SUPABASE_SERVICE_KEY = 'main-key';
+test('cacheYugiohImages: tables go to the second project, the image file goes to R2 and is served from img.cardseektcg.com', async () => {
+  const saved = { fetch: globalThis.fetch, account: process.env.CF_ACCOUNT_ID, token: process.env.CF_API_TOKEN };
+  process.env.CF_ACCOUNT_ID = 'acct';
+  process.env.CF_API_TOKEN = 'r2-key';
   const fetched = [], calls = [];
   globalThis.fetch = async (url, init = {}) => {
     fetched.push([String(url), init.method || 'GET']);
@@ -105,17 +107,18 @@ test('cacheYugiohImages: tables go to the second project, the image file and its
     const stats = await cacheYugiohImages(db, { concurrency: 1 });
     assert.equal(stats.written, 1);
     assert.ok(calls.length >= 5 && calls.every(([, target]) => target === 'ip2'), 'every table call carries db: ip2');
-    const publicUrl = 'https://main.example.supabase.co/storage/v1/object/public/card-images/yugioh/1.jpg';
+    const publicUrl = 'https://img.cardseektcg.com/yugioh/1.jpg';
+    assert.ok(findSourcesForImageUrl(publicUrl).includes('cardscope-yugioh-cache') && buildPageCsp().includes(' https://img.cardseektcg.com '), 'the page may show it');
     assert.ok(calls.some(([path, , method, body]) => path === '/tcg_printings' && method === 'PATCH' && JSON.parse(body).image_url === publicUrl));
     assert.ok(calls.some(([path, , method, body]) => path === '/card_images' && method === 'POST' && JSON.parse(body)[0].image_url === publicUrl));
-    assert.ok(fetched.some(([url, method]) => method === 'POST' && url === 'https://main.example.supabase.co/storage/v1/object/card-images/yugioh/1.jpg'), 'the file is uploaded to main storage');
+    assert.ok(fetched.some(([url, method]) => method === 'PUT' && url === 'https://api.cloudflare.com/client/v4/accounts/acct/r2/buckets/cardseek-yugioh-images/objects/yugioh/1.jpg'), 'the file is uploaded to R2');
     const pageCalls = [];
     const status = await yugiohImageStatus(async (path, { db: target }) => { pageCalls.push([path, target]); return { data: [], total: path.startsWith('/tcg_cards') ? 5 : 2 }; });
     assert.deepEqual(status, { total: 5, cached: 2, missing: 3 });
     assert.ok(pageCalls.length === 2 && pageCalls.every(([path, target]) => target === 'ip2' && path.endsWith('&limit=1')), 'two count requests, no table scan');
   } finally {
     globalThis.fetch = saved.fetch;
-    for (const [name, value] of [['SUPABASE_URL', saved.url], ['SUPABASE_SERVICE_KEY', saved.key]]) value === undefined ? delete process.env[name] : (process.env[name] = value);
+    for (const [name, value] of [['CF_ACCOUNT_ID', saved.account], ['CF_API_TOKEN', saved.token]]) value === undefined ? delete process.env[name] : (process.env[name] = value);
   }
 });
 
