@@ -288,11 +288,13 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   return {...deal,price:deal.tier?deal.est:deal.last,collectedAt:data.collectedAt,regionName:rn('JP',cardGameId(card))};
 }
 // 頭條（ADR 0070）：鞋店 A 品有估值就當主價格；沒有估值但 90 天內有 ¥1,500 以上的成交，用最近一筆。歐美參考價列在下面。
+// 每個平台的「版本＋金額」自成一組，手機換行時不拆成「美版／NT$ 66」
+const priceItems=line=>line.split(' · ').map(item=>`<span class="nowrap">${e(item)}</span>`).join(' · ');
 function shopHeadlineMarkup(shop,west,viewingRegionName){
   const twd=jpyTwd(shop.price),cross=viewingRegionName&&viewingRegionName!==shop.regionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:shop.regionName,viewing:viewingRegionName}))}</div>`:'';
   const source=['SNKRDUNK',t('A 品'),twd?yenText(shop.price):'',t('{date} 收集',{date:shop.collectedAt.slice(5)})].filter(Boolean).join(' · ');
   const how=shop.tier?`${t('參考區間 {low}～{high}',{low:yenText(shop.low),high:yenText(shop.high)})} · ${shop.tier==='high'?t('成交穩定'):t('區間較寬')}`:`${t('{date} 成交',{date:shop.date.replace(/-/g,'/')})} · ${shop.n<3?t('近 90 天只有 {n} 筆成交',{n:shop.n}):t('成交價格差太多')}`;
-  return `<div class="dhp-main"><span class="dhp-kicker">${shop.tier?t('日本成交行情'):t('日本最近成交')}</span><b class="dhp-amount">${e(twd||yenText(shop.price))}</b></div>${cross}<div class="dhp-source">${e(how)}</div><div class="dhp-source">${e(source)}</div>${west?`<div class="dhp-others">${e(west)}</div>`:''}`;
+  return `<div class="dhp-main"><span class="dhp-kicker">${shop.tier?t('日本成交行情'):t('日本最近成交')}</span><b class="dhp-amount">${e(twd||yenText(shop.price))}</b></div>${cross}<div class="dhp-source">${e(how)}</div><div class="dhp-source">${e(source)}</div>${west?`<div class="dhp-others">${priceItems(west)}</div>`:''}`;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本的線才更新頭條，換看別條線不會改頭條。
 function sameHeadlineLine(current,next,market){
@@ -314,7 +316,7 @@ function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,
   const chgHtml=primary.tone==='up'?`<span class="dhp-chg cr-up">↑${e(primary.pct)}%</span>`:primary.tone==='down'?`<span class="dhp-chg cr-down">↓${e(primary.pct)}%</span>`:primary.tone==='flat'?`<span class="dhp-chg cr-flat">${t('持平')}</span>`:'';
   const kicker=/^cardmarket$/i.test(primary.market||'')?t('歐洲參考價'):/^tcgplayer$/i.test(primary.market||'')?t('美國參考價'):t('參考價'),srcHead=[primary.regionName,primary.market].filter(Boolean).join(' · '),srcLine=[srcHead,/^tcgplayer$/i.test(primary.market||'')?t('近全新品相'):'',primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
   const cross=viewingRegionName&&primary.regionName&&primary.regionName!==viewingRegionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:primary.regionName,viewing:viewingRegionName}))}</div>`:'',low=confidence==='low'?`<div class="dhp-flag">${t('成交少，價格僅供參考')}</div>`:'';
-  return `<div class="dhp-main"><span class="dhp-kicker">${kicker}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${e(otherLine)}</div>`:''}`;
+  return `<div class="dhp-main"><span class="dhp-kicker">${kicker}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${e(srcLine)}</div>`:''}${otherLine?`<div class="dhp-others">${priceItems(otherLine)}</div>`:''}`;
 }
 // 詳細頁取得較新即時參考價時，同步更新卡牆資料與對應卡片價格列
 function syncWallCardPrice(openId,card,market,primary){
@@ -1400,7 +1402,7 @@ function detailInfoMeta(c,ps,selected){
     cardId=String(selected?.cardId||c?.id||'').trim(),
     idRow=cardId?`<div><dt>${t('卡片 ID')}</dt><dd class="detail-id-row"><code>${e(cardId)}</code><button type="button" class="detail-id-copy" data-copy-id="${e(cardId)}">${t('複製卡片 ID')}</button></dd></div>`:'',
     reportRow=cardId?`<p class="detail-report-row"><a href="https://docs.google.com/forms/d/e/1FAIpQLSetznyu6Gr-jE1RPHepE683QFHV35PX-9YwAKSgrFhfz1Yajg/viewform" target="_blank" rel="noopener noreferrer">${t('回報此卡資料錯誤')}</a></p>`:'';
-  return `<div class="dpanel-more-source"><h4 class="dpanel-sub-title">${t('系列與來源')}</h4><dl class="card-identity detail-meta"><div><dt>${t('系列')}</dt><dd>${seriesName?`${e(seriesName)}${tags?`（${e(tags)}）`:''}`:`${t('系列待補')}${tags?`（${e(tags)}）`:''}`}</dd></div><div><dt>${t('資料來源')}</dt><dd>${sources.length?e(sources.join('、')):t('來源待補')}${link}</dd></div>${updated?`<div><dt>${t('更新時間')}</dt><dd><time datetime="${e(updated)}">${e(updated.slice(0,10))}</time></dd></div>`:''}${idRow}</dl>${reportRow}</div>`;
+  return `<div class="dpanel-more-source"><h4 class="dpanel-sub-title">${t('系列與來源')}</h4><dl class="card-identity detail-meta"><div><dt>${t('系列')}</dt><dd>${seriesName?`${e(seriesName)}${tags?`<span class="nowrap">（${e(tags)}）</span>`:''}`:`${t('系列待補')}${tags?`（${e(tags)}）`:''}`}</dd></div><div><dt>${t('資料來源')}</dt><dd>${sources.length?e(sources.join('、')):t('來源待補')}${link}</dd></div>${updated?`<div><dt>${t('更新時間')}</dt><dd><time datetime="${e(updated)}">${e(updated.slice(0,10))}</time></dd></div>`:''}${idRow}</dl>${reportRow}</div>`;
 }
 // ADR 0042／0044：參考價走勢不拖慢詳細頁開啟。階段 4 起沒有分頁，價格區塊一直排在資訊下面：走勢區塊捲進視窗（或按頂端的「價格」）才請求（price-timeline.js）。
 function bindPriceTrend(gameId,market,card,cardRegion,onHeadlineUpdate){

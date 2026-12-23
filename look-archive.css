@@ -4294,7 +4294,7 @@ html.look-clean:lang(ja) body[data-view="landing"]:not([data-side]) #channels .c
 html.look-clean body[data-view="landing"] .home-franchises-fold{flex:1 1 100%;min-width:0;border:0;background:transparent}
 html.look-clean body[data-view="landing"] .home-works-title{margin:0 0 10px;font-size:18px;font-weight:900;color:var(--bv-ink)}
 html.look-clean body[data-view="landing"] .home-franchises-fold #homeFranchises{padding:0}
-html.look-clean body[data-view="landing"] #homeFranchises .works-rail{display:flex;flex-wrap:nowrap;gap:12px;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
+html.look-clean body[data-view="landing"] #homeFranchises .works-rail{display:flex;flex-wrap:nowrap;gap:12px;max-width:100%;overflow-x:auto;padding:2px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin}
 html.look-clean body[data-view="landing"] #homeFranchises .work-card{
   flex:0 0 132px;display:flex;flex-direction:column;align-items:stretch;gap:8px;
   min-height:0;height:auto;padding:8px;border:1.5px solid var(--bv-line);border-radius:14px;
@@ -4668,3 +4668,4 @@ html.look-clean:not([lang^="zh"]) body[data-view="landing"]:not([data-side]) .ph
 
 /* 側欄系列清單常有四百到六百多項：畫面外的先不排版，換遊戲時主執行緒少忙一半（55px 是實際平均高度） */
 html.look-clean #sideNav .band-tile{content-visibility:auto;contain-intrinsic-size:auto 55px}
+.nowrap{white-space:nowrap}

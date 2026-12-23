@@ -92,7 +92,7 @@
   function franchiseCardsHtml(entries){
     return`<div class="franchise-shortcuts-list works-rail">${entries.map(item=>{
       const raw=FRANCHISE_COVERS[item.id],cover=raw&&typeof displayImageUrl==='function'?displayImageUrl(raw):raw;
-      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" decoding="async" fetchpriority="low">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
+      return`<button type="button" class="franchise-chip work-card" data-franchise-game="${esc(item.gameId)}" data-franchise-query="${esc(item.query)}" aria-pressed="false" title="${esc(item.original||item.label)}"><span class="work-cover">${cover?`<img data-src="${esc(cover)}" alt="" decoding="async" fetchpriority="low" data-img-error="remove">`:''}</span><span class="work-name">${esc(item.label)}</span></button>`;
     }).join('')}</div>`;
   }
   async function openFranchiseShortcut(gameId,query){
@@ -119,7 +119,7 @@
     if(j<0)return null;event.preventDefault();return tabs[j];
   };
   // 發售日以台灣日期為準：UTC 在台灣 00:00–08:00 還是前一天，會把當天發售的系列標成即將發售。
-  const taipeiDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'}),taipeiDate=(daysAgo=0)=>taipeiDay.format(Date.now()-daysAgo*864e5);window.taipeiDate=taipeiDate;
+  const taipeiDate=(()=>{const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei'});return(daysAgo=0)=>day.format(Date.now()-daysAgo*864e5)})();window.taipeiDate=taipeiDate;
   const today=()=>taipeiDate();
   const regionSelect=()=>document.getElementById('browseRegion');
   function recent(){try{return JSON.parse(localStorage.getItem(recentKey)||'[]')}catch{return[]}}

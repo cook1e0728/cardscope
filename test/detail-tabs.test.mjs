@@ -95,7 +95,7 @@ test('資訊分頁：系列名（含版本與代碼）、資料來源名稱、�
   context.printings = [{ source: 'pokemon-card-official-jp', updatedAt: '2026-10-01T03:00:00Z' }, { source: 'tcgdex-ja', updatedAt: '2026-10-12T08:00:00Z' }, { source: 'pokemon-tw-official' }];
   context.selected = { sourceUrl: 'https://www.pokemon-card.com/card-search/details.php/card/1' };
   const info = run(`detailInfoMeta(card,printings,selected)`);
-  assert.match(info, /<dt>系列<\/dt><dd>超電突破（日版・SV8）<\/dd>/);
+  assert.match(info, /<dt>系列<\/dt><dd>超電突破<span class="nowrap">（日版・SV8）<\/span><\/dd>/);
   assert.match(info, /<dt>資料來源<\/dt><dd>日本官方卡片搜尋、TCGdex、台灣官方卡片搜尋 <a href="https:\/\/www\.pokemon-card\.com[^"]*" target="_blank" rel="noopener noreferrer">原始頁面<\/a><\/dd>/);
   assert.match(info, /<dt>更新時間<\/dt><dd><time datetime="2026-10-12T08:00:00Z">2026-10-12<\/time><\/dd>/, '取各版本最新的更新時間');
   const bare = run(`detailInfoMeta({},[{}],null)`);
