@@ -986,13 +986,13 @@ html.look-clean body[data-view="landing"] .home-examples button{
   box-shadow:none;
 }
 
-/* 首頁煤炭：坐在搜尋框上緣、低頭看輸入框。右側留白由 --coal-w 決定，標題永遠不會被蓋到 */
+/* 首頁煤炭：從搜尋框後面的星空鏡片躍出。右側留白跟著 --coal-h 走（圖片接近正方形），標題永遠不會被蓋到 */
 html.look-clean body[data-view="landing"] .ph-left{--coal-h:160px;--coal-gap:12px}
 html.look-clean body[data-view="landing"] .ph-left .hero-intro{
   position:relative;
   width:100%;
   box-sizing:border-box;
-  padding-right:calc(var(--coal-h)*.6075 + 14px);
+  padding-right:calc(var(--coal-h) + 14px);
   container-type:inline-size;
 }
 /* 「找卡、比價、收藏」八個字剛好一行：字級跟著扣掉煤炭後的寬度縮 */
@@ -4417,6 +4417,8 @@ html.look-clean body[data-view] #detail .detail-copy-btn:not(#_#_){padding-inlin
 /* 遊戲格先出現一部分、目錄到了才補齊：先留好全部的高度，下面不會被推開 */
 html.look-clean body[data-view="landing"]:not([data-side]) #channels{min-height:328px;align-content:start}
 @media (max-width:760px){html.look-clean body[data-view="landing"]:not([data-side]) #channels{min-height:520px}}
+/* 這段寬度標題只有一行，煤炭矮一點耳朵才不會伸進頂欄 */
+@media (min-width:480px) and (max-width:760px){html.look-clean body[data-view="landing"] .ph-left{--coal-h:96px}}
 
 /* 上一張／下一張：‹ › 字元太細小，改畫 15×21 的像素箭頭（站長 12-22） */
 html.look-clean body[data-view] :is(.ms-nav,.card-zoom-nav button):not(#_#_):not(#_#_){font-size:0;line-height:0;align-content:center}
