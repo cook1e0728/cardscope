@@ -111,6 +111,16 @@
 - 待站長決定：網站分享預覽圖 `assets/brand/web/og-default-1200x630.png` 還是舊名 CardScope 和紫色底，替換圖在 `output/brand_kit/share_1200x630.jpg`。
 - 看到但沒修的網站小問題：手機行情頁漲跌 % 疊在卡圖上看不清；卡片頁價格第二行會把「美版／NT$」拆行。
 
+## 仍有效的限制（從歷史段落留下來的，原文在 `docs/BATON_HISTORY.md`）
+- `private.*_audit` 稽核表不可清、不可 truncate：日版匯入的檢查會讀它。
+- `VACUUM FULL` 排在台灣 02:00～05:00，避開每小時 :25 的重建、快照與目錄同步。
+- 開源遊戲王中文庫（ygocdb、mycard 等）未核准，不可匯入。
+- TCGdex 的 PCG、e、neo、VS、web 日文名是機器翻譯，不可用。
+- 新增卡圖來源主機要加進 `providers/http-security.mjs` 的 `PAGE_IMG_SOURCES`，否則圖會被擋。
+
+## 卡住的地方
+- 社群首發的 Meta 授權，見上方「社群首發準備」。
+
 ## 本機檔案（不在 git，換電腦不會帶過去）
 - `.env.local`：`SUPABASE_ACCESS_TOKEN`（`scripts/run-sql.mjs` 用），每台電腦各自建立。
 - `docs/design-previews/`：10-22 首頁 5 版預覽截圖（已加入 `.git/info/exclude`），可不用。
