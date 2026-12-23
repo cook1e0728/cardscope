@@ -299,7 +299,7 @@ test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資�
   assert.equal((fullHtml.match(/class="dhp-amount"/g) || []).length, 1, '只有一個大參考價數字');
   assert.match(fullHtml, /<span class="dhp-kicker">歐洲參考價<\/span><b class="dhp-amount">NT\$ 929<\/b><span class="dhp-chg cr-down">↓39%<\/span>/);
   assert.match(fullHtml, /<div class="dhp-source">美版 · Cardmarket · 12-03 更新<\/div>/);
-  assert.match(fullHtml, /<div class="dhp-others">TCGplayer NT\$ 1,152 · 日版 Cardmarket NT\$ 66<\/div>/);
+  assert.match(fullHtml, /<div class="dhp-others"><span class="nowrap">TCGplayer NT\$ 1,152<\/span> · <span class="nowrap">日版 Cardmarket NT\$ 66<\/span><\/div>/);
 
   // otherPlatformPrices 從 platforms.recent 抽出其他平台價格並排除主價格
   const others = h.run(`otherPlatformPrices(

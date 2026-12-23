@@ -227,8 +227,8 @@ test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既
   assert.match(section,/id="sec-pricing"[\s\S]*SELL[\s\S]*BUY[\s\S]*SOLD/);
   assert.match(section,/id="railsPanel-latest"><section class="home-latest" id="homeLatest" aria-labelledby="homeLatestTitle" hidden><div class="rails-head"><h3 id="homeLatestTitle" data-i18n>最新系列<\/h3>/);
   assert.match(section,/id="homeEvents"/,'第二層保留卡牌時事');
-  assert.match(section,/id="homeFranchisesFold"[\s\S]*id="homeFranchises"/,'第二層保留依作品找');
-  assert.match(section,/id="browseRegion"/,'第二層保留版本下拉選單');
+  assert.match(section,/id="homeFranchisesFold"[\s\S]*id="homeFranchises"[\s\S]*id="railsPanel-hot"/,'依作品找排在熱門卡片上面（站長 12-22）');
+  assert.match(section,/id="browseRegion"/,'保留版本下拉選單');
   assert.doesNotMatch(html.slice(html.indexOf('<section class="hero'),html.indexOf('<section class="home-rails')),/id="homeLatest"/,'#homeLatest 只剩一份');
   assert.ok(html.indexOf('<section class="home-rails')>html.indexOf('id="hero"'));
   assert.match(html,/const anchor=\$\('marketIntro'\)\|\|\$\('homeRails'\)\|\|hero;if\(anchor\.nextElementSibling!==trends\)anchor\.after\(trends\)/,'完整漲跌榜搬到行情頁，排在行情標題之後');
@@ -241,7 +241,7 @@ test('載入順序與 CSP：home-rails.js 在 ui-actions（infoTip）與 price-m
   const at=name=>html.indexOf(`<script src="/${name}"></script>`);
   assert.ok(at('ui-actions.js')>0&&at('price-movers.js')>at('ui-actions.js')&&at('home-rails.js')>at('price-movers.js'));
   assert.doesNotMatch(railsSrc,/\son[a-z]+=/);
-  assert.match(moversSrc,/root\.priceMoversShared=\{request,card,image,info,rgbLetter\}/);
+  assert.match(moversSrc,/root\.priceMoversShared=\{request,card,image,info,rgbLetter,head\}/);
   assert.match(moversSrc,/歐洲平台參考價，不是成交價/,'完整漲跌榜標題旁的警語還在');
 });
 
@@ -288,7 +288,7 @@ test('漲跌榜失敗顯示重試鈕；時事失敗或空資料時安靜隱藏',
   assert.equal(dom.eventsEl.hidden,true);
 });
 
-test('我的收藏冊小卡：顯示真實張數與最多 3 張最近收藏卡圖，不含假分母或假百分比',()=>{
+test('我的收藏冊小卡：顯示真實張數與最多 6 張最近收藏卡圖（不足補空卡格），不含假分母或假百分比',()=>{
   const {rails}=load();
   const empty=rails.binderPanel({count:0,recent:[],synced:false});
   assert.match(empty,/已收 <strong>0<\/strong> 張/);
@@ -303,8 +303,12 @@ test('我的收藏冊小卡：顯示真實張數與最多 3 張最近收藏卡�
   assert.match(filled,/已收 <strong>4<\/strong> 張/);
   assert.match(filled,/雲端同步中/);
   assert.match(filled,/橫跨 2 個系列/);
-  assert.equal(filled.match(/class="binder-thumb"/g).length,3,'最多顯示 3 張最近收藏');
-  assert.doesNotMatch(filled,/img\.example\/4\.png/);
+  assert.equal(filled.match(/class="binder-thumb"/g).length,4);
+  assert.equal(filled.match(/class="binder-slot"/g).length,2);
+  assert.equal(empty.match(/class="binder-slot"/g).length,6);
+  const many=rails.binderPanel({count:8,recent:Array.from({length:8},(_,i)=>({cardId:`m${i}`,name:`卡 ${i}`}))});
+  assert.equal(many.match(/class="binder-thumb"/g).length,6,'最多顯示 6 張最近收藏');
+  assert.doesNotMatch(many,/binder-slot/);
 });
 
 test('純函式單元測試：formatPriceTwd、formatChangePercent、formatDateRange、resolveHotCoverCards',()=>{

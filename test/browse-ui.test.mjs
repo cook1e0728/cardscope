@@ -97,7 +97,7 @@ test('verified prices cannot leak across games or non-Japanese editions',()=>{
 });
 test('removed gameFilters is not referenced by homepage scripts',()=>{
   assert.doesNotMatch(source,/\bgameFilters\b/);
-  assert.match(html,/cardscope-rabbit-mark(?:-\d+)?\.(?:png|webp)/);
+  assert.match(html,/coal-lens(?:-\d+)?\.(?:png|webp)/);
 });
 test('IP navigation uses explicitly non-official CardScope artwork',async()=>{
   const switcher=await readFile(new URL('../game-switcher.js',import.meta.url),'utf8');

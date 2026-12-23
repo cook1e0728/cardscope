@@ -2,10 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, v2] = await Promise.all(['../index.html', '../look-v2.css'].map(p => readFile(new URL(p, import.meta.url), 'utf8')));
+const [html, v2, archive, showcase] = await Promise.all(['../index.html', '../look-v2.css', '../look-archive.css', '../look-showcase.js'].map(p => readFile(new URL(p, import.meta.url), 'utf8')));
 
 test('hero intro keeps SSR h1 hook and concise search hint without mentioning illustrators', () => {
-  assert.match(html, /<div class="hero-intro"><h1>找卡、比價、收藏一次搞定<\/h1><\/div>/);
+  assert.match(html, /<div class="hero-intro"><h1>找卡、比價、收藏一次搞定<\/h1><img class="hero-coal" [^>]*alt=""[^>]*><\/div>/);
+  // 煤炭在標題右邊：標題要先留出牠的寬度，日文標題要能在「・」「を」後換行，否則會疊字
+  assert.match(archive, /\.ph-left \.hero-intro\{[^}]*padding-right:calc\(var\(--coal-h\) \+ 14px\)/);
+  assert.deepEqual('検索・相場確認・コレクションをひとつに'.split(/(?<= )|(?= )|(?<=[・を])/), ['検索・', '相場確認・', 'コレクションを', 'ひとつに']);
+  assert.ok(showcase.includes('text.split(/(?<= )|(?= )|(?<=[・を])/)'));
   assert.match(html, /<p class="ph-help" data-i18n>可搜卡名、卡號、系列，支援日版／台版／美版<\/p>/);
   assert.doesNotMatch(html.slice(html.indexOf('id="hero"'), html.indexOf('id="sec-games"')), /繪師/);
   assert.match(v2, /body\[data-view="landing"\] \.hero-intro p\{max-width:none;text-wrap:pretty\}/);
