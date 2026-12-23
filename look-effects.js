@@ -145,12 +145,13 @@
 
   // ---- 7. 換頁轉場（View Transitions）----
   // 點首頁遊戲格：那一格長大成整頁；返回首頁：縮回那一格；其他換頁只做短淡換。
-  // run（真正換頁的程式）一定只跑一次。畫面最多停 120ms 就開演，資料晚到直接補在新畫面上；轉場中照樣能點。
+  // run（真正換頁的程式）一定只跑一次。畫面最多停 120ms 就開演，資料晚到直接補在新畫面上。
+  // 轉場中瀏覽器不讓點到底下的東西：動畫開演後一按下就跳過動畫，點擊補給新畫面上的那個位置。開演前（拍畫面時）點不到。
   const TURN = { open: 280, close: 220 };
   const landingTile = id => [...doc.querySelectorAll('body[data-view="landing"] #channels .channel')].find(n => n.dataset.ip === id);
   const topBar = () => doc.querySelector('header.top')?.getBoundingClientRect().bottom || 0;
   const onScreen = node => { const box = node?.getBoundingClientRect(); return Boolean(box?.width && box.bottom > topBar() && box.top < innerHeight); };
-  let turning = null, tapped = '', named = null;
+  let turning = null, playing = null, cut = false, pressed = 0, tapped = '', named = null;
   const nameTile = node => { if (named) named.style.viewTransitionName = ''; named = node; if (node) node.style.viewTransitionName = 'fx-tile'; }; // 名字同時只能有一格
   const pageNow = () => doc.body.dataset.view + doc.body.dataset.game;
   function pageTurn(run, { kind = 'fade', id = '' } = {}) {
@@ -179,9 +180,9 @@
       });
       // 畫面沒在渲染（被遮住的分頁）時回呼不會跑：0.8 秒後放棄轉場，直接換頁（慢手機拍舊畫面就要 0.3 秒以上，不能更短）
       setTimeout(() => { if (!started) turn.skipTransition(); }, 800);
-      turn.ready.then(() => { if (kind !== 'fade') zoomTile(kind, bar); }).catch(() => {});
+      turn.ready.then(() => { playing = turn; if (kind !== 'fade') zoomTile(kind, bar); }).catch(() => {});
       turn.updateCallbackDone.catch(() => {});
-      turn.finished.catch(() => {}).finally(() => { if (turning === turn) { nameTile(null); turning = null; delete root.dataset.fxTurn; delete root.dataset.fxNew; } });
+      turn.finished.catch(() => {}).finally(() => { if (playing === turn) playing = null; if (turning === turn) { nameTile(null); turning = null; delete root.dataset.fxTurn; delete root.dataset.fxNew; } });
     });
   }
   // 遊戲頁的快照（頂欄另外拍，不跟著縮放）在「整頁」和「那一格」之間縮放。外框縮放、內容反向縮放，等於裁切；
@@ -213,6 +214,13 @@
     const node = event.target.closest?.('body[data-view="landing"] #channels .channel');
     if (!node || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     tapped = node.dataset.ip; setTimeout(() => { tapped = ''; }, 0);
+  }, true);
+
+  // 動畫播放中按下：跳過動畫。觸控放開時會自己點到新畫面；滑鼠的點擊會落在 html 上，補點一次。0.3 秒內的第二下算連點，不處理，免得誤開新畫面上的東西。
+  doc.addEventListener('pointerdown', event => { cut = Boolean(playing) && event.target === root && event.timeStamp - pressed > 300; pressed = event.timeStamp; if (cut) playing.skipTransition(); }, true);
+  doc.addEventListener('click', event => {
+    if (cut && event.target === root) doc.elementFromPoint(event.clientX, event.clientY)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: event.clientX, clientY: event.clientY })); // 圖示是 SVG，沒有 click()
+    cut = false;
   }, true);
 
   // ---- 3. 價格圖畫入 ----

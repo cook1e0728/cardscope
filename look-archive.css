@@ -4592,7 +4592,7 @@ html.look-clean[data-theme="dark"] body[data-view] :is(.sync-danger:not([data-sy
 html.look-clean[data-theme="dark"] body[data-view] .skip-link:not(#_#_){background:#F1ECDF;color:#22201D}
 /* 其餘樣式表寫死的白底與深字 */
 html.look-clean[data-theme="dark"] body[data-view] :is(.help-item,.notice,.notice-state,.state,.search-empty,.cards-state,.coll-trade-calc,.tc-col,.tc-summary,.trend-card,.trend-empty,.trend-scope-item,.beta-guidance,.beta-guidance-grid article,.coverage-status,.coverage-status-card,.coverage-status-source,.catalog-health,#status,.hero-trust>span:not(.beta-chip),.lang-list,.account-menu,.sync-box,.coll-import,.coll-status:not(:empty),.info-toc,.source-table-wrap,.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.price-overview>*,#graded-prices>*,.share-url,.ptl-details .dpanel,.detail-ip,#eventsSection ul):not(.bento-hero *):not(#_#_){background:var(--bv-paper);border-color:var(--bv-line);color:var(--bv-ink)}
-html.look-clean[data-theme="dark"] body[data-view] :is(.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.coverage-baseline-status,.health-head-status,.health-meter,.source-table th,.source-table tbody tr:nth-child(even),.badge,.trend-image,.card-list .art):not(#_#_):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.tc-item,.tc-res-btn,.ebay-tier,.ebay-item,.shop-item,.pov-row,.card-rules-text,.coverage-baseline-status,.health-head-status,.health-meter,.source-table th,.source-table tbody tr:nth-child(even),.badge,.trend-image,.card-list .art):not(#_#_):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
 html.look-clean[data-theme="dark"] body[data-view] .source-table :is(tr,td,th,caption):not(#_#_){border-color:var(--bv-line)}
 html.look-clean[data-theme="dark"] body[data-view] .source-table tbody tr:nth-child(odd):not(#_#_){background:transparent}
 html.look-clean[data-theme="dark"] body[data-view] :is(.beta-guidance,.coverage-status,.catalog-health) :is(p,.copy-seg,.meta,article>span):not(#_#_){color:var(--bv-muted)}
@@ -4604,10 +4604,16 @@ html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card :i
 html.look-clean[data-theme="dark"] body[data-view] #trendsSection .trend-card small:not(#_#_){color:var(--bv-muted)}
 html.look-clean[data-theme="dark"] body[data-view] #trendsSection :is(.trend-scope-item,.trend-empty) :is(b,span,small):not(#_#_){color:var(--bv-ink)}
 html.look-clean[data-theme="dark"] body[data-view] .channel[data-ip="union-arena"] .channel-art:not(#_#_)::before{color:#22201D;background:transparent}
-html.look-clean[data-theme="dark"] body[data-view] :is(.help-item p,.coll-trade small,.ptl-howto summary,.ptl-now small,.dpanel td small,.market-kind,.tc-count,.tc-footnote,.coverage-status-card :is(span,small)):not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.help-item p,.coll-trade small,.ptl-howto summary,.ptl-now small,.dpanel td small,.market-kind,.tc-count,.tc-footnote,.tc-item-sub,.tc-item-price,.tc-jpy,.tc-res-sub,.coll-series-count,.health-metric span,.coverage-status-card :is(span,small)):not(#_#_){color:var(--bv-muted)}
 html.look-clean[data-theme="dark"] body[data-view] :is(.coverage-status-card :is(h3,b),.catalog-health :is(summary,b)):not(#_#_){color:var(--bv-ink)}
 html.look-clean[data-theme="dark"] body[data-view] :is(.coll-step,.ebay-listings,.dpanel th,span.ptl-event-day):not(#_#_){background:var(--bv-well);color:var(--bv-ink)}
 html.look-clean[data-theme="dark"] body[data-view] .mobile-scope-sep:not(#_#_){color:var(--bv-muted)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.tc-note,.tc-warn):not(#_#_){color:var(--bv-mustard)}
+html.look-clean[data-theme="dark"] body[data-view] .tc-search input:not(#_#_)::placeholder{color:var(--bv-muted);opacity:1}
+html.look-clean[data-theme="dark"] body[data-view] .cards-empty b:not(#_#_){color:var(--bv-ink)}
+html.look-clean[data-theme="dark"] body[data-view] :is(.health-scope,.health-metric>small):not(#_#_){color:var(--bv-muted)!important}
+/* 沒有卡圖時的底色在 theme-binder.css 寫死成淺色（!important），深色要一起換 */
+html.look-clean[data-theme="dark"] body[data-view] .unified-image-fallback:not(.rgb-fallback):not(#_#_){background:var(--bv-well)!important}
 html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) :is(.ptl-val,dd,b,strong){color:var(--bv-ink)}
 html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) :is(.ptl-when,.ptl-say,.ptl-held,.ptl-short,p,dt,.meta){color:var(--bv-muted)}
 html.look-clean[data-theme="dark"] body[data-view] .dpanel-trend:not(#_#_) dl>div{background:var(--bv-well)}

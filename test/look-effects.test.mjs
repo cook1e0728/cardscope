@@ -85,5 +85,7 @@ test('換頁轉場：0.3 秒內、等待有上限、不擋點擊、減少動態�
   assert.match(js, /const until = Date\.now\(\) \+ 120/, '資料再慢也會開演');
   assert.match(js, /if \(!started\) turn\.skipTransition\(\)/);
   assert.match(css, /html\[data-fx-turn\]::view-transition\{pointer-events:none/);
+  assert.match(js, /event\.timeStamp - pressed > 300[^\n]*playing\.skipTransition\(\)/, '動畫中按下就跳過；連點的第二下不算');
+  assert.match(js, /if \(cut && event\.target === root\) doc\.elementFromPoint/, '滑鼠點擊補給新畫面');
   assert.doesNotMatch(js + css, /fx-wipe|wipeInto/);
 });

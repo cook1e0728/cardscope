@@ -392,7 +392,7 @@ async function runViewport(browser,viewport){
     // Cross-IP search remains available from the all-games landing state and
     // must show an honest zero result without fixture/demo cards.
     await clickIp(page,'all');
-    await page.waitForFunction(()=>document.body.dataset.view==='landing'); // 換頁轉場晚一兩格畫面才切過去，先等到再判斷用哪個搜尋框
+    await page.waitForFunction(()=>document.body.dataset.view==='landing',null,{timeout:3000}); // 換頁轉場晚一兩格畫面才切過去，先等到再判斷用哪個搜尋框
     const heroSearch=await page.locator('#heroQ').isVisible();
     await page.locator(heroSearch?'#heroQ':'#q').fill('no-such-card');
     await page.locator(heroSearch?'#heroGo':'#go').click();
