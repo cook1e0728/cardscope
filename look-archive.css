@@ -1328,13 +1328,13 @@ html.look-clean body[data-view="landing"] #homeRails .bento-tile{
 }
 
 /* 資料還沒到時先留好高度（數字是載入後的實際高度）：不留的話下面的圖會以為自己在畫面裡而提早下載，畫面也會跳 */
-html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.ms-state>.rails-note:not(.rails-failed))){min-height:710px}
+html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loading)){min-height:710px}
 @media (min-width:761px) and (max-width:1099px){
-  html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.ms-state>.rails-note:not(.rails-failed))){min-height:640px}
+  html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loading)){min-height:640px}
 }
 @media (max-width:760px){
-  html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.ms-state>.rails-note:not(.rails-failed))){min-height:920px}
-  html.look-clean body[data-view="landing"] #railsPanel-movers:is(:empty,:has(>.rails-note:not(.rails-failed))){min-height:590px}
+  html.look-clean body[data-view="landing"] #railsPanel-hot:is(:empty,:has(.is-loading)){min-height:920px}
+  html.look-clean body[data-view="landing"] #railsPanel-movers:is(:empty,:has(.is-loading)){min-height:590px}
 }
 
 /* ----- 區塊 3：熱門卡片雜誌封面跨頁（深墨底＋芥末黃編號＋12 張目次） ----- */

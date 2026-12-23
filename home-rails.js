@@ -67,7 +67,7 @@
   }
 
   const load=url=>typeof fetch!=='function'?Promise.resolve(null):fetch(url).then(r=>r.ok?r.json():r.status===404?null:FAILED).catch(()=>FAILED);
-  const quiet=text=>`<p class="rails-note" role="status">${text}</p>`;
+  const quiet=(text,state='')=>`<p class="rails-note${state}" role="status">${text}</p>`;
   const failed=(text,id)=>`<div class="rails-note rails-failed" role="status"><p>${text}</p><button type="button" class="rails-retry" data-rails-retry="${id}">${t('重試')}</button></div>`;
   const cardLink=(game,cardId)=>typeof root.cardHref==='function'?root.cardHref(game,cardId):`/?${game?`game=${encodeURIComponent(game)}&`:''}card=${encodeURIComponent(cardId)}`;
   const seriesLink=(game,seriesId,region)=>typeof root.seriesHref==='function'?root.seriesHref(game,seriesId,region):`/?game=${encodeURIComponent(game)}&series=${encodeURIComponent(seriesId)}${region?`&region=${encodeURIComponent(region)}`:''}`;
@@ -95,7 +95,7 @@
       :`<div class="ms-controls"><span class="sr-only" id="msLive" aria-live="polite"></span></div>`;
     const head=`<div class="ms-head"><div class="ms-heading"><span class="kicker">${t('封面特集')}</span><h2 class="ms-title">${t('熱門卡片')}</h2>${info}</div>${controls}</div>`;
 
-    if(resolved.mode==='loading')return `<div class="ms">${head}<div class="ms-state">${quiet(t('讀取中…'))}</div></div>`;
+    if(resolved.mode==='loading')return `<div class="ms">${head}<div class="ms-state">${quiet(t('讀取中…'),' is-loading')}</div></div>`;
     if(resolved.mode==='error')return `<div class="ms">${head}<div class="ms-state">${failed(t('暫時讀不到熱門排行，請稍後再試。'),'hot')}</div></div>`;
     if(!total){
       return `<div class="ms">${head}<div class="rails-empty ms-empty"><img src="/assets/brand/web/rabbit-offline.webp" alt="" width="128" height="85" loading="lazy"><p>${t('熱門排行統計中，累積幾天後就會出現')}</p></div></div>`;
@@ -156,7 +156,7 @@
       `<button type="button" class="${!isUp?'is-on':''}" aria-pressed="${!isUp}" data-movers-dir="down"><span class="tri tri-down" aria-hidden="true">▼</span>${t('跌最多')}</button>`+
       `</div></div></div>`;
     let body='';
-    if(!movers)body=quiet(t('讀取中…'));
+    if(!movers)body=quiet(t('讀取中…'),' is-loading');
     else if(movers.failed)body=failed(t('暫時讀不到漲跌榜，請稍後再試。'),'movers');
     else if(!rows.length)body=quiet(t('目前沒有近期的參考價漲跌資料'));
     else body=`<div class="movers-list">${rows.map(row=>moverRow(row,isUp)).join('')}</div>`;
@@ -313,7 +313,7 @@
     latestState=state;
 
     // 封面自動輪播與跟手滑動狀態
-    let coverHovered=false,coverFocused=false,coverTouching=false,coverElapsed=0,coverLastTs=0,coverCoolTimer=0,coverSwallowClick=false;
+    let coverHovered=false,coverFocused=false,coverTouching=false,coverElapsed=0,coverWait=0,coverLastTs=0,coverCoolTimer=0,coverSwallowClick=false;
     let coverSwipe=null,rafStarted=false;
 
     const currentCoverCards=()=>resolveHotCoverCards(state.hot,state.prizes||{loading:true},HOT_LIMIT).cards;
@@ -324,7 +324,7 @@
       const cards=resolveHotCoverCards(state.hot,prizesForCover,HOT_LIMIT).cards;
       if(cards.length)state.coverIndex=((state.coverIndex%cards.length)+cards.length)%cards.length;
       else state.coverIndex=0;
-      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);root.loadWhenNear?.(node,'0px');// scrollMargin 已提早 300px，再加會讓目次小圖跟封面搶頻寬
+      node.innerHTML=hotPanel(state.hot,prizesForCover,state.coverIndex);coverWait=0;root.loadWhenNear?.(node,'0px');// scrollMargin 已提早 300px，再加會讓目次小圖跟封面搶頻寬
       node.hidden=false;
       if(dir&&motionAllowed()){
         const spread=node.querySelector?.('.ms-spread');
@@ -357,7 +357,7 @@
         const zoomOpen=Boolean(doc.getElementById('cardZoom')?.classList?.contains('open'));
         const modalOpen=Boolean(doc.getElementById('modal')?.classList?.contains('open'));
         const offHome=Boolean(doc.body?.dataset?.view)&&doc.body.dataset.view!=='landing'; // 離開首頁後首頁區塊隱藏，不必再換卡、畫進度條
-        const coverLoading=panel('hot')?.querySelector?.('.ms-cover-art img')?.complete===false; // 網路慢時先讓這張載完再換，不然每張都白載
+        const coverLoading=panel('hot')?.querySelector?.('.ms-cover-art img')?.complete===false&&(coverWait+=dt)<20000; // 網路慢時先讓這張載完再換，不然每張都白載；圖床卡住時最多等 20 秒
         const paused=!motionAllowed()||cards.length<2||coverHovered||coverFocused||coverTouching||Boolean(doc.hidden)||zoomOpen||modalOpen||offHome||coverLoading;
         if(!paused){
           coverElapsed+=dt;
