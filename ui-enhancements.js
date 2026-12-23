@@ -282,9 +282,9 @@ async function fillSnkrdunkPrice(box,id,card,region,stale){
   const items=versions.map(v=>`<li><a href="${e(itemUrl(v))}" target="_blank" rel="noopener noreferrer">${e([`${v.no} ${v.rarity}`,notes[v.note]].filter(Boolean).join(' · '))}${outside}</a>${prices(v)}</li>`),ul=rows=>`<ul class="snk-versions">${rows.join('')}</ul>`;
   // 熱門卡有四十幾個版本，先列開價最高的 5 個，其餘收起來
   const list=items.length&&ul(items.slice(0,5))+(items.length>5?`<details class="snk-more"><summary>${e(t('其餘 {n} 個版本',{n:items.length-5}))}</summary>${ul(items.slice(5))}</details>`:'');
-  // 初版（1ED）、鏡面版是同一張卡的另一種印刷，價格常差很多：一定標名稱、排在一般版下面，不進頭條（ADR 0072）
+  // 初版（1ED）、鏡面版是同一張卡的另一種印刷，價格常差很多：一定標名稱、排在一般版下面，不進頭條；收集日和一般版不同時各自寫（ADR 0073）
   const prints={'1ed':t('初版（卡面有 1ED 標記）'),first:t('最早的初版（沒有稀有度符號）'),mirror:t('鏡面版')};
-  const more=others.length?`<p><b>${url||versions.length?t('同一張卡的其他印刷，價格和一般版不同'):t('鞋店目前沒有一般版的價格，只有以下印刷')}</b></p>${ul(others.map(o=>`<li><a href="${e(itemUrl(o))}" target="_blank" rel="noopener noreferrer">${e(prints[o.note])}${outside}</a>${prices(o)}</li>`))}`:'';
+  const more=others.length?`<p><b>${url||versions.length?t('同一張卡的其他印刷，價格和一般版不同'):t('鞋店目前沒有一般版的價格，只有以下印刷')}</b></p>${ul(others.map(o=>`<li><a href="${e(itemUrl(o))}" target="_blank" rel="noopener noreferrer">${e(prints[o.note])}${outside}</a>${o.collectedAt===data.collectedAt?'':` <small>${e(t('{date} 收集',{date:o.collectedAt}))}</small>`}${prices(o)}</li>`))}`:'';
   slot.innerHTML=`${list||(url?prices(data):'')}${more}${e([data,...versions,...others].some(row=>row.sold)?t('SNKRDUNK 的成交紀錄和賣家最低開價；{date} 收集。',{date:data.collectedAt}):t('鞋店賣家最低開價，不是成交價；{date} 收集。',{date:data.collectedAt}))}${snkGuideMarkup()}`;
   slot.hidden=false;if(url)box.querySelector('.dqs-main').href=url;
   const deal=data.sold?.a;
