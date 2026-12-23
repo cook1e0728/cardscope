@@ -203,8 +203,10 @@ test('卡片頁：其他印刷標明是哪一種、連到自己的商品頁，�
   assert.match(both.slot.innerHTML, /¥15,222[\s\S]*同一張卡的其他印刷，價格和一般版不同<[\s\S]*href="https:\/\/snkrdunk\.com\/apparels\/7"[^>]*>初版（卡面有 1ED 標記）<[\s\S]*¥41,000[\s\S]*2026\/12\/20（1 天前）[\s\S]*apparels\/8"[^>]*>鏡面版</);
   assert.equal(both.main.href, 'https://snkrdunk.com/apparels/886017');
   assert.equal(both.shop, undefined);
+  assert.equal(both.slot.innerHTML.match(/<small>2026-12-21 收集<\/small>/g).length, 2, '收集日和一般版不同，各自寫出來');
   const only = await paint({ data: { others: [{ ...ed, note: 'first' }], collectedAt: '2026-12-21' } });
   assert.match(only.slot.innerHTML, /^<p><b>鞋店目前沒有一般版的價格，只有以下印刷<[\s\S]*最早的初版（沒有稀有度符號）/);
+  assert.doesNotMatch(only.slot.innerHTML, /<small>2026-12-21 收集/, '和頁尾同一天就不重複寫');
   assert.deepEqual([only.slot.hidden, only.main.href, only.shop], [false, 'search', undefined], '初版的價格不能當這張卡的主價格');
   assert.doesNotMatch(both.slot.innerHTML + only.slot.innerHTML, /undefined|null|NaN|javascript/);
 });
