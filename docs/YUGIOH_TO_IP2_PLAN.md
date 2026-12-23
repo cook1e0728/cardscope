@@ -18,7 +18,7 @@
 | `tcg_rarities`、`tcg_games` 的遊戲王列 | 少量 | — |
 
 - 預估主庫降到約 **320–340 MB**（列資料約 45 MB，加上索引和瀏覽鍵），二庫升到約 130–150 MB。
-- 卡圖檔（Storage `card-images/yugioh/`，383 MB）**不搬**：網址不變，`card_images` 列搬到二庫後照樣指向主庫的公開網址。Storage 額度也是各組織各一份，主庫這邊目前用 383 MB／1 GB，夠用。
+- 卡圖檔（Storage `card-images/yugioh/`，383 MB）**不搬**（2026-12-23 起改放 R2，見 `AGENT_BATON.md`）：網址不變，`card_images` 列搬到二庫後照樣指向主庫的公開網址。Storage 額度也是各組織各一份，主庫這邊目前用 383 MB／1 GB，夠用。
 - 所有遊戲王 id 都以 `yugioh-` 開頭（已驗證），`dbForId()` 可以直接分流。
 
 ## 程式要改的地方
