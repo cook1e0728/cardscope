@@ -94,11 +94,26 @@ test('上次的價格：格式正確才帶，漲跌寫出方向和日期', async
   assert.match(innerHTML, /A 品的 2\.5 倍/);
 });
 
+test('成交價：格式正確才帶；寫出日期、中位數，倍數改用成交價，太久以前的要標明', async () => {
+  const a = { last: 9000, date: '2026-12-21', mid: 10000, n: 11 }, sold = { a, psa10: { last: 40000, date: '2026-12-01', mid: 42000, n: 3 } };
+  const priced = value => snkrdunkPrice({ ...saved, cards: { x: { item: 1, a: 8500, psa10: 99999, sold: value } } }, 'x', NOW);
+  assert.deepEqual(priced(sold).sold, sold);
+  assert.equal(priced({ a: { last: '<b>', date: '2026-12-21' }, psa10: { last: 5, date: 'x' } }).sold, undefined);
+  assert.equal(snkrdunkPrice({ ...saved, cards: { x: { item: 1, a: null, psa10: null, sold } } }, 'x', NOW).sold.a.last, 9000, '沒人在賣也有成交價');
+  const html = async value => (await paint({ data: priced(value) })).slot.innerHTML;
+  const full = await html(sold);
+  assert.match(full, /A 品 最近成交 ¥9000<\/b> 2026\/12\/21<br>近 90 天 11 筆中位數 ¥10000<br>最低開價 ¥8500[\s\S]*PSA10 最近成交 ¥40000[\s\S]*PSA10 成交價是 A 品的 4\.2 倍[\s\S]*成交紀錄和賣家最低開價；2026-12-22 收集/);
+  const old = await html({ a: { last: 700, date: '2025-01-02' } });
+  assert.match(old, /¥700<\/b> 2025\/01\/02，已超過 90 天<br>最低開價 ¥8500/);
+  assert.match(old, /PSA10 開價是 A 品的 11\.8 倍/, '成交筆數不夠時用開價');
+  assert.doesNotMatch(full + old, /undefined|null|NaN/);
+});
+
 test('卡片頁：日版顯示 A 品與 PSA10、標明不是成交價，按鈕連到商品頁', async () => {
   const { slot, main, asked } = await paint();
   assert.deepEqual(asked, ['/api/snkrdunk-prices?card=jp1']);
   assert.equal(slot.hidden, false);
-  assert.match(slot.innerHTML, /A 品 ¥15222[\s\S]*PSA10 ¥36000[\s\S]*不是成交價；2026-12-22 收集/);
+  assert.match(slot.innerHTML, /A 品<\/b> 最低開價 ¥15222[\s\S]*PSA10<\/b> 最低開價 ¥36000[\s\S]*不是成交價；2026-12-22 收集/);
   assert.equal(main.href, 'https://snkrdunk.com/apparels/886017');
 });
 
@@ -108,7 +123,7 @@ test('卡片頁：其他遊戲日版、台版都用自己的 ID；遊戲王逐�
   const version = { no: 'YAC1-JP073', rarity: 'SE', note: 'manga-mono', item: 904789, a: 9000, psa10: 42500 };
   const { slot, main } = await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: [version, { ...version, item: 'javascript:1', no: 'BAD' }, { ...version, note: '', rarity: 'UR', psa10: null }] } });
   assert.equal(slot.hidden, false);
-  assert.match(slot.innerHTML, /href="https:\/\/snkrdunk\.com\/apparels\/904789"[^>]*>YAC1-JP073 SE · 漫畫風黑白版<[\s\S]*A 品 ¥9000[\s\S]*PSA10 ¥42500[\s\S]*>YAC1-JP073 UR</);
+  assert.match(slot.innerHTML, /href="https:\/\/snkrdunk\.com\/apparels\/904789"[^>]*>YAC1-JP073 SE · 漫畫風黑白版<[\s\S]*A 品<\/b> 最低開價 ¥9000[\s\S]*PSA10<\/b> 最低開價 ¥42500[\s\S]*>YAC1-JP073 UR</);
   assert.doesNotMatch(slot.innerHTML, /BAD|undefined|null/);
   assert.match(slot.innerHTML, /<details class="snk-guide">[\s\S]*A 是最好的一級/);
   assert.equal(main.href, 'search', '多版本時按鈕維持搜尋');
