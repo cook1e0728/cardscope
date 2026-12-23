@@ -430,3 +430,25 @@ test('從遊戲頁返回首頁不等目錄；有轉場就由轉場換頁，瀏�
   assert.equal(wiped.length, 1);
   assert.equal(h.context.game, 'all');
 });
+
+test('遊戲還在載入時使用者就搜尋：載完後搜尋網址還在', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  let done; h.context.CardScopeEffects = { wipeInto: run => { run(); return new Promise(resolve => { done = resolve; }); } };
+  const tapped = h.run("window.choose('onepiece')");
+  h.run("var activeSearch={q:'魯夫',illustrator:'',game,state:browse}");
+  h.nodes.get('q').value = '魯夫';
+  h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail: { q: '魯夫' } });
+  announce(h); done(); await tapped;
+  assert.equal(new URLSearchParams(h.context.location.search).get('q'), '魯夫');
+  assert.equal(stackOf(h).length, 3, '首頁、遊戲、搜尋各一筆');
+});
+
+test('較早的還原還在等資料時又換頁：不會再繼續搜尋或關掉新畫面', async () => {
+  const h = navigationHarness('?game=pokemon&q=luffy');
+  const searches = []; h.context.search = async () => { searches.push(1); };
+  await h.run("window.choose('onepiece')");
+  await h.flush(); await h.flush();
+  assert.deepEqual(searches, []);
+  assert.equal(new URLSearchParams(h.context.location.search).get('game'), 'onepiece');
+});

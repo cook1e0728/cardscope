@@ -8,7 +8,7 @@
   const allowedPrices=new Set(['all','priced','unpriced']);
   const SITE_VIEWS=['about','privacy','collection','market','list'];
   let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
-  // 每次換頁（點遊戲、返回、站內連結）加一：慢網路時較早那次載完，不能再改網址或畫面。
+  // 每次換頁、每新增一筆歷史就加一：慢網路時較早那次載完，不能再改網址或畫面。
   let moves=0;
 
   const node=id=>document.getElementById(id);
@@ -117,6 +117,7 @@
   // and closing just drops card= from it, so Esc never walks back to the previous series.
   function writeUrl(mode='replace',overrides={}){
     if(restoring)return;
+    if(mode==='push')moves++;
     const method=mode==='push'?'pushState':'replaceState',url=urlFor(overrides),cardEntry=(mode==='push'?overrides.cardEntry:history.state?.cardEntry)===true&&/[?&]card=/.test(url);
     history[method]({...history.state,scrollY:Math.max(0,Math.round(window.scrollY||0)),cardEntry},'',url);
   }
@@ -182,10 +183,10 @@
     saveScroll();
     // 先寫歷史再載入：等載完才寫，載入中的 cardscope:browse 會把首頁那一筆改成遊戲頁，這時按返回也會直接離開網站。
     // 還原途中（慢網路等目錄）使用者就點了遊戲：以使用者為準，還原作廢。
-    const move=++moves,entry=window.cardscopeEntry,fresh={game:id,rarity:'all',query:'',illustrator:'',pages:1};
+    const entry=window.cardscopeEntry,fresh={game:id,rarity:'all',query:'',illustrator:'',pages:1};
     restoring=false;pendingSpaUrl=pendingSpaAfter=null;window.cardscopeKeepScroll=false;
     writeUrl('push',{...fresh,series:entry?.series||'',...(id==='all'?{region:'all'}:{view:entry?.all?'all':''})});
-    const run=()=>move===moves?originalChoose(id):undefined,wipe=window.CardScopeEffects?.wipeInto;
+    const move=moves,run=()=>move===moves?originalChoose(id):undefined,wipe=window.CardScopeEffects?.wipeInto;
     const result=await(wipe?wipe(run):run());
     if(move===moves)writeUrl('replace',fresh);
     return result;
@@ -250,11 +251,14 @@
       if(move!==moves)return;
       // 換遊戲時 choose 會把稀有度重設成全部；網址指定了稀有度就再套用一次
       if(state.game!=='all'&&state.rarity&&state.rarity!=='all'&&cardFilters.rarity!==state.rarity){cardFilters.rarity=state.rarity;if(node('rarityFilter'))node('rarityFilter').value=state.rarity;if(typeof loadCardsPage==='function')await loadCardsPage(true);await waitFor(()=>!browse?.loading).catch(()=>{})}
-      while(state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
+      while(move===moves&&state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
+      if(move!==moves)return;
       if(state.illustrator&&typeof window.search==='function')await window.search('',false,{illustrator:state.illustrator});
       else if(state.query&&typeof window.search==='function')await window.search();
+      if(move!==moves)return;
       if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else{await originalOpenCard(state.card);installDetailShare()}}
       else closeDetail();
+      if(move!==moves)return;
       const hashEl=!state.scrollY&&history.state?.scrollY==null&&!landOnSeries&&!landOnResults&&location.hash?findHashTarget(location.hash):null;
       if(!pendingSpaUrl){
         if(landOnSeries)requestAnimationFrame(()=>window.scrollBelowHeader?.(node('cardsTitle')));
@@ -285,7 +289,7 @@
     closeDetailWithHistory();
   },true);
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
-  document.addEventListener('cardscope:browse',event=>{if(!restoring)writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
+  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址 */if(!restoring&&(event.detail?.push||!liveSearch()))writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
   document.addEventListener('cardscope:search',event=>{if(!restoring){const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})}});
   function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
