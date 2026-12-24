@@ -247,7 +247,7 @@ test('CSS static guards: FIX-01, FIX-04, FIX-14, FIX-15, FIX-16, FIX-18, FIX-19,
   assert.match(v2, /@media \(min-width:1000px\) and \(max-width:1199px\)\{\s*html\.look-clean body\[data-side\] header\.top \.bar>\.brand\{min-width:calc\(var\(--side-w\) \+ var\(--s6\) - var\(--s3\) - var\(--s3\)\)\}/);
 
   // FIX-19: toast repositioned while modal open, and summary disclosure affordance without @keyframes
-  assert.match(v2, /body:has\(#modal\.open\) \.brand-collection-toast\{top:calc\(var\(--side-top,66px\) \+ 12px\);bottom:auto;right:22px\}/);
+  assert.match(v2, /body:has\(#modal\[data-mode="panel"\]\.open\) \.brand-collection-toast\{top:calc\(var\(--side-top,66px\) \+ 12px\);bottom:auto;right:22px\}/);
   assert.match(v2, /body:has\(#modal\.open\) \.brand-collection-toast\{top:60px;bottom:auto;right:12px\}/);
   assert.match(v2, /\.ptl-details>summary,html\.look-clean \.coll-import details>summary\{min-height:var\(--btn-h\);display:flex;align-items:center;justify-content:space-between/);
   assert.match(v2, /\.ptl-details>summary::after,html\.look-clean \.coll-import details>summary::after\{content:"▾"/);

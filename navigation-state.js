@@ -297,7 +297,10 @@
   node('q')?.addEventListener('keydown',event=>{if(event.key==='Enter')pushSearchUrl()});
   node('loadMore')?.addEventListener('click',()=>setTimeout(()=>writeUrl('replace'),0));
   node('close')?.addEventListener('click',()=>{if(!restoring)closeDetailWithHistory()});
-  node('modal')?.addEventListener('click',event=>{if(event.target===node('modal')&&!restoring)closeDetailWithHistory()});
+  // 從視窗裡拖曳選字、放開在背景上也會觸發背景的 click：按下去的地方也要是背景才關
+  let pressedBackdrop=true;
+  node('modal')?.addEventListener('pointerdown',event=>{pressedBackdrop=event.target===node('modal')});
+  node('modal')?.addEventListener('click',event=>{if(event.target===node('modal')&&pressedBackdrop&&!restoring)closeDetailWithHistory()});
   // 側板（桌機）常駐時：Esc 在任何地方都只關側板（側欄、卡牆、側板內都是），但搜尋框、選單裡的 Esc 留給它們自己（清字、關建議）；ⓘ 說明先關（ui-actions.js 已 preventDefault）。
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||event.defaultPrevented||restoring||node('cardZoom')?.classList.contains('open')||!node('modal')?.classList.contains('open'))return;

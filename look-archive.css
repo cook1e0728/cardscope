@@ -2753,7 +2753,8 @@ html.look-clean body[data-view] .fab-bar{
   transition:transform .3s var(--ease),opacity .25s ease,visibility .3s;
 }
 
-html.look-clean body[data-view="landing"]:not([data-side]) .fab-bar.is-on{
+/* 卡片視窗打開時收起（ADR 0076）；有卡牆的頁面本來就沒有這一列 */
+html.look-clean body[data-view="landing"]:not([data-side]):not(:has(#modal.open)) .fab-bar.is-on{
   visibility:visible;
   transform:translate(-50%,0);
   opacity:1;
@@ -4517,7 +4518,7 @@ html.look-clean body[data-view] #filterSummary[hidden]{display:none}
 }
 /* 側欄看得到時已有版本切換，工具列就不重複；側欄收合或右側開著卡片時再顯示 */
 @media (min-width:1000px) and (min-height:501px){
-  html.look-clean:not([data-side-collapsed]) body[data-side="game"]:not(:has(#modal.open)) #cardControls .filter-region{display:none}
+  html.look-clean:not([data-side-collapsed]) body[data-side="game"]:not(:has(#modal[data-mode="panel"].open)) #cardControls .filter-region{display:none}
 }
 /* 手機：上方「選系列」鈕已寫出遊戲、版本、系列，麵包屑不再重複 */
 @media (max-width:760px){

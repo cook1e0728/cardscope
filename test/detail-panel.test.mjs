@@ -38,7 +38,7 @@ function harness({ fetch, shop = null, mode = 'panel', tiles = () => [], scrollB
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
     document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(shop)) : /exchange-rates/.test(url) ? Promise.resolve(json({ rates: { USD: 32, JPY: .2 } })) : fetch(url)),
-    matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:600px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
+    matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:501px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
     setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
     localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
   });
@@ -203,72 +203,56 @@ test('卡牆標記：目前開著的那張有 aria-current，上一張／下一�
   assert.equal(attrs.size, 0, '關閉後標記全部拿掉');
 });
 
-test('詳細頁模式（桌機 panel／手機 page）：由視窗尺寸決定，切換時 role 與 aria-modal 跟著換；寬螢幕也是側板，不再置中蓋住卡牆', () => {
-  for (const [mode, expected] of [['wide', 'panel'], ['panel', 'panel'], ['page', 'page']]) {
+test('詳細頁模式（ADR 0076）：有卡牆且 ≥1200px 是側板；首頁或 1000–1199px 是置中視窗；其餘全螢幕。role 與 aria-modal 跟著換', () => {
+  for (const [mode, side, expected] of [['wide', 'game', 'panel'], ['wide', 'results', 'panel'], ['wide', 'collection', 'panel'], ['wide', undefined, 'dialog'], ['panel', 'game', 'dialog'], ['panel', undefined, 'dialog'], ['page', 'game', 'page'], ['page', undefined, 'page']]) {
     const h = harness({ fetch: () => deferred().promise, mode });
-    assert.equal(h.run('window.detailMode()'), expected);
+    if (side) h.document.body.dataset.side = side; else delete h.document.body.dataset.side;
+    h.run('syncDetailMode()');
+    assert.equal(h.run('window.detailMode()'), expected, `${mode}/${side}`);
     assert.equal(h.byId.get('modal').dataset.mode, expected);
     const dialog = h.byId.get('modal').querySelector('.dialog');
-    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊；只有手機全螢幕是 dialog');
+    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊，另外兩種是 dialog');
     assert.equal(dialog.getAttribute('aria-modal'), expected === 'panel' ? null : 'true');
     assert.equal(h.byId.get('modal').getAttribute('role'), null, '外層 #modal 不再重複一層 dialog');
   }
-  // 視窗跨過斷點時即時切換 panel / page，並同步呼叫 syncDialogFocus
-  const dom = makeDom();
-  const mqState = { panel: false };
-  const mqListeners = [];
-  let focusSynced = 0;
-  dom.byId.get('modal').syncDialogFocus = () => { focusSynced++; };
-  const ctx = vm.createContext({
-    document: dom.document, console, fetch: () => deferred().promise,
-    matchMedia: query => ({
-      get matches() { return query === '(min-width:1000px) and (min-height:501px)' ? mqState.panel : false; },
-      addEventListener: (_ev, fn) => mqListeners.push(fn)
-    }),
-    setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
-    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: 375, innerHeight: 800,
-    scrollBy() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
-  });
-  ctx.window = ctx;
-  vm.runInContext(appSource, ctx);
-  vm.runInContext(ui, ctx);
-  const modal = dom.byId.get('modal'), dialog = modal.querySelector('.dialog');
-  assert.equal(ctx.detailMode(), 'page');
-  mqState.panel = true; mqListeners.forEach(fn => fn());
-  assert.equal(ctx.detailMode(), 'panel');
-  assert.equal(modal.dataset.mode, 'panel');
-  assert.equal(dialog.getAttribute('role'), 'complementary');
-  assert.equal(dialog.getAttribute('aria-modal'), null);
-  mqState.panel = false; mqListeners.forEach(fn => fn());
-  assert.equal(ctx.detailMode(), 'page');
-  assert.equal(dialog.getAttribute('role'), 'dialog');
-  assert.equal(dialog.getAttribute('aria-modal'), 'true');
-  assert.ok(focusSynced >= 2, '跨過斷點時同步呼叫 syncDialogFocus');
-
-  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側（所有 ≥1000px 桌機）');
-  assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕，不讓側板蓋住卡牆（體檢 HCI-07）');
-  assert.match(css, /--panel-w:clamp\(360px,34vw,440px\)/);
-  assert.doesNotMatch(ui, /wideQuery/, '不再有置中大視窗模式');
-  assert.match(ui, /panelQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000px 時即時切換模式');
+  assert.match(ui, /for\(const query of \[desktopQuery,panelQuery\]\)query\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000 或 1200px 時即時切換');
+  assert.match(ui, /new MutationObserver\(syncDetailMode\)\.observe\(document\.body,\{attributes:true,attributeFilter:\['data-side'\]\}\)/, '分享連結先開卡、卡牆後到時切成側板');
+  assert.match(ui, /modal\.syncDialogFocus\?\.\(\)/, '切換時同步背景的 inert');
 });
 
-test('寬螢幕（≥1200×600px）：加寬側板、板內兩欄，卡牆留在左邊讓位、系列欄暫時收起', () => {
-  const panelBlock = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open([\s\S]*?)\r?\n\}/);
-  assert.ok(panelBlock, '有側板媒體查詢區段');
-  assert.match(panelBlock[1], /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆只在側板範圍讓出寬度');
-  assert.match(panelBlock[1], /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '側板範圍欄數自動變少');
-
-  const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
-  assert.ok(wideBlock, '有 ≥1200×600 加寬側板區段');
-  assert.match(wideBlock[1], /--panel-w:clamp\(700px,56vw,980px\)/, '側板加寬到約 56%');
-  assert.match(wideBlock[1], /html:has\(#modal\.open\)\{--side-w:0px\}/, '開板時系列欄讓出位置給卡牆');
-  assert.match(wideBlock[1], /#modal \.detail\{grid-template-columns:240px minmax\(0,1fr\);/, '板內兩欄');
-  assert.match(wideBlock[1], /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
-  assert.doesNotMatch(wideBlock[1], /rgba\(20,16,10,\.45\)/, '沒有暗幕');
-  assert.doesNotMatch(css, /width:min\(1360px,calc\(100vw - 48px\)\)/, '置中大視窗已移除');
+test('桌機樣式：側板讓位、置中視窗鎖住背景、兩者都是兩欄；矮視窗與窄螢幕全螢幕', () => {
+  const block = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*\/\* 側板([\s\S]*?)\r?\n\}/)?.[1];
+  assert.ok(block, '有桌機媒體查詢區段');
+  assert.match(css, /--panel-w:clamp\(700px,56vw,980px\)/);
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '只有側板會讓卡牆縮窄');
+  assert.match(block, /html:has\(#modal\[data-mode="panel"\]\.open\)\{--side-w:0px\}/, '開側板時系列欄讓出位置給卡牆');
+  assert.match(block, /:has\(#modal\[data-mode="dialog"\]\.open\)\{overflow:hidden;scrollbar-gutter:stable/, '置中視窗打開時背景不能捲');
+  assert.match(block, /#modal\[data-mode="dialog"\]\.open \.dialog\{width:min\(880px,100%\)/);
+  assert.match(block, /#modal \.detail\{grid-template-columns:var\(--art-w,240px\) minmax\(0,1fr\);/, '兩欄');
+  assert.match(block, /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
+  assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕（體檢 HCI-07）');
+  assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*html:not\(\[data-cs-paused\]\) #modal\[data-mode="dialog"\]/, '減少動態、暫停動態時沒有轉場');
 
   const visual = ui.indexOf('class="detail-visual"', ui.indexOf('detail-flow" data-ip'));
   assert.ok(visual > 0 && visual < ui.indexOf('class="detail-flow-main"', visual), '卡圖欄先於資料欄：DOM 順序就是 Tab 順序，不用 order 重排');
+});
+
+test('首頁的上一張／下一張走使用者點的那一排；有卡牆時照卡牆；沒點過任何一排就不顯示', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  delete h.document.body.dataset.side;
+  h.context.rail = [{ cardId: 'r1' }, { cardId: 'r2' }, { cardId: 'r3' }];
+  h.run(`opened=[];openCard=id=>{opened.push(id);activeDetailCardId=id};
+    window.homeRails={listForCard:(id,clickedOnly)=>clickedOnly&&rail.some(row=>row.cardId===id)?rail:null};
+    currentCardRows=[{id:'w1',game:'pokemon'},{id:'r1',game:'pokemon'}];activeDetailCardId='r1';syncWall()`);
+  assert.equal(h.byId.get('detailPos').textContent, '1 / 3');
+  h.run('openAdjacentCard(1);openAdjacentCard(1);openAdjacentCard(1);openAdjacentCard(-1)');
+  assert.deepEqual([...h.run('opened')], ['r2', 'r3', 'r1', 'r3'], '到尾巴繞回開頭');
+  h.document.body.dataset.side = 'game';
+  h.run("activeDetailCardId='r1';syncWall()");
+  assert.equal(h.byId.get('detailPos').textContent, '2 / 2', '有卡牆的頁面照卡牆');
+  delete h.document.body.dataset.side;
+  h.run("activeDetailCardId='shared';syncWall()");
+  assert.equal(h.byId.get('detailPos').textContent, '');
 });
 
 test('動作偏好：reduced-motion／暫停動態時詳細頁不做動畫', () => {

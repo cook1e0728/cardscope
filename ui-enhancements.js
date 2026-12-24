@@ -1245,7 +1245,7 @@ function zoomItemFromCard(card){
   return {id,alt,sources,embeddedSample:watermark.embeddedSample,suppressOverlay:watermark.suppressOverlay};
 }
 function detailZoomList(){
-  let rows=detailRows(),index=rows.findIndex(card=>String(cardOpenId(card))===String(activeDetailCardId));
+  let rows=detailStepRows(),index=rows.findIndex(card=>stepCardId(card)===String(activeDetailCardId));
   if(index<0||rows.length<2){
     const railRows=window.homeRails?.listForCard?.(activeDetailCardId);
     if(Array.isArray(railRows)&&railRows.length>1){
@@ -1498,7 +1498,10 @@ function activateDetailInteractions(){
 }
 
 function detailRows(){const rows=filteredCards(currentCardRows||[]);return rows.length?rows:(currentCardRows||[])}
-function openAdjacentCard(step){const rows=detailRows(),index=rows.findIndex(card=>String(cardOpenId(card))===String(activeDetailCardId));if(index<0||rows.length<2)return;const next=cardOpenId(rows[(index+step+rows.length)%rows.length]);detailTile(next)?.scrollIntoView({block:'nearest',inline:'nearest'});openCard(next,{region:$('browseRegion')?.value})}
+// 上一張／下一張走的那一排：沒有卡牆的頁面（首頁）是使用者剛點的那一排，其餘是卡牆
+const stepCardId=card=>String(card?.cardId!=null&&card?.id==null?card.cardId:cardOpenId(card));
+function detailStepRows(){const rail=document.body?.dataset?.side?null:window.homeRails?.listForCard?.(activeDetailCardId,true);return rail?.length>1?rail:detailRows()}
+function openAdjacentCard(step){const rows=detailStepRows(),index=rows.findIndex(card=>stepCardId(card)===String(activeDetailCardId));if(index<0||rows.length<2)return;const next=stepCardId(rows[(index+step+rows.length)%rows.length]);/* 置中視窗後面的頁面不動，關掉才會回到原位 */if(window.detailMode()!=='dialog')detailTile(next)?.scrollIntoView({block:'nearest',inline:'nearest'});openCard(next,{region:$('browseRegion')?.value})}
 
 // ADR 0044 Q10：資料來源 id 轉成人看得懂的名稱（名稱對照 data/source-registry.json；未知 id 照原樣顯示）。
 const DETAIL_SOURCE_NAMES={'pokemon-card-official-jp':t('日本官方卡片搜尋'),'pokemon-jp':t('日本官方卡片搜尋'),'pokemon-tw-official':t('台灣官方卡片搜尋'),'pokemon-tw':t('台灣官方卡片搜尋'),'asia-pokemon-card-official-tw':t('台灣官方卡片搜尋'),tcgdex:'TCGdex','tcgdex-ja':'TCGdex','tcgdex-zh-tw':'TCGdex','tcgdex-zh-hant-tw':'TCGdex',pokemontcg:'PokemonTCG',tcgplayer:'TCGplayer',tcgapi:'TCG API',ygoprodeck:'YGOPRODeck','cardscope-yugioh-cache':'YGOPRODeck','yugioh-official-us':t('遊戲王美國官方卡片資料庫'),'yugioh-neuron':t('遊戲王官方 Neuron 資料庫'),'onepiece-official':t('ONE PIECE 官方卡表'),'onepiece-official-p':t('ONE PIECE 官方卡表'),'onepiece-official-runtime':t('ONE PIECE 官方卡表'),'onepiece-official-tw':t('ONE PIECE 台灣官方卡表'),'onepiece-official-tw-p':t('ONE PIECE 台灣官方卡表'),'onepiece-tw':t('ONE PIECE 台灣官方卡表'),'optcg-api':'OPTCG API','weiss-schwarz-official':t('Weiß Schwarz 官方卡表'),'haikyu-official':t('排球少年卡牌官方卡表'),'dbs-fw-official':t('七龍珠超 FW 官方卡表'),'union-arena-official':t('UNION ARENA 官方卡表')};
@@ -1596,11 +1599,12 @@ function renderDetailCollect(){
   if(focused)(slot.querySelector(`[data-collect-act="${focused}"]`)||slot.querySelector('[data-collect-act="wish"]'))?.focus();
 }
 
-// ── 詳細資料（REDESIGN_PLAN 階段 4）：≥1200×600px 是置中三欄對話框（wide）；1000–1199px（或高 501–599px）是右側側板（panel）；其餘寬度或矮視窗是全螢幕一頁（page） ──
-const panelQuery=typeof matchMedia==='function'?matchMedia('(min-width:1000px) and (min-height:501px)'):null; // 和 CSS 的側板條件一致：矮視窗（含 200% 縮放）用全螢幕（體檢 HCI-07）
-// 桌機一律是右側側板（≥1200×600 加寬成兩欄，見 look-v2.css），不再用置中大視窗蓋住卡牆
-window.detailMode=()=>panelQuery?.matches?'panel':'page';
-// 側板不鎖整頁，是旁邊的補充區塊（complementary）；手機全螢幕才是真的對話框（role=dialog＋aria-modal）
+// ── 詳細資料（ADR 0076）：有卡牆的頁面且 ≥1200px 是右側側板（panel）；其餘 ≥1000px 是置中大視窗（dialog）；<1000px 或矮視窗是全螢幕一頁（page） ──
+const desktopQuery=typeof matchMedia==='function'?matchMedia('(min-width:1000px) and (min-height:501px)'):null; // 矮視窗（含 200% 縮放）用全螢幕（體檢 HCI-07）
+const panelQuery=typeof matchMedia==='function'?matchMedia('(min-width:1200px) and (min-height:501px)'):null;
+// body[data-side]（side-nav.js）只有遊戲頁、搜尋結果、我的收藏才有，也就是有卡牆可以並排的頁面
+window.detailMode=()=>!desktopQuery?.matches?'page':panelQuery?.matches&&document.body?.dataset?.side?'panel':'dialog';
+// 側板不鎖整頁，是旁邊的補充區塊（complementary）；置中視窗與全螢幕才是真的對話框（role=dialog＋aria-modal）
 function syncDetailMode(){
   const modal=$('modal');if(!modal)return;
   const mode=window.detailMode(),panel=mode==='panel';modal.dataset.mode=mode;
@@ -1610,7 +1614,8 @@ function syncDetailMode(){
   // 視窗跨過斷點時同步更新背景主內容的 inert 狀態
   modal.syncDialogFocus?.();
 }
-panelQuery?.addEventListener?.('change',syncDetailMode);
+for(const query of [desktopQuery,panelQuery])query?.addEventListener?.('change',syncDetailMode);
+if(typeof MutationObserver==='function'&&document.body)new MutationObserver(syncDetailMode).observe(document.body,{attributes:true,attributeFilter:['data-side']});
 const detailTile=id=>{const hit=[...document.querySelectorAll('#cards .card-open-hit')].find(item=>item.dataset.cardOpen===String(id));return hit?.closest('.card')||hit||null};
 // 側板開關會讓卡牆變窄（6→4 欄）、卡換行：改變前後量同一張卡的位置，把差距捲回去，使用者正在看的那張不會跳走。
 function holdPlace(id,change){
@@ -1622,7 +1627,7 @@ function holdPlace(id,change){
 function syncWall(){
   const active=activeDetailCardId==null?'':String(activeDetailCardId);
   document.querySelectorAll('#cards .card-open-hit').forEach(hit=>{if(active&&hit.dataset.cardOpen===active)hit.setAttribute('aria-current','true');else hit.removeAttribute('aria-current')});
-  const rows=detailRows(),index=active?rows.findIndex(card=>String(cardOpenId(card))===active):-1,position=$('detailPos'),jump=document.querySelector('#modal [data-detail-jump]');
+  const rows=detailStepRows(),index=active?rows.findIndex(card=>stepCardId(card)===active):-1,position=$('detailPos'),jump=document.querySelector('#modal [data-detail-jump]');
   if(position)position.textContent=index>=0?`${index+1} / ${rows.length}`:'';
   document.querySelectorAll('#modal [data-card-step]').forEach(button=>{button.disabled=button.hidden=!(index>=0&&rows.length>1)});/* 沒有卡牆可翻（分享連結、推薦列開的卡）就不顯示兩顆按不了的淡箭頭 */
   if(jump)jump.disabled=!$('detailPriceTitle');
@@ -1948,7 +1953,7 @@ function detailFailText(error){return error?.network||error?.name==='AbortError'
 openCard=async function(id,options={}){
   // A slower earlier answer must not paint over the card clicked last (and leave the URL, position and shown card disagreeing).
   const version=++detailRequestVersion,stale=()=>version!==detailRequestVersion,box=$('detail'),refocusTop=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail .detail-ver-switch')),refocus=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail [data-version-card]'));
-  if(!options.keepPosition){activeDetailCardId=id;detailReturnCardId=id}if(!options.keepPosition)detailTitleInfo=null;
+  if(!options.keepPosition){activeDetailCardId=id;if(window.detailMode()!=='dialog'||!$('modal').classList.contains('open'))detailReturnCardId=id}if(!options.keepPosition)detailTitleInfo=null;
   if(!$('modal').classList.contains('open'))holdPlace(id,()=>$('modal').classList.add('open'));
   // 換版本時保留目前內容、只標記忙碌（變淡），不閃回骨架；新內容換上或失敗時拿掉
   if(options.keepPosition&&box.querySelector('.detail'))box.setAttribute('aria-busy','true');

@@ -765,6 +765,58 @@ async function runBackCheck(browser){
   }finally{await page.close()}
 }
 
+// 置中大視窗（ADR 0076）：首頁點卡用視窗，懸浮列收起、背景鎖住；四種關法都回到原本的捲動位置與那張卡；左右換的是點的那一排。
+async function runDialogCheck(browser){
+  const page=await browser.newPage({viewport:{width:1270,height:590}}),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const state=makeFixtureState(fixtureCatalog());
+  try{
+    await installFixtures(page,state);
+    const rail=state.catalog.cards.filter(card=>card.game==='onepiece').slice(0,3).map(card=>({cardId:card.id,game:card.game,name:card.nameZh,cardNumber:card.officialCardNumber,rarity:card.rarity,imageUrl:card.imageUrl}));
+    assert.ok(rail.length>=2,'dialog: the fixture needs at least two cards in one row');
+    await page.route('**/api/pack-prizes*',route=>responseBody(route,{pinned:[],games:[{game:'onepiece',seriesName:'OP-FIX',region:'JP',data:rail}],meta:{}}));
+    await page.goto(baseUrl,{waitUntil:'domcontentloaded'});
+    const opener=page.locator('#railsPanel-trending .prize-art').first();
+    await waitForVisible(opener,'dialog: the home card row did not render');
+    await page.waitForLoadState('networkidle');
+    await opener.scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>getComputedStyle(document.getElementById('homeFabBar')).visibility==='visible',undefined,{timeout:5000}).catch(()=>{throw new Error('dialog: the floating bar never appeared on the scrolled home page')});
+    const before=await page.evaluate(()=>scrollY);
+    for(const how of ['close','backdrop','Escape','back']){
+      await opener.click();
+      await waitForVisible(page.locator('#modal.open .detail-headline-box'),`dialog: the card did not open (${how})`);
+      const open=await page.evaluate(()=>{const dialog=document.querySelector('#modal .dialog'),box=dialog.getBoundingClientRect();return{mode:document.getElementById('modal').dataset.mode,modal:dialog.getAttribute('aria-modal'),inert:document.getElementById('main').inert,left:box.left,right:document.getElementById('modal').getBoundingClientRect().right-box.right,price:document.querySelector('.detail-headline-box').getBoundingClientRect().top}});
+      assert.deepEqual([open.mode,open.modal,open.inert],['dialog','true',true],`dialog: wrong mode on the home page (${how})`);
+      assert.ok(Math.abs(open.left-open.right)<=2,`dialog: not centred (${open.left} / ${open.right})`);
+      assert.ok(open.price<540,`dialog: the price is below the first screen (${open.price})`);
+      await page.waitForFunction(()=>getComputedStyle(document.getElementById('homeFabBar')).visibility==='hidden',undefined,{timeout:3000}).catch(()=>{throw new Error('dialog: the floating bar stays on top')});
+      const at=await page.evaluate(()=>scrollY);
+      await page.mouse.move(20,300);await page.mouse.wheel(0,500);await page.waitForTimeout(150);
+      assert.equal(await page.evaluate(()=>scrollY),at,'dialog: the page behind still scrolls');
+      if(how==='close'){
+        assert.equal(await page.locator('#detailPos').textContent(),`1 / ${rail.length}`);
+        await page.keyboard.press('ArrowRight');
+        await page.waitForFunction(id=>new URL(location.href).searchParams.get('card')===id,rail[1].cardId,{timeout:5000});
+        await page.locator('#modal .detail-prev').click();
+        await page.waitForFunction(id=>new URL(location.href).searchParams.get('card')===id,rail[0].cardId,{timeout:5000});
+        await page.locator('#close').click();
+      }else if(how==='backdrop')await page.mouse.click(20,300);
+      else if(how==='Escape')await page.keyboard.press('Escape');
+      else await page.goBack();
+      await page.waitForFunction(id=>!document.querySelector('#modal.open')&&!new URL(location.href).searchParams.has('card')&&document.activeElement?.dataset?.arg===id,rail[0].cardId,{timeout:5000}).catch(()=>{throw new Error(`dialog: ${how} did not close and hand focus back`)});
+      assert.ok(Math.abs(await page.evaluate(()=>scrollY)-before)<=2,`dialog: ${how} lost the scroll position`);
+    }
+    // 有卡牆的頁面：≥1200 側板，1000–1199 置中視窗，<1000 全螢幕；跨過斷點即時切換
+    await page.goto(`${baseUrl}/?game=onepiece&card=${encodeURIComponent(rail[0].cardId)}`,{waitUntil:'domcontentloaded'});
+    for(const [width,height,mode] of [[1280,800,'panel'],[1199,800,'dialog'],[999,800,'page'],[1280,500,'page']]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(want=>document.querySelector('#modal.open')?.dataset.mode===want,mode,{timeout:8000}).catch(()=>{throw new Error(`dialog: ${width}x${height} on a card wall should be ${mode}`)});
+    }
+    assert.equal(errors.length,0,`dialog page errors: ${errors.join('; ')}`);
+    return {viewport:'dialog-1270x590',checks:['open','lock','step','close','back','modes']};
+  }finally{await page.close()}
+}
+
 async function runZoomCheck(browser){
   // 200% zoom on a 1280x800 screen: the header scrolls away and nothing overflows sideways.
   const zoomed=await browser.newPage({viewport:{width:640,height:400},deviceScaleFactor:1});
@@ -804,7 +856,7 @@ try{
   const results=[];
   // CI 用 SMOKE_SHARD=1/3 把這些互不相干的檢查分給三台機器同時跑；不設就全部跑。
   const [shard,shards]=(process.env.SMOKE_SHARD||'1/1').split('/').map(Number);
-  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser),()=>runBackCheck(browser)];
+  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser),()=>runBackCheck(browser),()=>runDialogCheck(browser)];
   const mine=checks.filter((_,index)=>index%shards===shard-1);
   assert.ok(mine.length,`SMOKE_SHARD=${process.env.SMOKE_SHARD} selects no checks`);
   for(const check of mine){const started=Date.now(),result=await check();results.push({...result,seconds:Math.round((Date.now()-started)/1000)})}
