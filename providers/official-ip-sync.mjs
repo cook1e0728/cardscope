@@ -155,6 +155,31 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
   return { printings, enNameById, cards: [...newCards.values()], series: [...enSeries.values()] };
 }
 
+/** 讀一個英文擴充包的全部頁面；任何一頁讀不到卡就停。 */
+async function readWeissEnExpansion(get, expansion) {
+  const first = await get(`${WEISS_EN}/cardlist/searchresults/?expansion=${expansion.id}`), pages = Number(first.match(/max_page = (\d+)/)?.[1] || 1), cards = parseWeissEnCards(first);
+  for (let page = 2; page <= pages; page++) {
+    const found = parseWeissEnCards(await get(`${WEISS_EN}/cardlist/cardsearch_ex?expansion=${expansion.id}&view=text&page=${page}`));
+    if (!found.length) throw new Error(`FRIEREN_EN_PAGE_EMPTY:${expansion.id}:${page}`);
+    cards.push(...found);
+  }
+  if (!cards.length) throw new Error(`FRIEREN_EN_EXPANSION_EMPTY:${expansion.id}`);
+  return { expansion, cards };
+}
+
+/**
+ * 英文官網所有作品共用的「PR Card 【Weiẞ Side】【Schwarz Side】」。作品標籤沒有列全（孤獨搖滾的卡在裡面但沒標），關鍵字查詢搭配擴充包時無效，所以整包讀完再依作品代號分。
+ * 少一側就停，不能默默漏卡。
+ */
+export async function collectWeissEnPromos({ fetchText = officialText, delay = PAGE_DELAY_MS, indexHtml }) {
+  const get = async url => { await pause(delay); return fetchText(url); };
+  const expansions = [...new Map([...String(indexHtml).matchAll(/<option class="[^"]*"[^>]*value="(\d+)">(PR Card[^<]*)</g)].map(([, id, name]) => [id, { id, name: decodeEntities(name) }])).values()];
+  if (expansions.length < 2) throw new Error(`WEISS_EN_PROMO_EXPANSIONS_MISSING:${expansions.length}`);
+  const result = [];
+  for (const expansion of expansions) result.push(await readWeissEnExpansion(get, expansion));
+  return result;
+}
+
 /** 讀英文官方卡表的指定作品擴充包；任何一頁讀不到卡就停，不寫入。可傳入已抓取的 `indexHtml` 避免多作品重複請求首頁。 */
 export async function collectWeissFrierenEn({ fetchText = officialText, delay = PAGE_DELAY_MS, title = FRIEREN_TITLE_EN, indexHtml = null, allowEmpty = false } = {}) {
   if (!title) return [];
@@ -166,16 +191,7 @@ export async function collectWeissFrierenEn({ fetchText = officialText, delay = 
     throw new Error(`WEISS_EN_EXPANSIONS_MISSING:${title}`);
   }
   const result = [];
-  for (const expansion of expansions) {
-    const first = await get(`${WEISS_EN}/cardlist/searchresults/?expansion=${expansion.id}`), pages = Number(first.match(/max_page = (\d+)/)?.[1] || 1), cards = parseWeissEnCards(first);
-    for (let page = 2; page <= pages; page++) {
-      const found = parseWeissEnCards(await get(`${WEISS_EN}/cardlist/cardsearch_ex?expansion=${expansion.id}&view=text&page=${page}`));
-      if (!found.length) throw new Error(`FRIEREN_EN_PAGE_EMPTY:${expansion.id}:${page}`);
-      cards.push(...found);
-    }
-    if (!cards.length) throw new Error(`FRIEREN_EN_EXPANSION_EMPTY:${expansion.id}`);
-    result.push({ expansion, cards });
-  }
+  for (const expansion of expansions) result.push(await readWeissEnExpansion(get, expansion));
   return result;
 }
 
@@ -495,9 +511,13 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     if (enTargets.length) {
       await pause(delay);
       const enIndexHtml = await fetchText(`${WEISS_EN}/cardlist/`);
+      const enPromos = await collectWeissEnPromos({ fetchText, delay, indexHtml: enIndexHtml });
       for (const { titleCfg, jpCards: titleJpCards } of enTargets) {
         const collected = await collectWeissFrierenEn({ fetchText, delay, title: titleCfg.enTitleId, indexHtml: enIndexHtml, allowEmpty: true });
         if (!collected.length) continue;
+        // 推廣卡接在作品自己的擴充包後面；英文獨有的系列（如 BCS2425）用作品名命名，不叫「PR Card 【Weiẞ Side】」。
+        const prefixes = new Set(titleJpCards.map(card => card.official_card_number.split('/')[0])), workName = (collected.find(({ expansion }) => !expansion.name.startsWith('[')) || collected[0]).expansion.name;
+        for (const { expansion, cards } of enPromos) collected.push({ expansion: { ...expansion, name: `${workName} PR Card` }, cards: cards.filter(card => prefixes.has(card.cardNo.split('/')[0])) });
         const en = weissEnglishRows(collected, titleJpCards, titleCfg);
         const knownSeries = new Set([...series.values()].map(row => row.id));
         for (const row of en.series) if (!knownSeries.has(row.id)) series.set(`en:${row.id}`, row);

@@ -78,6 +78,9 @@ test('官方總數與實際取得張數不同時停止，不寫入', async () =>
   assert.equal(runs.at(-1).body.status, 'failed');
 });
 
+// 英文官網所有作品共用的推廣卡收錄彈，標籤不會列出全部作品。
+const enPromoOptions = '<option class="side-1 category-4 title-134" value="3">PR Card 【Weiẞ Side】</option><option class="side-2 category-4 title-1 title-115" value="4">PR Card 【Schwarz Side】</option>';
+const noEnPromo = url => /expansion=[34]$/.test(url), enPromoPage = `var max_page = 1;<li class="ex-item">\n<a href="/cardlist/?cardno=BD/W47-PE01&expansion=3">\n<div class="image"><img src="/x.png" alt="Other"/></div><dt>Rarity</dt>\n<dd>PR</dd></li>`;
 const noPromoExpansion = { id: 13, name: 'PRカード【Sサイド】', title_name: '1' }, noPromoItems = { items: [], total: 0, page_count: 0 };
 
 test('芙莉蓮同步只讀作品編號 147 的擴充包，新系列與新卡只新增', async () => {
@@ -87,8 +90,8 @@ test('芙莉蓮同步只讀作品編號 147 的擴充包，新系列與新卡只
     assert.match(url, /expansion=563/);
     return { items: [{ id: 70000, card_number: 'SFN/S136-001', card_name: 'フリーレン', rare: 'RR', picture: 's/x.png' }], total: 1, page_count: 1 };
   };
-  const fetchText = async url => url.endsWith('/cardlist/') ? '<option class="side-2 category-1 title-183" value="240">Frieren</option><option class="side-1 category-1 title-9" value="7">X</option>'
-    : (assert.match(url, /searchresults\/\?expansion=240$/), `var max_page = 1;${weissEnItem('SFN/S136-E001', 'Frieren', 'RR')}${weissEnItem('SFN/S136-PE01', 'Frieren the Slayer', 'PR')}`);
+  const fetchText = async url => url.endsWith('/cardlist/') ? '<option class="side-2 category-1 title-183" value="240">Frieren</option><option class="side-1 category-1 title-9" value="7">X</option>' + enPromoOptions
+    : noEnPromo(url) ? enPromoPage : (assert.match(url, /searchresults\/\?expansion=240$/), `var max_page = 1;${weissEnItem('SFN/S136-E001', 'Frieren', 'RR')}${weissEnItem('SFN/S136-PE01', 'Frieren the Slayer', 'PR')}`);
   const { db, posts, patches } = mockDb({ '/tcg_series': [], '/tcg_cards': [{ id: 'weiss-70000' }], '/tcg_printings': [] });
   const stats = await syncWeissFrieren(db, { fetchJson, fetchText, delay: 0 });
   assert.deepEqual(posts.map(p => p.path.split('?')[0]), ['/tcg_series', '/tcg_cards', '/tcg_printings']);
@@ -140,7 +143,8 @@ test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip �
 
   const enHtml = [
     '<option class="side-2 category-1 title-168" value="212">SPY x FAMILY</option>',
-    '<option class="side-1 category-1 title-171" value="221">BOCCHI THE ROCK!</option>'
+    '<option class="side-1 category-1 title-171" value="221">BOCCHI THE ROCK!</option>',
+    enPromoOptions
   ].join('\n');
   assert.deepEqual(parseWeissEnExpansions(enHtml, '168'), [{ id: '212', name: 'SPY x FAMILY' }]);
   assert.deepEqual(parseWeissEnExpansions(enHtml, null), []);
@@ -164,6 +168,7 @@ test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip �
   };
   const fetchText = async url => {
     if (url.endsWith('/cardlist/')) { enIndexCalls++; return enHtml; }
+    if (noEnPromo(url)) return enPromoPage;
     if (url.includes('expansion=212')) return `var max_page = 1;${weissEnItem('SPY/S106-E001', 'Anya Forger', 'RR')}${weissEnItem('SPY/S106-PE01', 'Anya Promo', 'PR')}`;
     if (url.includes('expansion=221')) return `var max_page = 1;${weissEnItem('BTR/W107-E001', 'Hitori Gotoh', 'RR')}`;
     throw new Error(`unexpected text url: ${url}`);
@@ -263,6 +268,41 @@ test('黑白雙翼推廣卡：各彈自己的 PR 卡、官方重編 ID、英文�
   const { db, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-70000', 'SFN/S136-001'), storedPromo('weiss-90001', 'SFN/S136-P01'), storedPromo('weiss-en-sfn/s136-pe01', 'SFN/S136-PE01'), storedPromo('weiss-90003', 'SPY/S106-P01', 'weiss-spy-family-s106')] });
   await syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly });
   assert.equal(runs.at(-1).body.status, 'completed');
+});
+
+const enSync = ({ index, page2 }) => {
+  const urls = [];
+  const fetchJson = async url => url.endsWith('/filter-options') ? { expansions: [{ id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' }, noPromoExpansion] }
+    : url.includes('expansion=13&') ? noPromoItems : { items: [{ id: 82001, card_number: 'BTR/W107-101', card_name: 'ちみキャラ', rare: 'PR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
+  const fetchText = async url => {
+    urls.push(url);
+    if (url.endsWith('/cardlist/')) return index;
+    if (url.includes('cardsearch_ex')) return page2;
+    if (url.endsWith('expansion=221')) return `var max_page = 1;${weissEnItem('BTR/W107-PE01', 'Hitori', 'PR')}`;
+    if (url.endsWith('expansion=3')) return `var max_page = 2;${weissEnItem('BD/W47-PE01', 'Other work', 'PR')}${weissEnItem('BTR/BCS2425-03', 'With 4 of Us!', 'PR')}`;
+    return enPromoPage;
+  };
+  return { urls, run: db => syncWeissFrieren(db, { fetchJson, fetchText, delay: 0, titles: WEISS_TITLES.filter(title => title.key === 'bocchi-the-rock') }) };
+};
+const enIndex = '<option class="side-1 category-3 title-171" value="221">BOCCHI THE ROCK!</option>';
+
+test('黑白雙翼英文推廣卡：讀完共用的 PR Card 全部頁面，只收這部作品；有日文卡的只補英文版本，其餘另建卡', async () => {
+  const { run, urls } = enSync({ index: enIndex + enPromoOptions, page2: weissEnItem('BTR/W107-E101', 'Chimi', 'PR') + weissEnItem('AW/S18-PE05', 'Other work', 'PR') });
+  const { db, posts } = mockDb({ '/tcg_cards': [{ id: 'weiss-82001' }, { id: 'weiss-en-btr/w107-pe01' }], '/tcg_series': [{ id: 'weiss-bocchi-the-rock-w107' }], '/tcg_printings': [{ id: 'a', provider_id: '82001' }, { id: 'b', provider_id: 'en:BTR/W107-PE01' }] });
+  await run(db);
+  assert.ok(urls.some(url => url.includes('expansion=3&view=text&page=2')));
+  assert.deepEqual(posts.map(p => [p.path.split('?')[0], p.rows.map(row => row.provider_id)]), [['/tcg_series', ['en:3:BCS2425']], ['/tcg_cards', ['en:BTR/BCS2425-03']], ['/tcg_printings', ['en:BTR/BCS2425-03', 'en:BTR/W107-E101']]]);
+  assert.equal(posts[0].rows[0].name_en, 'BOCCHI THE ROCK! PR Card');
+  assert.equal(posts[2].rows[1].card_id, 'weiss-82001', '日文卡已在庫裡，只掛英文版本');
+});
+
+test('黑白雙翼英文推廣卡：共用的 PR Card 少一側或某頁讀不到卡時停止，不寫入', async () => {
+  for (const [options, page2, error] of [[enPromoOptions.split('<option class="side-2')[0], '', /WEISS_EN_PROMO_EXPANSIONS_MISSING:1/], [enPromoOptions, '', /FRIEREN_EN_PAGE_EMPTY:3:2/]]) {
+    const { db, posts, runs } = mockDb({});
+    await assert.rejects(enSync({ index: enIndex + options, page2 }).run(db), error);
+    assert.deepEqual(posts, []);
+    assert.equal(runs.at(-1).body.status, 'failed');
+  }
 });
 
 // ---- 七龍珠超 Fusion World ----
