@@ -142,3 +142,20 @@ test('tcgapi- prefix is dropped from TCGplayer history variants and groups with 
   const keys = body.series.map(s => `${s.provider}:${s.variant}:${s.points.length}`).sort();
   assert.deepEqual(keys, ['cardmarket:tcgapi-odd:1', 'tcgplayer:holofoil:2', 'tcgplayer:normal:1']);
 });
+
+test('2026-12-22 前抄自其他版本的反閃價不畫進走勢；自己有價的反閃版照舊', async () => {
+  const worker = await import('../providers/read-api.mjs');
+  const row = (variant, snapshot_date, amount, provider = 'cardmarket') => ({ card_id: 'c1', provider, variant, currency: provider === 'cardmarket' ? 'EUR' : 'USD', snapshot_date, amount });
+  const rows = [
+    row('normal', '2026-12-12', 3.11), row('normal', '2026-12-19', 3.2), row('normal', '2026-12-22', 3.2),
+    row('reverse', '2026-12-12', 3.11), row('reverse', '2026-12-15', 27), row('reverse', '2026-12-19', 3.2), row('reverse', '2026-12-22', 27.53), row('reverse', '2026-12-23', 27.6),
+    row('reverse', '2026-12-12', 3.11, 'tcgplayer')
+  ];
+  for (const build of [buildPriceHistory, worker.buildPriceHistory]) {
+    const { series } = build(rows, { card: { id: 'c1', printings: [] }, requestedId: 'c1', fx: { rates: { USD: 30, EUR: 36 } }, now: Date.parse('2026-12-24T00:00:00Z') });
+    const dates = key => series.find(s => `${s.provider}:${s.variant}` === key).points.map(p => p.date.slice(5));
+    assert.deepEqual(dates('cardmarket:normal'), ['12-12', '12-19', '12-22']);
+    assert.deepEqual(dates('cardmarket:reverse'), ['12-15', '12-22', '12-23']);
+    assert.deepEqual(dates('tcgplayer:reverse'), ['12-12']);
+  }
+});

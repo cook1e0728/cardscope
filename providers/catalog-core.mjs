@@ -1374,6 +1374,14 @@ export function tcgdexLookups(card) {
   return [...seen.values()].slice(0, 3);
 }
 
+// 2026-12-22 前，反閃版（reverse）存的是同一天其他版本的 Cardmarket 價格；ADR 0066 之後才讀真正的反閃價。兩種畫在同一條線會變成假的大漲大跌，所以不畫舊的那幾筆。
+export function dropCopiedReversePrices(rows) {
+  const key = row => JSON.stringify([row.card_id, String(row.snapshot_date).slice(0, 10), Number(row.amount)]);
+  const cardmarket = (rows || []).filter(row => row?.provider === 'cardmarket');
+  const others = new Set(cardmarket.filter(row => row.variant !== 'reverse').map(key));
+  return (rows || []).filter(row => !(row?.provider === 'cardmarket' && row.variant === 'reverse' && String(row.snapshot_date) < '2026-12-22' && others.has(key(row))));
+}
+
 export function priceHistoryCardIds(card, requestedId) {
   return [...new Set([requestedId, card?.id, ...(card?.printings || []).map(p => p.cardId)].filter(id => typeof id === 'string' && id))].slice(0, PRICE_HISTORY_IDS_MAX);
 }
