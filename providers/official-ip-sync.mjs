@@ -485,6 +485,12 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     if (!titleBatches.length) throw new Error('FRIEREN_EXPANSIONS_MISSING');
     const expected = Object.values(perExpansion).reduce((sum, value) => sum + value, 0);
     if (jpCards.length - promoCards !== expected) throw new Error(`FRIEREN_COUNT_MISMATCH:${jpCards.length - promoCards}/${expected}`);
+    // 站內的日版推廣稀有度卡，這次在官方任何收錄彈都沒看到，代表推廣卡只讀到一部分（收錄彈改名、關鍵字查詢失效）。
+    // 逐張比對、不比張數：各彈自己也有 PR 稀有度的卡，新卡也會補掉少掉的張數。認 ID 或卡號，官方重編 ID 不算少。
+    const seen = new Set([...jpCards.flatMap(card => [card.id, card.official_card_number]), ...promoWaiting]);
+    const storedPromos = await storedRows(db, '/tcg_cards', WEISS_SOURCE, 'id,official_card_number,series_id', '&rarity=in.(PR,PR%2B)');
+    const lost = storedPromos.filter(row => /^weiss-\d+$/.test(row.id) && titles.some(title => row.series_id?.startsWith(`weiss-${title.key}-`)) && !seen.has(row.id) && !seen.has(row.official_card_number));
+    if (lost.length) throw new Error(`WEISS_PROMO_LOST:${lost.length}:${lost.slice(0, 20).map(row => row.official_card_number).join(',')}`);
     const enTargets = titleBatches.filter(({ titleCfg }) => Boolean(titleCfg.enTitleId));
     if (enTargets.length) {
       await pause(delay);

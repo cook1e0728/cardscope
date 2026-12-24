@@ -236,6 +236,35 @@ test('黑白雙翼推廣卡：官方選項裡找不到 PRカード 時停止，�
   assert.equal(runs.at(-1).body.status, 'failed');
 });
 
+const storedPromo = (id, official_card_number, series_id = 'weiss-frieren-s136') => ({ id, official_card_number, series_id, rarity: 'PR' });
+
+test('黑白雙翼推廣卡：兩個 PRカード 只改名一個時停止並記為失敗，不寫入', async () => {
+  const { fetchJson } = promoFetch([promoItem(90001, 'SFN/S136-P01')]);
+  const renamed = async url => {
+    const body = await fetchJson(url);
+    return url.endsWith('/filter-options') ? { expansions: [...body.expansions, { id: 12, name: 'プロモーションカード【Wサイド】', title_name: '1' }] } : body;
+  };
+  const { db, posts, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-90001', 'SFN/S136-P01'), storedPromo('weiss-90002', 'SFN/S136-P02')] });
+  await assert.rejects(syncWeissFrieren(db, { fetchJson: renamed, delay: 0, titles: jpOnly }), /WEISS_PROMO_LOST:1:SFN\/S136-P02$/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+test('黑白雙翼推廣卡：關鍵字查詢一律回 0 張時停止並記為失敗，不寫入', async () => {
+  const { fetchJson } = promoFetch([]);
+  const { db, posts, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-90001', 'SFN/S136-P01')] });
+  await assert.rejects(syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly }), /WEISS_PROMO_LOST:1:SFN\/S136-P01$/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+test('黑白雙翼推廣卡：各彈自己的 PR 卡、官方重編 ID、英文版卡、這次沒同步的作品都不算少', async () => {
+  const { fetchJson } = promoFetch([promoItem(90009, 'SFN/S136-P01')]);
+  const { db, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-70000', 'SFN/S136-001'), storedPromo('weiss-90001', 'SFN/S136-P01'), storedPromo('weiss-en-sfn/s136-pe01', 'SFN/S136-PE01'), storedPromo('weiss-90003', 'SPY/S106-P01', 'weiss-spy-family-s106')] });
+  await syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly });
+  assert.equal(runs.at(-1).body.status, 'completed');
+});
+
 // ---- 七龍珠超 Fusion World ----
 
 const fixture = name => readFile(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
