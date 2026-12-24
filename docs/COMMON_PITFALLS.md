@@ -172,3 +172,5 @@
     **避免**：測搜尋用 node 的 `fetch` 加 `encodeURIComponent`；先用一個確定存在的卡名當對照。
 63. **改了卡片的中文名，作品列還是舊名**（12-24）：`tcg_canonical_cards` 的觸發器只填空白，不會跟著改；別名只加不減，舊名會一直留著。
     **避免**：改名或清空名稱時，一起更新作品列的名稱、別名與 `search_text`（寫法見 `docs/evidence/curated/pokemon-old-20261224/fill.mjs`）。
+64. **用 ego 模擬手機寬度時點不到東西**（12-24）：Windows 縮放 133% 時，`deviceScaleFactor: 2` 會讓點擊座標偏 1.33 倍，看起來像「圖鑑」壞了；設 1440 寬實際只有 1080。
+    **避免**：先印 `innerWidth` 核對；要測點擊就用 `deviceScaleFactor: 1, mobile: false`，寬度填目標的 1.33 倍（375 填 500、1440 填 1920）。

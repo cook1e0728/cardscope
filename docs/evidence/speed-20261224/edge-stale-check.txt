@@ -1,0 +1,28 @@
+08:21:31 seed offset=1008 200 3079ms ray=KHH cache=- age=- total;dur=2834
+08:21:32 seed offset=1056 200 397ms ray=KHH cache=- age=- total;dur=358
+08:21:32 seed offset=1104 200 472ms ray=KHH cache=- age=- total;dur=443
+08:21:32 seed offset=1152 200 307ms ray=KHH cache=- age=- total;dur=274
+08:21:33 seed offset=1200 200 287ms ray=KHH cache=- age=- total;dur=238
+08:21:33 seed offset=1248 200 274ms ray=KHH cache=- age=- total;dur=249
+08:21:33 seed offset=1296 200 288ms ray=KHH cache=- age=- total;dur=257
+08:21:33 seed offset=1344 200 260ms ray=KHH cache=- age=- total;dur=236
+08:21:36 +0 offset=1008 200 41ms ray=KHH cache=HIT age=4 total;dur=2834
+08:21:36 +0 offset=1056 200 23ms ray=KHH cache=HIT age=3 total;dur=358
+08:21:36 +0 offset=1104 200 37ms ray=KHH cache=HIT age=3 total;dur=443
+08:21:36 +0 offset=1152 200 31ms ray=KHH cache=HIT age=3 total;dur=274
+08:21:36 +0 offset=1200 200 40ms ray=KHH cache=HIT age=2 total;dur=238
+08:21:36 +0 offset=1248 200 50ms ray=KHH cache=HIT age=2 total;dur=249
+08:21:36 +0 offset=1296 200 39ms ray=KHH cache=HIT age=2 total;dur=257
+08:21:36 +0 offset=1344 200 26ms ray=KHH cache=HIT age=2 total;dur=236
+08:31:28 +10 offset=1008 200 168ms ray=KHH cache=HIT age=597 total;dur=2834
+08:31:28 +10 offset=1056 200 21ms ray=KHH cache=HIT age=596 total;dur=358
+08:41:32 +20 offset=1104 200 3704ms ray=TPE cache=- age=- total;dur=3403
+08:41:33 +20 offset=1152 200 708ms ray=TPE cache=- age=- total;dur=665
+08:53:28 +32 offset=1200 200 166ms ray=KHH cache=HIT age=1915 total;dur=238
+08:53:28 +32 offset=1248 200 25ms ray=KHH cache=HIT age=1915 total;dur=249
+08:53:28 +32 offset=1296 200 34ms ray=KHH cache=HIT age=1915 total;dur=257
+08:53:28 +32 offset=1344 200 32ms ray=KHH cache=HIT age=1914 total;dur=236
+08:53:34 +32 again offset=1200 200 168ms ray=KHH cache=HIT age=2 total;dur=2486
+08:53:34 +32 again offset=1248 200 21ms ray=KHH cache=HIT age=2 total;dur=2469
+08:53:34 +32 again offset=1296 200 21ms ray=KHH cache=HIT age=2 total;dur=2366
+08:53:34 +32 again offset=1344 200 27ms ray=KHH cache=HIT age=2 total;dur=2395
