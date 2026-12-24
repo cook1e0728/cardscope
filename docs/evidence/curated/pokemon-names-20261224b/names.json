@@ -1,0 +1,3254 @@
+{
+ "cards": [
+  {
+   "id": "pokemon-official-ja-20th-002",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "20th-002"
+    ],
+    "search_text": "フシギバナEX 002 20th-002 20th002"
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "20th-002"
+    ],
+    "search_text": "MフシギバナEX 002 20th-002 20th002"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-20th-011",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "20th-011"
+    ],
+    "search_text": "リザードンEX 011 20th-011 20th011"
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "20th-011"
+    ],
+    "search_text": "MリザードンEX 011 20th-011 20th011"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-20th-074",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "20th-074"
+    ],
+    "search_text": "カメックスEX 074 20th-074 20th074"
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "20th-074"
+    ],
+    "search_text": "MカメックスEX 074 20th-074 20th074"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp3-020",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-020"
+    ],
+    "search_text": "サーナイトEX 020 CP3-020 cp3020"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-020"
+    ],
+    "search_text": "MサーナイトEX 020 CP3-020 cp3020"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-002",
+   "before": {
+    "name_ja": "スピアーEX",
+    "name_zh": "大針蜂EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-002"
+    ],
+    "search_text": "スピアーEX 002 CP4-002 cp4002"
+   },
+   "after": {
+    "name_ja": "MスピアーEX",
+    "name_zh": "M大針蜂EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-002"
+    ],
+    "search_text": "MスピアーEX 002 CP4-002 cp4002"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-007",
+   "before": {
+    "name_ja": "ジュカインEX",
+    "name_zh": "蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-007"
+    ],
+    "search_text": "ジュカインEX 007 CP4-007 cp4007"
+   },
+   "after": {
+    "name_ja": "MジュカインEX",
+    "name_zh": "M蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-007"
+    ],
+    "search_text": "MジュカインEX 007 CP4-007 cp4007"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-043",
+   "before": {
+    "name_ja": "ライボルトEX",
+    "name_zh": "雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-043"
+    ],
+    "search_text": "ライボルトEX 043 CP4-043 cp4043"
+   },
+   "after": {
+    "name_ja": "MライボルトEX",
+    "name_zh": "M雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-043"
+    ],
+    "search_text": "MライボルトEX 043 CP4-043 cp4043"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-049",
+   "before": {
+    "name_ja": "ゲンガーEX",
+    "name_zh": "耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-049"
+    ],
+    "search_text": "ゲンガーEX 049 CP4-049 cp4049"
+   },
+   "after": {
+    "name_ja": "MゲンガーEX",
+    "name_zh": "M耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-049"
+    ],
+    "search_text": "MゲンガーEX 049 CP4-049 cp4049"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-051",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-051"
+    ],
+    "search_text": "ミュウツーEX 051 CP4-051 cp4051"
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-051"
+    ],
+    "search_text": "MミュウツーEX 051 CP4-051 cp4051"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-052",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-052"
+    ],
+    "search_text": "ミュウツーEX 052 CP4-052 cp4052"
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-052"
+    ],
+    "search_text": "MミュウツーEX 052 CP4-052 cp4052"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-075",
+   "before": {
+    "name_ja": "ルカリオEX",
+    "name_zh": "路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-075"
+    ],
+    "search_text": "ルカリオEX 075 CP4-075 cp4075"
+   },
+   "after": {
+    "name_ja": "MルカリオEX",
+    "name_zh": "M路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-075"
+    ],
+    "search_text": "MルカリオEX 075 CP4-075 cp4075"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-094",
+   "before": {
+    "name_ja": "ガルーラEX",
+    "name_zh": "袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-094"
+    ],
+    "search_text": "ガルーラEX 094 CP4-094 cp4094"
+   },
+   "after": {
+    "name_ja": "MガルーラEX",
+    "name_zh": "M袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-094"
+    ],
+    "search_text": "MガルーラEX 094 CP4-094 cp4094"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-097",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-097"
+    ],
+    "search_text": "レックウザEX 097 CP4-097 cp4097"
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-097"
+    ],
+    "search_text": "MレックウザEX 097 CP4-097 cp4097"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-002",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-002"
+    ],
+    "search_text": "フシギバナEX 002 CP6-002 cp6002"
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-002"
+    ],
+    "search_text": "MフシギバナEX 002 CP6-002 cp6002"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-013",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-013"
+    ],
+    "search_text": "リザードンEX 013 CP6-013 cp6013"
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-013"
+    ],
+    "search_text": "MリザードンEX 013 CP6-013 cp6013"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-022",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-022"
+    ],
+    "search_text": "カメックスEX 022 CP6-022 cp6022"
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-022"
+    ],
+    "search_text": "MカメックスEX 022 CP6-022 cp6022"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-063",
+   "before": {
+    "name_ja": "ピジョットEX",
+    "name_zh": "大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-063"
+    ],
+    "search_text": "ピジョットEX 063 CP6-063 cp6063"
+   },
+   "after": {
+    "name_ja": "MピジョットEX",
+    "name_zh": "M大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-063"
+    ],
+    "search_text": "MピジョットEX 063 CP6-063 cp6063"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-089",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-089"
+    ],
+    "search_text": "フシギバナEX 089 CP6-089 cp6089"
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-089"
+    ],
+    "search_text": "MフシギバナEX 089 CP6-089 cp6089"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-091",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-091"
+    ],
+    "search_text": "リザードンEX 091 CP6-091 cp6091"
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-091"
+    ],
+    "search_text": "MリザードンEX 091 CP6-091 cp6091"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-093",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-093"
+    ],
+    "search_text": "カメックスEX 093 CP6-093 cp6093"
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-093"
+    ],
+    "search_text": "MカメックスEX 093 CP6-093 cp6093"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-097",
+   "before": {
+    "name_ja": "ピジョットEX",
+    "name_zh": "大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-097"
+    ],
+    "search_text": "ピジョットEX 097 CP6-097 cp6097"
+   },
+   "after": {
+    "name_ja": "MピジョットEX",
+    "name_zh": "M大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-097"
+    ],
+    "search_text": "MピジョットEX 097 CP6-097 cp6097"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-p-011",
+   "before": {
+    "name_ja": "ゲンガーEX",
+    "name_zh": "耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-011"
+    ],
+    "search_text": "ゲンガーEX 011 MMB-P-011 mmb-p011"
+   },
+   "after": {
+    "name_ja": "MゲンガーEX",
+    "name_zh": "M耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-011"
+    ],
+    "search_text": "MゲンガーEX 011 MMB-P-011 mmb-p011"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-s-014",
+   "before": {
+    "name_ja": "ライボルトEX",
+    "name_zh": "雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-014"
+    ],
+    "search_text": "ライボルトEX 014 MMB-S-014 mmb-s014"
+   },
+   "after": {
+    "name_ja": "MライボルトEX",
+    "name_zh": "M雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-014"
+    ],
+    "search_text": "MライボルトEX 014 MMB-S-014 mmb-s014"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy1-bx-002",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-Bx-002"
+    ],
+    "search_text": "フシギバナEX 002 XY1-Bx-002 xy1-bx002"
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-Bx-002"
+    ],
+    "search_text": "MフシギバナEX 002 XY1-Bx-002 xy1-bx002"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy1-by-015",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-By-015"
+    ],
+    "search_text": "カメックスEX 015 XY1-By-015 xy1-by015"
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-By-015"
+    ],
+    "search_text": "MカメックスEX 015 XY1-By-015 xy1-by015"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-024",
+   "before": {
+    "name_ja": "フーディンEX",
+    "name_zh": "胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-024"
+    ],
+    "search_text": "フーディンEX 024 XY10-B-024 xy10-b024"
+   },
+   "after": {
+    "name_ja": "MフーディンEX",
+    "name_zh": "M胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-024"
+    ],
+    "search_text": "MフーディンEX 024 XY10-B-024 xy10-b024"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-054",
+   "before": {
+    "name_ja": "チルタリスEX",
+    "name_zh": "七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-054"
+    ],
+    "search_text": "チルタリスEX 054 XY10-B-054 xy10-b054"
+   },
+   "after": {
+    "name_ja": "MチルタリスEX",
+    "name_zh": "M七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-054"
+    ],
+    "search_text": "MチルタリスEX 054 XY10-B-054 xy10-b054"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-081",
+   "before": {
+    "name_ja": "フーディンEX",
+    "name_zh": "胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-081"
+    ],
+    "search_text": "フーディンEX 081 XY10-B-081 xy10-b081"
+   },
+   "after": {
+    "name_ja": "MフーディンEX",
+    "name_zh": "M胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-081"
+    ],
+    "search_text": "MフーディンEX 081 XY10-B-081 xy10-b081"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-084",
+   "before": {
+    "name_ja": "チルタリスEX",
+    "name_zh": "七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-084"
+    ],
+    "search_text": "チルタリスEX 084 XY10-B-084 xy10-b084"
+   },
+   "after": {
+    "name_ja": "MチルタリスEX",
+    "name_zh": "M七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-084"
+    ],
+    "search_text": "MチルタリスEX 084 XY10-B-084 xy10-b084"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-bb-033",
+   "before": {
+    "name_ja": "ハガネールEX",
+    "name_zh": "大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-033"
+    ],
+    "search_text": "ハガネールEX 033 XY11-Bb-033 xy11-bb033"
+   },
+   "after": {
+    "name_ja": "MハガネールEX",
+    "name_zh": "M大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-033"
+    ],
+    "search_text": "MハガネールEX 033 XY11-Bb-033 xy11-bb033"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-bb-057",
+   "before": {
+    "name_ja": "ハガネールEX",
+    "name_zh": "大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-057"
+    ],
+    "search_text": "ハガネールEX 057 XY11-Bb-057 xy11-bb057"
+   },
+   "after": {
+    "name_ja": "MハガネールEX",
+    "name_zh": "M大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-057"
+    ],
+    "search_text": "MハガネールEX 057 XY11-Bb-057 xy11-bb057"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-039",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-039"
+    ],
+    "search_text": "サーナイトEX 039 XY11-Br-039 xy11-br039"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-039"
+    ],
+    "search_text": "MサーナイトEX 039 XY11-Br-039 xy11-br039"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-057",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-057"
+    ],
+    "search_text": "サーナイトEX 057 XY11-Br-057 xy11-br057"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-057"
+    ],
+    "search_text": "MサーナイトEX 057 XY11-Br-057 xy11-br057"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-055",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-055"
+    ],
+    "search_text": "リザードンEX 055 XY2-055 xy2055"
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-055"
+    ],
+    "search_text": "MリザードンEX 055 XY2-055 xy2055"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-065",
+   "before": {
+    "name_ja": "ガルーラEX",
+    "name_zh": "袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-065"
+    ],
+    "search_text": "ガルーラEX 065 XY2-065 xy2065"
+   },
+   "after": {
+    "name_ja": "MガルーラEX",
+    "name_zh": "M袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-065"
+    ],
+    "search_text": "MガルーラEX 065 XY2-065 xy2065"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy3-005",
+   "before": {
+    "name_ja": "ヘラクロスEX",
+    "name_zh": "赫拉克羅斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-005"
+    ],
+    "search_text": "ヘラクロスEX 005 XY3-005 xy3005"
+   },
+   "after": {
+    "name_ja": "MヘラクロスEX",
+    "name_zh": "M赫拉克羅斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-005"
+    ],
+    "search_text": "MヘラクロスEX 005 XY3-005 xy3005"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy3-053",
+   "before": {
+    "name_ja": "ルカリオEX",
+    "name_zh": "路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-053"
+    ],
+    "search_text": "ルカリオEX 053 XY3-053 xy3053"
+   },
+   "after": {
+    "name_ja": "MルカリオEX",
+    "name_zh": "M路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-053"
+    ],
+    "search_text": "MルカリオEX 053 XY3-053 xy3053"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy4-024",
+   "before": {
+    "name_ja": "ライボルトEX",
+    "name_zh": "雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-024"
+    ],
+    "search_text": "ライボルトEX 024 XY4-024 xy4024"
+   },
+   "after": {
+    "name_ja": "MライボルトEX",
+    "name_zh": "M雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-024"
+    ],
+    "search_text": "MライボルトEX 024 XY4-024 xy4024"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy4-034",
+   "before": {
+    "name_ja": "ゲンガーEX",
+    "name_zh": "耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-034"
+    ],
+    "search_text": "ゲンガーEX 034 XY4-034 xy4034"
+   },
+   "after": {
+    "name_ja": "MゲンガーEX",
+    "name_zh": "M耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-034"
+    ],
+    "search_text": "MゲンガーEX 034 XY4-034 xy4034"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bg-046",
+   "before": {
+    "name_ja": "ボスゴドラEX",
+    "name_zh": "波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-046"
+    ],
+    "search_text": "ボスゴドラEX 046 XY5-Bg-046 xy5-bg046"
+   },
+   "after": {
+    "name_ja": "MボスゴドラEX",
+    "name_zh": "M波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-046"
+    ],
+    "search_text": "MボスゴドラEX 046 XY5-Bg-046 xy5-bg046"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bg-076",
+   "before": {
+    "name_ja": "ボスゴドラEX",
+    "name_zh": "波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-076"
+    ],
+    "search_text": "ボスゴドラEX 076 XY5-Bg-076 xy5-bg076"
+   },
+   "after": {
+    "name_ja": "MボスゴドラEX",
+    "name_zh": "M波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-076"
+    ],
+    "search_text": "MボスゴドラEX 076 XY5-Bg-076 xy5-bg076"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-051",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-051"
+    ],
+    "search_text": "サーナイトEX 051 XY5-Bt-051 xy5-bt051"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-051"
+    ],
+    "search_text": "MサーナイトEX 051 XY5-Bt-051 xy5-bt051"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-076",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-076"
+    ],
+    "search_text": "サーナイトEX 076 XY5-Bt-076 xy5-bt076"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-076"
+    ],
+    "search_text": "MサーナイトEX 076 XY5-Bt-076 xy5-bt076"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy6-b-031",
+   "before": {
+    "name_ja": "エルレイドEX",
+    "name_zh": "艾路雷朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-031"
+    ],
+    "search_text": "エルレイドEX 031 XY6-B-031 xy6-b031"
+   },
+   "after": {
+    "name_ja": "MエルレイドEX",
+    "name_zh": "M艾路雷朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-031"
+    ],
+    "search_text": "MエルレイドEX 031 XY6-B-031 xy6-b031"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy6-b-049",
+   "before": {
+    "name_ja": "ラティオスEX",
+    "name_zh": "拉帝歐斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-049"
+    ],
+    "search_text": "ラティオスEX 049 XY6-B-049 xy6-b049"
+   },
+   "after": {
+    "name_ja": "MラティオスEX",
+    "name_zh": "M拉帝歐斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-049"
+    ],
+    "search_text": "MラティオスEX 049 XY6-B-049 xy6-b049"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy6-b-062",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-062"
+    ],
+    "search_text": "レックウザEX 062 XY6-B-062 xy6-b062"
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-062"
+    ],
+    "search_text": "MレックウザEX 062 XY6-B-062 xy6-b062"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-008",
+   "before": {
+    "name_ja": "ジュカインEX",
+    "name_zh": "蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-008"
+    ],
+    "search_text": "ジュカインEX 008 XY7-B-008 xy7-b008"
+   },
+   "after": {
+    "name_ja": "MジュカインEX",
+    "name_zh": "M蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-008"
+    ],
+    "search_text": "MジュカインEX 008 XY7-B-008 xy7-b008"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-028",
+   "before": {
+    "name_ja": "デンリュウEX",
+    "name_zh": "電龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-028"
+    ],
+    "search_text": "デンリュウEX 028 XY7-B-028 xy7-b028"
+   },
+   "after": {
+    "name_ja": "MデンリュウEX",
+    "name_zh": "M電龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-028"
+    ],
+    "search_text": "MデンリュウEX 028 XY7-B-028 xy7-b028"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-043",
+   "before": {
+    "name_ja": "バンギラスEX",
+    "name_zh": "班基拉斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-043"
+    ],
+    "search_text": "バンギラスEX 043 XY7-B-043 xy7-b043"
+   },
+   "after": {
+    "name_ja": "MバンギラスEX",
+    "name_zh": "M班基拉斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-043"
+    ],
+    "search_text": "MバンギラスEX 043 XY7-B-043 xy7-b043"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-095",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-095"
+    ],
+    "search_text": "レックウザEX 095 XY7-B-095 xy7-b095"
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-095"
+    ],
+    "search_text": "MレックウザEX 095 XY7-B-095 xy7-b095"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-015",
+   "before": {
+    "name_ja": "オニゴーリEX",
+    "name_zh": "冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-015"
+    ],
+    "search_text": "オニゴーリEX 015 XY8-Bb-015 xy8-bb015"
+   },
+   "after": {
+    "name_ja": "MオニゴーリEX",
+    "name_zh": "M冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-015"
+    ],
+    "search_text": "MオニゴーリEX 015 XY8-Bb-015 xy8-bb015"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-026",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-026"
+    ],
+    "search_text": "ミュウツーEX 026 XY8-Bb-026 xy8-bb026"
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-026"
+    ],
+    "search_text": "MミュウツーEX 026 XY8-Bb-026 xy8-bb026"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-061",
+   "before": {
+    "name_ja": "オニゴーリEX",
+    "name_zh": "冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-061"
+    ],
+    "search_text": "オニゴーリEX 061 XY8-Bb-061 xy8-bb061"
+   },
+   "after": {
+    "name_ja": "MオニゴーリEX",
+    "name_zh": "M冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-061"
+    ],
+    "search_text": "MオニゴーリEX 061 XY8-Bb-061 xy8-bb061"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-063",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-063"
+    ],
+    "search_text": "ミュウツーEX 063 XY8-Bb-063 xy8-bb063"
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-063"
+    ],
+    "search_text": "MミュウツーEX 063 XY8-Bb-063 xy8-bb063"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-010",
+   "before": {
+    "name_ja": "ヘルガーEX",
+    "name_zh": "黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-010"
+    ],
+    "search_text": "ヘルガーEX 010 XY8-Br-010 xy8-br010"
+   },
+   "after": {
+    "name_ja": "MヘルガーEX",
+    "name_zh": "M黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-010"
+    ],
+    "search_text": "MヘルガーEX 010 XY8-Br-010 xy8-br010"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-028",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-028"
+    ],
+    "search_text": "ミュウツーEX 028 XY8-Br-028 xy8-br028"
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-028"
+    ],
+    "search_text": "MミュウツーEX 028 XY8-Br-028 xy8-br028"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-061",
+   "before": {
+    "name_ja": "ヘルガーEX",
+    "name_zh": "黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-061"
+    ],
+    "search_text": "ヘルガーEX 061 XY8-Br-061 xy8-br061"
+   },
+   "after": {
+    "name_ja": "MヘルガーEX",
+    "name_zh": "M黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-061"
+    ],
+    "search_text": "MヘルガーEX 061 XY8-Br-061 xy8-br061"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-063",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-063"
+    ],
+    "search_text": "ミュウツーEX 063 XY8-Br-063 xy8-br063"
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-063"
+    ],
+    "search_text": "MミュウツーEX 063 XY8-Br-063 xy8-br063"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-019",
+   "before": {
+    "name_ja": "ギャラドスEX",
+    "name_zh": "暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-019"
+    ],
+    "search_text": "ギャラドスEX 019 XY9-B-019 xy9-b019"
+   },
+   "after": {
+    "name_ja": "MギャラドスEX",
+    "name_zh": "M暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-019"
+    ],
+    "search_text": "MギャラドスEX 019 XY9-B-019 xy9-b019"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-058",
+   "before": {
+    "name_ja": "ハッサムEX",
+    "name_zh": "巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-058"
+    ],
+    "search_text": "ハッサムEX 058 XY9-B-058 xy9-b058"
+   },
+   "after": {
+    "name_ja": "MハッサムEX",
+    "name_zh": "M巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-058"
+    ],
+    "search_text": "MハッサムEX 058 XY9-B-058 xy9-b058"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-082",
+   "before": {
+    "name_ja": "ギャラドスEX",
+    "name_zh": "暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-082"
+    ],
+    "search_text": "ギャラドスEX 082 XY9-B-082 xy9-b082"
+   },
+   "after": {
+    "name_ja": "MギャラドスEX",
+    "name_zh": "M暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-082"
+    ],
+    "search_text": "MギャラドスEX 082 XY9-B-082 xy9-b082"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-087",
+   "before": {
+    "name_ja": "ハッサムEX",
+    "name_zh": "巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-087"
+    ],
+    "search_text": "ハッサムEX 087 XY9-B-087 xy9-b087"
+   },
+   "after": {
+    "name_ja": "MハッサムEX",
+    "name_zh": "M巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-087"
+    ],
+    "search_text": "MハッサムEX 087 XY9-B-087 xy9-b087"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xya-002",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XYA-002"
+    ],
+    "search_text": "リザードンEX 002 XYA-002 xya002"
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XYA-002"
+    ],
+    "search_text": "MリザードンEX 002 XYA-002 xya002"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xyd-006",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XYD-006"
+    ],
+    "search_text": "レックウザEX 006 XYD-006 xyd006"
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XYD-006"
+    ],
+    "search_text": "MレックウザEX 006 XYD-006 xyd006"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xyh-012",
+   "before": {
+    "name_ja": "タブンネEX",
+    "name_zh": "差不多娃娃EX",
+    "name_en": null,
+    "aliases": [
+     "XYH-012"
+    ],
+    "search_text": "タブンネEX 012 XYH-012 xyh012"
+   },
+   "after": {
+    "name_ja": "MタブンネEX",
+    "name_zh": "M差不多娃娃EX",
+    "name_en": null,
+    "aliases": [
+     "XYH-012"
+    ],
+    "search_text": "MタブンネEX 012 XYH-012 xyh012"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-089",
+   "before": {
+    "name_ja": "詐欺師オーク教授",
+    "name_zh": "偽大木博士",
+    "name_en": null,
+    "aliases": [
+     "PMCG1-089"
+    ],
+    "search_text": "詐欺師オーク教授 089 PMCG1-089 pmcg1089"
+   },
+   "after": {
+    "name_ja": "にせオーキドはかせ",
+    "name_zh": "偽大木博士",
+    "name_en": null,
+    "aliases": [
+     "PMCG1-089"
+    ],
+    "search_text": "にせオーキドはかせ 089 PMCG1-089 pmcg1089"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-014",
+   "before": {
+    "name_ja": "タッツ",
+    "name_zh": "墨海馬",
+    "name_en": null,
+    "aliases": [
+     "PMCG3-014"
+    ],
+    "search_text": "タッツ 014 PMCG3-014 pmcg3014"
+   },
+   "after": {
+    "name_ja": "タッツー",
+    "name_zh": "墨海馬",
+    "name_en": null,
+    "aliases": [
+     "PMCG3-014"
+    ],
+    "search_text": "タッツー 014 PMCG3-014 pmcg3014"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-010",
+   "before": {
+    "name_ja": "ラフレシア",
+    "name_zh": "霸王花",
+    "name_en": null,
+    "aliases": [
+     "PMCG4-010"
+    ],
+    "search_text": "ラフレシア 010 PMCG4-010 pmcg4010"
+   },
+   "after": {
+    "name_ja": "わるいラフレシア",
+    "name_zh": "邪惡霸王花",
+    "name_en": null,
+    "aliases": [
+     "PMCG4-010"
+    ],
+    "search_text": "わるいラフレシア 010 PMCG4-010 pmcg4010"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-043",
+   "before": {
+    "name_ja": "タケシサンド",
+    "name_zh": "<小剛的>穿山鼠",
+    "name_en": null,
+    "aliases": [
+     "PMCG5-043"
+    ],
+    "search_text": "タケシサンド 043 PMCG5-043 pmcg5043"
+   },
+   "after": {
+    "name_ja": "タケシのサンド",
+    "name_zh": "<小剛的>穿山鼠",
+    "name_en": null,
+    "aliases": [
+     "PMCG5-043"
+    ],
+    "search_text": "タケシのサンド 043 PMCG5-043 pmcg5043"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-003",
+   "before": {
+    "name_ja": "ジョバンニのニドラン♀",
+    "name_zh": "<坂木的>尼多蘭",
+    "name_en": null,
+    "aliases": [
+     "PMCG6-003"
+    ],
+    "search_text": "ジョバンニのニドラン♀ 003 PMCG6-003 pmcg6003"
+   },
+   "after": {
+    "name_ja": "サカキのニドラン♀",
+    "name_zh": "<坂木的>尼多蘭",
+    "name_en": null,
+    "aliases": [
+     "PMCG6-003"
+    ],
+    "search_text": "サカキのニドラン♀ 003 PMCG6-003 pmcg6003"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-004",
+   "before": {
+    "name_ja": "ジョバンニのニドラン♂",
+    "name_zh": "<坂木的>尼多朗",
+    "name_en": null,
+    "aliases": [
+     "PMCG6-004"
+    ],
+    "search_text": "ジョバンニのニドラン♂ 004 PMCG6-004 pmcg6004"
+   },
+   "after": {
+    "name_ja": "サカキのニドラン♂",
+    "name_zh": "<坂木的>尼多朗",
+    "name_en": null,
+    "aliases": [
+     "PMCG6-004"
+    ],
+    "search_text": "サカキのニドラン♂ 004 PMCG6-004 pmcg6004"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-075",
+   "before": {
+    "name_ja": "_____のチャンシー",
+    "name_zh": "<_____的>吉利蛋",
+    "name_en": null,
+    "aliases": [
+     "PMCG6-075"
+    ],
+    "search_text": "_____のチャンシー 075 PMCG6-075 pmcg6075"
+   },
+   "after": {
+    "name_ja": "_____のラッキー",
+    "name_zh": "<_____的>吉利蛋",
+    "name_en": null,
+    "aliases": [
+     "PMCG6-075"
+    ],
+    "search_text": "_____のラッキー 075 PMCG6-075 pmcg6075"
+   }
+  },
+  {
+   "id": "pokemon-tcgplayer-ja-bw-p-tp707298",
+   "before": {
+    "name_ja": "ツタージャ",
+    "name_zh": "藤藤蛇",
+    "name_en": "Snivy",
+    "aliases": [],
+    "search_text": "ツタージャ 藤藤蛇 Snivy"
+   },
+   "after": {
+    "name_ja": "ブライアンのツタージャ",
+    "name_zh": null,
+    "name_en": "Snivy",
+    "aliases": [],
+    "search_text": "ブライアンのツタージャ 藤藤蛇 Snivy"
+   }
+  },
+  {
+   "id": "pokemon-tcgplayer-ja-bw-p-tp707529",
+   "before": {
+    "name_ja": "ミュウツー",
+    "name_zh": "超夢",
+    "name_en": "Mewtwo",
+    "aliases": [],
+    "search_text": "ミュウツー 超夢 Mewtwo"
+   },
+   "after": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": "Mewtwo",
+    "aliases": [],
+    "search_text": "ミュウツーEX 超夢EX Mewtwo"
+   }
+  }
+ ],
+ "canonical": [
+  {
+   "id": "pokemon-official-ja-20th-002",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "20th-002",
+     "フシギバナEX",
+     "妙蛙花EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "20th-002",
+     "MフシギバナEX",
+     "M妙蛙花EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-20th-011",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "20th-011",
+     "リザードンEX",
+     "噴火龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "20th-011",
+     "MリザードンEX",
+     "M噴火龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-20th-074",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "20th-074",
+     "カメックスEX",
+     "水箭龜EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "20th-074",
+     "MカメックスEX",
+     "M水箭龜EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp3-020",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-020",
+     "M沙奈朵EX",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-020",
+     "M沙奈朵EX",
+     "MサーナイトEX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-002",
+   "before": {
+    "name_ja": "スピアーEX",
+    "name_zh": "大針蜂EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-002",
+     "スピアーEX",
+     "大針蜂EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MスピアーEX",
+    "name_zh": "M大針蜂EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-002",
+     "MスピアーEX",
+     "M大針蜂EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-007",
+   "before": {
+    "name_ja": "ジュカインEX",
+    "name_zh": "蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-007",
+     "ジュカインEX",
+     "蜥蜴王EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MジュカインEX",
+    "name_zh": "M蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-007",
+     "MジュカインEX",
+     "M蜥蜴王EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-043",
+   "before": {
+    "name_ja": "ライボルトEX",
+    "name_zh": "雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-043",
+     "ライボルトEX",
+     "雷電獸EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MライボルトEX",
+    "name_zh": "M雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-043",
+     "MライボルトEX",
+     "M雷電獸EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-049",
+   "before": {
+    "name_ja": "ゲンガーEX",
+    "name_zh": "耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-049",
+     "ゲンガーEX",
+     "耿鬼EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MゲンガーEX",
+    "name_zh": "M耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-049",
+     "MゲンガーEX",
+     "M耿鬼EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-051",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-051",
+     "ミュウツーEX",
+     "超夢EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-051",
+     "MミュウツーEX",
+     "M超夢EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-052",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-052",
+     "ミュウツーEX",
+     "超夢EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-052",
+     "MミュウツーEX",
+     "M超夢EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-075",
+   "before": {
+    "name_ja": "ルカリオEX",
+    "name_zh": "路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-075",
+     "ルカリオEX",
+     "路卡利歐EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MルカリオEX",
+    "name_zh": "M路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-075",
+     "MルカリオEX",
+     "M路卡利歐EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-094",
+   "before": {
+    "name_ja": "ガルーラEX",
+    "name_zh": "袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-094",
+     "ガルーラEX",
+     "袋獸EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MガルーラEX",
+    "name_zh": "M袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-094",
+     "MガルーラEX",
+     "M袋獸EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-097",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-097",
+     "レックウザEX",
+     "烈空坐EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "CP4-097",
+     "MレックウザEX",
+     "M烈空坐EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-002",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-002",
+     "フシギバナEX",
+     "妙蛙花EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-002",
+     "MフシギバナEX",
+     "M妙蛙花EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-013",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-013",
+     "リザードンEX",
+     "噴火龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-013",
+     "MリザードンEX",
+     "M噴火龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-022",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-022",
+     "カメックスEX",
+     "水箭龜EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-022",
+     "MカメックスEX",
+     "M水箭龜EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-063",
+   "before": {
+    "name_ja": "ピジョットEX",
+    "name_zh": "大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-063",
+     "ピジョットEX",
+     "大比鳥EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MピジョットEX",
+    "name_zh": "M大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-063",
+     "MピジョットEX",
+     "M大比鳥EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-089",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-089",
+     "フシギバナEX",
+     "妙蛙花EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-089",
+     "MフシギバナEX",
+     "M妙蛙花EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-091",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-091",
+     "リザードンEX",
+     "噴火龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-091",
+     "MリザードンEX",
+     "M噴火龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-093",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-093",
+     "カメックスEX",
+     "水箭龜EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-093",
+     "MカメックスEX",
+     "M水箭龜EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp6-097",
+   "before": {
+    "name_ja": "ピジョットEX",
+    "name_zh": "大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-097",
+     "ピジョットEX",
+     "大比鳥EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MピジョットEX",
+    "name_zh": "M大比鳥EX",
+    "name_en": null,
+    "aliases": [
+     "CP6-097",
+     "MピジョットEX",
+     "M大比鳥EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-p-011",
+   "before": {
+    "name_ja": "ゲンガーEX",
+    "name_zh": "耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-011",
+     "ゲンガーEX",
+     "耿鬼EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MゲンガーEX",
+    "name_zh": "M耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-011",
+     "MゲンガーEX",
+     "M耿鬼EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-s-014",
+   "before": {
+    "name_ja": "ライボルトEX",
+    "name_zh": "雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-014",
+     "ライボルトEX",
+     "雷電獸EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MライボルトEX",
+    "name_zh": "M雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-014",
+     "MライボルトEX",
+     "M雷電獸EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy1-bx-002",
+   "before": {
+    "name_ja": "フシギバナEX",
+    "name_zh": "妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-Bx-002",
+     "フシギバナEX",
+     "妙蛙花EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MフシギバナEX",
+    "name_zh": "M妙蛙花EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-Bx-002",
+     "MフシギバナEX",
+     "M妙蛙花EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy1-by-015",
+   "before": {
+    "name_ja": "カメックスEX",
+    "name_zh": "水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-By-015",
+     "カメックスEX",
+     "水箭龜EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MカメックスEX",
+    "name_zh": "M水箭龜EX",
+    "name_en": null,
+    "aliases": [
+     "XY1-By-015",
+     "MカメックスEX",
+     "M水箭龜EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-024",
+   "before": {
+    "name_ja": "フーディンEX",
+    "name_zh": "胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-024",
+     "フーディンEX",
+     "胡地EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MフーディンEX",
+    "name_zh": "M胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-024",
+     "MフーディンEX",
+     "M胡地EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-054",
+   "before": {
+    "name_ja": "チルタリスEX",
+    "name_zh": "七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-054",
+     "チルタリスEX",
+     "七夕青鳥EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MチルタリスEX",
+    "name_zh": "M七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-054",
+     "MチルタリスEX",
+     "M七夕青鳥EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-081",
+   "before": {
+    "name_ja": "フーディンEX",
+    "name_zh": "胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-081",
+     "フーディンEX",
+     "胡地EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MフーディンEX",
+    "name_zh": "M胡地EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-081",
+     "MフーディンEX",
+     "M胡地EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy10-b-084",
+   "before": {
+    "name_ja": "チルタリスEX",
+    "name_zh": "七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-084",
+     "チルタリスEX",
+     "七夕青鳥EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MチルタリスEX",
+    "name_zh": "M七夕青鳥EX",
+    "name_en": null,
+    "aliases": [
+     "XY10-B-084",
+     "MチルタリスEX",
+     "M七夕青鳥EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-bb-033",
+   "before": {
+    "name_ja": "ハガネールEX",
+    "name_zh": "大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-033",
+     "ハガネールEX",
+     "大鋼蛇EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MハガネールEX",
+    "name_zh": "M大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-033",
+     "MハガネールEX",
+     "M大鋼蛇EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-bb-057",
+   "before": {
+    "name_ja": "ハガネールEX",
+    "name_zh": "大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-057",
+     "ハガネールEX",
+     "大鋼蛇EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MハガネールEX",
+    "name_zh": "M大鋼蛇EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Bb-057",
+     "MハガネールEX",
+     "M大鋼蛇EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-039",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY11-Br-039",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY11-Br-039",
+     "MサーナイトEX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-057",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY11-Br-057",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY11-Br-057",
+     "MサーナイトEX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-055",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-055",
+     "リザードンEX",
+     "噴火龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-055",
+     "MリザードンEX",
+     "M噴火龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-065",
+   "before": {
+    "name_ja": "ガルーラEX",
+    "name_zh": "袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-065",
+     "ガルーラEX",
+     "袋獸EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MガルーラEX",
+    "name_zh": "M袋獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY2-065",
+     "MガルーラEX",
+     "M袋獸EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy3-005",
+   "before": {
+    "name_ja": "ヘラクロスEX",
+    "name_zh": "赫拉克羅斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-005",
+     "ヘラクロスEX",
+     "赫拉克羅斯EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MヘラクロスEX",
+    "name_zh": "M赫拉克羅斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-005",
+     "MヘラクロスEX",
+     "M赫拉克羅斯EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy3-053",
+   "before": {
+    "name_ja": "ルカリオEX",
+    "name_zh": "路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-053",
+     "ルカリオEX",
+     "路卡利歐EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MルカリオEX",
+    "name_zh": "M路卡利歐EX",
+    "name_en": null,
+    "aliases": [
+     "XY3-053",
+     "MルカリオEX",
+     "M路卡利歐EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy4-024",
+   "before": {
+    "name_ja": "ライボルトEX",
+    "name_zh": "雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-024",
+     "ライボルトEX",
+     "雷電獸EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MライボルトEX",
+    "name_zh": "M雷電獸EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-024",
+     "MライボルトEX",
+     "M雷電獸EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy4-034",
+   "before": {
+    "name_ja": "ゲンガーEX",
+    "name_zh": "耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-034",
+     "ゲンガーEX",
+     "耿鬼EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MゲンガーEX",
+    "name_zh": "M耿鬼EX",
+    "name_en": null,
+    "aliases": [
+     "XY4-034",
+     "MゲンガーEX",
+     "M耿鬼EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bg-046",
+   "before": {
+    "name_ja": "ボスゴドラEX",
+    "name_zh": "波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-046",
+     "ボスゴドラEX",
+     "波士可多拉EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MボスゴドラEX",
+    "name_zh": "M波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-046",
+     "MボスゴドラEX",
+     "M波士可多拉EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bg-076",
+   "before": {
+    "name_ja": "ボスゴドラEX",
+    "name_zh": "波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-076",
+     "ボスゴドラEX",
+     "波士可多拉EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MボスゴドラEX",
+    "name_zh": "M波士可多拉EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bg-076",
+     "MボスゴドラEX",
+     "M波士可多拉EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-051",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY5-Bt-051",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY5-Bt-051",
+     "MサーナイトEX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-076",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY5-Bt-076",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY5-Bt-076",
+     "MサーナイトEX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy6-b-031",
+   "before": {
+    "name_ja": "エルレイドEX",
+    "name_zh": "艾路雷朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-031",
+     "エルレイドEX",
+     "艾路雷朵EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MエルレイドEX",
+    "name_zh": "M艾路雷朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-031",
+     "MエルレイドEX",
+     "M艾路雷朵EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy6-b-049",
+   "before": {
+    "name_ja": "ラティオスEX",
+    "name_zh": "拉帝歐斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-049",
+     "ラティオスEX",
+     "拉帝歐斯EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MラティオスEX",
+    "name_zh": "M拉帝歐斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-049",
+     "MラティオスEX",
+     "M拉帝歐斯EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy6-b-062",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-062",
+     "レックウザEX",
+     "烈空坐EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY6-B-062",
+     "MレックウザEX",
+     "M烈空坐EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-008",
+   "before": {
+    "name_ja": "ジュカインEX",
+    "name_zh": "蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-008",
+     "ジュカインEX",
+     "蜥蜴王EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MジュカインEX",
+    "name_zh": "M蜥蜴王EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-008",
+     "MジュカインEX",
+     "M蜥蜴王EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-028",
+   "before": {
+    "name_ja": "デンリュウEX",
+    "name_zh": "電龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-028",
+     "デンリュウEX",
+     "電龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MデンリュウEX",
+    "name_zh": "M電龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-028",
+     "MデンリュウEX",
+     "M電龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-043",
+   "before": {
+    "name_ja": "バンギラスEX",
+    "name_zh": "班基拉斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-043",
+     "バンギラスEX",
+     "班基拉斯EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MバンギラスEX",
+    "name_zh": "M班基拉斯EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-043",
+     "MバンギラスEX",
+     "M班基拉斯EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy7-b-095",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-095",
+     "レックウザEX",
+     "烈空坐EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XY7-B-095",
+     "MレックウザEX",
+     "M烈空坐EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-015",
+   "before": {
+    "name_ja": "オニゴーリEX",
+    "name_zh": "冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-015",
+     "オニゴーリEX",
+     "冰鬼護EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MオニゴーリEX",
+    "name_zh": "M冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-015",
+     "MオニゴーリEX",
+     "M冰鬼護EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-026",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-026",
+     "ミュウツーEX",
+     "超夢EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-026",
+     "MミュウツーEX",
+     "M超夢EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-061",
+   "before": {
+    "name_ja": "オニゴーリEX",
+    "name_zh": "冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-061",
+     "オニゴーリEX",
+     "冰鬼護EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MオニゴーリEX",
+    "name_zh": "M冰鬼護EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-061",
+     "MオニゴーリEX",
+     "M冰鬼護EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-bb-063",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-063",
+     "ミュウツーEX",
+     "超夢EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Bb-063",
+     "MミュウツーEX",
+     "M超夢EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-010",
+   "before": {
+    "name_ja": "ヘルガーEX",
+    "name_zh": "黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-010",
+     "ヘルガーEX",
+     "黑魯加EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MヘルガーEX",
+    "name_zh": "M黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-010",
+     "MヘルガーEX",
+     "M黑魯加EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-028",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-028",
+     "ミュウツーEX",
+     "超夢EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-028",
+     "MミュウツーEX",
+     "M超夢EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-061",
+   "before": {
+    "name_ja": "ヘルガーEX",
+    "name_zh": "黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-061",
+     "ヘルガーEX",
+     "黑魯加EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MヘルガーEX",
+    "name_zh": "M黑魯加EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-061",
+     "MヘルガーEX",
+     "M黑魯加EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy8-br-063",
+   "before": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-063",
+     "ミュウツーEX",
+     "超夢EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MミュウツーEX",
+    "name_zh": "M超夢EX",
+    "name_en": null,
+    "aliases": [
+     "XY8-Br-063",
+     "MミュウツーEX",
+     "M超夢EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-019",
+   "before": {
+    "name_ja": "ギャラドスEX",
+    "name_zh": "暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-019",
+     "ギャラドスEX",
+     "暴鯉龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MギャラドスEX",
+    "name_zh": "M暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-019",
+     "MギャラドスEX",
+     "M暴鯉龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-058",
+   "before": {
+    "name_ja": "ハッサムEX",
+    "name_zh": "巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-058",
+     "ハッサムEX",
+     "巨鉗螳螂EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MハッサムEX",
+    "name_zh": "M巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-058",
+     "MハッサムEX",
+     "M巨鉗螳螂EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-082",
+   "before": {
+    "name_ja": "ギャラドスEX",
+    "name_zh": "暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-082",
+     "ギャラドスEX",
+     "暴鯉龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MギャラドスEX",
+    "name_zh": "M暴鯉龍EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-082",
+     "MギャラドスEX",
+     "M暴鯉龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy9-b-087",
+   "before": {
+    "name_ja": "ハッサムEX",
+    "name_zh": "巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-087",
+     "ハッサムEX",
+     "巨鉗螳螂EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MハッサムEX",
+    "name_zh": "M巨鉗螳螂EX",
+    "name_en": null,
+    "aliases": [
+     "XY9-B-087",
+     "MハッサムEX",
+     "M巨鉗螳螂EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xya-002",
+   "before": {
+    "name_ja": "リザードンEX",
+    "name_zh": "噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XYA-002",
+     "リザードンEX",
+     "噴火龍EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MリザードンEX",
+    "name_zh": "M噴火龍EX",
+    "name_en": null,
+    "aliases": [
+     "XYA-002",
+     "MリザードンEX",
+     "M噴火龍EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xyd-006",
+   "before": {
+    "name_ja": "レックウザEX",
+    "name_zh": "烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XYD-006",
+     "レックウザEX",
+     "烈空坐EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MレックウザEX",
+    "name_zh": "M烈空坐EX",
+    "name_en": null,
+    "aliases": [
+     "XYD-006",
+     "MレックウザEX",
+     "M烈空坐EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xyh-012",
+   "before": {
+    "name_ja": "タブンネEX",
+    "name_zh": "差不多娃娃EX",
+    "name_en": null,
+    "aliases": [
+     "XYH-012",
+     "タブンネEX",
+     "差不多娃娃EX"
+    ]
+   },
+   "after": {
+    "name_ja": "MタブンネEX",
+    "name_zh": "M差不多娃娃EX",
+    "name_en": null,
+    "aliases": [
+     "XYH-012",
+     "MタブンネEX",
+     "M差不多娃娃EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg1-089",
+   "before": {
+    "name_ja": "詐欺師オーク教授",
+    "name_zh": "偽大木博士",
+    "name_en": null,
+    "aliases": [
+     "PMCG1-089",
+     "偽大木博士",
+     "詐欺師オーク教授"
+    ]
+   },
+   "after": {
+    "name_ja": "にせオーキドはかせ",
+    "name_zh": "偽大木博士",
+    "name_en": null,
+    "aliases": [
+     "PMCG1-089",
+     "偽大木博士",
+     "にせオーキドはかせ"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg3-014",
+   "before": {
+    "name_ja": "タッツ",
+    "name_zh": "墨海馬",
+    "name_en": null,
+    "aliases": [
+     "PMCG3-014",
+     "タッツ",
+     "墨海馬"
+    ]
+   },
+   "after": {
+    "name_ja": "タッツー",
+    "name_zh": "墨海馬",
+    "name_en": null,
+    "aliases": [
+     "PMCG3-014",
+     "タッツー",
+     "墨海馬"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg4-010",
+   "before": {
+    "name_ja": "ラフレシア",
+    "name_zh": "霸王花",
+    "name_en": null,
+    "aliases": [
+     "PMCG4-010",
+     "ラフレシア",
+     "霸王花"
+    ]
+   },
+   "after": {
+    "name_ja": "わるいラフレシア",
+    "name_zh": "邪惡霸王花",
+    "name_en": null,
+    "aliases": [
+     "PMCG4-010",
+     "わるいラフレシア",
+     "邪惡霸王花"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg5-043",
+   "before": {
+    "name_ja": "タケシサンド",
+    "name_zh": "<小剛的>穿山鼠",
+    "name_en": null,
+    "aliases": [
+     "<小剛的>穿山鼠",
+     "PMCG5-043",
+     "タケシサンド"
+    ]
+   },
+   "after": {
+    "name_ja": "タケシのサンド",
+    "name_zh": "<小剛的>穿山鼠",
+    "name_en": null,
+    "aliases": [
+     "<小剛的>穿山鼠",
+     "PMCG5-043",
+     "タケシのサンド"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-003",
+   "before": {
+    "name_ja": "ジョバンニのニドラン♀",
+    "name_zh": "<坂木的>尼多蘭",
+    "name_en": null,
+    "aliases": [
+     "<坂木的>尼多蘭",
+     "PMCG6-003",
+     "ジョバンニのニドラン♀"
+    ]
+   },
+   "after": {
+    "name_ja": "サカキのニドラン♀",
+    "name_zh": "<坂木的>尼多蘭",
+    "name_en": null,
+    "aliases": [
+     "<坂木的>尼多蘭",
+     "PMCG6-003",
+     "サカキのニドラン♀"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-004",
+   "before": {
+    "name_ja": "ジョバンニのニドラン♂",
+    "name_zh": "<坂木的>尼多朗",
+    "name_en": null,
+    "aliases": [
+     "<坂木的>尼多朗",
+     "PMCG6-004",
+     "ジョバンニのニドラン♂"
+    ]
+   },
+   "after": {
+    "name_ja": "サカキのニドラン♂",
+    "name_zh": "<坂木的>尼多朗",
+    "name_en": null,
+    "aliases": [
+     "<坂木的>尼多朗",
+     "PMCG6-004",
+     "サカキのニドラン♂"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-pmcg6-075",
+   "before": {
+    "name_ja": "_____のチャンシー",
+    "name_zh": "<_____的>吉利蛋",
+    "name_en": null,
+    "aliases": [
+     "_____のチャンシー",
+     "<_____的>吉利蛋",
+     "PMCG6-075"
+    ]
+   },
+   "after": {
+    "name_ja": "_____のラッキー",
+    "name_zh": "<_____的>吉利蛋",
+    "name_en": null,
+    "aliases": [
+     "_____のラッキー",
+     "<_____的>吉利蛋",
+     "PMCG6-075"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgplayer-ja-bw-p-tp707298",
+   "before": {
+    "name_ja": "ツタージャ",
+    "name_zh": "藤藤蛇",
+    "name_en": "Snivy",
+    "aliases": [
+     "藤藤蛇",
+     "ツタージャ",
+     "Snivy"
+    ]
+   },
+   "after": {
+    "name_ja": "ブライアンのツタージャ",
+    "name_zh": null,
+    "name_en": "Snivy",
+    "aliases": [
+     "藤藤蛇",
+     "ブライアンのツタージャ",
+     "Snivy"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-tcgplayer-ja-bw-p-tp707529",
+   "before": {
+    "name_ja": "ミュウツー",
+    "name_zh": "超夢",
+    "name_en": "Mewtwo",
+    "aliases": [
+     "超夢",
+     "ミュウツー",
+     "Mewtwo"
+    ]
+   },
+   "after": {
+    "name_ja": "ミュウツーEX",
+    "name_zh": "超夢EX",
+    "name_en": "Mewtwo",
+    "aliases": [
+     "超夢EX",
+     "ミュウツーEX",
+     "Mewtwo"
+    ]
+   }
+  }
+ ]
+}
