@@ -104,7 +104,7 @@ test('load reports the platform summary to the overview, including unreadable an
 test('the price body puts the trend chart first, then folded platform overview and anchored sections, with no second comparison table', () => {
   const start = ui.indexOf('body.innerHTML=`<section class="dpanel dpanel-trend">');
   assert.ok(start >= 0);
-  const body = ui.slice(start, start + 500);
+  const body = ui.slice(start, start + 650);
   assert.ok(body.indexOf('dpanel-trend') >= 0 && body.indexOf('dpanel-trend') < body.indexOf('data-price-overview'));
   assert.match(body, /<details class="dpanel dpanel-more price-platforms-fold"><summary>\$\{t\('各平台價格'\)\}<\/summary><div class="price-overview" data-price-overview><\/div><\/details>/);
   assert.match(body, /id="graded-prices" data-graded-prices/);

@@ -110,14 +110,14 @@ test('手動置頂清單是合法 JSON，pinned 是字串陣列',async()=>{
   assert.ok(Array.isArray(data.pinned)&&data.pinned.every(id=>typeof id==='string'));
 });
 
-test('同一彈各版本合併：台版優先、缺的卡用日版補、缺的參考價借同卡號日版並標 priceRegion；異圖 -p 編號分開算',()=>{
+test('同一彈各版本合併：台版優先、缺的卡用日版補、絕不跨版本借價；異圖 -p 編號分開算',()=>{
   const R=(cardId,cardNumber,rarity,extra={})=>({cardId,cardNumber,rarity,altArt:/-p\d+$/.test(cardId),...extra});
   const tw=[R('tw-134','134','FUR'),R('tw-124','124','SAR')];
   const jp=[R('jp-124','124','SAR',{referencePrice:{amount:4.5,currency:'EUR',amountTwd:150}}),R('jp-129','129','SAR',{referencePrice:{amount:25,currency:'EUR',amountTwd:840}})];
   const out=mergePrizeRows('pokemon',[{region:'TW',rows:tw},{region:'JP',rows:jp}]);
   assert.deepEqual(out.map(r=>r.cardId),['tw-134','jp-129','tw-124'],'FUR 先，同 SAR 價高的先');
-  assert.equal(out[2].referencePrice.amountTwd,150);
-  assert.equal(out[2].priceRegion,'JP');
+  assert.equal(out[2].referencePrice,undefined,'台版沒價不可借日版');
+  assert.equal(out[2].priceRegion,undefined);
   assert.equal(out[1].priceRegion,undefined,'日版自己的卡不標借價');
   assert.equal(tw[1].referencePrice,undefined,'不改到傳入的資料');
   const op=mergePrizeRows('onepiece',[{region:'TW',rows:[R('onepiece-official-eb05-061','EB05-061','SEC'),R('onepiece-official-eb05-061-p1','EB05-061','SEC')]},{region:'ASIA',rows:[R('onepiece-asia-eb05-061-p1','EB05-061','SEC'),R('onepiece-asia-eb05-061-p2','EB05-061','SEC')]}]);
@@ -138,7 +138,7 @@ test('prizeGameEntry：每個版本各一排、只放自己的卡；日版預設
   assert.equal(e.region,'JP');assert.equal(e.seriesId,'jp-m6a');
   assert.deepEqual(e.data.map(r=>r.cardId),['jp-b','jp-135','jp-126','jp-129']);
   assert.equal(e.data[1].rarity,'FUR','日版自己那張沒標稀有度時借台版的稀有度，卡仍是日版的');
-  assert.equal(e.data[1].referencePrice.amountTwd,500,'日版沒價時借台版同卡號');
+  assert.equal(e.data[1].referencePrice,undefined,'日版沒價不借台版同卡號價格');
   assert.deepEqual(e.versions.map(v=>[v.region,v.data.map(r=>r.cardId)]),[['JP',['jp-b','jp-135','jp-126','jp-129']],['TW',['tw-135','tw-126','tw-127']]],'台版那排不混日版的卡');
   const short=prizeGameEntry('pokemon',release,[jp,{...tw,rows:tw.rows.slice(0,2)}]);
   assert.equal(short.versions,undefined,'台版不到 3 張就不給切換');

@@ -213,7 +213,7 @@
     return tabs;
   }
 
-  function prizeCard(row,mixed,tier='top',regionText=''){
+  function prizeCard(row,mixed,tier='top',regionText='',region=''){
     rowsById.set(String(row.cardId),row);
     const name=ln(row)||row.name||row.cardNumber||t('未命名卡片');
     const twd=row.game==='pokemon'?Number(row.referencePrice?.amountTwd):0;
@@ -222,7 +222,10 @@
     const altLabel=row.altArt||altMatch?(altMatch?t('異圖 {n}',{n:Number(altMatch[1])}):t('異圖')):'';
     const shortNo=String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,'');
     const codeLine=mixed?[gameName(row.game),row.seriesCode||shortNo].filter(Boolean).join('・'):[shortNo,regionText].filter(Boolean).join('・');
-    const shop=root.ShopMain?.text(String(row.cardId))||''; // 日版卡有鞋店估值或最近成交時優先，和卡片頁頭條一致（ADR 0070）
+    // 日本鞋店價只套用在日版分頁（或精選頁中獨立日版 ID 的寶可夢卡），美版／亞洲版／台版絕不套用日版鞋店價。
+    const effectiveRegion=region||row.region||'';
+    const allowShop=effectiveRegion==='JP'||(mixed&&row.game==='pokemon'&&/(?:-jp$|^pokemon-(?:official|tcgdex)-ja-)/i.test(String(row.cardId||'')));
+    const shop=allowShop?(root.ShopMain?.text(String(row.cardId))||''):'';
     const priceHtml=shop?`<span class="prize-price mono-num">${esc(shop)}</span><small class="prize-price-note">${t('日本成交價')}</small>`:twd>0
       ?`<span class="prize-price mono-num">${esc(localPrice(twd,false))}</span><small class="prize-price-note">${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`
       :row.game==='pokemon'&&!mixed
@@ -239,7 +242,7 @@
 
   function trendingPanel(prizes,picks={},activeGame=''){
     const days=Number(prizes?.meta?.windowDays)||90;
-    const info=typeof root.infoTip==='function'?root.infoTip(t('本彈大獎怎麼挑'),`<p><b>${t('系列')}</b>${t('寶可夢、航海王、黑白雙翼各取近 {days} 天最新的主流補充包（不含預組、禮盒、周邊、特典；航海王只看 OP／EB／PRB），預設日版（全球最通用），有台版或亞洲版時可切換卡圖語言，每個版本只放該版本的卡。',{days})}</p><p><b>${t('卡片')}</b>${t('只列最高稀有度（寶可夢 SAR 以上、航海王 SEC／SP／TR、黑白雙翼 SP 以上），航海王異圖排在原版前；寶可夢有參考價時同稀有度價高的先；該版本沒有參考價時借同卡號別版的價格並標出是哪一版的參考價。參考價不是成交價。')}</p>`):'';
+    const info=typeof root.infoTip==='function'?root.infoTip(t('本彈大獎怎麼挑'),`<p><b>${t('系列')}</b>${t('寶可夢、航海王、黑白雙翼各取近 {days} 天最新的主流補充包（不含預組、禮盒、周邊、特典；航海王只看 OP／EB／PRB），預設日版（全球最通用），有台版或亞洲版時可切換卡圖語言，每個版本只放該版本的卡。',{days})}</p><p><b>${t('卡片')}</b>${t('只列最高稀有度（寶可夢 SAR 以上、航海王 SEC／SP／TR、黑白雙翼 SP 以上），航海王異圖排在原版前；寶可夢有參考價時同稀有度價高的先；只顯示該版本自己的參考價，不跨版本借價。參考價不是成交價。')}</p>`):'';
     const tabs=prizeTabs(prizes,picks);
     const active=tabs.find(item=>item.key===activeGame)||tabs[0]||null;
     const regionSwitch=active?.game?.versions?.length>1
@@ -254,8 +257,9 @@
 
     const tabsHtml=tabs.length>1?`<div class="prizes-games" role="group" aria-label="${esc(t('選擇遊戲系列'))}">${tabs.map(item=>`<button type="button" class="${item.key===active.key?'is-on':''}" data-prize-game="${esc(item.key)}" aria-pressed="${item.key===active.key}">${esc(item.label)}</button>`).join('')}</div>`:'';
     const order=[...new Set(active.rows.map(row=>row?.rarity).filter(Boolean))];
-    const regionText=active.version?.region?regionLabel(active.version.region):'';
-    const railHtml=`<div class="prizes-rail" aria-label="${esc(t('本彈大獎卡片橫向列'))}">${active.rows.map(row=>prizeCard(row,active.mixed,active.mixed?'top':['top','high','mid'][Math.min(order.indexOf(row.rarity),2)]||'top',regionText)).join('')}</div>`;
+    const regionCode=active.version?.region||active.game?.region||'';
+    const regionText=regionCode?regionLabel(regionCode):'';
+    const railHtml=`<div class="prizes-rail" aria-label="${esc(t('本彈大獎卡片橫向列'))}">${active.rows.map(row=>prizeCard(row,active.mixed,active.mixed?'top':['top','high','mid'][Math.min(order.indexOf(row.rarity),2)]||'top',regionText,regionCode)).join('')}</div>`;
     const seriesId=active.version?.seriesId||active.game?.seriesId||'';
     const seriesMore=seriesId&&active.game?.game?`<a class="text-action" href="${esc(seriesLink(active.game.game,seriesId,active.version?.region||''))}" data-spa>${t('看本彈全部卡片')} →</a>`:'';
     const foot=`<div class="prizes-foot">${seriesMore}<a class="text-action" href="/?view=market" data-spa>${t('看參考價漲跌')} →</a></div>`;

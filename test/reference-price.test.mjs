@@ -72,7 +72,7 @@ test('referencePrice rows: Cardmarket EUR, positive amounts only, never a zero o
   assert.deepEqual(referencePriceFromRow(row), { amount: 12.3, currency: 'EUR', source: 'cardmarket', variant: 'holo', observedAt: '2026-10-22T22:54:32.744+00:00', snapshotDate: '2026-10-22' });
   assert.equal(referencePriceFromRow({ ...row, observed_at: null }).observedAt, '2026-10-22T00:00:00.000Z', '沒有來源時間就用快照日期');
   for (const bad of [{ amount: 0 }, { amount: null }, { amount: 'x' }, { amount: -1 }, { currency: 'JPY' }, { snapshot_date: null }, { card_id: '' }]) assert.equal(referencePriceFromRow({ ...row, ...bad }), null, JSON.stringify(bad));
-  assert.deepEqual(referencePriceFromRow({ ...row, variant: 'tcgapi-holofoil', currency: 'USD', amount: '4.5' }), { amount: 4.5, currency: 'USD', source: 'tcgplayer', variant: 'holofoil', observedAt: row.observed_at, snapshotDate: '2026-10-22' }, 'TCG API 的美元列標成 TCGplayer');
+  assert.equal(referencePriceFromRow({ ...row, variant: 'tcgapi-holofoil', currency: 'USD', amount: '4.5' }), null, '已停用的 tcgapi-* 不再當參考價');
   for (const [variant, shown] of [['tcgcsv-normal', 'normal'], ['reverse-holofoil', 'reverse-holofoil'], ['', '']]) assert.deepEqual([referencePriceFromRow({ ...row, variant, currency: 'USD' })].map(p => [p.source, p.variant]), [['tcgplayer', shown]], 'TCGCSV 與 TCGdex 轉來的美元列');
 });
 
@@ -250,7 +250,7 @@ test('browse: a Pokemon series page says how many of its cards have a reference 
 
 const harness = () => {
   const context = vm.createContext({ localPrice: localPriceStub, e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, tipMarkup: () => '', rn: region => ({ JP: '日版', TW: '台版', US: '美版' }[region] || region), ln: language => ({ 'ja-JP': '日文', 'zh-TW': '繁中', 'en-US': '英文' }[language] || language), cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game, MARKET_VARIANTS: { holo: '閃卡 Holo', reverse: '逆閃 Reverse' }, marketDate: value => value ? String(value).slice(0, 10).replaceAll('-', '/') : '' });
-  vm.runInContext(`${slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel')}\nconst setCodeText=value=>String(value||'');const printingLanguage=(p)=>ln(p?.language);\n${slice(ui, 'function plausibleTwdFilter', '// 收錄版本列')}`, context);
+  vm.runInContext(`${slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel')}\nconst setCodeText=value=>String(value||'');const printingLanguage=(p)=>ln(p?.language);\n${slice(ui, 'function fillVersionPrices', '// 收錄版本列')}`, context);
   return context;
 };
 
@@ -297,13 +297,14 @@ test('sort menu: Pokemon gets a reference-price sort, other games keep the buyba
   assert.match(yugioh.options[1].textContent, /^店家收購價從低到高$/);
 });
 
-test('client sort: Pokemon cards sort by the server reference price, unpriced last, other games by the buyback list', () => {
+test('client sort: Pokemon cards sort by the server TWD reference price, unpriced/no-fx last, other games by the buyback list', () => {
   const context = vm.createContext({ game: 'pokemon', priceFor: c => c.buyback ? { price: c.buyback } : null });
   vm.runInContext(slice(html, 'const sortPrice=', 'function filteredCards'), context);
-  const cards = [{ game: 'pokemon', id: 'a', referencePrice: { amount: 5 } }, { game: 'pokemon', id: 'b' }, { game: 'pokemon', id: 'c', referencePrice: { amount: 50 } }];
+  const cards = [{ game: 'pokemon', id: 'a', referencePrice: { amount: 5, amountTwd: 175 } }, { game: 'pokemon', id: 'b' }, { game: 'pokemon', id: 'c', referencePrice: { amount: 50, amountTwd: 1750 } }, { game: 'pokemon', id: 'd', referencePrice: { amount: 99 } }];
   const price = card => vm.runInContext(`sortPrice(${JSON.stringify(card)})`, context), sorted = direction => [...cards].sort((a, b) => direction === 'asc' ? (price(a) ?? Infinity) - (price(b) ?? Infinity) : (price(b) ?? -Infinity) - (price(a) ?? -Infinity)).map(card => card.id);
-  assert.deepEqual(sorted('desc'), ['c', 'a', 'b']);
-  assert.deepEqual(sorted('asc'), ['a', 'c', 'b']);
+  assert.deepEqual(sorted('desc'), ['c', 'a', 'b', 'd']);
+  assert.deepEqual(sorted('asc'), ['a', 'c', 'b', 'd']);
+  assert.equal(price({ game: 'pokemon', referencePrice: { amount: 99 } }), undefined, '缺 amountTwd 不混原幣');
   assert.equal(price({ game: 'onepiece', buyback: 700 }), 700);
   assert.ok(html.includes("sort==='price-asc'?(sortPrice(a)??Infinity)-(sortPrice(b)??Infinity):sort==='price-desc'?(sortPrice(b)??-Infinity)-(sortPrice(a)??-Infinity)"), 'filteredCards uses sortPrice');
 });
@@ -330,7 +331,7 @@ test('version table markup: columns, a plain "no reliable price" row, scrolls in
   assert.equal(vm.runInContext(`versionPriceTable({},'pokemon','x')`, context), '');
   assert.match(ui, /\.version-prices\{max-width:100%;overflow-x:auto/);
   assert.match(ui, /\$\{versionPriceTable\(m,/);
-  assert.match(server, /versions:buildVersionPrices\(card,records,await snapshotsPending,\{fx\}\)/);
+  assert.match(server, /versions:buildVersionPrices\(card,records,await snapshotsPending,\{fx,sharedIds:sharedPriceCardIds\}\)/);
 });
 
 test('sort menu: a Pokemon list with no reference prices says the price sort changes nothing', () => {
@@ -408,15 +409,15 @@ test('referenceChange: percent rounded to 0.1, under 0.5% is flat, no usable pri
   for (const bad of [undefined, prior(0), prior(null), prior(8, { currency: 'USD' }), prior(8, { snapshot_date: null })]) assert.deepEqual(referenceChange(price, bad), {}, JSON.stringify(bad));
 });
 
-test('browse: prior prices are matched by provider and the original variant, tcgapi- prefix included; no match means no change fields', async () => {
+test('browse: prior prices are matched by provider and the original variant, tcgcsv- prefix included; no match means no change fields', async () => {
   const cards = [cardRow('p1', '001'), cardRow('p2', '002'), cardRow('p3', '003'), cardRow('p4', '004'), cardRow('p5', '005')];
-  const best = [priceRow('p1', 10, { variant: 'holo' }), priceRow('p2', 4.5, { variant: 'tcgapi-holofoil', currency: 'USD' }), priceRow('p3', 10, { variant: 'normal' }), priceRow('p4', 10, { variant: 'holo' }), priceRow('p5', 7, { variant: 'normal' })];
+  const best = [priceRow('p1', 10, { variant: 'holo' }), priceRow('p2', 4.5, { variant: 'tcgcsv-holofoil', currency: 'USD' }), priceRow('p3', 10, { variant: 'normal' }), priceRow('p4', 10, { variant: 'holo' }), priceRow('p5', 7, { variant: 'normal' })];
   const prior = (id, provider, variant, amount, extra = {}) => ({ card_id: id, provider, variant, currency: provider === 'tcgplayer' ? 'USD' : 'EUR', amount, snapshot_date: '2026-10-27', ...extra });
-  const rows = [prior('p1', 'cardmarket', 'holo', 8), prior('p2', 'tcgplayer', 'tcgapi-holofoil', 5), prior('p3', 'cardmarket', 'normal', 9.98), prior('p4', 'cardmarket', 'reverse', 1), prior('p5', 'tcgplayer', 'tcgapi-normal', 1)];
+  const rows = [prior('p1', 'cardmarket', 'holo', 8), prior('p2', 'tcgplayer', 'tcgcsv-holofoil', 5), prior('p3', 'cardmarket', 'normal', 9.98), prior('p4', 'cardmarket', 'reverse', 1), prior('p5', 'tcgplayer', 'tcgcsv-normal', 1)];
   await withServer({ browse_cards_page: pageRpc(cards), price_reference_best: () => best, price_reference_prior: () => rows }, async ({ get, calls }) => {
     const { json } = await get('/api/cards?game=pokemon&limit=60'), byId = Object.fromEntries(json.data.map(card => [card.id, card.referencePrice]));
     assert.deepEqual([byId.p1.changePct, byId.p1.changeFrom], [25, '2026-10-27']);
-    assert.deepEqual([byId.p2.changePct, byId.p2.changeFrom, byId.p2.source, byId.p2.variant], [-10, '2026-10-27', 'tcgplayer', 'holofoil'], 'tcgapi- 前綴只在輸出去掉，配對用原始 variant');
+    assert.deepEqual([byId.p2.changePct, byId.p2.changeFrom, byId.p2.source, byId.p2.variant], [-10, '2026-10-27', 'tcgplayer', 'holofoil'], 'tcgcsv- 前綴只在輸出去掉，配對用原始 variant');
     assert.equal(byId.p3.changePct, 0, '持平');
     assert.ok(!('changePct' in byId.p4), 'variant 對不上就不算');
     assert.ok(!('changePct' in byId.p5), 'provider 對不上就不算');
@@ -503,15 +504,14 @@ test('detail price row: big NT$ amount, change, source and date, disclaimer, ope
   assert.match(ui, /if\(!ref\)return card\?\.referencePriceFailed&&cardGameId\(card\)==='pokemon'\?`<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, 'detailPriceMarkup 保留重試鈕');
 });
 
-test('version table drops a price far below the others (Cardmarket trend stuck at €0.02 → NT$1)', () => {
+test('version table excludes shared Cardmarket products without cross-version median filtering', () => {
   const context = harness();
-  const market = { versions: [
-    { cardId: 'jp', region: 'JP', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 0.02, currency: 'EUR', amountTwd: 1 }, { source: 'Cardmarket', priceType: 'listing', amount: 9, currency: 'EUR', amountTwd: 322 }] },
+  const market = { meta: { sharedPriceCardIds: ['shared-jp'] }, versions: [
+    { cardId: 'shared-jp', region: 'JP', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 5550, currency: 'EUR', amountTwd: 194250 }] },
     { cardId: 'us', region: 'US', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 25.64, currency: 'EUR', amountTwd: 918 }] }
   ] };
-  const html = vm.runInContext(`versionPriceTable(${JSON.stringify(market)},'pokemon','jp')`, context);
-  assert.doesNotMatch(html, /NT\$ 1</);
-  assert.match(html, /NT\$ 322/);
+  const html = vm.runInContext(`versionPriceTable(${JSON.stringify(market)},'pokemon','shared-jp')`, context);
+  assert.doesNotMatch(html, /194,250/);
   assert.match(html, /NT\$ 918/);
 });
 

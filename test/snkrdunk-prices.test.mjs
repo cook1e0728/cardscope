@@ -269,13 +269,14 @@ test('頭條：沒有估值時用日本最近成交，寫明日期和原因；¥
   assert.equal((await paint({ card: { game: 'yugioh' }, data: { collectedAt: '2026-12-22', versions: [{ no: 'Y-1', rarity: 'SE', note: '', item: 1, a: 5 }] } })).shop, undefined, '多版本沒有單一價格');
 });
 
-test('卡牆：有鞋店估值就用它並標明，依價格排序時維持歐美價；沒有的照舊', async () => {
-  const start = source.indexOf('let shopMain=null'), context = vm.createContext({ window: {}, t: key => key, e: String, yenText: value => `¥${value}`, jpyTwd: value => `NT$${value / 5}`, loadJpyRate: async () => {}, cardFilters: { sort: 'number-asc' }, usableReference: () => null, fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { jp1: 16200 } } }) }) });
+test('卡牆：日版有鞋店估值就用它並標明，美版／台版／亞洲版不套用，依價格排序時維持歐美價', async () => {
+  const start = source.indexOf('let shopMain=null'), context = vm.createContext({ window: {}, t: key => key, e: String, yenText: value => `¥${value}`, jpyTwd: value => `NT$${value / 5}`, loadJpyRate: async () => {}, cardFilters: { sort: 'number-asc', region: 'ALL' }, usableReference: () => null, fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { jp1: 16200 } } }) }) });
   vm.runInContext(source.slice(start, source.indexOf('// 詳細頁卡名下方的價格列', start)), context);
-  assert.equal(context.cardReferenceMarkup({}, 'jp1'), '', '名單還沒讀到');
+  assert.equal(context.cardReferenceMarkup({ region: 'JP' }, 'jp1'), '', '名單還沒讀到');
   await context.window.ShopMain.load();
-  assert.match(context.cardReferenceMarkup({}, 'jp1'), /cr-amount">NT\$3240<\/span><small class="cr-src"[^>]*>日本鞋店<\/small><small class="cr-original" aria-hidden="true">¥16200</);
-  for (const id of ['us1', 'constructor']) assert.equal(context.cardReferenceMarkup({}, id), '', id);
+  assert.match(context.cardReferenceMarkup({ region: 'JP' }, 'jp1'), /cr-amount">NT\$3240<\/span><small class="cr-src"[^>]*>日本鞋店<\/small><small class="cr-original" aria-hidden="true">¥16200</);
+  for (const r of ['US', 'TW', 'ASIA']) assert.equal(context.cardReferenceMarkup({ region: r }, 'jp1'), '', `${r} 不套用日本鞋店`);
+  for (const id of ['us1', 'constructor']) assert.equal(context.cardReferenceMarkup({ region: 'JP' }, id), '', id);
   context.cardFilters.sort = 'price-desc';
-  assert.equal(context.cardReferenceMarkup({}, 'jp1'), '');
+  assert.equal(context.cardReferenceMarkup({ region: 'JP' }, 'jp1'), '');
 });

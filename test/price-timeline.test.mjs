@@ -143,7 +143,7 @@ test('search links encode the card name', () => {
 });
 
 test('the platform comparison uses the live price, the same as the chart', () => {
-  const market = { records: [{ priceType: 'market', market: 'Cardmarket', variant: '', amount: 3, priceTwd: 90, observedAt: '2026-10-20T00:00:00Z' }] };
+  const market = { records: [{ priceType: 'market', market: 'Cardmarket', cardId: 'c', variant: '', amount: 3, priceTwd: 90, observedAt: '2026-10-20T00:00:00Z' }] };
   const summary = plain(T.platformSummary({ series: [line({ variant: '', points: [pt('2026-10-01', 70)] })] }, { market }));
   assert.equal(summary.recent[0].twd, 'NT$ 90');
   assert.equal(summary.recent[0].original, '€3.00');
@@ -275,13 +275,13 @@ test('detail price header prefixes region when viewing TW card priced from JP', 
     }
   };
   const twHtml = uiSandbox.detailPriceMarkup(twCardWithJpPrice, [], 'TW');
-  assert.match(twHtml, /日版 · Cardmarket 參考/);
+  assert.equal(twHtml, '', '看台版時不將日版參考價當成本版主價');
   const jpHtml = uiSandbox.detailPriceMarkup(twCardWithJpPrice, [], 'JP');
   assert.doesNotMatch(jpHtml, /日版 · Cardmarket 參考/);
   assert.match(jpHtml, /Cardmarket 參考/);
 });
 
-test('card-detail API attaches region and cardId on referencePrice', async () => {
+test('card-detail API attaches region and cardId on own printing referencePrice without cross-region borrowing', async () => {
   const fetchFn = async input => {
     const url = new URL(typeof input === 'string' ? input : input.url);
     if (url.pathname.endsWith('/rpc/get_card_detail')) {
@@ -315,8 +315,13 @@ test('card-detail API attaches region and cardId on referencePrice', async () =>
   const res = await handler.fetch(new Request('https://cardseektcg.com/api/cards/pk-tw-1'), env);
   assert.equal(res.status, 200);
   const { data } = await res.json();
-  assert.equal(data.referencePrice.cardId, 'pk-jp-1');
-  assert.equal(data.referencePrice.region, 'JP');
+  assert.equal(data.referencePrice, undefined, '台版自己沒價不借日版塞進 data.referencePrice');
+  assert.equal(data.printings.find(p => p.cardId === 'pk-jp-1').referencePrice.amount, 12);
+  const jpRes = await handler.fetch(new Request('https://cardseektcg.com/api/cards/pk-jp-1'), env);
+  assert.equal(jpRes.status, 200);
+  const { data: jpData } = await jpRes.json();
+  assert.equal(jpData.referencePrice.cardId, 'pk-jp-1');
+  assert.equal(jpData.referencePrice.region, 'JP');
 });
 
 test('timeline slider exposes human-readable aria-valuetext for day and period bars', () => {
