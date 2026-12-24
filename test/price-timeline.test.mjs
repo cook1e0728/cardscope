@@ -417,6 +417,13 @@ test('同期時事、這個版本的行情、每筆價格紀錄預設皆收合�
     provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版',
     cardId: 'c', variant: 'normal', date: '10-20'
   });
+  // 來源有一筆異常低價（噴火龍 10-19 記成 €0.02）：價格照樣顯示，但不說漲了幾倍；圖下仍有提醒
+  const spiky = line();
+  spiky.points[0] = { ...spiky.points[0], amount: 0.02, amountTwd: 1 };
+  const slotSpiky = makeSlot();
+  await M.load(slotSpiky, { fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ series: [spiky], meta: {} }) }), market: {}, onHeadline: h => headlines.push(h) });
+  assert.deepEqual([headlines[1].twd, headlines[1].tone, headlines[1].pct], ['NT$ 2,917', 'none', '']);
+  assert.match(slotSpiky.nodes.get('jump').innerHTML, /可能是成交稀少/);
   const eventsHtml = slot1.nodes.get('events').innerHTML;
   assert.match(eventsHtml, /^<details class="ptl-rec-details ptl-events-details"><summary>同期時事（2）<\/summary>/);
   assert.doesNotMatch(eventsHtml, /<details[^>]*\bopen\b/, '同期時事預設收合');

@@ -265,7 +265,8 @@
     function emitHeadline(){
       if(!options.onHeadline||!line?.days?.length)return;
       const firstDay=line.days[start],lastDay=line.days[last()],diff=lastDay.twd-firstDay.twd,pct=firstDay.twd?Math.abs(diff)/firstDay.twd*100:0;
-      const tone=line.days.length<2?'none':pct<0.5?'flat':diff>0?'up':'down';
+      // 期間內有單筆 3 倍以上的跳動時，起點或終點多半是來源的異常值（例：噴火龍 10-19 記成 €0.02），漲跌幅不可信就不顯示；圖上照樣有提醒
+      const tone=line.days.length<2||biggestJump(line.days.slice(start))?'none':pct<0.5?'flat':diff>0?'up':'down';
       const regionName=line.region&&options.regionLabel?options.regionLabel(line.region):(line.region||'');
       options.onHeadline({twd:ntd(lastDay.twd),twdNum:lastDay.twd,tone,pct:tone==='up'||tone==='down'?(pct<10?pct.toFixed(1):String(Math.round(pct))):'',provider:line.provider,market:SOURCES[line.provider]?.market||line.provider||'',region:line.region||'',regionName,cardId:line.cardId||'',variant:line.variants?.[0]||'',date:md(lastDay.time)});
     }
