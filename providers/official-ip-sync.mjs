@@ -428,7 +428,24 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
   try {
     const options = await fetchJson(`${WEISS_API}/filter-options`);
     const allExpansions = options.expansions || [];
-    const series = new Map(), perExpansion = {}, perTitle = {};
+    // 推廣卡不在作品自己的收錄彈，官方放在所有作品共用的「PRカード【Wサイド】【Sサイド】」；title_name 沒有列出全部作品，所以認名稱、再用作品代號查。
+    const promoExpansions = allExpansions.filter(expansion => String(expansion.name).startsWith('PRカード'));
+    if (!promoExpansions.length) throw new Error('WEISS_PROMO_EXPANSIONS_MISSING'); // 官方改名時要停下來讓人看到，不能默默漏卡
+    const series = new Map(), perExpansion = {}, perTitle = {}, promoWaiting = [];
+    let promoCards = 0;
+    const readCards = async (titleCfg, expansion, keyword = null) => {
+      const found = [];
+      let total = 0;
+      for (let page = 1, pages = 1; page <= pages; page++) {
+        await pause(delay);
+        const body = await fetchJson(`${WEISS_API}/searchJson?expansion=${expansion.id}${keyword ? `&keyword=${encodeURIComponent(keyword)}` : ''}&page=${page}`);
+        if (!Array.isArray(body?.items)) throw new Error(`WEISS_ITEMS_MISSING:${titleCfg.key}:${expansion.id}`);
+        pages = Number(body.page_count || 1);
+        total = Number(body.total || 0);
+        found.push(...body.items);
+      }
+      return { found, total };
+    };
     const jpCards = [], jpPrintings = [], enCards = [], enPrintings = [], enNameById = new Map();
     const titleBatches = [];
     for (const titleCfg of titles) {
@@ -436,22 +453,27 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
       if (!expansions.length) continue;
       const items = [];
       for (const expansion of expansions) {
-        let total = 0;
-        for (let page = 1, pages = 1; page <= pages; page++) {
-          await pause(delay);
-          const body = await fetchJson(`${WEISS_API}/searchJson?expansion=${expansion.id}&page=${page}`);
-          if (!Array.isArray(body?.items)) throw new Error(`WEISS_ITEMS_MISSING:${titleCfg.key}:${expansion.id}`);
-          pages = Number(body.page_count || 1);
-          total = Number(body.total || 0);
-          for (const item of body.items) {
-            const code = weissSetCode(item.card_number);
-            if (!code) throw new Error(`WEISS_CARD_NUMBER:${titleCfg.key}:${item.card_number}`);
-            const seriesKey = `${titleCfg.key}:${code}`;
-            if (!series.has(seriesKey)) series.set(seriesKey, weissSeriesRow(expansion, code, titleCfg));
-            items.push(item);
-          }
+        const { found, total } = await readCards(titleCfg, expansion);
+        for (const item of found) {
+          const code = weissSetCode(item.card_number);
+          if (!code) throw new Error(`WEISS_CARD_NUMBER:${titleCfg.key}:${item.card_number}`);
+          const seriesKey = `${titleCfg.key}:${code}`;
+          if (!series.has(seriesKey)) series.set(seriesKey, weissSeriesRow(expansion, code, titleCfg));
+          items.push(item);
         }
         perExpansion[expansion.id] = total;
+      }
+      const prefixes = new Set(items.map(item => `${item.card_number.split('/')[0]}/`)), promos = new Map();
+      for (const expansion of promoExpansions) for (const prefix of prefixes) {
+        const { found, total } = await readCards(titleCfg, expansion, prefix);
+        if (found.length !== total) throw new Error(`WEISS_PROMO_COUNT_MISMATCH:${titleCfg.key}:${expansion.id}:${found.length}/${total}`);
+        for (const item of found) if (String(item.card_number).startsWith(prefix)) promos.set(item.id, item);
+      }
+      for (const item of promos.values()) {
+        // 所屬的收錄彈還沒公開就先等：系列名稱要用收錄彈的名稱，不能叫「PRカード」。
+        if (!series.has(`${titleCfg.key}:${weissSetCode(item.card_number)}`)) { promoWaiting.push(item.card_number); continue; }
+        items.push(item);
+        promoCards++;
       }
       const rows = items.map(item => weissCardRows(item, titleCfg));
       const cards = rows.map(r => r.card);
@@ -462,7 +484,13 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     }
     if (!titleBatches.length) throw new Error('FRIEREN_EXPANSIONS_MISSING');
     const expected = Object.values(perExpansion).reduce((sum, value) => sum + value, 0);
-    if (jpCards.length !== expected) throw new Error(`FRIEREN_COUNT_MISMATCH:${jpCards.length}/${expected}`);
+    if (jpCards.length - promoCards !== expected) throw new Error(`FRIEREN_COUNT_MISMATCH:${jpCards.length - promoCards}/${expected}`);
+    // 站內的日版推廣稀有度卡，這次在官方任何收錄彈都沒看到，代表推廣卡只讀到一部分（收錄彈改名、關鍵字查詢失效）。
+    // 逐張比對、不比張數：各彈自己也有 PR 稀有度的卡，新卡也會補掉少掉的張數。認 ID 或卡號，官方重編 ID 不算少。
+    const seen = new Set([...jpCards.flatMap(card => [card.id, card.official_card_number]), ...promoWaiting]);
+    const storedPromos = await storedRows(db, '/tcg_cards', WEISS_SOURCE, 'id,official_card_number,series_id', '&rarity=in.(PR,PR%2B)');
+    const lost = storedPromos.filter(row => /^weiss-\d+$/.test(row.id) && titles.some(title => row.series_id?.startsWith(`weiss-${title.key}-`)) && !seen.has(row.id) && !seen.has(row.official_card_number));
+    if (lost.length) throw new Error(`WEISS_PROMO_LOST:${lost.length}:${lost.slice(0, 20).map(row => row.official_card_number).join(',')}`);
     const enTargets = titleBatches.filter(({ titleCfg }) => Boolean(titleCfg.enTitleId));
     if (enTargets.length) {
       await pause(delay);
@@ -486,7 +514,7 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     const filledNames = await patchRows(db, '/tcg_cards', blankEn.filter(row => enNameById.has(row.id)).map(row => ({ id: row.id, guard: 'name_en=is.null', body: { name_en: enNameById.get(row.id) } })));
     stats.seen = jpCards.length + enPrintings.length;
     stats.written = result.written + filledNames;
-    stats.metadata = { officialCount: expected, perExpansion, perTitle, titles: Object.keys(perTitle), cards: jpCards.length, enPrintings: enPrintings.length, enOnlyCards: enCards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034 / ADR 0065' };
+    stats.metadata = { officialCount: expected, promoCards, promoWaiting, perExpansion, perTitle, titles: Object.keys(perTitle), cards: jpCards.length, enPrintings: enPrintings.length, enOnlyCards: enCards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034 / ADR 0065' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }
