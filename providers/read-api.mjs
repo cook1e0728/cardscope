@@ -3983,7 +3983,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const offset = Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset'))) || 0, 0), 200000);
           const suggestOnly = url.searchParams.get('fields') === 'suggest';
           const noAlias = url.searchParams.get('noAlias') === '1';
-          const cacheReq = canonicalEdgeKeyRequest('search', '/api/search', {
+          // 換用 v2 邊緣快取鍵，避免部署後舊的 0 筆搜尋結果留在邊緣快取（30 分鐘新鮮＋60 分鐘過期先回）。
+          const cacheReq = canonicalEdgeKeyRequest('search-v2', '/api/search', {
             q: rawQ,
             ...(illustrator ? { illustrator } : {}),
             region: regionParam,

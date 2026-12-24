@@ -19,7 +19,8 @@ const CARDS=[
   card('percent','100% Luck_y','X-1'),
   card('null','Type: Null','125'),
   card('cc','C.C.','CGH-2-002'),
-  card('piccolo','King Piccolo','FB06-095')
+  card('piccolo','King Piccolo','FB06-095'),
+  card('kid','Eustass"Captain"Kid','OP01-051')
 ];
 // 與資料庫相同的比對：search_names（名稱＋卡號）like 樣式，\ 是跳脫字元。
 const like=pattern=>new RegExp(`^${pattern.replace(/\\([\s\S])|%|_|[^\\%_]/g,(match,escaped)=>escaped?`\\u{${escaped.codePointAt(0).toString(16)}}`:match==='%'?'[\\s\\S]*':match==='_'?'[\\s\\S]':[...match].map(char=>`\\u{${char.codePointAt(0).toString(16)}}`).join(''))}$`,'iu');
@@ -41,7 +42,8 @@ const CASES=[
   ['100% Luck_y',['percent']],
   ['Type: Null',['null']],
   ['C.C.',['cc']],
-  ['(Piccolo),',['piccolo']]
+  ['(Piccolo),',['piccolo']],
+  ['Eustass"Captain"Kid',['kid']]
 ];
 const EMPTY_RPC={'/rpc/search_fold_names':[],'/rpc/search_name_suggestion':null};
 const answer=(path,body,rankedOk=true)=>path==='/rpc/search_cards_ranked'?(rankedOk?[ranked(body)]:[{message:'down'},500]):[path in EMPTY_RPC?EMPTY_RPC[path]:[]];
@@ -87,4 +89,15 @@ test('縮寫卡名只比對原樣，不用去掉句點的兩個字母；其他�
 
 test('postgrestPattern 把語法與萬用字元換成單字元萬用字',()=>{
   assert.equal(postgrestPattern('Lines, Eren (A.B) 100%_*\\'),'*Lines_ Eren _A_B_ 100____*');
+});
+
+test('Worker：搜尋邊緣快取換用 search-v2，不讀部署前的舊 0 筆快取',async()=>{
+  const keys=[],edgeCache={async match(req){keys.push(`match:${req.url}`);return null},async put(req){keys.push(`put:${req.url}`)}};
+  const env={SUPABASE_URL:'https://db.test',SUPABASE_SERVICE_KEY:'fixture'};
+  const fetchFn=async(url,options={})=>{const target=new URL(url),path=target.pathname.replace('/rest/v1',''),[payload,status=200]=answer(path,options.body?JSON.parse(options.body):null,true);return new Response(JSON.stringify(payload),{status,headers:{'content-type':'application/json'}})};
+  const api=createReadApi({env,fetchFn,edgeCache});
+  const url=new URL('https://x.test/api/search?q=Warring+Front+Lines%2C+Eren');
+  await api.handle('search',new Request(url),url,{waitUntil(){}},env);
+  assert.ok(keys.some(key=>key.startsWith('match:')&&key.includes('/search-v2/api/search')),keys.join('\n'));
+  assert.ok(keys.some(key=>key.startsWith('put:')&&key.includes('/search-v2/api/search')),keys.join('\n'));
 });
