@@ -327,18 +327,20 @@ export function priceJumps(rows) {
 
 // One-off (safe to repeat): record the jumps of rows archived before migration 20261224120000; from then on price_snapshots_archive_delete records them itself.
 export async function backfillPriceJumps({ db, storage }) {
-  const { months } = await loadManifest(storage), archived = [], current = [];
-  for (const [month, shards] of Object.entries(months)) for (const shard of Object.keys(shards).map(Number)) {
-    const file = await storage.get(storage.shardPath(month, shard));
-    if (!file) throw archiveError('ARCHIVE_FILE_MISSING', `${month}/${pad(shard)}`);
-    for (const row of (await decodeShard(file, { month, shard })).rows) archived.push(row);
-  }
+  // Database first, then the archive: a row being moved meanwhile is then in at least one of them.
+  const archived = [], current = [];
   for (let from = '';;) {   // each page starts again at the last card of the previous one; mergeSnapshotRows drops the repeats
     const page = await db(`/price_snapshots?select=card_id,provider,variant,currency,snapshot_date,amount&card_id=gte.${encodeURIComponent(from)}&order=card_id.asc&limit=1000`);
     for (const row of page) current.push(normalizeArchiveRow(row));
     if (page.length < 1000) break;
     if (page.at(-1).card_id === from) throw archiveError('ARCHIVE_PAGE_STUCK', from);
     from = page.at(-1).card_id;
+  }
+  const { months } = await loadManifest(storage);
+  for (const [month, shards] of Object.entries(months)) for (const shard of Object.keys(shards).map(Number)) {
+    const file = await storage.get(storage.shardPath(month, shard));
+    if (!file) throw archiveError('ARCHIVE_FILE_MISSING', `${month}/${pad(shard)}`);
+    for (const row of (await decodeShard(file, { month, shard })).rows) archived.push(row);
   }
   const jumps = priceJumps(mergeSnapshotRows(current, archived));
   for (let i = 0; i < jumps.length; i += 500) await db('/price_jumps', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(jumps.slice(i, i + 500)) });
