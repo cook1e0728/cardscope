@@ -1,16 +1,20 @@
 // 價格髒資料清理與還原核心邏輯（PR B，2026-12-24）：
 // 只清理「能明確說明原因」的三類髒資料，絕不把一般市場波動（≥3 倍跳動）一律當錯價刪除：
 //   1. copied_reverse：2026-12-22 前 cardmarket/reverse 且同日同卡存在別的 cardmarket variant 同金額（保留獨立反閃商品如 si1-1、sv2a-094）。
-//   2. collapsed_floor：cardmarket ≤ €0.05 且同一 (card, provider, variant) 序列其餘有效紀錄中位數 ≥ €0.50（或鄰近紀錄 ≥ €0.50 且跳幅 ≥ 10x）。
+//   2. collapsed_floor：cardmarket ≤ €0.05 且同一 (card, provider, variant) 序列其餘有效紀錄中位數 ≥ €0.75 且跳幅 ≥ 10x（證據較弱的低價卡如前價 0.50～0.65 予以保留並列清單）。
 //   3. retired_tcgapi：已停用且限非商業的 tcgapi-* 來源（站長決定 4）。
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { REVERSE_PRICE_FROM } from './catalog-core.mjs';
 import { COLLAPSED_DROP_RATIO, COLLAPSED_FLOOR_MAX, MIN_SNAPSHOT_AMOUNT } from './price-snapshot.mjs';
 import { rowKey } from './price-archive.mjs';
 
 export const CLEANUP_REASONS = Object.freeze(['copied_reverse', 'collapsed_floor', 'retired_tcgapi']);
+export const CONFLICTING_JOB_PROVIDERS = Object.freeze(['price-snapshot', 'price-archive', 'tcgcsv-pricing']);
+export const ACTIVE_JOB_WINDOW_HOURS = 6;
+// 歷史清理比即時寫入更保守：要求同線其餘正常點位中位數 ≥ €0.75，避免誤刪原本前價就在 €0.50～€0.65 的便宜卡。
+export const CLEANUP_COLLAPSED_MEDIAN_MIN = 0.75;
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const dateOf = row => String(row?.snapshot_date || '').slice(0, 10);
@@ -25,7 +29,7 @@ function median(values) {
 
 /**
  * 結合所有可用歷史列（例如 DB + archive），依三條可解釋規則標記要刪除的髒列。
- * 回傳 Map<rowKey, { reason, detail }> 與統計資訊（含保留的獨立反閃筆數）。
+ * 回傳 Map<rowKey, { reason, detail }>、保留的獨立反閃筆數，以及因證據較弱而保留的低價列清單。
  */
 export function classifyDirtyRows(allRows) {
   const dedup = new Map();
@@ -58,6 +62,7 @@ export function classifyDirtyRows(allRows) {
   for (const list of byLine.values()) list.sort((a, b) => (a.snapshot_date < b.snapshot_date ? -1 : a.snapshot_date > b.snapshot_date ? 1 : 0));
 
   const reasons = new Map();
+  const skippedWeakCollapsed = [];
   let keptIndependentReverse = 0;
 
   for (const row of rows) {
@@ -75,7 +80,7 @@ export function classifyDirtyRows(allRows) {
       }
       keptIndependentReverse++;
     }
-    // 規則 C：已確認的 Cardmarket €0.02~€0.05 崩塌底價
+    // 規則 C：已確認的 Cardmarket €0.02~€0.05 崩塌底價（要求同線其餘有效點位中位數 ≥ €0.75 且跌 ≥ 10 倍）
     if (row.provider === 'cardmarket' && row.amount > 0 && row.amount <= COLLAPSED_FLOOR_MAX) {
       const line = byLine.get(`${row.card_id}\u0000${row.provider}\u0000${row.variant}`) || [];
       const others = line.filter(x => x.snapshot_date !== row.snapshot_date && x.amount > COLLAPSED_FLOOR_MAX).map(x => x.amount);
@@ -83,17 +88,32 @@ export function classifyDirtyRows(allRows) {
       const idx = line.findIndex(x => x.snapshot_date === row.snapshot_date);
       const prev = idx > 0 ? line[idx - 1] : null;
       const next = idx >= 0 && idx + 1 < line.length ? line[idx + 1] : null;
-      const adjHigh = [prev?.amount, next?.amount].filter(v => Number.isFinite(v) && v >= MIN_SNAPSHOT_AMOUNT && v / row.amount >= COLLAPSED_DROP_RATIO);
-      if ((med >= MIN_SNAPSHOT_AMOUNT && med / row.amount >= COLLAPSED_DROP_RATIO) || adjHigh.length > 0) {
+      if (med >= CLEANUP_COLLAPSED_MEDIAN_MIN && med / row.amount >= COLLAPSED_DROP_RATIO) {
         reasons.set(key, {
           reason: 'collapsed_floor',
-          detail: `Cardmarket 崩塌底價 €${row.amount.toFixed(2)}（同線正常中位 €${(med || adjHigh[0]).toFixed(2)}）`
+          detail: `Cardmarket 崩塌底價 €${row.amount.toFixed(2)}（同線正常中位 €${med.toFixed(2)}）`
         });
+      } else {
+        const adjWeak = [prev?.amount, next?.amount].filter(v => Number.isFinite(v) && v >= MIN_SNAPSHOT_AMOUNT && v / row.amount >= COLLAPSED_DROP_RATIO);
+        if ((med >= MIN_SNAPSHOT_AMOUNT && med / row.amount >= COLLAPSED_DROP_RATIO) || adjWeak.length > 0) {
+          skippedWeakCollapsed.push({
+            card_id: row.card_id,
+            provider: row.provider,
+            variant: row.variant,
+            snapshot_date: row.snapshot_date,
+            amount: row.amount,
+            prev: prev ? { date: prev.snapshot_date, amount: prev.amount } : null,
+            next: next ? { date: next.snapshot_date, amount: next.amount } : null,
+            medianOther: Math.round(med * 100) / 100,
+            otherPoints: others.length
+          });
+        }
       }
     }
   }
 
-  return { reasons, keptIndependentReverse };
+  skippedWeakCollapsed.sort((a, b) => a.medianOther - b.medianOther || a.card_id.localeCompare(b.card_id));
+  return { reasons, keptIndependentReverse, skippedWeakCollapsed };
 }
 
 /**
@@ -130,13 +150,14 @@ export function summarizeRemainingJumps(rows, removedKeys, threshold = 3) {
 
 /**
  * 針對 DB 列與封存檔所有分片產出完整清理計畫（純函式，無 I/O）。
- * archiveShards: Array<{ month, shard, path, rows, rawGz }>
+ * archiveShards: Array<{ month, shard, path, rows, rawGz, initialGzSha }>
  */
 export function planCleanup({ dbRows = [], archiveShards = [], sharedCardIds = [], today = new Date().toISOString().slice(0, 10) }) {
   const allRows = [...dbRows, ...archiveShards.flatMap(s => s.rows || [])];
-  const { reasons, keptIndependentReverse } = classifyDirtyRows(allRows);
+  const { reasons, keptIndependentReverse, skippedWeakCollapsed } = classifyDirtyRows(allRows);
   const removedKeys = new Set(reasons.keys());
 
+  const dbKeySet = new Set(dbRows.map(rowKey));
   const dbToDelete = [];
   const dbByReason = { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 };
   const dbAffectedCards = new Set();
@@ -174,15 +195,22 @@ export function planCleanup({ dbRows = [], archiveShards = [], sharedCardIds = [
         originalCount: (shard.rows || []).length,
         cleanedRows: kept,
         removedRows: removed,
-        rawGz: shard.rawGz || null
+        rawGz: shard.rawGz || null,
+        initialGzSha: shard.initialGzSha || (shard.rawGz ? sha256(shard.rawGz) : null)
       });
     }
   }
 
+  // 標註每筆因證據較弱而保留的低價列位在 DB 或封存檔
+  const weakList = skippedWeakCollapsed.map(item => ({
+    ...item,
+    location: dbKeySet.has(rowKey(item)) ? 'db' : 'archive'
+  }));
+
   // 計算清理後在 14 天視窗內會變成沒有歐美參考價的卡數（扣除共用 Cardmarket 商品）
   const cutoff14 = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86400000).toISOString().slice(0, 10);
   const shared = new Set((sharedCardIds || []).map(String));
-  const valid14 = row => row.snapshot_date >= cutoff14 && ['cardmarket', 'tcgplayer'].includes(row.provider) && !(row.provider === 'cardmarket' && shared.has(String(row.card_id)));
+  const valid14 = row => dateOf(row) >= cutoff14 && ['cardmarket', 'tcgplayer'].includes(row.provider) && !(row.provider === 'cardmarket' && shared.has(String(row.card_id)));
   const pricedBefore = new Set(dbRows.filter(valid14).map(r => r.card_id));
   const pricedAfter = new Set(dbRows.filter(r => !removedKeys.has(rowKey(r)) && valid14(r)).map(r => r.card_id));
   const becomeUnpricedCards = [...pricedBefore].filter(id => !pricedAfter.has(id)).sort();
@@ -206,6 +234,8 @@ export function planCleanup({ dbRows = [], archiveShards = [], sharedCardIds = [
       archiveAffectedCards: archiveAffectedCards.size,
       totalAffectedCards: allAffectedCards.size,
       keptIndependentReverse,
+      skippedWeakCollapsedCount: weakList.length,
+      skippedWeakCollapsed: weakList,
       pricedBefore14d: pricedBefore.size,
       pricedAfter14d: pricedAfter.size,
       becomeUnpricedCount: becomeUnpricedCards.length,
@@ -216,47 +246,131 @@ export function planCleanup({ dbRows = [], archiveShards = [], sharedCardIds = [
 }
 
 /**
- * 寫出完整可還原的本機備份包（含受影響 DB 原始列、原始 manifest.json、受影響封存分片原檔 .json.gz 及 SHA-256 校驗清單）。
+ * 核對必填的 6 項預期筆數（分三類、分資料庫與封存檔）；缺填或不符即在第一筆刪除前拋錯停止。
  */
-export async function writeBackupBundle(backupDir, { dbRows = [], archiveRawFiles = [], manifestRaw = null, summary = {} }) {
-  await mkdir(backupDir, { recursive: true });
-  const files = [];
-
-  const dbPayload = Buffer.from(`${JSON.stringify(dbRows, null, 2)}\n`, 'utf8');
-  const dbFile = 'db-deleted-rows.json';
-  await writeFile(join(backupDir, dbFile), dbPayload);
-  files.push({ relPath: dbFile, bytes: dbPayload.length, sha256: sha256(dbPayload), kind: 'db_rows', count: dbRows.length });
-
-  if (manifestRaw) {
-    const manifestRel = 'archive/manifest.json';
-    await mkdir(dirname(join(backupDir, manifestRel)), { recursive: true });
-    await writeFile(join(backupDir, manifestRel), manifestRaw);
-    files.push({ relPath: manifestRel, bytes: manifestRaw.length, sha256: sha256(manifestRaw), kind: 'archive_manifest' });
+export function assertExpectedCounts(summary, expected) {
+  if (!expected || typeof expected !== 'object' || !expected.db || !expected.archive) {
+    throw new Error('EXPECTED_COUNTS_REQUIRED: --apply 必須提供完整的預期筆數（db 與 archive 各含 copied_reverse、collapsed_floor、retired_tcgapi）。');
   }
-
-  for (const item of archiveRawFiles) {
-    const relPath = `archive/${item.storagePath}`;
-    await mkdir(dirname(join(backupDir, relPath)), { recursive: true });
-    await writeFile(join(backupDir, relPath), item.bytes);
-    files.push({
-      relPath,
-      storagePath: item.storagePath,
-      month: item.month,
-      shard: item.shard,
-      bytes: item.bytes.length,
-      sha256: sha256(item.bytes),
-      kind: 'archive_shard'
-    });
+  const missing = [];
+  const mismatches = [];
+  for (const scope of ['db', 'archive']) {
+    const actualMap = scope === 'db' ? summary.dbByReason : summary.archiveByReason;
+    for (const reason of CLEANUP_REASONS) {
+      const exp = expected[scope]?.[reason];
+      if (!Number.isInteger(exp) || exp < 0) {
+        missing.push(`${scope}.${reason}`);
+        continue;
+      }
+      const act = actualMap?.[reason] ?? 0;
+      if (act !== exp) mismatches.push(`${scope}.${reason}: actual=${act}, expected=${exp}`);
+    }
   }
+  if (missing.length) {
+    throw new Error(`EXPECTED_COUNTS_REQUIRED: 缺少或無效的預期筆數欄位：${missing.join(', ')}`);
+  }
+  if (mismatches.length) {
+    throw new Error(`EXPECTED_COUNTS_MISMATCH: 實際筆數與核准值不符，已在刪除前停止（${mismatches.join('; ')}）`);
+  }
+}
 
-  const manifest = {
-    version: 1,
-    createdAt: new Date().toISOString(),
-    summary,
-    files
-  };
-  await writeFile(join(backupDir, 'backup-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
-  return manifest;
+/**
+ * 產生不重複的時間戳備份子資料夾路徑。
+ */
+export function createTimestampedBackupDir(rootDir, { now = new Date() } = {}) {
+  const ts = now.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+  const suffix = randomBytes(2).toString('hex');
+  return join(rootDir, `price-cleanup-${ts}-${suffix}`);
+}
+
+/**
+ * 檢查備份資料夾不可已存在且非空，避免重跑蓋掉既有唯一備份。
+ */
+export async function assertBackupDirEmpty(backupDir) {
+  let info;
+  try {
+    info = await stat(backupDir);
+  } catch (err) {
+    if (err?.code === 'ENOENT') return { exists: false };
+    throw err;
+  }
+  if (!info.isDirectory()) {
+    throw new Error(`BACKUP_DIR_INVALID: 備份路徑已存在且不是資料夾（${backupDir}）。`);
+  }
+  const entries = await readdir(backupDir);
+  if (entries.length > 0) {
+    throw new Error(`BACKUP_DIR_NOT_EMPTY: 備份資料夾已存在且非空，拒絕覆蓋既有備份（${backupDir}）；請改用新的空資料夾或 --backup-root <上層目錄>。`);
+  }
+  return { exists: true };
+}
+
+/**
+ * 寫出完整可還原的本機備份包（先寫入暫存資料夾、驗證 SHA-256 後再原子改名；已存在且非空直接拒絕）：
+ * - db-deleted-rows.json（完整包含 created_at）
+ * - archive-deleted-rows.json（被刪封存列清單，供還原時安全併回目前分片而不覆蓋夜間新封存）
+ * - archive/manifest.json 與受影響分片原檔 .json.gz（留存稽核證據）
+ * - backup-manifest.json（version 2，含 SHA-256 校驗清單）
+ */
+export async function writeBackupBundle(backupDir, { dbRows = [], archiveDeletedRows = [], archiveRawFiles = [], manifestRaw = null, summary = {} }) {
+  const { exists } = await assertBackupDirEmpty(backupDir);
+  await mkdir(dirname(backupDir), { recursive: true });
+  const tmpDir = `${backupDir}.tmp-${process.pid}-${randomBytes(4).toString('hex')}`;
+  await mkdir(tmpDir, { recursive: true });
+
+  try {
+    const files = [];
+
+    const dbPayload = Buffer.from(`${JSON.stringify(dbRows, null, 2)}\n`, 'utf8');
+    const dbFile = 'db-deleted-rows.json';
+    await writeFile(join(tmpDir, dbFile), dbPayload);
+    files.push({ relPath: dbFile, bytes: dbPayload.length, sha256: sha256(dbPayload), kind: 'db_rows', count: dbRows.length });
+
+    const archiveDelPayload = Buffer.from(`${JSON.stringify(archiveDeletedRows, null, 2)}\n`, 'utf8');
+    const archiveDelFile = 'archive-deleted-rows.json';
+    await writeFile(join(tmpDir, archiveDelFile), archiveDelPayload);
+    files.push({ relPath: archiveDelFile, bytes: archiveDelPayload.length, sha256: sha256(archiveDelPayload), kind: 'archive_deleted_rows', count: archiveDeletedRows.length });
+
+    if (manifestRaw) {
+      const manifestRel = 'archive/manifest.json';
+      await mkdir(dirname(join(tmpDir, manifestRel)), { recursive: true });
+      await writeFile(join(tmpDir, manifestRel), manifestRaw);
+      files.push({ relPath: manifestRel, bytes: manifestRaw.length, sha256: sha256(manifestRaw), kind: 'archive_manifest' });
+    }
+
+    for (const item of archiveRawFiles) {
+      const relPath = `archive/${item.storagePath}`;
+      await mkdir(dirname(join(tmpDir, relPath)), { recursive: true });
+      await writeFile(join(tmpDir, relPath), item.bytes);
+      files.push({
+        relPath,
+        storagePath: item.storagePath,
+        month: item.month,
+        shard: item.shard,
+        bytes: item.bytes.length,
+        sha256: sha256(item.bytes),
+        kind: 'archive_shard'
+      });
+    }
+
+    const manifest = {
+      version: 2,
+      createdAt: new Date().toISOString(),
+      summary,
+      files
+    };
+    await writeFile(join(tmpDir, 'backup-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+    await verifyBackupBundle(tmpDir);
+
+    if (exists) {
+      // 若這瞬間目錄已被寫入非空，rmdir 會直接拋 ENOTEMPTY 拒絕覆蓋
+      await rmdir(backupDir);
+    }
+    await rename(tmpDir, backupDir);
+    return manifest;
+  } catch (err) {
+    await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+    throw err;
+  }
 }
 
 /**
@@ -265,7 +379,9 @@ export async function writeBackupBundle(backupDir, { dbRows = [], archiveRawFile
 export async function verifyBackupBundle(backupDir) {
   const raw = await readFile(join(backupDir, 'backup-manifest.json'), 'utf8');
   const manifest = JSON.parse(raw);
-  if (manifest?.version !== 1 || !Array.isArray(manifest.files)) throw new Error('BACKUP_MANIFEST_INVALID');
+  if ((manifest?.version !== 1 && manifest?.version !== 2) || !Array.isArray(manifest.files)) {
+    throw new Error('BACKUP_MANIFEST_INVALID');
+  }
   for (const entry of manifest.files) {
     const bytes = await readFile(join(backupDir, entry.relPath));
     const digest = sha256(bytes);
@@ -274,4 +390,135 @@ export async function verifyBackupBundle(backupDir) {
     }
   }
   return manifest;
+}
+
+function pickDollarTag(content, base = 'cs_payload') {
+  let tag = `$${base}$`;
+  let n = 0;
+  while (content.includes(tag)) tag = `$${base}_${++n}$`;
+  return tag;
+}
+
+/**
+ * 產生單一 Postgres 交易 SQL：一次刪除所有待刪列，並在交易內核對實際刪除筆數與金額總和（精確到分）；
+ * 任一不符立刻 RAISE EXCEPTION 整批 ROLLBACK。
+ */
+export function buildDeleteTransactionSql(rows) {
+  const normalized = (rows || []).map(r => ({
+    card_id: String(r.card_id),
+    provider: String(r.provider),
+    variant: String(r.variant ?? ''),
+    snapshot_date: dateOf(r),
+    amount_cents: Math.round(Number(r.amount) * 100)
+  }));
+  const expectedCount = normalized.length;
+  const expectedCents = normalized.reduce((sum, r) => sum + r.amount_cents, 0);
+  const payloadJson = JSON.stringify(normalized.map(({ card_id, provider, variant, snapshot_date }) => ({ card_id, provider, variant, snapshot_date })));
+  const tag = pickDollarTag(payloadJson, 'cs_del');
+  return `DO $$
+DECLARE
+  v_expected_count integer := ${expectedCount};
+  v_expected_cents bigint := ${expectedCents};
+  v_deleted_count integer;
+  v_deleted_cents bigint;
+BEGIN
+  WITH target AS (
+    SELECT x.card_id, x.provider, x.variant, x.snapshot_date::date AS snapshot_date
+    FROM jsonb_to_recordset(${tag}${payloadJson}${tag}::jsonb)
+      AS x(card_id text, provider text, variant text, snapshot_date text)
+  ),
+  deleted AS (
+    DELETE FROM public.price_snapshots s
+    USING target t
+    WHERE s.card_id = t.card_id
+      AND s.provider = t.provider
+      AND s.variant = t.variant
+      AND s.snapshot_date = t.snapshot_date
+    RETURNING s.amount
+  )
+  SELECT count(*)::integer, coalesce(round(sum(amount) * 100)::bigint, 0)
+    INTO v_deleted_count, v_deleted_cents
+  FROM deleted;
+
+  IF v_deleted_count <> v_expected_count OR v_deleted_cents <> v_expected_cents THEN
+    RAISE EXCEPTION 'DB_DELETE_VERIFY_MISMATCH: deleted % (expected %), cents % (expected %)',
+      v_deleted_count, v_expected_count, v_deleted_cents, v_expected_cents;
+  END IF;
+END $$;`;
+}
+
+/**
+ * 產生單一 Postgres 交易 SQL：一次還原備份 DB 列（含原始 created_at 與 observed_at），
+ * 並在交易內核對還原後所有目標主鍵在 price_snapshots 中的筆數、幣別、金額總和與 created_at 完全吻合；
+ * 任一不符立刻 RAISE EXCEPTION 整批 ROLLBACK。
+ */
+export function buildRestoreTransactionSql(rows) {
+  const normalized = (rows || []).map(r => ({
+    card_id: String(r.card_id),
+    provider: String(r.provider),
+    variant: String(r.variant ?? ''),
+    currency: String(r.currency),
+    snapshot_date: dateOf(r),
+    amount: amountOf(r),
+    observed_at: r.observed_at ?? null,
+    created_at: r.created_at ?? null
+  }));
+  const expectedCount = normalized.length;
+  const expectedCents = normalized.reduce((sum, r) => sum + Math.round(r.amount * 100), 0);
+  const payloadJson = JSON.stringify(normalized);
+  const tag = pickDollarTag(payloadJson, 'cs_res');
+  return `DO $$
+DECLARE
+  v_expected_count integer := ${expectedCount};
+  v_expected_cents bigint := ${expectedCents};
+  v_matched_count integer;
+  v_matched_cents bigint;
+BEGIN
+  WITH src AS (
+    SELECT
+      x.card_id,
+      x.provider,
+      x.variant,
+      x.currency,
+      x.snapshot_date::date AS snapshot_date,
+      x.amount::numeric(12,2) AS amount,
+      x.observed_at::timestamptz AS observed_at,
+      x.created_at::timestamptz AS created_at
+    FROM jsonb_to_recordset(${tag}${payloadJson}${tag}::jsonb)
+      AS x(card_id text, provider text, variant text, currency text, snapshot_date text, amount numeric, observed_at text, created_at text)
+  )
+  INSERT INTO public.price_snapshots (card_id, provider, variant, currency, snapshot_date, amount, observed_at, created_at)
+  SELECT card_id, provider, variant, currency, snapshot_date, amount, observed_at, coalesce(created_at, now())
+  FROM src
+  ON CONFLICT (card_id, provider, variant, snapshot_date) DO NOTHING;
+
+  WITH src AS (
+    SELECT
+      x.card_id,
+      x.provider,
+      x.variant,
+      x.currency,
+      x.snapshot_date::date AS snapshot_date,
+      x.amount::numeric(12,2) AS amount,
+      x.created_at::timestamptz AS created_at
+    FROM jsonb_to_recordset(${tag}${payloadJson}${tag}::jsonb)
+      AS x(card_id text, provider text, variant text, currency text, snapshot_date text, amount numeric, created_at text)
+  )
+  SELECT count(*)::integer, coalesce(round(sum(s.amount) * 100)::bigint, 0)
+    INTO v_matched_count, v_matched_cents
+  FROM public.price_snapshots s
+  JOIN src t
+    ON s.card_id = t.card_id
+   AND s.provider = t.provider
+   AND s.variant = t.variant
+   AND s.snapshot_date = t.snapshot_date
+   AND s.currency = t.currency
+   AND s.amount = t.amount
+   AND (t.created_at IS NULL OR s.created_at = t.created_at);
+
+  IF v_matched_count <> v_expected_count OR v_matched_cents <> v_expected_cents THEN
+    RAISE EXCEPTION 'DB_RESTORE_VERIFY_MISMATCH: matched % (expected %), cents % (expected %)',
+      v_matched_count, v_expected_count, v_matched_cents, v_expected_cents;
+  END IF;
+END $$;`;
 }

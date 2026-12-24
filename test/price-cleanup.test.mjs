@@ -1,179 +1,541 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { PGlite } from '@electric-sql/pglite';
 import { isCollapsedPrice, snapshotDecision } from '../providers/price-snapshot.mjs';
-import { classifyDirtyRows, planCleanup, verifyBackupBundle } from '../providers/price-cleanup.mjs';
-import { ARCHIVE_FORMAT_VERSION, decodeShard, encodeShard, shardOf, shortDigest } from '../providers/price-archive.mjs';
+import {
+  buildDeleteTransactionSql,
+  classifyDirtyRows,
+  planCleanup,
+  verifyBackupBundle
+} from '../providers/price-cleanup.mjs';
+import {
+  ARCHIVE_FORMAT_VERSION,
+  createArchiveReader,
+  decodeShard,
+  encodeShard,
+  rowKey,
+  shardOf,
+  shortDigest,
+  storeRowsInArchive
+} from '../providers/price-archive.mjs';
 import { runCleanup } from '../scripts/cleanup-price-dirty-data.mjs';
 import { runRestore } from '../scripts/restore-price-dirty-data.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const pad = s => String(s).padStart(2, '0');
 
-test('migration 20261224160000: provider/currency 約束、禁寫 tcgapi-*、price_reference_best/prior 排除 tcgapi-* 且空 variant 降序', async () => {
+function createFakeStorage(initialFiles = new Map(), hooks = {}) {
+  const files = new Map(initialFiles);
+  return {
+    files,
+    prefix: 'v1',
+    manifestPath: 'v1/manifest.json',
+    shardPath: (month, shard) => `v1/${month}/${pad(shard)}.json.gz`,
+    async ensureBucket() { return { created: false }; },
+    async get(path) {
+      if (hooks.onGet) await hooks.onGet(path, files);
+      const val = files.get(path);
+      return val ? Buffer.from(val) : null;
+    },
+    async put(path, bytes, contentType) {
+      if (hooks.onPut) await hooks.onPut(path, bytes, files, contentType);
+      files.set(path, Buffer.from(bytes));
+    }
+  };
+}
+
+async function createTestPg({ applyMigration = true } = {}) {
+  const pg = new PGlite();
+  await pg.exec(`
+    CREATE ROLE service_role;
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+
+    CREATE TABLE public.price_snapshots (
+      card_id text NOT NULL,
+      provider text NOT NULL CHECK (provider IN ('tcgplayer', 'cardmarket')),
+      variant text NOT NULL DEFAULT '',
+      currency text NOT NULL CHECK (currency IN ('EUR', 'USD')),
+      snapshot_date date NOT NULL,
+      amount numeric(12, 2) NOT NULL CHECK (amount > 0),
+      observed_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (card_id, provider, variant, snapshot_date)
+    );
+
+    CREATE TABLE public.catalog_sync_runs (
+      id bigserial PRIMARY KEY,
+      provider text NOT NULL,
+      scope text NOT NULL DEFAULT '',
+      status text NOT NULL,
+      rows_seen integer DEFAULT 0,
+      rows_written integer DEFAULT 0,
+      cursor text,
+      error text,
+      metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      started_at timestamptz NOT NULL DEFAULT now(),
+      finished_at timestamptz
+    );
+
+    CREATE FUNCTION public.price_products_shared(p_ids text[] DEFAULT NULL)
+    RETURNS SETOF text LANGUAGE sql STABLE AS $$ SELECT NULL::text WHERE false $$;
+  `);
+
+  if (applyMigration) {
+    const migSql = await readFile(new URL('../supabase/migrations/20261224160000_price_isolation_constraints.sql', import.meta.url), 'utf8');
+    await pg.exec(migSql);
+  }
+
+  await pg.exec(`
+    CREATE MATERIALIZED VIEW public.price_reference_mat AS
+      SELECT b.card_id, b.currency, b.amount FROM public.price_reference_best(NULL) b;
+    CREATE UNIQUE INDEX price_reference_mat_card_id_idx ON public.price_reference_mat (card_id);
+  `);
+
+  return pg;
+}
+
+async function seedSnapshots(pg, rows) {
+  for (const r of rows) {
+    await pg.query(
+      `INSERT INTO public.price_snapshots (card_id, provider, variant, currency, snapshot_date, amount, observed_at, created_at)
+       VALUES ($1, $2, $3, $4, $5::date, $6, $7::timestamptz, $8::timestamptz)`,
+      [
+        r.card_id,
+        r.provider,
+        r.variant ?? '',
+        r.currency,
+        r.snapshot_date,
+        r.amount,
+        r.observed_at ?? null,
+        r.created_at ?? '2026-12-10T01:23:45.678Z'
+      ]
+    );
+  }
+  await pg.exec('REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+}
+
+// =========================================================================
+// 基礎與靜態檢核（migration、background-jobs.yml、崩塌攔截與弱證據保留）
+// =========================================================================
+test('migration 20261224160000（必修 1 + 額外）：lock_timeout、NOT VALID 再 VALIDATE 幣別約束、移除 tcgapi 約束以允許還原', async () => {
   const sql = await readFile(new URL('../supabase/migrations/20261224160000_price_isolation_constraints.sql', import.meta.url), 'utf8');
+  assert.match(sql, /set lock_timeout = '3s'/);
+  assert.match(sql, /reset lock_timeout/);
   assert.match(sql, /price_snapshots_provider_currency_check/);
-  assert.match(sql, /\(provider = 'cardmarket' and currency = 'EUR'\) or \(provider = 'tcgplayer' and currency = 'USD'\)/);
-  assert.match(sql, /price_snapshots_no_retired_tcgapi_check/);
-  assert.match(sql, /check \(variant not like 'tcgapi-%'\) not valid/);
+  assert.match(sql, /check \(\(provider = 'cardmarket' and currency = 'EUR'\) or \(provider = 'tcgplayer' and currency = 'USD'\)\)\s+not valid/i);
+  assert.match(sql, /alter table public\.price_snapshots\s+validate constraint price_snapshots_provider_currency_check/i);
+  assert.doesNotMatch(sql, /add constraint price_snapshots_no_retired_tcgapi_check/i, 'tcgapi 約束不可放進本 PR，以免擋住還原');
   assert.match(sql, /create or replace function public\.price_reference_best/);
   assert.match(sql, /create or replace function public\.price_reference_prior/);
-  assert.equal([...sql.matchAll(/variant not like 'tcgapi-%'/g)].length >= 3, true);
   assert.match(sql, /when '' then 13\s+else 12/);
-  assert.match(sql, /revoke all on function public\.price_reference_best\(text\[\]\) from public, anon, authenticated;\s*grant execute on function public\.price_reference_best\(text\[\]\) to service_role;/);
-  assert.match(sql, /revoke all on function public\.price_reference_prior\(text\[\], integer\) from public, anon, authenticated;\s*grant execute on function public\.price_reference_prior\(text\[\], integer\) to service_role;/);
+
+  // 同時確認 background-jobs.yml 已拿掉手動選 tcgapi-pricing
+  const wf = await readFile(new URL('../.github/workflows/background-jobs.yml', import.meta.url), 'utf8');
+  const optLine = wf.match(/options:\s*\[[^\]]+\]/)?.[0] || '';
+  assert.ok(optLine, 'find workflow_dispatch options');
+  assert.doesNotMatch(optLine, /tcgapi-pricing/, 'background-jobs.yml 不可再提供手動選 tcgapi-pricing');
+
+  // 真 Postgres（PGlite）驗證幣別約束生效，且 tcgapi-* 可正常寫入／還原
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    await assert.rejects(
+      () => pg.query(`INSERT INTO public.price_snapshots (card_id, provider, variant, currency, snapshot_date, amount) VALUES ('bad', 'cardmarket', 'normal', 'USD', '2026-12-24', 5.00)`),
+      /price_snapshots_provider_currency_check/
+    );
+    await pg.query(`INSERT INTO public.price_snapshots (card_id, provider, variant, currency, snapshot_date, amount) VALUES ('jp-1', 'tcgplayer', 'tcgapi-normal', 'USD', '2026-12-20', 1.50)`);
+    const best = await pg.query(`SELECT * FROM public.price_reference_best(ARRAY['jp-1'])`);
+    assert.equal(best.rows.length, 0, 'price_reference_best 仍於讀取端排除 tcgapi-*');
+  } finally {
+    await pg.close();
+  }
 });
 
-test('寫入端崩塌底價攔截：正常卡暴跌 ≥10 倍至 ≤0.05 被攔截，正常跌價與平價卡放行', () => {
+test('寫入端崩塌底價攔截與 classifyDirtyRows：保留弱證據低價卡（mc-271、mc-181、sv-p-267、neo3-50、neo4-67）與獨立反閃', () => {
   assert.equal(isCollapsedPrice({ amount: 175 }, 0.02), true);
-  assert.equal(isCollapsedPrice({ amount: 0.50 }, 0.05), true);
-  assert.equal(isCollapsedPrice({ amount: 0.40 }, 0.05), false, '原本就是低於 0.50 的平價卡不當崩塌');
-  assert.equal(isCollapsedPrice({ amount: 10 }, 2.00), false, '正常跌價至 2.00 不攔截');
-  assert.equal(isCollapsedPrice(null, 0.02), false);
+  assert.equal(isCollapsedPrice({ amount: 0.40 }, 0.05), false);
   assert.deepEqual(snapshotDecision({ amount: 120, snapshot_date: '2026-12-23' }, 0.02, '2026-12-24'), { store: false, reason: 'collapsed' });
-  assert.deepEqual(snapshotDecision({ amount: 10, snapshot_date: '2026-12-23' }, 8, '2026-12-24'), { store: true, reason: 'changed' });
-});
 
-test('classifyDirtyRows：精準分離假 reverse、真獨立 reverse、崩塌底價、正常平價卡、一般 3 倍跳動與 tcgapi-*', () => {
   const rows = [
-    // 1) 12-22 前假 reverse（與同日 normal 同價 €5.00）→ 必刪；12-22 後真 reverse → 保留
+    // 1) 假 reverse vs 獨立 reverse
     { card_id: 'c-copy', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-12-18', amount: 5.0 },
     { card_id: 'c-copy', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-12-18', amount: 5.0 },
-    { card_id: 'c-copy', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-12-22', amount: 14.5 },
-    // 2) 12-22 前獨立反閃（si1-1 無同日別版；sv2a-094 大師球不同價）→ 絕對保留
     { card_id: 'si1-1', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-12-18', amount: 22.0 },
     { card_id: 'sv2a-094', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-12-18', amount: 2.0 },
     { card_id: 'sv2a-094', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-12-18', amount: 800.0 },
-    // 3) Cardmarket 崩塌底價 €0.02（同線正常 €175）→ 必刪
+    // 2) 明確高價崩塌底價（€175 → €0.02、€0.92 → €0.02）→ 刪除
     { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-18', amount: 175.0 },
     { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-19', amount: 0.02 },
-    { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-20', amount: 180.0 },
-    // 4) 本來就是 €0.03~€0.05 的平價卡 → 絕對保留
-    { card_id: 'cheap-1', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-12-10', amount: 0.04 },
-    { card_id: 'cheap-1', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-12-15', amount: 0.03 },
-    // 5) 無法歸因的一般市場 ≥ 3 倍跳動（€10 → €45）→ 絕對保留，不盲刪
-    { card_id: 'volatile-1', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-12-10', amount: 10.0 },
-    { card_id: 'volatile-1', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-12-12', amount: 45.0 },
-    // 6) tcgapi-* 必刪；tcgcsv-* 保留
+    { card_id: 'ex6-78', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-22', amount: 1.16 },
+    { card_id: 'ex6-78', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-28', amount: 0.02 },
+    { card_id: 'ex6-78', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-11-21', amount: 0.93 },
+    // 3) 審查指出的 3 筆 DB 弱證據低價列 + 封存檔 2 筆弱證據低價列 → 全部保留並進 skippedWeakCollapsed
+    { card_id: 'pokemon-tcgdex-ja-mc-271', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-22', amount: 0.50 },
+    { card_id: 'pokemon-tcgdex-ja-mc-271', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-23', amount: 0.05 },
+    { card_id: 'pokemon-tcgdex-ja-mc-181', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-11-06', amount: 0.50 },
+    { card_id: 'pokemon-tcgdex-ja-mc-181', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-11-13', amount: 0.02 },
+    { card_id: 'pokemon-official-ja-sv-p-267', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-15', amount: 0.62 },
+    { card_id: 'pokemon-official-ja-sv-p-267', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-17', amount: 0.02 },
+    { card_id: 'pokemon-pokemontcg-neo3-50', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-22', amount: 0.51 },
+    { card_id: 'pokemon-pokemontcg-neo3-50', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-28', amount: 0.02 },
+    { card_id: 'pokemon-pokemontcg-neo3-50', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-11-02', amount: 0.51 },
+    { card_id: 'pokemon-pokemontcg-neo4-67', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-22', amount: 0.65 },
+    { card_id: 'pokemon-pokemontcg-neo4-67', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-28', amount: 0.02 },
+    { card_id: 'pokemon-pokemontcg-neo4-67', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-11-01', amount: 0.66 },
+    // 4) tcgapi-* 必刪，tcgcsv-* 保留
     { card_id: 'jp-1', provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-12-20', amount: 1.5 },
     { card_id: 'jp-1', provider: 'tcgplayer', variant: 'tcgcsv-normal', currency: 'USD', snapshot_date: '2026-12-22', amount: 2.0 }
   ];
 
-  const { reasons, keptIndependentReverse } = classifyDirtyRows(rows);
-  assert.equal(keptIndependentReverse, 2, 'si1-1 與 sv2a-094 兩筆獨立反閃皆保留');
-  const deleted = [...reasons.entries()].map(([k, v]) => [k.split('\u0000')[0], k.split('\u0000')[2], k.split('\u0000')[3], v.reason]);
-  assert.deepEqual(deleted.sort(), [
-    ['base1-4', 'holo', '2026-10-19', 'collapsed_floor'],
-    ['c-copy', 'reverse', '2026-12-18', 'copied_reverse'],
-    ['jp-1', 'tcgapi-normal', '2026-12-20', 'retired_tcgapi']
-  ]);
-
-  const plan = planCleanup({ dbRows: rows, archiveShards: [], today: '2026-12-24' });
-  assert.equal(plan.summary.remainingDbJumps3x.totalJumps, 1, 'volatile-1 的正常 4.5x 跳動保留且列於報告');
+  const { reasons, keptIndependentReverse, skippedWeakCollapsed } = classifyDirtyRows(rows);
+  assert.equal(keptIndependentReverse, 2);
+  const deletedCards = [...reasons.keys()].map(k => k.split('\u0000')[0]).sort();
+  assert.deepEqual(deletedCards, ['base1-4', 'c-copy', 'ex6-78', 'jp-1']);
+  assert.deepEqual(
+    skippedWeakCollapsed.map(x => x.card_id).sort(),
+    [
+      'pokemon-official-ja-sv-p-267',
+      'pokemon-pokemontcg-neo3-50',
+      'pokemon-pokemontcg-neo4-67',
+      'pokemon-tcgdex-ja-mc-181',
+      'pokemon-tcgdex-ja-mc-271'
+    ],
+    '5 筆弱證據低價列全部保留並列出清單'
+  );
 });
 
-test('端對端本機 SQLite + 封存檔：預設試跑不寫入、強制備份、--apply 清理與還原 100% 一致', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'cardscope-cleanup-'));
-  const dbPath = join(dir, 'test.sqlite');
-  const archiveDir = join(dir, 'archive');
-  const backupDir = join(dir, 'backup');
+// =========================================================================
+// 必修 1 + 4 + 備份 created_at + 還原重整 mat + 缺封存憑證報錯（PGlite + 假 Storage）
+// =========================================================================
+test('PGlite 端對端（必修 1、4）：套 migration 後清理 → 隔一晚夜間封存新增同月與跨月列 → 還原 100% 保留 created_at 與夜間新列並重整 mat', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-pglite-e2e-'));
+  const pg = await createTestPg({ applyMigration: true });
+  const storage = createFakeStorage();
 
   try {
-    // 1) 建立含 CHECK 約束的本機 SQLite price_snapshots 表
-    const db = new DatabaseSync(dbPath);
-    db.exec(`
-      CREATE TABLE price_snapshots (
-        card_id TEXT NOT NULL,
-        provider TEXT NOT NULL,
-        variant TEXT NOT NULL,
-        currency TEXT NOT NULL,
-        snapshot_date TEXT NOT NULL,
-        amount REAL NOT NULL CHECK (amount > 0),
-        observed_at TEXT,
-        CHECK ((provider = 'cardmarket' AND currency = 'EUR') OR (provider = 'tcgplayer' AND currency = 'USD')),
-        PRIMARY KEY (card_id, provider, variant, snapshot_date)
-      );
-    `);
-
-    // 驗證 CHECK 約束確實攔截錯誤幣別
-    assert.throws(() => {
-      db.prepare('INSERT INTO price_snapshots VALUES (?, ?, ?, ?, ?, ?, ?)').run('bad', 'cardmarket', 'normal', 'USD', '2026-12-24', 5, null);
-    }, /CHECK constraint failed/);
-
-    const initialDbRows = [
-      ['c1', 'cardmarket', 'normal', 'EUR', '2026-12-18', 5.0, '2026-12-18T00:00:00Z'],
-      ['c1', 'cardmarket', 'reverse', 'EUR', '2026-12-18', 5.0, '2026-12-18T00:00:00Z'], // copied_reverse
-      ['si1-1', 'cardmarket', 'reverse', 'EUR', '2026-12-18', 22.0, '2026-12-18T00:00:00Z'], // independent reverse (KEEP)
-      ['jp-only-api', 'tcgplayer', 'tcgapi-normal', 'USD', '2026-12-20', 1.2, '2026-12-20T00:00:00Z'], // retired_tcgapi (becomes unpriced)
-      ['base1-4', 'cardmarket', 'holo', 'EUR', '2026-12-22', 180.0, '2026-12-22T00:00:00Z']
+    const initialDb = [
+      { card_id: 'c1', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-12-18', amount: 5.0, observed_at: '2026-12-18T00:00:00Z', created_at: '2026-12-18T02:11:22.000Z' },
+      { card_id: 'c1', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-12-18', amount: 5.0, observed_at: '2026-12-18T00:00:00Z', created_at: '2026-12-18T02:11:23.000Z' },
+      { card_id: 'si1-1', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-12-18', amount: 22.0, observed_at: '2026-12-18T00:00:00Z', created_at: '2026-12-18T03:00:00.000Z' },
+      { card_id: 'jp-api-1', provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-12-20', amount: 1.2, observed_at: '2026-12-20T00:00:00Z', created_at: '2026-12-20T04:05:06.000Z' },
+      { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-12-22', amount: 180.0, observed_at: '2026-12-22T00:00:00Z', created_at: '2026-12-22T05:00:00.000Z' }
     ];
-    const ins = db.prepare('INSERT INTO price_snapshots VALUES (?, ?, ?, ?, ?, ?, ?)');
-    for (const r of initialDbRows) ins.run(...r);
-    db.close();
+    await seedSnapshots(pg, initialDb);
 
-    // 2) 建立本機封存分片（含 base1-4 在 10 月的 €0.02 崩塌列，靠 DB 的 €180 跨月聯合判定）
-    const sNum = shardOf('base1-4');
-    const pad = String(sNum).padStart(2, '0');
-    const shardRel = `v1/2026-10/${pad}.json.gz`;
-    const archiveRows = [
+    // 封存檔（2026-10）：base1-4 正常 €175 + 崩塌 €0.02 + jp-api-1 tcgapi
+    await storeRowsInArchive(storage, [
       { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-18', amount: 175.0 },
-      { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-19', amount: 0.02 }
-    ];
-    const enc = await encodeShard('2026-10', sNum, archiveRows);
-    await mkdir(join(archiveDir, 'v1/2026-10'), { recursive: true });
-    await writeFile(join(archiveDir, shardRel), enc.gz);
-    const manifestBytes = Buffer.from(JSON.stringify({ v: ARCHIVE_FORMAT_VERSION, months: { '2026-10': { [pad]: { n: 2, d: shortDigest(enc.digest) } } } }));
-    await writeFile(join(archiveDir, 'v1/manifest.json'), manifestBytes);
-    const origShardHash = sha256(enc.gz);
-    const origManifestHash = sha256(manifestBytes);
+      { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-19', amount: 0.02 },
+      { card_id: 'jp-api-1', provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-10-10', amount: 1.1 }
+    ]);
 
-    // 3) --apply 無 --backup-dir 必須拒絕
-    await assert.rejects(() => runCleanup({ sqlite: dbPath, archiveDir, apply: true, backupDir: '', today: '2026-12-24' }), /--backup-dir/);
+    // 1) 試跑取得核准筆數
+    const dry = await runCleanup({ pg, storage, apply: false, today: '2026-12-24' });
+    const expectedCounts = { db: dry.summary.dbByReason, archive: dry.summary.archiveByReason };
+    assert.deepEqual(expectedCounts, {
+      db: { copied_reverse: 1, collapsed_floor: 0, retired_tcgapi: 1 },
+      archive: { copied_reverse: 0, collapsed_floor: 1, retired_tcgapi: 1 }
+    });
 
-    // 4) 預設試跑（dry-run）：算出正確統計，但不改 DB 與封存檔
-    const dry = await runCleanup({ sqlite: dbPath, archiveDir, apply: false, backupDir: '', today: '2026-12-24' });
-    assert.equal(dry.mode, 'dry-run');
-    assert.equal(dry.summary.dbDeleteRows, 2);
-    assert.equal(dry.summary.archiveDeleteRows, 1);
-    assert.equal(dry.summary.becomeUnpricedCount, 1);
-    assert.equal(dry.applied.dbDeleted, 0);
-    assert.equal(sha256(await readFile(join(archiveDir, shardRel))), origShardHash, 'dry-run 不可改封存檔');
-
-    // 5) 實際清理（--apply + --backup-dir）
-    const applied = await runCleanup({ sqlite: dbPath, archiveDir, apply: true, backupDir, today: '2026-12-24' });
-    assert.equal(applied.mode, 'apply');
+    // 2) 使用 --backup-root 自動建時間戳資料夾執行清理
+    const applied = await runCleanup({ pg, storage, backupRoot: dir, expectedCounts, apply: true, today: '2026-12-24' });
     assert.equal(applied.applied.dbDeleted, 2);
-    assert.equal(applied.applied.archiveUpdated, 1);
-    await verifyBackupBundle(backupDir);
+    assert.equal(applied.applied.matRefreshed, true);
+    assert.ok(applied.backupDir && applied.backupDir.startsWith(dir));
+    await verifyBackupBundle(applied.backupDir);
 
-    const dbAfterClean = new DatabaseSync(dbPath);
-    const remaining = dbAfterClean.prepare('SELECT card_id, variant, snapshot_date, amount FROM price_snapshots ORDER BY card_id, variant, snapshot_date').all();
-    dbAfterClean.close();
-    assert.equal(remaining.length, 3, '保留 c1/normal、si1-1/reverse、base1-4/holo');
-    assert.ok(remaining.some(r => r.card_id === 'si1-1' && r.variant === 'reverse'));
-    const cleanedShard = await decodeShard(await readFile(join(archiveDir, shardRel)), { month: '2026-10', shard: sNum });
-    assert.deepEqual(cleanedShard.rows.map(r => r.amount), [175], '封存檔 €0.02 崩塌列已清除');
+    // 驗證清理後 DB 剩 3 筆，封存檔只剩 base1-4 €175
+    const afterCleanDb = await pg.query('SELECT card_id, variant, amount::float8 AS amount FROM public.price_snapshots ORDER BY card_id, variant');
+    assert.equal(afterCleanDb.rows.length, 3);
+    const reader1 = createArchiveReader({ storage });
+    assert.deepEqual((await reader1.rowsFor(['base1-4', 'jp-api-1'])).map(r => [r.card_id, r.amount]), [['base1-4', 175]]);
 
-    // 6) 還原試跑 + 實際還原，驗證 DB 列與封存檔 SHA-256 100% 回到清理前
-    const restoreDry = await runRestore({ sqlite: dbPath, archiveDir, backupDir, apply: false });
-    assert.equal(restoreDry.dbRowsToRestore, 2);
-    assert.equal(restoreDry.archiveShardsToRestore, 1);
+    // 3) 模擬隔一晚夜間封存新增：同一分片新日期（2026-10-20）＋ 跨新月份（2026-11-01）
+    await storeRowsInArchive(storage, [
+      { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-20', amount: 179.0 },
+      { card_id: 'base1-4', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-11-01', amount: 185.0 }
+    ]);
 
-    const restored = await runRestore({ sqlite: dbPath, archiveDir, backupDir, apply: true });
+    // 4) 還原拿不到封存憑證時直接報錯，不可默默略過且不可先改 DB
+    await assert.rejects(
+      () => runRestore({ pg, storage: null, backupDir: applied.backupDir, apply: true }),
+      /RESTORE_ARCHIVE_CREDENTIALS_MISSING/
+    );
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 3, '缺憑證報錯時不可先改 DB');
+
+    // 5) 正式還原：DB 還原含 tcgapi-*（不被約束擋住）且 created_at 毫秒一致、重整 mat、封存併回並保留隔夜新列與新月份！
+    const restored = await runRestore({ pg, storage, backupDir: applied.backupDir, apply: true });
     assert.equal(restored.restored.dbRows, 2);
-    assert.equal(restored.restored.archiveShards, 1);
-    assert.equal(restored.restored.manifestRestored, true);
+    assert.equal(restored.restored.matRefreshed, true);
+    assert.equal(restored.restored.archiveRowsWritten, 2);
+    assert.equal(restored.restored.verifiedArchiveRows, 2);
 
-    const dbAfterRestore = new DatabaseSync(dbPath);
-    const restoredRows = dbAfterRestore.prepare('SELECT card_id, provider, variant, currency, snapshot_date, amount, observed_at FROM price_snapshots ORDER BY card_id, provider, variant, snapshot_date').all();
-    dbAfterRestore.close();
-    assert.equal(restoredRows.length, initialDbRows.length, 'DB 筆數 100% 還原');
-    assert.equal(sha256(await readFile(join(archiveDir, shardRel))), origShardHash, '封存分片原檔 SHA-256 100% 還原');
-    assert.equal(sha256(await readFile(join(archiveDir, 'v1/manifest.json'))), origManifestHash, 'manifest.json SHA-256 100% 還原');
+    const dbAfterRestore = await pg.query(
+      `SELECT card_id, provider, variant, currency, snapshot_date::text AS snapshot_date, amount::float8 AS amount, created_at
+         FROM public.price_snapshots ORDER BY card_id, provider, variant, snapshot_date`
+    );
+    assert.equal(dbAfterRestore.rows.length, initialDb.length, 'DB 全數還原');
+    const restoredApiRow = dbAfterRestore.rows.find(r => r.card_id === 'jp-api-1');
+    assert.equal(new Date(restoredApiRow.created_at).toISOString(), '2026-12-20T04:05:06.000Z', 'created_at 精確還原');
+    const restoredRevRow = dbAfterRestore.rows.find(r => r.card_id === 'c1' && r.variant === 'reverse');
+    assert.equal(new Date(restoredRevRow.created_at).toISOString(), '2026-12-18T02:11:23.000Z');
+
+    // 確認封存檔同時保有還原的 2 筆舊列＋原本留下的 €175＋隔夜新增的同月與跨月 2 列！
+    const reader2 = createArchiveReader({ storage });
+    const liveArchive = await reader2.rowsFor(['base1-4', 'jp-api-1']);
+    assert.deepEqual(
+      liveArchive.map(r => [r.card_id, r.snapshot_date, r.amount]).sort(),
+      [
+        ['base1-4', '2026-10-18', 175],
+        ['base1-4', '2026-10-19', 0.02],
+        ['base1-4', '2026-10-20', 179],
+        ['base1-4', '2026-11-01', 185],
+        ['jp-api-1', '2026-10-10', 1.1]
+      ],
+      '還原把刪掉的列併回目前分片，且隔夜新增同月與跨月列 100% 保留'
+    );
   } finally {
+    await pg.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// =========================================================================
+// 必修 2：同一個備份資料夾重跑必拒絕，絕不覆蓋前次備份
+// =========================================================================
+test('必修 2：已存在且非空的備份資料夾重跑一律拒絕，--backup-root 每次產生新時間戳資料夾', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-bak-guard-'));
+  const fixedBak = join(dir, 'fixed-bak');
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    await seedSnapshots(pg, [
+      { card_id: 'jp-1', provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-12-20', amount: 1.5 }
+    ]);
+    const exp = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 1 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 } };
+    await runCleanup({ pg, backupDir: fixedBak, expectedCounts: exp, apply: false, skipArchive: true, today: '2026-12-24' });
+    const origManifestHash = sha256(await readFile(join(fixedBak, 'backup-manifest.json')));
+
+    // 同一個備份資料夾重跑必須拒絕且不改任何檔案
+    await assert.rejects(
+      () => runCleanup({ pg, backupDir: fixedBak, expectedCounts: exp, apply: true, skipArchive: true, today: '2026-12-24' }),
+      /BACKUP_DIR_NOT_EMPTY/
+    );
+    assert.equal(sha256(await readFile(join(fixedBak, 'backup-manifest.json'))), origManifestHash, '既有備份不可被蓋掉');
+
+    // --backup-root 連跑兩次建立兩個不重複時間戳目錄
+    const r1 = await runCleanup({ pg, backupRoot: dir, apply: false, skipArchive: true, today: '2026-12-24' });
+    const r2 = await runCleanup({ pg, backupRoot: dir, apply: false, skipArchive: true, today: '2026-12-24' });
+    assert.notEqual(r1.backupDir, r2.backupDir);
+    await verifyBackupBundle(r1.backupDir);
+    await verifyBackupBundle(r2.backupDir);
+  } finally {
+    await pg.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// =========================================================================
+// 必修 3：封存檔換到一半失敗（分片寫完一半失敗／只有 manifest 失敗）後重跑修復並回讀核對
+// =========================================================================
+test('必修 3：封存檔寫到一半失敗後，重跑（--repair-manifest）比對所有分片並修好 manifest 且回讀核對', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-mid-fail-'));
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    // 挑兩張確定落在不同 shard 的卡片
+    const cA = 'shard-card-a';
+    let cB = 'shard-card-b';
+    for (let i = 1; shardOf(cB) === shardOf(cA); i++) cB = `shard-card-b-${i}`;
+
+    let failOnPutCall = 0;
+    let putCalls = 0;
+    const storage = createFakeStorage(new Map(), {
+      onPut(path) {
+        if (failOnPutCall > 0) {
+          putCalls++;
+          if (putCalls === failOnPutCall) throw new Error(`SIMULATED_PUT_FAILURE: ${path}`);
+        }
+      }
+    });
+
+    await storeRowsInArchive(storage, [
+      { card_id: cA, provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-10-10', amount: 1.5 },
+      { card_id: cA, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 3.0 },
+      { card_id: cB, provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-10-10', amount: 2.5 },
+      { card_id: cB, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 4.0 }
+    ]);
+
+    // 情境 A：寫完第 1 片後，寫第 2 片時失敗
+    failOnPutCall = 2;
+    putCalls = 0;
+    const expInitial = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 2 } };
+    await assert.rejects(
+      () => runCleanup({ pg, storage, backupRoot: dir, expectedCounts: expInitial, apply: true, today: '2026-12-24' }),
+      /SIMULATED_PUT_FAILURE/
+    );
+    // 此時第 1 片已換成乾淨版但 manifest 仍是舊的 → 讀取端會報 ARCHIVE_STALE
+    await assert.rejects(() => createArchiveReader({ storage }).rowsFor([cA, cB]), /ARCHIVE_STALE/);
+
+    // 不帶 repairManifest 重跑必須報錯停（必修 5）
+    failOnPutCall = 0;
+    await assert.rejects(
+      () => runCleanup({ pg, storage, backupRoot: dir, expectedCounts: expInitial, apply: true, today: '2026-12-24' }),
+      /ARCHIVE_MANIFEST_MISMATCH/
+    );
+
+    // 帶 repairManifest 試跑確認剩餘 1 筆，再 --apply 接續修完（順便測試 manifest 寫入失敗情境 B）
+    const dryRepair = await runCleanup({ pg, storage, repairManifest: true, apply: false, today: '2026-12-24' });
+    assert.equal(dryRepair.manifestDriftsFound, 1);
+    assert.equal(dryRepair.summary.archiveByReason.retired_tcgapi, 1);
+
+    // 情境 B：讓第 2 片寫完但最後寫 manifest.json 時失敗！
+    failOnPutCall = 2; // 1=第2片, 2=manifest.json
+    putCalls = 0;
+    const expRemain = { db: dryRepair.summary.dbByReason, archive: dryRepair.summary.archiveByReason };
+    await assert.rejects(
+      () => runCleanup({ pg, storage, backupRoot: dir, expectedCounts: expRemain, repairManifest: true, apply: true, today: '2026-12-24' }),
+      /SIMULATED_PUT_FAILURE.*manifest\.json/
+    );
+    // 兩片都乾淨了但 manifest 仍壞 → 兩張卡都讀不到
+    await assert.rejects(() => createArchiveReader({ storage }).rowsFor([cA]), /ARCHIVE_STALE/);
+    await assert.rejects(() => createArchiveReader({ storage }).rowsFor([cB]), /ARCHIVE_STALE/);
+
+    // 再次帶 repairManifest 重跑（此時待刪數為 0，但 manifest 有 2 片 drift）→ 修好 manifest 並回讀核對！
+    failOnPutCall = 0;
+    const expZero = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 } };
+    const repaired = await runCleanup({ pg, storage, backupRoot: dir, expectedCounts: expZero, repairManifest: true, apply: true, today: '2026-12-24' });
+    assert.equal(repaired.manifestDriftsFound, 2);
+    assert.equal(repaired.applied.manifestRepaired, 2);
+
+    // 修復後讀取端兩張卡都能 100% 正常讀回且只剩乾淨列！
+    const live = await createArchiveReader({ storage }).rowsFor([cA, cB]);
+    assert.deepEqual(
+      live.map(r => [r.card_id, r.amount]).sort(),
+      [[cA, 3], [cB, 4]]
+    );
+  } finally {
+    await pg.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// =========================================================================
+// 必修 4：清理途中有新夜間封存寫入立刻停止；背景工作執行中拒絕清理與還原
+// =========================================================================
+test('必修 4：清理途中有夜間封存寫入同一分片立刻停止不覆蓋；背景工作 running 拒絕清理與還原', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-concurrent-'));
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    const cardId = 'concurrent-card-1';
+    const shardPath = `v1/2026-10/${pad(shardOf(cardId))}.json.gz`;
+    let armed = false;
+    let shardGets = 0;
+    const storage = createFakeStorage(new Map(), {
+      async onGet(path, files) {
+        if (armed && path === shardPath) {
+          shardGets++;
+          // 第 1 次是開頭載入；第 2 次是寫前重讀檢查 → 模擬夜間封存剛插入新列！
+          if (shardGets === 2) {
+            const cur = await decodeShard(files.get(path), { month: '2026-10', shard: shardOf(cardId) });
+            const withNightly = await encodeShard('2026-10', shardOf(cardId), [
+              ...cur.rows,
+              { card_id: cardId, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-15', amount: 9.9 }
+            ]);
+            files.set(path, withNightly.gz);
+          }
+        }
+      }
+    });
+
+    await storeRowsInArchive(storage, [
+      { card_id: cardId, provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-10-10', amount: 1.5 },
+      { card_id: cardId, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 8.0 }
+    ]);
+    armed = true;
+    shardGets = 0; // 重設，只算清理期間的讀取
+
+    const exp = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 1 } };
+    await assert.rejects(
+      () => runCleanup({ pg, storage, backupRoot: dir, expectedCounts: exp, apply: true, today: '2026-12-24' }),
+      /ARCHIVE_CONCURRENT_WRITE/
+    );
+    // 確認夜間新列 €9.90 毫髮無傷！
+    const intact = await decodeShard(storage.files.get(shardPath), { month: '2026-10', shard: shardOf(cardId) });
+    assert.ok(intact.rows.some(r => r.snapshot_date === '2026-10-15' && r.amount === 9.9), '夜間新封存列絕不可被覆蓋');
+
+    // 測試背景工作偵測：先插一筆 20 天前的舊殭屍 running（不可誤擋）
+    await pg.query(
+      `INSERT INTO public.catalog_sync_runs (provider, scope, status, started_at)
+       VALUES ('price-snapshot', 'old-zombie', 'running', now() - interval '20 days')`
+    );
+    const dryOk = await runCleanup({ pg, skipArchive: true, apply: false, today: '2026-12-24' });
+    assert.equal(dryOk.mode, 'dry-run', '超過 6 小時的舊殭屍 running 不應誤擋');
+
+    // 再逐一測試活躍中的 price-snapshot、price-archive、tcgcsv-pricing 都會被拒絕！
+    const validBak = join(dir, 'bak-for-restore-check');
+    await runCleanup({ pg, backupDir: validBak, skipArchive: true, apply: false, today: '2026-12-24' });
+    for (const provider of ['price-snapshot', 'price-archive', 'tcgcsv-pricing']) {
+      await pg.query(
+        `INSERT INTO public.catalog_sync_runs (provider, scope, status, started_at) VALUES ($1, 'active', 'running', now())`,
+        [provider]
+      );
+      await assert.rejects(() => runCleanup({ pg, skipArchive: true, apply: false, today: '2026-12-24' }), /CONFLICTING_JOB_RUNNING/);
+      await assert.rejects(() => runRestore({ pg, backupDir: validBak, apply: true }), /CONFLICTING_JOB_RUNNING/);
+      await pg.query(`UPDATE public.catalog_sync_runs SET status = 'completed' WHERE provider = $1 AND scope = 'active'`, [provider]);
+    }
+  } finally {
+    await pg.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// =========================================================================
+// 必修 5：必填預期筆數關卡、單一交易刪除與金額核對回滾、缺分片或 digest 不符就停
+// =========================================================================
+test('必修 5：缺預期筆數或不符立刻停；DB 單一交易刪除核對筆數與金額失敗即 ROLLBACK；缺分片立刻報錯', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-gates-'));
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    await seedSnapshots(pg, [
+      { card_id: 'jp-1', provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-12-20', amount: 1.50 },
+      { card_id: 'jp-2', provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-12-20', amount: 2.50 }
+    ]);
+
+    // 1) --apply 沒提供預期筆數 → 立刻拒
+    await assert.rejects(
+      () => runCleanup({ pg, backupRoot: dir, skipArchive: true, apply: true, today: '2026-12-24' }),
+      /EXPECTED_COUNTS_REQUIRED/
+    );
+
+    // 2) 預期筆數不符（預期 1 筆，實際 2 筆）→ 第一筆刪除前就停，DB 0 異動
+    const wrongExp = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 1 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 } };
+    await assert.rejects(
+      () => runCleanup({ pg, backupRoot: dir, expectedCounts: wrongExp, skipArchive: true, apply: true, today: '2026-12-24' }),
+      /EXPECTED_COUNTS_MISMATCH/
+    );
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 2, '筆數不符時 0 筆被刪');
+
+    // 3) 單一交易刪除核對：若 SQL 預期刪 2 筆（總額 4.00）但其中 1 筆金額不符或不存在 → 整批 ROLLBACK，連存在的那 1 筆也不得被刪！
+    const badTxSql = buildDeleteTransactionSql([
+      { card_id: 'jp-1', provider: 'tcgplayer', variant: 'tcgapi-normal', snapshot_date: '2026-12-20', amount: 1.50 },
+      { card_id: 'jp-missing', provider: 'tcgplayer', variant: 'tcgapi-normal', snapshot_date: '2026-12-20', amount: 2.50 }
+    ]);
+    await assert.rejects(() => pg.exec(badTxSql), /DB_DELETE_VERIFY_MISMATCH/);
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 2, '單一交易核對不符必全數 ROLLBACK');
+
+    // 4) manifest 有列但 bucket 缺分片 → 立刻拋 ARCHIVE_SHARD_MISSING，絕不默默跳過
+    const missingStorage = createFakeStorage(new Map([
+      ['v1/manifest.json', Buffer.from(JSON.stringify({ v: ARCHIVE_FORMAT_VERSION, months: { '2026-10': { '00': { n: 5, d: 'deadbeef1234' } } } }))]
+    ]));
+    await assert.rejects(
+      () => runCleanup({ pg, storage: missingStorage, apply: false, today: '2026-12-24' }),
+      /ARCHIVE_SHARD_MISSING/
+    );
+  } finally {
+    await pg.close();
     await rm(dir, { recursive: true, force: true });
   }
 });

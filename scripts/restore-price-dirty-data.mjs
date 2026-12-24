@@ -1,27 +1,30 @@
 #!/usr/bin/env node
-// 價格髒資料清理還原腳本（PR B）：
+// 價格髒資料清理還原腳本（PR B，審查修正版）：
 // - 預設試跑（dry-run）：驗證 --backup-dir 內所有檔案的 SHA-256 與筆數，不寫入任何資料。
-// - 加 --apply：從本機備份包完整還原 DB 被刪列與原始 price-archive 分片及 manifest.json，並二次驗證筆數與 SHA-256。
-// - 支援遠端 Supabase 模式與本機實測模式（--sqlite <db.sqlite> --archive-dir <dir>）。
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+// - 執行前檢查 catalog_sync_runs，偵測到 price-snapshot、price-archive 或 tcgcsv-pricing 正在跑就拒絕執行。
+// - 備份含封存列但拿不到封存憑證時直接報錯，絕不默默略過。
+// - 資料庫還原在單一 Postgres 交易（DO $$ ... END $$）內還原所有欄位（含原始 created_at）並核對筆數與總金額，完成後重整 price_reference_mat。
+// - 封存檔還原改為「把刪掉的列併回目前分片」（storeRowsInArchive），絕不整檔覆寫，保留清理後隔夜夜間封存新增的列與新月份，並回讀驗證。
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
-import { verifyBackupBundle } from '../providers/price-cleanup.mjs';
-import { createArchiveStorage } from '../providers/price-archive.mjs';
+import { buildRestoreTransactionSql, verifyBackupBundle } from '../providers/price-cleanup.mjs';
+import { createArchiveReader, createArchiveStorage, rowKey, storeRowsInArchive } from '../providers/price-archive.mjs';
+import { assertNoConflictingJobsRunning, createLocalArchiveStorage } from './cleanup-price-dirty-data.mjs';
 
 const DEFAULT_PROJECT_REF = 'ubiaftrvmywwmifqzmik';
-const INSERT_BATCH = 200;
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function parseArgs(argv) {
-  const opts = { apply: false, backupDir: '', sqlite: '', archiveDir: '', projectRef: process.env.SUPABASE_PROJECT_REF || DEFAULT_PROJECT_REF };
+  const opts = {
+    apply: false,
+    backupDir: '',
+    archiveDir: '',
+    projectRef: process.env.SUPABASE_PROJECT_REF || DEFAULT_PROJECT_REF
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--apply') opts.apply = true;
     else if (a === '--backup-dir') opts.backupDir = argv[++i] || '';
-    else if (a === '--sqlite') opts.sqlite = argv[++i] || '';
     else if (a === '--archive-dir') opts.archiveDir = argv[++i] || '';
     else if (a === '--project-ref') opts.projectRef = argv[++i] || opts.projectRef;
     else if (a === '--help' || a === '-h') opts.help = true;
@@ -29,18 +32,15 @@ function parseArgs(argv) {
   return opts;
 }
 
-function createLocalArchiveStorage(dir) {
-  return {
-    manifestPath: 'v1/manifest.json',
-    async get(relPath) {
-      try { return await readFile(join(dir, relPath)); } catch { return null; }
-    },
-    async put(relPath, bytes) {
-      const full = join(dir, relPath);
-      await mkdir(dirname(full), { recursive: true });
-      await writeFile(full, bytes);
-    }
-  };
+async function mgmtQuery(projectRef, token, sql) {
+  const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: sql })
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`MGMT_SQL_${res.status}: ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : [];
 }
 
 async function resolveServiceKey(projectRef, token) {
@@ -58,91 +58,104 @@ async function resolveServiceKey(projectRef, token) {
 }
 
 export async function runRestore(opts) {
+  const now = opts.now || (() => new Date());
   if (!opts.backupDir) throw new Error('必須提供 --backup-dir <本機備份目錄>。');
   const manifest = await verifyBackupBundle(opts.backupDir);
   const dbEntry = manifest.files.find(f => f.kind === 'db_rows');
   const dbRows = dbEntry ? JSON.parse(await readFile(join(opts.backupDir, dbEntry.relPath), 'utf8')) : [];
+  const archiveDeletedEntry = manifest.files.find(f => f.kind === 'archive_deleted_rows');
   const shardEntries = manifest.files.filter(f => f.kind === 'archive_shard');
-  const manifestEntry = manifest.files.find(f => f.kind === 'archive_manifest');
+
+  if (!archiveDeletedEntry && shardEntries.length > 0) {
+    throw new Error('RESTORE_UNSAFE_BACKUP_VERSION: 舊版備份缺少 archive-deleted-rows.json，禁止整檔覆寫以免蓋掉夜間新封存列。');
+  }
+  const archiveDeletedRows = archiveDeletedEntry
+    ? JSON.parse(await readFile(join(opts.backupDir, archiveDeletedEntry.relPath), 'utf8'))
+    : [];
 
   const result = {
     mode: opts.apply ? 'apply' : 'dry-run',
     backupDir: opts.backupDir,
     verifiedFiles: manifest.files.length,
     dbRowsToRestore: dbRows.length,
-    archiveShardsToRestore: shardEntries.length,
-    hasManifestToRestore: Boolean(manifestEntry),
-    restored: { dbRows: 0, archiveShards: 0, manifestRestored: false, verifiedChecksums: 0 }
+    archiveRowsToRestore: archiveDeletedRows.length,
+    restored: {
+      dbRows: 0,
+      matRefreshed: false,
+      archiveRowsWritten: 0,
+      archiveRowsAlready: 0,
+      archiveFilesUpdated: 0,
+      verifiedArchiveRows: 0
+    }
   };
 
   if (!opts.apply) return result;
 
-  if (opts.sqlite) {
-    const db = new DatabaseSync(opts.sqlite);
-    const ins = db.prepare(`
-      INSERT OR REPLACE INTO price_snapshots (card_id, provider, variant, currency, snapshot_date, amount, observed_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    db.exec('BEGIN');
-    try {
-      for (const row of dbRows) {
-        ins.run(row.card_id, row.provider, row.variant ?? '', row.currency, String(row.snapshot_date).slice(0, 10), Number(row.amount), row.observed_at ?? null);
-        result.restored.dbRows++;
-      }
-      db.exec('COMMIT');
-    } catch (err) {
-      db.exec('ROLLBACK');
-      throw err;
-    }
-    db.close();
+  const pg = opts.pg || null;
+  let remoteCreds = null;
+  let storage = opts.storage || null;
+
+  if (pg) {
+    await assertNoConflictingJobsRunning({ pg, now });
+    if (!storage && opts.archiveDir) storage = createLocalArchiveStorage(opts.archiveDir);
   } else {
-    const creds = await resolveServiceKey(opts.projectRef, process.env.SUPABASE_ACCESS_TOKEN || '');
-    if (!creds) throw new Error('找不到 Supabase 連線憑證。');
-    for (let i = 0; i < dbRows.length; i += INSERT_BATCH) {
-      const batch = dbRows.slice(i, i + INSERT_BATCH).map(r => ({
-        card_id: r.card_id,
-        provider: r.provider,
-        variant: r.variant ?? '',
-        currency: r.currency,
-        snapshot_date: String(r.snapshot_date).slice(0, 10),
-        amount: Number(r.amount),
-        observed_at: r.observed_at ?? null
-      }));
-      const res = await fetch(`${creds.baseUrl}/rest/v1/price_snapshots?on_conflict=card_id,provider,variant,snapshot_date`, {
-        method: 'POST',
-        headers: { apikey: creds.key, Authorization: `Bearer ${creds.key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(batch)
-      });
-      if (!res.ok) throw new Error(`RESTORE_DB_${res.status}: ${(await res.text()).slice(0, 200)}`);
-      result.restored.dbRows += batch.length;
-    }
+    const token = process.env.SUPABASE_ACCESS_TOKEN || '';
+    remoteCreds = await resolveServiceKey(opts.projectRef, token);
+    if (!remoteCreds) throw new Error('找不到 Supabase 連線憑證（需 SUPABASE_URL + SUPABASE_SERVICE_KEY 或 SUPABASE_ACCESS_TOKEN）。');
+    await assertNoConflictingJobsRunning({ remoteCreds, now });
+    if (!storage) storage = createArchiveStorage({ baseUrl: remoteCreds.baseUrl, key: remoteCreds.key });
   }
 
-  if (shardEntries.length || manifestEntry) {
-    let storage = null;
-    if (opts.sqlite && opts.archiveDir) {
-      storage = createLocalArchiveStorage(opts.archiveDir);
-    } else if (!opts.sqlite) {
-      const creds = await resolveServiceKey(opts.projectRef, process.env.SUPABASE_ACCESS_TOKEN || '');
-      if (creds) storage = createArchiveStorage({ baseUrl: creds.baseUrl, key: creds.key });
+  // 動資料庫之前先確認封存憑證齊全，拿不到立刻報錯，絕不默默略過
+  if (archiveDeletedRows.length > 0 && !storage) {
+    throw new Error('RESTORE_ARCHIVE_CREDENTIALS_MISSING: 備份含需還原的封存列，但找不到封存 Storage 連線憑證或 --archive-dir。');
+  }
+
+  // 1) 資料庫單一交易還原（含原始 created_at 與金額核對）
+  if (dbRows.length > 0) {
+    const restoreSql = buildRestoreTransactionSql(dbRows);
+    if (pg) {
+      await pg.exec(restoreSql);
+    } else {
+      const token = process.env.SUPABASE_ACCESS_TOKEN || '';
+      if (!token) throw new Error('遠端 --apply 還原 DB 列（含 created_at 與單一交易核對）需要 SUPABASE_ACCESS_TOKEN。');
+      await mgmtQuery(opts.projectRef, token, restoreSql);
     }
-    if (storage) {
-      for (const entry of shardEntries) {
-        const bytes = await readFile(join(opts.backupDir, entry.relPath));
-        await storage.put(entry.storagePath, bytes, 'application/gzip');
-        const back = await storage.get(entry.storagePath);
-        if (!back || sha256(back) !== entry.sha256) throw new Error(`RESTORE_VERIFY_FAILED: ${entry.storagePath}`);
-        result.restored.archiveShards++;
-        result.restored.verifiedChecksums++;
+    result.restored.dbRows = dbRows.length;
+  }
+
+  // 2) 重整 price_reference_mat
+  if (pg) {
+    const matExists = await pg.query(`SELECT 1 FROM pg_matviews WHERE schemaname = 'public' AND matviewname = 'price_reference_mat'`);
+    if (matExists?.rows?.length) {
+      await pg.exec('REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+      result.restored.matRefreshed = true;
+    }
+  } else if (dbRows.length > 0) {
+    const token = process.env.SUPABASE_ACCESS_TOKEN || '';
+    if (!token) throw new Error('遠端重整 price_reference_mat 需要 SUPABASE_ACCESS_TOKEN。');
+    await mgmtQuery(opts.projectRef, token, 'REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+    result.restored.matRefreshed = true;
+  }
+
+  // 3) 封存檔合併還原：把被刪掉的列併回目前最新分片，不覆蓋夜間新封存與新月份
+  if (archiveDeletedRows.length > 0) {
+    const stored = await storeRowsInArchive(storage, archiveDeletedRows);
+    result.restored.archiveRowsWritten = stored.rowsWritten;
+    result.restored.archiveRowsAlready = stored.rowsAlready;
+    result.restored.archiveFilesUpdated = stored.filesWritten;
+
+    // 回讀驗證：透過真正的 ArchiveReader 確認每筆還原列皆可讀回且金額與幣別一致
+    const reader = createArchiveReader({ storage });
+    const cardIds = [...new Set(archiveDeletedRows.map(r => r.card_id))];
+    const liveRows = await reader.rowsFor(cardIds);
+    const liveByKey = new Map(liveRows.map(r => [rowKey(r), r]));
+    for (const expectedRow of archiveDeletedRows) {
+      const got = liveByKey.get(rowKey(expectedRow));
+      if (!got || Number(got.amount) !== Math.round(Number(expectedRow.amount) * 100) / 100 || got.currency !== expectedRow.currency) {
+        throw new Error(`RESTORE_ARCHIVE_VERIFY_FAILED: ${expectedRow.card_id} ${expectedRow.snapshot_date}`);
       }
-      if (manifestEntry) {
-        const bytes = await readFile(join(opts.backupDir, manifestEntry.relPath));
-        await storage.put(storage.manifestPath, bytes, 'application/json');
-        const back = await storage.get(storage.manifestPath);
-        if (!back || sha256(back) !== manifestEntry.sha256) throw new Error('RESTORE_VERIFY_FAILED: manifest.json');
-        result.restored.manifestRestored = true;
-        result.restored.verifiedChecksums++;
-      }
+      result.restored.verifiedArchiveRows++;
     }
   }
 
@@ -152,7 +165,7 @@ export async function runRestore(opts) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log('Usage: node scripts/restore-price-dirty-data.mjs --backup-dir <dir> [--apply] [--sqlite <db>] [--archive-dir <dir>]');
+    console.log('Usage: node scripts/restore-price-dirty-data.mjs --backup-dir <dir> [--apply] [--archive-dir <dir>]');
     process.exit(0);
   }
   const result = await runRestore(opts);

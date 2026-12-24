@@ -1,7 +1,10 @@
 -- 價格隔離硬約束與讀取規則對齊（PR B，2026-12-24）：
--- 1. 強制 provider 與 currency 一對一（Cardmarket=EUR、TCGplayer=USD），避免幣別誤寫。
--- 2. 禁止新寫入已停用且限非商業的 tcgapi-* 來源（NOT VALID 讓既有列可先安全上線，待清理腳本完成後再 VALIDATE）。
--- 3. 更新 price_reference_best 與 price_reference_prior：排除 tcgapi-*，並將未標示版本（variant = ''）優先序降到所有具名版本之後，與前端／走勢圖排序完全一致。
+-- 1. 全程套用 lock_timeout = '3s'，避免等鎖時堵住正式站查詢（建議避開每小時 40 分的 price_reference_mat 重整）。
+-- 2. 強制 provider 與 currency 一對一（Cardmarket=EUR、TCGplayer=USD），採 NOT VALID 先加約束再 VALIDATE CONSTRAINT（僅持 SHARE UPDATE EXCLUSIVE，不鎖讀寫）。
+-- 3. tcgapi-* 禁寫約束（price_snapshots_no_retired_tcgapi_check）拆成另一支後續 migration，不放進本 PR，避免清理後觀察期內無法還原備份。
+-- 4. 更新 price_reference_best 與 price_reference_prior：排除 tcgapi-*，並將未標示版本（variant = ''）優先序降到所有具名版本之後，與前端／走勢圖排序完全一致。
+
+set lock_timeout = '3s';
 
 do $$
 begin
@@ -12,19 +15,13 @@ begin
   ) then
     alter table public.price_snapshots
       add constraint price_snapshots_provider_currency_check
-      check ((provider = 'cardmarket' and currency = 'EUR') or (provider = 'tcgplayer' and currency = 'USD'));
-  end if;
-
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.price_snapshots'::regclass
-      and conname = 'price_snapshots_no_retired_tcgapi_check'
-  ) then
-    alter table public.price_snapshots
-      add constraint price_snapshots_no_retired_tcgapi_check
-      check (variant not like 'tcgapi-%') not valid;
+      check ((provider = 'cardmarket' and currency = 'EUR') or (provider = 'tcgplayer' and currency = 'USD'))
+      not valid;
   end if;
 end $$;
+
+alter table public.price_snapshots
+  validate constraint price_snapshots_provider_currency_check;
 
 create or replace function public.price_reference_best(p_ids text[] default null::text[])
  returns table(card_id text, variant text, currency text, amount numeric, snapshot_date date, observed_at timestamp with time zone)
@@ -94,5 +91,7 @@ revoke all on function public.price_reference_best(text[]) from public, anon, au
 grant execute on function public.price_reference_best(text[]) to service_role;
 revoke all on function public.price_reference_prior(text[], integer) from public, anon, authenticated;
 grant execute on function public.price_reference_prior(text[], integer) to service_role;
+
+reset lock_timeout;
 
 notify pgrst, 'reload schema';
