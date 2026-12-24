@@ -121,6 +121,7 @@ import {
   normalizeSearch,
   onePieceImageTarget,
   pokemonProductNameZh,
+  dropCopiedReversePrices,
   priceHistoryCardIds,
   productFeedMeta,
   providerStatusFromEnv,
@@ -1085,7 +1086,7 @@ const priceHistoryNote=series=>{const names=[...new Set((series||[]).map(x=>PRIC
 // TCG API、TCGCSV 轉來的 TCGplayer 價（variant 'tcgapi-…'、'tcgcsv-…'）在這裡去掉前綴，前端才對得到 market 紀錄、翻得出中文版本名；和 referencePriceFromRow 一致。
 function buildPriceHistory(rows,{card,requestedId,fx,now=Date.now()}){
   const groups=new Map(),regionOf=cardId=>(card?.printings||[]).find(p=>p.cardId===cardId)?.region||(card?.id===cardId?card.region:null)||null;
-  for(const row of rows||[]){const amount=Number(row.amount);if(!row?.card_id||!row.snapshot_date||!Number.isFinite(amount))continue;const variant=row.provider==='tcgplayer'?String(row.variant||'').replace(/^tcg(api|csv)-/,''):row.variant||'',key=JSON.stringify([row.card_id,row.provider,variant,row.currency]);let group=groups.get(key);if(!group){group={cardId:row.card_id,region:regionOf(row.card_id),provider:row.provider,variant,currency:row.currency,points:[]};groups.set(key,group)}group.points.push({date:String(row.snapshot_date).slice(0,10),amount,amountTwd:amountToTwd(amount,row.currency,fx),observedAt:row.observed_at||null})}
+  for(const row of dropCopiedReversePrices(rows)){const amount=Number(row.amount);if(!row?.card_id||!row.snapshot_date||!Number.isFinite(amount))continue;const variant=row.provider==='tcgplayer'?String(row.variant||'').replace(/^tcg(api|csv)-/,''):row.variant||'',key=JSON.stringify([row.card_id,row.provider,variant,row.currency]);let group=groups.get(key);if(!group){group={cardId:row.card_id,region:regionOf(row.card_id),provider:row.provider,variant,currency:row.currency,points:[]};groups.set(key,group)}group.points.push({date:String(row.snapshot_date).slice(0,10),amount,amountTwd:amountToTwd(amount,row.currency,fx),observedAt:row.observed_at||null})}
   const series=[...groups.values()].map(g=>({...g,points:g.points.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}));
   const cmp=(x,y)=>x<y?-1:x>y?1:0;series.sort((a,b)=>(b.cardId===requestedId)-(a.cardId===requestedId)||b.points.length-a.points.length||cmp(b.points.at(-1).date,a.points.at(-1).date)||cmp(a.cardId+a.provider+a.variant,b.cardId+b.provider+b.variant));
   const from=new Date(now-PRICE_HISTORY_DAYS*86400000).toISOString().slice(0,10);return {series,meta:{exchangeRates:fx,note:priceHistoryNote(series),windowDays:PRICE_HISTORY_DAYS,from,events:marketEventsFor(card?.game,from,now),generatedAt:new Date(now).toISOString()}};
