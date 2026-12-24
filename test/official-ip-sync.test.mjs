@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { collectDragonballFw, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, syncWeissFrieren, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSetCode } from '../providers/official-ip-sync.mjs';
+import { collectDragonballFw, fwPromoMoves, FRIEREN_TITLE, FRIEREN_TITLE_EN, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, parseWeissEnExpansions, syncWeissFrieren, WEISS_TITLES, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSeriesRow, weissSetCode } from '../providers/official-ip-sync.mjs';
 
 const haikyuuItem = (ID, card_no, name, extra = {}) => ({ ID: String(ID), card_no, name, name_ruby: 'ひなた しょうよう', product_type: card_no.split('-').slice(0, 2).join('-'), vobarity: 'P', image_end: 'P', category: 'CHARACTER', position: 'MB', affiliation: '烏野·1年', ...extra });
 
@@ -55,6 +55,21 @@ test('排球少年同步只新增資料庫沒有的卡，既有卡不寫入，�
   assert.equal(runs.at(-1).body.status, 'completed');
 });
 
+test('排球少年：官方重編 ID（新 ID 的卡號＋稀有度已在庫裡）不當新卡寫入，只回報', async () => {
+  // 2026-11 官方把 HV-P04-005 從 ID 1074 改成 1231：舊同步把 1231 當新卡寫入，網站出現兩張
+  const items = [haikyuuItem(1231, 'HV-P04-005', '西谷 夕', { vobarity: 'R' }), haikyuuItem(1300, 'HV-P05-001', '新卡', { vobarity: 'R' })];
+  const fetchJson = async url => url.includes('master.php') ? { series: [] } : { items, count: 2 };
+  const { db, posts, runs } = mockDb({
+    '/tcg_cards': [{ id: 'haikyuu-1074', official_card_number: 'HV-P04-005', name_ja: '西谷 夕', rarity: 'R' }],
+    '/tcg_printings': [{ id: 9, provider_id: '1074' }]
+  });
+  const stats = await syncHaikyuu(db, { fetchJson, delay: 0 });
+  assert.deepEqual(posts.map(p => [p.path.split('?')[0], p.rows.map(r => r.id || r.provider_id)]), [['/tcg_cards', ['haikyuu-1300']], ['/tcg_printings', ['1300']]]);
+  assert.deepEqual(stats.metadata.renumbered, [{ id: 'haikyuu-1231', storedId: 'haikyuu-1074', number: 'HV-P04-005', rarity: 'R' }]);
+  assert.equal(stats.metadata.renumberedCount, 1);
+  assert.equal(runs.at(-1).body.status, 'completed');
+});
+
 test('官方總數與實際取得張數不同時停止，不寫入', async () => {
   const fetchJson = async url => url.includes('master.php') ? { series: [] } : { items: [haikyuuItem(1, 'HV-P01-001', 'A')], count: 21 };
   const { db, posts, runs } = mockDb({});
@@ -92,6 +107,79 @@ test('芙莉蓮英文版：卡號對回日文卡號，英文推廣卡另建卡',
   const { printings } = weissEnglishRows([{ expansion: { id: '239' }, cards }], [{ id: 'weiss-9', official_card_number: 'SFN/S108-T01R', series_id: 'weiss-frieren-s108-td' }]);
   assert.equal(printings[0].local_set_code, 'S108-TD');
   assert.equal(printings[0].source_url, 'https://en.ws-tcg.com/cardlist/?cardno=SFN%2FS108-TE01R&expansion=239');
+});
+
+test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip 與多作品同步（預設仍相容芙莉蓮）', async () => {
+  assert.equal(FRIEREN_TITLE, '147');
+  assert.equal(FRIEREN_TITLE_EN, '183');
+  assert.deepEqual(WEISS_TITLES.map(t => [t.key, t.jpTitleId, t.enTitleId]), [
+    ['frieren', '147', '183'],
+    ['spy-family', '130', '168'],
+    ['oshi-no-ko', '146', '175'],
+    ['bocchi-the-rock', '141', '171'],
+    ['attack-on-titan', '65', '115'],
+    ['cho-kaguya-hime', '175', null]
+  ]);
+
+  const spyCfg = WEISS_TITLES.find(t => t.key === 'spy-family');
+  const spySeries = weissSeriesRow({ id: 420, name: 'SPY×FAMILY' }, 'S106', spyCfg);
+  assert.equal(spySeries.id, 'weiss-spy-family-s106');
+  assert.equal(spySeries.metadata.ip, 'spy-family');
+  assert.ok(spySeries.aliases.includes('間諜家家酒') && spySeries.aliases.includes('SPY×FAMILY'));
+
+  const { card: spyCard, printing: spyPrinting } = weissCardRows({ id: 81001, card_number: 'SPY/S106-001', card_name: 'アーニャ・フォージャー', card_name_kana: 'アーニャ', rare: 'RR', picture: 's/spy_s106/spy_s106_001.png' }, spyCfg);
+  assert.equal(spyCard.series_id, 'weiss-spy-family-s106');
+  assert.equal(spyCard.metadata.ip, 'spy-family');
+  assert.ok(spyCard.aliases.includes('間諜家家酒') && spyCard.search_text.includes('SPY×FAMILY'));
+  assert.equal(spyPrinting.series_id, 'weiss-spy-family-s106');
+
+  assert.equal(weissSetCode('AOT/S35-P01'), 'S35');
+
+  const enHtml = [
+    '<option class="side-2 category-1 title-168" value="212">SPY x FAMILY</option>',
+    '<option class="side-1 category-1 title-171" value="221">BOCCHI THE ROCK!</option>'
+  ].join('\n');
+  assert.deepEqual(parseWeissEnExpansions(enHtml, '168'), [{ id: '212', name: 'SPY x FAMILY' }]);
+  assert.deepEqual(parseWeissEnExpansions(enHtml, null), []);
+
+  let enIndexCalls = 0;
+  const fetchJson = async url => {
+    if (url.endsWith('/filter-options')) {
+      return {
+        expansions: [
+          { id: 420, name: 'SPY×FAMILY', title_name: '130' },
+          { id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' },
+          { id: 1, name: 'D.C.', title_name: '1' }
+        ]
+      };
+    }
+    if (url.includes('expansion=420')) return { items: [{ id: 81001, card_number: 'SPY/S106-001', card_name: 'アーニャ', rare: 'RR', picture: 's/spy.png' }], total: 1, page_count: 1 };
+    if (url.includes('expansion=444')) return { items: [{ id: 82001, card_number: 'BTR/W107-001', card_name: '後藤ひとり', rare: 'RR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
+    throw new Error(`unexpected json url: ${url}`);
+  };
+  const fetchText = async url => {
+    if (url.endsWith('/cardlist/')) { enIndexCalls++; return enHtml; }
+    if (url.includes('expansion=212')) return `var max_page = 1;${weissEnItem('SPY/S106-E001', 'Anya Forger', 'RR')}${weissEnItem('SPY/S106-PE01', 'Anya Promo', 'PR')}`;
+    if (url.includes('expansion=221')) return `var max_page = 1;${weissEnItem('BTR/W107-E001', 'Hitori Gotoh', 'RR')}`;
+    throw new Error(`unexpected text url: ${url}`);
+  };
+  const { db, posts, patches } = mockDb({ '/tcg_series': [], '/tcg_cards': [{ id: 'weiss-81001' }, { id: 'weiss-82001' }], '/tcg_printings': [] });
+  const stats = await syncWeissFrieren(db, { fetchJson, fetchText, delay: 0 });
+  assert.equal(enIndexCalls, 1, '英文版卡表首頁只請求一次並共用');
+  assert.deepEqual(posts[0].rows.map(r => [r.id, r.metadata.ip]), [
+    ['weiss-spy-family-s106', 'spy-family'],
+    ['weiss-bocchi-the-rock-w107', 'bocchi-the-rock']
+  ]);
+  assert.deepEqual(posts[1].rows.map(r => [r.id, r.series_id, r.metadata.ip]), [
+    ['weiss-en-spy/s106-pe01', 'weiss-spy-family-s106', 'spy-family']
+  ]);
+  assert.deepEqual(patches.map(p => [p.path, p.body]), [
+    ['/tcg_cards?id=eq.weiss-81001&name_en=is.null', { name_en: 'Anya Forger' }],
+    ['/tcg_cards?id=eq.weiss-82001&name_en=is.null', { name_en: 'Hitori Gotoh' }]
+  ]);
+  assert.deepEqual(stats.metadata.titles, ['spy-family', 'bocchi-the-rock']);
+  assert.equal(stats.metadata.perTitle['spy-family'].enOnlyCards, 1);
+  assert.equal(stats.metadata.perTitle['bocchi-the-rock'].jpCards, 1);
 });
 
 // ---- 七龍珠超 Fusion World ----
@@ -166,13 +254,18 @@ test('七龍珠超：商品頁只取帶系列代碼的商品，補發售日與�
   assert.deepEqual(parseFwProducts(fwProducts), [{ code: 'FB11', name: '補充包 BRIGHTNESS OF HOPE [FB11]', releaseDate: '2026-09-12', image: 'https://www.dbs-cardgame.com/fw/bccard/asia-tc/news/2026/07/13/x/FB11_jp.png' }]);
 });
 
-function fwFetch({ emptyCategory = null, energy = false, enTooMany = false } = {}) {
+function fwFetch({ emptyCategory = null, energy = false, enTooMany = false, twTooMany = null } = {}) {
   const seen = [];
   const fetchText = async url => {
     seen.push(url);
     const u = new URL(url);
     if (u.pathname.endsWith('/products/')) return u.searchParams.get('page') === '1' ? fwProducts : '<ul class="prpductList"></ul>';
     if (!u.searchParams.has('category[0]') && !u.searchParams.has('rarity[0]')) return fixture('fw-cardlist-root.html');
+    if (twTooMany && u.pathname.includes('/fw/asia-tc/') && u.searchParams.get('rarity[0]') === twTooMany) {
+      const id = u.searchParams.get('category[0]');
+      if (!id) return '<p>檢索結果過多。 請重新調整檢索項目。</p>';
+      return fwPage([[`FB11-${id.slice(-3)}`, '', '孫悟空']]);
+    }
     if (enTooMany && u.pathname.includes('/fw/en/')) {
       const id = u.searchParams.get('category[0]');
       if (!id) return '<p>Too many search results. Please adjust the search items.</p>';
@@ -300,4 +393,40 @@ test('七龍珠超英文版：既有的卡沿用繁中稀有度；英文獨有�
   ]);
   assert.equal(printings[1].source_url, 'https://www.dbs-cardgame.com/fw/en/cardlist/detail.php?card_no=FB11-001&p=_p1');
   assert.equal(enNameById.get('dragonball-fw-fb11-001'), 'Son Goku');
+});
+
+test('weissEnglishRows：英文版獨有的宣傳卡系列（AOT/BRO2022）補一筆英文版系列，卡片不指向不存在的系列', () => {
+  const aot = WEISS_TITLES.find(t => t.key === 'attack-on-titan');
+  const out = weissEnglishRows([{ expansion: { id: '501', name: 'Bushiroad Promo 2022' }, cards: [{ cardNo: 'AOT/BRO2022-01', name: 'Eren', rarity: 'PR', image: 'https://en.ws-tcg.com/x.png' }] }], [], aot);
+  assert.equal(out.cards.length, 1);
+  assert.equal(out.cards[0].series_id, 'weiss-attack-on-titan-bro2022');
+  assert.equal(out.series.length, 1);
+  assert.equal(out.series[0].id, 'weiss-attack-on-titan-bro2022');
+  assert.equal(out.series[0].region, 'US');
+  assert.equal(out.series[0].name_en, 'Bushiroad Promo 2022');
+  assert.equal(out.series[0].provider_id, 'en:501:BRO2022');
+  // 有日版對應的卡不另建系列
+  const jp = weissEnglishRows([{ expansion: { id: '239' }, cards: [{ cardNo: 'SFN/S108-E001', name: 'Frieren', rarity: 'RR', image: 'https://en.ws-tcg.com/y.png' }] }], [{ id: 'weiss-1', official_card_number: 'SFN/S108-001', series_id: 'weiss-frieren-s108' }]);
+  assert.equal(jp.series.length, 0);
+});
+
+test('七龍珠超：繁中稀有度頁回「檢索結果過多」時改用稀有度＋收錄彈查，不再整批失敗', async () => {
+  const tooMany = 'C';
+  const { fetchText, seen } = fwFetch({ twTooMany: tooMany });
+  const rows = await collectDragonballFw({ fetchText, delay: 0 });
+  assert.ok(rows.cards.length > 0);
+  assert.ok(seen.some(url => url.includes(`/fw/asia-tc/cardlist/?search=true&rarity%5B0%5D=${encodeURIComponent(tooMany)}&category%5B0%5D=`)));
+  assert.ok(rows.printings.some(p => p.rarity === tooMany), '分收錄彈查回來的卡拿到該稀有度');
+});
+
+test('七龍珠超：英文版先歸推廣卡（en:PR:）、繁中補上收錄彈後改掛新系列，不重複新增撞唯一鍵', () => {
+  const en = [
+    { provider_id: 'en:FB12:FB12-001', series_id: 'dragonball-fw-fb12' },
+    { provider_id: 'en:FB12:FB12-002', series_id: 'dragonball-fw-fb12' },
+    { provider_id: 'en:PR:FP-001', series_id: 'dragonball-fw-pr' },
+    { provider_id: 'en:FB11:FB11-001', series_id: 'dragonball-fw-fb11' }
+  ];
+  const moves = fwPromoMoves(en, ['en:PR:FB12-001', 'en:PR:FP-001', 'en:FB11:FB11-001', 'en:PR:FB11-001']);
+  assert.deepEqual(moves, [{ provider_id: 'en:PR:FB12-001', guard: 'provider_id=eq.en%3APR%3AFB12-001', body: { provider_id: 'en:FB12:FB12-001', series_id: 'dragonball-fw-fb12' } }],
+    '只搬舊的 en:PR: 列；新的已存在、本來就是推廣卡、沒有舊列的都不動');
 });

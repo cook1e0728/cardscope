@@ -1,6 +1,6 @@
 // HTTP 安全標頭、CSP、靜態白名單與共用回應輔助（無 node:* 依賴，Node 與 Cloudflare Workers 共用單一事實來源）。
 
-export const PUBLIC_STATIC = /^\/(?:[a-z0-9-]+\.(?:js|css)|manifest\.webmanifest|index\.html|googlefb9a9f93e94c056f\.html|assets\/(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|svg|ico|woff2?)|data\/(?:rarity-rankings|game-taxonomy)\.json)$/;
+export const PUBLIC_STATIC = /^\/(?:[a-z0-9-]+\.(?:js|css)|manifest\.webmanifest|index\.html|googlefb9a9f93e94c056f\.html|assets\/(?:[\w.-]+\/)*[\w.-]+\.(?:png|jpe?g|webp|svg|ico|woff2?)|data\/(?:rarity-rankings|game-taxonomy)\.json|locales\/(?:zh-TW|ja|en|ko|zh-CN)\.json)$/;
 
 export const REVALIDATE_EXTENSIONS = new Set(['.html', '.js', '.css', '.webmanifest']);
 
@@ -22,6 +22,7 @@ const PAGE_IMG_SOURCES = [
   'https://asia.pokemon-card.com',
   'https://images.pokemontcg.io',
   'https://*.supabase.co',
+  'https://img.cardseektcg.com',
   'https://lh3.googleusercontent.com',
   'https://*.onepiece-cardgame.com',
   'https://assets.tcgdex.net',
@@ -47,12 +48,12 @@ export function buildPageCsp(inlineScriptSources = []) {
   const sources = ["'self'", ...inlineScriptSources].filter(Boolean);
   return [
     "default-src 'self'",
-    `script-src ${sources.join(' ')}`,
+    `script-src ${[...sources, 'https://static.cloudflareinsights.com'].join(' ')}`,
     "script-src-attr 'none'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',
     `img-src ${PAGE_IMG_SOURCES.join(' ')}`,
-    "connect-src 'self'",
+    "connect-src 'self' https://cloudflareinsights.com",
     "frame-ancestors 'self'",
     "base-uri 'self'",
     "object-src 'none'",
@@ -135,7 +136,7 @@ export function isPublicStaticPath(pathname) {
   return PUBLIC_STATIC.test(pathname) && PUBLIC_STATIC.test(decoded);
 }
 
-export function renderCloudflareHeadersFile({ pageCsp, revalidatePaths = [] }) {
+export function renderCloudflareHeadersFile({ pageCsp, revalidatePaths = [], immutablePrefixes = [] }) {
   const lines = ['/*'];
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
     lines.push(`  ${name}: ${value}`);
@@ -147,6 +148,12 @@ export function renderCloudflareHeadersFile({ pageCsp, revalidatePaths = [] }) {
     lines.push('');
     lines.push(path);
     lines.push('  Cache-Control: no-cache');
+  }
+  // 檔名帶內容雜湊，內容不會變：瀏覽器一年內不用再問伺服器。
+  for (const prefix of immutablePrefixes) {
+    lines.push('');
+    lines.push(prefix);
+    lines.push('  Cache-Control: public, max-age=31536000, immutable');
   }
   lines.push('');
   return lines.join('\n');

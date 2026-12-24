@@ -3324,6 +3324,42 @@
           "pokemon-pokemontcg-swsh12pt5gg-gg48"
         ]
       }
+    ],
+    "union-arena-ex17bt-rez-2-006-p2": [
+      {
+        "groupId": "ua-rezero-ex17-ram-rem-signed",
+        "label": "Re:從零 Vol.2 拉姆／雷姆簽名特寫對卡",
+        "cardIds": [
+          "union-arena-ex17bt-rez-2-009-p1"
+        ]
+      }
+    ],
+    "union-arena-ex17bt-rez-2-009-p1": [
+      {
+        "groupId": "ua-rezero-ex17-ram-rem-signed",
+        "label": "Re:從零 Vol.2 拉姆／雷姆簽名特寫對卡",
+        "cardIds": [
+          "union-arena-ex17bt-rez-2-006-p2"
+        ]
+      }
+    ],
+    "union-arena-ex17bt-rez-2-005-p1": [
+      {
+        "groupId": "ua-rezero-ex17-ram-rem-angel",
+        "label": "Re:從零 Vol.2 拉姆／雷姆天使翅膀對卡",
+        "cardIds": [
+          "union-arena-ex17bt-rez-2-008-p1"
+        ]
+      }
+    ],
+    "union-arena-ex17bt-rez-2-008-p1": [
+      {
+        "groupId": "ua-rezero-ex17-ram-rem-angel",
+        "label": "Re:從零 Vol.2 拉姆／雷姆天使翅膀對卡",
+        "cardIds": [
+          "union-arena-ex17bt-rez-2-005-p1"
+        ]
+      }
     ]
   }
 }

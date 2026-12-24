@@ -1,7 +1,9 @@
 # CardScope — Claude Code 指引
 
 先讀 `AGENTS.md` 的「CardScope source of truth」一節與 `docs/PRODUCT_PLAN.md`。
+開工前也讀 `docs/COMMON_PITFALLS.md`（常犯錯誤與卡住的地方），新的教訓寫進去。
 `AGENTS.md` 中的 Luna／Sol 模型路由是 Codex 專用，Claude Code 不適用，略過即可。
+畫面、社群圖與文案的規格看 `docs/BRAND_VISUAL.md`。設計類技能（`.claude/skills/`）只用來補手法；字體、顏色、按鈕形狀、標點和它衝突時，以 `docs/BRAND_VISUAL.md` 為準。
 
 ## 跨工具協作（Claude Code ↔ Antigravity）
 

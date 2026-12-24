@@ -24,7 +24,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
       setAttribute(){},removeAttribute(){},focus(){this.focused=true}};
     nodes.set(id,node);return node;
   };
-  for(const id of ['browseRegion','priceFilter','cardSort','q','modal','close','detail','cardZoom'])makeNode(id);
+  for(const id of ['browseRegion','priceFilter','cardSort','q','go','modal','close','detail','cardZoom'])makeNode(id);
   nodes.get('browseRegion').value=initialParams.get('region')||'all';
   nodes.get('priceFilter').value=initialParams.get('price')||'all';
   nodes.get('cardSort').value=initialParams.get('sort')||'number-asc';
@@ -36,7 +36,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
     addEventListener(type,handler){const handlers=documentListeners.get(type)||[];handlers.push(handler);documentListeners.set(type,handlers)}
   };
   const applyUrl=url=>{const parsed=new URL(url,location.origin);location.pathname=parsed.pathname;location.search=parsed.search;location.hash=parsed.hash};
-  const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
+  const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url,state});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url,state});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
     C:{games,series:catalogSeries},game:initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
@@ -154,10 +154,22 @@ test('a series deep link without region takes the series own region from the cat
   assert.equal(new URL(tw.historyCalls.at(-1).url,'http://localhost').searchParams.get('region'),'TW','the rewritten URL carries the region');
   const explicit=navigationHarness('?game=pokemon&region=JP&series=pokemon-tcgdex-tw-sv8a',[{id:'pokemon-tcgdex-tw-sv8a',region:'TW'}]);
   await explicit.flush();
-  assert.equal(explicit.nodes.get('browseRegion').value,'JP','an explicit region wins');
+  assert.equal(explicit.nodes.get('browseRegion').value,'TW','a region the series is not in would show 0 cards: the series own region wins');
   const unknown=navigationHarness('?game=pokemon&series=nope',[{id:'pokemon-tcgdex-tw-sv8a',region:'TW'}]);
   await unknown.flush();
   assert.equal(unknown.nodes.get('browseRegion').value,'all','a series the catalog does not know leaves the region alone');
+});
+
+test('a region that has its own series for that game never shows another region\'s series as 0 cards',async()=>{
+  const op=[{id:'onepiece-official-eb-05',game:'onepiece',region:'ASIA'},{id:'onepiece-official-tw-eb-05',game:'onepiece',region:'TW'}];
+  const stale=navigationHarness('?game=onepiece&region=TW&series=onepiece-official-eb-05',op);
+  await stale.flush();
+  assert.equal(stale.nodes.get('browseRegion').value,'ASIA','亞洲日文版有自己的 tw- 系列，英文版系列配 TW 一定是 0 張');
+  assert.equal(new URL(stale.historyCalls.at(-1).url,'http://localhost').searchParams.get('region'),'ASIA');
+  const yg=[{id:'yugioh-ygoprodeck-glvi',game:'yugioh',region:'US'}];
+  const shared=navigationHarness('?game=yugioh&region=JP&series=yugioh-ygoprodeck-glvi',yg);
+  await shared.flush();
+  assert.equal(shared.nodes.get('browseRegion').value,'US','遊戲王版本選單只有美版：留著 JP 會被 ensureRegion 換掉，直接用系列的版本');
 });
 
 test('opening a card from the list pushes one history entry; next/previous replace it, switching version replaces the card in the URL, and closing steps back once',async()=>{
@@ -308,4 +320,172 @@ test('離線直開 ?view=collection 不等待目錄載入，其他 view 仍會�
   await new Promise(resolve => setTimeout(resolve, 100));
   assert.equal(market.context.siteView, 'market');
   assert.deepEqual(market.context.chooseCalls, ['all']);
+});
+
+test('a search started on a game page is cross-game: the URL and the results label drop the old game, series and region',async()=>{
+  const h=navigationHarness('?game=onepiece&region=TW&series=op18',[{id:'op18',region:'TW'}],[{id:'onepiece',nameZh:'航海王'}]);
+  await h.flush();
+  h.run("activeSearch={q:'皮卡丘',game:'onepiece'}");
+  h.nodes.get('q').value='皮卡丘';
+  h.dispatchDocument('cardscope:search',{type:'cardscope:search',detail:{q:'皮卡丘'}});
+  const params=new URL(h.historyCalls.at(-1).url,'http://localhost').searchParams;
+  assert.equal(params.get('q'),'皮卡丘');
+  for(const key of ['game','series','region'])assert.equal(params.has(key),false,`${key} must not outlive a cross-game search`);
+  h.run("activeSearch=null");
+  h.dispatchDocument('cardscope:search',{type:'cardscope:search',detail:{q:''}});
+  assert.equal(new URL(h.historyCalls.at(-1).url,'http://localhost').searchParams.get('game'),'onepiece','clearing the search keeps the game page');
+  const side=await readFile(new URL('../side-nav.js',import.meta.url),'utf8');
+  assert.match(side,/crossGame=typeof activeSearch!=='undefined'&&Boolean\(activeSearch\)&&activeSearch\.game!=='all'/);
+  assert.match(side,/region=!crossGame&&/);
+  assert.match(side,/game=crossGame\?null:/);
+});
+
+test('illustrator query parameter is read, written and restored via search()', async () => {
+  const searchCalls = [];
+  const h = navigationHarness('?illustrator=miki+kudo');
+  h.context.search = async (q, more, opts) => { searchCalls.push({ q, more, opts }); };
+  await h.flush();
+  await h.dispatchPopstate();
+  assert.ok(searchCalls.some(call => call.opts?.illustrator === 'miki kudo'), 'restores illustrator search');
+  assert.equal(h.nodes.get('q').value, 'miki kudo');
+  const lastUrl = new URL(h.historyCalls.at(-1).url, 'http://localhost');
+  assert.equal(lastUrl.searchParams.get('illustrator'), 'miki kudo');
+  assert.equal(lastUrl.searchParams.has('q'), false);
+
+  h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail: { q: '', illustrator: 'Ken Sugimori' } });
+  const pushed = new URL(h.historyCalls.at(-1).url, 'http://localhost');
+  assert.equal(pushed.searchParams.get('illustrator'), 'Ken Sugimori');
+  assert.equal(pushed.searchParams.has('q'), false);
+});
+
+test('empty search input does not pushState on click or Enter', async () => {
+  const h = navigationHarness('/');
+  await h.flush();
+  const pushesBefore = h.historyCalls.filter(c => c.method === 'push').length;
+  h.nodes.get('q').value = '   ';
+  h.nodes.get('go').dispatchEvent({ type: 'click' });
+  h.nodes.get('q').dispatchEvent({ type: 'keydown', key: 'Enter' });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(h.historyCalls.filter(c => c.method === 'push').length, pushesBefore, '空字串搜尋不應 pushState');
+});
+test('慢網下還原還在等目錄時使用者先搜尋：不重畫首頁、不清掉關鍵字，網址補上 q', async () => {
+  const h=navigationHarness('',[],[]);await h.flush();
+  h.run("var activeSearch={q:'皮卡丘',illustrator:'',game,state:browse}");
+  h.nodes.get('q').value='皮卡丘';
+  h.run("C.games.push({id:'pokemon',nameZh:'寶可夢'})");
+  await new Promise(resolve=>setTimeout(resolve,300));
+  assert.equal(h.context.chooseCalls.length,0,'restore must not re-render the landing over the results');
+  assert.equal(h.nodes.get('q').value,'皮卡丘');
+  assert.equal(new URLSearchParams(h.context.location.search).get('q'),'皮卡丘');
+  assert.match(html,/if\(activeSearch\?\.state===browse&&activeSearch\.game===game\)\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
+});
+
+// ---- 返回鍵：先寫歷史再載入 ----
+const stackOf = h => h.historyCalls.reduce((stack, { method, url }) => { if (method === 'push') stack.push(url); else if (method === 'replace') stack[stack.length - 1] = url; return stack; }, ['']).map(url => new URL(url, 'http://localhost').search);
+const announce = h => h.dispatchDocument('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+
+test('從首頁點遊戲：點下去就寫新的一筆，載入中的 cardscope:browse 不會蓋掉首頁那一筆', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  h.context.CardScopeEffects = { pageTurn: run => { h.context.duringWipe = stackOf(h); const loading = run(); h.run("browse.seriesId='op-1'"); announce(h); return loading; } };
+  await h.run("window.choose('onepiece')");
+  assert.deepEqual(h.context.duringWipe, ['', '?game=onepiece'], '還沒開始載入，歷史就有兩筆');
+  assert.deepEqual(stackOf(h), ['', '?game=onepiece&series=op-1'], '首頁那一筆還是首頁');
+});
+
+test('轉場還沒換頁就按返回：先前點的遊戲不會再載入，網址停在首頁', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  let go; h.context.CardScopeEffects = { pageTurn: run => new Promise(resolve => { go = () => resolve(run()); }) };
+  const tapped = h.run("window.choose('onepiece')");
+  h.setSearch('');
+  await h.dispatchPopstate();
+  go(); await tapped;
+  assert.equal(h.context.chooseCalls.includes('onepiece'), false);
+  assert.equal(h.context.game, 'all');
+  assert.equal(h.context.location.search, '');
+});
+
+test('目錄還沒到就點遊戲：照樣多一筆歷史，之後目錄到了也不改首頁那一筆', async () => {
+  const h = navigationHarness('', [], []);
+  await h.flush();
+  await h.run("window.choose('onepiece')");
+  h.run("C.games.push({id:'onepiece',nameZh:'航海王'})");
+  await new Promise(resolve => setTimeout(resolve, 120));
+  assert.deepEqual(stackOf(h), ['', '?game=onepiece']);
+  assert.deepEqual(h.context.chooseCalls, ['onepiece'], '較早的還原作廢，不會把畫面換回首頁');
+});
+
+test('從遊戲頁返回首頁不等目錄；有轉場就由轉場換頁，瀏覽器自己有返回動畫時不疊加', async () => {
+  const h = navigationHarness('?game=onepiece');
+  await h.flush();
+  h.run('C.games.length=0');
+  const turned = []; h.context.CardScopeEffects = { pageTurn: (run, { kind, id }) => { turned.push(kind + ' ' + id); return run(); } };
+  h.setSearch('');
+  await h.dispatchPopstate();
+  assert.deepEqual(turned, ['close onepiece']);
+  assert.equal(h.context.game, 'all');
+  h.run("game='onepiece'"); h.setSearch('');
+  await h.context.dispatchEvent({ type: 'popstate', hasUAVisualTransition: true });
+  assert.equal(turned.length, 1);
+  assert.equal(h.context.game, 'all');
+});
+
+test('遊戲還在載入時使用者就搜尋：載完後搜尋網址還在', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  let done; h.context.CardScopeEffects = { pageTurn: run => { run(); return new Promise(resolve => { done = resolve; }); } };
+  const tapped = h.run("window.choose('onepiece')");
+  h.run("var activeSearch={q:'魯夫',illustrator:'',game,state:browse}");
+  h.nodes.get('q').value = '魯夫';
+  h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail: { q: '魯夫' } });
+  announce(h); done(); await tapped;
+  assert.equal(new URLSearchParams(h.context.location.search).get('q'), '魯夫');
+  assert.equal(stackOf(h).length, 3, '首頁、遊戲、搜尋各一筆');
+});
+
+test('較早的還原還在等資料時又換頁：不會再繼續搜尋或關掉新畫面', async () => {
+  const h = navigationHarness('?game=pokemon&q=luffy');
+  const searches = []; h.context.search = async () => { searches.push(1); };
+  await h.run("window.choose('onepiece')");
+  await h.flush(); await h.flush();
+  assert.deepEqual(searches, []);
+  assert.equal(new URLSearchParams(h.context.location.search).get('game'), 'onepiece');
+});
+
+test('換頁轉場：點遊戲交給 tap、前進回遊戲是 open、導覽到收藏冊是短淡換；同一頁內不演', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  const turned = []; h.context.CardScopeEffects = { pageTurn: (run, { kind, id } = {}) => { turned.push([kind, id].join(' ').trim()); return run(); } };
+  await h.run("window.choose('onepiece')");
+  h.setSearch(''); await h.dispatchPopstate();
+  h.setSearch('?game=onepiece'); await h.dispatchPopstate();
+  h.setSearch('?game=onepiece&sort=price-desc'); await h.dispatchPopstate();
+  await h.context.openView('collection');
+  assert.deepEqual(turned, ['tap onepiece', 'close onepiece', 'open onepiece', '']);
+});
+
+test('進遊戲從最上面開始；離開前的捲動位置留在首頁那一筆', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  const scrolls = []; h.context.scrollTo = options => { scrolls.push(options.top); h.context.scrollY = options.top; };
+  h.context.scrollY = 640;
+  await h.run("window.choose('onepiece')");
+  const states = h.historyCalls.map(call => call.state?.scrollY);
+  assert.ok(states.includes(640), '首頁那一筆記住 640');
+  assert.equal(states.at(-1), 0);
+  assert.deepEqual(scrolls, [0]);
+});
+
+test('換頁途中又搜尋：之後的捲動位置照樣記得住', async () => {
+  const h = navigationHarness('');
+  await h.flush();
+  let go; h.context.CardScopeEffects = { pageTurn: run => new Promise(resolve => { go = () => resolve(run()); }) };
+  const tapped = h.run("window.choose('onepiece')");
+  h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail: { q: '魯夫' } });
+  go(); await tapped;
+  delete h.context.CardScopeEffects;
+  h.context.scrollY = 512; h.historyCalls.length = 0;
+  await h.run("window.choose('pokemon')");
+  assert.equal(h.historyCalls[0].state.scrollY, 512);
 });

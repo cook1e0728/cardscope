@@ -60,3 +60,39 @@ test('mobile rarity controls stay within the card tools width',async()=>{
   assert.match(css,/\.card-tools \.filter-field select\{width:100%;min-width:0;max-width:100%;/);
   assert.match(css,/\.card-tools \.filter-field:first-child\{flex-basis:100%\}/);
 });
+
+test('frontend pokemon rarity rank resolves all observed strings and orders Rare Secret < Rare Holo < Uncommon',()=>{
+  const h=harness([]);
+  h.run(`rarityRankings=${JSON.stringify(rankings)}`);
+  const observed=['NONE','C','U','Common','Uncommon','Rare','R','SR','RR','Rare Holo','Promo','AR','Rare Ultra','SAR','Illustration Rare','S','Ultra Rare','Double Rare','Rare Secret','Rare Rainbow','Rare Holo EX','Rare Holo V','RRR','HR','Special Illustration Rare','UR','Rare Holo GX','Rare Shiny','Shiny Rare','Rare Holo VMAX','SSR','Trainer Gallery Rare Holo','Hyper Rare','TR','ACE','Rare Prism Star','CHR','Rare Holo LV.X','K','CSR','Rare Holo VSTAR','Rare Shiny GX','ACE SPEC Rare','Pikachu Rare','Rare BREAK','Rare Prime','PR','Classic Collection','Rare Holo Star','LEGEND','MA','MUR','Rare Shining','Radiant Rare','Rare ACE','Shiny Ultra Rare','Amazing Rare','Mega Hyper Rare','MEGA_ATTACK_RARE','BWR','RGB','FUR','Futuristic Rare','Black White Rare','Holo Rare VSTAR','Rare Holo ex','Holo Rare V','Holo Rare VMAX'];
+  for(const r of observed){
+    assert.ok(h.run(`rarityRank('pokemon',${JSON.stringify(r)})`)<Number.MAX_SAFE_INTEGER,`frontend rank missing for ${r}`);
+  }
+  assert.ok(h.run("rarityRank('pokemon','Rare Secret')<rarityRank('pokemon','Rare Holo')"));
+  assert.ok(h.run("rarityRank('pokemon','Rare Holo')<rarityRank('pokemon','Uncommon')"));
+});
+
+test('clearLocalFilters reloads from server when rarity filter was active',async()=>{
+  const ui=await readFile(new URL('../ui-enhancements.js',import.meta.url),'utf8');
+  const start=ui.indexOf('function clearLocalFilters()');
+  const end=ui.indexOf('function activateCardActions(',start);
+  const fnSrc=ui.slice(start,end);
+  let loaded=0,redrawn=0;
+  const rf={value:'SAR'},pf={value:'all'};
+  const ctx=vm.createContext({
+    favoritesOnly:true,missingOnly:false,game:'pokemon',activeSearch:null,browse:{},
+    currentCardRows:[{id:'a'}],cardFilters:{rarity:'SAR',price:'all'},
+    uiLocal:{set(){}},
+    $:id=>id==='rarityFilter'?rf:id==='priceFilter'?pf:null,
+    loadCardsPage:reset=>{if(reset)loaded++},
+    cards:()=>{redrawn++}
+  });
+  vm.runInContext(fnSrc,ctx);
+  ctx.clearLocalFilters();
+  assert.equal(loaded,1,'有稀有度篩選時應呼叫 loadCardsPage(true)');
+  assert.equal(redrawn,0);
+  assert.equal(ctx.cardFilters.rarity,'all');
+  ctx.clearLocalFilters();
+  assert.equal(loaded,1,'沒有稀有度篩選時改重繪本機卡牆');
+  assert.equal(redrawn,1);
+});

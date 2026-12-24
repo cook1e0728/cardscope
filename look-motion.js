@@ -1,5 +1,6 @@
 // 預覽方向 B 的動態：只在 ?look=motion 時載入。三道閘門：prefers-reduced-motion、桌面懸停（hover+fine）、使用者的「暫停動態」開關。
 (() => {
+  const t = (key, vars) => (typeof I18N !== 'undefined' && I18N.t ? I18N.t(key, vars) : key);
   const root = document.documentElement, host = document.getElementById('cards');
   if (!root.classList.contains('look-motion') || !host) return;
   const KEY = 'cardscope-motion-paused', STAGGER = 30, MAX_STAGGER = 11, FADE = 260;
@@ -73,15 +74,15 @@
   const toggle = document.createElement('button'), state = document.createElement('span');
   toggle.type = 'button'; toggle.className = 'cs-motion-toggle'; toggle.setAttribute('role', 'switch');
   state.className = 'cs-motion-state';
-  toggle.append('暫停動態', state);
+  toggle.append(t('暫停動態'), state);
   const sync = () => {
     const off = reduceMQ.matches, on = paused || off;
     if (on) { io.disconnect(); host.querySelectorAll('.cs-pre, .cs-in').forEach(strip); leave(); }
     if (paused) root.setAttribute('data-cs-paused', ''); else root.removeAttribute('data-cs-paused');
     toggle.setAttribute('aria-checked', String(on));
     toggle.disabled = off;
-    toggle.title = off ? '系統已設定減少動態，動態全部關閉' : '';
-    state.textContent = off ? '系統' : on ? '開' : '關';
+    toggle.title = off ? t('系統已設定減少動態，動態全部關閉') : '';
+    state.textContent = off ? t('系統') : on ? t('開') : t('關');
   };
   toggle.addEventListener('click', () => {
     paused = !paused;

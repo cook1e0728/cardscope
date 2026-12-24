@@ -192,7 +192,7 @@ test('platform links go to the exact product page when the record has one, other
 });
 
 test('the mounted markup keeps its accessibility hooks and no longer sweeps or tilts the card by itself', async () => {
-  assert.match(source, /aria-label="時間範圍"/);
+  assert.match(source, /aria-label="\$\{esc\(t\('時間範圍'\)\)\}"/);
   assert.match(source, /aria-pressed="\$\{on\}"/);
   assert.match(source, /event\.stopPropagation\(\)/);
   assert.doesNotMatch(source, /rotateY/);
@@ -241,8 +241,9 @@ test('detail price header prefixes region when viewing TW card priced from JP', 
     }
     return ui.slice(start, i + 1);
   };
-  const fnCode = ['referenceAmountText', 'referenceChangeInfo', 'usableReference', 'liveReference', 'detailPriceMarkup'].map(extract).join('\n');
+  const fnCode = ['localPrice', 'referenceAmountText', 'referenceChangeInfo', 'usableReference', 'liveReference', 'detailPriceMarkup'].map(extract).join('\n');
   const uiSandbox = {
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     REFERENCE_SOURCE_NAMES: { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' },
     MARKET_VARIANTS: { holo: '閃卡 Holo' },
     cardGameId: card => card?.game || 'pokemon',
@@ -367,4 +368,94 @@ test('gradedSearchUrl is surfaced in gradedSearchLink and loadSnkrdunk', () => {
   T.loadSnkrdunk(slot, { card, gameId: 'onepiece', skipShopLinks: true });
   assert.match(slot.innerHTML, /到 eBay 查 PSA 10 已成交/);
   assert.doesNotMatch(slot.innerHTML, /到賣場搜這張卡/);
+});
+
+test('同期時事、這個版本的行情、每筆價格紀錄預設皆收合在 <details> 內，趨勢卡不再包含 .ptl-mini 並透過 onHeadline 回報最新價', async () => {
+  const mountSandbox = { window: { cancelAnimationFrame() {}, requestAnimationFrame: () => 0, performance: { now: () => 0 } } };
+  vm.runInNewContext(source, mountSandbox);
+  const M = mountSandbox.window.PriceTimeline;
+  const makeSlot = () => {
+    const nodes = new Map();
+    const makeNode = () => ({
+      innerHTML: '', textContent: '', className: '', title: '', value: '', min: 0, max: 0,
+      hidden: false, open: false, clientWidth: 500, clientHeight: 200, style: {}, children: [],
+      dataset: {}, attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      addEventListener() {},
+      querySelectorAll() { return []; },
+      getComputedTextLength() { return 60; }
+    });
+    return {
+      dataset: { priceTrend: 'c1' }, isConnected: true, innerHTML: '', nodes,
+      querySelector(sel) {
+        const m = sel.match(/^\[data-r="([^"]+)"\]$/);
+        const key = m ? m[1] : sel;
+        if (!nodes.has(key)) nodes.set(key, makeNode());
+        return nodes.get(key);
+      }
+    };
+  };
+  const history = {
+    series: [line()],
+    meta: {
+      events: [
+        { date: '2026-10-19', title: '新彈發售', source: '官方', url: 'https://example.com/1' },
+        { date: '2026-10-20', title: '賽事公布', source: '官方', url: 'https://example.com/2' }
+      ]
+    }
+  };
+  const fetchHistory = async () => ({ ok: true, status: 200, json: async () => history });
+
+  const headlines = [];
+  const slot1 = makeSlot();
+  await M.load(slot1, { fetchFn: fetchHistory, market: {}, image: 'https://img.test/card.jpg', regionLabel: r => ({ US: '美版', JP: '日版' }[r] || r), onHeadline: h => headlines.push(h) });
+  assert.doesNotMatch(slot1.innerHTML, /ptl-mini/, 'trend card no longer renders duplicated .ptl-mini thumbnail');
+  assert.doesNotMatch(slot1.innerHTML, /class="ptl-big"/, 'trend card no longer renders a second giant price');
+  assert.equal(headlines.length, 1);
+  assert.deepEqual(plain(headlines[0]), {
+    twd: 'NT$ 2,917', twdNum: 2917, tone: 'down', pct: '11',
+    provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版',
+    cardId: 'c', variant: 'normal', date: '10-20'
+  });
+  const eventsHtml = slot1.nodes.get('events').innerHTML;
+  assert.match(eventsHtml, /^<details class="ptl-rec-details ptl-events-details"><summary>同期時事（2）<\/summary>/);
+  assert.doesNotMatch(eventsHtml, /<details[^>]*\bopen\b/, '同期時事預設收合');
+  assert.match(slot1.innerHTML, /<details class="ptl-rec-details ptl-market-details" data-r="market"><summary data-r="marketTitle">這個版本的行情<\/summary>/);
+  assert.equal(slot1.nodes.get('market').open, false, '這個版本的行情預設收合');
+  const recordsHtml = slot1.nodes.get('records').innerHTML;
+  assert.match(recordsHtml, /^<details class="ptl-rec-details"><summary>每筆價格紀錄（共 3 筆）<\/summary>/);
+  assert.doesNotMatch(recordsHtml, /<details[^>]*\bopen\b/, '每筆價格紀錄維持預設收合');
+
+  // 有近 30 天平均時：行情區塊仍維持預設收合
+  const slot2 = makeSlot();
+  const marketWithAvg = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: 80, priceTwd: 2880, avg30: 75, observedAt: '2026-10-20T01:00:00Z' }] };
+  await M.load(slot2, { fetchFn: fetchHistory, market: marketWithAvg });
+  assert.equal(slot2.nodes.get('market').open, false, '有額外平均價時行情區塊也預設收合');
+});
+
+test('同日或跨台北日重複的即時價會更新走勢最後一點台幣價格而不新增平盤點', () => {
+  const last = line().points.at(-1);
+  const baseCount = T.model({ series: [line()] }, { records: [] })[0].days.length;
+  // 同日即時價匯率不同：更新最後一點 twd，維持原本天數與日期
+  const sameDay = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: last.amount, priceTwd: 3005, observedAt: '2026-10-20T01:00:00Z' }] };
+  const modelSameDay = T.model({ series: [line()] }, sameDay)[0];
+  assert.equal(modelSameDay.days.length, baseCount);
+  assert.equal(modelSameDay.days.at(-1).time, Date.UTC(2026, 9, 20));
+  assert.equal(modelSameDay.days.at(-1).twd, 3005);
+
+  // UTC/台北差一天且原幣金額相同（repeat）：不新增點，但更新最後一點的台幣價與頭條一致
+  const repeatDay = { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', cardId: 'c', amount: last.amount, priceTwd: 3012, observedAt: '2026-10-20T20:00:00Z' }] };
+  const modelRepeat = T.model({ series: [line()] }, repeatDay)[0];
+  assert.equal(modelRepeat.days.length, baseCount);
+  assert.equal(modelRepeat.days.at(-1).time, Date.UTC(2026, 9, 20));
+  assert.equal(modelRepeat.days.at(-1).twd, 3012);
+});
+
+test('advanced timeline controls are grouped in .ptl-adv, extreme SVG labels have white stroke, and eBay ask button sits in .ebay-ask-row', async () => {
+  assert.match(source, /<details class="ptl-adv"><summary>\$\{t\('進階分析'\)\}<\/summary><div class="ptl-adv-body">[\s\S]*data-r="period"[\s\S]*data-r="avgs"[\s\S]*data-r="pin"[\s\S]*<\/details>/);
+  assert.match(source, /class="ptl-ext-text"[^>]*paint-order="stroke" stroke="#fff"/);
+  const slot = { dataset: {}, isConnected: true, innerHTML: '', querySelector: () => ({ addEventListener() {} }) };
+  await T.loadEbay(slot, { card: { nameEn: 'Pikachu', officialCardNumber: '025/165', printings: [{ region: 'US', localCardNumber: '025/165' }] }, fetchFn: async () => ({ ok: true, json: async () => ({}) }), ask: true });
+  assert.match(slot.innerHTML, /<\/p><div class="ebay-ask-row"><button type="button" class="ptl-retry" data-ebay-ask>/);
+  assert.match(slot.innerHTML, /eBay 使用者協議/);
 });

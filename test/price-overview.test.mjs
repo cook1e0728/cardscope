@@ -23,8 +23,8 @@ const plain = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 test('the table names each price nature with NT$, original currency and update date', () => {
   const html = T.overviewMarkup({ platforms, ebay: 'yes', graded: 'yes', card, searchName: 'Pikachu ex' });
   assert.match(html, /<h4 id="pov-title">各平台價格<\/h4>/);
-  assert.match(html, /<b>Cardmarket 參考價<\/b> 歐版 · 普通版/);
-  assert.match(html, /<b>TCGplayer 市價<\/b> 美版 · Holofoil/);
+  assert.match(html, /<b>歐洲 Cardmarket 參考價<\/b> 歐版 · 普通版/);
+  assert.match(html, /<b>美國 TCGplayer 市價<\/b> 美版 · Holofoil/);
   assert.match(html, /<b>NT\$ 120<\/b><br><small>€3\.50・11-10 更新<\/small><\/td>/);
   assert.match(html, /href="https:\/\/www\.cardmarket\.com\/en\/Pokemon\/Products\/Singles\/x"/);
   assert.match(html, /到 TCGplayer 搜尋這張/, 'a row without a product page falls back to search');
@@ -44,7 +44,7 @@ test('the other sources come after the table in the order eBay listings, eBay gr
 
 test('cards without Cardmarket or TCGplayer data say so and still list the other sources', () => {
   const html = T.overviewMarkup({ platforms: { text: '', recent: [], stale: [] }, ebay: 'no', graded: 'no', card });
-  assert.match(html, /沒有參考價/);
+  assert.match(html, /沒有各平台的價格紀錄/);
   assert.doesNotMatch(html, /<table/);
   assert.match(html, /eBay 現售掛牌[\s\S]*eBay 鑑定卡成交價[\s\S]*SNKRDUNK/);
 });
@@ -101,13 +101,16 @@ test('load reports the platform summary to the overview, including unreadable an
   assert.equal(empty[0].platforms.recent.length, 0);
 });
 
-test('the side panel puts the overview on top, with anchored sections and no second comparison table', () => {
-  const body = ui.slice(ui.indexOf('body.innerHTML=`<div class="price-overview"'), ui.indexOf('body.innerHTML=`<div class="price-overview"') + 400);
-  assert.ok(body.indexOf('data-price-overview') >= 0 && body.indexOf('data-price-overview') < body.indexOf('dpanel-trend'));
+test('the price body puts the trend chart first, then folded platform overview and anchored sections, with no second comparison table', () => {
+  const start = ui.indexOf('body.innerHTML=`<section class="dpanel dpanel-trend">');
+  assert.ok(start >= 0);
+  const body = ui.slice(start, start + 500);
+  assert.ok(body.indexOf('dpanel-trend') >= 0 && body.indexOf('dpanel-trend') < body.indexOf('data-price-overview'));
+  assert.match(body, /<details class="dpanel dpanel-more price-platforms-fold"><summary>\$\{t\('各平台價格'\)\}<\/summary><div class="price-overview" data-price-overview><\/div><\/details>/);
   assert.match(body, /id="graded-prices" data-graded-prices/);
   assert.match(ui, /ebay\.id='ebay-listings'/);
   assert.match(ui, /onPlatforms:paint/);
-  assert.match(ui, /loadGraded\?\.\(.*\{market,card,gameId,onState:onGraded\}\)/);
+  assert.match(ui, /loadGraded\?\.\(.*\{market,card,gameId,onState:onGraded,skipShopLinks\}\)/);
   assert.doesNotMatch(T.platformsBlock({ text: 't', recent: platforms.recent, stale: [] }, ''), /各平台比價/);
 });
 
@@ -120,6 +123,13 @@ test('shop search links: JP shops get the Japanese name, TW shops the Chinese na
   assert.equal(T.shopSearchLinks({ nameZh: '<竹蘭的>花岩怪', officialCardNumber: '050/101' }, 'pokemon').find(l => l.label === '露天').url, 'https://www.ruten.com.tw/find/?q=' + encodeURIComponent('竹蘭的花岩怪 050/101'), 'official <trainer> brackets are not search words');
   assert.equal(T.shopSearchMarkup({}, 'pokemon'), '');
   assert.doesNotMatch(T.shopSearchMarkup({ nameJa: '<b>x</b>', officialCardNumber: '1' }, 'pokemon'), /<b>x/);
+});
+
+test('Yuyu-tei link goes to the shop section of the card game and is hidden for games it does not sell', () => {
+  const yuyutei = game => T.shopSearchLinks({ nameJa: 'ピカチュウex', officialCardNumber: '018' }, game).find(l => l.url.startsWith('https://yuyu-tei.jp/'))?.url;
+  const query = encodeURIComponent('ピカチュウex 018');
+  for (const [game, code] of [['pokemon', 'poc'], ['onepiece', 'opc'], ['yugioh', 'ygo'], ['weiss-schwarz', 'ws'], ['union-arena', 'ua']]) assert.equal(yuyutei(game), `https://yuyu-tei.jp/sell/${code}/s/search?search_word=${query}`);
+  for (const game of ['haikyuu', 'dragonball-fw', '']) assert.equal(yuyutei(game), undefined);
 });
 
 test('Yu-Gi-Oh buy links search the printed number, not the card passcode', () => {

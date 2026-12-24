@@ -160,6 +160,10 @@ html.look-clean body[data-view] #homeRails .home-latest{margin:0;padding:0;borde
 html.look-clean body[data-view] #homeRails .home-latest>.rails-head{min-height:52px}
 .rails-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--s3,12px)}
 .rails-sub{margin:12px 0 0;font-size:16px;line-height:1.4;font-weight:700;color:var(--v2-ink)}
+/* 本彈大獎的卡圖版本切換（日版／台版）：標題同一列靠右，放不下時換到下一行 */
+.rails-sub-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:12px 0 0}
+.rails-sub-row .rails-sub{margin:0}
+.rails-regions{display:inline-flex;flex-wrap:wrap;gap:6px;margin:0}
 .rails-head h3{margin:0;font-size:20px;line-height:1.35;font-weight:700;color:var(--v2-ink)}
 .rails-head .meta{font-size:var(--fs-sub);color:var(--v2-ink-2)}
 .rails-rail{display:flex;gap:12px;overflow-x:auto;margin-inline:-4px;padding:8px 4px 14px;scroll-padding-inline:4px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
@@ -253,6 +257,8 @@ html.side-open{overflow:hidden}
 /* 版本選單只在「全部遊戲」的搜尋結果出現（遊戲頁用系列橫幅裡的版本按鈕）；沒有的時候整段不顯示 */
 #sideNav .side-sec-region{display:none}
 body[data-side="results"] #sideNav .side-sec-region{display:block}
+/* 跨遊戲搜尋隱藏版本選單時，確保 hidden 屬性不被 display:block／inline-flex 蓋過 */
+body[data-side="results"] #sideNav .side-sec-region[hidden],html.look-clean body[data-view] :is(.mobile-region-pill,.mobile-scope-sep)[hidden]{display:none}
 /* 遊戲：一列一個，Logo 在左；手機選單改兩欄 */
 #sideNav #channels{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;overflow:visible;min-height:0}
 #sideNav .channel[data-ip]{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-width:0;min-height:var(--btn-h);margin:0;padding:4px 10px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:var(--v2-ink);text-align:left;animation:none;transform:none;transition:transform .14s var(--ease),background-color .14s var(--ease)}
@@ -434,10 +440,19 @@ html.look-clean body[data-view] .cards .card .card-actions{position:relative;top
 html.look-clean body[data-view] .cards .card .favorite-toggle{width:44px;height:44px;min-width:44px;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:var(--v2-ink-2);font-size:22px;line-height:1;transition:transform .14s var(--ease),background-color .14s var(--ease)}
 html.look-clean body[data-view] .cards .card .favorite-toggle:active{transform:scale(.97)}
 /* 收藏鈕畫成像素寶箱（素材與授權見 assets/pixel/README.md）：☆★ 字元留在按鈕裡但不顯示（名稱靠 aria-label），沒收藏是灰寶箱；收藏瞬間的開蓋動畫在 look-effects.js */
-html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect){display:grid;place-items:center;font-size:0;color:transparent}
-html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect)::before,.fx-chest-base,.fx-chest-lid{content:"";width:32px;height:32px;background:url(/assets/pixel/chest.png) 0 0/32px 32px no-repeat;image-rendering:pixelated}
-html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect)[aria-pressed="false"]::before{filter:grayscale(1) brightness(1.12);opacity:.55}
-html.look-clean body[data-view] #homeRails .rail-collect.fx-chest-src::before{visibility:hidden}
+html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect){display:grid;place-items:center;font-size:0;color:transparent}
+/* 詳細頁：寶箱鈕在卡名右側，卡名長時換行也不擠掉它 */
+html.look-clean #detail .detail-title-row{display:flex;align-items:center;gap:8px}
+html.look-clean #detail .detail-title-row h2{flex:1 1 auto;min-width:0;margin:0}
+html.look-clean #detail .detail-head-collect{flex:none;width:auto;height:44px;min-width:44px;margin:0 -6px 0 0;padding:0 0 0 10px;border:0;border-radius:999px;background:transparent;box-shadow:none;cursor:pointer}
+/* 寶箱旁邊寫「點我加入收藏／已收藏」：文字在寶箱左邊，不換行 */
+html.look-clean body[data-view] #detail .detail-head-collect{display:inline-flex;flex-direction:row-reverse;align-items:center;gap:2px}
+html.look-clean #detail .detail-head-collect-text{font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2);white-space:nowrap}
+html.look-clean #detail .detail-head-collect[aria-pressed="true"] .detail-head-collect-text{color:var(--v2-ink)}
+html.look-clean #detail .detail-head-collect:focus-visible{outline:2px solid var(--v2-ink);outline-offset:-2px}
+html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect)::before,.fx-chest-base,.fx-chest-lid{content:"";width:32px;height:32px;background:url(/assets/pixel/chest.png) 0 0/32px 32px no-repeat;image-rendering:pixelated}
+html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect)[aria-pressed="false"]::before{filter:grayscale(1) brightness(1.12);opacity:.55}
+html.look-clean body[data-view] :is(#homeRails .rail-collect,#detail .detail-head-collect).fx-chest-src::before{visibility:hidden}
 /* 數字欄可縮到 0：375px 三欄時兩顆 44px 鈕加原本 24px 數字欄放不下，「＋」被切掉（體檢 HCI-06） */
 html.look-clean body[data-view] .cards .card :is(.favorite-toggle,.watchlist-inline button):focus-visible{outline:2px solid var(--v2-ink);outline-offset:-2px}
 /* 清單模式：收藏鈕在最右邊 */
@@ -451,7 +466,7 @@ html.look-clean body[data-view] .cards .card.card-list .card-list-facts strong{c
 @media (hover:hover) and (pointer:fine){
   html.look-clean body[data-view] .cards .card:not(.card-list):hover{box-shadow:var(--v2-shadow-up)}
   html.look-clean body[data-view] .cards .card .favorite-toggle:hover{background:var(--v2-well);color:var(--v2-ink)}
-  html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect)[aria-pressed="false"]:hover::before{opacity:.8}
+  html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect)[aria-pressed="false"]:hover::before{opacity:.8}
   html.look-clean body[data-view] .cards .card .watchlist-inline button:hover{background:rgba(60,45,20,.08)}
 }
 
@@ -470,15 +485,18 @@ html.look-clean body[data-view] .cards .card.card-list .card-list-facts strong{c
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference{min-height:0;width:100%;max-width:100%;flex-wrap:wrap;white-space:normal;overflow:hidden}
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   html.look-clean body[data-view] .cards .card .favorite-toggle{margin:0 -4px 0 0}
-  html.look-clean body[data-view] #cardControls{flex-wrap:nowrap;overflow-x:auto;padding:2px 56px 2px 0;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 56px),transparent)}
+  /* 手機不再橫向捲動（使用者回報要滑才找得到排序、圖鑑／清單）：排序與稀有度同一行，依目前選項字寬（--fit 由 ui-enhancements.js 算）當基準寬，放得下就同一行、放不下第二個自動換行，不截斷，三組切換鈕縮小後往下折行，全部看得到 */
+  html.look-clean body[data-view] #cardControls{flex-wrap:wrap;overflow-x:visible;padding:2px 0;gap:8px}
+  html.look-clean body[data-view] #cardControls .filter-field{flex:1 1 calc(var(--fit,140) * 1px);min-width:0}
+  html.look-clean body[data-view] #cardControls .filter-field select{width:100%;min-width:0;max-width:none;padding-inline:10px 6px;text-overflow:ellipsis}
+  html.look-clean body[data-view] #cardControls>.view-switch{flex:1 1 auto;min-width:0}
+  html.look-clean body[data-view] #cardControls>.view-switch button{flex:1 1 auto;min-width:0;padding-inline:10px}
   html.look-clean body[data-view] #cardControls .filter-field{order:2}
   html.look-clean body[data-view] #cardControls .filter-field:has(#cardSort){order:1}
   html.look-clean body[data-view] #cardControls .filter-field:has(#rarityFilter){order:2}
   html.look-clean body[data-view] #cardControls #collectionState{order:3}
   html.look-clean body[data-view] #cardControls #cardViewSwitch{order:4}
   html.look-clean body[data-view] #cardControls #cardGroupSwitch{order:5}
-  html.look-clean body[data-view] #cardControls::-webkit-scrollbar{display:none}
-  html.look-clean body[data-view] #cardControls>*{scroll-snap-align:start}
   html.look-clean body[data-view] #watchlistSummary{margin-left:0;justify-content:flex-start}
   html.look-clean body[data-view] .cards .card.card-list{grid-template-columns:58px minmax(0,1fr) auto;column-gap:10px}
   html.look-clean body[data-view] .cards .card.card-list .card-list-main{grid-column:2;grid-row:1}
@@ -518,6 +536,19 @@ html.look-clean .detail .detail-section-title{scroll-margin-top:calc(var(--btn-h
 .detail-price-section [data-price-body]>.state{margin:0}
 /* P2：eBay 現售掛牌價（側板價格區）：自成一區，排在鑑定卡成交價上面；單欄排法，≥1600px 的 352px 右欄與手機都不橫向溢出（長標題與賣家名稱自己換行） */
 .ebay-listings .meta{margin:0 0 8px;font-size:var(--fs-sub);font-weight:400;color:var(--v2-ink-2)}
+.ebay-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 8px}
+.ebay-tier{padding:10px;border-radius:8px;background:#fff;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ebay-tier h5{margin:0;font-size:var(--fs-sub);color:var(--v2-ink-2)}
+.ebay-tier-price{display:inline-flex;align-items:center;min-height:var(--btn-h);font-size:1.25rem;font-weight:700}
+.detail .ebay-tier .ebay-tier-price{color:var(--v2-ink)}
+.ebay-tier-none{margin:0;color:var(--v2-ink-2)}
+.ebay-tier-tag{font-size:var(--fs-sub);font-weight:700}
+.ebay-tier details>summary{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:var(--btn-h);list-style:none;cursor:pointer;font-size:var(--fs-sub);font-weight:600;color:var(--v2-ink)}
+.ebay-tier details>summary::-webkit-details-marker{display:none}
+.ebay-tier details>summary::after{content:"▾";display:inline-block;flex:none;font-size:13px;color:var(--v2-ink-2)}
+.ebay-tier details[open]>summary::after{transform:rotate(180deg)}
+.ebay-tier details>summary:focus-visible,.ebay-tier-price:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:4px}
+.ebay-tier details .ebay-list{margin-top:6px}
 .ebay-list{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .ebay-item{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:start;padding:8px;border-radius:8px;background:#fff}
 .ebay-item:not(:has(.ebay-img)){grid-template-columns:minmax(0,1fr)}
@@ -577,35 +608,61 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
 @media (max-width:999px),(max-height:500px){
   html.look-clean #modal.open{padding:0;place-items:stretch;overflow:hidden;background:var(--v2-surface)}
   html.look-clean #modal .dialog{width:100%;max-width:none;height:100dvh;max-height:none;overflow:auto;overscroll-behavior:contain;border-radius:0}
+  /* 避免手機長按卡名選取文字或橫向手勢被系統吞掉，保留垂直捲動 */
+  html.look-clean #modal .detail-head,html.look-clean #modal .detail-head h2,html.look-clean #modal .detail-subname,html.look-clean #modal .detail-key-facts{touch-action:pan-y}
+  html.look-clean #modal .detail-head>h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
 @media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s4) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s4)}}
+@media (max-width:760px){
+  /* 2026-12-20：英日韓文「跳至價格」較長，375 寬會把關閉鈕擠出畫面（實測英文 × 在 411px）；讓它縮成刪節號，張數不換行也不被壓 */
+  html.look-clean #modal .detail-bar .detail-jump{flex:0 1 auto;min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.look-clean #modal .detail-bar .detail-pos{flex:none;white-space:nowrap}}
 
-/* ---- ≥1000px 且高 ≥501px：右側側板（條件和 ui-enhancements.js 的 panelQuery 一致） ---- */
+/* ---- ≥1000px 且高 ≥501px：右側側板（條件和 ui-enhancements.js 的 panelQuery 一致）。不遮卡牆、不鎖 Tab，卡牆讓出側板寬度 ---- */
 @media (min-width:1000px) and (min-height:501px){
   html.look-clean #modal.open{display:block;position:fixed;inset:var(--side-top,66px) var(--side-edge,0px) 0 auto;z-index:6;width:var(--panel-w);padding:0;overflow:visible;background:transparent;pointer-events:none}
   html.look-clean #modal.open .dialog{pointer-events:auto;width:100%;max-width:none;height:100%;max-height:none;overflow:auto;overscroll-behavior:contain;border-radius:0;box-shadow:-1px 0 0 var(--v2-line),-10px 0 28px rgba(60,45,20,.10)}
   html.look-clean #modal .detail{grid-template-columns:minmax(0,1fr);gap:var(--s5)}
   html.look-clean #modal .detail-visual .detail-art{max-width:260px;margin-inline:auto}
-}
-/* 遊戲頁、搜尋結果：卡牆讓出側板的寬度（側欄 inline 的條件：寬 ≥1000 且高 ≥501），卡自動重排 */
-@media (min-width:1000px) and (min-height:501px){
   html.look-clean body[data-side]:has(#modal.open) #main{max-width:calc(var(--shell-max) - var(--side-w) - var(--panel-w));margin-right:var(--panel-w)}
   html.look-clean body[data-side]:has(#modal.open) .cards:not(.list-view){grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
 }
 /* 寬螢幕（L3）：≥1600px 的卡牆頁（遊戲頁、搜尋結果、我的收藏）外框上限放寬到 1640px，和首頁一致；
-   側欄、卡牆、側板都用 --shell-max 算位置，所以只改這一個值：不開側板 6→7 欄（卡寬約 170px）、開側板 4→5 欄（約 158px，不比現在小）。
    頂欄內容同步放寬到同寬，才和側欄對齊。1000–1599px 與 ≤760px 不變；行情頁不是 data-side，不受影響。 */
 @media (min-width:1600px){
   html:has(body[data-side]){--shell-max:1640px}
   html.look-clean body[data-side] header.top .wrap{max-width:var(--shell-max)}
 }
-/* 詳細側板（L4，L5 修正）：兩欄只在 ≥1800px 開，側板同步加寬到 760px，左欄 288px、右欄約 400px。
-   原本 ≥1600px 在 640px 側板裡切 216｜352：左欄卡片資料與版本一直折行、右欄價格表也擠。1600–1799px 維持單欄、側板 440px，卡牆更寬。
-   左欄 .detail-visual：卡圖、卡名、收藏、卡片資料、收錄版本；右欄 .detail-flow-main：資訊、卡面文字、#detailPrice。DOM 順序就是視覺順序，Tab 不用改。 */
-@media (min-width:1800px){
-  :root{--panel-w:760px}
-  html.look-clean #modal .detail{grid-template-columns:288px minmax(0,1fr);gap:var(--s5);align-items:start}
-  html.look-clean #modal .detail-visual .detail-art{max-width:none}
+/* ---- ≥1200px 且高 ≥600px：加寬側板（約 56% 寬），板內兩欄：左卡圖＋版本＋動作（sticky），右卡名→彈數／卡號／稀有度→主價格→你可能有興趣→走勢與其他。
+   左側系列欄開板時暫時收起（關板即恢復），卡牆仍留 2–4 欄可以邊看邊換卡 ---- */
+@media (min-width:1200px) and (min-height:600px){
+  :root{--panel-w:clamp(700px,56vw,980px)}
+  html:has(#modal.open){--side-w:0px}
+  html:has(#modal.open) body[data-side] #sideNav{display:none}
+  html.look-clean #modal #detail{padding:var(--s4) var(--s5) var(--s7)}
+  html.look-clean #modal .detail{grid-template-columns:240px minmax(0,1fr);column-gap:28px;row-gap:0;align-items:start}
+  html.look-clean #modal .detail-visual{position:sticky;top:64px;align-self:start}
+  html.look-clean #modal .detail-visual .detail-art{max-width:240px}
+  html.look-clean #modal .detail-flow-main{display:flex;flex-direction:column;min-width:0}
+  html.look-clean #modal .detail-flow-main #detailPrice{display:contents}
+  html.look-clean #modal .detail-flow-main .detail-head{order:20;margin:0 0 var(--s2)}
+  html.look-clean #modal .detail-flow-main .detail-key-facts{order:30;margin:0 0 var(--s3)}
+  html.look-clean #modal .detail-flow-main .detail-headline-box{order:40;margin:0 0 var(--s4)}
+  html.look-clean #modal .detail-flow-main .detail-quick-shops{order:41}
+  html.look-clean #modal .detail-flow-main .detail-related{order:60;margin:0 0 var(--s4);padding-top:var(--s4)}
+  html.look-clean #modal .detail-flow-main [data-price-body]{order:70}
+  html.look-clean #modal .detail-flow-main .dpanel-text{order:80}
+  html.look-clean #modal .detail-flow-main>.dpanel-more{order:90}
+  html.look-clean #modal .detail-flow-main>*{min-width:0}
+  /* 左欄卡圖下：版本切換改成直列，每列是「版本＋參考價」，下一行是系列代號與發售日 */
+  html.look-clean #modal .detail-visual .detail-ver-switch{display:block;margin:14px 0 6px}
+  html.look-clean #modal #detail .detail-ver-switch .vs-title{display:block;margin:0 0 6px;font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2)}
+  html.look-clean #modal #detail .detail-ver-switch .view-switch{display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px;width:100%;box-sizing:border-box}
+  html.look-clean #modal #detail .detail-ver-switch .view-switch button{display:block;width:100%;min-height:48px;padding:8px 12px;text-align:left;line-height:1.3}
+  html.look-clean #modal #detail .detail-ver-switch .vs-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  html.look-clean #modal #detail .detail-ver-switch .vs-price{display:inline;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  html.look-clean #modal #detail .detail-ver-switch .vs-price.vs-none{font-weight:500;color:var(--v2-ink-2)}
+  html.look-clean #modal #detail .detail-ver-switch .vs-sub{display:block;margin-top:2px;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
 }
 
 /* ===== 11. 階段 5：我的收藏頁（?view=collection）與行情頁（?view=market）=====
@@ -616,7 +673,7 @@ html.look-clean body[data-view="collection"],html.look-clean body[data-view="mar
 body:is([data-view="collection"],[data-view="market"]) :is(#hero,#homeRails,#selectedProduct,.feature-tour),
 body:is([data-view="collection"],[data-view="market"]) section.section:has(> #series),
 body[data-view="market"] #cardsSection,
-body:not([data-view="market"]) :is(#trendsSection,#eventsSection,#marketIntro){display:none!important}
+body:not([data-view="market"]) :is(#trendsSection,#eventsSection,#shopRankSection,#marketIntro){display:none!important}
 body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
 /* 行情頁網格（L2）：≥761px 漲幅｜跌幅並排、卡片排成格；≥1200px 版面放寬到 --shell-max，時事移到右欄；≤760px 維持原本的橫向列 */
 @media (min-width:761px){
@@ -735,7 +792,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .sync-codebox{display:grid;justify-items:start;gap:10px;padding:14px 16px;border:1px solid var(--v2-line);border-radius:12px;background:var(--v2-page)}
 .sync-codebox b{font-size:13px;color:var(--v2-ink-2)}
 .sync-code{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-surface);font:700 16px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.05em;overflow-wrap:anywhere;user-select:all}
-.sync-join{display:grid;gap:8px;width:100%;padding-top:12px;border-top:1px solid var(--v2-line)}
+.sync-join{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;width:100%;padding-top:12px;border-top:1px solid var(--v2-line)}
 .sync-join label{font-size:13px;font-weight:700;color:var(--v2-ink)}
 .sync-row{display:flex;align-items:center;gap:8px}
 .sync-input{flex:1 1 0;min-width:0;min-height:var(--btn-h);padding:0 12px;border:1.5px solid #857D6E;border-radius:10px;background:var(--v2-page);color:var(--v2-ink);font:inherit;font-size:14px;text-transform:uppercase}
@@ -753,7 +810,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .sync-chevron{flex:none;width:16px;height:16px;overflow:visible;color:var(--v2-ink-2);transform-origin:50% 50%;transition:transform .16s var(--ease)}
 .sync-alt[open] summary{color:var(--v2-ink)}
 .sync-alt[open] .sync-chevron{transform:rotate(180deg);color:var(--v2-ink)}
-.sync-alt-body{display:grid;justify-items:start;gap:12px;padding:10px 0 2px}
+.sync-alt-body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:12px;padding:10px 0 2px}
 .sync-alt-body>[data-sync-start]{width:100%}
 .sync-upgrade{padding-top:12px;border-top:1px solid var(--v2-line)}
 .sync-dialog :is(.sync-btn,.sync-close,.sync-input,.sync-code,.sync-alt summary):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
@@ -776,7 +833,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 /* === wave1 lane B: sources/footer === */
 .ptl-snkrdunk{display:grid;gap:8px;justify-items:start}
 .ptl-snkrdunk h4,.ptl-snkrdunk p{margin:0}
-.ptl-ext-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 18px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-weight:700;text-decoration:none}
+.ptl-ext-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 18px;word-break:keep-all;overflow-wrap:anywhere;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-weight:700;text-decoration:none}
 .ptl-ext-link::after{content:"↗";margin-left:6px}
 @media (hover:hover) and (pointer:fine){.ptl-ext-link:hover{border-color:var(--v2-ink)}}
 .ptl-ext-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
@@ -938,7 +995,7 @@ html.look-clean body[data-side] #main :is(#seriesCrumbs,#cardsTitle,#cardsMeta,#
 #sideNav .series-band:has(.band-tile-art img) .band-tile:not(:has(.band-tile-art img)){padding-left:calc(var(--keyline-off) + 56px)}
 html.look-clean body[data-view] #cards{padding:0}
 html.look-clean body[data-view] .cards .card:not(.card-list){padding-inline:var(--keyline-off)}
-html.look-clean body[data-view] #cardControls .view-switch button{padding-inline:18px}
+@media (min-width:761px){html.look-clean body[data-view] #cardControls .view-switch button{padding-inline:18px}}
 .side-sheet-btn{padding-inline:var(--keyline-off)}
 
 /* ---- 一-8 行情、資料收錄狀態（about）、隱私與來源（info-page）：全站單線外緣對齊 0，清單項目用標準 20px 縮排。 ---- */
@@ -1111,11 +1168,12 @@ html.look-clean body[data-view] .unified-image-fallback b{color:var(--v2-ink-2);
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback{padding:4px 2px}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback b{font-size:var(--fs-note);line-height:1.25;word-break:keep-all}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback small{display:none}
-html.look-clean body[data-view] #cardsTitle{text-wrap:balance}
+html.look-clean body[data-view] #cardsTitle{text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
 html.look-clean #detail .detail-position{justify-content:center;padding-left:0;margin-top:8px}
 html.look-clean .detail-visual .detail-ver-switch{order:1;display:flex;justify-content:center;margin:12px 0 4px}
 html.look-clean #detail .detail-ver-switch .view-switch{flex-wrap:wrap;justify-content:center}
 html.look-clean #detail .detail-ver-switch small{font-weight:500}
+html.look-clean #detail .detail-ver-switch :is(.vs-title,.vs-price,.vs-sub){display:none}
 html.look-clean #detail .detail-visual>p.detail-standin{order:1;margin:4px 0 8px;font-size:var(--fs-note);color:var(--v2-ink-2);text-align:center}
 html.look-clean #detail .detail-ver-switch .view-switch{position:relative}
 html.look-clean #detail .detail-ver-switch .vs-thumb{position:absolute;left:0;top:0;width:var(--w,0);height:var(--h,0);transform:translate(var(--x,0),var(--y,0));border-radius:11px;background:var(--v2-surface);box-shadow:0 1px 3px rgba(31,27,22,.14),inset 0 0 0 1.5px var(--v2-ink);pointer-events:none;transition:transform .32s cubic-bezier(.22,1,.36,1),width .32s cubic-bezier(.22,1,.36,1)}
@@ -1144,8 +1202,8 @@ html.look-clean .brand-footer,html.look-clean .brand-footer summary,html.look-cl
 html.look-clean .ptl-details>summary,html.look-clean .coll-import details>summary{min-height:var(--btn-h);display:flex;align-items:center;justify-content:space-between;gap:var(--s2);list-style:none;cursor:pointer}
 html.look-clean .ptl-details>summary::-webkit-details-marker,html.look-clean .coll-import details>summary::-webkit-details-marker{display:none}
 html.look-clean .ptl-details>summary:focus-visible,html.look-clean .coll-import details>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:8px}
-html.look-clean .ptl-details>summary::after,html.look-clean .coll-import details>summary::after{content:"展開 ▾";flex:none;font-size:var(--fs-sub);font-weight:600;color:var(--v2-ink-2);white-space:nowrap}
-html.look-clean .ptl-details[open]>summary::after,html.look-clean .coll-import details[open]>summary::after{content:"收合 ▴"}
+html.look-clean .ptl-details>summary::after,html.look-clean .coll-import details>summary::after{content:"▾";display:inline-block;flex:none;font-size:14px;font-weight:600;color:var(--v2-ink-2);transition:transform .18s var(--ease)}
+html.look-clean .ptl-details[open]>summary::after,html.look-clean .coll-import details[open]>summary::after{transform:rotate(180deg)}
 
 /* 行情頁與 v2 紙感樣式統一（移除舊式裝飾紅箭頭與斜切漲跌膠囊） */
 html.look-clean body[data-view="market"] #trendsSection .title h2::before{display:none}
@@ -1156,7 +1214,82 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
 
 /* 頁首有 backdrop-filter，頭像選單打開時把頁首墊到上層，同時維持 sticky 不被捲走 */
 @media (max-width:760px){html.look-clean header.top:has(.account-menu:not([hidden])){z-index:50}}
-.detail-quick-shops{margin:0 0 12px}
+.detail-quick-shops{margin:10px 0 12px;display:grid;gap:8px}
+.dqs-title{margin:0;font-size:var(--fs-sub);font-weight:700;color:var(--v2-ink)}
+.dqs-note{margin-left:8px;font-weight:400;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.dqs-main{display:inline-flex;align-items:center;justify-content:center;justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;background:var(--v2-ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.dqs-main::after{content:"↗";margin-left:6px}
+.dqs-main,html.look-clean #detail .dqs-main{color:var(--v2-surface)}
+.dqs-main:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.dqs-hint{margin:0;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.snk-versions,.snk-guide ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.snk-versions{margin-bottom:8px}
+.snk-versions li+li{padding-top:4px;border-top:1px solid var(--v2-line)}
+.snk-versions a{display:flex;align-items:center;min-height:44px;color:var(--v2-ink);overflow-wrap:anywhere}
+.dqs-hint[data-snk-price] p{margin:0 0 8px}
+.snk-change{font-variant-numeric:tabular-nums;white-space:nowrap}
+.snk-change.cr-up,.shop-rank-value .cr-up{color:var(--bv-up)}
+.snk-change.cr-down,.shop-rank-value .cr-down{color:var(--bv-down)}
+.snk-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:0 16px}
+.snk-grade{min-width:0;padding:10px 0;border-top:1px solid var(--v2-line);color:var(--v2-ink-2)}
+.snk-grade h4{margin:0;font-size:16px;color:var(--v2-ink)}
+.dqs-hint[data-snk-price] .snk-grade p{margin:0}
+.snk-est b{font-size:22px;line-height:1.35;color:var(--v2-ink);font-variant-numeric:tabular-nums}
+.snk-none b{font-size:16px}
+#snkPriceMethod{scroll-margin-top:calc(var(--side-top,66px) + 12px)}
+.snk-est span,.snk-grade dd span{white-space:nowrap}
+.dqs-hint[data-snk-price] .snk-grade .snk-tier{width:fit-content;margin-top:4px;padding:1px 8px;border:1px solid currentColor;border-radius:4px;color:var(--v2-ink)}
+.snk-tier[data-tier="mid"]{border-style:dashed}
+.snk-grade dl{margin:8px 0 0;display:grid;gap:6px}
+.snk-grade dt{font-size:12px}
+.snk-grade dd{margin:0;color:var(--v2-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.snk-weeks figure{margin:0 0 12px}
+.snk-weeks svg{display:block;width:100%;height:auto;margin:4px 0}
+.snk-weeks polyline{fill:none;stroke:var(--v2-ink);stroke-width:2;stroke-linejoin:round}
+.snk-weeks circle{fill:var(--v2-ink)}
+.snk-axis{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.shop-rank-filters{display:flex;flex-wrap:wrap;gap:10px 16px}
+.shop-rank-filters label{display:flex;align-items:center;gap:8px}
+.shop-rank-filters select{min-height:var(--btn-h);padding:0 10px;border-radius:10px;color:var(--v2-ink);font:inherit}
+.shop-rank-filters select:focus-visible,.snk-guide a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.shop-rank-tools{display:grid;gap:10px;margin:14px 0}
+.shop-rank-tools .seg-group{display:flex;flex-wrap:wrap}
+.shop-rank{margin:0;padding:0;list-style:none;display:grid;gap:0 32px}
+.shop-rank li{border-top:1px solid var(--v2-line)}
+.shop-rank-row{display:grid;grid-template-columns:1.6em 44px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:76px;padding:7px 0;color:inherit;text-decoration:none}
+.shop-rank-row:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.shop-rank-no{font:700 20px/1 Oswald,sans-serif;text-align:center}
+.shop-rank-thumb{display:block;width:44px;height:62px}
+.shop-rank-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.shop-rank-thumb .image-fallback{width:44px;height:62px;overflow:hidden;font-size:12px}
+.shop-rank-thumb [hidden],.shop-rank-thumb small{display:none}
+.shop-rank-row small{display:block;font-size:var(--fs-note);color:var(--v2-ink-2)}
+.shop-rank-name b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.shop-rank-value{text-align:right;font-variant-numeric:tabular-nums}
+.shop-rank-value b{font-size:18px;white-space:nowrap}
+@media (min-width:761px){.shop-rank{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,auto);grid-auto-flow:column}}
+@media (max-width:480px){.shop-rank-value small{max-width:9.5em}}
+:is(.snk-guide,.snk-more,.snk-weeks) summary{display:flex;align-items:center;gap:6px;min-height:44px;width:fit-content;color:var(--v2-ink);list-style:none;cursor:pointer}
+:is(.snk-guide,.snk-more,.snk-weeks) summary::-webkit-details-marker{display:none}
+:is(.snk-guide,.snk-more,.snk-weeks) summary::after{content:"▾";color:var(--v2-ink-2)}
+:is(.snk-guide,.snk-more,.snk-weeks)[open] summary::after{transform:rotate(180deg)}
+:is(.snk-guide,.snk-more,.snk-weeks) summary:focus-visible,.snk-versions a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.snk-guide li{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:start}
+.snk-guide li span{word-break:keep-all;overflow-wrap:anywhere}
+.snk-guide li b{display:block;color:var(--v2-ink)}
+.snk-guide svg{fill:var(--v2-ink)}
+.snk-guide .snk-hole{fill:var(--v2-surface)}
+.detail-my-price{display:grid;gap:4px}
+.detail-my-price label{display:grid;gap:4px;font-size:var(--fs-sub);font-weight:700}
+.detail-my-price input{width:100%;max-width:240px;min-height:44px;padding:0 10px;border:1px solid var(--v2-field);border-radius:10px;background:var(--v2-surface);color:var(--v2-ink);font:inherit;font-size:16px;font-weight:400;box-sizing:border-box}
+.detail-my-price input:focus-visible{outline:2px solid var(--v2-ink);outline-offset:1px}
+.dqs-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.dqs-region{min-width:2.5em;font-size:var(--fs-note);font-weight:700;color:var(--v2-ink-2)}
+.dqs-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 12px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-note);text-decoration:none;white-space:nowrap}
+.dqs-link::after{content:"↗";margin-left:4px;color:var(--v2-ink-2)}
+.dqs-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean #detail .dqs-link{color:var(--v2-ink)}
+@media (hover:hover) and (pointer:fine){.dqs-link:hover{border-color:var(--v2-ink)}}
 .card-text-official{margin:12px 0 0}
 .cards-filtered-empty{text-align:center}
 .cards-filtered-empty .notice-retry{margin-top:12px}
@@ -1183,8 +1316,6 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-art img{max-height:26px;max-width:68px}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] .channel-tag{display:none}
   html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{margin:0;font-size:12px;line-height:1.25;white-space:nowrap;color:var(--v2-ink)}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .ip-wordmark{display:none}
-  html.look-clean body[data-view="landing"]:not([data-side]) #channels .channel[data-ip="union-arena"] .channel-art::before{content:"UA";position:static;inset:auto;transform:none;animation:none;opacity:1;display:grid;place-items:center;width:40px;height:24px;border-radius:6px;background:var(--v2-ink);color:#fff;font:700 12px/1 var(--lc-num);letter-spacing:.06em}
   /* 遊戲頁與卡牆手機收斂 */
   html.look-clean body[data-view] .selected-product-art .band-tile-art.is-type:before{font-size:12px}
   html.look-clean body[data-view] #watchlistSummary:has(#downloadWatchlist:disabled){display:none}
@@ -1194,6 +1325,8 @@ html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6p
   html.look-clean body[data-view="market"] #trendsSection{border:0;border-left:0;border-radius:0;background:transparent;padding:0}
   html.look-clean body[data-view="market"] #trendsSection .trend-card{flex:0 0 148px;width:148px;padding:10px!important;border:1px solid var(--v2-line)!important;border-radius:14px;box-shadow:var(--v2-shadow)}
   html.look-clean body[data-view="market"] #trendsSection .trend-image{height:140px;border:0}
+  html.look-clean body[data-view] #detail .detail-visual>.detail-actions :is(button,.source-link){padding:6px 8px;font-size:13px;text-wrap:balance}
+  html.look-clean body[data-view] #detail .detail-collect-state{gap:6px}
 }
 @media (max-width:480px){
   html.look-clean body[data-view="about"] #coverageStatusGrid{grid-template-columns:1fr}
@@ -1319,3 +1452,579 @@ a.card-open-hit{display:block}
 /* 「載入更多」是連結：按鈕會自動垂直置中，連結要靠行高 */
 a.load-more{width:fit-content;line-height:42px;text-align:center;text-decoration:none}
 html.look-clean body[data-view] a.load-more{line-height:var(--btn-h,44px)}
+
+/* ===== 11. 詳細頁「你可能有興趣」分區推薦（對齊設計預覽 docs/design-previews/redesign/card.html） ===== */
+html.look-clean .detail-related{margin:40px 0 0;padding:28px 0 0;border:0;border-top:2px solid var(--v2-ink);border-radius:0;background:transparent;box-shadow:none}
+html.look-clean .detail-related .recs-title{margin:0 0 4px;font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--v2-ink)}
+html.look-clean .detail-related .recs-lede{margin:0 0 24px;font-size:var(--fs-sub);color:var(--v2-ink-2)}
+/* 兩欄維持等寬不因長卡名／長稀有度撐寬，並讓數字與稀有度可在窄欄內安全折行 */
+html.look-clean .detail-related .recs-nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--v2-line);border-bottom:1px solid var(--v2-line)}
+html.look-clean .detail-related .recs-nav a{display:flex;align-items:flex-start;gap:12px;min-height:44px;padding:12px 0;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
+html.look-clean .detail-related .recs-nav-next{grid-column:2;justify-content:flex-end;text-align:right}
+html.look-clean .detail-related .recs-nav-prev+.recs-nav-next{border-left:1px solid var(--v2-line);padding-left:16px}
+html.look-clean .detail-related .recs-nav-prev{padding-right:16px}
+html.look-clean .detail-related .recs-nav a>span{min-width:0}
+html.look-clean .detail-related .recs-nav img{display:block;width:40px;height:auto;flex:none}
+html.look-clean .detail-related .recs-nav small{display:block;font-size:var(--fs-note);color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+html.look-clean .detail-related .recs-nav b{font-size:var(--fs-14);font-weight:600;color:var(--v2-ink);overflow-wrap:anywhere}
+/* 稀有度自成一行（「Rare Prism Star」不會半截跟在卡名後面）；太長才在空格處換行，不撐破窄欄，左右兩張排法一致 */
+html.look-clean .detail-related .recs-nav b .rarity-code{display:block;width:fit-content;max-width:100%;margin-top:2px;overflow-wrap:break-word;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
+html.look-clean .detail-related .recs-nav-next b .rarity-code{margin-left:auto}
+html.look-clean .detail-related .rec-block{padding:28px 0;border-bottom:1px solid var(--v2-line)}
+html.look-clean .detail-related .rec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+html.look-clean .detail-related .rec-head h3{margin:0;font-size:var(--fs-body);font-weight:700;color:var(--v2-ink)}
+html.look-clean .detail-related .rec-why{margin:0;font-size:var(--fs-sub);color:var(--v2-ink-2)}
+html.look-clean .detail-related .art-strip{display:flex;gap:0;width:max-content;max-width:100%}
+html.look-clean .detail-related .art-strip>*{display:block;position:relative;flex:0 1 220px;min-width:0;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
+html.look-clean .detail-related .art-strip img{display:block;width:100%;height:auto}
+html.look-clean .detail-related .art-strip .cap{display:block;padding:6px 8px 0 0;font-size:var(--fs-note);color:var(--v2-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.look-clean .detail-related .art-strip .cap b{color:var(--v2-ink);font-weight:600;font-size:var(--fs-sub)}
+/* 由 JS 依語系設定 data-here-label（t('這張')），避免 CSS 寫死中文 */
+html.look-clean .detail-related .art-strip .here .cap::before{content:attr(data-here-label);display:inline-block;margin-right:6px;padding:0 5px;background:var(--v2-ink);color:var(--v2-page);font-size:var(--fs-note);font-weight:700;border-radius:0}
+html.look-clean .detail-related .strip-pair{display:grid;grid-template-columns:1fr;gap:14px}
+html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
+html.look-clean .detail-related .strip-pair .art-strip>*{flex:0 1 72px;max-width:76px}
+html.look-clean .detail-related .strip-pair .art-strip .cap{padding-top:4px;font-size:var(--fs-note)}
+html.look-clean .detail-related .strip-pair .art-strip .cap b{font-size:var(--fs-note)}
+html.look-clean .detail-related .strip-by{margin:10px 0 0;font-size:var(--fs-note);color:var(--v2-ink-2)}
+html.look-clean .detail-related .shelf{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+html.look-clean .detail-related .shelf a{flex:0 0 140px;scroll-snap-align:start;color:var(--v2-ink);text-decoration:none;border-radius:0;box-shadow:none}
+html.look-clean .detail-related .shelf img{display:block;width:100%;height:auto}
+html.look-clean .detail-related .shelf .cap{display:block;padding-top:8px;font-size:var(--fs-sub);font-weight:600;line-height:1.35;color:var(--v2-ink)}
+html.look-clean .detail-related .shelf .cap small{display:block;font-size:var(--fs-note);font-weight:400;color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+html.look-clean .detail-related .rec-art-missing{display:grid;place-items:center;width:100%;aspect-ratio:63/88;background:var(--v2-well);color:var(--v2-ink-2);font-size:var(--fs-note)}
+html.look-clean .detail-related .recs-nav .rec-art-missing{width:40px}
+html.look-clean .detail-related .rec-art-missing[hidden]{display:none}
+html.look-clean .detail-related a{transition:transform .16s var(--ease)}
+html.look-clean .detail-related a:active{transform:scale(.97)}
+html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean .detail-related .art-strip a:hover b,
+  html.look-clean .detail-related .shelf a:hover .cap,
+  html.look-clean .detail-related .recs-nav a:hover b{text-decoration:underline;text-underline-offset:3px}
+}
+@media (min-width:1000px){
+  html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair{grid-template-columns:1fr;gap:14px}
+  html.look-clean #modal[data-mode="panel"] .detail-related .art-strip{width:100%}
+  html.look-clean #modal[data-mode="panel"] .detail-related .art-strip>*{flex:1 1 0}
+  html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
+  html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip>*{flex:0 1 68px;max-width:72px}
+}
+@media (max-width:767px){
+  html.look-clean .detail-related{margin-top:32px}
+  html.look-clean .detail-related .strip-pair{grid-template-columns:1fr;gap:14px}
+  html.look-clean .detail-related .art-strip{width:100%}
+  html.look-clean .detail-related .art-strip>*{flex:1 1 0}
+  html.look-clean .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
+  html.look-clean .detail-related .strip-pair .art-strip>*{flex:0 1 68px;max-width:72px}
+  html.look-clean .detail-related .shelf a{flex-basis:112px}
+  html.look-clean .detail-related .recs-nav b{font-size:var(--fs-sub)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.look-clean .detail-related a{transition:none}
+  html.look-clean .detail-related a:active{transform:none}
+}
+html[data-cs-paused] .detail-related a{transition:none}
+html[data-cs-paused] .detail-related a:active{transform:none}
+/* 頁首 🌐 語言選單（i18n.js） */
+.lang-menu{position:relative;order:60;flex:none}
+.lang-menu>summary{display:flex;align-items:center;gap:6px;height:var(--btn-h);padding:0 14px;border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink-2);box-shadow:var(--v2-shadow);cursor:pointer;list-style:none;font-size:var(--fs-14,14px);font-weight:700;white-space:nowrap}
+.lang-menu>summary::-webkit-details-marker{display:none}
+.lang-menu>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (min-width:761px){html.look-clean body[data-view="landing"] header.top .lang-menu>summary:focus-visible{outline-color:#F6F1E6}}
+.lang-globe{font-size:18px;line-height:1}
+.lang-list{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;min-width:210px;padding:6px;border:1px solid var(--line,#e5e5e5);border-radius:12px;background:#fff;color:var(--v2-ink,#171717);box-shadow:0 10px 28px rgba(0,0,0,.14)}
+/* 頂欄 z-index 5 低於桌機側板（#modal.open，z-index 6），展開的語言選單會被側板蓋住：選單開著時頂欄才升到側板之上（不動側板版面）。 */
+header.top:has(.lang-menu[open]){z-index:7}
+.lang-list button{display:block;width:100%;height:var(--btn-h);padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;text-align:left;font-size:var(--fs-14,14px);cursor:pointer;white-space:nowrap}
+.lang-list button[aria-current="true"]{font-weight:900;background:var(--soft,#f3f4f5)}
+@media (hover:hover) and (pointer:fine){.lang-list button:hover{background:var(--soft,#f3f4f5)}}
+@media(max-width:760px){.lang-menu{margin-left:auto}.lang-menu>summary{padding:0 10px;box-shadow:none;background:none}.lang-cur{display:none}}
+/* 外語字型（i18n.js 設 <html lang> 並載入對應 Google Fonts）：日韓簡用各自的 Noto，字形才對；繁中不受影響。 */
+html[lang="ja"]{--font-cjk:'Noto Sans JP';--font-title:'Noto Sans JP'}
+html[lang="ko"]{--font-cjk:'Noto Sans KR';--font-title:'Noto Sans KR'}
+html[lang="zh-Hans"]{--font-cjk:'Noto Sans SC';--font-title:'Noto Sans SC'}
+html[lang="en"]{--font-title:'Space Grotesk',var(--font-cjk)}
+html.look-clean[lang="ja"],html.look-clean[lang="ko"],html.look-clean[lang="zh-Hans"]{--lc-display:var(--font-cjk),sans-serif}
+html[lang="ja"] .hero-intro h1,html[lang="ko"] .hero-intro h1{word-break:keep-all}
+/* 韓文介面不依音節硬切狀態標籤、卡名與按鈕文字，保留詞間換行 */
+:lang(ko) :is(.badge,.listing-badge,.listing-note,.card-alt-badge,.card-lang-note,.coll-wish-tag,.coll-trade-tag,.beta-chip,.coverage-baseline-status,.channel-tag,.pov-state,.ebay-tier-tag,.dkf-chip,.series-index-badge,.band-tile-flag,.card-rarity,.cards .card h3,.detail-head>h2,.detail-related .recs-nav b,.detail-related .shelf .cap,.detail-related .art-strip .cap,.band-tile-name,.series-card h3,.selected-product h2,.trend-card-head>b,.mover-name b,button,.load-more,.source-link,.notice-retry,.strip-showcase-btn,.ptl-ext-link,.suggest-chip,.applied-chip,.recs-nav small){word-break:keep-all}
+/* 外語字比繁中長：遊戲卡名稱維持一行（ヴァイスシュヴァルツ會折行）；卡片資料的標籤欄依最長標籤對齊，不讓 Card number 折成兩行 */
+html:not([lang="zh-Hant"]) body[data-view="landing"] .channel b{max-width:100%;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.look-clean:not([lang="zh-Hant"]) .card-identity{display:grid;grid-template-columns:minmax(64px,max-content) minmax(0,1fr);column-gap:var(--s3)}
+html.look-clean:not([lang="zh-Hant"]) .card-identity>div{grid-column:1/-1;grid-template-columns:subgrid}
+html.look-clean:not([lang="zh-Hant"]) .card-identity dt{white-space:nowrap}
+/* 詳細頁操作鈕：兩欄等寬、精簡次要尺寸；各語言文字長短不同也整齊（長字最多折兩行） */
+html.look-clean body[data-view] #detail .detail-visual>.detail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;margin:12px 0 0}
+html.look-clean body[data-view] #detail .detail-actions .detail-collect{display:contents}
+html.look-clean body[data-view] #detail .detail-actions :is(button,.source-link){width:100%;min-width:0;margin:0;padding:6px 8px;font-size:13px;white-space:normal;line-height:1.25;text-align:center}
+html.look-clean body[data-view] #detail .detail-actions :is(.detail-collect>:not(button),.share-url){grid-column:1/-1}
+/* ===== 按鈕分級統一（2026-12-08）：把沒套進第 4 節三級按鈕的漏網按鈕補齊 =====
+   次要＝白底膠囊＋1px 淡框＋紙片陰影、字重 600。選擇用膠囊（系列分頁、版本地區）；「更多世代」是展開動作，改成次要鈕＝凹陷底、無框、字重 500；選中＝白底＋1.5px 墨框、字重 700（與第 4 節選中同一套）。 */
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,.detail-bar .detail-nav,.detail-bar .detail-jump,#sideNav .series-band-eras){border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);box-shadow:var(--v2-shadow);color:var(--v2-ink)}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.detail-bar .detail-jump){font-size:14px;font-weight:600}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button),
+html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button{border:1px solid transparent;border-radius:var(--btn-r);background:var(--v2-well);box-shadow:none;color:var(--v2-ink);font-weight:500}
+html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button).on,html.look-clean body[data-view] #sideNav :is(.series-band-tabs button,.series-band-regions button).on,
+html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button.on{border-color:transparent;background:var(--v2-surface)!important;color:var(--v2-ink)!important;font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)!important}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,.detail-bar .detail-nav,.detail-bar .detail-jump,#sideNav .series-band-eras):disabled{box-shadow:none}
+html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,#sideNav .series-band-eras):not(:disabled):active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] :is(#copyMissing,.selected-other-regions button,.side-sheet-btn,#sideNav .series-band-eras):not(:disabled):hover{background:var(--v2-surface);border-color:var(--v2-line);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] :is(.series-band-tabs button,.series-band-regions button):not(.on):hover,
+  html.look-clean body[data-view="landing"] #homeRails .series-band-tabs.home-latest-tabs button:not(.on):hover{background:var(--v2-line);box-shadow:none}
+}
+/* 按鈕分級統一，第二批（2026-12-08）：帳號鈕、Google 同步鈕、首頁輪播箭頭＝次要；收藏頁清單分頁＝選擇膠囊；價格走勢分段鈕跟 .view-switch 同一種選中樣式；放大工具列在深色底上，只統一形狀與字。 */
+html.look-clean body[data-view] .account-btn:not([data-kind="google"]){box-shadow:var(--v2-shadow)}
+html.look-clean body[data-view="collection"] .coll-account-btn,html.look-clean body[data-view="collection"] .coll-account-btn[data-kind="login"]{border-color:var(--v2-line);background:var(--v2-surface);box-shadow:var(--v2-shadow);color:var(--v2-ink);font-size:14px;font-weight:600}
+html.look-clean body[data-view] .rail-wrap.has-overflow .rail-nav{border:1px solid var(--v2-line);background:var(--v2-surface);box-shadow:var(--v2-shadow-up);color:var(--v2-ink)}
+html.look-clean body[data-view] .rail-wrap .rail-nav:disabled{box-shadow:none;color:var(--v2-ink-3,#A69C8C)}
+html.look-clean body[data-view] .rail-wrap .rail-nav:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view="collection"] #collListSwitch{flex-wrap:wrap;gap:8px;border-bottom:0}
+html.look-clean body[data-view="collection"] #collListSwitch button{min-height:var(--btn-h);padding:0 16px;border:1px solid transparent;border-radius:var(--btn-r);background:var(--v2-well);color:var(--v2-ink);font-size:14px;font-weight:500}
+html.look-clean body[data-view="collection"] #collListSwitch button[aria-pressed=true]{background:var(--v2-surface);font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)}
+html.look-clean body[data-view="collection"] #collListSwitch button::after{content:none}
+html.look-clean body[data-view="collection"] #collListSwitch .coll-tab-n{color:var(--v2-ink-2);font-weight:inherit}
+html.look-clean body[data-view="collection"] #collListSwitch button[aria-pressed=true] .coll-tab-n{color:inherit}
+html.look-clean body[data-view="collection"] #collListSwitch button:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] #detail .ptl-seg-btn{font-weight:500;color:var(--v2-ink-2)}
+html.look-clean body[data-view] #detail .ptl-seg-btn.on{color:var(--v2-ink);font-weight:700;box-shadow:0 1px 3px rgba(31,27,22,.14),inset 0 0 0 1.5px var(--v2-ink)}
+html.look-clean body[data-view] .card-zoom-toolbar{border-radius:calc(var(--btn-h) / 2 + 7px)}
+html.look-clean body[data-view] .card-zoom-toolbar button{border-radius:var(--btn-r);font-size:14px;font-weight:600}
+html.look-clean body[data-view] :is(.account-btn,.coll-account-btn,#collListSwitch button,.rail-wrap .rail-nav,.card-zoom-toolbar button):not(:disabled):active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] .rail-wrap .rail-nav:not(:disabled):hover{background:var(--v2-surface);border-color:var(--v2-ink);transform:none}
+  html.look-clean body[data-view] :is(.account-btn:not([data-kind="google"]),.coll-account-btn):hover{box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view="collection"] #collListSwitch button:not([aria-pressed=true]):hover{background:var(--v2-line)}
+}
+/* 按鈕四種角色要一眼分得出來（ADR 0061）：分段切換一律是方角凹槽（外框 14px、選項 11px），跟膠囊形的按鈕、選擇膠囊區別。價格走勢分段鈕原本是膠囊，改回這個樣式。 */
+html.look-clean body[data-view] #detail .ptl-seg{gap:2px;padding:2px;border:1px solid #D5CCB9;border-radius:14px;background:#EAE3D5;box-shadow:var(--v2-shadow-in)}
+html.look-clean body[data-view] #detail .ptl-seg-btn{border-radius:11px}
+/* ADR 0061 複查（agy）補漏：價格走勢的版本、均線、「從這天開始比較」都只改畫面，是「選擇膠囊」；讀取失敗的重試、同步面板的 Google 登入是次要動作；卡片文字「原文／翻譯」是分段切換。 */
+html.look-clean body[data-view] #detail .ptl-chip:not(.on):not([aria-pressed="true"]){border-color:transparent;background:var(--v2-well);box-shadow:none;color:var(--v2-ink);font-weight:500}
+html.look-clean body[data-view] #detail .ptl-retry{border-color:var(--v2-line);box-shadow:var(--v2-shadow);color:var(--v2-ink);font-size:14px;font-weight:600}
+html.look-clean body[data-view] .sync-google-btn{border:1px solid var(--v2-line);background:var(--v2-surface);box-shadow:var(--v2-shadow);font-size:14px;font-weight:600}
+html.look-clean body[data-view] #detail .text-switch{gap:2px;padding:2px;border:1px solid #D5CCB9;border-radius:14px;background:#EAE3D5;box-shadow:var(--v2-shadow-in)}
+html.look-clean body[data-view] #detail .text-switch button{border-radius:11px;color:var(--v2-ink-2);font-weight:500}
+html.look-clean body[data-view] #detail .text-switch button.on{background:var(--v2-surface);color:var(--v2-ink);font-weight:700;box-shadow:0 1px 3px rgba(31,27,22,.14),inset 0 0 0 1.5px var(--v2-ink)}
+html.look-clean body[data-view] #detail .text-switch button:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] #detail .ptl-chip:not(.on):not([aria-pressed="true"]):hover{background:var(--v2-line);box-shadow:none}
+  html.look-clean body[data-view] :is(#detail .ptl-retry,.sync-google-btn):hover{box-shadow:var(--v2-shadow-up)}
+}
+/* ADR 0061 第三批（agy 全站複查）：同期時事的日期只移動游標，是「選擇膠囊」；面交計算機、複製清單、同步提示與同步面板、外連鈕、側欄「顯示更多」是次要動作；補齊按下、滑過與焦點框。 */
+html.look-clean body[data-view] button.ptl-event-day{border:0;background:var(--v2-well);box-shadow:none;color:var(--v2-ink);font-weight:500}
+html.look-clean body[data-view] button.ptl-event-day.on{background:var(--v2-surface);color:var(--v2-ink);font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)}
+html.look-clean body[data-view] :is(.tc-close,.tc-fill,.tc-remove,.copy-list-close,.ptl-ext-link,.sync-btn:not(.sync-primary):not(.sync-danger):not(.sync-google-btn)){border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-weight:600;box-shadow:var(--v2-shadow);transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] #sideNav .series-band-more{border-style:solid;border-radius:var(--btn-r);background:var(--v2-surface)}
+html.look-clean body[data-view] .sync-hint button{border-radius:var(--btn-r);border-color:rgba(255,255,255,.45);font-weight:600;transition:transform .14s var(--ease)}
+html.look-clean body[data-view] .sync-hint button:first-child{border-color:#fff;font-weight:700}
+.lang-menu>summary{font-weight:600;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] :is(.tc-close,.tc-fill,.tc-remove,.copy-list-close,.ptl-ext-link,.sync-hint button,.coll-empty-cta,#detail .ptl-retry,.cs-motion-toggle,.lang-list button):active,.lang-menu>summary:active{transform:scale(.97)}
+html.look-clean body[data-view] :is(.tc-close,.tc-fill,.tc-remove,.copy-list-close,.ptl-chip,.ptl-play,.ptl-event-day,.ptl-retry,.ptl-ext-link,.rails-retry,.detail-price-retry,.series-sort button,.cs-motion-toggle,#downloadWatchlist,#copyReportTemplate,[data-coll-import-confirm],[data-coll-import-cancel]):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+.lang-list button:focus-visible{outline:2px solid var(--v2-ink);outline-offset:-2px}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] :is(.tc-close,.tc-fill,.tc-remove,.copy-list-close,.ptl-ext-link,.cs-motion-toggle):not(:disabled):hover{background:var(--v2-surface);border-color:var(--v2-line);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] button.ptl-event-day:not(.on):hover{background:var(--v2-line)}
+  html.look-clean body[data-view] :is(.coll-empty-cta,.sync-btn.sync-primary):hover{box-shadow:0 3px 8px rgba(60,45,20,.28)}
+}
+@media (hover:hover) and (pointer:fine){@media (min-width:761px){.lang-menu>summary:hover{box-shadow:var(--v2-shadow-up)}}}
+
+/* ===== 12. 詳細頁重排 v3（隱藏麵包屑、三顆資訊膠囊、單一頭條價格、統一收合折疊）與插畫整組展示 ===== */
+html.look-clean #modal #detail>nav.crumbs{display:none}
+html.look-clean #detail .detail-head{margin:0 0 var(--s3)}
+html.look-clean #detail .detail-head>h2{margin:0;padding-left:0;font-size:26px;font-weight:700;line-height:1.25;color:var(--v2-ink)}
+html.look-clean #detail .detail-head>.detail-subname{margin:4px 0 0;padding-left:0;font-size:14px;color:var(--v2-ink-2)}
+html.look-clean .detail-key-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 var(--s4);color:var(--v2-ink)}
+html.look-clean .detail-key-facts .dkf-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:16px;font-weight:600;line-height:1.35;text-decoration:none;box-shadow:var(--v2-shadow)}
+html.look-clean .detail-key-facts a.dkf-series{transition:border-color .14s var(--ease),box-shadow .14s var(--ease),transform .14s var(--ease)}
+html.look-clean .detail-key-facts a.dkf-series::after{content:"›";font-size:16px;line-height:1;color:var(--v2-ink-2)}
+html.look-clean .detail-key-facts a.dkf-series:active{transform:scale(.97)}
+html.look-clean .detail-key-facts a.dkf-series:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean .detail-key-facts .dkf-code{font-size:14px;font-weight:600;color:var(--v2-ink-2);font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+html.look-clean .detail-key-facts .dkf-number{font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+html.look-clean .detail-key-facts .dkf-rarity{background:var(--v2-ink);border-color:var(--v2-ink);color:var(--v2-surface);font-weight:700;box-shadow:none}
+html.look-clean .detail-key-facts .dkf-rarity .rarity-code{color:inherit;font-weight:700;text-decoration:none}
+@media (pointer:coarse){html.look-clean .detail-key-facts a.dkf-series{min-height:var(--btn-h)}}
+html.look-clean .detail-headline-box{position:relative;margin:0 0 var(--s4)}
+html.look-clean .detail-headline-box>.detail-section-title{position:absolute;top:0;left:0;margin:0;scroll-margin-top:calc(var(--btn-h) + 20px)}
+html.look-clean .detail-headline-box:has(#detailPriceTitle:focus-visible){outline:2px solid var(--v2-ink);outline-offset:4px;border-radius:14px}
+html.look-clean .detail-headline-price{display:grid;gap:6px;padding:16px 18px;border:1px solid var(--v2-line);border-radius:14px;background:var(--v2-surface);box-shadow:var(--v2-shadow)}
+html.look-clean .dhp-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+html.look-clean .dhp-kicker{font-size:14px;font-weight:700;color:var(--v2-ink-2)}
+html.look-clean .dhp-amount{font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-.02em;font-family:var(--lc-num);font-variant-numeric:tabular-nums;color:var(--v2-ink)}
+html.look-clean .dhp-chg{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+html.look-clean .dhp-chg.cr-up{color:#C4000F}
+html.look-clean .dhp-chg.cr-down{color:#1F6F43}
+html.look-clean .dhp-chg.cr-flat{color:var(--v2-ink-2)}
+html.look-clean .dhp-source{font-size:13px;color:var(--v2-ink-2);line-height:1.4}
+html.look-clean .dhp-others{font-size:13px;color:var(--v2-ink-2);line-height:1.45;padding-top:6px;border-top:1px solid var(--v2-line);font-variant-numeric:tabular-nums}
+html.look-clean .dhp-state,html.look-clean .dhp-empty{margin:0;font-size:14px;color:var(--v2-ink-2)}
+html.look-clean .detail-flow-main>.dpanel-text{margin-top:var(--s5)}
+html.look-clean .dpanel.dpanel-more{margin:var(--s5) 0 0;padding:0;border:1px solid var(--v2-line);border-radius:14px;background:var(--v2-surface)}
+html.look-clean .detail-price-section .dpanel.dpanel-more,html.look-clean .detail-price-section .ptl-details{margin:10px 0 0;padding:0;border:1px solid var(--v2-line);border-radius:14px;background:var(--v2-surface)}
+html.look-clean .detail-price-section .ptl-details>summary{padding:10px 16px;font-size:var(--fs-body);font-weight:700;color:var(--v2-ink)}
+html.look-clean .detail-price-section .ptl-details>:not(summary){padding-inline:16px}
+html.look-clean .detail-price-section .ptl-details>:last-child{padding-bottom:14px}
+html.look-clean .price-platforms-fold .pov>#pov-title{display:none}
+html.look-clean .price-platforms-fold .price-overview>*,html.look-clean .price-more #graded-prices>*{border:0;border-radius:0;box-shadow:none}
+html.look-clean .dpanel.dpanel-more>summary{min-height:var(--btn-h);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:var(--s2);list-style:none;cursor:pointer;font-size:var(--fs-body);font-weight:700;color:var(--v2-ink)}
+html.look-clean .dpanel.dpanel-more>summary::-webkit-details-marker{display:none}
+html.look-clean .dpanel.dpanel-more>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:12px}
+html.look-clean .dpanel.dpanel-more>summary::after{content:"▾";display:inline-block;flex:none;font-size:14px;color:var(--v2-ink-2);transition:transform .18s var(--ease)}
+html.look-clean .dpanel.dpanel-more[open]>summary::after{transform:rotate(180deg)}
+html.look-clean #detail .ptl-rec-details{margin-top:10px;border-top:1px solid var(--v2-line)}
+html.look-clean #detail .ptl-rec-details>summary{min-height:var(--btn-h);display:flex;align-items:center;justify-content:space-between;gap:var(--s2);list-style:none;cursor:pointer;font-size:14px;font-weight:700;color:var(--v2-ink)}
+html.look-clean #detail .ptl-rec-details>summary::-webkit-details-marker{display:none}
+html.look-clean #detail .ptl-rec-details>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:8px}
+html.look-clean #detail .ptl-rec-details>summary::after{content:"▾";display:inline-block;flex:none;font-size:14px;color:var(--v2-ink-2);transition:transform .18s var(--ease)}
+html.look-clean #detail .ptl-rec-details[open]>summary::after{transform:rotate(180deg)}
+/* 單欄模式（mobile/page 與 panel）：一組 DOM 透過 display:contents + order 依閱讀重點重排 */
+@media (max-width:1199px),(max-height:599px){
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview){display:flex;flex-direction:column;gap:0}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-visual,
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-flow-main,
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) #detailPrice{display:contents}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-visual-stage{order:10}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-position{order:11}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-ver-switch{order:12}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-standin{order:13}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-head{order:20;margin:var(--s3) 0 var(--s2)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-head>h2{font-size:24px}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-key-facts{order:30;margin:0 0 var(--s3)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-headline-box{order:40;margin:0 0 var(--s3)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-quick-shops{order:41;margin:0 0 var(--s3)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-actions{order:50;margin:0 0 var(--s4)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-related{order:60;margin:var(--s2) 0 var(--s4);padding-top:var(--s4)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) [data-price-body]{order:70}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .dpanel-text{order:80}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-flow-main>.dpanel-more{order:90}
+  html.look-clean #modal #detail[aria-busy="true"]:has(.vs-thumb) :is(.detail-visual>:not(.detail-ver-switch),.detail-head,.detail-key-facts,.detail-headline-box,[data-price-body],.detail-related,.dpanel-text,.detail-flow-main>.dpanel-more){opacity:.55;transition:opacity .15s}
+}
+html.look-clean .dpanel-more-body{display:grid;gap:var(--s4);padding:14px 16px 16px;border-top:1px solid var(--v2-line)}
+html.look-clean .dpanel-more-body .card-identity{margin:0}
+html.look-clean .dpanel-more-body .card-text-official{margin:0}
+html.look-clean .dpanel-sub-title{margin:0 0 8px;font-size:var(--fs-14);font-weight:700;color:var(--v2-ink)}
+html.look-clean .dpanel-more-versions{position:relative}
+html.look-clean .dpanel-more-versions>.info-tip{position:absolute;top:-8px;right:-6px}
+html.look-clean .dpanel-more-versions>.info-tip .info-body{left:auto;right:0}
+html.look-clean .dpanel-more-versions .version-list{display:grid;gap:8px}
+html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch){text-wrap:pretty}
+html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch) b{white-space:nowrap}
+html.look-clean #detail .dpanel-more-versions .ver-seg{display:inline-block;white-space:nowrap}
+html.look-clean #detail .dpanel-more-versions .state{padding:var(--s3) var(--s4);border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-page);color:var(--v2-ink);font-size:var(--fs-14);line-height:1.45}
+html.look-clean #detail .dpanel-more-versions .state.is-current{border-color:var(--v2-ink);background:var(--v2-surface);box-shadow:inset 3px 0 0 var(--v2-ink)}
+html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch{position:relative;display:block;width:100%;min-height:var(--btn-h);padding:var(--s3) var(--s6) var(--s3) var(--s4);border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-surface);color:var(--v2-ink);font:inherit;font-size:var(--fs-14);line-height:1.45;text-align:left;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch:after{content:"›";position:absolute;right:var(--s3);top:50%;transform:translateY(-50%);font-size:20px;color:var(--v2-ink-2)}
+html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch:active{transform:scale(.99)}
+html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean .dpanel-more-versions .version-switch .meta{display:inline-block;margin-top:2px;font-size:var(--fs-note);color:var(--v2-ink-2)}
+
+html.look-clean .detail-related .rec-head.has-action{align-items:center}
+html.look-clean .detail-related .rec-head-main{display:grid;gap:2px;min-width:0}
+html.look-clean .detail-related .strip-pair-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+html.look-clean .detail-related .strip-pair-foot .strip-by{margin:0}
+html.look-clean body[data-view] .strip-showcase-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:var(--btn-h);padding:0 16px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font:inherit;font-size:14px;font-weight:600;line-height:1;white-space:nowrap;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] .strip-showcase-btn:active{transform:scale(.97)}
+html.look-clean body[data-view] .strip-showcase-btn:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+
+body.strip-showcase-open{overflow:hidden}
+.strip-showcase{position:fixed;inset:0;z-index:55;display:grid;place-items:center;padding:56px 24px 24px;background:#0A0A0E;color:#F6F1E6;overflow:hidden;overscroll-behavior:contain;box-sizing:border-box;opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms ease-out,visibility 0s linear 200ms}
+.strip-showcase.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 200ms ease-out,visibility 0s}
+.strip-showcase-close{position:fixed;right:18px;top:14px;z-index:6;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(20,20,24,.88);color:#fff;font-size:26px;line-height:1;cursor:pointer;transition:transform .14s var(--ease),background-color .14s var(--ease)}
+.strip-showcase-close:active{transform:scale(.97)}
+.strip-showcase-close:focus-visible{outline:2px solid #F6F1E6;outline-offset:2px}
+.strip-showcase-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;transform:scale(.98);transition:transform 200ms ease-out}
+.strip-showcase.open .strip-showcase-stage{transform:scale(1)}
+.strip-showcase-scroll{max-width:100%;display:flex;justify-content:center}
+.strip-frame{position:relative;overflow:hidden;padding:68px 72px;border-radius:22px;border:1px solid rgba(255,255,255,.26);background:#121216;box-shadow:0 28px 72px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.1);box-sizing:border-box}
+.strip-screw{position:absolute;z-index:4;width:12px;height:12px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.9),rgba(195,200,210,.5) 55%,rgba(36,38,44,.75) 100%);box-shadow:0 1px 3px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.45)}
+.strip-screw.tl{top:16px;left:16px}
+.strip-screw.tr{top:16px;right:16px}
+.strip-screw.bl{bottom:16px;left:16px}
+.strip-screw.br{bottom:16px;right:16px}
+.strip-backdrop{position:absolute;inset:0;z-index:0;display:flex;pointer-events:none}
+.strip-bg-layer{flex:1 1 0;height:100%;background-size:auto 210%;background-position:50% 38%;transform:scale(1.5);filter:blur(26px) saturate(1.8) brightness(1.08);opacity:1}
+.strip-bg-layer.is-empty{background:#1b1b22}
+.strip-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(10,10,14,0) 45%,rgba(6,6,10,.42) 100%);box-shadow:inset 0 0 24px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.16)}
+.strip-cards{--card-h:min(68vh,560px,calc((min(92vw,1320px) - 144px) / var(--strip-count,3) * 88 / 63));position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:0}
+.strip-card{flex:0 0 auto;height:var(--card-h);aspect-ratio:63/88;padding:0;margin:0;border:0;border-radius:0;background:transparent;display:block;position:relative;cursor:pointer;transition:transform .16s var(--ease)}
+.strip-card:focus-visible{z-index:3;outline:3px solid #F6F1E6;outline-offset:2px}
+.strip-card img{display:block;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 14px 28px rgba(0,0,0,.55));user-select:none;-webkit-user-drag:none}
+.strip-card-missing{display:grid;place-items:center;width:100%;height:100%;background:rgba(255,255,255,.08);color:rgba(246,241,230,.8);font-size:13px}
+.strip-card-missing[hidden]{display:none}
+.strip-frame{touch-action:none}
+.strip-cards{transform-origin:center center}
+.strip-frame.is-zoomed .strip-card{cursor:grab}
+.strip-zoom-bar{display:flex;align-items:center;justify-content:center;gap:8px}
+.strip-zoom-bar button{min-width:var(--btn-h);min-height:var(--btn-h);padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(20,20,24,.88);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.strip-zoom-bar button:active{transform:scale(.97)}
+.strip-zoom-bar button:focus-visible{outline:2px solid #F6F1E6;outline-offset:2px}
+.strip-zoom-label{min-width:4em;text-align:center;font-size:14px;color:#F6F1E6;font-variant-numeric:tabular-nums}
+.strip-zoom-hint{margin:0;font-size:12px;color:#CFC8BA;text-align:center}
+@media (hover:hover) and (pointer:fine){.strip-zoom-hint{display:none}.strip-zoom-bar button:hover{background:rgba(60,60,68,.95)}}
+.strip-showcase-caption{max-width:min(92vw,1100px);text-align:center;display:grid;gap:6px}
+.strip-caption-cards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:14px;line-height:1.4;color:#F6F1E6}
+.strip-caption-cards li{display:inline-flex;align-items:baseline;gap:6px}
+.strip-caption-cards b{font-weight:700;color:#fff}
+.strip-cap-meta{font-size:12px;color:#CFC8BA;font-family:var(--lc-num);font-variant-numeric:tabular-nums}
+.strip-caption-by{margin:0;font-size:13px;color:#CFC8BA}
+html.look-clean body[data-view] .illustrator-link{display:inline-flex;align-items:center;min-height:var(--btn-h);padding:0 4px;border:0;border-radius:6px;background:transparent;box-shadow:none;color:var(--v2-ink);font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html.look-clean body[data-view] .illustrator-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] .illustrator-link:hover{background:var(--v2-well)}
+  html.look-clean .detail-key-facts a.dkf-series:hover{border-color:var(--v2-ink);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch:hover{border-color:var(--v2-ink);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] .strip-showcase-btn:hover{background:var(--v2-surface);border-color:var(--v2-line);box-shadow:var(--v2-shadow-up)}
+  .strip-showcase-close:hover{background:rgba(60,60,68,.95)}
+  .strip-card:hover{z-index:3;transform:translateY(-3px)}
+}
+@media (max-width:767px){
+  .strip-showcase{padding:56px 12px 16px}
+  .strip-frame{padding:36px 20px;border-radius:16px}
+  .strip-screw{width:10px;height:10px}
+  .strip-screw.tl{top:12px;left:12px}
+  .strip-screw.tr{top:12px;right:12px}
+  .strip-screw.bl{bottom:12px;left:12px}
+  .strip-screw.br{bottom:12px;right:12px}
+  .strip-showcase-scroll{width:100%;overflow:hidden}
+  .strip-frame{max-width:100%}
+  .strip-caption-cards{font-size:13px;gap:4px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .strip-showcase,.strip-showcase-stage,.strip-card,.strip-showcase-close,html.look-clean .dpanel.dpanel-more>summary::after,html.look-clean #detail .ptl-rec-details>summary::after,html.look-clean .ptl-details>summary::after,html.look-clean .detail-key-facts a.dkf-series{transition:none}
+}
+html[data-cs-paused] .strip-showcase,html[data-cs-paused] .strip-showcase-stage,html[data-cs-paused] .strip-card,html[data-cs-paused] .strip-showcase-close,html[data-cs-paused] .dpanel.dpanel-more>summary::after,html[data-cs-paused] #detail .ptl-rec-details>summary::after,html[data-cs-paused] .ptl-details>summary::after,html[data-cs-paused] .detail-key-facts a.dkf-series{transition:none}
+
+/* ===== 13. 社群公開上線視覺精修（#85/#82 稽核修復與新元件 v2 樣式）===== */
+/* 13-1. 手機底部導覽列：深紫夜空底鎖定高對比米白文字與圖示，不再繼承白底專用的深色 --ip-ink */
+html.look-clean body[data-view] nav.bottom{border-top:1px solid rgba(246,241,230,.22);background:rgba(24,20,46,.92)}
+html.look-clean body[data-view] nav.bottom button{color:rgba(246,241,230,.78);margin:4px 2px;padding:6px 4px 10px;transition:color .16s var(--ease),background-color .16s var(--ease),transform .12s var(--ease)}
+html.look-clean body[data-view] nav.bottom button :is(b,svg,span){color:inherit}
+html.look-clean body[data-view] nav.bottom button b{background:currentColor}
+html.look-clean body[data-view] nav.bottom button[aria-current="page"]{color:#FFFFFF;font-weight:700;background:rgba(246,241,230,.12)}
+html.look-clean body[data-view] nav.bottom button[aria-current="page"]::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#F5C84C;box-shadow:0 0 6px rgba(245,200,76,.6)}
+html.look-clean body[data-view] nav.bottom .bottom-profile img{opacity:.88}
+html.look-clean body[data-view] nav.bottom button[aria-current="page"].bottom-profile img{opacity:1;box-shadow:0 0 0 1.5px rgba(246,241,230,.85)}
+html.look-clean body[data-view] nav.bottom button:focus-visible{outline:2px solid #F6F1E6;outline-offset:-3px}
+
+/* 13-2. 英文／非中日文 Hero 與說明段子句詞間空白（inline-block 尾端空白折疊修復，不影響繁中／日文斷句） */
+html:not([lang^="zh"]):not([lang="ja"]) .hero-seg + .hero-seg{margin-inline-start:.28em}
+html:not([lang^="zh"]):not([lang="ja"]) .copy-seg + .copy-seg{margin-inline-start:.28em}
+
+/* 13-3. 關於頁「回首頁搜尋卡片」統一樣式為次要紙感膠囊，移除瀏覽器預設藍字 */
+html.look-clean body[data-view] .about-intro p>a:only-child{gap:6px;margin-top:4px;padding:0 18px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-14);font-weight:600;line-height:1;text-decoration:none;text-underline-offset:3px;box-shadow:var(--v2-shadow);transition:transform .14s var(--ease),box-shadow .14s var(--ease),border-color .14s var(--ease)}
+html.look-clean body[data-view] .about-intro p>a:only-child:active{transform:scale(.97)}
+html.look-clean body[data-view] .about-intro p>a:only-child:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+
+/* 13-4. 補齊全站剩餘兩處 ≥44px 觸控目標（詳細頁系列膠囊與來源連結） */
+html.look-clean .detail-key-facts a.dkf-chip.dkf-series{min-height:var(--btn-h);padding:6px 14px;box-sizing:border-box}
+html.look-clean body[data-view] .dpanel-more-body a{display:inline-flex;align-items:center;min-height:var(--btn-h)}
+html.look-clean body[data-view] .dpanel-more-body a:not(.ptl-ext-link){color:var(--v2-ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+html.look-clean body[data-view] .dpanel-more-body a:not(.ptl-ext-link):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:4px}
+
+/* 13-5. 詳細頁按鈕網格（奇數最後一顆滿寬不左偏）、頂列分享鈕與系列分享鈕 */
+html.look-clean body[data-view] #detail .detail-visual>.detail-actions>:last-child:nth-child(odd){grid-column:1/-1}
+html.look-clean body[data-view] #detail .detail-visual>.detail-actions:has(.detail-collect>:not(button))>:last-child:nth-child(odd){grid-column:auto}
+html.look-clean body[data-view] #detail .detail-visual>.detail-actions:has(.detail-collect>:not(button))>:last-child:nth-child(even){grid-column:1/-1}
+html.look-clean body[data-view] .detail-bar :is(.detail-share,[data-detail-share]){flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:var(--btn-h);min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-14);font-weight:600;line-height:1;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] .detail-bar :is(.detail-share,[data-detail-share]):active{transform:scale(.97)}
+html.look-clean body[data-view] .detail-bar :is(.detail-share,[data-detail-share]):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] #selectedProduct :is(.series-share-btn,[data-share-series]){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--btn-h);margin-top:8px;padding:0 16px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-14);font-weight:600;line-height:1;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] #selectedProduct :is(.series-share-btn,[data-share-series]):active{transform:scale(.97)}
+html.look-clean body[data-view] #selectedProduct :is(.series-share-btn,[data-share-series]):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] .coll-summary :is(button,.coll-copy-btn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-sub);font-weight:600;line-height:1;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean body[data-view] .coll-summary :is(button,.coll-copy-btn):active{transform:scale(.97)}
+html.look-clean body[data-view] .coll-summary :is(button,.coll-copy-btn):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+
+/* 13-6. 新元件 v2 紙感樣式：走勢進階分析、卡片 ID 列、零結果挽回、統一提示條、eBay 獨立按鈕列、單色地球圖示、頁尾連結 */
+html.look-clean body[data-view] #detail .ptl-adv{margin:10px 0 0;border:1px solid var(--v2-line);border-radius:12px;background:var(--v2-page)}
+html.look-clean body[data-view] #detail .ptl-adv>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:var(--btn-h);padding:0 14px;border-radius:12px;list-style:none;cursor:pointer;font-size:var(--fs-14);font-weight:600;color:var(--v2-ink)}
+html.look-clean body[data-view] #detail .ptl-adv>summary::-webkit-details-marker{display:none}
+html.look-clean body[data-view] #detail .ptl-adv>summary::after{content:"▾";display:inline-block;flex:none;font-size:var(--fs-14);color:var(--v2-ink-2);transition:transform .18s var(--ease)}
+html.look-clean body[data-view] #detail .ptl-adv[open]>summary{border-bottom:1px solid var(--v2-line);border-radius:12px 12px 0 0}
+html.look-clean body[data-view] #detail .ptl-adv[open]>summary::after{transform:rotate(180deg)}
+html.look-clean body[data-view] #detail .ptl-adv>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] #detail .ptl-adv>:not(summary):not([hidden]){padding:10px 14px}
+html.look-clean body[data-view] #detail .ptl-adv .ptl-adv-body{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+html.look-clean body[data-view] #detail .ptl-adv [hidden]{display:none}
+
+html.look-clean body[data-view] .detail-id-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+html.look-clean body[data-view] .detail-id-row code{padding:4px 8px;border:1px solid var(--v2-line);border-radius:8px;background:var(--v2-page);color:var(--v2-ink);font-family:ui-monospace,Consolas,monospace;font-size:var(--fs-sub);overflow-wrap:anywhere;user-select:all}
+html.look-clean body[data-view] .detail-id-row button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:var(--btn-h);min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-sub);font-weight:600;line-height:1;white-space:nowrap;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease),border-color .14s var(--ease)}
+html.look-clean body[data-view] .detail-id-row button:active{transform:scale(.97)}
+html.look-clean body[data-view] .detail-id-row button:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+
+html.look-clean body[data-view] .empty-recovery{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;width:100%;max-width:560px;margin:16px auto 0;padding-top:16px;border-top:1px solid var(--v2-line)}
+html.look-clean body[data-view] .empty-recovery>:is(p,span,.empty-recovery-label,.empty-recovery-chips,.empty-recovery-list,.empty-recovery-actions){flex:1 0 100%;margin:0;text-align:center}
+html.look-clean body[data-view] .empty-recovery>:is(p,span,.empty-recovery-label){font-size:var(--fs-sub);font-weight:600;color:var(--v2-ink-2)}
+html.look-clean body[data-view] .empty-recovery :is(.empty-recovery-chips,.empty-recovery-list,.empty-recovery-actions){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+html.look-clean body[data-view] .empty-recovery :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:var(--btn-h);min-height:var(--btn-h);padding:0 16px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:var(--fs-14);font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease),border-color .14s var(--ease)}
+html.look-clean body[data-view] .empty-recovery :is(button,a):active{transform:scale(.97)}
+html.look-clean body[data-view] .empty-recovery :is(button,a):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean body[data-view] .empty-recovery :is(.empty-recovery-browse,[data-open-game="all"],[data-do="browse-all"]){border-color:var(--v2-ink);background:var(--v2-ink);color:#fff;font-weight:700}
+
+html.look-clean body[data-view] .cardseek-toast{position:fixed;left:50%;bottom:24px;z-index:70;max-width:min(420px,calc(100vw - 32px));padding:10px 18px;border:1px solid rgba(246,241,230,.18);border-radius:var(--btn-r);background:rgba(31,27,22,.94);color:#F6F1E6;font-size:var(--fs-14);font-weight:600;line-height:1.4;text-align:center;box-shadow:0 12px 32px rgba(20,16,10,.32);opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,12px);transition:opacity .2s var(--ease),transform .2s var(--ease),visibility 0s linear .2s}
+html.look-clean body[data-view] .cardseek-toast:is(.show,.is-open,[data-open="1"]){opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s var(--ease),transform .2s var(--ease),visibility 0s}
+html.look-clean body[data-view] .cardseek-toast[hidden]{display:none}
+
+html.look-clean body[data-view] #detail .ebay-ask-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+html.look-clean body[data-view] #detail .ebay-ask-row button{min-height:var(--btn-h);padding:0 16px}
+
+html.look-clean body[data-view] :is(#langBtn,.lang-menu>summary) svg,
+html.look-clean body[data-view] .lang-globe svg{display:block;flex:none;width:18px;height:18px;color:currentColor}
+html.look-clean body[data-view] .lang-globe{display:inline-flex;align-items:center;justify-content:center;line-height:1}
+
+@media (min-width:761px) and (max-width:899px){
+  html.look-clean .brand-footer .footer-links ul{display:flex;flex-wrap:wrap;width:auto;max-width:100%;column-gap:var(--s4);row-gap:0;justify-items:start}
+}
+@media (min-width:900px){
+  html.look-clean .brand-footer .footer-links ul{display:grid;width:auto;max-width:100%;grid-template-columns:repeat(4,minmax(0,auto));column-gap:var(--s5);row-gap:0;justify-items:start}
+}
+
+/* 13-7. 手機版精修：整組插畫塞滿寬度（縮放見 attachStripZoom）、資料來源表零截斷、進度條獨立成行、頂欄與提示條間距 */
+@media (max-width:767px){
+  .strip-showcase{padding:52px 8px 16px}
+  .strip-frame{padding:24px 12px;border-radius:16px}
+  /* 整組塞滿寬度：扣掉遮罩左右 8px、外框內距 12px 與邊框，再留 6px */
+  .strip-cards{--card-h:min(58vh,calc((100vw - 48px) / var(--strip-count,2) * 88 / 63))}
+  .strip-swipe-hint,.strip-scroll-hint{margin:0;font-size:var(--fs-note);color:#CFC8BA}
+}
+/* 橫向手機等矮螢幕：整組展示（外框、說明、縮放鈕）要整個塞進一個畫面高度，否則上下被切又不能捲 */
+@media (max-height:560px){
+  .strip-showcase{padding:8px 64px 8px 8px}
+  .strip-showcase-stage{gap:6px}
+  .strip-frame{padding:14px 18px;border-radius:14px}
+  .strip-screw{width:8px;height:8px}
+  .strip-screw.tl{top:5px;left:5px}
+  .strip-screw.tr{top:5px;right:5px}
+  .strip-screw.bl{bottom:5px;left:5px}
+  .strip-screw.br{bottom:5px;right:5px}
+  .strip-cards{--card-h:min(calc(100vh - 130px),calc((100vw - 120px) / var(--strip-count,3) * 88 / 63))}
+  @supports (height:100dvh){.strip-cards{--card-h:min(calc(100dvh - 130px),calc((100vw - 120px) / var(--strip-count,3) * 88 / 63))}}
+  .strip-caption-by,.strip-zoom-hint{display:none}
+}
+
+@media (max-width:760px){
+  html.look-clean body[data-view] #sources .source-table-wrap{position:relative;max-width:100%;box-sizing:border-box;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;background:linear-gradient(90deg,#fff 30%,rgba(255,255,255,0)),linear-gradient(90deg,rgba(255,255,255,0),#fff 70%) 100% 0,radial-gradient(farthest-side at 0 50%,rgba(31,27,22,.16),rgba(31,27,22,0)),radial-gradient(farthest-side at 100% 50%,rgba(31,27,22,.16),rgba(31,27,22,0)) 100% 0;background-repeat:no-repeat;background-color:#fff;background-size:32px 100%,32px 100%,12px 100%,12px 100%;background-attachment:local,local,scroll,scroll}
+  html.look-clean body[data-view] #sources .source-table-wrap:first-of-type .source-table,
+  html.look-clean body[data-view] #sources .source-table{table-layout:auto;width:100%;min-width:520px}
+  html.look-clean body[data-view] #sources .source-table-wrap:first-of-type .source-table thead th:nth-child(n){width:auto}
+  html.look-clean body[data-view] #sources .source-table :is(th,td){padding:10px 12px;font-size:var(--fs-sub);line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+  html.look-clean body[data-view] #sources .source-table tbody tr:nth-child(even){background:rgba(251,249,244,.82)}
+  html.look-clean body[data-view="privacy"] #sources .source-table th[scope="row"]{white-space:normal;min-width:88px;max-width:124px;word-break:keep-all;overflow-wrap:break-word}
+  html.look-clean body[data-view="privacy"] #sources .source-table-wrap:last-of-type .source-table td:last-child{white-space:nowrap}
+  html.look-clean body[data-view] #seriesProgress{flex:1 0 100%;gap:8px 10px}
+  html.look-clean body[data-view] #seriesProgress .series-progress-bar{flex:1 0 100%;height:6px;border-radius:3px}
+  html.look-clean body[data-view] #seriesProgress .series-progress-bar i{border-radius:3px}
+  html.look-clean body[data-view] header.top .bar{gap:6px}
+  html.look-clean body[data-view] #mobileHeaderScope{gap:0}
+  html.look-clean body[data-view] #mobileHeaderScope .mobile-scope-sep{margin:0 1px;font-size:var(--fs-note)}
+  html.look-clean body[data-view] #mobileHeaderScope :is(.mobile-scope-pill,.mobile-region-pill):after{margin:0 0 0 1px}
+  html.look-clean body[data-view] #mobileHeaderScope select{padding:0}
+  html.look-clean body[data-view] header.top .search input{padding:0 10px}
+  html.look-clean body[data-view] header.top #go{margin-left:2px}
+  html.look-clean body[data-view] .lang-menu>summary{min-width:var(--btn-h);padding:0 6px;justify-content:center;color:var(--v2-ink)}
+  html.look-clean body[data-view] .cardseek-toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+  html.look-clean .brand-footer .footer-links a{line-height:1.35}
+}
+
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] nav.bottom button:hover{color:#FFFFFF}
+  html.look-clean body[data-view] .about-intro p>a:only-child:hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] .detail-bar :is(.detail-share,[data-detail-share]):not(:disabled):hover,
+  html.look-clean body[data-view] #selectedProduct :is(.series-share-btn,[data-share-series]):not(:disabled):hover,
+  html.look-clean body[data-view] .coll-summary :is(button,.coll-copy-btn):not(:disabled):hover,
+  html.look-clean body[data-view] .detail-id-row button:not(:disabled):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] .empty-recovery :is(button,a):not(.empty-recovery-browse):not([data-open-game="all"]):not([data-do="browse-all"]):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+  html.look-clean body[data-view] .empty-recovery :is(.empty-recovery-browse,[data-open-game="all"],[data-do="browse-all"]):hover{box-shadow:0 3px 8px rgba(60,45,20,.28)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html.look-clean body[data-view] nav.bottom button,
+  html.look-clean body[data-view] #detail .ptl-adv>summary::after,
+  html.look-clean body[data-view] .cardseek-toast{transition:none}
+}
+html[data-cs-paused] body[data-view] nav.bottom button,
+html[data-cs-paused] body[data-view] #detail .ptl-adv>summary::after,
+html[data-cs-paused] body[data-view] .cardseek-toast{transition:none}
+
+/* 14. ADR 0064：唯讀圖文分享清單頁（?view=list）＋收藏分享連結鈕＋英文膠囊間距 */
+html.look-clean body[data-view="collection"] #collListSwitch button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding-inline:14px}
+html.look-clean body[data-view="list"]{background:var(--v2-page)}
+body[data-view="list"] :is(#hero,#homeRails,#selectedProduct,.feature-tour,#trendsSection,#eventsSection,.brand-showcase,.beta-guidance,#coverageStatus,#collListSwitch,#collManage,#collTradeCalc,#collSeries,#collImportHost,#collAccountBtn,#cardTools,#collectionState,#watchlistSummary,#seriesProgress,.side-sheet-btn),
+body[data-view="list"] section.section:has(> #series){display:none!important}
+html.look-clean body[data-view="list"] .coll-extras{display:grid;gap:var(--s2);margin:0 0 var(--s2)}
+html.look-clean body[data-view="list"] .coll-summary{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s3);padding:12px 16px;border:1px solid var(--v2-line);border-radius:var(--r-card);background:var(--v2-surface);box-shadow:var(--v2-shadow)}
+html.look-clean body[data-view="list"] .shared-list-badge{font-size:16px;font-weight:700;color:var(--v2-ink)}
+html.look-clean body[data-view] .coll-share-link{display:inline-flex;align-items:center;justify-content:center;min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;box-sizing:border-box;white-space:nowrap}
+html.look-clean body[data-view] .coll-share-link:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+@media (max-width:760px){
+  html.look-clean body[data-view="collection"] #collListSwitch button{padding-inline:8px;gap:4px}
+}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view] .coll-share-link:not(:disabled):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+}
+
+/* ===== 15. 熱門動漫作品快選膠囊（1-C） ===== */
+html.look-clean body:not([data-view="landing"]) #homeFranchises,
+html.look-clean body[data-side] #homeFranchises{display:none}
+html.look-clean .franchise-shortcuts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 0;padding:0}
+html.look-clean .franchise-shortcuts[hidden]{display:none}
+html.look-clean .franchise-shortcuts-label{flex:none;font-size:var(--fs-sub);font-weight:700;color:var(--v2-ink-2);white-space:nowrap}
+html.look-clean .franchise-shortcuts-list{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+html.look-clean .franchise-chip{display:inline-flex;align-items:center;justify-content:center;min-height:var(--btn-h);padding:0 14px;border:1px solid var(--v2-line);border-radius:var(--btn-r);background:var(--v2-surface);color:var(--v2-ink);font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),background-color .14s var(--ease),border-color .14s var(--ease),box-shadow .14s var(--ease)}
+html.look-clean .franchise-chip:active{transform:scale(.97)}
+html.look-clean .franchise-chip:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean .franchise-chip.on,
+html.look-clean .franchise-chip[aria-pressed="true"]{border-color:transparent;background:var(--v2-surface);color:var(--v2-ink);font-weight:700;box-shadow:0 2px 6px rgba(60,45,20,.16),inset 0 0 0 1.5px var(--v2-ink)}
+html.look-clean .franchise-shortcuts.is-band{margin:8px 0 10px}
+html.look-clean #sideNav .franchise-shortcuts.is-band{margin:8px var(--keyline-off) 6px;gap:6px}
+html.look-clean #sideNav .franchise-shortcuts.is-band .franchise-shortcuts-list{gap:6px}
+html.look-clean #sideNav .franchise-shortcuts.is-band .franchise-chip{padding:0 12px;font-size:13px}
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] .hero>#homeFranchises{grid-column:1/-1;margin-inline:calc(-1*var(--keyline-off));margin-top:var(--s3)}
+}
+@media (max-width:760px){
+  html.look-clean body[data-view="landing"] #homeFranchises{flex-direction:column;align-items:stretch;gap:6px;margin:8px 0 4px}
+  html.look-clean body[data-view="landing"] #homeFranchises .franchise-shortcuts-list{flex-wrap:nowrap;overflow-x:auto;padding:2px 2px 6px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  html.look-clean body[data-view="landing"] #homeFranchises .franchise-shortcuts-list::-webkit-scrollbar{display:none}
+  html.look-clean body[data-view="landing"] #homeFranchises .franchise-chip{flex:0 0 auto;scroll-snap-align:start}
+}
+@media (hover:hover) and (pointer:fine){
+  html.look-clean .franchise-chip:not(.on):not([aria-pressed="true"]):hover{border-color:var(--v2-ink-2);box-shadow:var(--v2-shadow-up)}
+}
+@media (prefers-reduced-motion:reduce){
+  html.look-clean .franchise-chip{transition:none}
+  html.look-clean .franchise-chip:active{transform:none}
+}
+html[data-cs-paused] .franchise-chip{transition:none}
+html[data-cs-paused] .franchise-chip:active{transform:none}
+/* 首頁遊戲列：滑鼠桌機看不到隱藏的橫向捲軸、也拖不動，第 6 個遊戲以後被切掉；改成自動換行的格子，全部遊戲一次看得到。觸控裝置維持左右滑。 */
+@media (hover:hover) and (pointer:fine){
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));overflow-x:visible;-webkit-mask-image:none;mask-image:none;animation:none}
+  html.look-clean body[data-view="landing"]:not([data-side]) #channels>.channel{min-width:0;width:auto}
+}
+/* 詳細頁頂端「← 1 / 48 →」合成一顆膠囊：箭頭與位置緊貼對齊；沒得翻時（JS 設 hidden）整組不佔位。 */
+.detail-bar [hidden],.detail-bar .detail-pos:empty{display:none!important}
+html.look-clean body[data-view] #modal .detail-bar :is(.detail-prev,.detail-next){box-shadow:none;font-weight:700}
+html.look-clean body[data-view] #modal .detail-bar .detail-prev{border-radius:var(--btn-r) 0 0 var(--btn-r);border-right:0}
+html.look-clean body[data-view] #modal .detail-bar .detail-next{border-radius:0 var(--btn-r) var(--btn-r) 0;border-left:0}
+html.look-clean body[data-view] #modal .detail-bar .detail-pos{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:var(--btn-h);min-width:4em;margin:0 -4px;padding:0 6px;border-block:1px solid var(--v2-line);background:var(--v2-surface);color:var(--v2-ink);font-weight:600}
+html.look-clean body[data-view] #modal .detail-bar .detail-pos:empty+.detail-next{border-left:1px solid var(--v2-line);margin-left:-4px}
+
+/* ===== 2026-12-20 手機回報修正 ===== */
+/* 首頁遊戲格子：手機是兩欄格子不橫捲，邊緣淡出遮罩只會把突出框外的「最熱門」標籤切掉 */
+html.look-clean body[data-view="landing"]:not([data-side]) #channels{-webkit-mask-image:none;mask-image:none;animation:none}
+/* 收藏冊分類鈕：原本三顆等寬（flex:1 1 0），日文「ウィッシュリスト」比按鈕寬就溢出；改成依文字寬度，放不下自動換行 */
+html.look-clean body[data-view="collection"] #collListSwitch button{flex:1 1 auto;min-width:max-content}
+/* 橫向卡列只左右捲：卡片陰影讓內容比列高幾 px，觸控往下滑會先捲到卡列裡、頁面下不去 */
+html.look-clean :is(.trend-rail,.rails-rail,.prizes-rail,.series-band-rail,.prizes-games,.series-band-tabs){overflow-y:hidden}
+/* 行情等頁頂欄的遊戲／版本選單：寬度是照中文 3 個字訂的，英文「All games」被切成「All g…」；拉丁字母語系依文字寬度 */
+@media (max-width:760px){
+  html.look-clean:is([lang^="en"]) body[data-view] #mobileHeaderScope :is(#mobileGameSelect,#mobileRegionSelect){width:auto;max-width:9em;field-sizing:content} /* field-sizing：寬度貼選中的字（不支援的瀏覽器退回最長選項寬） */
+}
+/* 放大檢視的「查看卡片詳細」 */
+.card-zoom-aux .card-zoom-detail{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bv-mustard,#e8c440);color:var(--bv-ink,#1f1f1f);font:700 14px/1 var(--bv-sans,sans-serif);cursor:pointer}
+.card-zoom-aux .card-zoom-detail:focus-visible{outline:3px solid #fff;outline-offset:2px}

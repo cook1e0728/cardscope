@@ -221,7 +221,8 @@ test('UI local behavior: toggleWish snapshot, setTrade clamping, reducing quanti
   const watchlist = {}, watchlistMeta = {};
   let refreshed = 0;
   const sandbox = vm.createContext({
-    CS, watchlist, watchlistMeta, legacyFavoriteIds: [], renderedCards: new Map(), currentCardRows: [],
+    CS,
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, watchlist, watchlistMeta, legacyFavoriteIds: [], renderedCards: new Map(), currentCardRows: [],
     uiLocal: { get: (k, fb) => storage.get(k) || fb, set: (k, v) => { storage.set(k, v); return true; } },
     name: c => c.nameZh, allKnownCards: () => [],
     cardSnapshot: (card, key) => ({ id: key, game: card.game, nameZh: card.nameZh, officialCardNumber: card.officialCardNumber }),
@@ -344,10 +345,10 @@ test('cloud sync: wish-only (quantity 0) and trade sync cleanly between two devi
 test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP rules', () => {
   // Detail panel button and trade field
   assert.match(ui, /<button type="button" class="detail-wish" data-collect-act="wish" aria-pressed="\$\{wished\?'true':'false'\}"/);
-  assert.match(ui, /wished\?'在願望單':'加入願望單'/);
+  assert.match(ui, /wished\?t\('在願望單'\):t\('加入願望單'\)/);
   // 可換張數用 − ＋ 加減鈕，按了走 setTrade（會夾在 0..持有數）
-  assert.match(ui, /data-collect-act="trade-dec" aria-label="可換少一張"/);
-  assert.match(ui, /data-collect-act="trade-inc" aria-label="可換多一張"/);
+  assert.match(ui, /data-collect-act="trade-dec" aria-label="\$\{e\(t\('可換少一張'\)\)\}"/);
+  assert.match(ui, /data-collect-act="trade-inc" aria-label="\$\{e\(t\('可換多一張'\)\)\}"/);
   assert.match(ui, /act==='trade-inc'\|\|act==='trade-dec'\)\{setTrade\(key,tradeQuantity\(key\)\+\(act==='trade-inc'\?1:-1\)\)/);
   assert.doesNotMatch(ui, /data-coll-field="trade"/);
 
@@ -356,10 +357,10 @@ test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP 
   assert.match(ui, /\$\('cardTools'\)\?\.before\(sw\)/, 'tabs sit above the toolbar, apart from the view toggles');
   assert.match(ui, /'':\['全部收藏',ownedCount\],wish:\['願望單',wishCount\],trade:\['可換',tradeCount\]/);
   assert.match(ui, /<div class="art">\$\{picture\}\$\{altBadge\}\$\{collTags\}<\/div>/, 'grid tags overlay the card art');
-  assert.match(ui, /list==='wish'\?`徵 \$\{/, 'summary count follows the current tab');
+  assert.match(ui, /list==='wish'\?t\('徵 \{n\} 張',/);
   assert.match(ui, /在卡片詳細資料按「加入願望單」，想收的卡會列在這裡。/);
-  assert.match(ui, /class="coll-wish-tag">徵</);
-  assert.match(ui, /class="coll-trade-tag">可換 ×\$\{tr\}</);
+  assert.match(ui, /class="coll-wish-tag">\$\{t\('徵'\)\}</);
+  assert.match(ui, /class="coll-trade-tag">\$\{t\('可換 ×\{n\}',\{n:tr\}\)\}</);
   assert.match(ui, /data-coll-copy-trade[^>]*>複製收換清單</);
   assert.match(ui, /body\[data-view="collection"\] \.coll-list-switch button[^{]*\{[^}]*min-height:4[4-8]px/);
 
@@ -492,6 +493,7 @@ test('copyTradeList uses cardParallelLabel, tradeListText and reports via collec
   const statuses = [];
   const sandbox = vm.createContext({
     CS,
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     C: { series: [{ id: 'op18', nameZh: '補充包 神的支配【OP-18】' }, { id: 'sv9', nameZh: 'SV9 對戰搭檔' }] },
     $: () => null,
     location: { origin: 'https://cardseektcg.com' },
@@ -527,4 +529,49 @@ test('copyTradeList uses cardParallelLabel, tradeListText and reports via collec
     '清單來源：https://cardseektcg.com'
   ].join('\n'));
   assert.match(statuses[0], /已複製收換清單（徵 1 款、可換 2 張）/);
+});
+
+test('collectionValuation 依目前分頁（全部／願望單／可換）重算參考總值，包含數量為 0 的願望單卡', () => {
+  const storage = new Map();
+  const owned = [item({ id: 'o1', quantity: 2, trade: 1, cost: 300 }), item({ id: 'o2', quantity: 1, trade: 0 })];
+  const entries = [...owned, item({ id: 'w1', quantity: 0, wish: true })];
+  const sandbox = vm.createContext({
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
+    CS,
+    e: esc,
+    watchlistMeta: {}, shopPrices: () => new Map(), shopReady: () => true,
+    collectionItems: () => owned,
+    collectionEntries: () => entries,
+    collectionUi: {
+      pricesState: 'ready',
+      filter: { list: '' },
+      priceMeta: { note: '參考價不是成交價。' },
+      prices: {
+        o1: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 10, amountTwd: 400, snapshotDate: '2026-12-10' }],
+        o2: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 25, amountTwd: 900, snapshotDate: '2026-12-10' }],
+        w1: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 15, amountTwd: 550, snapshotDate: '2026-12-10' }]
+      }
+    },
+    uiLocal: { get: (k, fb) => storage.get(k) ?? fb, set: (k, v) => { storage.set(k, v); return true; } }
+  });
+  vm.runInContext(between('function collectionValuation', 'function panelPriceHtml'), sandbox);
+
+  // 全部收藏：400 + 900 = 1,300
+  assert.equal(sandbox.collectionValuation().byProvider.cardmarket.twd, 1300);
+  assert.match(sandbox.collectionValueLine(sandbox.collectionValuation()), /NT\$ 1,300/);
+
+  // 願望單：w1（數量 0 仍計 1 張）= 550
+  sandbox.collectionUi.filter.list = 'wish';
+  const wishVal = sandbox.collectionValuation();
+  assert.equal(wishVal.total, 1);
+  assert.equal(wishVal.byProvider.cardmarket.twd, 550);
+  assert.match(sandbox.collectionValueLine(wishVal), /NT\$ 550/);
+  assert.match(sandbox.valueHtml(wishVal), /約 NT\$ 550/);
+
+  // 可換：只含 o1 = 400
+  sandbox.collectionUi.filter.list = 'trade';
+  const tradeVal = sandbox.collectionValuation();
+  assert.equal(tradeVal.total, 1);
+  assert.equal(tradeVal.byProvider.cardmarket.twd, 400);
+  assert.match(sandbox.collectionValueLine(tradeVal), /NT\$ 400/);
 });

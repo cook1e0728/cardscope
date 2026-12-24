@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const RUN_SQL = fileURLToPath(new URL('./run-sql.mjs', import.meta.url));
-// shortcut: only affixes whose zh form is attested verbatim in official TW/JP names (阿羅拉 九尾GX, 洗翠 火爆獸VSTAR); Mega, Dark/Light, Team X's and trainer-owned names are left empty.
+// shortcut: only affixes whose zh form is attested in official TW/JP names (阿羅拉 九尾GX, 洗翠 火爆獸VSTAR, 超級, 光輝, FORMS); Dark/Light, Team X's and gym-leader names are left empty.
 export const REGIONAL = { 'Alolan ': '阿羅拉', 'Galarian ': '伽勒爾', 'Hisuian ': '洗翠', 'Paldean ': '帕底亞' };
 // Same separator the existing US mechanism uses ("噴火龍 ex"); "-GX"/"-EX" become " GX"/" EX".
 export const SUFFIX = { '': '', ' ex': ' ex', ' V': ' V', ' VSTAR': ' VSTAR', ' VMAX': ' VMAX', '-GX': ' GX', '-EX': ' EX' };
@@ -80,6 +80,13 @@ export function buildSpecies(rows, pokeapi = new Map()) {
 // Basic energy types as TW official cards write them (基本火能量, 基本鬥能量); Fairy never had a TW basic energy, so it stays empty.
 export const ENERGY = { Grass: '草', Fire: '火', Water: '水', Lightning: '雷', Psychic: '超', Fighting: '鬥', Darkness: '惡', Metal: '鋼' };
 
+// Named forms as TW official cards print them (焰白酋雷姆GX, 究極奈克洛茲瑪, 奈克洛茲瑪 黃昏之鬃GX, 月月熊 赫月ex): "prefix|species" -> [zh before, zh after].
+// Radiant -> 光輝 (光輝噴火龍) and XY "M X-EX" -> 超級 (超級路卡利歐ex) are prefixes in composeZh.
+export const FORMS = {
+  'White |Kyurem': ['焰白', ''], 'Black |Kyurem': ['闇黑', ''], 'Ultra |Necrozma': ['究極', ''],
+  'Dusk Mane |Necrozma': ['', ' 黃昏之鬃'], 'Dawn Wings |Necrozma': ['', ' 拂曉之翼'], 'Bloodmoon |Ursaluna': ['', ' 赫月'],
+};
+
 export function composeZh(row, species, owners = {}) {
   const energy = row.st === 'Energy' && /^(?:Basic )?(\w+) Energy$/.exec(row.name_en);
   if (energy && ENERGY[energy[1]]) return { zh: `基本${ENERGY[energy[1]]}能量`, rule: 'basic-energy' };
@@ -93,11 +100,18 @@ export function composeZh(row, species, owners = {}) {
   }
   const sp = species.get(row.dex[0]);
   if (!sp) return { reason: 'species-not-in-db' };
-  const i = row.name_en.indexOf(sp.en);
+  // Card and PokeAPI spellings differ in apostrophes and the gap before ♀/♂ (Farfetch'd / Farfetch’d, Nidoran ♀ / Nidoran♀).
+  const norm = s => s.replace(/[’‘]/g, "'").replace(/\s+([♀♂])/g, '$1'), name = norm(row.name_en), spEn = norm(sp.en);
+  const i = name.indexOf(spEn);
   if (i < 0) return { reason: 'species-name-differs' };
-  const prefix = row.name_en.slice(0, i), suffix = row.name_en.slice(i + sp.en.length);
+  const prefix = name.slice(0, i), suffix = name.slice(i + spEn.length), form = FORMS[`${prefix}|${sp.en}`];
+  if (form) {
+    if (!(suffix in SUFFIX)) return { reason: `suffix:${suffix.trim()}` };
+    return { zh: `${form[0]}${sp.zh}${form[1]}${SUFFIX[suffix]}`, rule: 'tw-form' };
+  }
   const [zhPrefix, rule] = !prefix ? ['', suffix ? 'species-suffix' : 'species'] : prefix in REGIONAL ? [`${REGIONAL[prefix]} `, 'regional-form']
-    : prefix === 'Mega ' ? ['超級', 'mega'] : prefix in owners ? [owners[prefix], 'owner'] : [null];
+    : prefix === 'Mega ' || prefix === 'M ' ? ['超級', 'mega'] : prefix === 'Radiant ' ? ['光輝', 'radiant']
+    : prefix in owners ? [owners[prefix], 'owner'] : [null];
   if (zhPrefix === null) return { reason: `prefix:${prefix.trim()}` };
   if (!(suffix in SUFFIX)) return { reason: `suffix:${suffix.trim()}` };
   return { zh: `${zhPrefix}${sp.zh}${SUFFIX[suffix]}`, rule: sp.src ? `${sp.src}-${rule}` : rule };

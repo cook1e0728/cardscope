@@ -62,7 +62,7 @@ test('loadEbay queries by English name and card number only, once, and skips car
   const card = { nameEn: 'Pikachu ex', printings: [{ localCardNumber: '025/165' }] };
   await T.loadEbay(slot, { card, fetchFn });
   await T.loadEbay(slot, { card, fetchFn });
-  assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165']);
+  assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165&tiers=1']);
   assert.match(slot.innerHTML, /ebay-item/);
   for (const bad of [{ printings: [{ localCardNumber: '1' }] }, { nameEn: 'Pikachu', printings: [] }, { nameEn: 'Pikachu <b>', printings: [{ localCardNumber: '1' }] }, { nameEn: 'Luffy', officialCardNumber: 'OP05-060-1-2' }]) {
     const other = { dataset: {}, innerHTML: '', isConnected: true };
@@ -72,13 +72,16 @@ test('loadEbay queries by English name and card number only, once, and skips car
   assert.equal(urls.length, 1, 'no request for unqueryable cards');
   // 航海王、七龍珠這類有連字號的卡號也查
   await T.loadEbay({ dataset: {}, innerHTML: '', isConnected: true }, { card: { nameEn: 'Luffy', officialCardNumber: 'OP05-060' }, fetchFn });
-  assert.equal(urls.at(-1), '/api/ebay-listings?name=Luffy&number=OP05-060');
+  assert.equal(urls.at(-1), '/api/ebay-listings?name=Luffy&number=OP05-060&tiers=1');
 });
 
-test('loadEbay hides the block on 400 and shows a short message on any other failure', async () => {
+test('loadEbay hides the block on 400, shows site-only note without retry on 403, and shows a short message on any other failure', async () => {
   const card = { nameEn: 'Pikachu', officialCardNumber: '25' };
   const run = async fetchFn => { const slot = { dataset: {}, innerHTML: '', isConnected: true }; await T.loadEbay(slot, { card, fetchFn }); return slot.innerHTML; };
   assert.equal(await run(async () => ({ ok: false, status: 400 })), '');
+  const forbiddenHtml = await run(async () => ({ ok: false, status: 403 }));
+  assert.match(forbiddenHtml, /這項查詢只在本站頁面提供/);
+  assert.doesNotMatch(forbiddenHtml, /data-ebay-retry/);
   assert.match(await run(async () => ({ ok: false, status: 502 })), /暫時讀不到/);
   assert.match(await run(async () => { throw new Error('offline'); }), /暫時讀不到/);
   assert.match(await run(async () => ({ ok: true, status: 200, json: async () => ({ data: { status: 'no-match', items: [] } }) })), /目前沒有對得上這張卡的掛牌/);
@@ -111,7 +114,7 @@ test('the CSP lets the listing thumbnails load from eBay and nothing else new', 
 
 test('bindPriceTrend puts the eBay block right above the graded block, inside the same lazy trigger', async () => {
   const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
-  assert.match(ui, /graded\.before\(ebay\);window\.PriceTimeline\.loadEbay\?\.\(ebay,\{card,onState:/);
+  assert.match(ui, /graded\.before\(ebay\);window\.PriceTimeline\.loadEbay\?\.\(ebay,\{card,ask:true,onState:/);
   assert.ok(ui.indexOf('graded.before(ebay)') > ui.indexOf("slot.dataset.loaded='1'") && ui.indexOf('graded.before(ebay)') < ui.indexOf('PriceTimeline.load(slot'));
 });
 
@@ -123,4 +126,52 @@ test('ebayQueryString 清除卡名引號後產生有效查詢且不含引號', (
   assert.equal(q2, 'name=Fern%20Mage&number=SFN%2FS108-002');
   assert.equal(T.ebayQueryString({ nameEn: '""', officialCardNumber: 'SFN/S108-001' }), null);
   assert.equal(T.ebayQueryString({ nameEn: 'Frieren "<x>"', officialCardNumber: 'SFN/S108-001' }), null);
+});
+
+test('ADR 0063: tiers show the first listing per condition, an empty note when none, and never compute a number', () => {
+  const html = T.ebayMarkup({ status: 'ok', items: [], tiers: { nm: [item(3), item(1)], lp: [], psa10: [item(9)], bgs10: [item(8, { blackLabel: true })] } });
+  assert.match(html, /ebay-tiers/);
+  assert.equal((html.match(/class="ebay-tier"/g) || []).length, 4);
+  // 第一格顯示 API 給的第一筆（US$30），不重排成最低的 US$10
+  assert.ok(html.includes('ebay-tier-price" href="https://www.ebay.com/itm/3"'));
+  assert.match(html, /目前沒有掛單/);
+  assert.match(html, /黑標/);
+  assert.match(html, /不是成交價，也不是行情平均/);
+  assert.equal(T.ebayState({ status: 'ok', items: [], tiers: { nm: [], lp: [], psa10: [], bgs10: [] } }), 'no');
+  assert.equal(T.ebayState({ status: 'ok', items: [], tiers: { psa10: [item(1)] } }), 'yes');
+  assert.match(T.ebayMarkup({ status: 'no-match', items: [], tiers: {} }), /目前沒有對得上這張卡的掛牌/);
+});
+
+test('ADR 0063: a tier that failed to load says so, and Japan-only numbers add jp=1', () => {
+  const html = T.ebayMarkup({ status: 'ok', items: [], tiers: { nm: [item(1)], lp: [], psa10: null, bgs10: null }, fetchedAt: '2026-12-09T10:00:00.000Z' });
+  assert.equal((html.match(/暫時讀不到/g) || []).length, 2);
+  assert.match(html, /查詢時間/);
+  assert.match(T.ebayQueryString({ nameEn: 'Ralts', officialCardNumber: '083', printings: [{ region: 'JP', localCardNumber: '083' }, { region: 'US', localCardNumber: '211' }] }), /&jp=1$/);
+  assert.doesNotMatch(T.ebayQueryString({ nameEn: 'Glaceon ex', officialCardNumber: '150', printings: [{ region: 'JP', localCardNumber: '206' }, { region: 'US', localCardNumber: '150' }] }), /jp=1/);
+});
+
+test('loadEbay ask：先只放按鈕不查 eBay，點了才查一次', async () => {
+  const urls = [], states = [];
+  let onClick = null;
+  const slot = { dataset: {}, innerHTML: '', isConnected: true, querySelector: sel => sel === '[data-ebay-ask]' ? { addEventListener: (type, fn) => { onClick = fn; } } : null };
+  const fetchFn = async url => { urls.push(url); return { ok: true, status: 200, json: async () => ({ data: { status: 'ok', items: [item(1)] } }) }; };
+  const card = { nameEn: 'Pikachu ex', printings: [{ localCardNumber: '025/165' }] };
+  await T.loadEbay(slot, { card, fetchFn, ask: true, onState: s => states.push(s) });
+  assert.deepEqual(urls, []);
+  assert.match(slot.innerHTML, /data-ebay-ask/);
+  assert.deepEqual(states, ['ask']);
+  onClick();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(urls, ['/api/ebay-listings?name=Pikachu%20ex&number=025%2F165&tiers=1']);
+  assert.equal(states.at(-1), 'yes');
+});
+
+test('eBay 查詢只留給站內：爬蟲 UA 與跨站請求回 403，不扣額度',async()=>{
+  const {readFileSync}=await import('node:fs');
+  const src=readFileSync(new URL('../providers/read-api.mjs',import.meta.url),'utf8');
+  const start=src.indexOf("case 'ebay-listings': {");
+  const head=src.slice(start,start+700);
+  assert.match(head,/isBot\(ebayUa\)/);
+  assert.match(head,/fetchSite && fetchSite !== 'same-origin'/);
+  assert.match(head,/jsonRes\(403/);
 });

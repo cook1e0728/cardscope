@@ -1,20 +1,15 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import vm from 'node:vm';
+import { closeHttpServer, importTestServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
+import { T_STUB_SOURCE, tStub, localPriceStub } from './helpers/t-stub.mjs';
 
 // 卡牆參考價（寶可夢）、價格排序、價格分頁的跨版本對照表（migration 20261024090000）。
-// The imported server module listens at once: give it a free port, and shut it down at the end.
-const freePortProbe = createServer();
-await new Promise(resolve => freePortProbe.listen(0, '127.0.0.1', resolve));
-process.env.PORT = String(freePortProbe.address().port);
-await new Promise(resolve => freePortProbe.close(resolve));
-process.env.CATALOG_WARM_ON_START = 'false';
-process.env.CATALOG_SYNC_ON_START = 'false';
-const { referenceChange, fxJump, buildBrowsePage, buildPrintingIndex, buildVersionPrices, normalizeBrowseSort, referencePriceFromRow, server: importedServer } = await import('../server.mjs');
-after(() => new Promise(resolve => importedServer.listening ? importedServer.close(resolve) : resolve()));
+const imported = await importTestServer('reference-price');
+const { referenceChange, fxJump, buildBrowsePage, buildPrintingIndex, buildVersionPrices, normalizeBrowseSort, referencePriceFromRow } = imported.mod;
+after(() => imported.stop());
 
 const [migration, html, ui, server] = await Promise.all(['../supabase/migrations/20261024090000_price_reference_browse.sql', '../index.html', '../ui-enhancements.js', '../server.mjs'].map(path => readFile(new URL(path, import.meta.url), 'utf8')));
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -44,6 +39,17 @@ test('migration 20261030150000: reference window widened to 14 days, still lates
   assert.match(windowMigration, /revoke all on function public\.price_reference_best\(text\[\]\) from public, anon, authenticated;\s*grant execute on function public\.price_reference_best\(text\[\]\) to service_role;/);
 });
 
+test('migration 20261223120000: price sort reads the precomputed prices, server-only, refreshed hourly without blocking reads', async () => {
+  const sql = await readFile(new URL('../supabase/migrations/20261223120000_price_reference_mat.sql', import.meta.url), 'utf8');
+  assert.match(sql, /create materialized view public\.price_reference_mat as\s+select b\.card_id, b\.currency, b\.amount from public\.price_reference_best\(null\) b;/, '價格規則仍只有 price_reference_best 一份');
+  assert.match(sql, /create unique index \w+ on public\.price_reference_mat \(card_id\)/, 'concurrently 需要唯一索引');
+  assert.match(sql, /'40 \* \* \* \*', 'refresh materialized view concurrently public\.price_reference_mat'/);
+  assert.match(sql, /revoke all on public\.price_reference_mat from public, anon, authenticated;/, 'materialized view 沒有 RLS');
+  const priced = sql.slice(sql.indexOf('FUNCTION public.browse_cards_priced'));
+  assert.match(priced, /join public\.price_reference_mat b on b\.card_id = s\.id/);
+  assert.doesNotMatch(priced, /price_reference_best/, '排序時不再重算全站參考價');
+});
+
 test('only Pokemon may sort by price; every other game keeps number order', () => {
   assert.equal(normalizeBrowseSort('price-desc', 'pokemon'), 'price-desc');
   assert.equal(normalizeBrowseSort('PRICE-ASC', 'pokemon'), 'price-asc');
@@ -65,8 +71,9 @@ test('referencePrice rows: Cardmarket EUR, positive amounts only, never a zero o
   const row = { card_id: 'c1', variant: 'holo', currency: 'EUR', amount: '12.30', snapshot_date: '2026-10-22', observed_at: '2026-10-22T22:54:32.744+00:00' };
   assert.deepEqual(referencePriceFromRow(row), { amount: 12.3, currency: 'EUR', source: 'cardmarket', variant: 'holo', observedAt: '2026-10-22T22:54:32.744+00:00', snapshotDate: '2026-10-22' });
   assert.equal(referencePriceFromRow({ ...row, observed_at: null }).observedAt, '2026-10-22T00:00:00.000Z', '沒有來源時間就用快照日期');
-  for (const bad of [{ amount: 0 }, { amount: null }, { amount: 'x' }, { amount: -1 }, { currency: 'USD' }, { snapshot_date: null }, { card_id: '' }]) assert.equal(referencePriceFromRow({ ...row, ...bad }), null, JSON.stringify(bad));
+  for (const bad of [{ amount: 0 }, { amount: null }, { amount: 'x' }, { amount: -1 }, { currency: 'JPY' }, { snapshot_date: null }, { card_id: '' }]) assert.equal(referencePriceFromRow({ ...row, ...bad }), null, JSON.stringify(bad));
   assert.deepEqual(referencePriceFromRow({ ...row, variant: 'tcgapi-holofoil', currency: 'USD', amount: '4.5' }), { amount: 4.5, currency: 'USD', source: 'tcgplayer', variant: 'holofoil', observedAt: row.observed_at, snapshotDate: '2026-10-22' }, 'TCG API 的美元列標成 TCGplayer');
+  for (const [variant, shown] of [['tcgcsv-normal', 'normal'], ['reverse-holofoil', 'reverse-holofoil'], ['', '']]) assert.deepEqual([referencePriceFromRow({ ...row, variant, currency: 'USD' })].map(p => [p.source, p.variant]), [['tcgplayer', shown]], 'TCGCSV 與 TCGdex 轉來的美元列');
 });
 
 const printing = (cardId, region, extra = {}) => ({ cardId, region, language: { JP: 'ja-JP', TW: 'zh-TW', US: 'en-US' }[region], localSetCode: 'S1', localCardNumber: '001', ...extra });
@@ -114,16 +121,6 @@ test('version price table: a card with no printing list still gets one row from 
 
 // ---------------------------------------------------------------- the server, with a mock database
 
-const BAD_PORTS = new Set([1719, 1720, 1723, 2049, 3659, 4045, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6697, 10080]);
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
-async function listenEphemeral(httpServer) {
-  for (;;) {
-    await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-    const { port } = httpServer.address();
-    if (!BAD_PORTS.has(port)) return port;
-    await close(httpServer);
-  }
-}
 const cardRow = (id, number, game = 'pokemon') => ({ id, canonicalId: id, game, seriesId: `${game}-s1`, officialCardNumber: number, rarity: 'C', nameZh: `卡${number}`, nameJa: null, nameEn: `Card ${number}`, nameKo: null, aliases: [], metadata: {}, printings: [{ id: `p-${id}`, cardId: id, seriesId: `${game}-s1`, region: 'JP', language: 'ja-JP', localSetCode: 'S1', localCardNumber: number, rarity: 'C', imageUrl: null, imageRehostRequired: false }], images: [] });
 
 async function withServer(handlers, run) {
@@ -140,21 +137,14 @@ async function withServer(handlers, run) {
       res.end(JSON.stringify(answer.body ?? answer));
     });
   });
-  const mockPort = await listenEphemeral(mock), probe = createServer(), appPort = await listenEphemeral(probe);
-  await close(probe);
-  const app = spawn(process.execPath, ['server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${mockPort}`, SUPABASE_SERVICE_KEY: 'fixture-key', CATALOG_WARM_ON_START: 'false', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const mockPort = await listenOnUsablePort(mock);
+  let started;
   try {
-    await new Promise((resolve, reject) => {
-      let output = '';
-      const timer = setTimeout(() => reject(new Error(`server start timeout: ${output}`)), 8000);
-      app.once('exit', code => { clearTimeout(timer); reject(new Error(`server exited (${code}): ${output}`)); });
-      app.stdout.on('data', chunk => { output += chunk; if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } });
-      app.stderr.on('data', chunk => { output += chunk; });
-    });
-    return await run({ get: async path => { const response = await fetch(`http://127.0.0.1:${appPort}${path}`); return { status: response.status, json: await response.json() }; }, calls });
+    started = await spawnTestServer({ env: { SUPABASE_URL: `http://127.0.0.1:${mockPort}`, SUPABASE_SERVICE_KEY: 'fixture-key' } });
+    return await run({ get: async path => { const response = await fetch(`${started.baseUrl}${path}`); return { status: response.status, json: await response.json() }; }, calls });
   } finally {
-    app.kill();
-    await close(mock);
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 
@@ -259,8 +249,8 @@ test('browse: a Pokemon series page says how many of its cards have a reference 
 // ---------------------------------------------------------------- the pages
 
 const harness = () => {
-  const context = vm.createContext({ e: esc, tipMarkup: () => '', rn: region => ({ JP: '日版', TW: '台版', US: '美版' }[region] || region), ln: language => ({ 'ja-JP': '日文', 'zh-TW': '繁中', 'en-US': '英文' }[language] || language), cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game, MARKET_VARIANTS: { holo: '閃卡 Holo', reverse: '逆閃 Reverse' }, marketDate: value => value ? String(value).slice(0, 10).replaceAll('-', '/') : '' });
-  vm.runInContext(`${slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel')}\nconst setCodeText=value=>String(value||'');const printingLanguage=(p)=>ln(p?.language);\n${slice(ui, 'function versionPriceTable', '// 收錄版本列')}`, context);
+  const context = vm.createContext({ localPrice: localPriceStub, e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, tipMarkup: () => '', rn: region => ({ JP: '日版', TW: '台版', US: '美版' }[region] || region), ln: language => ({ 'ja-JP': '日文', 'zh-TW': '繁中', 'en-US': '英文' }[language] || language), cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game, MARKET_VARIANTS: { holo: '閃卡 Holo', reverse: '逆閃 Reverse' }, marketDate: value => value ? String(value).slice(0, 10).replaceAll('-', '/') : '' });
+  vm.runInContext(`${slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel')}\nconst setCodeText=value=>String(value||'');const printingLanguage=(p)=>ln(p?.language);\n${slice(ui, 'function plausibleTwdFilter', '// 收錄版本列')}`, context);
   return context;
 };
 
@@ -268,19 +258,19 @@ test('card wall badge: source and price kind are spelled out, the observation da
   const context = harness();
   const card = { id: 'p1', game: 'pokemon', referencePrice: { amount: 12.3, currency: 'EUR', source: 'cardmarket', variant: 'holo', observedAt: '2026-10-22T22:00:00Z' } };
   const out = vm.runInContext(`cardReferenceMarkup(${JSON.stringify(card)},'p1')`, context);
-  assert.match(out, /<span class="cr-amount">€12\.30<\/span><small class="cr-src" title="Cardmarket；€12\.30；更新於 2026\/10\/22；參考價，不是成交價" aria-hidden="true">Cardmarket 參考價<\/small><small class="cr-var" aria-hidden="true">閃卡<\/small>/, '卡牆：金額＋來源平台名（縮寫 CM 使用者看不懂）＋極短版本，完整來源與觀測日在 title');
+  assert.match(out, /<span class="cr-amount">€12\.30<\/span><small class="cr-src" title="歐洲 Cardmarket；€12\.30；更新於 2026\/10\/22；參考價，不是成交價" aria-hidden="true">歐洲 Cardmarket<\/small><small class="cr-var" aria-hidden="true">閃卡<\/small>/, '卡牆：金額＋來源平台名（縮寫 CM 使用者看不懂）＋極短版本，完整來源與觀測日在 title');
   assert.doesNotMatch(out, /cr-label/, '不再有獨立的來源文字行');
-  assert.match(out, /aria-label="Cardmarket 參考 €12\.30，/);
-  assert.match(out, /class="card-reference-tip" aria-hidden="true">Cardmarket 平台參考價（閃卡 Holo），更新於 2026\/10\/22；不是成交價或台灣行情<\/small>/, '滑過、聚焦或按住時顯示的提示');
+  assert.match(out, /aria-label="歐洲 Cardmarket 參考 €12\.30，/);
+  assert.match(out, /class="card-reference-tip" aria-hidden="true">歐洲 Cardmarket 平台參考價（閃卡 Holo），更新於 2026\/10\/22；不是成交價或台灣行情<\/small>/, '滑過、聚焦或按住時顯示的提示');
   assert.match(out, /data-card-open="p1"/, '點價格也開啟詳細頁');
   const twd = vm.runInContext(`cardReferenceMarkup(${JSON.stringify({ ...card, referencePrice: { ...card.referencePrice, amountTwd: 452 } })},'p1')`, context);
-  assert.match(twd, /<span class="cr-amount">NT\$452<\/span><small class="cr-src"[^>]*>Cardmarket 參考價<\/small><small class="cr-var"[^>]*>閃卡<\/small><small class="cr-original" aria-hidden="true">€12\.30<\/small>/, '新台幣為主，原幣小字保留給清單模式（格狀用 CSS 隱藏）');
-  assert.match(twd, /aria-label="Cardmarket 參考 約 NT\$452（€12\.30），/);
+  assert.match(twd, /<span class="cr-amount">NT\$452<\/span><small class="cr-src"[^>]*>歐洲 Cardmarket<\/small><small class="cr-var"[^>]*>閃卡<\/small><small class="cr-original" aria-hidden="true">€12\.30<\/small>/, '新台幣為主，原幣小字保留給清單模式（格狀用 CSS 隱藏）');
+  assert.match(twd, /aria-label="歐洲 Cardmarket 參考 約 NT\$452（€12\.30），/);
   for (const bad of [{ ...card, referencePrice: undefined }, { ...card, game: 'onepiece' }, { ...card, referencePrice: { ...card.referencePrice, amount: 0 } }, { ...card, referencePrice: { ...card.referencePrice, currency: 'USD' } }])
     assert.equal(vm.runInContext(`cardReferenceMarkup(${JSON.stringify(bad)},'p1')`, context), '', JSON.stringify(bad.referencePrice));
   const usd = vm.runInContext(`cardReferenceMarkup(${JSON.stringify({ ...card, referencePrice: { amount: 4.5, amountTwd: 145, currency: 'USD', source: 'tcgplayer', variant: 'holofoil', observedAt: '2026-11-03T00:00:00Z' } })},'p1')`, context);
-  assert.match(usd, /<span class="cr-amount">NT\$145<\/span><small class="cr-src" title="TCGplayer；US\$4\.50[^"]*" aria-hidden="true">TCGplayer 市價<\/small><small class="cr-var"[^>]*>[^<]+<\/small><small class="cr-original" aria-hidden="true">US\$4\.50<\/small>/,'Cardmarket 沒有價時改顯示 TCGplayer 美元價');
-  assert.match(usd, /TCGplayer 平台參考價（美國市場，經 TCG API）/);
+  assert.match(usd, /<span class="cr-amount">NT\$145<\/span><small class="cr-src" title="美國 TCGplayer；US\$4\.50[^"]*" aria-hidden="true">美國 TCGplayer<\/small><small class="cr-var"[^>]*>[^<]+<\/small><small class="cr-original" aria-hidden="true">US\$4\.50<\/small>/,'Cardmarket 沒有價時改顯示 TCGplayer 美元價');
+  assert.match(usd, /TCGplayer 平台參考價（美國市場，近全新品相）/);
   assert.match(ui, /referenceMarkup/, 'cardMarkup 的格狀與清單兩種版面都用它');
   assert.equal([...ui.matchAll(/\$\{referenceMarkup/g)].length, 2);
 });
@@ -289,7 +279,7 @@ test('sort menu: Pokemon gets a reference-price sort, other games keep the buyba
   const run = (game, hasPrices) => {
     const options = ['number-asc', 'price-asc', 'price-desc'].map(value => ({ value, hidden: true, disabled: true, textContent: '' })), sort = { options, value: 'price-desc' };
     const filter = { closest: () => ({ hidden: true }) }, note = { hidden: false }, cardFilters = { price: 'all', sort: 'price-desc' };
-    const context = vm.createContext({ game, verifiedPrices: { size: hasPrices ? 3 : 0 }, cardFilters, $: id => ({ priceFilter: filter, cardSort: sort, priceNote: note })[id] });
+    const context = vm.createContext({ t: tStub, game, verifiedPrices: { size: hasPrices ? 3 : 0 }, cardFilters, $: id => ({ priceFilter: filter, cardSort: sort, priceNote: note })[id] });
     vm.runInContext(slice(html, 'function syncPriceControls()', 'function clearProduct'), context);
     vm.runInContext('syncPriceControls()', context);
     return { options, cardFilters, note };
@@ -332,7 +322,7 @@ test('version table markup: columns, a plain "no reliable price" row, scrolls in
   assert.match(out, /<td>Cardmarket<small>平台參考價 · 閃卡 Holo · 每日快照<\/small><\/td><td class="vp-price"><b>NT\$ 360<\/b><small>EUR 10\.00・/);
   assert.match(out, /<b>—<\/b><small>JPY 800・/, '沒有台幣換算就寫破折號，不補數字');
   assert.match(out, /目前顯示/);
-  assert.match(out, /<td colspan="2" class="vp-none">目前沒有參考價<\/td>/);
+  assert.match(out, /<td colspan="2" class="vp-none">沒有各平台價格<\/td>/);
   assert.doesNotMatch(ui, /min-width:560px/, '表格不再強制 560px 寬');
   assert.match(out, /class="version-prices" role="region"[^>]*tabindex="0"/);
   assert.doesNotMatch(out, /最便宜|最低|合計|總計/, '只並列，不比較也不加總');
@@ -346,7 +336,7 @@ test('version table markup: columns, a plain "no reliable price" row, scrolls in
 test('sort menu: a Pokemon list with no reference prices says the price sort changes nothing', () => {
   const run = (sort, rows, game = 'pokemon') => {
     const note = { hidden: true, textContent: '' };
-    const context = vm.createContext({ game, browse: {}, cardFilters: { sort }, currentCardRows: rows, $: id => (id === 'priceNote' ? note : null) });
+    const context = vm.createContext({ t: tStub, game, browse: {}, cardFilters: { sort }, currentCardRows: rows, $: id => (id === 'priceNote' ? note : null) });
     vm.runInContext(slice(html, 'const noReferenceSeries', 'window.priceScopeNote'), context);
     return { suffix: vm.runInContext('referenceSortHint()', context), note };
   };
@@ -364,7 +354,7 @@ test('sort menu: a Pokemon list with no reference prices says the price sort cha
 test('sort menu: a Pokemon series with no reference prices falls back to number order and disables the price options', () => {
   const note = { hidden: true, textContent: '' }, options = ['number-asc', 'price-asc', 'price-desc'].map(value => ({ value, disabled: false, textContent: '' }));
   const sort = { value: 'price-desc', options }, cardFilters = { sort: 'price-desc' };
-  const context = vm.createContext({ game: 'pokemon', browse: { seriesId: 's1' }, cardFilters, currentCardRows: [{ id: 'a' }], $: id => ({ priceNote: note, cardSort: sort })[id] || null });
+  const context = vm.createContext({ t: tStub, game: 'pokemon', browse: { seriesId: 's1' }, cardFilters, currentCardRows: [{ id: 'a' }], $: id => ({ priceNote: note, cardSort: sort })[id] || null });
   vm.runInContext(slice(html, 'const noReferenceSeries', 'window.priceScopeNote'), context);
   assert.equal(vm.runInContext('referenceSortHint()', context), '');
   assert.equal(cardFilters.sort, 'number-asc');
@@ -476,7 +466,7 @@ test('card wall badge: 7-day change is red up / green down, flat shows nothing b
   const run = change => vm.runInContext(`cardReferenceMarkup(${JSON.stringify({ ...base, referencePrice: { ...base.referencePrice, ...change } })},'p1')`, context);
   const up = run({ changePct: 2.5, changeFrom: '2026-10-29' });
   assert.match(up, /<span class="cr-amount">NT\$452<\/span><small class="cr-chg cr-up" aria-hidden="true">▲2\.5%<\/small><small class="cr-src"/, '漲跌緊接在價格後');
-  assert.match(up, /aria-label="Cardmarket 參考 約 NT\$452（€12\.30），近 7 天上漲 2\.5%（比 10-29），/);
+  assert.match(up, /aria-label="歐洲 Cardmarket 參考 約 NT\$452（€12\.30），近 7 天上漲 2\.5%（比 10-29），/);
   const down = run({ changePct: -12, changeFrom: '2026-10-29' });
   assert.match(down, /class="cr-chg cr-down" aria-hidden="true">▼12%<\/small>/);
   assert.match(down, /近 7 天下跌 12%（比 10-29）/);
@@ -507,9 +497,80 @@ test('detail price row: big NT$ amount, change, source and date, disclaimer, ope
   assert.match(live([rec({ observedAt: '2026-11-04T00:00:00Z' })]), /NT\$ 11,730/);
   assert.match(live([rec({ variant: 'normal' })]), /NT\$ 11,730/);
   assert.doesNotMatch(live([rec()], { ...base.referencePrice, changeBase: undefined }), /dp-chg/, '沒有比較基準就不顯示漲跌');
-  assert.match(ui, /<h2>\$\{e\(name\(c\)\)\}<\/h2>\$\{subname\?`<div class="detail-subname">\$\{e\(subname\)\}<\/div>`:""\}\$\{priceSlot\}<div class="detail-actions"><div class="detail-collect"/, '價格列（先畫占位，市場資料回來後換成真的價格列）在卡名（與原文名）正下方');
-  assert.match(ui, /const priceSlot=detailPriceMarkup\(c,\[\]\)\?'<div class="detail-price-slot" data-price-slot aria-busy="true">/);
-  assert.match(ui, /slot\.outerHTML=detailPriceMarkup\(c,m\.records\)/);
-  assert.match(ui, /if\(!ref\)return card\?\.referencePriceFailed&&cardGameId\(card\)==='pokemon'\?'<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, '參考價逾時留重試鈕');
-  assert.match(ui, /querySelector\('\[data-detail-price\]'\)\?\.addEventListener\('click',jumpToPrice\)/, '價格列捲到價格區塊（走勢區塊進入視窗時才載入）');
+  assert.match(ui, /<div class="detail-headline-price" data-price-headline aria-busy="true">\$\{detailHeadlineMarkup\(\{loading:true\}\)\}<\/div>/, '頭條價格先畫佔位，行情回來後填上單一大參考價');
+  assert.match(ui, /function detailHeadlineMarkup\(/);
+  assert.match(ui, /if\(!primary&&retry\)return `<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, '參考價逾時留重試鈕');
+  assert.match(ui, /if\(!ref\)return card\?\.referencePriceFailed&&cardGameId\(card\)==='pokemon'\?`<button type="button" class="detail-price detail-price-retry" data-detail-price-retry>/, 'detailPriceMarkup 保留重試鈕');
+});
+
+test('version table drops a price far below the others (Cardmarket trend stuck at €0.02 → NT$1)', () => {
+  const context = harness();
+  const market = { versions: [
+    { cardId: 'jp', region: 'JP', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 0.02, currency: 'EUR', amountTwd: 1 }, { source: 'Cardmarket', priceType: 'listing', amount: 9, currency: 'EUR', amountTwd: 322 }] },
+    { cardId: 'us', region: 'US', prices: [{ source: 'Cardmarket', priceType: 'market', amount: 25.64, currency: 'EUR', amountTwd: 918 }] }
+  ] };
+  const html = vm.runInContext(`versionPriceTable(${JSON.stringify(market)},'pokemon','jp')`, context);
+  assert.doesNotMatch(html, /NT\$ 1</);
+  assert.match(html, /NT\$ 322/);
+  assert.match(html, /NT\$ 918/);
+});
+
+test('syncWallCardPrice updates currentCardRows and matching #cards tile when live reference price arrives', () => {
+  const refSection = slice(ui, 'const REFERENCE_SOURCE_NAMES=', 'function cardGameLabel(');
+  const priceNode = { innerHTML: '', textContent: 'NT$ 1,000', replacedWith: null, replaceWith(next) { this.replacedWith = next; }, querySelector(sel) { return sel === '.cr-amount' ? this : null; } };
+  const openHit = { dataset: { cardOpen: 'sv2-025' }, closest: () => tileNode };
+  const tileNode = {
+    querySelector(sel) { return sel === '.card-reference' ? priceNode : null; }
+  };
+  const renderedCards = new Map();
+  const row = {
+    id: 'sv2-025', game: 'pokemon',
+    referencePrice: { source: 'cardmarket', currency: 'EUR', variant: 'normal', amount: 25, amountTwd: 900, observedAt: '2026-10-19T12:00:00Z', snapshotDate: '2026-10-19' }
+  };
+  const currentCardRows = [row];
+  const sandbox = vm.createContext({
+    t: tStub,
+    localPrice: localPriceStub,
+    e: esc,
+    cardGameId: c => c?.game || '',
+    cardOpenId: c => c?.id || '',
+    rn: r => r,
+    marketDate: d => String(d || '').slice(0, 10),
+    MARKET_VARIANTS: { normal: '一般' },
+    plausibleTwdFilter: () => () => true,
+    detailTile: id => String(id) === 'sv2-025' ? tileNode : null,
+    currentCardRows,
+    renderedCards,
+    document: {
+      querySelectorAll: sel => sel === '#cards .card-open-hit' ? [openHit] : [],
+      createElement: () => {
+        const box = { _html: '', firstElementChild: null };
+        Object.defineProperty(box, 'innerHTML', {
+          set(v) { box._html = v; box.firstElementChild = { outerHTML: v }; },
+          get() { return box._html; }
+        });
+        return box;
+      }
+    },
+    window: {}
+  });
+  vm.runInContext(refSection, sandbox);
+
+  // 1) 同來源有較新即時價與台幣換算：同時更新 currentCardRows 與卡牆 DOM 節點
+  const changed = sandbox.syncWallCardPrice(
+    'sv2-025',
+    row,
+    { records: [{ priceType: 'market', market: 'Cardmarket', variant: 'normal', currency: 'EUR', cardId: 'sv2-025', amount: 28, priceTwd: 1020, observedAt: '2026-10-20T14:00:00Z' }] },
+    { provider: 'cardmarket', variant: 'normal', twdNum: 1025, cardId: 'sv2-025' }
+  );
+  assert.equal(changed, 1);
+  assert.equal(row.referencePrice.amount, 28);
+  assert.equal(row.referencePrice.amountTwd, 1025);
+  assert.equal(row.referencePrice.observedAt, '2026-10-20T14:00:00Z');
+  assert.equal(row.referencePrice.snapshotDate, '2026-10-20');
+  assert.match(priceNode.replacedWith.outerHTML, /NT\$1,025/);
+
+  // 2) 不在卡牆上的卡片不應拋錯也不回傳更新數
+  assert.equal(sandbox.syncWallCardPrice('other-id', { id: 'other-id', game: 'pokemon' }, { records: [] }, null), 0);
+  assert.match(ui, /syncWallCardPrice\(id,c,m,p\);/);
 });

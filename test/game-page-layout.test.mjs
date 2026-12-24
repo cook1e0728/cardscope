@@ -6,7 +6,7 @@ const [html,css,ui]=await Promise.all(['../index.html','../catalog-layout.css','
 
 test('game pages are marked before first paint and kept in sync by render',()=>{
   assert.ok(html.indexOf("document.body.dataset.view=")<html.indexOf('class="skip-link"'),'the view is set before any content paints');
-  assert.match(html,/function render\(\)\{const gameView=game!=='all';if\(document\.body\?\.dataset\)\{document\.body\.dataset\.view=gameView\?'game':\['about','privacy','collection','market'\]\.includes\(siteView\)\?siteView:'landing';document\.body\.dataset\.game=game\}placeTrends\(gameView\);/);
+  assert.match(html,/function render\(\)\{const gameView=game!=='all';if\(document\.body\?\.dataset\)\{document\.body\.dataset\.view=gameView\?'game':\['about','privacy','collection','market','list'\]\.includes\(siteView\)\?siteView:'landing';document\.body\.dataset\.game=game\}placeTrends\(gameView\);/);
 });
 
 test('game pages open on series and cards; the landing keeps its introduction',()=>{
@@ -21,10 +21,13 @@ test('the card toolbar is one row for every width: no phone bottom sheet, no sec
   const v2=await readFile(new URL('../look-v2.css',import.meta.url),'utf8');
   assert.doesNotMatch(ui,/installFilterSheet|filter-sheet-toggle|filter-sheet-apply|refreshFilterSummary/,'the phone sheet is gone');
   assert.match(ui,/installCardUtilities\(\);/);
-  assert.match(ui,/controls\.id='cardControls'/,'display | grouping | rarity | sort | collection state live in one container');
-  assert.match(ui,/controls\.append\(display,group,\.\.\.tools\.querySelectorAll\(':scope > \.filter-field'\)\)/,'the existing rarity and sort selects are moved, not copied');
-  assert.match(ui,/\(\$\('cardControls'\)\|\|tools\)\.append\(state\)/,'the collection state group is the last item of the same row');
-  assert.match(v2,/@media \(max-width:760px\)\{[\s\S]*#cardControls\{flex-wrap:nowrap;overflow-x:auto/,'phones scroll the one row sideways instead of wrapping into a second set');
+  assert.match(ui,/controls\.id='cardControls'/,'primary filters (region, rarity, sort) live in cardControls');
+  assert.match(ui,/controls\.append\(regionField,\.\.\.\[rarityField,sortField\]\.filter\(Boolean\)\)/,'the existing rarity and sort selects are moved, not copied');
+  assert.match(ui,/moreBody\.append\(display,group,\.\.\.\[priceField,modeBtn,priceInfo\]\.filter\(Boolean\)\)/,'secondary controls fold into moreToolsBody');
+  assert.match(ui,/\(moreBody\|\|\$\('cardControls'\)\|\|tools\)\.append\(state\)/,'the collection state group lives in the folded tools container');
+  assert.match(v2,/@media \(max-width:760px\)\{[\s\S]*#cardControls\{flex-wrap:wrap;overflow-x:visible/,'phones wrap the row so sort and 圖鑑／清單 are visible without sideways scrolling');
+  assert.match(v2,/#cardControls \.filter-field\{flex:1 1 calc\(var\(--fit,140\) \* 1px\)/,'sort and rarity widths follow the selected text in each language');
+  assert.match(ui,/function fitCardFilters\(\)/,'--fit is measured from the selected option');
 });
 
 test('the series band replaces the old title band and the game-page 商品圖鑑',async()=>{
@@ -43,7 +46,7 @@ test('a region-limited search offers the IP\'s other regions and survives a regi
   assert.ok(band.includes('沒有符合的系列或商品'),'an empty region still explains itself inside the search tab');
   assert.ok(band.includes('found.length||elsewhere.length'),'the search tab stays when only other regions match');
   assert.ok(band.includes("closest('[data-region],[data-search-region]')"),'both button kinds switch region the same way');
-  assert.ok(html.includes("else if(activeSearch?.game===game&&activeSearch.state===browse)search(activeSearch.q)"),'a region change re-runs the active search');
+  assert.ok(html.includes("else if(activeSearch?.game===game&&activeSearch.state===browse)search(activeSearch.q,false,{illustrator:activeSearch.illustrator})"),'a region change re-runs the active search');
   assert.ok(html.includes('沒有符合的卡；'),'the notice names the other regions');
   assert.match(theme,/\.series-band-regions button\{[^}]*min-height:44px/,'the switch buttons share the 44px region button style');
 });
@@ -54,7 +57,7 @@ test('the landing is search first; statistics, health and the purple CTA live on
   assert.match(html,/data-example="皮卡丘"/);
   assert.doesNotMatch(html,/class="tabs"|最新收錄/,'the dead 最新收錄 tab row is gone');
   assert.match(html,/href="\/\?view=about"/,'the footer links to the data status');
-  assert.match(html,/\['about','privacy','collection','market'\]\.includes\(p\.get\('view'\)\)\?p\.get\('view'\):'landing'/,'the view is set before first paint');
+  assert.match(html,/\['about','privacy','collection','market','list'\]\.includes\(p\.get\('view'\)\)\?p\.get\('view'\):'landing'/,'the view is set before first paint');
   assert.match(theme,/body:not\(\[data-view="about"\]\) #coverageStatus/);
   assert.match(theme,/body:not\(\[data-view="about"\]\) \.brand-showcase/);
   assert.match(theme,/body\[data-view="landing"\] section\.section:has\(> #series\)/,'the empty 商品圖鑑 frame is gone from the landing');
@@ -70,7 +73,8 @@ test('loading shows grey card-shaped skeletons and results scroll below the stic
 test('UI 收尾（ADR 0047）：分頁籤附數量、手機稀有度膠囊列、分享備援、原始頁面 44px',async()=>{
   const [band,clean]=await Promise.all(['../series-band.js','../look-clean.css'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
   assert.match(band,/<span class="count" aria-hidden="true">\$\{count\}<\/span>/,'tab count comes from lists already in memory');
-  assert.match(band,/aria-label="\$\{esc\(`\$\{text\}，\$\{count\} \$\{unit\}`\)\}"/,'screen readers hear the unit, e.g. 朱／紫系列，12 個系列');
+  assert.match(band,/aria-label="\$\{esc\(aria\)\}"/,'screen readers hear the unit, e.g. 朱／紫系列，12 個系列');
+  assert.match(band,/t\('\{text\}，\{count\} 個系列'/,'series tab aria-label includes unit');
   assert.match(clean,/\.series-band-tabs \.count\{[^}]*font-variant-numeric:tabular-nums/);
   assert.doesNotMatch(ui,/installRarityPills|rarity-pills|RARITY_ZH_META/,'階段 3：手機稀有度快選已移除，稀有度只用工具列的下拉（決定 9）');
   const nav=await readFile(new URL('../navigation-state.js',import.meta.url),'utf8');assert.match(nav,/AbortError'\)return/,'cancelling the share sheet is not an error');

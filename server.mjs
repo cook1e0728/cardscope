@@ -20,17 +20,17 @@ import { REFERENCE_BODY_MAX_BYTES, buildReferencePrices, referenceQueryParams, v
 import { normalizeMarketRecord, withTwd, RARITY_RANKINGS, rarityCanonicalCode as normalizeRarityCanonicalCode, rarityDisplayLabel as normalizeRarityDisplayLabel, rarityRank as normalizeRarityRank, rarityToken as normalizeRarityToken, rarityDefinition as normalizeRarityDefinition } from './providers/normalize.mjs';
 import { auditCatalogLinks, catalogProvidersNeedingSync, closeInterruptedCatalogRuns, localizeProductName, refreshBrowseKeys, syncCatalog, withoutSecondDbProviders } from './providers/catalog-sync.mjs';
 import { cacheYugiohImages, yugiohImageStatus } from './providers/image-cache.mjs';
-import { relatedForCard } from './providers/card-related.mjs';
-import { expandSearchAliases, loadSearchAliases } from './providers/search-aliases.mjs';
-import { anniversaryTerms, buildSeriesIndex, foldSearch, foldedSpan, gameHintFor, parseSearchQuery, postgrestLike, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
+import { relatedForCard, resolveCardForRelated } from './providers/card-related.mjs';
+import { expandSearchAliasVariants, loadSearchAliases } from './providers/search-aliases.mjs';
+import { anniversaryTerms, buildSeriesIndex, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, postgrestLike, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
 import { normalizeProduct } from './providers/products.mjs';
-import { PACK_PRIZE_GAMES, PACK_PRIZE_LIMIT, PACK_PRIZE_WINDOW_DAYS, SERIES_HIT_FETCH, SERIES_HIT_PER_GAME, buildSeriesHits, prizeCards, mergePrizeRows, prizeRow, prizeSeriesCandidates } from './providers/pack-prizes.mjs';
+import { PACK_PRIZE_GAMES, PACK_PRIZE_LIMIT, PACK_PRIZE_WINDOW_DAYS, SERIES_HIT_FETCH, SERIES_HIT_PER_GAME, buildSeriesHits, prizeCards, prizeGameEntry, prizeRow, prizeSeriesCandidates } from './providers/pack-prizes.mjs';
 import { catalogCollectionAllowed, filterAllowedCatalogProviders, imageCollectionAllowed, imageDisplayPolicies, imageRightsAllowDisplay, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './providers/source-policy.mjs';
 import { aggregateCatalogBaselines } from './providers/catalog-baseline.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, createRateLimiter, imageSourceOf, summarizeImageHealth } from './providers/backend-reliability.mjs';
 import './collection-store.js'; // 瀏覽器與伺服器共用的收藏驗證與合併規則（掛在 globalThis.CollectionStore）
 import { createAuthSyncController, googleCallbackLocation } from './providers/auth-sync.mjs';
-import { SITEMAP_MAX_URLS, applyNoindexToHtml, applySeoToHtml, cardSeo, cardSitemapEntries, chunkEntries, homeSeo, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo, withSeriesPages } from './providers/seo.mjs';
+import { SERIES_SEO_SELECT, SITEMAP_MAX_URLS, seriesSeoCards, applyNoindexToHtml, applySeoToHtml, cardSeo, cardSitemapEntries, chunkEntries, homeSeo, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo, withSeriesPages } from './providers/seo.mjs';
 import { API_CSP, NOT_FOUND_HTML, PUBLIC_STATIC, REVALIDATE_EXTENSIONS, SECURITY_HEADERS, buildPageCsp, inlineScripts, mergeVaryHeader, renderSecurityTxt, seoRequestTarget } from './providers/http-security.mjs';
 import { BASE_CATALOG_GAME_IDS, CATALOG_REGION_IDS, MAIN_ONLY_PATH, SECOND_DB_GAMES, dbForGame, dbForId } from './providers/supabase-client.mjs';
 import {
@@ -130,6 +130,8 @@ import {
   readBoundedBytes,
   referenceChange,
   referencePriceFromRow,
+  detailPriceIds,
+  applyVersionReferencePrices,
   regionLabel,
   searchQueryTerms,
   searchTimedOut,
@@ -257,24 +259,26 @@ const json = (res,status,body,headers={})=>sendResponse(res,status,JSON.stringif
 const notFound=(res,pathname)=>{if(pathname.startsWith('/api/'))return json(res,404,{error:'Not found'});return sendResponse(res,404,NOT_FOUND_HTML,{'Content-Type':types['.html'],'Cache-Control':'no-store'})};
 const failJson=(res,status,label,error,headers)=>{console.error(label,error?.message||error);return json(res,status,{error:'資料暫時無法讀取'},headers)},publicReason=(label,error)=>{console.error(label,error?.message||error);return UPSTREAM_ERROR};
 
-async function proxyOnePieceImage(res,value){
+async function proxyOnePieceImage(req,res,value){
+  const fetchSite=String(req?.headers?.['sec-fetch-site']||'').trim().toLowerCase();
+  if(fetchSite==='cross-site')return json(res,403,{error:'禁止跨站讀取圖片'});
   const target=onePieceImageTarget(value);
   if(!target)return json(res,400,{error:'不支援的圖片來源'});
   let response;
-  try{response=await nativeFetch(target,{redirect:'error',headers:{Accept:'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8','User-Agent':'CardScope/1.0'},signal:AbortSignal.timeout(20000)})}
+  try{response=await nativeFetch(target,{redirect:'error',headers:{Accept:'image/avif,image/webp,image/png,image/jpeg,*/*;q=0.8','User-Agent':'CardSeek/1.0 (+https://cardseektcg.com; contact@cardseektcg.com)'},signal:AbortSignal.timeout(20000)})}
   catch{return json(res,502,{error:'官方卡圖暫時無法讀取'})}
   const contentType=String(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase(),length=Number(response.headers.get('content-length')||0);
   if(!response.ok||!ONEPIECE_IMAGE_MIMES.has(contentType)||(length&&length>ONEPIECE_IMAGE_MAX_BYTES)){response.body?.cancel?.().catch(()=>{});return json(res,502,{error:'官方卡圖回應無效'})}
   let body;
   try{body=await readBoundedBytes(response,ONEPIECE_IMAGE_MAX_BYTES)}
   catch(error){return json(res,502,{error:error?.code==='IMAGE_TOO_LARGE'?'官方卡圖超過大小限制':'官方卡圖暫時無法讀取'})}
-  res.writeHead(200,{'Content-Type':contentType,'Content-Length':String(body.byteLength),'Cache-Control':'public, max-age=86400, stale-while-revalidate=604800','X-Content-Type-Options':'nosniff'});
+  res.writeHead(200,{'Content-Type':contentType,'Content-Length':String(body.byteLength),'Cache-Control':'public, max-age=86400, stale-while-revalidate=604800','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, noimageindex','Cross-Origin-Resource-Policy':'same-origin'});
   res.end(body);
 }
 
 const providerStatus=()=>({
   ...providerStatusFromEnv(process.env),
-  snkrdunk:{enabled:false,capability:'只提供外連（link-only），不抓資料；尚未申請授權（not-requested）'}
+  snkrdunk:{enabled:false,capability:'站上不連線；站長另外收集的賣家開價由 KV 提供（ADR 0068，未取得授權）'}
 });
 
 function supabaseConfigured(){return Boolean(process.env.SUPABASE_URL&&process.env.SUPABASE_SERVICE_KEY)}
@@ -331,7 +335,7 @@ async function getTwdRates(){
   try{
     // Frankfurter（歐洲央行）沒有新台幣；改用 ExchangeRate-API 的免金鑰端點，條款要求標示來源（前端附連結）。
     const response=await fetch('https://open.er-api.com/v6/latest/TWD'); if(!response.ok)throw new Error(`FX_${response.status}`);
-    const body=await response.json(),rates={TWD:1}; if(body.result!=='success')throw new Error('FX_RESULT'); for(const currency of ['JPY','USD','EUR','KRW','HKD']){const value=Number(body.rates?.[currency]);if(Number.isFinite(value)&&value>0)rates[currency]=1/value} if(!['JPY','USD','EUR'].every(c=>rates[c]))throw new Error('FX_INCOMPLETE');
+    const body=await response.json(),rates={TWD:1}; if(body.result!=='success')throw new Error('FX_RESULT'); for(const currency of ['JPY','USD','EUR','KRW','HKD','CNY']){const value=Number(body.rates?.[currency]);if(Number.isFinite(value)&&value>0)rates[currency]=1/value} if(!['JPY','USD','EUR'].every(c=>rates[c]))throw new Error('FX_INCOMPLETE');
     const jump=storedAge<FX_JUMP_WINDOW_MS&&fxJump(stored.rates,rates);if(jump)throw new Error(`FX_JUMP_${jump}`);
     const data={rates,updatedAt:body.time_last_update_utc?new Date(body.time_last_update_utc).toISOString().slice(0,10):null,fetchedAt:new Date().toISOString(),source:'ExchangeRate-API'};fxCache.data=data;fxCache.expiresAt=Date.now()+FX_CACHE_MS;saveTwdRates(data).catch(()=>{});return data;
   }catch(error){console.error('fx fetch failed',error.message);fxCache.data=fallback;fxCache.expiresAt=Date.now()+60*60*1000;return fallback}
@@ -379,7 +383,7 @@ async function loadDatabaseImages(cardIds=[]){
     return loadDatabaseRelationsForCards('card_images',BROWSE_IMAGE_SELECT,cardIds,{legacySelect:legacy});
   });
 }
-// Newest Cardmarket reference price per card (price_snapshots through price_reference_best, migration 20261024090000: EUR, at most 7 days old, one variant per card, never 0).
+// Newest reference price per card (price_snapshots through price_reference_best, migration 20261222200000: Cardmarket EUR, else TCGplayer USD; at most 14 days old, one variant per card, never 0).
 // Cached like browse rows; waits at most REFERENCE_PRICE_WAIT_MS and never throws: a failure only means the cards go out without a price.
 const REFERENCE_PRICE_TTL_MS=10*60*1000,REFERENCE_PRICE_WAIT_MS=1500;
 function referenceRpc(key,name,args){let timer;return Promise.race([cachedBrowseRows(key,()=>supabaseFetch(`/rpc/${name}`,{method:'POST',body:JSON.stringify(args)}),REFERENCE_PRICE_TTL_MS),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('REFERENCE_PRICE_TIMEOUT')),REFERENCE_PRICE_WAIT_MS)})]).finally(()=>clearTimeout(timer))}
@@ -1060,7 +1064,7 @@ async function unifiedMarket(card){
     for(const p of printings){if(p.region==='JP')continue;const set=matchYgoprodeckSet(match.sets,p),key=set&&`${set.setCode}|${set.rarity}`;if(!set||seen.has(key))continue;seen.add(key);rows.push({...withTwd(normalizeMarketRecord({provider:'ygoprodeck',market:'YGOPRODeck',cardId:card.id,providerCardId:match.providerCardId,cardName:match.name,cardNumber:set.setCode,setCode:set.setCode,rarity:set.rarity,priceType:'market',amount:set.setPriceUsd,currency:'USD',observedAt:match.observedAt}),fx),region:p.region||null,scope:'printing-set-price'})}
     if(!rows.length){rows.notice='沒有這個版本的 YGOPRODeck set price；改顯示跨版本最低參考價。';if(printings.some(p=>p.region!=='JP'))for(const price of crossVersionLowestPrices(match))rows.push({...withTwd(normalizeMarketRecord({provider:'ygoprodeck',market:price.market,cardId:card.id,providerCardId:match.providerCardId,cardName:match.name,priceType:'market',amount:price.amount,currency:price.currency,observedAt:match.observedAt}),fx),scope:'cross-version-lowest'})}return rows}]);
   // ADR 0036/0037: tcgdex-ja printings by provider_id; official-import JP printings only in checked series and only when TCGdex's Japanese name matches. No TW or US mapping. The registry switch stops it.
-  if(card.game==='pokemon'&&catalogCollectionAllowed('tcgdexPricing')){const lookups=tcgdexLookups(card);if(lookups.length)tasks.push(['tcgdex',async()=>(await Promise.all(lookups.map(x=>(x.language==='en'?fetchTcgdexPricingEn:fetchTcgdexPricing)(x.id,{expectedName:x.expectedName}).then(rows=>rows.map(r=>({...r,en:x.language==='en'})))))).flat().map(r=>({...withTwd(normalizeMarketRecord({provider:r.provider,market:r.market,cardId:card.id,providerCardId:r.providerCardId,cardName:r.en?(card.nameEn||card.nameZh):(card.nameJa||card.nameZh),cardNumber:card.officialCardNumber,language:r.en?'en-US':'ja-JP',priceType:r.priceType,amount:r.amount,currency:r.currency,sourceUrl:r.sourceUrl,observedAt:r.observedAt}),fx),variant:r.variant,idProduct:r.idProduct,avg7:r.avg7,avg30:r.avg30,region:r.en?'US':'JP'}))])}
+  if(card.game==='pokemon'&&catalogCollectionAllowed('tcgdexPricing')){const lookups=tcgdexLookups(card);if(lookups.length)tasks.push(['tcgdex',async()=>(await Promise.all(lookups.map(x=>(x.language==='en'?fetchTcgdexPricingEn:fetchTcgdexPricing)(x.id,{expectedName:x.expectedName}).then(rows=>rows.map(r=>({...r,en:x.language==='en',lookupCardId:x.cardId,lookupNumber:x.cardNumber})))))).flat().map(r=>({...withTwd(normalizeMarketRecord({provider:r.provider,market:r.market,cardId:r.lookupCardId,providerCardId:r.providerCardId,cardName:r.en?(card.nameEn||card.nameZh):(card.nameJa||card.nameZh),cardNumber:r.lookupNumber||card.officialCardNumber,language:r.en?'en-US':'ja-JP',priceType:r.priceType,amount:r.amount,currency:r.currency,sourceUrl:r.sourceUrl,observedAt:r.observedAt}),fx),variant:r.variant,idProduct:r.idProduct,avg7:r.avg7,avg30:r.avg30,...(r.confidence?{confidence:r.confidence}:{}),region:r.en?'US':'JP'}))])}
   const settled=await Promise.all(tasks.map(async([source,run])=>{try{return {source,status:'ok',data:await run()}}catch(error){return {source,status:'unavailable',error:publicReason(`market source ${source} failed`,error)}}})),records=settled.flatMap(x=>Array.isArray(x.data)?x.data:[]);
   // 上游把不同的卡對到同一個 Cardmarket 商品時標出來（price_products_shared）；查不到就不標，不影響價格本身。
   let sharedPriceCardIds=[];if(card.game==='pokemon'&&supabaseConfigured()&&records.some(r=>r.market==='Cardmarket')){try{sharedPriceCardIds=(await supabaseFetch('/rpc/price_products_shared',{method:'POST',body:JSON.stringify({p_ids:priceHistoryCardIds(card,card.id)})}))||[]}catch(error){console.error('price shared lookup failed',error.message)}}
@@ -1078,10 +1082,10 @@ const archiveStorage=createArchiveStorage(),archiveReader=createArchiveReader({s
 // 來源名稱依資料實際有的列出：TCGdex 現在不回 TCGplayer，快照裡的 TCGplayer 只到舊日期，不寫死兩個平台。
 const PRICE_SOURCE_LABELS={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'};
 const priceHistoryNote=series=>{const names=[...new Set((series||[]).map(x=>PRICE_SOURCE_LABELS[x.provider]).filter(Boolean))];return `參考價為${names.length?` ${names.join('／')} 的`:''}平台參考價（經 TCGdex 轉供），不是成交價或台灣行情；新台幣以今日匯率換算，歷史點位不代表當時匯率。`};
-// TCG API 轉來的 TCGplayer 價（variant 'tcgapi-…'）在這裡去掉前綴，前端才對得到 market 紀錄、翻得出中文版本名；和 referencePriceFromRow 一致。
+// TCG API、TCGCSV 轉來的 TCGplayer 價（variant 'tcgapi-…'、'tcgcsv-…'）在這裡去掉前綴，前端才對得到 market 紀錄、翻得出中文版本名；和 referencePriceFromRow 一致。
 function buildPriceHistory(rows,{card,requestedId,fx,now=Date.now()}){
   const groups=new Map(),regionOf=cardId=>(card?.printings||[]).find(p=>p.cardId===cardId)?.region||(card?.id===cardId?card.region:null)||null;
-  for(const row of rows||[]){const amount=Number(row.amount);if(!row?.card_id||!row.snapshot_date||!Number.isFinite(amount))continue;const variant=row.provider==='tcgplayer'?String(row.variant||'').replace(/^tcgapi-/,''):row.variant||'',key=JSON.stringify([row.card_id,row.provider,variant,row.currency]);let group=groups.get(key);if(!group){group={cardId:row.card_id,region:regionOf(row.card_id),provider:row.provider,variant,currency:row.currency,points:[]};groups.set(key,group)}group.points.push({date:String(row.snapshot_date).slice(0,10),amount,amountTwd:amountToTwd(amount,row.currency,fx),observedAt:row.observed_at||null})}
+  for(const row of rows||[]){const amount=Number(row.amount);if(!row?.card_id||!row.snapshot_date||!Number.isFinite(amount))continue;const variant=row.provider==='tcgplayer'?String(row.variant||'').replace(/^tcg(api|csv)-/,''):row.variant||'',key=JSON.stringify([row.card_id,row.provider,variant,row.currency]);let group=groups.get(key);if(!group){group={cardId:row.card_id,region:regionOf(row.card_id),provider:row.provider,variant,currency:row.currency,points:[]};groups.set(key,group)}group.points.push({date:String(row.snapshot_date).slice(0,10),amount,amountTwd:amountToTwd(amount,row.currency,fx),observedAt:row.observed_at||null})}
   const series=[...groups.values()].map(g=>({...g,points:g.points.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}));
   const cmp=(x,y)=>x<y?-1:x>y?1:0;series.sort((a,b)=>(b.cardId===requestedId)-(a.cardId===requestedId)||b.points.length-a.points.length||cmp(b.points.at(-1).date,a.points.at(-1).date)||cmp(a.cardId+a.provider+a.variant,b.cardId+b.provider+b.variant));
   const from=new Date(now-PRICE_HISTORY_DAYS*86400000).toISOString().slice(0,10);return {series,meta:{exchangeRates:fx,note:priceHistoryNote(series),windowDays:PRICE_HISTORY_DAYS,from,events:marketEventsFor(card?.game,from,now),generatedAt:new Date(now).toISOString()}};
@@ -1146,10 +1150,9 @@ async function loadPackPrizes(){
           if(rule.game==='pokemon')await attachReferencePrices(cards);
           versions.push({region:series.region,rows:prizeCards(rule.game,rule.top,cards,{seriesId:series.id,limit:BROWSE_PAGE_MAX}).map(card=>prizeRow(card,series))});
         }
-        const data=mergePrizeRows(rule.game,versions);
-        if(data.length<3)continue;
-        const [series]=release;
-        games.push({game:rule.game,seriesId:series.id,region:series.region,seriesName:series.nameZh||series.nameJa||series.nameEn||series.officialCode,releaseDate:series.releaseDate,data});break;
+        const entry=prizeGameEntry(rule.game,release,versions);
+        if(!entry)continue;
+        games.push(entry);break;
       }
     }
     const pinnedCards=[];
@@ -1197,17 +1200,18 @@ function seoCacheSet(key,value,ttlMs){seoCache.delete(key);seoCache.set(key,{val
 async function loadSeoForCard(cardId){
   const loaded=supabaseConfigured()?await loadCardCached(cardId):await getCard(cardId);if(!loaded?.card)return null;
   const {catalog,card}=loaded,seriesId=card.printings?.[0]?.seriesId||card.seriesId,series=(catalog.series||[]).find(s=>s.id===seriesId)||null,game=(catalog.games||[]).find(g=>g.id===card.game)||null;
-  return cardSeo({card,series,game,baseUrl:PUBLIC_BASE_URL,rarityLabel:rarityDisplayLabel});
+  const seriesById=new Map([...(catalog.series||[]),...(card.printingSeries||[])].filter(s=>s?.id).map(s=>[s.id,s]));
+  return cardSeo({card,series,game,baseUrl:PUBLIC_BASE_URL,rarityLabel:rarityDisplayLabel,seriesById});
 }
 async function loadSeoForSeries(seriesId){
-  let series=null,printingCount=null;
+  let series=null,printingCount=null,cards=[];
   const db=dbForId(seriesId);if(db==='ip2'&&!secondDbConfigured())return null;
   if(supabaseConfigured())await withDb(db,async()=>{
     const rows=await supabaseFetch(`/tcg_series?${new URLSearchParams({select:'id,game:game_id,officialCode:official_code,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,region,releaseDate:release_date',id:`eq.${seriesId}`,limit:'1'})}`);series=rows?.[0]||null;
     // The count is a nicety: never let it hold the page back or fail it.
-    if(series)printingCount=await withTimeout(supabaseFetchPage(`/tcg_printings?${new URLSearchParams({select:'id',series_id:`eq.${seriesId}`,limit:'1'})}`).then(page=>page.total),800).catch(()=>null);
+    if(series){const page=await withTimeout(supabaseFetchPage(`/tcg_printings?${new URLSearchParams({select:SERIES_SEO_SELECT,series_id:`eq.${seriesId}`,order:'local_card_number.asc,id.asc',limit:'3000'})}`),1000).catch(()=>null);if(page?.data){printingCount=page.data.length>=page.total?new Set(page.data.map(row=>row.card_id)).size:null;cards=seriesSeoCards(page.data);}}
   });else series=(await loadCatalog()).series.find(s=>s.id===seriesId)||null;
-  return series?seriesSeo({series,baseUrl:PUBLIC_BASE_URL,printingCount}):null;
+  return series?seriesSeo({series,baseUrl:PUBLIC_BASE_URL,printingCount,cards}):null;
 }
 // 有 card／series 參數時改寫 head；查詢失敗或逾時就回原本的 index（200），查無才回 404。
 async function serveSeoIndex(req,res,target){
@@ -1269,14 +1273,16 @@ async function shopListings(res,params){
 // 記憶體警戒（2026-10-21 Render 免費方案 512 MB 被 OOM 重啟，免費方案沒有請求紀錄）：RSS 超過門檻時，把當下處理中的請求寫進日誌，下次就知道是哪個請求。
 const MEMORY_WARN_BYTES=(Number(process.env.MEMORY_WARN_MB)||380)*1024*1024,inflightRequests=new Set();let memoryWarnedAt=0;
 setInterval(()=>{const m=process.memoryUsage();if(m.rss<MEMORY_WARN_BYTES||Date.now()-memoryWarnedAt<60000)return;memoryWarnedAt=Date.now();console.warn('memory high',JSON.stringify({rssMb:Math.round(m.rss/1048576),heapMb:Math.round(m.heapUsed/1048576),inflight:[...inflightRequests].slice(0,15)}))},2000).unref();
-function redactInflightSearch(search){return search?String(search).replace(/([?&]code=)[^&#]*/gi,'$1[REDACTED]').slice(0,160):''}
+function redactInflightSearch(search){return search?String(search).replace(/([?&](?:code|q)=)[^&#]*/gi,'$1[REDACTED]').slice(0,160):''}
 const handleRequest=async(req,res)=>{
   // 舊網址（Render 預設網域）301 到正式網域同路徑；CANONICAL_REDIRECT=true 時才開，確認新網域可用後再設。
   if(CANONICAL_REDIRECT&&LEGACY_HOSTS.has(String(req.headers.host||'').toLowerCase().split(':')[0])){res.writeHead(301,{Location:PUBLIC_BASE_URL+(req.url||'/'),'Cache-Control':'public, max-age=86400'});return res.end()}
   const url=new URL(req.url,`http://${req.headers.host}`);const inflightKey=`${req.method} ${url.pathname}${redactInflightSearch(url.search)} ${String(req.headers['user-agent']||'').slice(0,60)}`;inflightRequests.add(inflightKey);res.once('close',()=>inflightRequests.delete(inflightKey));
   if(rateLimited(req,url))return json(res,429,{error:'請求太頻繁，請稍後再試'},{'Retry-After':'60'});
-  if(url.pathname==='/api/images/onepiece'&&req.method==='GET')return proxyOnePieceImage(res,url.searchParams.get('url'));
+  if(url.pathname==='/api/images/onepiece'&&req.method==='GET')return proxyOnePieceImage(req,res,url.searchParams.get('url'));
   if(url.pathname==='/api/graded-prices'&&req.method==='GET')return gradedPrices(res,url.searchParams);
+  // 鞋店開價存在 Workers KV，本機 Node 版讀不到，一律回沒有
+  if(url.pathname==='/api/snkrdunk-prices'&&req.method==='GET')return json(res,200,{data:null});
   if(url.pathname==='/api/ebay-listings'&&req.method==='GET')return ebayListings(res,url.searchParams);
   if(url.pathname==='/api/shop-listings'&&req.method==='GET')return shopListings(res,url.searchParams);
   if(url.pathname==='/api/providers')return json(res,200,{data:providerStatus()});
@@ -1325,9 +1331,11 @@ const handleRequest=async(req,res)=>{
     const runSearch=async(rawQ,out)=>{
     const searchStarted=performance.now();
     const catalog=await loadCatalogShared(),catalogDoneAt=performance.now(),seriesIndex=getSeriesSearchIndex(catalog);
-    const parsedQuery=parseSearchQuery(rawQ,{seriesIndex,region:regionParam}),region=regionParam!=='ALL'?regionParam:(parsedQuery.region||'ALL'),rarities=parsedQuery.rarities,rarityValues=rarityMatchValues(rarities);
+    const gameParam=(url.searchParams.get('game')||'').trim()||null,noAlias=url.searchParams.get('noAlias')==='1';
+    const parsedQuery=parseSearchQuery(rawQ,{seriesIndex,region:regionParam,game:gameParam}),region=regionParam!=='ALL'?regionParam:(parsedQuery.region||'ALL'),rarities=parsedQuery.rarities,rarityValues=rarityMatchValues(rarities);
     const rawSeries=parsedQuery.series||null,hasSeriesFeature=Boolean(rawSeries&&Array.isArray(rawSeries.allIds)&&rawSeries.allIds.length>0);
-    const searchName=rawSeries&&!hasSeriesFeature?(rarities.length||parsedQuery.region?`${rawSeries.label} ${parsedQuery.name}`:rawQ):parsedQuery.name;
+    const franchiseQ=!noAlias&&!rawSeries&&!rarities.length&&!parsedQuery.region?franchiseQueryFor(parsedQuery.name):null;
+    const searchName=franchiseQ||(rawSeries&&!hasSeriesFeature?(rarities.length||parsedQuery.region?`${rawSeries.label} ${parsedQuery.name}`:rawQ):parsedQuery.name);
     let activeSeries=hasSeriesFeature?{kind:rawSeries.kind,label:rawSeries.label,terms:rawSeries.terms}:null;
     const seriesIds=hasSeriesFeature?(rawSeries.ids||[]).slice(0,SEARCH_SERIES_IDS_MAX):[],allSeriesIds=hasSeriesFeature?(rawSeries.allIds||[]).slice(0,SEARCH_SERIES_IDS_MAX):[];
     const limit=Math.min(Math.max(Math.floor(Number(url.searchParams.get('limit')))||SEARCH_RESULT_LIMIT,1),SEARCH_PAGE_MAX),offset=Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset')))||0,0),200000);
@@ -1335,7 +1343,7 @@ const handleRequest=async(req,res)=>{
     let parsed=buildParsed();
     const suggestOnly=url.searchParams.get('fields')==='suggest',slimBody=body=>suggestOnly?suggestBody(body,region):body;
     const seriesCacheKey=hasSeriesFeature?`${rawSeries.label}:${seriesIds.join(',')}`:'';
-    const searchCacheKey=[regionParam,rawQ,searchName,rarities.join(','),parsed.region||'',seriesCacheKey,offset,limit,suggestOnly?'suggest':''].join('|'),cachedSearch=recallSearch(searchCacheKey);if(cachedSearch)return out(200,slimBody(cachedSearch),{...SHORT_CACHE,'Server-Timing':'cache;desc="hit", total;dur=0'});
+    const searchCacheKey=[regionParam,gameParam||'',noAlias?'noAlias':'',rawQ,searchName,rarities.join(','),parsed.region||'',seriesCacheKey,offset,limit,suggestOnly?'suggest':''].join('|'),cachedSearch=recallSearch(searchCacheKey);if(cachedSearch)return out(200,slimBody(cachedSearch),{...SHORT_CACHE,'Server-Timing':'cache;desc="hit", total;dur=0'});
     // 只有符號（. _ % 之類）或空查詢無從比對卡名：回空結果與提示，不拿備援樣本卡充數。
     const rarityOnly=Boolean(parsedQuery.rarityOnly);
     if(!rarityOnly&&!/[\p{L}\p{N}]/u.test(normalizeSearch(searchName)))return out(200,{data:[],meta:{source:'symbols-only',architecture:'canonical-card-with-printings',match:'symbols-only',resultLimit:limit,mayHaveMore:false,queryTerms:[],total:0,offset,limit,hasMore:false,parsed,suggestion:null,hint:{kind:'symbols-only',message:'請輸入卡名、卡號或系列名稱。'}}},SHORT_CACHE);
@@ -1358,7 +1366,8 @@ const handleRequest=async(req,res)=>{
     // Local-catalog answers (no database, or the database has nothing) apply the parsed filters to printings too, then page and rank like the database ones.
     const narrowing=rarityValues.length>0||(regionParam==='ALL'&&Boolean(parsedQuery.region))||Boolean(localSeriesSet),narrowLocal=list=>narrowing?list.map(c=>({...c,printings:(c.printings||[]).filter(p=>(region==='ALL'||p.region===region)&&printingMatchesRarity(p,rarityValues)&&(!localSeriesSet||localSeriesSet.has(p.seriesId)))})).filter(c=>c.printings.length):list,withRank=list=>list.map(c=>c.matchRank===undefined?{...c,matchRank:cardMatchRank(c,localNeedles)}:c);
     const pageLocal=list=>{const items=narrowLocal(list);return {data:withRank(items.slice(offset,offset+limit)),total:items.length}};
-    const gameHint=gameHintFor(searchName),withPaging=(meta,data,total,suggestion=null)=>{const hasMore=offset+data.length<total,seriesTerms=activeSeries?.terms?.length?activeSeries.terms:null;return {data,meta:{...meta,resultLimit:limit,mayHaveMore:hasMore,queryTerms:searchQueryTerms(searchName),total,offset,limit,hasMore,parsed,suggestion,...(seriesTerms?{seriesTerms}:{}),...(gameHint?{gameHint:gameHint.gameId,franchiseHint:gameHint.franchiseId}:{})}}};
+    let effectiveQueryTerms=searchQueryTerms(searchName);
+    const gameHint=gameHintFor(searchName),withPaging=(meta,data,total,suggestion=null)=>{const hasMore=offset+data.length<total,seriesTerms=activeSeries?.terms?.length?activeSeries.terms:null;return {data,meta:{...meta,resultLimit:limit,mayHaveMore:hasMore,queryTerms:effectiveQueryTerms,total,offset,limit,hasMore,parsed,suggestion,...(seriesTerms?{seriesTerms}:{}),...(gameHint?{gameHint:gameHint.gameId,franchiseHint:gameHint.franchiseId}:{})}}};
     // The database's answer as one page: its own page when it paged, otherwise merged with the exact local matches; no database hits -> the loaded catalog.
     const settle=db=>{if(db.cards.length>0&&db.paged)return {data:db.cards,total:db.total};/* offset 超過結果數：資料庫的頁是空的，但總數仍是真的 */if(db.paged&&db.total>0)return {data:[],total:db.total};if(db.cards.length>0){const merged=offset?db.cards:narrowLocal(canonicalizeCatalog({...catalog,cards:[...exact,...db.cards]}).cards);return {data:withRank(merged.slice(0,limit)),total:Math.max(db.total||0,offset+merged.length)}}const page=pageLocal(exact.length?exact:found);return {data:page.data,total:page.total}};
     if(!supabaseConfigured()){
@@ -1366,9 +1375,11 @@ const handleRequest=async(req,res)=>{
       return out(200,slimBody(withPaging({source:catalog.source,architecture:'canonical-card-with-printings',match:exact.length?'exact-name':'substring'},page.data,page.total)))
     }
     try{
-      const settled=await databasePending;if(settled.error)throw settled.error;let database=settled.value,hasDatabaseMatches=database.cards.length>0,{data,total}=settle(database),matchedAs=null,retryMs=0;
+      const settled=await databasePending;if(settled.error)throw settled.error;let database=settled.value,hasDatabaseMatches=database.cards.length>0,{data,total}=settle(database),matchedAs=null,aliasExpanded=franchiseQ&&total>0?{from:rawQ,to:franchiseQ}:null,retryMs=0;
       // 零結果第一層：資料庫字面折疊重試（保留系列／版本／稀有度條件）。
       if(total===0&&!rarityOnly&&(!hasSeriesFeature||seriesIds.length>0)){const retryStarted=performance.now(),spans=await foldedNameSpans(searchName);if(spans.length){try{const again=await searchCatalogDatabase(spans,region,limit,{offset,rarities,seriesIds});if(again.cards.length){database=again;hasDatabaseMatches=true;({data,total}=settle(again));matchedAs=spans}}catch(error){console.error('search fold retry failed',error.message)}}retryMs=performance.now()-retryStarted}
+      // 零結果別名多候選後備：原查詢 0 筆才展開，將最多 4 組候選一次併入 p_patterns（保留系列／稀有度／版本條件）。
+      if(total===0&&!noAlias&&offset===0&&!rarityOnly&&(!hasSeriesFeature||seriesIds.length>0)){const retryStarted=performance.now();try{const aliasIndex=await loadSearchAliases(gameParam),nameVariants=expandSearchAliasVariants(searchName,aliasIndex),aliasChanged=nameVariants.length>1||(nameVariants.length===1&&nameVariants[0]!==searchName);if(aliasChanged){const aliasDb=await searchCatalogDatabase(nameVariants,region,limit,{offset,rarities,seriesIds,rarityOnly});if(aliasDb.cards.length){database=aliasDb;hasDatabaseMatches=true;effectiveQueryTerms=searchQueryTerms(nameVariants);({data,total}=settle(aliasDb));const expandedQueries=nameVariants.map(v=>searchName&&rawQ.includes(searchName)?rawQ.replace(searchName,v):v);aliasExpanded=expandedQueries.length>1?{from:rawQ,to:expandedQueries[0],variants:expandedQueries}:{from:rawQ,to:expandedQueries[0]}}}}catch(error){console.error('search alias fallback failed',error.message)}retryMs+=performance.now()-retryStarted}
       // 零結果第二層（防誤拆安全網）：若複合系列交集為 0，再以未拆系列的完整字串查一次，確保卡名本身含系列字詞時仍可命中。
       if(total===0&&hasSeriesFeature&&rawQ&&rawQ!==searchName){const retryStarted=performance.now();try{const rawAgain=await searchCatalogDatabase(rawQ,region,limit,{offset,rarities});if(rawAgain.cards.length){database=rawAgain;hasDatabaseMatches=true;activeSeries=null;parsed=buildParsed(null);({data,total}=settle(rawAgain))}}catch(error){console.error('search raw fallback failed',error.message)}retryMs+=performance.now()-retryStarted}
       const timing=Object.entries({catalog:catalogDoneAt-searchStarted,db:settled.doneAt-searchStarted,...database.timings,...(retryMs?{retry:retryMs}:{}),total:performance.now()-searchStarted}).map(([name,ms])=>`${name};dur=${Math.round(ms)}`).join(', ');
@@ -1381,26 +1392,20 @@ const handleRequest=async(req,res)=>{
       // Still nothing (typo?): offer the closest card name; an IP name that has no cards of its own (排球少年) is not a typo.
       if(total===0&&!suggestion&&!gameHint&&!otherRegion)suggestion=await suggestCardName(searchName,region);
       if(!suggestOnly&&data.length){const pokemonCards=data.filter(card=>card?.game==='pokemon');if(pokemonCards.length)await attachReferencePrices(pokemonCards)}
-      const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(otherRegion?{otherRegion}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
+      const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(aliasExpanded?{aliasExpanded}:{}),...(otherRegion?{otherRegion}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
     }catch(error){
       console.error('catalog search failed',error.message);
       const page=pageLocal(exact.length?exact:found);
       return out(200,slimBody(withPaging({source:catalog.source,architecture:'canonical-card-with-printings',match:exact.length?'exact-name':'substring',databaseSearch:'unavailable',searchScope:'loaded-catalog-only'},page.data,page.total)))
     }
     };
-    // 社群縮寫只當後備：先用原查詢搜，0 筆才換成 expandsTo 再搜一次（「博士」「老大」這類縮寫本身就是卡名的一部分，直接取代會讓原本搜得到的卡消失）。
-    const origQ=(url.searchParams.get('q')||'').trim().slice(0,100),aliasTo=url.searchParams.get('noAlias')==='1'?origQ:expandSearchAliases(origQ,await loadSearchAliases());
-    if(aliasTo===origQ)return runSearch(origQ,(status,body,headers)=>json(res,status,body,headers));
-    let first=null,second=null;
-    await runSearch(origQ,(status,body,headers)=>{first={status,body,headers}});
-    if(!(Number(url.searchParams.get('offset'))>0)&&first?.status===200&&!first.body.data?.length&&!first.body.meta?.total&&!first.body.meta?.hint)await runSearch(aliasTo,(status,body,headers)=>{second={status,body,headers}});
-    if(second?.status===200&&second.body.data?.length)return json(res,200,{...second.body,meta:{...second.body.meta,aliasExpanded:{from:origQ,to:aliasTo}}},second.headers);
-    return first?json(res,first.status,first.body,first.headers):undefined;
+    const origQ=(url.searchParams.get('q')||'').trim().slice(0,100);
+    return runSearch(origQ,(status,body,headers)=>json(res,status,body,headers));
   }
-  if(url.pathname.startsWith('/api/cards/')&&req.method==='GET'){const tail=decodeURIComponent(url.pathname.slice(11)),validCardId=id=>Boolean(id)&&id.length<=128&&!/[\u0000-\u001f\u007f]/.test(id);if(tail.endsWith('/price-history')){const id=tail.slice(0,-14);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const result=await priceHistoryResponse(id);return json(res,result.status,result.body)}if(tail.endsWith('/related')){const id=tail.slice(0,-8);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const {card}=await getCard(id);if(!card)return json(res,404,{error:'找不到這張卡'});const targetDb=dbForId(card.id),related=await relatedForCard({card,seriesList:(await loadCatalogShared()).series||[],fetchJson:pathAndQuery=>supabaseFetch(pathAndQuery,{db:targetDb}),log:(...args)=>console.error(...args)});return json(res,200,related,related.meta.partial?{}:SHORT_CACHE)}if(tail.endsWith('/market')){const id=tail.slice(0,-7);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const {card}=await getCard(id);if(!card)return json(res,404,{error:'找不到這張卡'});return json(res,200,{data:await unifiedMarketCached(card)})}if(!validCardId(tail))return json(res,400,{error:'卡片 ID 格式不正確'});const {catalog,card}=await getCard(tail);if(!card)return json(res,404,{error:'找不到這張卡'});if(url.searchParams.get('open')==='1'&&!isBot(req.headers['user-agent']))cardHot.record(card.id);const series=catalog.series.find(s=>s.id===card.seriesId)||null,game=catalog.games.find(g=>g.id===card.game)||null,data={...card,series,game};const priced=card.game==='pokemon'?await attachReferencePrices([data]):null;if(priced?.referenceFailed)data.referencePriceFailed=true;if(data.referencePrice){const priceRegion=(data.printings||[]).find(p=>p.cardId===data.id)?.region||data.region||null;data.referencePrice={...data.referencePrice,cardId:data.id,...(priceRegion?{region:priceRegion}:{})}}return json(res,200,{data,meta:{source:catalog.source,imagePolicy:'優先使用已保存或來源允許的圖片；不長期 hotlink YGOPRODeck 圖片。'}},catalog.fallbackReason||priced?.referenceFailed?{}:SHORT_CACHE)}
+  if(url.pathname.startsWith('/api/cards/')&&req.method==='GET'){const tail=decodeURIComponent(url.pathname.slice(11)),validCardId=id=>Boolean(id)&&id.length<=128&&!/[\u0000-\u001f\u007f]/.test(id);if(tail.endsWith('/price-history')){const id=tail.slice(0,-14);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const result=await priceHistoryResponse(id);return json(res,result.status,result.body)}if(tail.endsWith('/related')){const id=tail.slice(0,-8);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const [{card},catalog]=await Promise.all([getCard(id),loadCatalogShared()]);if(!card)return json(res,404,{error:'找不到這張卡'});const targetDb=dbForId(card.id),fetchJson=pathAndQuery=>supabaseFetch(pathAndQuery,{db:targetDb}),resolvedCard=await resolveCardForRelated(card,id,fetchJson),related=await relatedForCard({card:resolvedCard,seriesList:catalog.series||[],fetchJson,log:(...args)=>console.error(...args)});return json(res,200,related,related.meta.partial?{}:SHORT_CACHE)}if(tail.endsWith('/market')){const id=tail.slice(0,-7);if(!validCardId(id))return json(res,400,{error:'卡片 ID 格式不正確'});const {card}=await getCard(id);if(!card)return json(res,404,{error:'找不到這張卡'});return json(res,200,{data:await unifiedMarketCached(card)})}if(!validCardId(tail))return json(res,400,{error:'卡片 ID 格式不正確'});const {catalog,card}=await getCard(tail);if(!card)return json(res,404,{error:'找不到這張卡'});if(url.searchParams.get('open')==='1'&&!isBot(req.headers['user-agent']))cardHot.record(card.id);const series=catalog.series.find(s=>s.id===card.seriesId)||null,game=catalog.games.find(g=>g.id===card.game)||null,seriesIds=new Set([card.seriesId,...(card.printings||[]).map(p=>p.seriesId)].filter(Boolean)),data={...card,series,game,printingSeries:catalog.series.filter(s=>seriesIds.has(s.id))};const priced=card.game==='pokemon'?await attachReferencePrices(detailPriceIds(data,tail).map(id=>({id}))):null;if(priced?.referenceFailed)data.referencePriceFailed=true;if(priced)applyVersionReferencePrices(data,tail,priced);return json(res,200,{data,meta:{source:catalog.source,imagePolicy:'優先使用已保存或來源允許的圖片；不長期 hotlink YGOPRODeck 圖片。'}},catalog.fallbackReason||priced?.referenceFailed?{}:SHORT_CACHE)}
   if(url.pathname==='/api/reports/meta')return json(res,200,{data:{platforms:ALLOWED_PLATFORMS,currencies:ALLOWED_CURRENCIES,maxPrice:MAX_PRICE}});
   // ADR 0045：免登入收藏的參考總值。最多 100 張卡、一次查詢 price_snapshots、不打外部來源。
-  if(url.pathname==='/api/prices/reference'&&req.method==='POST'){if(!isJsonContentType(req.headers['content-type']))return json(res,415,{error:'Content-Type 須為 application/json'});let body;try{body=await readJsonBody(req,REFERENCE_BODY_MAX_BYTES)}catch(error){return json(res,error.message==='BODY_TOO_LARGE'?413:400,{error:error.message==='BODY_TOO_LARGE'?'請求內容過大':'JSON 格式錯誤'})}const v=validateReferenceRequest(body);if(v.error)return json(res,400,{error:v.error});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});try{const [rows,fx]=await Promise.all([supabaseFetch(`/price_snapshots?${new URLSearchParams(referenceQueryParams(v.ids))}`),getTwdRates()]);return json(res,200,{data:buildReferencePrices(rows,v.ids,{fx,amountToTwd})})}catch{return json(res,502,{error:'參考價查詢失敗'})}}
+  if(url.pathname==='/api/prices/reference'&&req.method==='POST'){if(!isJsonContentType(req.headers['content-type']))return json(res,415,{error:'Content-Type 須為 application/json'});let body;try{body=await readJsonBody(req,REFERENCE_BODY_MAX_BYTES)}catch(error){return json(res,error.message==='BODY_TOO_LARGE'?413:400,{error:error.message==='BODY_TOO_LARGE'?'請求內容過大':'JSON 格式錯誤'})}const v=validateReferenceRequest(body);if(v.error)return json(res,400,{error:v.error});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});try{const [rows,fx,sharedIds]=await Promise.all([supabaseFetch(`/price_snapshots?${new URLSearchParams(referenceQueryParams(v.ids))}`),getTwdRates(),supabaseFetch('/rpc/price_products_shared',{method:'POST',body:JSON.stringify({p_ids:v.ids})})]);return json(res,200,{data:buildReferencePrices(rows,v.ids,{fx,amountToTwd,sharedIds})})}catch{return json(res,502,{error:'參考價查詢失敗'})}}
   if(url.pathname==='/api/auth/config'&&req.method==='GET')return json(res,200,{data:{url:authPublicUrl(),googleClientId:authSync.googleClientId()}});
   if(url.pathname==='/api/auth/google/callback'&&req.method==='GET'){res.writeHead(302,{Location:googleCallbackLocation(url.searchParams),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});return res.end()}
   if(['/api/auth/exchange','/api/auth/refresh','/api/auth/logout'].includes(url.pathname)&&req.method==='POST')return handleAuth(req,res,url.pathname.slice(10));
@@ -1466,7 +1471,7 @@ let sitemapWarm=null,coverageWarm=null;
 server.listen(port,()=>{
   if(supabaseConfigured()){pageStats.start();cardHot.start()}
   if(supabaseConfigured()&&process.env.CATALOG_WARM_ON_START!=='false'){priceSnapshot.start();priceArchive.start();tcgapiPricing.start()}
-  console.log(`CardScope is running at http://localhost:${port}`);
+  console.log(`CardScope is running at http://localhost:${server.address()?.port ?? port}`);
   // Load the catalog and product feed now so the first visitor after a deploy does not wait 2-4 s for them.
   if(process.env.CATALOG_WARM_ON_START!=='false'&&supabaseConfigured()){loadCatalog().catch(error=>console.error('catalog warm-up failed',error.message));loadCatalogHealth().catch(error=>console.error('health warm-up failed',error.message));loadProductSets().catch(error=>console.error('product warm-up failed',error.message));loadTrendSnapshot().catch(error=>console.error('trend warm-up failed',error.message));loadPriceMovers().catch(error=>console.error('price movers warm-up failed',error.message));loadPackPrizes().catch(error=>console.error('pack prizes warm-up failed',error.message));
     // Coverage pages through every card and printing (about a minute cold); start it after the lighter warm-ups so the first visitor after a restart does not wait for it.

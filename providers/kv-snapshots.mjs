@@ -9,7 +9,7 @@ import {
   SERIES_HIT_PER_GAME,
   bandSeries,
   buildSeriesHits,
-  mergePrizeRows,
+  prizeGameEntry,
   pickSeriesHits,
   prizeCards,
   prizeRow,
@@ -116,17 +116,9 @@ export function buildFallbackPackPrizes(nowMs = Date.now()) {
           rows: prizeCards(rule.game, rule.top, cards, { seriesId: series.id, limit: BROWSE_PAGE_MAX }).map(card => prizeRow(card, series))
         });
       }
-      const data = mergePrizeRows(rule.game, versions);
-      if (data.length < 3) continue;
-      const [series] = release;
-      games.push({
-        game: rule.game,
-        seriesId: series.id,
-        region: series.region,
-        seriesName: series.nameZh || series.nameJa || series.nameEn || series.officialCode,
-        releaseDate: series.releaseDate,
-        data
-      });
+      const entry = prizeGameEntry(rule.game, release, versions);
+      if (!entry) continue;
+      games.push(entry);
       break;
     }
   }
@@ -405,6 +397,20 @@ export function createSnapshotGenerator({
           if (Number.isFinite(r) && r > 0) rates[row.currency] = r;
         }
       }
+      // exchange_rates 的寫入者（Render server.mjs）已停用，表停在 2026-12-03；超過 36 小時就改用即時匯率，同 Worker 的來源，不寫回資料庫。
+      const newest = Date.parse(rows?.[0]?.fetched_at);
+      if (!(now() - newest < 36 * 3600e3)) {
+        try {
+          const res = await fetchFn('https://open.er-api.com/v6/latest/TWD', { signal: AbortSignal.timeout(12000) });
+          const body = res.ok ? await res.json() : null;
+          if (body?.result === 'success') {
+            for (const currency of ['JPY', 'USD', 'EUR', 'KRW', 'HKD', 'CNY']) {
+              const value = Number(body.rates?.[currency]);
+              if (Number.isFinite(value) && value > 0) rates[currency] = 1 / value;
+            }
+          }
+        } catch { /* 抓不到就用表裡最後一筆 */ }
+      }
       return rates;
     } catch {
       return { TWD: 1, JPY: jpyToTwdFallback, USD: usdToTwdFallback, EUR: 35 };
@@ -424,7 +430,7 @@ export function createSnapshotGenerator({
       const prices = new Map();
       for (const row of Array.isArray(rows) ? rows : []) {
         const price = referencePriceFromRow(row);
-        if (price) prices.set(row.card_id, { ...price, ...referenceChange(price, priorByKey.get(`${row.card_id}|${price.source}|${price.variant || ''}`)) });
+        if (price) prices.set(row.card_id, { ...price, ...referenceChange(price, priorByKey.get(`${row.card_id}|${price.source}|${row.variant || ''}`)) });
       }
       for (const card of cards || []) {
         const price = prices.get(card.id);
@@ -584,17 +590,9 @@ export function createSnapshotGenerator({
               priced: cards.filter(card => card?.referencePrice).map(card => prizeRow(card, series))
             });
           }
-          const data = mergePrizeRows(rule.game, versions);
-          if (data.length < 3) continue;
-          const [series] = release;
-          games.push({
-            game: rule.game,
-            seriesId: series.id,
-            region: series.region,
-            seriesName: series.nameZh || series.nameJa || series.nameEn || series.officialCode,
-            releaseDate: series.releaseDate,
-            data
-          });
+          const entry = prizeGameEntry(rule.game, release, versions);
+          if (!entry) continue;
+          games.push(entry);
           gameAdded = true;
           break;
         } catch (error) {
@@ -1126,6 +1124,7 @@ export function createSnapshotGenerator({
   }
 
   return {
+    loadRates,
     loadCatalogForSnapshot,
     computePackPrizesSnapshot,
     computeSeriesHitsSnapshot,

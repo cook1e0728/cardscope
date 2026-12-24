@@ -33,12 +33,14 @@ function makeDom() {
   return { document, node, byId };
 }
 
-function harness({ fetch, mode = 'panel', tiles = () => [], scrollBy = () => {} }) {
+function harness({ fetch, shop = null, mode = 'panel', tiles = () => [], scrollBy = () => {} }) {
   const dom = makeDom();
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
-    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : fetch(url)), matchMedia: query => ({ matches: query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' : false, addEventListener() {} }), setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
-    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'panel' ? 1440 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
+    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(shop)) : /exchange-rates/.test(url) ? Promise.resolve(json({ rates: { USD: 32, JPY: .2 } })) : fetch(url)),
+    matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:600px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
+    setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
+    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
   });
   context.window = context;
   vm.runInContext(appSource, context);
@@ -61,14 +63,14 @@ test('兩段顯示：先畫卡牆已有的資料（不標整頁忙碌）、卡�
   // ① 同步畫出：卡名、卡號來自卡牆；還沒有版本與價格
   assert.match(detail.innerHTML, /detail-preview/);
   assert.match(detail.innerHTML, /卡甲/);
-  assert.doesNotMatch(detail.innerHTML, /dpanel-versions|data-price-body/);
+  assert.doesNotMatch(detail.innerHTML, /dpanel-more|data-price-body/);
   assert.equal(detail.getAttribute('aria-busy'), null, '整個詳細頁沒有在忙，只有載入中的區塊才標 aria-busy');
   assert.equal(h.byId.get('modal').classList.contains('open'), true);
   // ② 卡片 API 回來
   card.resolve(json(cardOf('a', '卡甲')));
   await tick();
   assert.doesNotMatch(detail.innerHTML, /detail-preview/);
-  assert.match(detail.innerHTML, /dpanel-versions/);
+  assert.match(detail.innerHTML, /dpanel-more/);
   assert.match(detail.innerHTML, /<div data-price-body aria-busy="true"><p class="state" role="status">正在讀取價格…<\/p><\/div>/, '價格區塊顯示載入中，並只在這塊標 aria-busy');
   assert.equal(detail.getAttribute('aria-busy'), null);
   // ③ 市場資料回來
@@ -83,7 +85,7 @@ test('行情服務失敗只影響價格區塊：卡片資料與版本照常顯�
   const h = harness({ fetch: url => (/\/market$/.test(url) ? Promise.reject(new Error('down')) : Promise.resolve(json(cardOf('a', '卡甲')))) });
   await h.run('openCard("a")');
   const detail = h.byId.get('detail'), body = detail.querySelector('[data-price-body]');
-  assert.match(detail.innerHTML, /dpanel-versions/);
+  assert.match(detail.innerHTML, /dpanel-more/);
   assert.match(body.innerHTML, /行情服務暫時無法回應/);
   assert.equal(body.getAttribute('aria-busy'), null);
 });
@@ -146,12 +148,16 @@ test('版本切換：舊內容保留並只變淡（aria-busy），新內容換�
   const detail = h.byId.get('detail'), opening = h.run('openCard("a")');
   first.resolve(json(cardOf('a', '卡甲')));
   await opening;
-  const shown = detail.innerHTML, switching = h.run('openCard("t",{keepPosition:true})');
+  const shown = detail.innerHTML;
+  detail.scrollTop = 240;
+  const switching = h.run('openCard("t",{keepPosition:true})');
   assert.equal(detail.innerHTML, shown, '換版本時不閃回骨架');
   assert.equal(detail.getAttribute('aria-busy'), 'true');
   second.resolve(json(cardOf('t', '卡甲台版')));
   await switching;
   assert.equal(detail.getAttribute('aria-busy'), null);
+  assert.equal(h.byId.get('modal').classList.contains('open'), true, '換版本時對話框保持開啟');
+  assert.equal(detail.scrollTop, 240, '換版本時保留捲動位置');
   assert.match(detail.innerHTML, /卡甲台版/);
 });
 
@@ -176,7 +182,8 @@ test('開關側板時卡牆上正在看的那張不跳位置：量前後差距�
   h.run('holdPlace(null,()=>{})');
   assert.equal(scrolls.length, 1);
   assert.match(ui, /openCard=async function[^]*?if\(!\$\('modal'\)\.classList\.contains\('open'\)\)holdPlace\(id,\(\)=>\$\('modal'\)\.classList\.add\('open'\)\)/, '開啟時量');
-  assert.match(ui, /window\.closeCardDetail=function\(\)\{\s*holdPlace\(activeDetailCardId,\(\)=>\{\$\('modal'\)\.classList\.remove\('open'\)\}\)/, '關閉時量');
+  assert.match(ui, /window\.closeCardDetail=function\(\)\{\s*\/\/[^\n]*\n\s*if\(\$\('cardZoom'\)\?\.classList\.contains\('open'\)\)closeCardZoom\(\);\s*if\(\$\('stripShowcase'\)\?\.classList\.contains\('open'\)\)closeStripShowcase\(\{restoreFocus:false\}\);/, '詳細頁關閉時一併關掉放大卡圖與異圖展示，返回鍵不留下蓋住畫面的覆蓋層');
+  assert.match(ui, /window\.closeCardDetail=function\(\)\{[^]*?holdPlace\(activeDetailCardId,\(\)=>\{\$\('modal'\)\.classList\.remove\('open'\)\}\)/, '關閉時量');
 });
 
 test('卡牆標記：目前開著的那張有 aria-current，上一張／下一張的位置與可用狀態跟著換', () => {
@@ -190,40 +197,197 @@ test('卡牆標記：目前開著的那張有 aria-current，上一張／下一�
   assert.deepEqual(buttons.map(button => button.disabled), [false, false]);
   h.run("currentCardRows=[{id:'a'}];activeDetailCardId='a';syncWall()");
   assert.deepEqual(buttons.map(button => button.disabled), [true, true], '只有一張卡就沒有上一張／下一張');
+  assert.deepEqual(buttons.map(button => button.hidden), [true, true], '沒得翻就整顆藏起來');
   h.run("activeDetailCardId=null;syncWall()");
   assert.equal(h.byId.get('detailPos').textContent, '');
   assert.equal(attrs.size, 0, '關閉後標記全部拿掉');
 });
 
-test('桌機（≥1000px）是側板、其餘全螢幕：模式由寬度決定，切換時 aria-modal 跟著換', () => {
-  for (const [mode, expected] of [['panel', 'panel'], ['page', 'page']]) {
+test('詳細頁模式（桌機 panel／手機 page）：由視窗尺寸決定，切換時 role 與 aria-modal 跟著換；寬螢幕也是側板，不再置中蓋住卡牆', () => {
+  for (const [mode, expected] of [['wide', 'panel'], ['panel', 'panel'], ['page', 'page']]) {
     const h = harness({ fetch: () => deferred().promise, mode });
     assert.equal(h.run('window.detailMode()'), expected);
     assert.equal(h.byId.get('modal').dataset.mode, expected);
     const dialog = h.byId.get('modal').querySelector('.dialog');
-    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊、全螢幕才是對話框（體檢 HCI-02）');
+    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊；只有手機全螢幕是 dialog');
     assert.equal(dialog.getAttribute('aria-modal'), expected === 'panel' ? null : 'true');
     assert.equal(h.byId.get('modal').getAttribute('role'), null, '外層 #modal 不再重複一層 dialog');
   }
-  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側');
+  // 視窗跨過斷點時即時切換 panel / page，並同步呼叫 syncDialogFocus
+  const dom = makeDom();
+  const mqState = { panel: false };
+  const mqListeners = [];
+  let focusSynced = 0;
+  dom.byId.get('modal').syncDialogFocus = () => { focusSynced++; };
+  const ctx = vm.createContext({
+    document: dom.document, console, fetch: () => deferred().promise,
+    matchMedia: query => ({
+      get matches() { return query === '(min-width:1000px) and (min-height:501px)' ? mqState.panel : false; },
+      addEventListener: (_ev, fn) => mqListeners.push(fn)
+    }),
+    setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
+    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: 375, innerHeight: 800,
+    scrollBy() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
+  });
+  ctx.window = ctx;
+  vm.runInContext(appSource, ctx);
+  vm.runInContext(ui, ctx);
+  const modal = dom.byId.get('modal'), dialog = modal.querySelector('.dialog');
+  assert.equal(ctx.detailMode(), 'page');
+  mqState.panel = true; mqListeners.forEach(fn => fn());
+  assert.equal(ctx.detailMode(), 'panel');
+  assert.equal(modal.dataset.mode, 'panel');
+  assert.equal(dialog.getAttribute('role'), 'complementary');
+  assert.equal(dialog.getAttribute('aria-modal'), null);
+  mqState.panel = false; mqListeners.forEach(fn => fn());
+  assert.equal(ctx.detailMode(), 'page');
+  assert.equal(dialog.getAttribute('role'), 'dialog');
+  assert.equal(dialog.getAttribute('aria-modal'), 'true');
+  assert.ok(focusSynced >= 2, '跨過斷點時同步呼叫 syncDialogFocus');
+
+  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側（所有 ≥1000px 桌機）');
   assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕，不讓側板蓋住卡牆（體檢 HCI-07）');
-  assert.match(css, /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆讓出側板的寬度');
-  assert.match(css, /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '欄數自動變少');
   assert.match(css, /--panel-w:clamp\(360px,34vw,440px\)/);
+  assert.doesNotMatch(ui, /wideQuery/, '不再有置中大視窗模式');
   assert.match(ui, /panelQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000px 時即時切換模式');
 });
 
-test('寬螢幕（L4、L5 修正）：≥1800px 側板加寬成「卡圖｜資料與價格」兩欄；<1800px 維持單欄，卡牆仍用 --panel-w 讓位', () => {
-  const m = css.match(/@media \(min-width:1800px\)\{([\s\S]*?)\r?\n\}/);
-  assert.ok(m, '有 ≥1800px 區段');
-  assert.match(m[1], /:root\{--panel-w:760px\}/, '只在寬螢幕改側板寬度');
-  assert.match(m[1], /#modal \.detail\{grid-template-columns:288px minmax\(0,1fr\)/, '左欄卡圖、右欄資料與價格');
-  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{[^@]*#modal \.detail\{grid-template-columns:minmax\(0,1fr\)/, '1000–1799px 仍是單欄');
-  assert.ok(css.indexOf('--panel-w:760px') > css.indexOf('--panel-w:clamp(360px,34vw,440px)'), '寬螢幕覆寫排在預設之後');
+test('寬螢幕（≥1200×600px）：加寬側板、板內兩欄，卡牆留在左邊讓位、系列欄暫時收起', () => {
+  const panelBlock = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open([\s\S]*?)\r?\n\}/);
+  assert.ok(panelBlock, '有側板媒體查詢區段');
+  assert.match(panelBlock[1], /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆只在側板範圍讓出寬度');
+  assert.match(panelBlock[1], /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '側板範圍欄數自動變少');
+
+  const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
+  assert.ok(wideBlock, '有 ≥1200×600 加寬側板區段');
+  assert.match(wideBlock[1], /--panel-w:clamp\(700px,56vw,980px\)/, '側板加寬到約 56%');
+  assert.match(wideBlock[1], /html:has\(#modal\.open\)\{--side-w:0px\}/, '開板時系列欄讓出位置給卡牆');
+  assert.match(wideBlock[1], /#modal \.detail\{grid-template-columns:240px minmax\(0,1fr\);/, '板內兩欄');
+  assert.match(wideBlock[1], /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
+  assert.doesNotMatch(wideBlock[1], /rgba\(20,16,10,\.45\)/, '沒有暗幕');
+  assert.doesNotMatch(css, /width:min\(1360px,calc\(100vw - 48px\)\)/, '置中大視窗已移除');
+
   const visual = ui.indexOf('class="detail-visual"', ui.indexOf('detail-flow" data-ip'));
   assert.ok(visual > 0 && visual < ui.indexOf('class="detail-flow-main"', visual), '卡圖欄先於資料欄：DOM 順序就是 Tab 順序，不用 order 重排');
 });
 
 test('動作偏好：reduced-motion／暫停動態時詳細頁不做動畫', () => {
   assert.match(ui, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\|\|document\.documentElement\.hasAttribute\('data-cs-paused'\)\?'auto':'smooth'/, '跳到價格區塊不平滑捲動');
+});
+
+test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與隱藏麵包屑', async () => {
+  assert.match(css, /html\.look-clean #modal #detail>nav\.crumbs\{display:none\}/, '全詳細頁隱藏麵包屑（由系列膠囊取代）');
+  assert.match(css, /\.dpanel\.dpanel-more>summary::after\{content:"▾"[^}]*transition:transform/);
+  assert.match(css, /\.dpanel\.dpanel-more\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
+  assert.match(css, /#detail \.ptl-rec-details>summary::after\{content:"▾"[^}]*transition:transform/);
+  assert.match(css, /#detail \.ptl-rec-details\[open\]>summary::after\{transform:rotate\(180deg\)\}/);
+  assert.match(css, /\.detail-related \.art-strip \.cap\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis\}/, '連圖卡標維持單行省略號');
+
+  const timeline = await read('price-timeline.js');
+  assert.doesNotMatch(timeline, /ptl-mini/, '趨勢圖卡不再渲染重複縮圖 .ptl-mini');
+  assert.doesNotMatch(timeline, /class="ptl-big"/, '趨勢圖卡不再渲染第二個巨型價格');
+
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  const loadingHtml = h.run('detailHeadlineMarkup({loading:true})');
+  assert.match(loadingHtml, /正在讀取價格…/);
+  const emptyHtml = h.run('detailHeadlineMarkup({primary:null})');
+  assert.match(emptyHtml, /目前沒有價格紀錄/);
+  const fullHtml = h.run(`detailHeadlineMarkup({
+    primary: { twd: 'NT$ 929', tone: 'down', pct: '39', market: 'Cardmarket', region: 'US', regionName: '美版', date: '12-03' },
+    others: ['TCGplayer NT$ 1,152', '日版 Cardmarket NT$ 66']
+  })`);
+  assert.equal((fullHtml.match(/class="dhp-amount"/g) || []).length, 1, '只有一個大參考價數字');
+  assert.match(fullHtml, /<span class="dhp-kicker">歐洲參考價<\/span><b class="dhp-amount">NT\$ 929<\/b><span class="dhp-chg cr-down">↓39%<\/span>/);
+  assert.match(fullHtml, /<div class="dhp-source">美版 · Cardmarket · <span class="nowrap">12-03<\/span> 更新<\/div>/);
+  assert.match(fullHtml, /<div class="dhp-others"><span class="nowrap">TCGplayer NT\$ 1,152<\/span> · <span class="nowrap">日版 Cardmarket NT\$ 66<\/span><\/div>/);
+
+  // otherPlatformPrices 從 platforms.recent 抽出其他平台價格並排除主價格
+  const others = h.run(`otherPlatformPrices(
+    { provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版' },
+    { recent: [
+      { provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版', twd: 'NT$ 929' },
+      { provider: 'tcgplayer', market: 'TCGplayer', region: 'US', regionName: '美版', twd: 'NT$ 1,152' },
+      { provider: 'cardmarket', market: 'Cardmarket', region: 'JP', regionName: '日版', twd: 'NT$ 66' }
+    ] },
+    {}, 'pokemon', 'US'
+  )`);
+  assert.deepEqual([...others], ['美國 TCGplayer NT$ 1,152', '歐洲 Cardmarket 日版 NT$ 66']);
+});
+
+test('各版本參考價：過濾明顯錯誤的極低價（NT$1 對上 NT$900 級），日版正常低價保留', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  assert.deepEqual(JSON.parse(h.run(`JSON.stringify([1,322,918,1355].map(plausibleTwdFilter([1,322,322,918,1006,1355])))`)), [false, true, true, true]);
+  assert.deepEqual(JSON.parse(h.run(`JSON.stringify([66,929].map(plausibleTwdFilter([929,1152,66])))`)), [true, true], '日版約美版 7% 仍保留');
+  assert.equal(h.run('plausibleTwdFilter([5])(5)'), true, '只有一筆時無從比較，照常顯示');
+  assert.match(ui, /fillVersionPrices\(box,m,c\)/, '市場資料回來後填入版本切換的價格');
+});
+
+test('頭條參考價：參考價本身是極低異常值時改用其他合理市場價', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  const r = JSON.parse(h.run(`JSON.stringify(headlineFromCardMarket({game:'pokemon',referencePrice:null,printings:[]},{records:[{priceType:'market',priceTwd:1,region:'JP',market:'Cardmarket'},{priceType:'market',priceTwd:918,region:'US',market:'Cardmarket'},{priceType:'market',priceTwd:1355,region:'US',market:'TCGplayer'}]},'JP'))`));
+  assert.equal(r.twdNum, 918, '日版 NT$1 被略過，改顯示美版並標出地區');
+  assert.equal(r.region, 'US');
+});
+
+// ADR 0074：台版、日版和美版共用一個卡片 ID。走完整個 openCard，才測得到「實際選到哪個版本」
+const sharedCard = (game, regions) => ({ ...cardOf('s', '共用卡'), game, region: regions[0], printings: regions.map((region, i) => ({ id: i + 1, cardId: 's', region, language: region === 'US' ? 'en' : 'ja', localSetCode: 'S1', localCardNumber: '001', rarity: 'R' })) });
+const headlineOf = async (game, regions, region, shop) => {
+  const h = harness({ shop, fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(sharedCard(game, regions))) });
+  h.context.PriceTimeline = { snkrdunkItemUrl: item => item && `https://snkrdunk.com/apparels/${item}` };
+  await h.run(`openCard("s",{region:${JSON.stringify(region)}})`);
+  await tick();
+  return h.byId.get('detail').querySelector('[data-price-headline]').innerHTML;
+};
+const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, withShop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
+const usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約\u00a0NT\$\u00a023,770 · <span class="nowrap">12-24<\/span> 更新<\/div>$/;
+
+test('台美共用 ID：看台版或亞洲版時主價格仍寫沒有價格，下面另列一行美版市價', async () => {
+  for (const region of [undefined, 'all', 'TW', 'ASIA']) {
+    const out = await headlineOf('dragonball-fw', ['TW', 'US', 'ASIA'], region, usOnly);
+    assert.match(out, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/, String(region));
+    assert.match(out, usLine);
+    assert.doesNotMatch(out, /dhp-amount/);
+  }
+  // 卡牆選亞洲版時照舊選台版，日本鞋店價才不會跟著消失
+  const asia = await headlineOf('onepiece', ['TW', 'US', 'ASIA'], 'ASIA', withShop);
+  assert.match(asia, /NT\$ 2,000<[^]*這是日版的價格，不是亞洲日文版價格/);
+  assert.match(asia, usLine);
+});
+
+test('日美共用 ID：看日版另列一行；從美版卡牆點進去才以美版市價為主', async () => {
+  const jp = await headlineOf('weiss-schwarz', ['JP', 'US'], 'JP', withShop);
+  assert.match(jp, /日本成交行情<\/span><b class="dhp-amount">NT\$ 2,000<\/b>/);
+  assert.match(jp, usLine);
+  const us = await headlineOf('weiss-schwarz', ['JP', 'US'], 'US', usOnly);
+  assert.match(us, /美國市價<\/span><b class="dhp-amount">NT\$ 23,770<\/b>[^]*美版 · TCGplayer · US\$742\.81 · 近全新品相 · <span class="nowrap">12-24<\/span> 更新</);
+  assert.doesNotMatch(us, /美版市價（TCGplayer）/);
+});
+
+test('鞋店價和美版市價共用同一次請求', async () => {
+  const asked = [], h = harness({ fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(sharedCard('onepiece', ['TW', 'US']))) }), real = h.context.fetch;
+  h.context.fetch = url => { asked.push(url); return real(url); };
+  await h.run('openCard("s")');
+  await tick();
+  assert.equal(asked.filter(url => /snkrdunk-prices/.test(url)).length, 1);
+});
+
+test('寶可夢日版：TCGplayer 的日文卡市價當主價格，不寫成美版市價', async () => {
+  const out = await headlineOf('pokemon', ['JP'], undefined, { us: { usd: .12, at: '2026-12-24' } });
+  assert.match(out, /美國市價<\/span><b class="dhp-amount">NT\$ 4<\/b>[^]*日版 · TCGplayer · US\$0\.12 · 近全新品相 · <span class="nowrap">12-24<\/span> 更新</);
+  assert.doesNotMatch(out, /美版/);
+});
+
+test('價格讀取失敗寫「暫時讀不到」並可重試，不寫成沒有價格紀錄', async () => {
+  let down = true;
+  const h = harness({ shop: usOnly, fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(sharedCard('onepiece', ['TW', 'US']))) }), real = h.context.fetch;
+  h.context.fetch = url => (down && /snkrdunk-prices/.test(url) ? Promise.resolve({ ok: false, status: 500 }) : real(url));
+  await h.run('openCard("s")');
+  await tick();
+  const slot = () => h.byId.get('detail').querySelector('[data-price-headline]');
+  assert.match(slot().innerHTML, /data-detail-price-retry[^]*參考價暫時讀不到/);
+  assert.doesNotMatch(slot().innerHTML, /目前沒有價格紀錄/);
+  down = false;
+  await slot().querySelector('[data-detail-price-retry]').onclick();
+  await tick();
+  assert.match(slot().innerHTML, /目前沒有價格紀錄[^]*美版市價（TCGplayer）/);
 });

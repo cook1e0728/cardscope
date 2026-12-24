@@ -42,7 +42,7 @@ test('U10：index.html 的 Chiron Hei HK text= 字集涵蓋 .hero-intro h1 與�
   assert.ok(h1Match, '應找到 .hero-intro h1 文字');
 
   const stepBlock = showcaseJs.slice(showcaseJs.indexOf('const stepDefs='), showcaseJs.indexOf('const setTourInert='));
-  const tourTitles = [...stepBlock.matchAll(/h:'([^']+)'/g)].map(m => m[1]);
+  const tourTitles = [...stepBlock.matchAll(/h:(?:t\(')?'?([^']+)'/g)].map(m => m[1]);
   assert.ok(tourTitles.length >= 4, '應抓到所有導覽步驟標題');
 
   const allTitles = [h1Match[1], ...tourTitles];
@@ -65,7 +65,7 @@ test('A8：home-rails.js 最熱與本彈大獎縮圖使用 alt=""，避免螢幕
     rows: [{cardId: 'p-1', name: '皮卡丘', cardNumber: '001/100', seriesCode: 'SV1', game: 'pokemon', imageUrl: 'https://img.example/1.png'}],
     meta: {windowDays: 7}
   });
-  assert.match(hotHtml, /<div class="trend-image"><img src="https:\/\/img\.example\/1\.png" alt="" /);
+  assert.match(hotHtml, /<img src="https:\/\/img\.example\/1\.png" alt="" /);
 
   const prizeHtml = ctx.homeRails.trendingPanel({
     pinned: [],

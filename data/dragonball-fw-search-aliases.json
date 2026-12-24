@@ -1,0 +1,32 @@
+{
+  "notice": "非官方搜尋別名，只作查詢期展開（七龍珠超 Fusion World 台灣玩家高頻俗稱與譯名差異→官方繁中／日文／英文卡名，遵循 ADR 0052 Q8 與 ADR 0064），絕不寫入資料庫 name_zh、不冒充官方卡名。",
+  "version": 1,
+  "source": "cardscope-curated",
+  "entries": [
+    { "alias": "超賽", "expandsTo": ["超級賽亞人", "Super Saiyan"], "kind": "nickname", "evidence": "台灣七龍珠社群對「超級賽亞人」之通用簡稱。" },
+    { "alias": "超級賽亞人", "expandsTo": ["超サイヤ人", "Super Saiyan"], "kind": "nickname", "evidence": "台灣玩家對「超級賽亞人」對應日／英文卡名之跨語展開。" },
+    { "alias": "自在極意", "expandsTo": ["身勝手の極意", "Ultra Instinct"], "kind": "nickname", "evidence": "台灣七龍珠社群對孫悟空自在極意功型態之通用稱呼。" },
+    { "alias": "布羅利", "expandsTo": ["ブロリー", "Broly"], "kind": "character", "evidence": "台灣七龍珠社群對「布羅利」（Broly）之跨語展開。" },
+    { "alias": "悟飯", "expandsTo": ["孫悟飯", "Son Gohan"], "kind": "nickname", "evidence": "台灣玩家對「孫悟飯」之高頻簡稱。" },
+    { "alias": "孫悟飯", "expandsTo": ["孫悟飯：少年期", "Son Gohan"], "kind": "character", "evidence": "七龍珠超 FW 繁中與英文卡表對孫悟飯之跨語展開。" },
+    { "alias": "貝吉塔", "expandsTo": ["貝吉達", "Vegeta"], "kind": "nickname", "evidence": "華語玩家對「貝吉達」（Vegeta）之常見異體譯名。" },
+    { "alias": "達爾", "expandsTo": ["貝吉達", "Vegeta"], "kind": "nickname", "evidence": "台灣動畫／漫畫經典譯名對應七龍珠超 FW 官方繁中「貝吉達」與英文 Vegeta。" },
+    { "alias": "悟空黑", "expandsTo": ["ゴクウブラック", "Goku Black"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「悟空黑」對應日／英文卡名。" },
+    { "alias": "黑悟空", "expandsTo": ["悟空黑", "Goku Black"], "kind": "nickname", "evidence": "台灣玩家對「悟空黑」（Goku Black）之常見倒裝俗稱。" },
+    { "alias": "特南克斯", "expandsTo": ["トランクス", "Trunks"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「特南克斯」對應日／英文卡名。" },
+    { "alias": "弗力札", "expandsTo": ["フリーザ", "Frieza"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「弗力札」對應日／英文卡名。" },
+    { "alias": "弗利沙", "expandsTo": ["弗力札", "Frieza"], "kind": "nickname", "evidence": "台灣與香港玩家對「弗力札」（Frieza）之常見異體譯名。" },
+    { "alias": "賽魯", "expandsTo": ["セル", "Cell"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「賽魯」對應日／英文卡名。" },
+    { "alias": "西魯", "expandsTo": ["賽魯", "Cell"], "kind": "nickname", "evidence": "台灣舊譯對「賽魯」（Cell）之常見俗稱。" },
+    { "alias": "魔人普烏", "expandsTo": ["魔人ブウ", "Majin Buu"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「魔人普烏」對應日／英文卡名。" },
+    { "alias": "普烏", "expandsTo": ["魔人普烏", "Majin Buu"], "kind": "nickname", "evidence": "台灣玩家對「魔人普烏」（Majin Buu）之高頻簡稱。" },
+    { "alias": "比克", "expandsTo": ["ピッコロ", "Piccolo"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「比克」對應日／英文卡名。" },
+    { "alias": "笛子魔童", "expandsTo": ["比克", "Piccolo"], "kind": "nickname", "evidence": "香港與粵語圈對「比克」（Piccolo）之通用譯名。" },
+    { "alias": "比魯斯", "expandsTo": ["ビルス", "Beerus"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「比魯斯」對應日／英文卡名。" },
+    { "alias": "人造人17號", "expandsTo": ["人造人間17号", "Android 17"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「人造人17號」對應日／英文卡名。" },
+    { "alias": "人造人18號", "expandsTo": ["人造人間18号", "Android 18"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「人造人18號」對應日／英文卡名。" },
+    { "alias": "貝吉特", "expandsTo": ["ベジット", "Vegito"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「貝吉特」對應日／英文卡名。" },
+    { "alias": "悟吉塔", "expandsTo": ["ゴジータ", "Gogeta"], "kind": "character", "evidence": "七龍珠超 FW 官方繁中「悟吉塔」對應日／英文卡名。" }
+  ],
+  "uncertain": []
+}

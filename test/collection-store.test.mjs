@@ -113,11 +113,11 @@ test('wiring: store loads before the UI, keys are the physical card id, the dial
   assert.match(ui, /fetch\('\/api\/prices\/reference',\{method:'POST'/);
   assert.match(ui, /slice\(index,index\+100\)/, 'batches of 100');
   assert.match(ui, /const key=entryKey\(card\)/, 'tile buttons use the physical card id (or the legacy key already stored)');
-  assert.match(ui, /function toggleFavorite\(id\)\{[\s\S]*?confirm\(`從「我的收藏」移除/, 'removal asks first (the star, ± and the side panel all go through toggleFavorite)');
+  assert.match(ui, /function toggleFavorite\(id\)\{[\s\S]*?confirm\(t\('從「我的收藏」移除/, 'removal asks first (the star, ± and the side panel all go through toggleFavorite)');
   assert.doesNotMatch(ui, /api\.tcgdex\.net/, 'no external price call from the browser');
   for (const field of ['condition', 'finish', 'note']) assert.match(ui, new RegExp(`data-coll-field="${field}"`));
-  assert.match(ui, /<label>品況<select/);
-  assert.match(ui, /<label>閃卡版本<select/);
+  assert.match(ui, /<label>\$\{t\('品況'\)\}<select/);
+  assert.match(ui, /<label>\$\{t\('閃卡版本'\)\}<select/);
   assert.match(ui, /filename=`cardscope-collection-[^`]*\.json`;downloadFile\(filename,/, 'JSON export');
   assert.match(ui, /id="collectionCsv"/, 'CSV export stays');
   assert.match(ui, /type="file" id="collFile" accept="application\/json,\.json,text\/csv,\.csv" hidden/);
@@ -155,7 +155,7 @@ test('collection page: the 管理 menu holds backup, import, CSV and series prog
   for (const attr of ['data-coll-export', 'data-coll-import', 'id="collectionCsv"', 'data-coll-series-toggle']) assert.ok(ui.includes(attr), attr);
   assert.ok(ui.indexOf('id="collStatus"') < ui.indexOf('id="collImportHost"'), 'the status line comes before the import preview');
   assert.match(ui, /collectionStatus\(`已匯出 \$\{items\.length\} 張，備份檔 \$\{filename\}/);
-  assert.match(ui, /<label>品況<select data-coll-field="condition">/, 'condition, finish and note are edited in the side panel');
+  assert.match(ui, /<label>\$\{t\('品況'\)\}<select data-coll-field="condition">/, 'condition, finish and note are edited in the side panel');
   assert.doesNotMatch(ui, /collectionDialog|collectionUi\.editOpen/, 'the old dialog is gone (cloud sync has its own native dialog)');
 });
 
@@ -248,4 +248,21 @@ test('generateSyncCode: 28 random 0-9 A-Z characters from crypto.getRandomValues
   assert.equal(CS.formatSyncCode(code), code.replace(/(.{4})(?=.)/g, '$1-'));
   assert.equal(CS.formatSyncCode('nope'), '');
   assert.equal(CS.normalizeSyncCode(CS.formatSyncCode(code)), code, 'what is shown can be typed back in');
+});
+
+test('collectionListText and tradeListText include optional regionLabel without altering behavior when omitted', () => {
+  const withRegion = CS.collectionListText({
+    items: [{ gameName: '寶可夢', seriesName: '151', regionLabel: '日版', number: '025', name: '皮卡丘', rarity: 'AR', quantity: 1 }]
+  });
+  assert.match(withRegion, /■ 寶可夢｜151（日版）/);
+  const withoutRegion = CS.collectionListText({
+    items: [{ gameName: '寶可夢', seriesName: '151', number: '025', name: '皮卡丘', rarity: 'AR', quantity: 1 }]
+  });
+  assert.match(withoutRegion, /■ 寶可夢｜151\n/);
+  const tradeWithRegion = CS.tradeListText({
+    wants: [{ gameName: '寶可夢', seriesName: 'SV2a', regionLabel: '台版', number: '025', name: '皮卡丘', rarity: 'AR' }],
+    trades: [{ gameName: '航海王', seriesName: 'OP-05', regionLabel: '亞洲日文版', number: 'OP05-119', name: '魯夫', rarity: 'SEC', quantity: 2, condition: 'NM' }]
+  });
+  assert.match(tradeWithRegion, /■ 寶可夢｜SV2a（台版）/);
+  assert.match(tradeWithRegion, /■ 航海王｜OP-05（亞洲日文版）/);
 });

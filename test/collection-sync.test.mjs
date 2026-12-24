@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 // Y2: POST /api/sync/pull and /api/sync/push over HTTP against a fake second database (SUPABASE2_*). The sync code is a password:
 // bad requests never reach the database, the server only uses its SHA-256, and no response or error text contains the code or the hash.
@@ -16,8 +16,8 @@ const T = n => new Date(T0 + n * 1000).toISOString();
 const live = (id, quantity = 1, at = T(1), over = {}) => ({ id, canonicalId: '', favorite: false, quantity, condition: '', finish: '', note: '', updatedAt: at, ...over });
 const tomb = (id, at = T(2)) => ({ id, deleted: true, updatedAt: at });
 
-const listen = async httpServer => { await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); }); return httpServer.address().port; };
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
+const listen = listenOnUsablePort;
+const close = closeHttpServer;
 
 // In-memory stand-in for PostgREST on public.collection_sync: GET by key, POST insert (409 on duplicate key), PATCH ... where revision = n.
 async function fakeDb() {
@@ -48,23 +48,16 @@ async function fakeDb() {
 }
 
 async function startApp(env) {
-  const probe = createServer(), port = await listen(probe);
-  await close(probe);
-  const app = spawn(process.execPath, ['server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(port), SUPABASE_URL: '', SUPABASE_SERVICE_KEY: '', SUPABASE2_URL: '', SUPABASE2_SERVICE_KEY: '', CATALOG_WARM_ON_START: 'false', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false', PRICE_SNAPSHOT_ENABLED: 'false', ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
-  await new Promise((resolve, reject) => {
-    let output = '';
-    const timer = setTimeout(() => reject(new Error(`sync fixture start timeout: ${output}`)), 8000);
-    app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`sync fixture exited (${code ?? signal}): ${output}`)); });
-    const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-    app.stdout.on('data', onData); app.stderr.on('data', onData);
+  const started = await spawnTestServer({
+    label: 'sync fixture',
+    env: { SUPABASE_URL: '', SUPABASE_SERVICE_KEY: '', SUPABASE2_URL: '', SUPABASE2_SERVICE_KEY: '', PRICE_SNAPSHOT_ENABLED: 'false', ...env },
   });
   const call = async (path, body, raw) => {
-    const response = await fetch(`http://127.0.0.1:${port}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw ?? JSON.stringify(body) });
+    const response = await fetch(`${started.baseUrl}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw ?? JSON.stringify(body) });
     const text = await response.text();
     return { status: response.status, headers: response.headers, text, body: text ? JSON.parse(text) : null };
   };
-  const stop = () => new Promise(resolve => { if (app.exitCode !== null || app.signalCode !== null) return resolve(); app.once('exit', resolve); app.kill(); });
-  return { port, pull: body => call('/api/sync/pull', body), push: body => call('/api/sync/push', body), del: body => call('/api/sync/delete', body), raw: (path, raw) => call(path, null, raw), stop };
+  return { port: started.port, pull: body => call('/api/sync/pull', body), push: body => call('/api/sync/push', body), del: body => call('/api/sync/delete', body), raw: (path, raw) => call(path, null, raw), stop: started.stop };
 }
 
 test('pull and push: first write, revision lock, normalised storage, grouped codes, and no hash or code in any response', async () => {

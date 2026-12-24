@@ -31,7 +31,9 @@ export const MARKET_CACHE_MS = 5 * 60 * 1000;
 export const PROXIED_IMAGE_PATHS = new Map([
   ['asia-tc.onepiece-cardgame.com', '/images/cardlist/card/'],
   ['asia-en.onepiece-cardgame.com', '/images/cardlist/card/'],
-  ['www.unionarena-tcg.com', '/jp/images/cardlist/card/']
+  // 美版（en.）同樣是 CORP same-site：首頁「最新」亞洲英文版系列的縮圖會用到（2026-12-08 破圖）。
+  ['en.onepiece-cardgame.com', '/images/cardlist/card/'],
+  ['www.unionarena-tcg.com', ['/jp/images/cardlist/card/', '/tc/images/cardlist/card/', '/en/images/cardlist/card/']]
 ]);
 export const ONEPIECE_IMAGE_HOSTS = new Set(PROXIED_IMAGE_PATHS.keys());
 export const ONEPIECE_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -139,7 +141,7 @@ export function onePieceImageTarget(value) {
     if (/%2e|%2f|%5c|%00|\\/i.test(target.pathname)) return null;
     const decoded = decodeURIComponent(target.pathname);
     if (decoded.includes('..') || /[\u0000-\u001f\u007f\\]/.test(decoded)) return null;
-    if (!decoded.startsWith(PROXIED_IMAGE_PATHS.get(target.hostname)) || !/\.(?:png|jpe?g|webp)$/i.test(decoded)) return null;
+    if (![].concat(PROXIED_IMAGE_PATHS.get(target.hostname)).some(prefix => decoded.startsWith(prefix)) || !/\.(?:png|jpe?g|webp)$/i.test(decoded)) return null;
     target.hash = '';
     return target;
   } catch {
@@ -185,7 +187,7 @@ export function providerStatusFromEnv(env = {}) {
   return {
     ygoprodeck: { enabled: true, capability: '免費遊戲王卡片資料與各版本 set price 參考價（24 小時快取；圖片需自行保存）' },
     kapaipai: { enabled: false, capability: '等待公開頁面結構與存取方式確認' },
-    snkrdunk: { enabled: false, capability: '只提供外連（link-only），不抓資料；尚未申請授權（not-requested）' },
+    snkrdunk: { enabled: false, capability: '站上不連線；站長另外收集的賣家開價由 KV 提供（ADR 0068，未取得授權）' },
     yuyutei: { enabled: Boolean(env?.SCRAPE_SECRET), capability: '遊々亭買取行情；建議每日排程一次' },
     reportsDb: { enabled: Boolean(env?.SUPABASE_URL && env?.SUPABASE_SERVICE_KEY), capability: 'Supabase：回報、多語名稱、日版行情、匯率' }
   };
@@ -271,12 +273,15 @@ export function browseHasUsableImage(row) {
 }
 
 export function cardImageFields(card, printings) {
+  const image = (card?.images || []).find(browseHasUsableImage);
+  const imageFields = image
+    ? { imageUrl: image.imageUrl, imageSource: image.source, imageRightsStatus: image.imageRightsStatus, imageLicenseExpiresAt: image.imageLicenseExpiresAt || null }
+    : null;
+  // 遊戲王官方印刷圖常出現 Coming Soon 佔位，有可用快取圖時優先採用。
+  if (card?.game === 'yugioh' && imageFields) return imageFields;
   const printing = (printings || []).find(p => p.imageUrl && !p.imageRehostRequired);
   if (printing) return { imageUrl: printing.imageUrl };
-  const image = (card?.images || []).find(browseHasUsableImage);
-  return image
-    ? { imageUrl: image.imageUrl, imageSource: image.source, imageRightsStatus: image.imageRightsStatus, imageLicenseExpiresAt: image.imageLicenseExpiresAt || null }
-    : { imageUrl: null };
+  return imageFields || { imageUrl: null };
 }
 
 export const REGION_PRIORITY = { JP: 0, TW: 1, US: 2, KR: 3, ASIA: 4 };
@@ -389,6 +394,8 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
       const firstRarity = browseValues(card, printings, 'rarity')[0];
       item.rarityRank = browseRarityRank(card?.game, firstRarity);
       item.rarityText = String(firstRarity || '');
+      // 航海王、七龍珠的異圖（id 結尾 -p1、-p2…）沿用原卡稀有度代碼，但更難抽：同級時異圖排在原卡前面
+      item.parallel = /-p\d+$/.test(item.id) ? 1 : 0;
     }
     if (isNameSort) item.name = String(card.nameZh || card.nameEn || card.nameJa || card.id);
     return item;
@@ -423,7 +430,7 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
       } else {
         cmp = browseNumberCollator.compare(a.rarityText, b.rarityText);
       }
-      return cmp || cmpNumber(a, b);
+      return cmp || (rarityDir === 'desc' ? b.parallel - a.parallel : a.parallel - b.parallel) || cmpNumber(a, b);
     }
     if (isNameSort) {
       const value = browseNameCollator.compare(a.name, b.name) || cmpNumber(a, b);
@@ -507,16 +514,34 @@ export function buildBrowsePage(rows, {
   };
 }
 
+// 詳細頁的參考價照「打開的那個版本」取，和卡牆同一筆；合併後的代表卡 ID 可能是別的版本（例：日版卡的代表是台版）。
+// 這個版本沒有價格時才借別版：日版優先，前端會註明是哪一版的價格。priced＝每個版本 { id, referencePrice? }。
+export function detailPriceIds(data, id) {
+  return [...new Set([id, ...(data.printings || []).map(p => p.cardId), data.id].filter(Boolean).map(String))];
+}
+
+export function applyVersionReferencePrices(data, id, priced) {
+  const byId = new Map((priced || []).filter(row => row.referencePrice).map(row => [String(row.id), row.referencePrice]));
+  const printings = data.printings || [];
+  data.printings = printings.map(p => (byId.has(String(p.cardId)) ? { ...p, referencePrice: byId.get(String(p.cardId)) } : p));
+  const ordered = [String(id), ...printings.filter(p => p.region === 'JP').map(p => String(p.cardId)), ...detailPriceIds(data, id)];
+  const cardId = ordered.find(key => byId.has(key));
+  if (!cardId) return data;
+  const region = printings.find(p => String(p.cardId) === cardId)?.region || data.region || null;
+  data.referencePrice = { ...byId.get(cardId), cardId, ...(region ? { region } : {}) };
+  return data;
+}
+
 export function referencePriceFromRow(row) {
   const amount = Number(row?.amount);
   const date = String(row?.snapshot_date || '').slice(0, 10);
-  const usd = row?.currency === 'USD' && String(row?.variant || '').startsWith('tcgapi-');
+  const usd = row?.currency === 'USD';
   if (!row?.card_id || !Number.isFinite(amount) || amount <= 0 || !(row.currency === 'EUR' || usd) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   return {
     amount,
     currency: row.currency,
     source: usd ? 'tcgplayer' : 'cardmarket',
-    variant: usd ? String(row.variant).slice(7) : row.variant || '',
+    variant: usd ? String(row.variant || '').replace(/^tcg(api|csv)-/, '') : row.variant || '',
     observedAt: row.observed_at || `${date}T00:00:00.000Z`,
     snapshotDate: date
   };
@@ -1259,11 +1284,13 @@ export function canonicalizeCatalog(catalog) {
     }).sort(comparePrintings);
     const preferred = card.printings[0];
     const usable = card.printings.find(browseHasUsableImage);
+    // 遊戲王主圖優先改用快取卡圖，避免 Konami 官方圖床回傳 Coming Soon 佔位圖。
+    const usableCardImage = card.game === 'yugioh' ? (card.images || []).find(browseHasUsableImage) : null;
     card.region = preferred?.region || card.region || null;
     card.language = preferred?.language || card.language || null;
     card.referenceRegion = preferred?.region || null;
     card.referencePrintingId = preferred?.id || preferred?.cardId || null;
-    card.imageUrl = usable?.imageUrl || (imageRightsAllowDisplay(card.imageRightsStatus, card.imageLicenseExpiresAt, imageSourceOf(card)) ? card.imageUrl : null);
+    card.imageUrl = usableCardImage?.imageUrl || usable?.imageUrl || (imageRightsAllowDisplay(card.imageRightsStatus, card.imageLicenseExpiresAt, imageSourceOf(card)) ? card.imageUrl : null);
     card.printings = card.printings.map(printing => (browseHasUsableImage(printing) ? printing : { ...printing, imageUrl: null }));
     card.images = (card.images || []).map(item => (browseHasUsableImage(item) ? item : { ...item, imageUrl: null }));
   }
@@ -1339,9 +1366,10 @@ export const searchTimedOut = error => /57014|statement timeout|aborted due to t
 
 export function tcgdexLookups(card) {
   const seen = new Map();
-  for (const x of [card, ...(card.printings || [])]) {
+  // printings 先走：card.id 可能是合併後的代表 ID，不是這個版本的實體卡。
+  for (const x of [...(card.printings || []), card]) {
     const l = tcgdexLookupForPrinting(x, card, { enSetMap: TCGDEX_EN_SET_MAP });
-    if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, l);
+    if (l && !seen.has(`${l.language}:${l.id}`)) seen.set(`${l.language}:${l.id}`, { ...l, cardId: x.cardId || x.id || card.id, cardNumber: x.localCardNumber || x.officialCardNumber || null });
   }
   return [...seen.values()].slice(0, 3);
 }
@@ -1368,7 +1396,7 @@ export function buildVersionPrices(card, records = [], snapshotCards = [], { fx 
     .sort((a, b) => order(a.region) - order(b.region) || compareAscii(String(a.localCardNumber || ''), String(b.localCardNumber || '')) || compareAscii(String(a.cardId), String(b.cardId)))
     .map(p => {
       const live = perRegion.get(p.region || '') === 1
-        ? (records || []).filter(r => r?.region === p.region && Number.isFinite(Number(r.amount))).map(r => ({
+        ? (records || []).filter(r => r?.region === p.region && r.confidence !== 'unreliable' && Number.isFinite(Number(r.amount))).map(r => ({
             provider: r.provider,
             source: r.provider === 'yuyutei' ? '遊々亭' : (r.market || r.provider),
             priceType: r.priceType,
@@ -1418,6 +1446,7 @@ export function buildPriceMovers(rows, fx, now = Date.now()) {
       cardId: row.card_id,
       name: row.name_zh || row.name_ja || row.name_en || row.card_number || row.card_id,
       nameJa: row.name_ja || null,
+      nameEn: row.name_en || null,
       cardNumber: row.card_number || null,
       seriesCode: row.series_code || null,
       seriesName: row.series_name || null,
@@ -1448,9 +1477,12 @@ export function buildHotCardsPayload(rows, now = Date.now()) {
       cardId: row.card_id,
       name: row.name_zh || row.name_ja || row.name_en || row.card_number || row.card_id,
       nameJa: row.name_ja || null,
+      nameEn: row.name_en || null,
       cardNumber: row.card_number || null,
       seriesCode: row.series_code || null,
       seriesName: row.series_name || null,
+      seriesNameJa: row.series_name_ja || null,
+      seriesNameEn: row.series_name_en || null,
       game: row.game || null,
       imageUrl: row.image_url || null
     })),
@@ -1488,8 +1520,9 @@ export async function hotCardRowsFromIds(ids, fetchRows, { secondDbConfigured = 
       return {
         card_id: card.id, name_zh: card.name_zh, name_ja: card.name_ja, name_en: card.name_en,
         card_number: firstPrinting.get(card.id)?.local_card_number || card.official_card_number || null,
-        series_code: serie?.official_code || null, series_name: serie?.name_zh || serie?.name_ja || serie?.name_en || null,
-        game: card.game_id, image_url: printingImage.get(card.id) || cardImage.get(card.id) || null
+        series_code: serie?.official_code || null, series_name: serie?.name_zh || serie?.name_ja || serie?.name_en || null, series_name_ja: serie?.name_ja || null, series_name_en: serie?.name_en || null,
+        // 遊戲王熱門卡優先用 card_images 快取圖，避開 Konami 官方 Coming Soon 佔位圖。
+        game: card.game_id, image_url: (card.game_id === 'yugioh' ? cardImage.get(card.id) || printingImage.get(card.id) : printingImage.get(card.id) || cardImage.get(card.id)) || null
       };
     });
   };

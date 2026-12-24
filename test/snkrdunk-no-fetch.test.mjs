@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import vm from 'node:vm';
 
-// SNKRDUNK 的規約禁止擷取、我們也還沒拿到書面授權：站上只能有一個瀏覽器端組出來的外連網址，任何程式都不可以對它發請求。
+// ADR 0068：站長決定顯示自己另外收集的賣家開價（未取得授權）。站上的程式仍然不可以對它發請求，只能在瀏覽器端組搜尋頁與商品頁兩個外連網址。
 const root = new URL('../', import.meta.url);
 const SKIP_DIRS = new Set(['node_modules', 'docs', 'test', '.git', '.claude', '.wrangler']);
 const ONLY_URL_BUILDER = 'price-timeline.js';
@@ -28,7 +28,8 @@ test('no script or server file requests snkrdunk.com; only the front-end link bu
     if (mentions.length && path !== ONLY_URL_BUILDER) hits.push(`${path}: names the snkrdunk host`);
     // 就算在白名單檔案裡，主機名稱也只能出現在組外連網址的那一處，不能在 fetch／request 一類的呼叫附近
     if (path === ONLY_URL_BUILDER) {
-      assert.equal(mentions.length, 1, 'the host appears exactly once (the outbound link template)');
+      assert.equal(mentions.length, 2, 'the host appears only in the search and item link templates');
+      assert.match(text, /`https:\/\/snkrdunk\.com\/apparels\/\$\{item\}`/);
       assert.match(text, /`https:\/\/snkrdunk\.com\/search\?keywords=\$\{encodeURIComponent\(/);
       assert.doesNotMatch(text, /(?:fetch|request|get|open|sendBeacon|XMLHttpRequest|WebSocket|EventSource|importScripts)\s*\([^)]*snkrdunk/i);
       assert.doesNotMatch(text, /snkrdunk[^;\n]*\b(?:fetch|sendBeacon|XMLHttpRequest)\b/i);
@@ -38,7 +39,7 @@ test('no script or server file requests snkrdunk.com; only the front-end link bu
   assert.deepEqual(hits, []);
 });
 
-test('the disabled snkrdunk provider stub stays disabled, and the registry keeps it link-only and permission-pending', async () => {
+test('the disabled snkrdunk provider stub stays disabled, and the registry records the owner-accepted risk', async () => {
   const registry = await readFile(new URL('providers/registry.mjs', root), 'utf8');
   assert.match(registry, /snkrdunk:\s*\{[^}]*enabled:false/);
   const server = await readFile(new URL('server.mjs', root), 'utf8');
@@ -46,9 +47,10 @@ test('the disabled snkrdunk provider stub stays disabled, and the registry keeps
   const { sources, imageDisplayPolicies } = JSON.parse(await readFile(new URL('data/source-registry.json', root), 'utf8'));
   const entry = sources.find(source => source.id === 'snkrdunk');
   assert.ok(entry, 'registered');
-  assert.equal(entry.access, 'link-only');
-  assert.equal(entry.metadataCollection, 'permission-pending');
-  assert.equal(entry.collectionEnabled, false);
+  assert.equal(entry.access, 'manual-admin-only');
+  assert.equal(entry.metadataCollection, 'risk-accepted');
+  assert.equal(entry.collectionEnabled, true);
+  assert.match(entry.notes, /no permission has been granted/);
   assert.equal(entry.runtimeProvider, null);
   assert.equal(entry.imagePolicy, 'not-collected');
   assert.equal(imageDisplayPolicies.snkrdunk, 'external-only');
@@ -74,7 +76,7 @@ test('the SNKRDUNK link text is encoded and escaped, opens a new tab safely, and
   assert.match(html, /<a class="ptl-ext-link" href="https:\/\/snkrdunk\.com\/search\?keywords=[A-Za-z0-9%._~!*'()-]+" target="_blank" rel="noopener noreferrer">到 SNKRDUNK 查看/);
   assert.doesNotMatch(html, /<img|\son\w+=|javascript:/i);
   assert.equal(T.snkrdunkMarkup({}), '');
-  assert.match(html, /沒有取得它的資料授權/, 'says it is a link only, no price shown');
+  assert.match(html, /沒有合作關係/);
 });
 
 test('loadSnkrdunk fills an empty price slot once and never overwrites a loaded one', () => {
@@ -101,23 +103,26 @@ test('loadGraded with a graded query appends the SNKRDUNK link after the graded 
   assert.match(slot.innerHTML, /鑑定卡成交價[\s\S]*到 SNKRDUNK 查看/);
 });
 
-test('C1-C4 pages: sources table lists eBay as planned and SNKRDUNK as link-only; footer, rights and no ads', async () => {
+test('C1-C4 pages: sources table lists eBay as planned and SNKRDUNK prices as unlicensed; footer, rights and no ads', async () => {
   const html = await readFile(new URL('index.html', root), 'utf8');
   const sources = html.match(/<section class="info-page" id="sources"[\s\S]*?<\/section>/)[0];
   const tables = sources.match(/<table class="source-table">[\s\S]*?<\/table>/g);
   assert.equal(tables.length, 2);
   assert.match(tables[1], /<th scope="row">UNION ARENA<\/th>/);
   assert.match(tables[1], /<th scope="row">eBay 現售掛牌價<\/th>[\s\S]*已上線（詳細頁）/);
-  assert.match(tables[1], /<th scope="row">SNKRDUNK（日本）<\/th>[\s\S]*僅外連/);
+  assert.match(tables[1], /<th scope="row">SNKRDUNK（日本）<\/th>[\s\S]*行情估值、參考區間、最近成交、賣出筆數、每週中位數和賣家最低開價，分開標明[\s\S]*沒有取得授權/);
   assert.doesNotMatch(tables[1], /已向|已申請|申請中/, '授權信寄出前，頁面不寫已申請');
   const rights = html.match(/<section class="info-page" id="rights"[\s\S]*?<\/section>/)[0];
   assert.match(rights, /<h2 id="rightsTitle">權利人聯絡與移除流程<\/h2>/);
   assert.match(rights, /<a href="mailto:contact@cardseektcg.com">/);
   assert.match(rights, /href="\/\.well-known\/security\.txt"/);
+  assert.match(rights, /各作品權利與商標歸屬/);
+  for (const holder of ['GAME FREAK', 'Eiichiro Oda', 'KONAMI', 'bushiroad', '葬送のフリーレン', '古舘春一', 'BIRD STUDIO', 'UNION ARENA', '5 個工作天內', '48 小時內', '善意確信']) assert.ok(rights.includes(holder), holder);
+  assert.doesNotMatch(rights, /只顯示小圖|僅顯示小圖/, '不得宣稱只顯示小圖');
   assert.doesNotMatch(rights + sources, /\son\w+=|javascript:|<script|TODO|example\.invalid|〈/i);
   const footer = html.match(/<footer class="brand-footer">[\s\S]*?<\/footer>/)[0];
-  assert.match(footer, /<a href="https:\/\/www\.dbs-cardgame\.com\/fw\/asia-tc\/">七龍珠超 Fusion World<\/a>/);
-  assert.match(footer, /<a href="https:\/\/www\.unionarena-tcg\.com\/jp\/">UNION ARENA<\/a>/);
+  assert.match(footer, /<a href="https:\/\/www\.dbs-cardgame\.com\/fw\/asia-tc\/" target="_blank" rel="noopener noreferrer">七龍珠超 Fusion World<\/a>/);
+  assert.match(footer, /<a href="https:\/\/www\.unionarena-tcg\.com\/jp\/" target="_blank" rel="noopener noreferrer">UNION ARENA<\/a>/);
   // 全站不放廣告與寫死的聯盟參數；依 ADR 0060，price-timeline.js 允許樂天網域白名單／credit 與 API affiliate===true 旗標判斷，index.html 維持原嚴格檢查
   const timeline = await readFile(new URL('price-timeline.js', root), 'utf8');
   assert.doesNotMatch(html, /[?&](?:campid|mkcid|mkrid|toolid|customid|aff\w*|ref=)\b|affiliate|partnerize|rakuten/i);

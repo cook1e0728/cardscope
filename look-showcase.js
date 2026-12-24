@@ -1,5 +1,6 @@
 // 首頁「星圖手牌」（ADR 0051）：兔子卡居中的高稀有度手牌、標題進場、首次導覽、頂欄按鈕與底部 dock。樣式在 look-showcase.css。卡片只用 /api/cards 的真實回應，沒有圖就不顯示。
 (()=>{
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   const doc=document,root=doc.documentElement,$=s=>doc.querySelector(s);
   const DONE='cs-tour-done';
   const landing=()=>doc.body?.dataset.view==='landing';
@@ -12,27 +13,35 @@
     const h=$('.hero-intro h1');
     if(h&&!h.dataset.cs1){
       // 用 ?card= 連結進站時伺服器把 h1 換成卡名（給搜尋引擎），這裡換回原標題。
-      const text=(h.dataset.home||h.textContent).trim(),vis=el('span');
+      const text=(h.dataset.home?t(h.dataset.home):h.textContent).trim(),vis=el('span');
       h.dataset.cs1='1';h.setAttribute('aria-label',text);vis.setAttribute('aria-hidden','true');
-      [...text].forEach((c,i)=>{if(c===' ')return vis.append(' ');const s=el('span','cs1-ch',c);s.style.setProperty('--i',i);vis.append(s)});
+      // 繁中主標維持 W28 兩段不斷字與「一次」芥末黃底線；其他語系沿用逐詞斷行，日文沒有空格，改在「・」「を」後面斷
+      let i=0;
+      const appendChars=(parent,str)=>{[...str].forEach(c=>{const s=el('span','cs1-ch',c);s.style.setProperty('--i',i++);parent.append(s)})};
+      if(text==='找卡、比價、收藏一次搞定'){
+        const a=el('span','nobr'),b=el('span','nobr'),mk=el('mark','hero-h1-mark');
+        appendChars(a,'找卡、比價、收藏');appendChars(mk,'一次');b.append(mk);appendChars(b,'搞定');vis.append(a,b);
+      }else{
+        text.split(/(?<= )|(?= )|(?<=[・を])/).forEach(part=>{if(part===' '){i++;return vis.append(' ')}const box=/[A-Za-z぀-ヿ가-힯]/.test(part)?el('span','cs1-word'):vis;if(box!==vis){box.style.cssText='display:inline-block;white-space:nowrap';vis.append(box)}appendChars(box,part)});
+      }
       h.textContent='';h.append(vis);
     }
     root.classList.add('cs1-play');
   }
 
-  /* ---------- 2. 目前頁標記（頂欄與 dock）：landing＝搜尋、game＝圖鑑 ---------- */
-  // 首頁的「搜尋」「圖鑑」是同一頁內的捲動：被點的那個兩處（頂欄與 dock）一起亮；在我的收藏頁時亮「我的收藏」。
+  /* ---------- 2. 目前頁標記（頂欄與底部導覽）：landing＝首頁、game＝圖鑑、market＝行情、collection＝收藏冊 ---------- */
+  // 首頁的「首頁」「圖鑑」是同一頁內的捲動：被點的那個兩處（頂欄與底部導覽）一起亮；獨立頁依 data-view 亮。
   let picked=null;
   function syncNav(){
-    const view=doc.body.dataset.view,cur=view==='collection'?'collection':view==='game'?'browse':view==='landing'?picked||'search':undefined;
-    doc.querySelectorAll('[data-nav]').forEach(b=>b.dataset.nav===cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+    const view=doc.body.dataset.view,cur=view==='collection'?'collection':view==='market'?'market':view==='game'?'browse':view==='landing'?picked||'home':undefined;
+    doc.querySelectorAll('header.top .nav [data-nav], nav.bottom [data-nav]').forEach(b=>b.dataset.nav===cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   }
 
   /* ---------- 3. 卡片星軌：沿兔子的彗尾，由近到遠排成一道弧 ---------- */
-  const GAME_NAME={pokemon:'寶可夢',onepiece:'航海王',yugioh:'遊戲王','weiss-schwarz':'黑白雙翼',haikyuu:'排球少年','dragonball-fw':'七龍珠超','union-arena':'UNION ARENA'};
+  const gameLabel=id=>({pokemon:t('寶可夢'),onepiece:t('航海王'),yugioh:t('遊戲王'),'weiss-schwarz':t('黑白雙翼'),haikyuu:t('排球少年'),'dragonball-fw':t('七龍珠超'),'union-arena':'UNION ARENA'})[id]||'';
   const imgOf=c=>{
     const u=c.imageUrl||c.printings?.find(p=>p.imageUrl&&!p.imageRehostRequired)?.imageUrl;if(!u)return'';
-    try{const x=new URL(u,location.origin);const prefix={'asia-tc.onepiece-cardgame.com':'/images/cardlist/card/','asia-en.onepiece-cardgame.com':'/images/cardlist/card/','www.unionarena-tcg.com':'/jp/images/cardlist/card/'}[x.hostname];if(prefix&&x.pathname.startsWith(prefix))return'/api/images/onepiece?url='+encodeURIComponent(x.href)}catch{}
+    try{const x=new URL(u,location.origin);const prefix={'asia-tc.onepiece-cardgame.com':'/images/cardlist/card/','asia-en.onepiece-cardgame.com':'/images/cardlist/card/','en.onepiece-cardgame.com':'/images/cardlist/card/','www.unionarena-tcg.com':['/jp/images/cardlist/card/','/tc/images/cardlist/card/','/en/images/cardlist/card/']}[x.hostname];if(prefix&&[].concat(prefix).some(p=>x.pathname.startsWith(p)))return'/api/images/onepiece?url='+encodeURIComponent(x.href)}catch{}
     return u;
   };
   // 航海王、Weiß Schwarz 官方圖本身印著 SAMPLE 浮水印，放在展示位不好看 → 不選
@@ -87,8 +96,8 @@
     if(typeof window.openCard==='function')window.openCard(c.id);else location.href=`/?game=${encodeURIComponent(c.game)}&card=${encodeURIComponent(c.id)}`;
   }
   function cardBtn(c,i,pos){
-    const b=el('button','cs1-card'),f=el('span','cs1-float'),im=el('img'),cap=el('span','cs1-cap',[GAME_NAME[c.game],c.rarity].filter(Boolean).join(' · '));
-    b.type='button';b.setAttribute('aria-label',`開啟 ${c.name||'這張卡'}（${GAME_NAME[c.game]||''}${c.rarity?' '+c.rarity:''}）的卡片詳細資料`);b.style.setProperty('--i',i);
+    const gn=gameLabel(c.game),b=el('button','cs1-card'),f=el('span','cs1-float'),im=el('img'),cap=el('span','cs1-cap',[gn,c.rarity].filter(Boolean).join(' · '));
+    b.type='button';b.setAttribute('aria-label',t('開啟 {name}（{meta}）的卡片詳細資料',{name:c.name||t('這張卡'),meta:`${gn}${c.rarity?' '+c.rarity:''}`}));b.style.setProperty('--i',i);
     if(pos){
       const h=pos.w*88/63;
       b.style.setProperty('--x',(pos.cx-pos.w/2)+'px');b.style.setProperty('--y',(pos.cy-h/2)+'px');b.style.setProperty('--w',pos.w+'px');b.style.setProperty('--r',pos.r+'deg');
@@ -137,7 +146,7 @@
   function addCards(cards){
     const hero=$('#hero'),intro=$('.hero-intro'),fan=$('.cs1-fan');
     if(!hero||!intro||!fan||cards.length<2||fan.querySelector('.cs1-card'))return;
-    fan.setAttribute('role','group');fan.setAttribute('aria-label','精選高稀有度卡片');
+    fan.setAttribute('role','group');fan.setAttribute('aria-label',t('精選高稀有度卡片'));
     cards.forEach((c,i)=>fan.append(cardBtn(c,i,POS[i])));
     // 精確指標的桌面：游標移動時整手牌跟著輕微偏移（視差）
     const fine=matchMedia('(hover:hover) and (pointer:fine)');let raf=0;
@@ -148,7 +157,7 @@
     hero.addEventListener('pointerleave',()=>{fan.style.setProperty('--px',0);fan.style.setProperty('--py',0)});
     // 手機和桌面同一個構圖：兔子卡居中、兩側各一張
     const strip=$('.cs1-strip'),bunny=strip?.querySelector('.cs1-strip-rabbit');
-    if(strip&&bunny){strip.setAttribute('role','group');strip.setAttribute('aria-label','精選高稀有度卡片');bunny.before(cardBtn(cards[0],0));bunny.after(cardBtn(cards[1],2))}
+    if(strip&&bunny){strip.setAttribute('role','group');strip.setAttribute('aria-label',t('精選高稀有度卡片'));bunny.before(cardBtn(cards[0],0));bunny.after(cardBtn(cards[1],2))}
     // 關閉詳細頁後焦點回到被點的卡
     const m=$('#modal');
     if(m)new MutationObserver(()=>{if(!m.classList.contains('open')&&lastCard&&doc.activeElement===doc.body){lastCard.focus({preventScroll:true});lastCard=null}}).observe(m,{attributes:true,attributeFilter:['class']});
@@ -159,7 +168,7 @@
   const mobile=()=>matchMedia('(max-width:760px)').matches;
   const tourDone=()=>{try{return!!localStorage.getItem(DONE)}catch{return false}};
   // 導覽按鈕（桌面在「版本」那一列、手機在標題小卡內）：沒看過導覽時叫「看導覽」（第一次進站不自動跳出，改由這顆按鈕開始），看過才叫「重看導覽」
-  const syncReplayLabel=()=>{const done=tourDone();for(const b of doc.querySelectorAll('.cs1-replay')){b.textContent=done?'✦ 重看導覽':'✦ 看導覽';b.classList.toggle('cs1-replay-new',!done)}};
+  const syncReplayLabel=()=>{const done=tourDone();for(const b of doc.querySelectorAll('.cs1-replay')){b.textContent=done?t('✦ 重看導覽'):t('✦ 看導覽');b.classList.toggle('cs1-replay-new',!done)}};
   const firstVis=sel=>[...doc.querySelectorAll(sel)].find(vis);
   const union=sels=>{
     let r=null;
@@ -168,10 +177,10 @@
     return r;
   };
   const stepDefs=()=>[
-    {t:['#homeSearch','.top .search'],h:'先從這裡找卡',p:'輸入卡名、卡號或系列；也可以點旁邊的範例直接試試。'},
-    mobile()?{t:['nav.bottom [data-nav="browse"]'],h:'點「圖鑑」挑一個遊戲',p:'從底部的「圖鑑」選一個作品，直接進入它的圖鑑。'}:{t:['#channels'],h:'挑一個遊戲開始翻閱',p:'選一個作品，直接進入它的圖鑑。'},
-    {t:['#homeRails'],h:'最新、最夯、最熱',p:'往下捲依序是最新系列、各遊戲新彈的大獎卡，和本站最多人開的卡；點卡片右下角的像素寶箱可以直接收藏。'},
-    {t:['nav.bottom [data-nav="collection"]','header.top .nav [data-nav="collection"]'],h:'我的收藏',p:'卡片上加入收藏的卡，都會集中在這裡。'}
+    {t:['#homeSearch','.top .search'],h:t('先從這裡找卡'),p:t('輸入卡名、卡號或系列；也可以點旁邊的範例直接試試。')},
+    mobile()?{t:['nav.bottom [data-nav="browse"]'],h:t('點「圖鑑」挑一個遊戲'),p:t('從底部的「圖鑑」選一個作品，直接進入它的圖鑑。')}:{t:['#channels'],h:t('挑一個遊戲開始翻閱'),p:t('選一個作品，直接進入它的圖鑑。')},
+    {t:['#homeRails'],h:t('最新、最夯、最熱'),p:t('往下捲依序是最新系列、各遊戲新彈的大獎卡，和本站最多人開的卡；點卡片右下角的像素寶箱可以直接收藏。')},
+    {t:['nav.bottom [data-nav="collection"]','header.top .nav [data-nav="collection"]'],h:t('我的收藏'),p:t('卡片上加入收藏的卡，都會集中在這裡。')}
   ].filter(s=>union(s.t));
 
   const setTourInert=(owner,on)=>{
@@ -195,7 +204,7 @@
     const back=opener&&opener.isConnected!==false?opener:(doc.activeElement&&doc.activeElement!==doc.body?doc.activeElement:null);
     let i=0,raf=0;
     const ov=el('div','cs1-tour'),spot=el('div','cs1-tour-spot'),card=el('div','cs1-tour-card'),head=el('div','cs1-tour-head'),av=el('img'),stepEl=el('p','cs1-tour-step');
-    const body=el('div'),title=el('h2','cs1-tour-title'),text=el('p','cs1-tour-text'),foot=el('div','cs1-tour-foot'),dots=el('div','cs1-dots'),btns=el('div','cs1-tour-btns'),skip=el('button','cs1-skip','略過'),next=el('button','cs1-next');
+    const body=el('div'),title=el('h2','cs1-tour-title'),text=el('p','cs1-tour-text'),foot=el('div','cs1-tour-foot'),dots=el('div','cs1-dots'),btns=el('div','cs1-tour-btns'),skip=el('button','cs1-skip',t('略過')),next=el('button','cs1-next');
     av.src='/assets/brand/web/rabbit-profile-96.webp';av.alt='';av.width=av.height=44;
     title.id='cs1TourTitle';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','cs1TourTitle');card.tabIndex=-1;
     body.setAttribute('aria-live','polite');body.append(title,text);dots.setAttribute('aria-hidden','true');steps.forEach(()=>dots.append(el('i')));
@@ -215,8 +224,8 @@
     const show=n=>{
       i=n;const s=steps[i],r=union(s.t);
       if(r&&(r.t<80||r.b>innerHeight-90))firstVis(s.t[0])?.scrollIntoView({block:'center',behavior:'instant'});
-      stepEl.textContent=`第 ${i+1}／${steps.length} 步`;title.textContent=s.h;text.textContent=s.p;
-      next.textContent=i===steps.length-1?'開始探索':'下一步';
+      stepEl.textContent=t('第 {i}／{n} 步',{i:i+1,n:steps.length});title.textContent=s.h;text.textContent=s.p;
+      next.textContent=i===steps.length-1?t('開始探索'):t('下一步');
       [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));
       place();
     };
@@ -240,19 +249,28 @@
 
   /* ---------- 5. 頂欄 placeholder 縮短（我的收藏摘要已在階段 3 併進卡牆工具列，不再於手機折進「更多工具」） ---------- */
   function shortPlaceholder(){
-    const q=$('#q');if(!q)return;const full=q.placeholder,mq=matchMedia('(max-width:760px)'),sync=()=>{q.placeholder=mq.matches?'卡名或卡號':full};
+    const q=$('#q');if(!q)return;const full=q.placeholder,mq=matchMedia('(max-width:760px)'),sync=()=>{q.placeholder=mq.matches?t('卡名或卡號'):full};
     sync();mq.addEventListener('change',sync);
   }
 
   function init(){
     splitTitle();syncNav();shortPlaceholder();
     // 重看導覽：桌面在「版本」那一列，手機在標題小卡內
-    const mk=(cls)=>{const b=el('button',cls,'✦ 重看導覽');b.type='button';b.classList.add('cs1-replay');b.onclick=()=>startTour(b);return b};
+    const mk=(cls)=>{const b=el('button',cls,t('✦ 重看導覽'));b.type='button';b.classList.add('cs1-replay');b.onclick=()=>startTour(b);return b};
     $('.browse-regions')?.append(mk(''));
     $('.hero-intro')?.append(mk('cs1-replay-m'));syncReplayLabel();
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
-    doc.querySelectorAll('[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav;syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
+    doc.querySelectorAll('[data-nav="home"],[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav==='browse'?'browse':'home';syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
+    // 桌機浮動快捷列：往下滑約一格滾輪才升起，樣式表同時收起頂欄（站長 12-23：常駐太擋視線）；離首頁立即隱藏
+    const fab=$('#homeFabBar');
+    if(fab){
+      let pastHero=false;
+      const syncFab=()=>{fab.classList.toggle('is-on',pastHero&&landing()&&!doc.body.dataset.side)};
+      const onScroll=()=>{const next=window.scrollY>60;if(next!==pastHero){pastHero=next;syncFab()}};syncFab();
+      window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+      new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
+    }
     buildFan();loadFan();
     // catalog-layout.css 替遊戲頁預留系列列與系列面板的高度；不會出現時（全部卡片網址、或 8 秒後仍沒出現）收回，避免留白
     if(/[?&]view=all\b/.test(location.search))root.classList.add('cs-no-hold-panel');

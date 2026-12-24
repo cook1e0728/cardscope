@@ -1,0 +1,2787 @@
+{
+ "generated": "2026-12-07T05:25:39.082Z",
+ "basis": "ADR 0034；官方 itemsearch.php 2026-12-07 唯讀抓取 738 張",
+ "db": 1075,
+ "official": 738,
+ "deleteStaleIds": 337,
+ "fixReusedIds": 6,
+ "after": 738,
+ "deletes": [
+  {
+   "id": "haikyuu-1216",
+   "no": "HV-D04-001",
+   "rarity": "D",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1373"
+  },
+  {
+   "id": "haikyuu-1217",
+   "no": "HV-D04-001",
+   "rarity": "DP",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1374"
+  },
+  {
+   "id": "haikyuu-1218",
+   "no": "HV-D04-002",
+   "rarity": "D",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1375"
+  },
+  {
+   "id": "haikyuu-1219",
+   "no": "HV-D04-002",
+   "rarity": "DP",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1376"
+  },
+  {
+   "id": "haikyuu-1220",
+   "no": "HV-D04-003",
+   "rarity": "D",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1377"
+  },
+  {
+   "id": "haikyuu-1221",
+   "no": "HV-D04-004",
+   "rarity": "D",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1378"
+  },
+  {
+   "id": "haikyuu-1222",
+   "no": "HV-D04-005",
+   "rarity": "D",
+   "name": "金田一 勇太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1379"
+  },
+  {
+   "id": "haikyuu-1223",
+   "no": "HV-D04-006",
+   "rarity": "D",
+   "name": "松川 一静",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1380"
+  },
+  {
+   "id": "haikyuu-1224",
+   "no": "HV-D04-007",
+   "rarity": "D",
+   "name": "花巻 貴大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1381"
+  },
+  {
+   "id": "haikyuu-583",
+   "no": "HV-P03-001",
+   "rarity": "頂",
+   "name": "日向 翔陽",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-888"
+  },
+  {
+   "id": "haikyuu-584",
+   "no": "HV-P03-001",
+   "rarity": "頂P",
+   "name": "日向 翔陽",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-889"
+  },
+  {
+   "id": "haikyuu-585",
+   "no": "HV-P03-001",
+   "rarity": "頂A",
+   "name": "日向 翔陽",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-890"
+  },
+  {
+   "id": "haikyuu-586",
+   "no": "HV-P03-002",
+   "rarity": "R",
+   "name": "日向 翔陽",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-891"
+  },
+  {
+   "id": "haikyuu-587",
+   "no": "HV-P03-002",
+   "rarity": "RA",
+   "name": "日向 翔陽",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-892"
+  },
+  {
+   "id": "haikyuu-588",
+   "no": "HV-P03-003",
+   "rarity": "S",
+   "name": "月島 蛍",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-893"
+  },
+  {
+   "id": "haikyuu-589",
+   "no": "HV-P03-003",
+   "rarity": "SP",
+   "name": "月島 蛍",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-894"
+  },
+  {
+   "id": "haikyuu-590",
+   "no": "HV-P03-003",
+   "rarity": "SA",
+   "name": "月島 蛍",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-895"
+  },
+  {
+   "id": "haikyuu-591",
+   "no": "HV-P03-004",
+   "rarity": "N",
+   "name": "月島 蛍",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-896"
+  },
+  {
+   "id": "haikyuu-592",
+   "no": "HV-P03-005",
+   "rarity": "S",
+   "name": "金田一 勇太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-897"
+  },
+  {
+   "id": "haikyuu-593",
+   "no": "HV-P03-006",
+   "rarity": "N",
+   "name": "金田一 勇太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-898"
+  },
+  {
+   "id": "haikyuu-594",
+   "no": "HV-P03-007",
+   "rarity": "頂",
+   "name": "国見 英",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-899"
+  },
+  {
+   "id": "haikyuu-595",
+   "no": "HV-P03-007",
+   "rarity": "頂P",
+   "name": "国見 英",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-900"
+  },
+  {
+   "id": "haikyuu-596",
+   "no": "HV-P03-008",
+   "rarity": "R",
+   "name": "国見 英",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-901"
+  },
+  {
+   "id": "haikyuu-597",
+   "no": "HV-P03-009",
+   "rarity": "S",
+   "name": "黄金川 貫至",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-902"
+  },
+  {
+   "id": "haikyuu-598",
+   "no": "HV-P03-010",
+   "rarity": "N",
+   "name": "黄金川 貫至",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-903"
+  },
+  {
+   "id": "haikyuu-599",
+   "no": "HV-P03-011",
+   "rarity": "頂",
+   "name": "五色 工",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-904"
+  },
+  {
+   "id": "haikyuu-600",
+   "no": "HV-P03-011",
+   "rarity": "頂P",
+   "name": "五色 工",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-905"
+  },
+  {
+   "id": "haikyuu-601",
+   "no": "HV-P03-012",
+   "rarity": "R",
+   "name": "五色 工",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-906"
+  },
+  {
+   "id": "haikyuu-602",
+   "no": "HV-P03-013",
+   "rarity": "N",
+   "name": "寒河江 勇将",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-907"
+  },
+  {
+   "id": "haikyuu-603",
+   "no": "HV-P03-014",
+   "rarity": "N",
+   "name": "赤倉 櫂",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-908"
+  },
+  {
+   "id": "haikyuu-604",
+   "no": "HV-P03-015",
+   "rarity": "N",
+   "name": "由良 正太",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-909"
+  },
+  {
+   "id": "haikyuu-605",
+   "no": "HV-P03-016",
+   "rarity": "S",
+   "name": "百沢 雄大",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-910"
+  },
+  {
+   "id": "haikyuu-606",
+   "no": "HV-P03-016",
+   "rarity": "SP",
+   "name": "百沢 雄大",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-911"
+  },
+  {
+   "id": "haikyuu-607",
+   "no": "HV-P03-017",
+   "rarity": "N",
+   "name": "百沢 雄大",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-912"
+  },
+  {
+   "id": "haikyuu-608",
+   "no": "HV-P03-018",
+   "rarity": "N",
+   "name": "黒石 純二",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-913"
+  },
+  {
+   "id": "haikyuu-609",
+   "no": "HV-P03-019",
+   "rarity": "N",
+   "name": "長松 夢人",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-914"
+  },
+  {
+   "id": "haikyuu-610",
+   "no": "HV-P03-020",
+   "rarity": "頂",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-915"
+  },
+  {
+   "id": "haikyuu-611",
+   "no": "HV-P03-020",
+   "rarity": "頂P",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-916"
+  },
+  {
+   "id": "haikyuu-612",
+   "no": "HV-P03-021",
+   "rarity": "頂",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-917"
+  },
+  {
+   "id": "haikyuu-613",
+   "no": "HV-P03-021",
+   "rarity": "頂P",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-918"
+  },
+  {
+   "id": "haikyuu-614",
+   "no": "HV-P03-022",
+   "rarity": "R",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-919"
+  },
+  {
+   "id": "haikyuu-615",
+   "no": "HV-P03-023",
+   "rarity": "頂",
+   "name": "星海 光来",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-920"
+  },
+  {
+   "id": "haikyuu-616",
+   "no": "HV-P03-023",
+   "rarity": "頂P",
+   "name": "星海 光来",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-921"
+  },
+  {
+   "id": "haikyuu-617",
+   "no": "HV-P03-024",
+   "rarity": "S",
+   "name": "星海 光来",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-922"
+  },
+  {
+   "id": "haikyuu-618",
+   "no": "HV-P03-025",
+   "rarity": "R",
+   "name": "星海 光来",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-923"
+  },
+  {
+   "id": "haikyuu-619",
+   "no": "HV-P03-026",
+   "rarity": "S",
+   "name": "佐久早 聖臣",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-924"
+  },
+  {
+   "id": "haikyuu-620",
+   "no": "HV-P03-026",
+   "rarity": "SP",
+   "name": "佐久早 聖臣",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-925"
+  },
+  {
+   "id": "haikyuu-621",
+   "no": "HV-P03-027",
+   "rarity": "R",
+   "name": "佐久早 聖臣",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-926"
+  },
+  {
+   "id": "haikyuu-622",
+   "no": "HV-P03-028",
+   "rarity": "S",
+   "name": "古森 元也",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-927"
+  },
+  {
+   "id": "haikyuu-623",
+   "no": "HV-P03-028",
+   "rarity": "SP",
+   "name": "古森 元也",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-928"
+  },
+  {
+   "id": "haikyuu-624",
+   "no": "HV-P03-029",
+   "rarity": "R",
+   "name": "古森 元也",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-929"
+  },
+  {
+   "id": "haikyuu-625",
+   "no": "HV-P03-030",
+   "rarity": "R",
+   "name": "千鹿谷 栄吉",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-930"
+  },
+  {
+   "id": "haikyuu-626",
+   "no": "HV-P03-031",
+   "rarity": "S",
+   "name": "孤爪 研磨",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-931"
+  },
+  {
+   "id": "haikyuu-627",
+   "no": "HV-P03-031",
+   "rarity": "SP",
+   "name": "孤爪 研磨",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-932"
+  },
+  {
+   "id": "haikyuu-628",
+   "no": "HV-P03-031",
+   "rarity": "SA",
+   "name": "孤爪 研磨",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-933"
+  },
+  {
+   "id": "haikyuu-629",
+   "no": "HV-P03-032",
+   "rarity": "N",
+   "name": "孤爪 研磨",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-934"
+  },
+  {
+   "id": "haikyuu-630",
+   "no": "HV-P03-033",
+   "rarity": "S",
+   "name": "黒尾 鉄朗",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-935"
+  },
+  {
+   "id": "haikyuu-631",
+   "no": "HV-P03-033",
+   "rarity": "SA",
+   "name": "黒尾 鉄朗",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-936"
+  },
+  {
+   "id": "haikyuu-632",
+   "no": "HV-P03-034",
+   "rarity": "N",
+   "name": "黒尾 鉄朗",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-937"
+  },
+  {
+   "id": "haikyuu-633",
+   "no": "HV-P03-035",
+   "rarity": "R",
+   "name": "夜久 衛輔",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-938"
+  },
+  {
+   "id": "haikyuu-634",
+   "no": "HV-P03-036",
+   "rarity": "R",
+   "name": "灰羽 リエーフ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-939"
+  },
+  {
+   "id": "haikyuu-635",
+   "no": "HV-P03-037",
+   "rarity": "N",
+   "name": "山本 猛虎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-940"
+  },
+  {
+   "id": "haikyuu-636",
+   "no": "HV-P03-038",
+   "rarity": "N",
+   "name": "犬岡 走",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-941"
+  },
+  {
+   "id": "haikyuu-637",
+   "no": "HV-P03-039",
+   "rarity": "S",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-942"
+  },
+  {
+   "id": "haikyuu-638",
+   "no": "HV-P03-039",
+   "rarity": "SP",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-943"
+  },
+  {
+   "id": "haikyuu-639",
+   "no": "HV-P03-039",
+   "rarity": "SA",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-944"
+  },
+  {
+   "id": "haikyuu-640",
+   "no": "HV-P03-040",
+   "rarity": "R",
+   "name": "宮 侑",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-945"
+  },
+  {
+   "id": "haikyuu-641",
+   "no": "HV-P03-041",
+   "rarity": "S",
+   "name": "宮 治",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-946"
+  },
+  {
+   "id": "haikyuu-642",
+   "no": "HV-P03-042",
+   "rarity": "N",
+   "name": "宮 治",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-947"
+  },
+  {
+   "id": "haikyuu-643",
+   "no": "HV-P03-042",
+   "rarity": "NA",
+   "name": "宮 治",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-948"
+  },
+  {
+   "id": "haikyuu-644",
+   "no": "HV-P03-043",
+   "rarity": "R",
+   "name": "北 信介",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-949"
+  },
+  {
+   "id": "haikyuu-645",
+   "no": "HV-P03-044",
+   "rarity": "R",
+   "name": "角名 倫太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-950"
+  },
+  {
+   "id": "haikyuu-646",
+   "no": "HV-P03-045",
+   "rarity": "S",
+   "name": "尾白 アラン",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-951"
+  },
+  {
+   "id": "haikyuu-647",
+   "no": "HV-P03-045",
+   "rarity": "SP",
+   "name": "尾白 アラン",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-952"
+  },
+  {
+   "id": "haikyuu-648",
+   "no": "HV-P03-046",
+   "rarity": "N",
+   "name": "赤木 路成",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-953"
+  },
+  {
+   "id": "haikyuu-649",
+   "no": "HV-P03-047",
+   "rarity": "S",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-954"
+  },
+  {
+   "id": "haikyuu-650",
+   "no": "HV-P03-047",
+   "rarity": "SP",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-955"
+  },
+  {
+   "id": "haikyuu-651",
+   "no": "HV-P03-047",
+   "rarity": "SA",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-956"
+  },
+  {
+   "id": "haikyuu-653",
+   "no": "HV-P03-048",
+   "rarity": "極",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-958"
+  },
+  {
+   "id": "haikyuu-654",
+   "no": "HV-P03-048",
+   "rarity": "極P",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-959"
+  },
+  {
+   "id": "haikyuu-652",
+   "no": "HV-P03-048",
+   "rarity": "R",
+   "name": "影山 飛雄",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-957"
+  },
+  {
+   "id": "haikyuu-655",
+   "no": "HV-P03-049",
+   "rarity": "秘",
+   "name": "月島 蛍",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-960"
+  },
+  {
+   "id": "haikyuu-656",
+   "no": "HV-P03-050",
+   "rarity": "秘",
+   "name": "山口 忠",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-961"
+  },
+  {
+   "id": "haikyuu-657",
+   "no": "HV-P03-051",
+   "rarity": "N",
+   "name": "西谷 夕",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-962"
+  },
+  {
+   "id": "haikyuu-658",
+   "no": "HV-P03-052",
+   "rarity": "N",
+   "name": "田中 龍之介",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-963"
+  },
+  {
+   "id": "haikyuu-659",
+   "no": "HV-P03-052",
+   "rarity": "NP",
+   "name": "田中 龍之介",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-964"
+  },
+  {
+   "id": "haikyuu-660",
+   "no": "HV-P03-053",
+   "rarity": "R",
+   "name": "東峰 旭",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-965"
+  },
+  {
+   "id": "haikyuu-661",
+   "no": "HV-P03-053",
+   "rarity": "RP",
+   "name": "東峰 旭",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-966"
+  },
+  {
+   "id": "haikyuu-662",
+   "no": "HV-P03-054",
+   "rarity": "N",
+   "name": "嶋田 誠",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-967"
+  },
+  {
+   "id": "haikyuu-663",
+   "no": "HV-P03-055",
+   "rarity": "N",
+   "name": "滝ノ上 祐輔",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-968"
+  },
+  {
+   "id": "haikyuu-664",
+   "no": "HV-P03-056",
+   "rarity": "N",
+   "name": "田代 秀水",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-969"
+  },
+  {
+   "id": "haikyuu-665",
+   "no": "HV-P03-057",
+   "rarity": "N",
+   "name": "黒川 広樹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-970"
+  },
+  {
+   "id": "haikyuu-666",
+   "no": "HV-P03-058",
+   "rarity": "R",
+   "name": "及川 徹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-971"
+  },
+  {
+   "id": "haikyuu-667",
+   "no": "HV-P03-058",
+   "rarity": "RA",
+   "name": "及川 徹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-972"
+  },
+  {
+   "id": "haikyuu-668",
+   "no": "HV-P03-059",
+   "rarity": "N",
+   "name": "岩泉 一",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-973"
+  },
+  {
+   "id": "haikyuu-669",
+   "no": "HV-P03-059",
+   "rarity": "NA",
+   "name": "岩泉 一",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-974"
+  },
+  {
+   "id": "haikyuu-670",
+   "no": "HV-P03-060",
+   "rarity": "秘",
+   "name": "国見 英",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-975"
+  },
+  {
+   "id": "haikyuu-671",
+   "no": "HV-P03-061",
+   "rarity": "N",
+   "name": "木兎 光太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-976"
+  },
+  {
+   "id": "haikyuu-672",
+   "no": "HV-P03-061",
+   "rarity": "NP",
+   "name": "木兎 光太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-977"
+  },
+  {
+   "id": "haikyuu-673",
+   "no": "HV-P03-061",
+   "rarity": "NA",
+   "name": "木兎 光太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-978"
+  },
+  {
+   "id": "haikyuu-674",
+   "no": "HV-P03-062",
+   "rarity": "N",
+   "name": "木葉 秋紀",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-979"
+  },
+  {
+   "id": "haikyuu-675",
+   "no": "HV-P03-063",
+   "rarity": "R",
+   "name": "青根 高伸",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-980"
+  },
+  {
+   "id": "haikyuu-676",
+   "no": "HV-P03-063",
+   "rarity": "RA",
+   "name": "青根 高伸",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-981"
+  },
+  {
+   "id": "haikyuu-677",
+   "no": "HV-P03-064",
+   "rarity": "S",
+   "name": "二口 堅治",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-982"
+  },
+  {
+   "id": "haikyuu-678",
+   "no": "HV-P03-064",
+   "rarity": "SP",
+   "name": "二口 堅治",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-983"
+  },
+  {
+   "id": "haikyuu-679",
+   "no": "HV-P03-064",
+   "rarity": "SA",
+   "name": "二口 堅治",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-984"
+  },
+  {
+   "id": "haikyuu-680",
+   "no": "HV-P03-065",
+   "rarity": "N",
+   "name": "女川 太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-985"
+  },
+  {
+   "id": "haikyuu-681",
+   "no": "HV-P03-066",
+   "rarity": "N",
+   "name": "吹上 仁悟",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-986"
+  },
+  {
+   "id": "haikyuu-682",
+   "no": "HV-P03-067",
+   "rarity": "R",
+   "name": "牛島 若利",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-987"
+  },
+  {
+   "id": "haikyuu-683",
+   "no": "HV-P03-067",
+   "rarity": "RP",
+   "name": "牛島 若利",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-988"
+  },
+  {
+   "id": "haikyuu-684",
+   "no": "HV-P03-067",
+   "rarity": "RA",
+   "name": "牛島 若利",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-989"
+  },
+  {
+   "id": "haikyuu-685",
+   "no": "HV-P03-068",
+   "rarity": "R",
+   "name": "天童 覚",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-990"
+  },
+  {
+   "id": "haikyuu-686",
+   "no": "HV-P03-068",
+   "rarity": "RA",
+   "name": "天童 覚",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-991"
+  },
+  {
+   "id": "haikyuu-687",
+   "no": "HV-P03-069",
+   "rarity": "S",
+   "name": "白布 賢二郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-992"
+  },
+  {
+   "id": "haikyuu-688",
+   "no": "HV-P03-070",
+   "rarity": "秘",
+   "name": "五色 工",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-993"
+  },
+  {
+   "id": "haikyuu-689",
+   "no": "HV-P03-071",
+   "rarity": "N",
+   "name": "山形 隼人",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-994"
+  },
+  {
+   "id": "haikyuu-690",
+   "no": "HV-P03-072",
+   "rarity": "N",
+   "name": "瀬見 英太",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-995"
+  },
+  {
+   "id": "haikyuu-691",
+   "no": "HV-P03-073",
+   "rarity": "N",
+   "name": "小鹿野 大樹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-996"
+  },
+  {
+   "id": "haikyuu-692",
+   "no": "HV-P03-074",
+   "rarity": "N",
+   "name": "強羅 昌己",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-997"
+  },
+  {
+   "id": "haikyuu-693",
+   "no": "HV-P03-075",
+   "rarity": "N",
+   "name": "寺泊 基希",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-998"
+  },
+  {
+   "id": "haikyuu-694",
+   "no": "HV-P03-076",
+   "rarity": "N",
+   "name": "志賀 智也",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-999"
+  },
+  {
+   "id": "haikyuu-695",
+   "no": "HV-P03-077",
+   "rarity": "N",
+   "name": "日向・百沢",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1000"
+  },
+  {
+   "id": "haikyuu-696",
+   "no": "HV-P03-077",
+   "rarity": "NP",
+   "name": "日向・百沢",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1001"
+  },
+  {
+   "id": "haikyuu-697",
+   "no": "HV-P03-078",
+   "rarity": "N",
+   "name": "穴原 孝昭",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1002"
+  },
+  {
+   "id": "haikyuu-698",
+   "no": "HV-P03-079",
+   "rarity": "N",
+   "name": "影山というセッターの居ないお前に 俺は価値を感じない",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1003"
+  },
+  {
+   "id": "haikyuu-699",
+   "no": "HV-P03-080",
+   "rarity": "N",
+   "name": "探せ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1004"
+  },
+  {
+   "id": "haikyuu-700",
+   "no": "HV-P03-081",
+   "rarity": "R",
+   "name": "コートの中には情報がいっぱいだ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1005"
+  },
+  {
+   "id": "haikyuu-701",
+   "no": "HV-P03-082",
+   "rarity": "R",
+   "name": "楽してこうぜ 百沢ァー!!",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1006"
+  },
+  {
+   "id": "haikyuu-702",
+   "no": "HV-P03-082",
+   "rarity": "RP",
+   "name": "楽してこうぜ 百沢ァー!!",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1007"
+  },
+  {
+   "id": "haikyuu-703",
+   "no": "HV-P03-083",
+   "rarity": "N",
+   "name": "火焼 呼太郎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1008"
+  },
+  {
+   "id": "haikyuu-704",
+   "no": "HV-P03-084",
+   "rarity": "N",
+   "name": "雲雀田 吹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1009"
+  },
+  {
+   "id": "haikyuu-705",
+   "no": "HV-P03-084",
+   "rarity": "NP",
+   "name": "雲雀田 吹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1010"
+  },
+  {
+   "id": "haikyuu-706",
+   "no": "HV-P03-085",
+   "rarity": "S",
+   "name": "ド ン ッ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1011"
+  },
+  {
+   "id": "haikyuu-707",
+   "no": "HV-P03-086",
+   "rarity": "N",
+   "name": "プレーは大分 おりこうさんよな",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1012"
+  },
+  {
+   "id": "haikyuu-708",
+   "no": "HV-P03-086",
+   "rarity": "NP",
+   "name": "プレーは大分 おりこうさんよな",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1013"
+  },
+  {
+   "id": "haikyuu-709",
+   "no": "HV-P03-087",
+   "rarity": "N",
+   "name": "周りの上手さに引っ張られる",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1014"
+  },
+  {
+   "id": "haikyuu-710",
+   "no": "HV-P03-088",
+   "rarity": "N",
+   "name": "山本 あかね・灰羽 アリサ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1015"
+  },
+  {
+   "id": "haikyuu-711",
+   "no": "HV-P03-088",
+   "rarity": "NP",
+   "name": "山本 あかね・灰羽 アリサ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1016"
+  },
+  {
+   "id": "haikyuu-712",
+   "no": "HV-P03-089",
+   "rarity": "R",
+   "name": "―俺達は血液だ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1017"
+  },
+  {
+   "id": "haikyuu-713",
+   "no": "HV-P03-089",
+   "rarity": "RP",
+   "name": "―俺達は血液だ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1018"
+  },
+  {
+   "id": "haikyuu-714",
+   "no": "HV-P03-090",
+   "rarity": "S",
+   "name": "おれにバレーボール教えてくれて ありがとう",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1019"
+  },
+  {
+   "id": "haikyuu-715",
+   "no": "HV-P03-090",
+   "rarity": "SP",
+   "name": "おれにバレーボール教えてくれて ありがとう",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1020"
+  },
+  {
+   "id": "haikyuu-716",
+   "no": "HV-P03-091",
+   "rarity": "S",
+   "name": "俺のサーブの邪魔すんなや この喧しブタ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1021"
+  },
+  {
+   "id": "haikyuu-717",
+   "no": "HV-P03-091",
+   "rarity": "SP",
+   "name": "俺のサーブの邪魔すんなや この喧しブタ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1022"
+  },
+  {
+   "id": "haikyuu-718",
+   "no": "HV-P03-092",
+   "rarity": "R",
+   "name": "あんたブロック上手だよ",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1023"
+  },
+  {
+   "id": "haikyuu-719",
+   "no": "HV-P03-093",
+   "rarity": "N",
+   "name": "絶望の継続や",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1024"
+  },
+  {
+   "id": "haikyuu-720",
+   "no": "HV-P03-094",
+   "rarity": "N",
+   "name": "清水 潔子",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1025"
+  },
+  {
+   "id": "haikyuu-721",
+   "no": "HV-P03-094",
+   "rarity": "NP",
+   "name": "清水 潔子",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1026"
+  },
+  {
+   "id": "haikyuu-722",
+   "no": "HV-P03-094",
+   "rarity": "NA",
+   "name": "清水 潔子",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1027"
+  },
+  {
+   "id": "haikyuu-723",
+   "no": "HV-P03-095",
+   "rarity": "N",
+   "name": "烏養 繋心",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1028"
+  },
+  {
+   "id": "haikyuu-724",
+   "no": "HV-P03-096",
+   "rarity": "N",
+   "name": "日向 夏",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1029"
+  },
+  {
+   "id": "haikyuu-725",
+   "no": "HV-P03-096",
+   "rarity": "NP",
+   "name": "日向 夏",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1030"
+  },
+  {
+   "id": "haikyuu-726",
+   "no": "HV-P03-097",
+   "rarity": "N",
+   "name": "滑津 舞",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1031"
+  },
+  {
+   "id": "haikyuu-727",
+   "no": "HV-P03-098",
+   "rarity": "N",
+   "name": "ブッ潰ス!!!",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1032"
+  },
+  {
+   "id": "haikyuu-728",
+   "no": "HV-P03-099",
+   "rarity": "N",
+   "name": "…それで お前は何をやっている？",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1033"
+  },
+  {
+   "id": "haikyuu-729",
+   "no": "HV-P03-099",
+   "rarity": "NP",
+   "name": "…それで お前は何をやっている？",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1034"
+  },
+  {
+   "id": "haikyuu-1196",
+   "no": "HV-P04-087",
+   "rarity": "SP",
+   "name": "あ、キタ サーブトスいいかんじ",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1353"
+  },
+  {
+   "id": "haikyuu-1197",
+   "no": "HV-P04-088",
+   "rarity": "S",
+   "name": "ドンピシャ!!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1354"
+  },
+  {
+   "id": "haikyuu-1198",
+   "no": "HV-P04-089",
+   "rarity": "N",
+   "name": "3年間ありがとう!!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1355"
+  },
+  {
+   "id": "haikyuu-1199",
+   "no": "HV-P04-089",
+   "rarity": "NP",
+   "name": "3年間ありがとう!!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1356"
+  },
+  {
+   "id": "haikyuu-1200",
+   "no": "HV-P04-090",
+   "rarity": "R",
+   "name": "―上から…！",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1357"
+  },
+  {
+   "id": "haikyuu-1201",
+   "no": "HV-P04-091",
+   "rarity": "N",
+   "name": "それが俺達の「勝つスタイル」です",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1358"
+  },
+  {
+   "id": "haikyuu-1202",
+   "no": "HV-P04-092",
+   "rarity": "N",
+   "name": "なんつーか… 単純っスね",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1359"
+  },
+  {
+   "id": "haikyuu-1203",
+   "no": "HV-P04-092",
+   "rarity": "NP",
+   "name": "なんつーか… 単純っスね",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1360"
+  },
+  {
+   "id": "haikyuu-1204",
+   "no": "HV-P04-093",
+   "rarity": "R",
+   "name": "三咲 華",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1361"
+  },
+  {
+   "id": "haikyuu-1205",
+   "no": "HV-P04-093",
+   "rarity": "RP",
+   "name": "三咲 華",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1362"
+  },
+  {
+   "id": "haikyuu-1206",
+   "no": "HV-P04-094",
+   "rarity": "N",
+   "name": "栗林 るな",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1363"
+  },
+  {
+   "id": "haikyuu-1207",
+   "no": "HV-P04-095",
+   "rarity": "N",
+   "name": "「遊ぶには」「まず〝遊び場″が必要」",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1364"
+  },
+  {
+   "id": "haikyuu-1208",
+   "no": "HV-P04-096",
+   "rarity": "R",
+   "name": "中島ファミリー",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1365"
+  },
+  {
+   "id": "haikyuu-1209",
+   "no": "HV-P04-097",
+   "rarity": "N",
+   "name": "かつての \"小さな巨人\"に",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1366"
+  },
+  {
+   "id": "haikyuu-1068",
+   "no": "HV-P04-001",
+   "rarity": "S",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1225"
+  },
+  {
+   "id": "haikyuu-1069",
+   "no": "HV-P04-001",
+   "rarity": "SP",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1226"
+  },
+  {
+   "id": "haikyuu-1070",
+   "no": "HV-P04-002",
+   "rarity": "S",
+   "name": "影山 飛雄",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1227"
+  },
+  {
+   "id": "haikyuu-1071",
+   "no": "HV-P04-003",
+   "rarity": "N",
+   "name": "月島 蛍",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1228"
+  },
+  {
+   "id": "haikyuu-1072",
+   "no": "HV-P04-004",
+   "rarity": "S",
+   "name": "山口 忠",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1229"
+  },
+  {
+   "id": "haikyuu-1073",
+   "no": "HV-P04-004",
+   "rarity": "SP",
+   "name": "山口 忠",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1230"
+  },
+  {
+   "id": "haikyuu-1074",
+   "no": "HV-P04-005",
+   "rarity": "R",
+   "name": "西谷 夕",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1231"
+  },
+  {
+   "id": "haikyuu-1075",
+   "no": "HV-P04-005",
+   "rarity": "RA",
+   "name": "西谷 夕",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1232"
+  },
+  {
+   "id": "haikyuu-1076",
+   "no": "HV-P04-006",
+   "rarity": "N",
+   "name": "田中 龍之介",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1233"
+  },
+  {
+   "id": "haikyuu-1077",
+   "no": "HV-P04-006",
+   "rarity": "NA",
+   "name": "田中 龍之介",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1234"
+  },
+  {
+   "id": "haikyuu-1078",
+   "no": "HV-P04-007",
+   "rarity": "R",
+   "name": "縁下 力",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1235"
+  },
+  {
+   "id": "haikyuu-1079",
+   "no": "HV-P04-007",
+   "rarity": "RP",
+   "name": "縁下 力",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1236"
+  },
+  {
+   "id": "haikyuu-1080",
+   "no": "HV-P04-007",
+   "rarity": "RA",
+   "name": "縁下 力",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1237"
+  },
+  {
+   "id": "haikyuu-1081",
+   "no": "HV-P04-008",
+   "rarity": "秘",
+   "name": "澤村 大地",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1238"
+  },
+  {
+   "id": "haikyuu-1082",
+   "no": "HV-P04-009",
+   "rarity": "頂",
+   "name": "澤村 大地",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1239"
+  },
+  {
+   "id": "haikyuu-1083",
+   "no": "HV-P04-009",
+   "rarity": "頂P",
+   "name": "澤村 大地",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1240"
+  },
+  {
+   "id": "haikyuu-1084",
+   "no": "HV-P04-010",
+   "rarity": "秘",
+   "name": "菅原 孝支",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1241"
+  },
+  {
+   "id": "haikyuu-1085",
+   "no": "HV-P04-011",
+   "rarity": "頂",
+   "name": "菅原 孝支",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1242"
+  },
+  {
+   "id": "haikyuu-1086",
+   "no": "HV-P04-011",
+   "rarity": "頂P",
+   "name": "菅原 孝支",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1243"
+  },
+  {
+   "id": "haikyuu-1087",
+   "no": "HV-P04-012",
+   "rarity": "秘",
+   "name": "東峰 旭",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1244"
+  },
+  {
+   "id": "haikyuu-1088",
+   "no": "HV-P04-013",
+   "rarity": "頂",
+   "name": "東峰 旭",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1245"
+  },
+  {
+   "id": "haikyuu-1089",
+   "no": "HV-P04-013",
+   "rarity": "頂P",
+   "name": "東峰 旭",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1246"
+  },
+  {
+   "id": "haikyuu-1090",
+   "no": "HV-P04-014",
+   "rarity": "N",
+   "name": "道宮 結",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1247"
+  },
+  {
+   "id": "haikyuu-1091",
+   "no": "HV-P04-014",
+   "rarity": "NP",
+   "name": "道宮 結",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1248"
+  },
+  {
+   "id": "haikyuu-1092",
+   "no": "HV-P04-015",
+   "rarity": "秘",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1249"
+  },
+  {
+   "id": "haikyuu-1093",
+   "no": "HV-P04-016",
+   "rarity": "頂",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1250"
+  },
+  {
+   "id": "haikyuu-1094",
+   "no": "HV-P04-016",
+   "rarity": "頂P",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1251"
+  },
+  {
+   "id": "haikyuu-1095",
+   "no": "HV-P04-016",
+   "rarity": "頂A",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1252"
+  },
+  {
+   "id": "haikyuu-1097",
+   "no": "HV-P04-017",
+   "rarity": "極",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1254"
+  },
+  {
+   "id": "haikyuu-1098",
+   "no": "HV-P04-017",
+   "rarity": "極P",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1255"
+  },
+  {
+   "id": "haikyuu-1096",
+   "no": "HV-P04-017",
+   "rarity": "R",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1253"
+  },
+  {
+   "id": "haikyuu-1099",
+   "no": "HV-P04-018",
+   "rarity": "N",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1256"
+  },
+  {
+   "id": "haikyuu-1100",
+   "no": "HV-P04-018",
+   "rarity": "NA",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1257"
+  },
+  {
+   "id": "haikyuu-1101",
+   "no": "HV-P04-019",
+   "rarity": "秘",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1258"
+  },
+  {
+   "id": "haikyuu-1102",
+   "no": "HV-P04-020",
+   "rarity": "頂",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1259"
+  },
+  {
+   "id": "haikyuu-1103",
+   "no": "HV-P04-020",
+   "rarity": "頂P",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1260"
+  },
+  {
+   "id": "haikyuu-1104",
+   "no": "HV-P04-021",
+   "rarity": "R",
+   "name": "岩泉 一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1261"
+  },
+  {
+   "id": "haikyuu-1105",
+   "no": "HV-P04-022",
+   "rarity": "N",
+   "name": "金田一 勇太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1262"
+  },
+  {
+   "id": "haikyuu-1106",
+   "no": "HV-P04-023",
+   "rarity": "S",
+   "name": "松川 一静",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1263"
+  },
+  {
+   "id": "haikyuu-1107",
+   "no": "HV-P04-023",
+   "rarity": "SP",
+   "name": "松川 一静",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1264"
+  },
+  {
+   "id": "haikyuu-1108",
+   "no": "HV-P04-024",
+   "rarity": "N",
+   "name": "松川 一静",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1265"
+  },
+  {
+   "id": "haikyuu-1109",
+   "no": "HV-P04-025",
+   "rarity": "S",
+   "name": "花巻 貴大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1266"
+  },
+  {
+   "id": "haikyuu-1110",
+   "no": "HV-P04-025",
+   "rarity": "SP",
+   "name": "花巻 貴大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1267"
+  },
+  {
+   "id": "haikyuu-1111",
+   "no": "HV-P04-026",
+   "rarity": "N",
+   "name": "花巻 貴大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1268"
+  },
+  {
+   "id": "haikyuu-1112",
+   "no": "HV-P04-027",
+   "rarity": "R",
+   "name": "渡 親治",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1269"
+  },
+  {
+   "id": "haikyuu-1113",
+   "no": "HV-P04-027",
+   "rarity": "RP",
+   "name": "渡 親治",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1270"
+  },
+  {
+   "id": "haikyuu-1114",
+   "no": "HV-P04-028",
+   "rarity": "N",
+   "name": "矢巾 秀",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1271"
+  },
+  {
+   "id": "haikyuu-1115",
+   "no": "HV-P04-029",
+   "rarity": "R",
+   "name": "国見 英",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1272"
+  },
+  {
+   "id": "haikyuu-1116",
+   "no": "HV-P04-029",
+   "rarity": "RA",
+   "name": "国見 英",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1273"
+  },
+  {
+   "id": "haikyuu-1117",
+   "no": "HV-P04-030",
+   "rarity": "N",
+   "name": "京谷 賢太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1274"
+  },
+  {
+   "id": "haikyuu-1118",
+   "no": "HV-P04-030",
+   "rarity": "NA",
+   "name": "京谷 賢太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1275"
+  },
+  {
+   "id": "haikyuu-1119",
+   "no": "HV-P04-031",
+   "rarity": "N",
+   "name": "温田 兼生",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1276"
+  },
+  {
+   "id": "haikyuu-1120",
+   "no": "HV-P04-032",
+   "rarity": "S",
+   "name": "百沢 雄大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1277"
+  },
+  {
+   "id": "haikyuu-1121",
+   "no": "HV-P04-032",
+   "rarity": "SP",
+   "name": "百沢 雄大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1278"
+  },
+  {
+   "id": "haikyuu-1122",
+   "no": "HV-P04-032",
+   "rarity": "SA",
+   "name": "百沢 雄大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1279"
+  },
+  {
+   "id": "haikyuu-1123",
+   "no": "HV-P04-033",
+   "rarity": "N",
+   "name": "百沢 雄大",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1280"
+  },
+  {
+   "id": "haikyuu-1124",
+   "no": "HV-P04-034",
+   "rarity": "R",
+   "name": "古牧 譲",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1281"
+  },
+  {
+   "id": "haikyuu-1125",
+   "no": "HV-P04-034",
+   "rarity": "RP",
+   "name": "古牧 譲",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1282"
+  },
+  {
+   "id": "haikyuu-1126",
+   "no": "HV-P04-035",
+   "rarity": "R",
+   "name": "浅虫 快人",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1283"
+  },
+  {
+   "id": "haikyuu-1127",
+   "no": "HV-P04-036",
+   "rarity": "N",
+   "name": "南田 大志",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1284"
+  },
+  {
+   "id": "haikyuu-1128",
+   "no": "HV-P04-037",
+   "rarity": "N",
+   "name": "馬門 英治",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1285"
+  },
+  {
+   "id": "haikyuu-1129",
+   "no": "HV-P04-038",
+   "rarity": "N",
+   "name": "温川 良明",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1286"
+  },
+  {
+   "id": "haikyuu-1130",
+   "no": "HV-P04-039",
+   "rarity": "S",
+   "name": "照島 遊児",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1287"
+  },
+  {
+   "id": "haikyuu-1131",
+   "no": "HV-P04-039",
+   "rarity": "SP",
+   "name": "照島 遊児",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1288"
+  },
+  {
+   "id": "haikyuu-1132",
+   "no": "HV-P04-039",
+   "rarity": "SA",
+   "name": "照島 遊児",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1289"
+  },
+  {
+   "id": "haikyuu-1133",
+   "no": "HV-P04-040",
+   "rarity": "N",
+   "name": "照島 遊児",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1290"
+  },
+  {
+   "id": "haikyuu-1134",
+   "no": "HV-P04-041",
+   "rarity": "R",
+   "name": "母畑 和馬",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1291"
+  },
+  {
+   "id": "haikyuu-1135",
+   "no": "HV-P04-042",
+   "rarity": "R",
+   "name": "二岐 丈春",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1292"
+  },
+  {
+   "id": "haikyuu-1136",
+   "no": "HV-P04-043",
+   "rarity": "N",
+   "name": "東山 勝道",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1293"
+  },
+  {
+   "id": "haikyuu-1137",
+   "no": "HV-P04-044",
+   "rarity": "N",
+   "name": "沼尻 凛太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1294"
+  },
+  {
+   "id": "haikyuu-1138",
+   "no": "HV-P04-045",
+   "rarity": "N",
+   "name": "土湯 新",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1295"
+  },
+  {
+   "id": "haikyuu-1139",
+   "no": "HV-P04-046",
+   "rarity": "S",
+   "name": "中島 猛",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1296"
+  },
+  {
+   "id": "haikyuu-1140",
+   "no": "HV-P04-046",
+   "rarity": "SP",
+   "name": "中島 猛",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1297"
+  },
+  {
+   "id": "haikyuu-1141",
+   "no": "HV-P04-046",
+   "rarity": "SA",
+   "name": "中島 猛",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1298"
+  },
+  {
+   "id": "haikyuu-1142",
+   "no": "HV-P04-047",
+   "rarity": "N",
+   "name": "中島 猛",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1299"
+  },
+  {
+   "id": "haikyuu-1143",
+   "no": "HV-P04-048",
+   "rarity": "R",
+   "name": "川渡 瞬己",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1300"
+  },
+  {
+   "id": "haikyuu-1144",
+   "no": "HV-P04-048",
+   "rarity": "RP",
+   "name": "川渡 瞬己",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1301"
+  },
+  {
+   "id": "haikyuu-1145",
+   "no": "HV-P04-049",
+   "rarity": "R",
+   "name": "白石 優希",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1302"
+  },
+  {
+   "id": "haikyuu-1146",
+   "no": "HV-P04-050",
+   "rarity": "N",
+   "name": "花山 一雅",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1303"
+  },
+  {
+   "id": "haikyuu-1147",
+   "no": "HV-P04-051",
+   "rarity": "N",
+   "name": "鳴子 哲平",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1304"
+  },
+  {
+   "id": "haikyuu-1148",
+   "no": "HV-P04-052",
+   "rarity": "N",
+   "name": "秋保 和光",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1305"
+  },
+  {
+   "id": "haikyuu-1149",
+   "no": "HV-P04-053",
+   "rarity": "R",
+   "name": "黒尾 鉄朗",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1306"
+  },
+  {
+   "id": "haikyuu-1150",
+   "no": "HV-P04-054",
+   "rarity": "頂",
+   "name": "夜久 衛輔",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1307"
+  },
+  {
+   "id": "haikyuu-1151",
+   "no": "HV-P04-054",
+   "rarity": "頂P",
+   "name": "夜久 衛輔",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1308"
+  },
+  {
+   "id": "haikyuu-1152",
+   "no": "HV-P04-055",
+   "rarity": "R",
+   "name": "夜久 衛輔",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1309"
+  },
+  {
+   "id": "haikyuu-1153",
+   "no": "HV-P04-056",
+   "rarity": "R",
+   "name": "海 信行",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1310"
+  },
+  {
+   "id": "haikyuu-1154",
+   "no": "HV-P04-057",
+   "rarity": "N",
+   "name": "鎌先 靖志",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1311"
+  },
+  {
+   "id": "haikyuu-1155",
+   "no": "HV-P04-058",
+   "rarity": "N",
+   "name": "茂庭 要",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1312"
+  },
+  {
+   "id": "haikyuu-1156",
+   "no": "HV-P04-058",
+   "rarity": "NP",
+   "name": "茂庭 要",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1313"
+  },
+  {
+   "id": "haikyuu-1157",
+   "no": "HV-P04-059",
+   "rarity": "N",
+   "name": "笹谷 武仁",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1314"
+  },
+  {
+   "id": "haikyuu-1158",
+   "no": "HV-P04-060",
+   "rarity": "N",
+   "name": "牛島 若利",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1315"
+  },
+  {
+   "id": "haikyuu-1159",
+   "no": "HV-P04-061",
+   "rarity": "N",
+   "name": "天童 覚",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1316"
+  },
+  {
+   "id": "haikyuu-1160",
+   "no": "HV-P04-062",
+   "rarity": "N",
+   "name": "大平 獅音",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1317"
+  },
+  {
+   "id": "haikyuu-1161",
+   "no": "HV-P04-062",
+   "rarity": "NP",
+   "name": "大平 獅音",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1318"
+  },
+  {
+   "id": "haikyuu-1162",
+   "no": "HV-P04-063",
+   "rarity": "N",
+   "name": "木兎 光太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1319"
+  },
+  {
+   "id": "haikyuu-1163",
+   "no": "HV-P04-064",
+   "rarity": "N",
+   "name": "木葉 秋紀",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1320"
+  },
+  {
+   "id": "haikyuu-1164",
+   "no": "HV-P04-065",
+   "rarity": "N",
+   "name": "猿杙 大和",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1321"
+  },
+  {
+   "id": "haikyuu-1165",
+   "no": "HV-P04-066",
+   "rarity": "N",
+   "name": "小見 春樹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1322"
+  },
+  {
+   "id": "haikyuu-1166",
+   "no": "HV-P04-066",
+   "rarity": "NP",
+   "name": "小見 春樹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1323"
+  },
+  {
+   "id": "haikyuu-1167",
+   "no": "HV-P04-067",
+   "rarity": "N",
+   "name": "鷲尾 辰生",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1324"
+  },
+  {
+   "id": "haikyuu-1168",
+   "no": "HV-P04-068",
+   "rarity": "S",
+   "name": "宮 侑",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1325"
+  },
+  {
+   "id": "haikyuu-1169",
+   "no": "HV-P04-069",
+   "rarity": "N",
+   "name": "宮 治",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1326"
+  },
+  {
+   "id": "haikyuu-1170",
+   "no": "HV-P04-070",
+   "rarity": "頂",
+   "name": "北 信介",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1327"
+  },
+  {
+   "id": "haikyuu-1171",
+   "no": "HV-P04-070",
+   "rarity": "頂P",
+   "name": "北 信介",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1328"
+  },
+  {
+   "id": "haikyuu-1172",
+   "no": "HV-P04-071",
+   "rarity": "R",
+   "name": "角名 倫太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1329"
+  },
+  {
+   "id": "haikyuu-1173",
+   "no": "HV-P04-072",
+   "rarity": "R",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1330"
+  },
+  {
+   "id": "haikyuu-1174",
+   "no": "HV-P04-072",
+   "rarity": "RP",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1331"
+  },
+  {
+   "id": "haikyuu-1175",
+   "no": "HV-P04-072",
+   "rarity": "RA",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1332"
+  },
+  {
+   "id": "haikyuu-1176",
+   "no": "HV-P04-073",
+   "rarity": "N",
+   "name": "黄金川 貫至",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1333"
+  },
+  {
+   "id": "haikyuu-1177",
+   "no": "HV-P04-073",
+   "rarity": "NA",
+   "name": "黄金川 貫至",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1334"
+  },
+  {
+   "id": "haikyuu-1178",
+   "no": "HV-P04-074",
+   "rarity": "S",
+   "name": "五色 工",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1335"
+  },
+  {
+   "id": "haikyuu-1179",
+   "no": "HV-P04-074",
+   "rarity": "SA",
+   "name": "五色 工",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1336"
+  },
+  {
+   "id": "haikyuu-1180",
+   "no": "HV-P04-075",
+   "rarity": "R",
+   "name": "影山 飛雄",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1337"
+  },
+  {
+   "id": "haikyuu-1181",
+   "no": "HV-P04-075",
+   "rarity": "RA",
+   "name": "影山 飛雄",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1338"
+  },
+  {
+   "id": "haikyuu-1182",
+   "no": "HV-P04-076",
+   "rarity": "R",
+   "name": "星海 光来",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1339"
+  },
+  {
+   "id": "haikyuu-1183",
+   "no": "HV-P04-077",
+   "rarity": "S",
+   "name": "佐久早 聖臣",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1340"
+  },
+  {
+   "id": "haikyuu-1184",
+   "no": "HV-P04-078",
+   "rarity": "S",
+   "name": "嶋田 誠",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1341"
+  },
+  {
+   "id": "haikyuu-1185",
+   "no": "HV-P04-079",
+   "rarity": "R",
+   "name": "滝ノ上 祐輔",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1342"
+  },
+  {
+   "id": "haikyuu-1186",
+   "no": "HV-P04-079",
+   "rarity": "RA",
+   "name": "滝ノ上 祐輔",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1343"
+  },
+  {
+   "id": "haikyuu-1187",
+   "no": "HV-P04-080",
+   "rarity": "N",
+   "name": "内沢 英紀",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1344"
+  },
+  {
+   "id": "haikyuu-1188",
+   "no": "HV-P04-081",
+   "rarity": "N",
+   "name": "森 行成",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1345"
+  },
+  {
+   "id": "haikyuu-1189",
+   "no": "HV-P04-082",
+   "rarity": "S",
+   "name": "…これで スタートラインだ…!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1346"
+  },
+  {
+   "id": "haikyuu-1210",
+   "no": "HV-P04-098",
+   "rarity": "N",
+   "name": "粘りの和久南 こっからが真骨頂だぜェー！！",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1367"
+  },
+  {
+   "id": "haikyuu-1211",
+   "no": "HV-P04-099",
+   "rarity": "S",
+   "name": "この位置 頃合い この角度",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1368"
+  },
+  {
+   "id": "haikyuu-1212",
+   "no": "HV-P04-099",
+   "rarity": "SP",
+   "name": "この位置 頃合い この角度",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1369"
+  },
+  {
+   "id": "haikyuu-1213",
+   "no": "HV-P04-100",
+   "rarity": "N",
+   "name": "勝てよ…! 俺達の分も!!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1370"
+  },
+  {
+   "id": "haikyuu-1214",
+   "no": "HV-P04-100",
+   "rarity": "NP",
+   "name": "勝てよ…! 俺達の分も!!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1371"
+  },
+  {
+   "id": "haikyuu-1215",
+   "no": "HV-P04-101",
+   "rarity": "N",
+   "name": "おっさんも本気出しちゃうんだぜ",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1372"
+  },
+  {
+   "id": "haikyuu-1190",
+   "no": "HV-P04-082",
+   "rarity": "SP",
+   "name": "…これで スタートラインだ…!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1347"
+  },
+  {
+   "id": "haikyuu-1191",
+   "no": "HV-P04-083",
+   "rarity": "N",
+   "name": "戦術的ワンポイントツーセッター!!!",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1348"
+  },
+  {
+   "id": "haikyuu-1192",
+   "no": "HV-P04-084",
+   "rarity": "R",
+   "name": "負けねえよ 俺達は",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1349"
+  },
+  {
+   "id": "haikyuu-1193",
+   "no": "HV-P04-085",
+   "rarity": "N",
+   "name": "溝口 貞幸",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1350"
+  },
+  {
+   "id": "haikyuu-1194",
+   "no": "HV-P04-086",
+   "rarity": "R",
+   "name": "それは得体の知れないものとなる",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1351"
+  },
+  {
+   "id": "haikyuu-1195",
+   "no": "HV-P04-087",
+   "rarity": "S",
+   "name": "あ、キタ サーブトスいいかんじ",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1352"
+  },
+  {
+   "id": "haikyuu-576",
+   "no": "HV-PR-057",
+   "rarity": "P",
+   "name": "着地上手組。",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-881"
+  },
+  {
+   "id": "haikyuu-577",
+   "no": "HV-PR-058",
+   "rarity": "P",
+   "name": "黒尾・山本",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-882"
+  },
+  {
+   "id": "haikyuu-578",
+   "no": "HV-PR-059",
+   "rarity": "P",
+   "name": "宮・古森",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-883"
+  },
+  {
+   "id": "haikyuu-579",
+   "no": "HV-PR-060",
+   "rarity": "P",
+   "name": "日向・黄金川",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-884"
+  },
+  {
+   "id": "haikyuu-580",
+   "no": "HV-PR-061",
+   "rarity": "P",
+   "name": "国見・五色",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-885"
+  },
+  {
+   "id": "haikyuu-581",
+   "no": "HV-PR-062",
+   "rarity": "P",
+   "name": "灰羽・木兎",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-886"
+  },
+  {
+   "id": "haikyuu-582",
+   "no": "HV-PR-063",
+   "rarity": "P",
+   "name": "ジャンバル最高!!",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-887"
+  },
+  {
+   "id": "haikyuu-730",
+   "no": "HV-PR-064",
+   "rarity": "P",
+   "name": "日向 翔陽",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1035"
+  },
+  {
+   "id": "haikyuu-731",
+   "no": "HV-PR-065",
+   "rarity": "P",
+   "name": "田中 龍之介",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1036"
+  },
+  {
+   "id": "haikyuu-732",
+   "no": "HV-PR-066",
+   "rarity": "P",
+   "name": "及川 徹",
+   "created": "2026-08-31",
+   "officialTwin": "haikyuu-1037"
+  },
+  {
+   "id": "haikyuu-1051",
+   "no": "HV-PR-069",
+   "rarity": "P",
+   "name": "及川・金田一",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1399"
+  },
+  {
+   "id": "haikyuu-1052",
+   "no": "HV-PR-070",
+   "rarity": "P",
+   "name": "青根・二口",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1400"
+  },
+  {
+   "id": "haikyuu-1053",
+   "no": "HV-PR-071",
+   "rarity": "P",
+   "name": "菅原 孝支",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1401"
+  },
+  {
+   "id": "haikyuu-1054",
+   "no": "HV-PR-072",
+   "rarity": "P",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1402"
+  },
+  {
+   "id": "haikyuu-1055",
+   "no": "HV-PR-073",
+   "rarity": "P",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1403"
+  },
+  {
+   "id": "haikyuu-1056",
+   "no": "HV-PR-074",
+   "rarity": "P",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1404"
+  },
+  {
+   "id": "haikyuu-1057",
+   "no": "HV-PR-075",
+   "rarity": "P",
+   "name": "孤爪 研磨",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1405"
+  },
+  {
+   "id": "haikyuu-1058",
+   "no": "HV-PR-076",
+   "rarity": "P",
+   "name": "及川 徹",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1406"
+  },
+  {
+   "id": "haikyuu-1059",
+   "no": "HV-PR-077",
+   "rarity": "P",
+   "name": "木兎 光太郎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1407"
+  },
+  {
+   "id": "haikyuu-1060",
+   "no": "HV-PR-078",
+   "rarity": "P",
+   "name": "挑戦者たち",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1408"
+  },
+  {
+   "id": "haikyuu-1061",
+   "no": "HV-PR-079",
+   "rarity": "P",
+   "name": "山口 忠",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1409"
+  },
+  {
+   "id": "haikyuu-1062",
+   "no": "HV-PR-080",
+   "rarity": "P",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1410"
+  },
+  {
+   "id": "haikyuu-1063",
+   "no": "HV-PR-080",
+   "rarity": "PR",
+   "name": "日向 翔陽",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1411"
+  },
+  {
+   "id": "haikyuu-1064",
+   "no": "HV-PR-081",
+   "rarity": "P",
+   "name": "佐久早 聖臣",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1412"
+  },
+  {
+   "id": "haikyuu-1065",
+   "no": "HV-PR-082",
+   "rarity": "P",
+   "name": "山本 猛虎",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1413"
+  },
+  {
+   "id": "haikyuu-1066",
+   "no": "HV-PR-083",
+   "rarity": "P",
+   "name": "青根 高伸",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1414"
+  },
+  {
+   "id": "haikyuu-1067",
+   "no": "HV-PR-084",
+   "rarity": "P",
+   "name": "俺は負けるわけにはいかねえんだ",
+   "created": "2026-10-17",
+   "officialTwin": "haikyuu-1415"
+  },
+  {
+   "id": "haikyuu-1045",
+   "no": "HV-PR-074",
+   "rarity": "P",
+   "name": "日向 翔陽",
+   "created": "2026-10-11",
+   "officialTwin": "haikyuu-1404"
+  },
+  {
+   "id": "haikyuu-1046",
+   "no": "HV-PR-075",
+   "rarity": "P",
+   "name": "孤爪 研磨",
+   "created": "2026-10-11",
+   "officialTwin": "haikyuu-1405"
+  },
+  {
+   "id": "haikyuu-1047",
+   "no": "HV-PR-076",
+   "rarity": "P",
+   "name": "及川 徹",
+   "created": "2026-10-11",
+   "officialTwin": "haikyuu-1406"
+  },
+  {
+   "id": "haikyuu-1048",
+   "no": "HV-PR-077",
+   "rarity": "P",
+   "name": "木兎 光太郎",
+   "created": "2026-10-11",
+   "officialTwin": "haikyuu-1407"
+  },
+  {
+   "id": "haikyuu-1049",
+   "no": "HV-PR-078",
+   "rarity": "P",
+   "name": "挑戦者たち",
+   "created": "2026-10-11",
+   "officialTwin": "haikyuu-1408"
+  },
+  {
+   "id": "haikyuu-1050",
+   "no": "HV-PR-079",
+   "rarity": "P",
+   "name": "山口 忠",
+   "created": "2026-10-11",
+   "officialTwin": "haikyuu-1409"
+  }
+ ],
+ "fixes": [
+  {
+   "id": "haikyuu-1225",
+   "stored": {
+    "no": "HV-D04-008",
+    "rarity": "D",
+    "name": "渡 親治"
+   },
+   "official": {
+    "no": "HV-P04-001",
+    "rarity": "S",
+    "name": "日向 翔陽"
+   }
+  },
+  {
+   "id": "haikyuu-1226",
+   "stored": {
+    "no": "HV-D04-009",
+    "rarity": "D",
+    "name": "矢巾 秀"
+   },
+   "official": {
+    "no": "HV-P04-001",
+    "rarity": "SP",
+    "name": "日向 翔陽"
+   }
+  },
+  {
+   "id": "haikyuu-1227",
+   "stored": {
+    "no": "HV-D04-010",
+    "rarity": "D",
+    "name": "国見 英"
+   },
+   "official": {
+    "no": "HV-P04-002",
+    "rarity": "S",
+    "name": "影山 飛雄"
+   }
+  },
+  {
+   "id": "haikyuu-1228",
+   "stored": {
+    "no": "HV-D04-011",
+    "rarity": "D",
+    "name": "京谷 賢太郎"
+   },
+   "official": {
+    "no": "HV-P04-003",
+    "rarity": "N",
+    "name": "月島 蛍"
+   }
+  },
+  {
+   "id": "haikyuu-1229",
+   "stored": {
+    "no": "HV-D04-012",
+    "rarity": "D",
+    "name": "…残念ながら―― お前は決めるに決まっている"
+   },
+   "official": {
+    "no": "HV-P04-004",
+    "rarity": "S",
+    "name": "山口 忠"
+   }
+  },
+  {
+   "id": "haikyuu-1230",
+   "stored": {
+    "no": "HV-D04-013",
+    "rarity": "D",
+    "name": "さすがお前らしっかりしすぎて主将悲しい!!"
+   },
+   "official": {
+    "no": "HV-P04-004",
+    "rarity": "SP",
+    "name": "山口 忠"
+   }
+  }
+ ]
+}

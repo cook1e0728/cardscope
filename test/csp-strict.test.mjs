@@ -5,30 +5,16 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 
+import { importTestServer } from './helpers/test-server.mjs';
+
 // Strict script CSP: no 'unsafe-inline' in script-src, no inline event-handler attributes anywhere, inline <script> blocks allowed by SHA-256 only.
 const root = new URL('../', import.meta.url);
-const FETCH_BAD_PORTS = new Set([1,7,9,11,13,15,17,19,20,21,22,23,25,37,42,43,53,69,77,79,87,95,101,102,103,104,109,110,111,113,115,117,119,123,135,137,139,143,161,179,389,427,465,512,513,514,515,526,530,531,532,540,548,554,556,563,587,601,636,989,990,993,995,1719,1720,1723,2049,3659,4045,5060,5061,6000,6566,6665,6666,6667,6668,6669,6697,10080]);
-async function freePort() {
-  for (;;) {
-    const probe = createServer();
-    await new Promise((resolve, reject) => { probe.once('error', reject); probe.listen(0, '127.0.0.1', resolve); });
-    const { port } = probe.address();
-    await new Promise(resolve => probe.close(resolve));
-    if (!FETCH_BAD_PORTS.has(port)) return port;
-  }
-}
 async function withServer(run) {
-  const keys = ['PORT', 'CATALOG_SYNC_ON_START', 'CATALOG_WARM_ON_START', 'SUPABASE_URL', 'SUPABASE_SERVICE_KEY'], previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
-  let app;
+  const started = await importTestServer('csp-strict', { env: { SUPABASE_URL: undefined, SUPABASE_SERVICE_KEY: undefined } });
   try {
-    Object.assign(process.env, { PORT: String(await freePort()), CATALOG_SYNC_ON_START: 'false', CATALOG_WARM_ON_START: 'false' });
-    delete process.env.SUPABASE_URL; delete process.env.SUPABASE_SERVICE_KEY;
-    ({ server: app } = await import('../server.mjs?csp-strict'));
-    if (!app.listening) await new Promise(resolve => app.once('listening', resolve));
-    return await run('http://127.0.0.1:' + app.address().port);
+    return await run(started.baseUrl);
   } finally {
-    for (const key of keys) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; }
-    if (app?.listening) await new Promise(resolve => app.close(resolve));
+    await started.stop();
   }
 }
 const executableScripts = html => [...html.matchAll(/<script(?![^>]*\s(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
@@ -76,6 +62,23 @@ function fakeDocument() {
   return { listeners, querySelectorAll: () => [], addEventListener: (type, fn, capture) => listeners.push({ type, fn, capture: Boolean(capture) }), dispatch: (type, event) => listeners.filter(l => l.type === type).forEach(l => l.fn(event)) };
 }
 
+test('loadWhenNear: 快捲到才換上真正的圖片網址，每張只換一次；沒有 IntersectionObserver 就直接載', async () => {
+  const source = await readFile(new URL('ui-actions.js', root), 'utf8');
+  const image = src => ({ dataset: { src }, src: '', getAttribute: name => ({ width: '220', height: '307' })[name], removeAttribute(name) { if (name === 'data-src') delete this.dataset.src; } });
+  const load = Observer => { const window = {}; vm.runInContext(source, vm.createContext({ document: fakeDocument(), window, ...(Observer ? { IntersectionObserver: Observer } : {}) })); return window.loadWhenNear; };
+  let seen;
+  class Observer { constructor(fn, options) { this.fn = fn; this.options = options; this.targets = new Set(); seen = this; } observe(x) { this.targets.add(x); } unobserve(x) { this.targets.delete(x); } }
+  const near = image('https://x/near.png'), far = image('https://x/far.png');
+  load(Observer)({ querySelectorAll: () => [near, far] }, '0px');
+  assert.equal(seen.options.rootMargin, '0px'); assert.match(near.src, /^data:image\/svg\+xml,.*viewBox='0 0 220 307'/, '同比例佔位，版面不跳動');
+  seen.fn([{ target: near, isIntersecting: true }, { target: far, isIntersecting: false }]);
+  assert.equal(near.src, 'https://x/near.png'); assert.equal(near.dataset.src, undefined); assert.match(far.src, /^data:/); assert.deepEqual([...seen.targets], [far]);
+  const again = image('https://x/near.png'), next = load(Observer); next({ querySelectorAll: () => [again] }); seen.fn([{ target: again, isIntersecting: true }]);
+  const repaint = image('https://x/near.png'); next({ querySelectorAll: () => [repaint] }); assert.equal(repaint.src, 'https://x/near.png', '載過的圖重畫時直接換上，不閃');
+  const old = image('https://x/old.png'); load(null)({ querySelectorAll: () => [old] }); assert.equal(old.src, 'https://x/old.png');
+  assert.doesNotThrow(() => load(Observer)(null));
+});
+
 test('ui-actions.js: data-do clicks reach the current window function; unknown actions and non-functions are ignored; image errors are handled in the capture phase', async () => {
   const document = fakeDocument(), calls = [], timers = [], window = { choose: id => calls.push(['choose', id]), openCard: id => calls.push(['openCard', id]), openProduct: id => calls.push(['openProduct', id]), chooseProductCategory: id => calls.push(['cat', id]), alert: () => calls.push(['BAD']) };
   vm.runInContext(await readFile(new URL('ui-actions.js', root), 'utf8'), vm.createContext({ document, window, setTimeout: (fn, ms) => timers.push([fn, ms]), Object }));
@@ -108,7 +111,7 @@ test('ui-actions.js: data-do clicks reach the current window function; unknown a
 
 test('card images: the first failure waits 1.5 s and retries with retry=1, then the fallbacks, then 圖片待補; a load clears the hidden state', async () => {
   const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8'), start = ui.indexOf('function cardImageFailed'), end = ui.indexOf('function resilientImage');
-  const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: (fn, ms) => timers.push([fn, ms]), JSON, e: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'), displayImageUrl: url => url, missingImageMarkup: () => '<span>none</span>' });
+  const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: (fn, ms) => timers.push([fn, ms]), JSON, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, e: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'), displayImageUrl: url => url, missingImageMarkup: () => '<span>none</span>' });
   vm.runInContext(ui.slice(start, end), sandbox);
   vm.runInContext(ui.slice(end, ui.indexOf('function installViewToggle')), sandbox);
   const markup = vm.runInContext("resilientImage('https://asia.pokemon-card.com/tw/card-img/a.png','測試卡','待補',{fallbacks:['/jp.png','/jp2.png']})", sandbox);
@@ -128,8 +131,13 @@ test('card images: the first failure waits 1.5 s and retries with retry=1, then 
   fail(img); assert.equal(img.src, '/jp.png', 'the retry failed too: the fallback list takes over'); assert.equal(timers.length, 1, 'no second retry');
   fail(img); assert.equal(img.src, '/jp2.png');
   fail(img); assert.deepEqual([img.hidden, img.nextElementSibling.hidden, sample.hidden], [true, false, true], 'everything failed: 圖片待補 is shown and the SAMPLE mark is hidden');
-  const withQuery = { dataset: { imgError: 'card' }, src: 'https://x/api/images/onepiece?url=a', style: {}, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
-  fail(withQuery); timers.at(-1)[0](); assert.equal(withQuery.src, 'https://x/api/images/onepiece?url=a&retry=1');
+  const withQuery = { dataset: { imgError: 'card' }, src: 'https://x/api/images/other?url=a', style: {}, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
+  fail(withQuery); timers.at(-1)[0](); assert.equal(withQuery.src, 'https://x/api/images/other?url=a&retry=1');
+  const proxyImg = { dataset: { imgError: 'card' }, src: 'https://x/api/images/onepiece?url=a', style: {}, hidden: false, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
+  const timersBeforeProxy = timers.length;
+  fail(proxyImg);
+  assert.equal(timers.length, timersBeforeProxy, '航海王代理網址不再排程 1.5 秒重試');
+  assert.deepEqual([proxyImg.hidden, proxyImg.nextElementSibling.hidden], [true, false]);
   const other = { dataset: {}, style: { visibility: 'hidden' } }; settle(other); fail(other); assert.equal(other.style.visibility, 'hidden', 'other images are left alone');
 });
 

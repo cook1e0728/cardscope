@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ebayQuery, titleHasNumber, normalizeCardNumber, summarizeListing, createEbayListings, isAltArt, pickListings } from '../providers/ebay-listings.mjs';
+import { ebayQuery, titleHasNumber, normalizeCardNumber, summarizeListing, createEbayListings, isAltArt, pickListings, pickTier, ebayTierQueries } from '../providers/ebay-listings.mjs';
 
 const item = (over = {}) => ({
   itemId: 'v1|123|0', title: 'Pokemon Pikachu 025/165 SV2a 151 NM', price: { value: '4.50', currency: 'USD' }, condition: 'Near Mint or Better',
@@ -217,4 +217,52 @@ test('卡名含雙引號或中文引號時先轉空白再組查詢，結果不�
   // 只有引號或其他非法字元仍拒查
   assert.equal(ebayQuery({ name: '""', number: 'SFN/S108-001' }), null);
   assert.equal(ebayQuery({ name: 'Frieren "<b>"', number: 'SFN/S108-001' }), null);
+});
+
+test('ADR 0063: tier queries are graded once plus raw NM and LP, all sorted by eBay price', () => {
+  const plans = ebayTierQueries(ebayQuery({ name: 'Charizard ex', number: '199/165' }));
+  assert.deepEqual(plans.map(p => p.tiers), [['psa10', 'bgs10'], ['nm'], ['lp']]);
+  assert.ok(plans.every(p => p.params.sort === 'price' && p.params.category_ids === '183454'));
+  assert.equal(plans[0].params.filter, 'buyingOptions:{FIXED_PRICE},conditionIds:{2750}');
+  assert.equal(plans[1].params.aspect_filter, 'categoryId:183454,Card Condition:{Near Mint or Better}');
+  assert.equal(plans[2].params.aspect_filter, 'categoryId:183454,Card Condition:{Lightly Played (Excellent)}');
+});
+
+test('ADR 0063: pickTier checks the grade in the title, drops junk and foreign printings, keeps eBay order', () => {
+  const rows = titles => ({ itemSummaries: titles.map((title, i) => item({ itemId: String(i), title })) });
+  const graded = rows(['Charizard ex 199/165 PSA 8 151', 'PSA 10 Charizard ex 199/165 GEM MINT', 'BGS Pristine 10 Black Label Charizard ex 199/165', 'Charizard ex 199/165 PSA 10 Japanese', 'Charizard ex 199/165 BGS 9.5', 'PSA GEM MT 10 Charizard 199/165', 'Charizard ex 199/165 BGS 9.5 All 9.5 Subgrades PSA 10', 'Charizard ex 199/165 TAG 10 GLOBAL RANK #1 PSA 10 BGS 10']);
+  assert.deepEqual(pickTier(graded, '199/165', { tier: 'psa10' }).map(r => r.itemId), ['1', '5']);
+  const bgs = pickTier(graded, '199/165', { tier: 'bgs10' });
+  assert.deepEqual(bgs.map(r => [r.itemId, r.blackLabel]), [['2', true]]);
+  const raw = rows(['Charizard ex 199/165 CREDIT CARD SKIN', 'Charizard ex 199/165 Gold Metal Card', 'Charizard ex 199/165 Art Insert for PSA No Card', 'Charizard ex 199/165 Custom', 'Charizard ex 199/165 151 LP', 'Charizard ex 199/165 Full Art (Keychain)', 'Charizard ex 199/165 SIR - 9-Pocket Binder Page', 'Charizard ex 199/165 151 NM', 'Charizard ex 199/165 PSA 10']);
+  assert.deepEqual(pickTier(raw, '199/165', { tier: 'nm' }).map(r => r.itemId), ['4', '7']);
+});
+
+test('ADR 0063: without a denominator the title must also carry the card name, and non-English printings are dropped', () => {
+  const body = { itemSummaries: ['Honchkrow V 161 Brilliant Stars NM', 'Umbreon ex 161/131 Holo', 'Pokemon PRE PT Portuguese SIR #161 Umbreon ex PSA 10', 'Umbreon ex 161 PSA 10'].map((title, i) => item({ itemId: String(i), title })) };
+  assert.deepEqual(pickTier(body, '161', { tier: 'nm', name: 'Umbreon ex' }).map(r => r.itemId), ['1']);
+  assert.deepEqual(pickTier(body, '161', { tier: 'psa10', name: 'Umbreon ex' }).map(r => r.itemId), ['3']);
+});
+
+test('ADR 0063: art inserts, gold foil fakes, cracked slabs, mixed grades and short language codes are dropped', () => {
+  const body = { itemSummaries: ['Lugia V 186/195 Pokemon Extended Artwork For PSA CGC BGS', 'Lugia V 186/195 GOLD FOIL Collectible', 'Lugia V 186/195 Silver Tempest NM', 'Lugia V 186/195 PSA 9 ENGLISH (PSA 10 quality)', 'Lugia V 186/195 Cracked Slab PSA 10', 'Lugia V 186/195 ITA PSA 10', 'Lugia V 186/195 Silver Tempest PSA 10'].map((title, i) => item({ itemId: String(i), title })) };
+  assert.deepEqual(pickTier(body, '186/195', { tier: 'nm', name: 'Lugia V' }).map(r => r.itemId), ['2']);
+  assert.deepEqual(pickTier(body, '186/195', { tier: 'psa10', name: 'Lugia V' }).map(r => r.itemId), ['6']);
+});
+
+test('ADR 0063: a suffix the card name lacks (VMAX, GX) means another card', () => {
+  const body = { itemSummaries: ['The Pokémon Company Blastoise VMAX Full Art Gold Holo 2/102', 'Blastoise 2/102 Celebrations Classic Collection Holo', 'Espeon EX 155/131'].map((title, i) => item({ itemId: String(i), title })) };
+  assert.deepEqual(pickTier(body, '2/102', { tier: 'nm', name: 'Blastoise' }).map(r => r.itemId), ['1']);
+  assert.deepEqual(pickTier(body, '155/131', { tier: 'nm', name: 'Espeon ex' }).map(r => r.itemId), ['2']);
+});
+
+test('ADR 0063: jp mode keeps only Japanese listings; English mode drops them; EX as a condition word and gold cards stay', () => {
+  const body = { itemSummaries: ['PSA 10 Ralts 083/078 Art Rare Holo Japanese', 'Ralts 083/078 SV1S Japanese NM', 'Ralts 083/078 NM', 'Ralts 083/078 Japanese PT'].map((title, i) => item({ itemId: String(i), title })) };
+  assert.deepEqual(pickTier(body, '083/078', { tier: 'nm', name: 'Ralts', japanese: true }).map(r => r.itemId), ['1']);
+  assert.deepEqual(pickTier(body, '083/078', { tier: 'psa10', name: 'Ralts', japanese: true }).map(r => r.itemId), ['0']);
+  assert.deepEqual(pickTier(body, '083/078', { tier: 'nm', name: 'Ralts' }).map(r => r.itemId), ['2']);
+  const raw = { itemSummaries: ['Charizard 4/102 Base Set EX condition', 'Charizard 4/102 Gold Card in sleeve', 'Mewtwo 4/102'].map((title, i) => item({ itemId: String(i), title })) };
+  assert.deepEqual(pickTier(raw, '4/102', { tier: 'lp', name: 'Charizard' }).map(r => r.itemId), ['0', '1']);
+  assert.deepEqual(pickTier(raw, '4/102', { tier: 'nm', name: 'Mew' }).map(r => r.itemId), []);
+  assert.equal(ebayQuery({ name: 'Ralts', number: '083/078', jp: true }).key.endsWith('|jp'), true);
 });

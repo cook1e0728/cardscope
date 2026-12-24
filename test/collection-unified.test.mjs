@@ -13,10 +13,12 @@ const CS = win.CollectionStore;
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
+const tStub = (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k;
+
 function collection({ stored = {}, legacy = [], watchlist = {}, confirmAnswer = true, failWrites = false } = {}) {
   const storage = new Map(Object.entries(stored)), asked = [];
   const sandbox = vm.createContext({
-    CS, watchlist, watchlistMeta: {}, legacyFavoriteIds: legacy, renderedCards: new Map(), currentCardRows: [], asked, repaints: [], repaintCollected: (...args) => { sandbox.repaints.push(args); sandbox.renderDetailCollect(); },
+    CS, t: tStub, e: esc, watchlist, watchlistMeta: {}, legacyFavoriteIds: legacy, renderedCards: new Map(), currentCardRows: [], asked, repaints: [], repaintCollected: (...args) => { sandbox.repaints.push(args); sandbox.renderDetailCollect(); },
     uiLocal: { get: (key, fallback) => storage.get(key) || fallback, set: (key, value) => { if (failWrites) return false; storage.set(key, value); return true; } },
     name: card => card.nameZh, cards() {}, renderDetailCollect() {}, showCollectionToast() {}, allKnownCards: () => [], cardSnapshot: (card, key) => ({ id: key, nameZh: card.nameZh }),
     confirm: message => { asked.push(message); return confirmAnswer; }
@@ -90,10 +92,10 @@ test('one count everywhere: 款數 and 張數 come from quantity only, so the fi
 
 test('collection page: wall rows keep the saved snapshot, the side list counts only games that are known, and version labels follow the game', () => {
   assert.match(ui, /choiceLabels\(meta\.choices\|\|\[\],meta\.game\)/);
-  assert.match(ui, /bindPriceTrend\(c\.game,m,c\)/);
+  assert.match(ui, /bindPriceTrend\(c\.game,m,c/);
   assert.doesNotMatch(ui, /最近瀏覽系列|collStatRecent|recentSeriesCount|collectionGameCount/);
   const meta = { a: { v: 1, game: 'pokemon', region: 'JP', seriesId: 's1', nameZh: '皮卡丘', officialCardNumber: '025', rarity: 'RR', image: 'https://x.test/a.png', version: '版本 2' }, b: { v: 1, game: 'onepiece' }, c: {} };
-  const sandbox = vm.createContext({ collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });
+  const sandbox = vm.createContext({ t: tStub, collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });
   vm.runInContext(between('const collectionGameName', 'window.collectionFilterLabel'), sandbox);
   const run = code => vm.runInContext(code, sandbox);
   const rows = ['a', 'b', 'c'].map(id => run(`collectionWallRow({id:'${id}'})`));
@@ -116,7 +118,7 @@ test('collection page: wall rows keep the saved snapshot, the side list counts o
 // --- detail page: 收錄版本
 const lnSource = html.match(/ln=l=>.*?(?=,original=)/)[0];
 const detail = vm.createContext({
-  e: esc, C: { series: [
+  e: esc, t: tStub, C: { series: [
     { id: 'pokemon-official-tw-m4', nameZh: '忍者飛旋', officialCode: 'M4', region: 'TW' },
     { id: 'pokemon-tcgdex-ja-m4', nameJa: 'ニンジャスピナー', officialCode: 'M4', region: 'JP' }
   ] },
@@ -147,9 +149,9 @@ test('收錄版本: the series name follows the displayed printing, never the Ta
   const tw = { id: 'pokemon-official-tw-m4', nameZh: '忍者飛旋', officialCode: 'M4', region: 'TW' };
   const jp = { seriesId: 'pokemon-tcgdex-ja-m4', region: 'JP', localSetCode: 'M4' };
   const out = run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify(jp)})`);
-  assert.match(out, /ニンジャスピナー（日版・M4）/);
+  assert.match(out, /ニンジャスピナー<span class="nowrap">（日版・M4）/);
   assert.doesNotMatch(out, /忍者飛旋|台版/);
-  assert.match(run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify({ seriesId: tw.id, region: 'TW' })})`), /忍者飛旋（台版・M4）/);
+  assert.match(run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify({ seriesId: tw.id, region: 'TW' })})`), /忍者飛旋<span class="nowrap">（台版・M4）/);
   const unknown = run(`detailInfoMeta(${JSON.stringify({ game: 'pokemon', series: tw })},[],${JSON.stringify({ seriesId: 'not-in-catalog', region: 'JP', localSetCode: 'M4' })})`);
   assert.match(unknown, /系列待補（日版・M4）/, 'a series the catalog cannot name is said to be missing, not replaced by the Taiwan name');
   assert.doesNotMatch(unknown, /忍者飛旋/);
@@ -161,32 +163,42 @@ test('收錄版本: Yu-Gi-Oh! shows the printed number first with the passcode a
   const out = run(`detailNumber(${JSON.stringify(card)},{localCardNumber:'BETB-EN060'})`);
   assert.match(out, /^BETB-EN060 <small class="meta" title="[^"]*">密碼 1280391<\/small>$/);
   assert.equal(run(`detailNumber(${JSON.stringify(card)},{localCardNumber:'1280391'})`), '1280391', 'when the printing only knows the passcode there is nothing else to show');
-  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '039/165' })},{localCardNumber:'039'})`), '039/165', 'other games keep the official number');
+  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '083' })},{localCardNumber:'211'})`), '211', 'non-Yu-Gi-Oh! cards prefer the selected printing number');
+  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '039/165' })},{})`), '039/165', 'falls back to cardNumberLabel when the selected printing has no localCardNumber');
+  assert.equal(run(`detailNumber(${JSON.stringify({ game: 'pokemon', officialCardNumber: '039/165' })},{localCardNumber:'039'})`), '039/165', 'same number keeps the fuller official form');
   assert.equal(run(`detailNumber(${JSON.stringify({ game: 'yugioh', officialCardNumber: 'QCCU-JP002' })},{localCardNumber:'QCCU-JP002'})`), 'QCCU-JP002');
   assert.equal(run(`setCodeText('unspecified')`), '');
   assert.equal(run(`setCodeText('SV6a')`), 'SV6a');
-  assert.match(ui, /setCodeText\(p\.localSetCode\)\|\|'系列未標示'/);
-  assert.match(ui, /<dt>卡號<\/dt><dd>\$\{detailNumber\(c,selectedPrinting\)\}/);
+  assert.match(ui, /setCodeText\(p\.localSetCode\)\|\|t\('系列未標示'\)/);
+  assert.match(ui, /<dt>\$\{t\('卡號'\)\}<\/dt><dd>\$\{detailNumber\(c,selectedPrinting\)\}/);
 });
 
 // --- detail page: 收藏按鈕
-test('詳細頁收藏按鈕: 寶箱＋「加入收藏／已收藏」一鍵切換，不顯示張數，44px targets', () => {
+test('詳細頁收藏按鈕: 卡名右側寶箱一鍵切換（aria-pressed＋名稱），下方只留願望單，不顯示張數，44px targets', () => {
   const c = collection({ watchlist: {} });
   const slot = { dataset: { detailCollect: 'k1' }, innerHTML: '', contains: () => false, querySelector: () => null };
-  Object.assign(c.sandbox, { document: { querySelector: () => slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {} });
+  const attrs = {}, head = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; }, title: '', innerHTML: '' };
+  Object.assign(c.sandbox, { document: { querySelector: sel => sel.includes('head-collect') ? head : slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {} });
   vm.runInContext(between('function renderDetailCollect', '// ── 詳細資料（REDESIGN_PLAN'), c.sandbox);
   c.run('renderDetailCollect()');
-  assert.match(slot.innerHTML, /data-collect-act="toggle" aria-pressed="false">加入收藏</);
-  const click = act => slot.onclick({ target: { closest: () => ({ dataset: { collectAct: act } }) } });
-  click('toggle');
+  assert.equal(attrs['aria-pressed'], 'false');
+  assert.match(head.innerHTML, />點我加入收藏</, 'visible hint is the button name');
+  assert.equal(attrs['aria-label'], undefined, 'no aria-label that would differ from the visible text');
+  assert.equal(head.title, '加入收藏');
+  assert.doesNotMatch(slot.innerHTML, /data-collect-act="toggle"/, 'the toggle moved next to the name');
+  assert.match(slot.innerHTML, /data-collect-act="wish"/);
+  head.onclick();
   assert.equal(c.run('watchQuantity("k1")'), 1);
-  assert.match(slot.innerHTML, /aria-pressed="true"[^>]*>已收藏</);
+  assert.equal(attrs['aria-pressed'], 'true');
+  assert.match(head.innerHTML, />已收藏</);
+  assert.equal(head.title, '已收藏，按一下取消');
   assert.doesNotMatch(slot.innerHTML, /×|data-collect-act="(?:inc|dec)"/, 'no count, no ±');
-  click('toggle');
+  head.onclick();
   assert.equal(c.run('watchQuantity("k1")'), 0);
-  assert.match(slot.innerHTML, />加入收藏</);
-  assert.match(ui, /<h2>\$\{e\(name\(c\)\)\}<\/h2>(?:\$\{subname\?`<div class="detail-subname">\$\{e\(subname\)\}<\/div>`:""\})(?:\$\{priceSlot\})?<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'right under the card name (the reference price row may sit between)');
-  assert.match(ui, /\.detail-collect button\{min-width:44px;min-height:44px/);
+  assert.equal(attrs['aria-pressed'], 'false');
+  assert.match(ui, /<div class="detail-head"><div class="detail-title-row"><h2>\$\{e\(name\(c\)\)\}<\/h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle"/, 'chest sits right of the card name');
+  assert.match(ui, /<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'wish and editor stay in detail-actions');
+  assert.match(readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8'), /#detail \.detail-head-collect\{flex:none;width:auto;height:44px;min-width:44px/);
 });
 
 // --- phone quick grid

@@ -70,7 +70,7 @@ test('trade calculator UI wiring: menu item, quick-fill labels, aria-live, 44px 
   assert.match(ui, /id="collTradeCalcTitle" tabindex="-1">面交計算機/);
   assert.match(ui, /id="tcSummary" aria-live="polite"/);
   assert.match(ui, /有卡沒有該來源參考價時，差額只供參考。/);
-  assert.match(ui, /參考價是歐美平台行情換算，不是台灣成交價；面交請以雙方議定為準。/);
+  assert.match(ui, /參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。/);
   assert.match(ui, /@media\(max-width:639px\)\{\.tc-cols\{grid-template-columns:1fr\}\}/);
   assert.match(ui, /\.tc-close,\.tc-fill,\.tc-remove\{min-width:44px;min-height:44px/);
   assert.doesNotMatch(ui, /[\s"'`]on[a-z]+\s*=\s*\\?["']/);
@@ -106,6 +106,8 @@ test('trade calculator runtime: quick-fill, price Map cache, 50-card cap, and su
     CS, e: esc, $: id => nodes.get(id) || null,
     C: { series: [] },
     setCodeText: v => String(v || ''),
+    watchlistMeta: { t1: { refJpy: 5000 } },
+    jpyText: jpy => `¥${jpy.toLocaleString('en-US')}`, parseJpy: v => Number(String(v).replace(/\D/g, '')) || 0,
     cardOpenId: c => c.id,
     cardForWatch: id => ({ id, nameZh: `卡 ${id}`, officialCardNumber: id, v: 1 }),
     collectionItems: () => [{ id: 't1', quantity: 2, trade: 1, finish: '' }],
@@ -126,9 +128,18 @@ test('trade calculator runtime: quick-fill, price Map cache, 50-card cap, and su
   await new Promise(r => setImmediate(r));
 
   assert.equal(fetchCalls.length, 2, 'fetches give and get newly added ids');
-  assert.match(summary.innerHTML, /Cardmarket<\/b>：給出 NT\$ 1,200（1\/1 張有價）・換到 NT\$ 1,650（1\/2）・差額 \+NT\$ 450（你多拿）/);
-  assert.match(summary.innerHTML, /TCGplayer<\/b>：給出 NT\$ 900（1\/1 張有價）・換到 NT\$ 600（1\/2）・差額 −NT\$ 300（你少拿）/);
+  assert.match(summary.innerHTML, /歐洲 Cardmarket<\/b>：給出 NT\$ 1,200（1\/1 張有價）・換到 NT\$ 1,650（1\/2）・差額 \+NT\$ 450（你多拿）/);
+  assert.match(summary.innerHTML, /美國 TCGplayer<\/b>：給出 NT\$ 900（1\/1 張有價）・換到 NT\$ 600（1\/2）・差額 −NT\$ 300（你少拿）/);
   assert.match(summary.innerHTML, /有卡沒有該來源參考價時，差額只供參考。/);
+
+  // 我的參考價：在計算機填的日圓價自成一列，只留在計算機裡
+  const jpyInput = { dataset: { tcJpy: String(vm.runInContext('tradeCalc.give[0].uid', sandbox)) }, value: '5,000' };
+  sandbox.setTradeCalcJpy(jpyInput);
+  assert.equal(jpyInput.value, '5000');
+  assert.match(summary.innerHTML, /我的參考價<\/b>：給出 ¥5,000（1\/1 張有價）・換到 ¥0（0\/2）・差額 無法比較/);
+  sandbox.setTradeCalcJpy({ dataset: { tcJpy: String(vm.runInContext('tradeCalc.get[0].uid', sandbox)) }, value: '8000' });
+  assert.match(summary.innerHTML, /換到 ¥8,000（1\/2）・差額 \+¥3,000（你多拿）/);
+  assert.equal(sandbox.watchlistMeta.w1, undefined, '不寫回收藏');
 
   // Adding an already-cached id does NOT trigger a new fetch
   const beforeCalls = fetchCalls.length;
@@ -158,12 +169,37 @@ test('mobile tester fixes: menu is a bottom sheet on phones, search shows rarity
   assert.match(ui, /if\(target\.closest\('\[data-coll-menu-scrim\]'\)\)\{setManageMenu\(false\)/);
   assert.match(css, /\.coll-menu\{position:fixed;z-index:31;left:0;right:0;top:auto;bottom:0;/);
   assert.match(ui, /\.tc-results\{display:grid;grid-auto-rows:max-content;/);
-  assert.match(ui, /price=ref\?\.amountTwd>0\?`\$\{old\?'已過期・':'參考價 '\}NT\$ /);
-  assert.match(ui, /some\(p=>p\.stale&&\(!item\.finish\|\|CS\.finishKey\(p\.variant\)===CS\.finishKey\(item\.finish\)\)\)\?'參考價已過期（超過 7 天），未計入'/);
+  assert.match(ui, /price=ref\?\.amountTwd>0\?\(old\?t\('已過期・\{price\}',\{price:fmtMoney\(ref\.amountTwd\)\}\):t\('參考價 \{price\}',\{price:fmtMoney\(ref\.amountTwd\)\}\)\):''/);
+  assert.match(ui, /some\(p=>p\.stale&&\(!item\.finish\|\|CS\.finishKey\(p\.variant\)===CS\.finishKey\(item\.finish\)\)\)\?'參考價已過期（超過 14 天），未計入'/);
   assert.match(ui, /if\(q\)q\.value='';scheduleTradeCalcSearch\(side,''\);.*li:last-child`\)\?\.focus\(\)/);
   assert.match(ui, /<li class="tc-item" tabindex="-1" data-tc-item="\$\{item\.uid\}">/);
   assert.match(ui, /if\(keep\)listEl\.querySelector\(`\[data-tc-item="\$\{keep\}"\]`\)\?\.focus\(\{preventScroll:true\}\)/);
   assert.match(ui, /const before=tradeCalc\[side\]\.length;addTradeCalcCard\(side,card\);if\(tradeCalc\[side\]\.length===before\)return;/);
   assert.match(ui, /Date\.parse\(ref\.snapshotDate\+'T00:00:00\+08:00'\)/);
-  assert.match(css, /padding:2px 56px 2px 0;scroll-snap-type/);
+  assert.doesNotMatch(css, /#cardControls\{[^}]*scroll-snap-type/, 'the card toolbar no longer scrolls sideways on phones');
+});
+
+test('ADR 0064: trade calculator uses localPrice() for non-zh-TW currency display', () => {
+  const summary = { innerHTML: '' };
+  const host = { hidden: false, querySelector: () => null };
+  const sandbox = vm.createContext({
+    CS,
+    localPrice: v => `$${(Number(v) / 32).toFixed(2)}`,
+    e: s => String(s ?? ''),
+    $: id => (id === 'collTradeCalc' ? host : id === 'tcSummary' ? summary : null),
+    collectionItems: () => [],
+    collectionEntries: () => [],
+    cardForWatch: () => null,
+    cardOpenId: c => c.id,
+    usableReference: () => null,
+    setCodeText: s => s || '',
+    C: { series: [] },
+    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: [] } }) }),
+    setTimeout,
+    clearTimeout
+  });
+  vm.runInContext(between('// ── 面交計算機', 'function renderCollectionExtras'), sandbox);
+  vm.runInContext('tradeCalc.open=true; tradeCalc.prices.set("a",[{provider:"cardmarket",variant:"holo",amountTwd:320}]); tradeCalc.prices.set("b",[{provider:"cardmarket",variant:"holo",amountTwd:640}]); tradeCalc.give=[{uid:1,id:"a",name:"A",sub:"",finish:""}]; tradeCalc.get=[{uid:2,id:"b",name:"B",sub:"",finish:""}]; renderTradeCalcLists();', sandbox);
+  assert.match(summary.innerHTML, /\$10\.00.*\$20\.00.*\+\$10\.00/);
+  assert.equal(sandbox.tradeCalcItemPriceText({ id: 'a', finish: '' }, sandbox.tradeCalcFreshPrices()), '歐洲 Cardmarket $10.00');
 });

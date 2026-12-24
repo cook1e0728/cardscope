@@ -78,7 +78,7 @@ test('S1: GET/HEAD /api/health 不查資料庫，回 200 與版本資訊', async
   assert.equal(badMethod.headers.get('allow'), 'GET, HEAD');
 });
 
-test('S1: /api/catalog/health 第二次命中 Edge Cache（10 分鐘 TTL）且不寫 KV', async () => {
+test('S1: /api/catalog/health 寫入 Edge Cache（10 分鐘 TTL）與 KV 快照，第二次命中 Edge Cache 不重查 DB', async () => {
   let dbCalls = 0;
   let kvPuts = 0;
   const edgeCache = createMockEdgeCache();
@@ -121,7 +121,7 @@ test('S1: /api/catalog/health 第二次命中 Edge Cache（10 分鐘 TTL）且�
   await ctx.flush();
   const callsAfterFirst = dbCalls;
   assert.ok(callsAfterFirst > 0, '第一次請求應查詢資料庫');
-  assert.equal(kvPuts, 0, '不可寫入 KV');
+  assert.equal(kvPuts, 1, '第一次應寫入 KV 快照');
   assert.equal(edgeCache.store.size, 1, '應寫入 Edge Cache');
   const storedEntry = [...edgeCache.store.values()][0];
   assert.equal(storedEntry.headers.get('cache-control'), 'public, max-age=600');
@@ -129,7 +129,7 @@ test('S1: /api/catalog/health 第二次命中 Edge Cache（10 分鐘 TTL）且�
   const second = await handler.fetch(new Request('https://cardseektcg.com/api/catalog/health'), env, ctx);
   assert.equal(second.status, 200);
   assert.equal(dbCalls, callsAfterFirst, '第二次請求應命中 Edge Cache，不再查 DB');
-  assert.equal(kvPuts, 0, '不可寫入 KV');
+  assert.equal(kvPuts, 1, '第二次命中 Edge Cache 不應再寫 KV');
 });
 
 test('S2: /api/catalog/coverage 資料過期時仍寫 Edge Cache 且不寫 KV', async () => {
@@ -358,7 +358,7 @@ test('C1 後端: /api/search 回應在有參考價時附帶 referencePrice', asy
         });
       }
       if (path.endsWith('/rpc/price_reference_prior')) {
-        return new Response(JSON.stringify([]), {
+        return new Response(JSON.stringify([{ card_id: cardId, provider: 'tcgplayer', variant: 'tcgapi-holofoil', currency: 'USD', amount: 200, snapshot_date: '2026-11-24' }]), {
           status: 200,
           headers: { 'Content-Type': 'application/json' }
         });
@@ -388,4 +388,5 @@ test('C1 後端: /api/search 回應在有參考價時附帶 referencePrice', asy
   assert.equal(hit.referencePrice.amount, 250);
   assert.equal(hit.referencePrice.currency, 'USD');
   assert.equal(hit.referencePrice.amountTwd, 8000);
+  assert.equal(hit.referencePrice.changePct, 25, '漲跌用原始 variant（含 tcgapi-／tcgcsv- 前綴）配對');
 });

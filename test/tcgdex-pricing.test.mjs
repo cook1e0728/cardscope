@@ -32,6 +32,13 @@ test('trend becomes the market price and low the listing price, per variant, wit
   assert.equal(records.some(r => 'avg' in r || r.amount === 0.28), false, 'avg fields are never exposed');
 });
 
+test('a trend under a tenth of the lowest ask is dropped (JP SV1S-083 2026-12-09: trend 0.02, low 9); bulk cards at the floor keep it', () => {
+  const card = { id: 'SV1S-083', pricing: { cardmarket: cardmarket({ trend: 0.02, low: 9, updated: iso(NOW - DAY) }) } };
+  assert.deepEqual(parseTcgdexPricing(card, 'SV1S-083').map(r => [r.priceType, r.amount]), [['listing', 9]]);
+  const bulk = { id: 'b-1', pricing: { cardmarket: cardmarket({ trend: 0.02, low: 0.02, updated: iso(NOW - DAY) }) } };
+  assert.deepEqual(parseTcgdexPricing(bulk, 'b-1').map(r => [r.priceType, r.amount]), [['market', 0.02], ['listing', 0.02]]);
+});
+
 // Shape taken from a live call to https://api.tcgdex.net/v2/en/cards/sv03.5-006 (2026-10-13).
 const tcgplayer = (over = {}) => ({ unit: 'USD', updated: iso(NOW - DAY), holofoil: { productId: 502558, lowPrice: 5.75, midPrice: 9, highPrice: 213, marketPrice: 7.92, directLowPrice: 19.95 }, ...over });
 const mew006 = (tp = tcgplayer()) => ({ id: 'sv03.5-006', localId: '006', name: 'Charizard ex', variants_detailed: [{ type: 'holo', thirdParty: { cardmarket: 733601, tcgplayer: 502558 }, pricing: { cardmarket: cardmarket({ idProduct: 733601, trend: 7.69, low: 4.4 }), tcgplayer: tp } }, { type: 'holo', size: 'jumbo', pricing: { cardmarket: null, tcgplayer: tp } }] });
@@ -72,16 +79,17 @@ test('missing, zero, non-EUR and undated prices produce no record', () => {
   assert.deepEqual(parseTcgdexPricing(sv6a039({ trend: 0.5, low: null })).map(r => r.priceType), ['market']);
 });
 
-test('records older than 7 days are dropped, exactly 7 days still counts', () => {
-  const records = parseTcgdexPricing(sv6a039({ updated: iso(NOW - 7 * DAY - 1000) }), 'SV6a-039');
+test('records older than 14 days are dropped, 10 days and exactly 14 days still count (ADR 0064)', () => {
+  const records = parseTcgdexPricing(sv6a039({ updated: iso(NOW - 14 * DAY - 1000) }), 'SV6a-039');
   assert.equal(records.length, 2);
   assert.deepEqual(dropStaleTcgdexPricing(records, { now: NOW }), []);
-  assert.equal(dropStaleTcgdexPricing(parseTcgdexPricing(sv6a039({ updated: iso(NOW - 7 * DAY) }), 'SV6a-039'), { now: NOW }).length, 2);
+  assert.equal(dropStaleTcgdexPricing(parseTcgdexPricing(sv6a039({ updated: iso(NOW - 10 * DAY) }), 'SV6a-039'), { now: NOW }).length, 2);
+  assert.equal(dropStaleTcgdexPricing(parseTcgdexPricing(sv6a039({ updated: iso(NOW - 14 * DAY) }), 'SV6a-039'), { now: NOW }).length, 2);
 });
 
 test('the fetch is cached for the TTL, and a record that goes stale inside the cache window is dropped on read', async () => {
   let clock = NOW, calls = 0, lastUrl = null, lastOptions = null;
-  const fetchPricing = createTcgdexPricing({ ttlMs: DAY, now: () => clock, fetch: async (url, options) => { calls++; lastUrl = String(url); lastOptions = options; return jsonResponse(sv6a039({ updated: iso(NOW - 6.5 * DAY) })); } });
+  const fetchPricing = createTcgdexPricing({ ttlMs: DAY, now: () => clock, fetch: async (url, options) => { calls++; lastUrl = String(url); lastOptions = options; return jsonResponse(sv6a039({ updated: iso(NOW - 13.5 * DAY) })); } });
   assert.equal((await fetchPricing('SV6a-039')).length, 2);
   assert.equal(lastUrl, 'https://api.tcgdex.net/v2/ja/cards/SV6a-039');
   assert.ok(lastOptions.signal instanceof AbortSignal, 'the request has a timeout');
@@ -89,7 +97,7 @@ test('the fetch is cached for the TTL, and a record that goes stale inside the c
   assert.equal((await fetchPricing('SV6a-039')).length, 2);
   assert.equal(calls, 1, 'second call is served from memory');
   clock = NOW + 18 * 60 * 60 * 1000;
-  assert.deepEqual(await fetchPricing('SV6a-039'), [], 'the data is now 7.25 days old: still cached, but not shown');
+  assert.deepEqual(await fetchPricing('SV6a-039'), [], 'the data is now 14.25 days old: still cached, but not shown');
   assert.equal(calls, 1);
   clock = NOW + DAY + 1000;
   await fetchPricing('SV6a-039');
@@ -167,11 +175,7 @@ test('the source registry lists tcgdex-pricing as an enabled, risk-accepted mark
 
 // --- /api/cards/:id/market over HTTP, with Supabase and every outside host replaced by fixtures ---
 
-async function listenOnFreePort(httpServer) {
-  await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-  return httpServer.address().port;
-}
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 function ygoprodeckBody(names) {
   return { data: names.map((name, index) => ({ id: 1000 + index, name, type: 'Normal Monster', card_images: [{ image_url_small: 'https://example.invalid/x.jpg' }], card_prices: [{ cardmarket_price: '1.50', tcgplayer_price: '2.00', ebay_price: '3', amazon_price: '4', coolstuffinc_price: '5' }],
@@ -213,8 +217,7 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
       res.end(JSON.stringify(body));
     });
   });
-  const supabasePort = await listenOnFreePort(mockSupabase), appPortProbe = createServer(), appPort = await listenOnFreePort(appPortProbe);
-  await close(appPortProbe);
+  const supabasePort = await listenOnUsablePort(mockSupabase);
   const dir = await mkdtemp(join(tmpdir(), 'cardscope-tcgdex-'));
   const preload = join(dir, 'stub-fetch.mjs');
   const fixtures = [
@@ -227,17 +230,10 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     ['open.er-api.com', 200, { result: 'success', time_last_update_utc: 'Fri, 09 Oct 2026 00:02:31 +0000', rates: { TWD: 1, JPY: 4.8, USD: 0.031, EUR: 0.0275 } }]
   ];
   await writeFile(preload, `const real=globalThis.fetch,fixtures=${JSON.stringify(fixtures)};globalThis.fetch=async(input,options)=>{const url=String(input?.url||input);for(const [key,status,body] of fixtures)if(url.includes(key))return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});if(/^https?:\\/\\/(?!127\\.0\\.0\\.1)/.test(url))return new Response('{}',{status:599});return real(input,options)};`);
-  let app;
+  let started;
   try {
-    app = spawn(process.execPath, ['--import', pathToFileURL(preload).href, 'server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', SUPABASE2_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE2_SERVICE_KEY: 'local-fixture-key', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-    await new Promise((resolve, reject) => {
-      let output = '';
-      const timer = setTimeout(() => reject(new Error(`market fixture start timeout: ${output}`)), 8000);
-      app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`market fixture exited (${code ?? signal}): ${output}`)); });
-      const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-      app.stdout.on('data', onData); app.stderr.on('data', onData);
-    });
-    const market = async id => { const response = await fetch(`http://127.0.0.1:${appPort}/api/cards/${id}/market`); assert.equal(response.status, 200); return (await response.json()).data; };
+    started = await spawnTestServer({ label: 'market fixture', preload, env: { SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', SUPABASE2_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE2_SERVICE_KEY: 'local-fixture-key' } });
+    const market = async id => { const response = await fetch(`${started.baseUrl}/api/cards/${id}/market`); assert.equal(response.status, 200); return (await response.json()).data; };
 
     const pokemon = await market('pokemon-tcgdex-ja-sv6a-039');
     const requestsAfterFirst = supabaseRequests;
@@ -270,6 +266,7 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     assert.deepEqual(us.records.map(r => [r.market, r.variant, r.priceType, r.amount, r.currency, r.providerCardId, r.language]), [['TCGplayer', 'holofoil', 'market', 7.92, 'USD', 'sv03.5-006', 'en-US'], ['TCGplayer', 'holofoil', 'listing', 5.75, 'USD', 'sv03.5-006', 'en-US']]);
     assert.equal(us.records[0].cardName, 'Charizard ex');
     assert.deepEqual(us.records.map(r => r.region), ['US', 'US']);
+    assert.deepEqual(us.records.map(r => r.cardId), ['pokemon-pokemontcg-sv3pt5-6', 'pokemon-pokemontcg-sv3pt5-6']);
 
     const noExact = await market('yugioh-dm');
     assert.deepEqual(noExact.records, [], 'no exact-name match: no price, and never the first search result');
@@ -281,8 +278,15 @@ test('market endpoint: tcgdex-ja Pokemon cards get NT$-converted Cardmarket pric
     assert.deepEqual((await market('yugioh-bewd-jp')).records, [], 'JP only: the global lowest is not an OCG price, so none shown');
     for (const id of ['yugioh-bewd-rarity', 'yugioh-bewd-zero']) assert.deepEqual((await market(id)).records.map(r => [r.market, r.amount, r.currency, r.scope, r.region ?? null]), [['TCGplayer', 2, 'USD', 'cross-version-lowest', null], ['Cardmarket', 1.5, 'EUR', 'cross-version-lowest', null]], `${id}: no per-printing price, so the labelled cross-version lowest`);
   } finally {
-    if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-    await close(mockSupabase);
+    await started?.stop();
+    await closeHttpServer(mockSupabase);
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('tcgdexLookups: every lookup carries the card id of its own printing, so a US price is never filed under the Japanese card', async () => {
+  const { tcgdexLookups } = await import('../providers/catalog-core.mjs');
+  const jp = { source: 'tcgdex-ja', providerId: 'SV2a-006', region: 'JP', cardId: 'jp-1', localSetCode: 'SV2a', localCardNumber: '006' };
+  const us = { source: 'pokemontcg', providerId: 'sv3pt5-6', region: 'US', cardId: 'us-1', localSetCode: 'sv3pt5', localCardNumber: '6', nameEn: 'Charizard ex' };
+  assert.deepEqual(tcgdexLookups({ id: 'jp-1', nameEn: 'Charizard ex', printings: [jp, us] }).map(x => [x.id, x.cardId]), [['SV2a-006', 'jp-1'], ['sv03.5-006', 'us-1']]);
 });

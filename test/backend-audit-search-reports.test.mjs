@@ -1,26 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { spawn } from 'node:child_process';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
-// Spawns server.mjs against a mock Supabase on ephemeral ports (fetch refuses a few "bad ports", so retry those).
-const BAD=new Set([1,7,9,11,13,15,17,19,20,21,22,23,25,37,42,43,53,69,77,79,87,95,101,102,103,104,109,110,111,113,115,117,119,123,135,137,139,143,161,179,389,427,465,512,513,514,515,526,530,531,532,540,548,554,556,563,587,601,636,989,990,993,995,1719,1720,1723,2049,3659,4045,4190,5060,5061,6000,6566,6665,6666,6667,6668,6669,6679,6697,10080]);
-async function listen(httpServer){for(;;){await new Promise((resolve,reject)=>{httpServer.once('error',reject);httpServer.listen(0,'127.0.0.1',resolve)});const {port}=httpServer.address();if(!BAD.has(port))return port;await new Promise(resolve=>httpServer.close(resolve))}}
+// Spawns server.mjs against a mock Supabase on ephemeral ports.
 async function withApp(handler,run){
-  const mock=createServer(handler),mockPort=await listen(mock),probe=createServer(),appPort=await listen(probe);await new Promise(resolve=>probe.close(resolve));
-  let app,output='';
+  const mock=createServer(handler),mockPort=await listenOnUsablePort(mock);
+  let started;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${mockPort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(new Error(`server start timeout: ${output}`)),5000);
-      app.once('error',error=>{clearTimeout(timer);reject(error)});
-      app.stderr.on('data',chunk=>{output+=String(chunk)});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
-    await run(path=>fetch(`http://127.0.0.1:${appPort}${path}`).then(async response=>({response,body:await response.json()})));
+    started=await spawnTestServer({env:{SUPABASE_URL:`http://127.0.0.1:${mockPort}`,SUPABASE_SERVICE_KEY:'local-fixture-key'}});
+    await run(path=>fetch(`${started.baseUrl}${path}`).then(async response=>({response,body:await response.json()})));
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
-    await new Promise(resolve=>mock.close(resolve));
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 

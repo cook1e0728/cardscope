@@ -14,7 +14,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 **我們不做的事**
 - 不使用 cookie。
 - 不使用第三方的分析或廣告工具（沒有 Google Analytics、沒有像素、沒有指紋辨識）。
-- 伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。
+- 伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，以及從我們的 Instagram、Threads、Facebook 連結點進來的次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。
 - 不要求註冊，也不蒐集姓名、信箱或電話。
 - 本站不把你的搜尋字詞或 IP 存進資料庫。IP 只暫存在伺服器記憶體裡，用來限制太頻繁的請求，不會寫入檔案。
 
@@ -25,7 +25,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 - 聯盟連結不會讓本站拿到你的個人資料，本站仍不放 cookie、不用追蹤工具。
 
 **你的收藏只存在你的瀏覽器**
-- 「我的收藏」（頂欄或手機底部導覽）的星號、張數、品況、版本與備註，都存在這個瀏覽器的 localStorage。
+- 「我的收藏」（頂欄或手機底部導覽）的星號、張數、品況、版本、備註、購入成本與我的參考價，都存在這個瀏覽器的 localStorage。
 - 這些資料不會上傳到 CardScope 的伺服器，我們看不到。
 - 清除瀏覽器的網站資料、換瀏覽器或換裝置，收藏就會消失，而且我們無法幫你找回。
 - 無痕視窗關掉後也會消失。
@@ -85,7 +85,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
   <ul>
     <li>不使用 cookie。</li>
     <li>不使用第三方的分析或廣告工具（沒有 Google Analytics、沒有像素、沒有指紋辨識）。</li>
-    <li>伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。</li>
+    <li>伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，以及從我們的 Instagram、Threads、Facebook 連結點進來的次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。</li>
     <li>不要求註冊，也不蒐集姓名、信箱或電話。</li>
     <li>本站不把你的搜尋字詞或 IP 存進資料庫。IP 只暫存在伺服器記憶體裡，用來限制太頻繁的請求，不會寫入檔案。</li>
   </ul>
@@ -100,7 +100,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 
   <h3>你的收藏只存在你的瀏覽器</h3>
   <ul>
-    <li>「我的收藏」的星號、張數、品況、版本與備註，都存在這個瀏覽器的 localStorage。</li>
+    <li>「我的收藏」的星號、張數、品況、版本、備註、購入成本與我的參考價，都存在這個瀏覽器的 localStorage。</li>
     <li>這些資料不會上傳到 CardScope 的伺服器，我們看不到。</li>
     <li>清除瀏覽器的網站資料、換瀏覽器或換裝置，收藏就會消失，而且我們無法幫你找回。</li>
   </ul>
@@ -139,7 +139,7 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 標題：資料來源
 
 開頭兩句（放在表格上方）：
-「這裡列出每個遊戲的資料從哪裡來。卡圖的著作權屬於各權利人，CardScope 沒有取得授權，只依各來源的使用條件顯示。價格都是參考價，不是成交價，也不是台灣店家的價格。」
+「這裡列出每個遊戲的資料從哪裡來。卡圖的著作權屬於各權利人，CardScope 沒有取得授權，只依各來源的使用條件顯示。除了標明「成交」的鞋店行情，價格都是參考價，不是成交價；全部都不是台灣店家的價格。」
 
 > 上面「沒有取得授權」是照 `data/source-registry.json` 的 `risk-accepted` 與各 ADR 寫的事實（使用者接受風險，不是已獲授權）。這句是否要在公開頁面寫得這麼直接，請 lead 決定；刪掉會讓頁面和 ADR 對不上，建議保留。
 
@@ -147,12 +147,12 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 
 | 遊戲 | 卡片資料來源 | 卡圖來源 | 價格 |
 |---|---|---|---|
-| 寶可夢 | 日版：日本官方卡片搜尋（pokemon-card.com）與 TCGdex。台版：台灣官方卡片搜尋（asia.pokemon-card.com/tw）與 TCGdex 繁中資料。美版：Pokémon TCG API。 | 日版、台版：多數外連官方卡片搜尋的圖，不轉存。部分用 TCGdex 的圖；日版少數缺圖的卡用 TCGplayer 的圖（卡圖標「TCGplayer 卡圖」）。美版：Pokémon TCG API 提供的圖。少數日版舊卡借用同一張卡的英文版圖，畫面上會標「暫用英文版」。 | 有，僅部分卡。Cardmarket 歐洲市場「平台參考價」（歐元）與 TCGplayer 美國市場參考價（美元），經 TCGdex 或 TCG API 取得，再用每日匯率換算新台幣。不是成交價，也不是台灣行情。台版沒有價格。詳細頁另有三個獨立區塊，見下方「其他來源」：eBay 現售掛牌價、eBay 鑑定卡成交價（第三方彙整，未驗證）、SNKRDUNK 外連。 |
-| 航海王 | 台灣、亞洲英文、美國英文三份官方卡表（onepiece-cardgame.com）。 | 官方卡表的圖，由 CardScope 伺服器代為讀取後轉給你，不儲存。美版圖有官方 SAMPLE 浮水印，保留不去除。 | 沒有。 |
+| 寶可夢 | 日版：日本官方卡片搜尋（pokemon-card.com）與 TCGdex，老卡用 TCGplayer 的商品資料。台版：台灣官方卡片搜尋（asia.pokemon-card.com/tw）與 TCGdex 繁中資料。美版：Pokémon TCG API。 | 日版、台版：多數外連官方卡片搜尋的圖，不轉存。部分用 TCGdex 的圖；日版老卡和少數缺圖的卡用 TCGplayer 的圖（卡圖標「TCGplayer 卡圖」）。美版：Pokémon TCG API 提供的圖。少數日版舊卡借用同一張卡的英文版圖，畫面上會標「暫用英文版」。 | 有，僅部分卡。Cardmarket 歐洲市場「平台參考價」（歐元）與 TCGplayer 美國市場參考價（美元），經 TCGdex 或 TCG API 取得，再用每日匯率換算新台幣。不是成交價，也不是台灣行情。台版沒有價格。詳細頁另有三個獨立區塊，見下方「其他來源」：eBay 現售掛牌價、eBay 鑑定卡成交價（第三方彙整，未驗證）、SNKRDUNK 外連。 |
+| 航海王 | 台灣、亞洲英文、美國英文三份官方卡表（onepiece-cardgame.com）。 | 官方卡表的圖，由 CardScope 伺服器代為讀取後轉給你，不儲存。美版圖有官方 SAMPLE 浮水印，保留不去除。 | 沒有參考價；部分卡片有鞋店成交價。 |
 | 遊戲王 | 卡片基本資料：YGOPRODeck。日版版本與日文卡名：官方卡片資料庫（日文版 db.yugioh-card.com）。 | YGOPRODeck 的圖（CardScope 會轉存一份到自己的儲存空間以免一直連線對方）；日版圖外連官方卡片資料庫，不轉存。 | 有，僅美版／英文版。YGOPRODeck 的「參考價」（美元，該站未標示平台），換算新台幣。找不到該版本價格時，改顯示跨版本最低參考價並標明。日版沒有價格。 |
-| 黑白雙翼（Weiß Schwarz） | 官方卡表：日版（ws-tcg.com）與英文版（en.ws-tcg.com），只收芙莉蓮系列。 | 官方卡表的圖，外連不轉存，保留官方 SAMPLE 浮水印。 | 沒有。 |
+| 黑白雙翼（Weiß Schwarz） | 官方卡表：日版（ws-tcg.com）與英文版（en.ws-tcg.com），只收芙莉蓮系列。 | 官方卡表的圖，外連不轉存，保留官方 SAMPLE 浮水印。 | 沒有參考價；部分卡片有鞋店成交價。 |
 | 排球少年 | 官方卡表（Takara Tomy，Vobaca!! BREAK）。 | 官方卡表的圖，外連不轉存。 | 沒有。 |
-| 七龍珠超 Fusion World | 官方繁體中文卡表（dbs-cardgame.com/fw/asia-tc），加官方日文與英文卡表補名稱與英文版。 | 官方卡表的圖，外連不轉存。台版卡圖是日文印刷版。 | 沒有。 |
+| 七龍珠超 Fusion World | 官方繁體中文卡表（dbs-cardgame.com/fw/asia-tc），加官方日文與英文卡表補名稱與英文版。 | 官方卡表的圖，外連不轉存。台版卡圖是日文印刷版。 | 沒有參考價；部分卡片有鞋店成交價。 |
 
 表格下方的固定說明（照貼）：
 - 「沒有」＝我們沒有可靠、允許使用的價格來源，所以不顯示價格，也不推測。
@@ -166,14 +166,14 @@ CardScope 不需要登入，不放 cookie，也不追蹤你。
 |---|---|---|---|
 | eBay 現售掛牌價 | eBay 官方 Browse API，開卡時才查、不存進資料庫；只顯示標題含卡號的固定價刊登（鑑定卡標題排除），照 eBay 回傳順序列前 5 筆，不依價格重排；縮圖、標題、賣家都屬該筆刊登，連回 eBay；有 eBay 使用者協議連結；不是分潤連結。只有同時有英文名、且卡號格式合規的卡才會查（例如航海王 OP05-060 這類卡號不查）。 | 現售的掛牌價，不是成交價，不會和參考價混在同一列。 | 已上線（需金鑰；未設金鑰時顯示「目前沒有開放」） |
 | eBay 鑑定卡成交價 | 只有寶可夢；PokemonPriceTracker 彙整 eBay、Fanatics 的成交紀錄，開卡時才查、不儲存。 | PSA、BGS、CGC 等鑑定卡的成交價，第三方彙整、未驗證；沒有裸卡成交價。台版與其他遊戲寫「目前沒有成交資料來源」。 | 已上線，不是每張卡都有 |
-| SNKRDUNK（日本） | 只有連結：詳細頁「到 SNKRDUNK 查看」連到它的搜尋頁；CardScope 不向它要資料，也不收它的圖片與文字。 | 不顯示。它的規約禁止擷取，我們還沒有取得書面授權（詢問信尚未寄出，寄出前不寫「已申請」）。 | 僅外連 |
+| SNKRDUNK（日本） | 每天收集六個遊戲部分卡片的賣家最低開價，以及它公開的成交日期與價格（A 品與 PSA10）；另存商品編號、版本與收集日期，不收買賣雙方資料、圖片與說明文字。 | 顯示依成交算出的行情估值、參考區間、最近成交、賣出筆數、每週中位數和賣家最低開價，分開標明；算法寫在同一頁「鞋店行情估值怎麼算」。CardSeek 和它沒有合作關係，也沒有取得授權；超過 7 天沒更新就不顯示。（ADR 0068、0069） | 已上線（詳細頁） |
 
 ### 貼上用的標記草稿
 
 ```html
 <section class="section" id="sources" aria-labelledby="sourcesTitle">
   <div class="title"><div><h2 id="sourcesTitle">資料來源</h2></div></div>
-  <p>這裡列出每個遊戲的資料從哪裡來。卡圖的著作權屬於各權利人，CardScope 沒有取得授權，只依各來源的使用條件顯示。價格都是參考價，不是成交價，也不是台灣店家的價格。</p>
+  <p>這裡列出每個遊戲的資料從哪裡來。卡圖的著作權屬於各權利人，CardScope 沒有取得授權，只依各來源的使用條件顯示。除了標明「成交」的鞋店行情，價格都是參考價，不是成交價；全部都不是台灣店家的價格。</p>
   <div class="source-table-wrap"><!-- 窄螢幕橫向捲動；樣式由前端 worker 用既有顏色變數補 -->
     <table class="source-table">
       <caption class="meta">各遊戲的卡片資料、卡圖與價格來源</caption>
@@ -207,18 +207,18 @@ CSP 不必改：頁面只有文字與連結，沒有新圖片或腳本。
 來源登記：data/source-registry.json（version 3，reviewedAt 2026-11-18）。啟用的 runtime 來源：pokemontcg、tcgdex-zh-tw、tcgdex-pricing、ygoprodeck、onepiece-official-runtime、weiss-schwarz-official、haikyu-official、dbs-fw-official、yugioh-neuron、ebay、pokemonpricetracker、exchangerate-api。
   - 註冊表沒有 pokemon-card-official-jp、pokemon-tw-official、yugioh-official-us、optcg-api 的 sources 列，只在 imageDisplayPolicies 與 ui-enhancements.js 第 544 行 DETAIL_SOURCE_NAMES 出現；這四個的事實取自下列 ADR，不是註冊表。lead 若要嚴格以註冊表為準，這是一個缺口。
   - optcg-api：只出現在 data/catalog.json、註冊表政策與前端名稱表，原始碼沒有現行 provider；表格沒列。
-  - ebay：2026-11-18 已上線（providers/ebay-listings.mjs、/api/ebay-listings、price-timeline.js 的 ebayMarkup；ADR 0058）。早期寫「沒有 eBay」已過時。pokemonpricetracker 同日補登註冊表。snkrdunk：只外連，test/snkrdunk-no-fetch.test.mjs 擋住任何對它的請求。
+  - ebay：2026-11-18 已上線（providers/ebay-listings.mjs、/api/ebay-listings、price-timeline.js 的 ebayMarkup；ADR 0058）。早期寫「沒有 eBay」已過時。pokemonpricetracker 同日補登註冊表。snkrdunk：2026-12-23 起顯示站外收集的賣家開價（ADR 0068）；test/snkrdunk-no-fetch.test.mjs 仍擋住站上程式對它的請求。
   - 遊々亭（yuyutei）：2026-10-12 回信拒絕任何重用，collectionEnabled false；表格沒列。
 
 寶可夢：
   - 卡片資料：data/source-registry.json（pokemontcg、tcgdex-zh-tw）、docs/adr/0031（日版 pokemon-card-official-jp、台版 pokemon-tw-official）、ui-enhancements.js 第 544 行來源名稱表。
-  - 卡圖：docs/adr/0031（日台外連官方、不轉存）、docs/AGENT_BATON.md 11-03「TCG API 補圖」與「借用英文版同一張卡的圖」兩條（card_images source tcgplayer／pokemontcg）、ui-enhancements.js 第 200 行的「TCGplayer 卡圖」「暫用英文版」標示；CSP img-src 含 product-images.tcgplayer.com、images.pokemontcg.io、assets.tcgdex.net。
-  - 價格：docs/adr/0036（日版 tcgdex-ja）、0037（官方日版核准系列）、0038（美版對照表）、0042（每日快照）；providers/tcgapi-pricing.mjs 檔頭（TCGplayer 美元、補 Cardmarket 沒有的日版系列）；providers/graded-prices.mjs 與 AGENT_BATON 11-03「鑑定卡成交價」（PokemonPriceTracker、eBay／Fanatics 成交彙整、不存資料庫、24 小時記憶體快取）；ADR 0036 的「台版不顯示」、7 天新鮮度。匯率：ExchangeRate-API（ADR 0036 Consequences）。
-  - 「台版沒有價格」依 ADR 0036／0042（「台版、韓版不查」）。但 AGENT_BATON 11-03 寫「台版卡若沒有日版版本就不會顯示」鑑定價，暗示有日版對應的台版卡可能顯示鑑定價；我沒有實測，表格寫「台版沒有價格」可能略過這個例外。
+  - 卡圖：docs/adr/0031（日台外連官方、不轉存）、docs/BATON_HISTORY.md 11-03「TCG API 補圖」與「借用英文版同一張卡的圖」兩條（card_images source tcgplayer／pokemontcg）、ui-enhancements.js 第 200 行的「TCGplayer 卡圖」「暫用英文版」標示；CSP img-src 含 product-images.tcgplayer.com、images.pokemontcg.io、assets.tcgdex.net。
+  - 價格：docs/adr/0036（日版 tcgdex-ja）、0037（官方日版核准系列）、0038（美版對照表）、0042（每日快照）；providers/tcgapi-pricing.mjs 檔頭（TCGplayer 美元、補 Cardmarket 沒有的日版系列）；providers/graded-prices.mjs 與 BATON_HISTORY 11-03「鑑定卡成交價」（PokemonPriceTracker、eBay／Fanatics 成交彙整、不存資料庫、24 小時記憶體快取）；ADR 0036 的「台版不顯示」、7 天新鮮度。匯率：ExchangeRate-API（ADR 0036 Consequences）。
+  - 「台版沒有價格」依 ADR 0036／0042（「台版、韓版不查」）。但 BATON_HISTORY 11-03 寫「台版卡若沒有日版版本就不會顯示」鑑定價，暗示有日版對應的台版卡可能顯示鑑定價；我沒有實測，表格寫「台版沒有價格」可能略過這個例外。
 
-航海王：providers/catalog-sync.mjs（asia-tc、asia-en、en.onepiece-cardgame.com）、註冊表 onepiece-official-runtime 備註（2026-10-06 ADR 0027；11-05 擴大到美版 ADR 0055）、AGENT_BATON 11-05。價格：AGENT_BATON 約第 116 行「航海王、排球少年、芙莉蓮、遊戲王日版維持無價格」。圖片代理：server.mjs 第 80–103 行。美版 SAMPLE 浮水印：AGENT_BATON 11-05 第 35 行。
+航海王：providers/catalog-sync.mjs（asia-tc、asia-en、en.onepiece-cardgame.com）、註冊表 onepiece-official-runtime 備註（2026-10-06 ADR 0027；11-05 擴大到美版 ADR 0055）、BATON_HISTORY 11-05。價格：BATON_HISTORY「開始前必須重新核對」的 10-30 一條「航海王、排球少年、芙莉蓮、遊戲王日版維持無價格」。圖片代理：providers/catalog-core.mjs 的 `PROXIED_IMAGE_PATHS`。美版 SAMPLE 浮水印：BATON_HISTORY 11-05「都收 開始做」（ADR 0055）一條。
 
-遊戲王：註冊表 ygoprodeck（attributionRequired true）、yugioh-neuron 備註；providers/image-cache.mjs（從 images.ygoprodeck.com 下載、存進 Supabase bucket card-images，source cardscope-yugioh-cache）；yugioh-neuron 圖外連不轉存（備註 "hotlinked, not rehosted"）；價格 server.mjs 第 1042–1050 行（set_price 精確配對、日版 JP 一律不配、退回跨版本最低價並標明、YGOPRODeck 文件只寫 "$ value" 所以標「YGOPRODeck 參考價」）。
+遊戲王：註冊表 ygoprodeck（attributionRequired true）、yugioh-neuron 備註；providers/image-cache.mjs（從 images.ygoprodeck.com 下載、存進 Cloudflare R2 bucket cardseek-yugioh-images，由 img.cardseektcg.com 送出，source cardscope-yugioh-cache）；yugioh-neuron 圖外連不轉存（備註 "hotlinked, not rehosted"）；價格 server.mjs 第 1042–1050 行（set_price 精確配對、日版 JP 一律不配、退回跨版本最低價並標明、YGOPRODeck 文件只寫 "$ value" 所以標「YGOPRODeck 參考價」）。
 
 葬送的芙莉蓮：註冊表 weiss-schwarz-official 備註（ADR 0034、2026-11-04 英文版）、data/catalog.json（imagePolicy、「4 個系列」）；SAMPLE 浮水印：docs/PRODUCT_PLAN.md「官方 SAMPLE 圖；浮水印必須保留」。
 排球少年：註冊表 haikyu-official、ADR 0034。

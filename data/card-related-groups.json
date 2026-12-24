@@ -377,6 +377,28 @@
         { "nameZh": "超級沙奈朵ex", "nameJa": "メガサーナイトex", "nameEn": "Mega Gardevoir ex", "region": "EN", "setCode": "me1", "setCodeSystem": "pokemontcg-io", "number": "187", "rarity": "Mega Hyper Rare" }
       ],
       "evidence": "日版 M1L 088/092 與 M1S 087/092；英文版 Mega Evolution (me1) 178/179/187/188。"
+    },
+    {
+      "id": "ua-rezero-ex17-ram-rem-signed",
+      "label": "Re:從零 Vol.2 拉姆／雷姆簽名特寫對卡",
+      "game": "union-arena",
+      "reason": "拉姆 SR★★ 與雷姆 R★★ 同為簽名特寫異圖，構圖左右對稱，稀有度不同。",
+      "members": [
+        { "game": "union-arena", "cardId": "union-arena-ex17bt-rez-2-006-p2", "nameZh": "拉姆", "nameJa": "ラム", "region": "JP", "setCode": "EX17BT", "number": "REZ-2-006", "rarity": "SR★★"},
+        { "game": "union-arena", "cardId": "union-arena-ex17bt-rez-2-009-p1", "nameZh": "雷姆", "nameJa": "レム", "region": "JP", "setCode": "EX17BT", "number": "REZ-2-009", "rarity": "R★★" }
+      ],
+      "evidence": "UNION ARENA 官方卡表 EX17BT REZ-2-006_p2、REZ-2-009_p1 卡圖（2026-12-08 Claude 看圖比對）。"
+    },
+    {
+      "id": "ua-rezero-ex17-ram-rem-angel",
+      "label": "Re:從零 Vol.2 拉姆／雷姆天使翅膀對卡",
+      "game": "union-arena",
+      "reason": "拉姆 R★ 與雷姆 U★ 同為天使翅膀魔法少女異圖，左右對稱，稀有度不同。",
+      "members": [
+        { "game": "union-arena", "cardId": "union-arena-ex17bt-rez-2-005-p1", "nameZh": "拉姆", "nameJa": "ラム", "region": "JP", "setCode": "EX17BT", "number": "REZ-2-005", "rarity": "R★"},
+        { "game": "union-arena", "cardId": "union-arena-ex17bt-rez-2-008-p1", "nameZh": "雷姆", "nameJa": "レム", "region": "JP", "setCode": "EX17BT", "number": "REZ-2-008", "rarity": "U★" }
+      ],
+      "evidence": "UNION ARENA 官方卡表 EX17BT REZ-2-005_p1、REZ-2-008_p1 卡圖（2026-12-08 Claude 看圖比對）。"
     }
   ],
   "uncertain": [

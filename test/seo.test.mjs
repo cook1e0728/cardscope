@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import {
   DEFAULT_BASE_URL, SITEMAP_MAX_URLS, applyNoindexToHtml, applySeoToHtml, canonicalUrl, cardSeo, cardSitemapEntries, chunkEntries, dateOnly, escapeHtml,
-  gameName, homeSeo, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo,
+  gameName, homeSeo, jsonLdScript, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seoNoscript, seriesSeo, seriesSeoCards, seriesSitemapEntries, viewSeo,
   withSeriesPages
 } from '../providers/seo.mjs';
 
@@ -137,7 +137,7 @@ test('series pages get a title, description, canonical and breadcrumb of their o
   assert.equal(result.title, '黑夜漫遊者 卡表｜日版寶可夢・共 106 張｜好卡在 CardSeek');
   assert.equal(seriesSeo({ series, baseUrl: BASE }).title, '黑夜漫遊者 卡表｜日版寶可夢｜好卡在 CardSeek', 'no count: the count is left out');
   assert.equal(result.canonical, `${BASE}/?game=pokemon&series=pokemon-tcgdex-ja-sv6a&region=JP`);
-  assert.match(result.description, /黑夜漫遊者（SV6a）是寶可夢日版的卡牌系列，發售日 2024-06-07，共收錄 106 個卡片版本/);
+  assert.match(result.description, /黑夜漫遊者（SV6a）是寶可夢日版的卡牌系列，發售日 2024-06-07，共收錄 106 張卡/);
   assert.ok(chars(result.description) >= 80 && chars(result.description) <= 150);
   assert.deepEqual(result.jsonLd[0].itemListElement.map(item => item.name), ['首頁', '寶可夢', '黑夜漫遊者']);
   assert.equal(seriesSeo({ series: { ...series, nameZh: null, nameJa: null, officialCode: null }, baseUrl: BASE }), null);
@@ -175,6 +175,7 @@ test('robots.txt allows everything but /api/, and points to the sitemap index', 
   const robots = renderRobotsTxt('https://example.test/');
   assert.match(robots, /^User-agent: \*\nAllow: \/\n/);
   assert.match(robots, /\nDisallow: \/api\/\n/);
+  assert.match(robots, /\nUser-agent: SemrushBot\nUser-agent: SERankingBacklinksBot\nDisallow: \/\n/);
   assert.match(robots, /\nSitemap: https:\/\/example\.test\/sitemap\.xml\n$/);
   assert.ok(robots.indexOf('Allow: /api/images/') < robots.indexOf('Disallow: /api/'), 'the image proxy stays reachable for link previews');
 });
@@ -197,18 +198,18 @@ test('sitemap helpers: index and url set format, escaped URLs, 40,000-URL files,
 
   const groups = mergeCardSitemapRows([
     { id: 'a', canonical_id: 'g1', game_id: 'pokemon', updated_at: '2026-10-01T00:00:00Z', name_zh: '甲', name_ja: null, name_en: null, name_ko: null },
-    { id: 'b', canonical_id: 'g1', game_id: 'pokemon', updated_at: '2026-10-14T00:00:00Z', name_zh: null, name_ja: 'ビー', name_en: null, name_ko: null },
+    { id: 'b', canonical_id: 'g1', game_id: 'pokemon', updated_at: '2027-01-14T00:00:00Z', name_zh: null, name_ja: 'ビー', name_en: null, name_ko: null },
     { id: 'c', canonical_id: 'c', game_id: 'yugioh', updated_at: '2026-09-01T00:00:00Z', name_zh: '  ', name_ja: '', name_en: null, name_ko: null },
     { id: 'd', canonical_id: null, game_id: 'yugioh', updated_at: '2026-08-01T00:00:00Z', name_zh: null, name_ja: null, name_en: 'Dee', name_ko: null }
   ]);
-  assert.deepEqual(cardSitemapEntries(BASE, groups), [{ loc: `${BASE}/?game=yugioh&card=d`, lastmod: '2026-08-01' }, { loc: `${BASE}/?game=pokemon&card=g1`, lastmod: '2026-10-14' }], 'sorted by id, one entry per canonical id');
+  assert.deepEqual(cardSitemapEntries(BASE, groups), [{ loc: `${BASE}/?game=yugioh&card=d`, lastmod: '2026-12-11' }, { loc: `${BASE}/?game=pokemon&card=g1`, lastmod: '2027-01-14' }], 'sorted by id, one entry per canonical id, newest updated_at, never before the page template revision');
   assert.equal(seriesSitemapEntries(BASE, [{ id: 's1', game_id: 'pokemon', name_zh: '一', updated_at: '2026-10-02T00:00:00Z' }, { id: 's2', game_id: 'pokemon' }, { id: 's3', name_zh: '無遊戲' }]).length, 1, 'nameless or gameless series are left out');
 });
 
 // --- Over HTTP, with Supabase replaced by a fixture server ---
 
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 const root = new URL('..', import.meta.url);
-const listen = httpServer => new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', () => resolve(httpServer.address().port)); });
 const SITEMAP_CARD_SELECT = 'id,canonical_id,game_id,updated_at,name_zh,name_ja,name_en,name_ko';
 const named = { name_zh: '卡', name_ja: null, name_en: null, name_ko: null };
 const cardRows = Array.from({ length: 2100 }, (_, i) => ({ id: `c${String(i).padStart(4, '0')}`, canonical_id: `c${String(i).padStart(4, '0')}`, game_id: i % 2 ? 'yugioh' : 'pokemon', updated_at: '2026-10-01T00:00:00+00:00', ...named }));
@@ -247,6 +248,7 @@ before(async () => {
         assert.ok(limit <= 1000, 'pages are at most 1000 rows');
         return reply(200, cardRows.filter(row => row.id > after).slice(0, limit));
       }
+      if (table === 'tcg_printings' && url.searchParams.get('series_id')) { const rows = Array.from({ length: 120 }, (_, i) => ({ card_id: `c${i % 106}` })); return reply(200, rows, { 'content-range': '0-119/120' }); }
       if (table === 'tcg_cards') return reply(500, { message: 'broken' });
       if (table === 'tcg_series' && url.searchParams.get('id')?.startsWith('eq.')) {
         const row = seriesRows.find(item => `eq.${item.id}` === url.searchParams.get('id'));
@@ -256,27 +258,17 @@ before(async () => {
         const after = (url.searchParams.get('id') || '').replace(/^gt\./, '');
         return reply(200, seriesRows.filter(row => row.id > after).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, Number(url.searchParams.get('limit'))));
       }
-      if (table === 'tcg_printings' && url.searchParams.get('series_id')) return reply(200, [{ id: 'p' }], { 'content-range': '0-0/106' });
       reply(200, []);
     });
   });
-  mock.port = await listen(mock.server);
-  const probe = createServer();
-  appPort = await listen(probe);
-  await new Promise(resolve => probe.close(resolve));
-  app = spawn(process.execPath, ['server.mjs'], { cwd: root, env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${mock.port}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', PUBLIC_BASE_URL: 'https://seo.example.test', SITEMAP_URLS_PER_FILE: '1000', CATALOG_WARM_ON_START: 'false', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-  await new Promise((resolve, reject) => {
-    let output = '';
-    const timer = setTimeout(() => reject(new Error(`seo fixture start timeout: ${output}`)), 8000);
-    app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`seo fixture exited (${code ?? signal}): ${output}`)); });
-    const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-    app.stdout.on('data', onData); app.stderr.on('data', onData);
-  });
+  mock.port = await listenOnUsablePort(mock.server);
+  app = await spawnTestServer({ label: 'seo fixture', cwd: root, env: { SUPABASE_URL: `http://127.0.0.1:${mock.port}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', PUBLIC_BASE_URL: 'https://seo.example.test', SITEMAP_URLS_PER_FILE: '1000' } });
+  appPort = app.port;
 });
 
 after(async () => {
-  if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-  if (mock.server) { mock.server.closeAllConnections(); await new Promise(resolve => mock.server.close(resolve)); }
+  await app?.stop();
+  await closeHttpServer(mock.server);
 });
 
 const get = async path => { const response = await fetch(`http://127.0.0.1:${appPort}${path}`); return { status: response.status, type: response.headers.get('content-type'), headers: response.headers, body: await response.text() }; };
@@ -290,8 +282,8 @@ test('HTTP: a card URL gets its own title, description, canonical, Open Graph, J
   assert.match(head(page.body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/\?game=pokemon&amp;card=pokemon-tcgdex-ja-sv6a-090">/);
   assert.match(head(page.body), /<meta property="og:image" content="https:\/\/img\.example\.test\/sv6a-090\.jpg">/);
   assert.match(head(page.body), /<meta property="og:title" content="桃歹郎ex（モモワロウex） 090 SAR｜黑夜漫遊者｜好卡在 CardSeek">/);
-  assert.match(page.body, /<div class="hero-intro"><h1 data-home="跨版本卡牌圖鑑">桃歹郎ex<\/h1>/, 'the hero h1 carries the card name');
-  assert.equal(page.body.includes('<h1>跨版本卡牌圖鑑</h1>'), false);
+  assert.match(page.body, /<div class="hero-intro"><h1 data-home="找卡、比價、收藏一次搞定">桃歹郎ex<\/h1>/, 'the hero h1 carries the card name');
+  assert.equal(page.body.includes('<h1>找卡、比價、收藏一次搞定</h1>'), false);
   assert.match(head(page.body), /<meta name="description" content="桃歹郎ex（モモワロウex）是寶可夢卡牌，收錄於日版「黑夜漫遊者」SV6a 系列/);
   assert.match(head(page.body), /<script type="application\/ld\+json">\{"@context":"https:\/\/schema\.org","@type":"BreadcrumbList"/);
   assert.equal((page.body.match(/<title>/g) || []).length, 1);
@@ -314,7 +306,7 @@ test('HTTP: card names cannot break out of the head', async () => {
   assert.equal(page.status, 200);
   assert.equal(head(page.body).includes('<script>alert(1)</script>'), false);
   assert.match(head(page.body), /<title>&lt;\/title&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt; 090 SAR｜/);
-  assert.match(page.body, /<div class="hero-intro"><h1 data-home="跨版本卡牌圖鑑">&lt;\/title&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/h1>/, 'the hero h1 is escaped too');
+  assert.match(page.body, /<div class="hero-intro"><h1 data-home="找卡、比價、收藏一次搞定">&lt;\/title&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/h1>/, 'the hero h1 is escaped too');
   assert.equal(page.body.includes('<noscript><section aria-label="卡片摘要"><h2></title>'), false);
 });
 
@@ -322,9 +314,9 @@ test('HTTP: a series URL gets a series title and canonical', async () => {
   const page = await get('/?game=pokemon&series=pokemon-tcgdex-ja-sv6a&region=JP');
   assert.equal(page.status, 200);
   assert.match(head(page.body), /<title>黑夜漫遊者 卡表｜日版寶可夢・共 106 張｜好卡在 CardSeek<\/title>/);
-  assert.match(page.body, /<div class="hero-intro"><h1 data-home="跨版本卡牌圖鑑">黑夜漫遊者<\/h1>/, 'the hero h1 carries the series name');
+  assert.match(page.body, /<div class="hero-intro"><h1 data-home="找卡、比價、收藏一次搞定">黑夜漫遊者<\/h1>/, 'the hero h1 carries the series name');
   assert.match(head(page.body), /<link rel="canonical" href="https:\/\/seo\.example\.test\/\?game=pokemon&amp;series=pokemon-tcgdex-ja-sv6a&amp;region=JP">/);
-  assert.match(head(page.body), /共收錄 106 個卡片版本/);
+  assert.match(head(page.body), /共收錄 106 張卡/);
   assert.match(page.body, /<noscript><section aria-label="系列摘要">/);
 });
 
@@ -428,7 +420,7 @@ test('HTTP: the home page and game pages get a canonical, og:image and (games) t
 });
 
 test('HTTP: ?view=about and ?view=privacy have their own title, canonical and description', async () => {
-  for (const [view, title] of [['about', '資料收錄狀態｜好卡在 CardSeek'], ['privacy', '隱私說明｜好卡在 CardSeek']]) {
+  for (const [view, title] of [['about', '資料收錄狀態｜好卡在 CardSeek'], ['privacy', '隱私說明、使用條款與權利通知｜好卡在 CardSeek']]) {
     const page = await get(`/?view=${view}`);
     assert.equal(page.status, 200, view);
     assert.match(head(page.body), new RegExp(`<title>${title}</title>`), view);
@@ -437,6 +429,9 @@ test('HTTP: ?view=about and ?view=privacy have their own title, canonical and de
     assert.equal((page.body.match(/name="description"/g) || []).length, 1, view);
     assert.equal(page.body.includes('<noscript><section'), false, 'no card summary on a view page');
     assert.match(head(page.body), /<meta name="twitter:card" content="summary_large_image">/, view);
+    if (view === 'privacy') {
+      assert.match(head(page.body), /<meta name="description" content="[^"]*不放 cookie 與廣告追蹤碼[^"]*Cloudflare Web Analytics[^"]*">/);
+    }
   }
 });
 
@@ -539,14 +534,14 @@ test('HTTP: a failed sitemap build is a 503 and is not cached; concurrent reques
   assert.ok(urls.every(u => /^\d{4}-\d{2}-\d{2}$/.test(u.lastmod)));
   assert.equal(urls.some(u => u.loc.endsWith('card=c0003')), false, 'a card without a name is not listed');
   assert.equal(urls.some(u => u.loc.endsWith('card=c0001') || u.loc.endsWith('card=c0002')), false, 'linked cards are listed under their canonical id only');
-  assert.equal(urls.find(u => u.loc.endsWith('card=group-a')).lastmod, '2026-10-14', 'the canonical page takes the newest updated_at');
+  assert.equal(urls.find(u => u.loc.endsWith('card=group-a')).lastmod, '2026-12-11', 'older data still reports the page template revision date');
   assert.equal((await get('/sitemaps/cards-4.xml')).status, 404);
   assert.equal((await get('/sitemaps/cards-0.xml')).status, 404);
 
   const series = await get('/sitemaps/series.xml');
   assert.equal(series.status, 200);
   assert.deepEqual([...series.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&')), ['https://seo.example.test/?game=pokemon&series=pokemon-tcgdex-ja-sv6a&region=JP', 'https://seo.example.test/?game=yugioh&series=yugioh-x&region=US']);
-  assert.match(series.body, /<lastmod>2026-10-02<\/lastmod>/);
+  assert.match(series.body, /<lastmod>2026-12-11<\/lastmod>/);
   assert.equal(mock.sitemapPages, 3, 'the built sitemap is served from the cache');
 });
 
@@ -554,4 +549,38 @@ test('escapeHtml leaves safe text alone', () => {
   assert.equal(escapeHtml('桃歹郎ex'), '桃歹郎ex');
   assert.equal(escapeHtml(null), '');
   assert.equal(escapeHtml('a&b<c>"d\'e'), 'a&amp;b&lt;c&gt;&quot;d&#39;e');
+});
+
+test('One Piece Taiwan titles say 亞洲日文版 like the site labels; other games keep 台版', () => {
+  const op = seriesSeo({ series: { id: 'op18', game: 'onepiece', region: 'TW', nameZh: 'OP-18' }, baseUrl: BASE, printingCount: 106 });
+  assert.match(op.title, /亞洲日文版/);
+  assert.doesNotMatch(op.title, /台版/);
+  const pk = seriesSeo({ series: { id: 'pk', game: 'pokemon', region: 'TW', nameZh: '151' }, baseUrl: BASE, printingCount: 106 });
+  assert.match(pk.title, /台版/);
+});
+// 不執行 JavaScript 的爬蟲：系列頁列出每張卡的連結，卡片頁列出各版本所在系列的連結
+test('noscript summaries carry crawlable links: series → cards, card → series of each printing', () => {
+  const cards = seriesSeoCards([
+    { card_id: 'p-1', local_card_number: 'OP13-001', card: { canonical_id: 'op13-001', name_zh: '魯夫' } },
+    { card_id: 'p-1b', local_card_number: 'OP13-001', card: { canonical_id: 'op13-001', name_zh: '魯夫' } },
+    { card_id: 'p-2', local_card_number: 'OP13-002', card: { canonical_id: null, name_zh: null, name_en: 'Zoro' } }
+  ]);
+  assert.deepEqual(cards.map(c => c.id), ['op13-001', 'p-2'], 'one link per canonical card, own id when there is no canonical');
+  const series = seriesSeo({ series: { id: 's-op13', game: 'onepiece', nameZh: 'OP-13', region: 'ASIA' }, baseUrl: BASE, printingCount: 2, cards });
+  const html = seoNoscript(series);
+  assert.ok(html.includes(`<h3>收錄卡片</h3>`));
+  assert.ok(html.includes(`<a href="${BASE}/?game=onepiece&amp;card=op13-001">OP13-001 魯夫</a>`));
+  assert.ok(html.includes('OP13-002 Zoro'));
+  const card = cardSeo({
+    baseUrl: BASE,
+    card: { id: 'op13-001', game: 'onepiece', nameZh: '魯夫', nameEn: 'Luffy', aliases: ['魯夫', 'Monkey.D.Luffy'], printings: [
+      { region: 'ASIA', seriesId: 's-op13', localCardNumber: 'OP13-001', rarity: 'L' },
+      { region: 'ASIA', seriesId: 's-op13', localCardNumber: 'OP13-001', rarity: 'L' },
+      { region: 'TW', seriesId: 'gone', localCardNumber: 'OP13-001' }
+    ] },
+    seriesById: new Map([['s-op13', { id: 's-op13', nameZh: 'OP-13', region: 'ASIA' }]])
+  });
+  assert.deepEqual(card.summary.links, [{ label: '亞洲版 OP-13 OP13-001 L', url: `${BASE}/?game=onepiece&series=s-op13&region=ASIA` }], 'duplicates and unknown series are skipped');
+  assert.ok(seoNoscript(card).includes('<li>其他名稱：Luffy、Monkey.D.Luffy</li>'));
+  assert.ok(!seoNoscript(seriesSeo({ series: { id: 's', game: 'pokemon', nameZh: '空' }, baseUrl: BASE })).includes('<h3>'), 'no card list, no heading');
 });

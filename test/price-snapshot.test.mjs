@@ -432,6 +432,18 @@ test('a price that drops under 0.5 is written once so the trend follows it down,
   assert.equal((await runPriceSnapshot(baseOptions(clock, fresh, fakeTcgdex(clock, { 'SV6a-002': { name: '名前2', trend: 0.2 } })))).written, 0);
 });
 
+test('a drop under 0.5 is still written when the last stored price is 8–16 days old (agy review 2026-12-22)', async () => {
+  const clock = makeClock();
+  const cards = { 'SV6a-001': { name: '名前1', trend: 3 } };
+  const state = fakeDb({ printings: [printing(1)], clock });
+  const tcgdex = fakeTcgdex(clock, cards);
+  assert.equal((await runPriceSnapshot(baseOptions(clock, state, tcgdex))).written, 1);
+  clock.t += 10 * DAY; cards['SV6a-001'].trend = 0.3;
+  const dropped = await runPriceSnapshot(baseOptions(clock, state, tcgdex));
+  assert.equal(dropped.droppedBelow, 1);
+  assert.deepEqual(state.snapshots.map(row => row.amount), [3, 0.3]);
+});
+
 // ADR 0046: the automatic brake at 440 MB.
 test('the database size brake: at 440 MB a round makes no TCGdex request, writes nothing, and leaves a run note', async () => {
   const clock = makeClock(), state = fakeDb({ printings: [printing(1)], clock, dbSizes: [440 * MIB] }), tcgdex = fakeTcgdex(clock, { 'SV6a-001': { name: '名前1', trend: 10 } });

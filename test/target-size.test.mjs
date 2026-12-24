@@ -16,14 +16,15 @@ test('the tall card filter bar does not stick over cards on phones',()=>{
   assert.match(phone,/\.card-tools\{position:static\}/);
 });
 
-test('phone bottom bar has the same three real actions as the header (搜尋、圖鑑、我的收藏)',async()=>{
+test('phone bottom bar has four real actions matching the header (首頁、圖鑑、行情、收藏冊)',async()=>{
   const [html,switcher]=await Promise.all(['../index.html','../game-switcher.js'].map(path=>readFile(new URL(path,import.meta.url),'utf8')));
   const bar=html.match(/<nav class="bottom"[^]*?<\/nav>/)[0];
   assert.match(bar,/aria-label="底部導覽"/);
   const navLabels=[...html.matchAll(/<nav\b[^>]*aria-label="([^"]+)"/g)].map(match=>match[1]);
   assert.equal(new Set(navLabels).size,navLabels.length,'每個 <nav> 地標的 aria-label 都必須可區分');
-  assert.deepEqual([...bar.matchAll(/data-nav="([^"]+)"/g)].map(match=>match[1]),['search','browse','collection']);
-  assert.equal((bar.match(/<button/g)||[]).length,3,'every bar button has an action');
+  assert.deepEqual([...bar.matchAll(/data-nav="([^"]+)"/g)].map(match=>match[1]),['home','browse','market','collection']);
+  assert.equal((bar.match(/<button/g)||[]).length,4,'every bar button has an action');
+  assert.match(bar,/data-binder-count/,'collection tab carries real binder count badge');
   assert.doesNotMatch(bar,/data-jump/,'no page-anchor stand-ins');
   assert.match(switcher,/querySelectorAll\('\[data-nav\]'\)/,'header and bar share one handler');
 });
@@ -63,10 +64,10 @@ test('look-v2.css: one 44px button height, no smaller min-size, press feedback a
   assert.doesNotMatch(rest,/:hover/,'every :hover rule sits inside (hover:hover) and (pointer:fine)');
 });
 
-test('look-v2.css is the last stylesheet linked from index.html',async()=>{
+test('look-v2.css and look-archive.css are the last stylesheets linked from index.html',async()=>{
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   const links=[...html.matchAll(/<link rel="stylesheet" href="\/([\w-]+\.css)">/g)].map(match=>match[1]);
-  assert.equal(links.at(-1),'look-v2.css');
+  assert.deepEqual(links.slice(-2),['look-v2.css','look-archive.css']);
   assert.ok(links.indexOf('look-v2.css')>links.indexOf('look-clean.css')&&links.indexOf('look-v2.css')>links.indexOf('look-effects.css'));
 });
 

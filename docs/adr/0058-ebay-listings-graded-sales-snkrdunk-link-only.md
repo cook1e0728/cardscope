@@ -1,10 +1,18 @@
 ---
-status: accepted
+status: amended
 ---
 
 # ADR 0058：eBay 掛牌（官方 API）、鑑定卡成交（第三方彙整）、SNKRDUNK（只外連，等授權）的來源決定與顯示規則
 
 **狀態：已採用（2026-11-18）。依據：使用者 2026-11-16 批准的 `docs/NEXT_PHASE_PLAN.md`（P0–P6）；P1／P2／P3／P4／P5 已上線，本 ADR 補記來源決定與顯示規則，並對齊 `data/source-registry.json`。**
+
+**修訂（2026-12-22 整理）：** 下面幾點以這裡為準，其餘不變。
+
+- 執行位置從 Render 換成 Cloudflare Worker；金鑰是 Worker secrets，文中的「Render 環境變數」都指它。
+- eBay 顯示改成品相分格（ADR 0063），一張卡查 3 次，算 3 次額度。每日上限是 3,000 次，用量寫進 KV。
+- eBay 快取是記憶體 1 小時加邊緣 3 小時，疊加最長約 4 小時，在條款的 6 小時內。
+- 「不加入 eBay 分潤計畫」只在 `MONETIZATION` 沒開時成立。開啟且設了 `EPN_CAMPAIGN_ID` 時，連結改用聯盟網址並標「含聯盟連結」；步驟見 `docs/MONETIZATION_SWITCH.md`。
+- **第三節（SNKRDUNK 只外連）已由 ADR 0068 取代（2026-12-23）：** 顯示站長另外收集的賣家最低開價；站上的程式仍不連它的網站。
 
 ## 背景
 

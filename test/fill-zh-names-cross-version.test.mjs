@@ -12,6 +12,7 @@ test('planSql only donates unambiguous official names', () => {
   const q = planSql(['onepiece']);
   assert.match(q, /having count\(distinct zh\) = 1/);
   assert.match(q, /basis <> 'derived-community'/);
+  assert.match(q, /displayNameLanguage' is distinct from 'zh-TW'/);
   assert.match(q, /game_id <> 'pokemon'/);
   assert.match(q, /異圖卡/);
 });

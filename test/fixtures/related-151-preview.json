@@ -1,0 +1,166 @@
+{
+ "current": {
+  "id": "pokemon-tcgdex-ja-sv2a-201",
+  "num": "201",
+  "rarity": "SAR",
+  "name": "噴火龍ex",
+  "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043986_P_RIZADONEX.jpg",
+  "illustrator": "miki kudo"
+ },
+ "prev": {
+  "id": "pokemon-tcgdex-ja-sv2a-200",
+  "num": "200",
+  "rarity": "SAR",
+  "name": "妙蛙花ex",
+  "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043985_P_FUSHIGIBANAEX.jpg",
+  "illustrator": "Yoriyuki Ikegami"
+ },
+ "next": {
+  "id": "pokemon-tcgdex-ja-sv2a-202",
+  "num": "202",
+  "rarity": "SAR",
+  "name": "水箭龜ex",
+  "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043987_P_KAMEKKUSUEX.jpg",
+  "illustrator": "Mitsuhiro Arita"
+ },
+ "artStrip": [
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-168",
+   "num": "168",
+   "rarity": "AR",
+   "name": "小火龍",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043953_P_HITOKAGE.jpg",
+   "illustrator": "miki kudo"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-169",
+   "num": "169",
+   "rarity": "AR",
+   "name": "火恐龍",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043954_P_RIZADO.jpg",
+   "illustrator": "miki kudo"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-201",
+   "num": "201",
+   "rarity": "SAR",
+   "name": "噴火龍ex",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043986_P_RIZADONEX.jpg",
+   "illustrator": "miki kudo"
+  }
+ ],
+ "otherStrips": [
+  [
+   {
+    "id": "pokemon-tcgdex-ja-sv2a-166",
+    "num": "166",
+    "rarity": "AR",
+    "name": "妙蛙種子",
+    "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043951_P_FUSHIGIDANE.jpg",
+    "illustrator": "Yoriyuki Ikegami"
+   },
+   {
+    "id": "pokemon-tcgdex-ja-sv2a-167",
+    "num": "167",
+    "rarity": "AR",
+    "name": "妙蛙草",
+    "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043952_P_FUSHIGISOU.jpg",
+    "illustrator": "Yoriyuki Ikegami"
+   },
+   {
+    "id": "pokemon-tcgdex-ja-sv2a-200",
+    "num": "200",
+    "rarity": "SAR",
+    "name": "妙蛙花ex",
+    "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043985_P_FUSHIGIBANAEX.jpg",
+    "illustrator": "Yoriyuki Ikegami"
+   }
+  ],
+  [
+   {
+    "id": "pokemon-tcgdex-ja-sv2a-170",
+    "num": "170",
+    "rarity": "AR",
+    "name": "傑尼龜",
+    "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043955_P_ZENIGAME.jpg",
+    "illustrator": "Mitsuhiro Arita"
+   },
+   {
+    "id": "pokemon-tcgdex-ja-sv2a-171",
+    "num": "171",
+    "rarity": "AR",
+    "name": "卡咪龜",
+    "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043956_P_KAMERU.jpg",
+    "illustrator": "Mitsuhiro Arita"
+   },
+   {
+    "id": "pokemon-tcgdex-ja-sv2a-202",
+    "num": "202",
+    "rarity": "SAR",
+    "name": "水箭龜ex",
+    "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043987_P_KAMEKKUSUEX.jpg",
+    "illustrator": "Mitsuhiro Arita"
+   }
+  ]
+ ],
+ "sameRarity": [
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-203",
+   "num": "203",
+   "rarity": "SAR",
+   "name": "胡地ex",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043988_P_FUDEINEX.jpg",
+   "illustrator": "Shinya Komatsu"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-204",
+   "num": "204",
+   "rarity": "SAR",
+   "name": "閃電鳥ex",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043989_P_SANDAEX.jpg",
+   "illustrator": "Shiburingaru"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-205",
+   "num": "205",
+   "rarity": "SAR",
+   "name": "夢幻ex",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043990_P_MIXYUUEX.jpg",
+   "illustrator": "Natsumi Yoshida"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-206",
+   "num": "206",
+   "rarity": "SAR",
+   "name": "莉佳的招待[支援者]",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043991_T_ERIKANOSHIXYOUTAI.jpg",
+   "illustrator": "Cona Nitanda"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-207",
+   "num": "207",
+   "rarity": "SAR",
+   "name": "坂木的領導力[支援者]",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043992_T_SAKAKINOKARISUMA.jpg",
+   "illustrator": "Hideki Ishikawa"
+  }
+ ],
+ "samePokemon": [
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-006",
+   "num": "006",
+   "rarity": "RR",
+   "name": "噴火龍ex",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043327_P_RIZADONEX.jpg",
+   "illustrator": "PLANETA Mochizuki"
+  },
+  {
+   "id": "pokemon-tcgdex-ja-sv2a-185",
+   "num": "185",
+   "rarity": "SR",
+   "name": "噴火龍ex",
+   "img": "https://www.pokemon-card.com/assets/images/card_images/large/SV2a/043970_P_RIZADONEX.jpg",
+   "illustrator": "PLANETA Mochizuki"
+  }
+ ]
+}

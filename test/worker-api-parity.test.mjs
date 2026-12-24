@@ -20,36 +20,11 @@ import {
 import { encodeShard, shardOf, shortDigest } from '../providers/price-archive.mjs';
 import { createSupabaseClient } from '../providers/supabase-client.mjs';
 import { DEFAULT_MIGRATED_APIS, createWorkerHandler } from '../worker/index.mjs';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer as spawnCardScopeServer } from './helpers/test-server.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const FETCH_BAD_PORTS = new Set([
-  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95,
-  101, 102, 103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179,
-  389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601,
-  636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000,
-  6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080
-]);
-
-async function listenEphemeral(httpServer) {
-  for (;;) {
-    await new Promise((resolveListen, rejectListen) => {
-      httpServer.once('error', rejectListen);
-      httpServer.listen(0, '127.0.0.1', resolveListen);
-    });
-    const { port } = httpServer.address();
-    if (!FETCH_BAD_PORTS.has(port)) return port;
-    await new Promise(resolveClose => httpServer.close(resolveClose));
-  }
-}
-
-async function freePort() {
-  const probe = createServer();
-  const port = await listenEphemeral(probe);
-  await new Promise(resolveClose => probe.close(resolveClose));
-  return port;
-}
-
-const closeServer = httpServer => (httpServer?.listening ? new Promise(resolveClose => httpServer.close(resolveClose)) : Promise.resolve());
+const listenEphemeral = listenOnUsablePort;
+const closeServer = closeHttpServer;
 
 const VOLATILE_TIMESTAMP_KEYS = new Set([
   'generatedAt',
@@ -734,30 +709,19 @@ function createMockUpstream(state) {
 }
 
 async function spawnTestServer({ mockPort, preloadPath, supabase = true, supabase2 = true, scrapeSecret = '', supabaseKey = 'test-main-key', supabase2Key = 'test-ip2-key', extraEnv = {} }) {
-  const port = await freePort();
-  const env = {
-    ...process.env,
-    PORT: String(port),
-    CATALOG_WARM_ON_START: 'false',
-    CATALOG_SYNC_ON_START: 'false',
-    CARD_IMAGE_CACHE_ON_START: 'false',
-    SUPABASE_URL: supabase ? `http://127.0.0.1:${mockPort}/main` : '',
-    SUPABASE_SERVICE_KEY: supabase ? supabaseKey : '',
-    SUPABASE2_URL: supabase2 ? `http://127.0.0.1:${mockPort}/ip2` : '',
-    SUPABASE2_SERVICE_KEY: supabase2 ? supabase2Key : '',
-    SCRAPE_SECRET: scrapeSecret,
-    ...extraEnv
-  };
-  const args = preloadPath ? ['--import', new URL(`file:///${preloadPath.replace(/\\/g, '/')}`).href, 'server.mjs'] : ['server.mjs'];
-  const child = spawn(process.execPath, args, { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  await new Promise((resolveReady, rejectReady) => {
-    let out = '';
-    const timer = setTimeout(() => rejectReady(new Error(`server start timeout: ${out}`)), 8000);
-    child.once('exit', code => { clearTimeout(timer); rejectReady(new Error(`server exited ${code}: ${out}`)); });
-    child.stdout.on('data', d => { out += d; if (out.includes('CardScope is running')) { clearTimeout(timer); resolveReady(); } });
-    child.stderr.on('data', d => { out += d; });
+  const started = await spawnCardScopeServer({
+    cwd: ROOT,
+    preload: preloadPath || null,
+    env: {
+      SUPABASE_URL: supabase ? `http://127.0.0.1:${mockPort}/main` : '',
+      SUPABASE_SERVICE_KEY: supabase ? supabaseKey : '',
+      SUPABASE2_URL: supabase2 ? `http://127.0.0.1:${mockPort}/ip2` : '',
+      SUPABASE2_SERVICE_KEY: supabase2 ? supabase2Key : '',
+      SCRAPE_SECRET: scrapeSecret,
+      ...extraEnv
+    }
   });
-  return { baseUrl: `http://127.0.0.1:${port}`, child };
+  return { baseUrl: started.baseUrl, child: started.child };
 }
 
 function createWorkerEnv(mockPort, { supabase = true, supabase2 = true, scrapeSecret = '', migratedApi, supabaseKey = 'test-main-key', supabase2Key = 'test-ip2-key' } = {}) {
@@ -868,12 +832,12 @@ globalThis.fetch = async (input, init) => {
   const workerHandler = createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache });
   const env = createWorkerEnv(mockPort, { supabase: true, supabase2: true });
 
-  async function callBoth(path, { method = 'GET', headers = {}, body, compareJson = true, stripKeys = [] } = {}) {
+  async function callBoth(path, { method = 'GET', headers = {}, body, compareJson = true, stripKeys = [], expectedCacheControl } = {}) {
     const nodeRes = await fetch(`${nodeServer.baseUrl}${path}`, { method, headers, body });
     const workerReq = new Request(`https://cardseektcg.com${path}`, { method, headers, body });
     const workerRes = await workerHandler.fetch(workerReq, env);
     assert.equal(workerRes.status, nodeRes.status, `${method} ${path} status mismatch`);
-    assertApiSecurityHeaders(workerRes, nodeRes.headers.get('cache-control'));
+    assertApiSecurityHeaders(workerRes, expectedCacheControl ?? nodeRes.headers.get('cache-control'));
     if (method === 'HEAD') {
       assert.equal(await workerRes.text(), '');
       return { nodeRes, workerRes };
@@ -910,7 +874,7 @@ globalThis.fetch = async (input, init) => {
 
   // 7. images-onepiece (200 bytes + edgeCache 命中 + 400 + 502 + >5MB)
   const opImgUrl = encodeURIComponent('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP05-001.png');
-  const opResPair = await callBoth(`/api/images/onepiece?url=${opImgUrl}`, { compareJson: false });
+  const opResPair = await callBoth(`/api/images/onepiece?url=${opImgUrl}`, { compareJson: false, expectedCacheControl: 'public, max-age=2592000, stale-while-revalidate=604800' });
   assert.deepEqual(Buffer.from(await opResPair.workerRes.arrayBuffer()), Buffer.from(await opResPair.nodeRes.arrayBuffer()));
   const extBeforeCache = state.extCalls.filter(x => x === 'onepiece').length;
   const cachedOpRes = await workerHandler.fetch(new Request(`https://cardseektcg.com/api/images/onepiece?url=${opImgUrl}`), env);
@@ -1175,7 +1139,7 @@ test('MIGRATED_API 回滾開關與未搬遷端點代理驗證', async () => {
     );
     assert.equal((await r.json()).proxiedByOrigin, true, `${path} 在 ${flag} 時應切回代理原點`);
   }
-  assert.equal(DEFAULT_MIGRATED_APIS.length, 38);
+  assert.equal(DEFAULT_MIGRATED_APIS.length, 39);
 });
 
 test('Worker 相容性靜態檢查（零 node:*、Buffer、AsyncLocalStorage、snkrdunk 域名）與 bundle/ASSETS 安全性', async () => {
@@ -1919,15 +1883,10 @@ test('第 2 步第二批 A：Worker ↔ Node 認證（/api/auth/*）與收藏雲
   const workerIp2Port = await listenEphemeral(workerIp2Srv);
   openServers.push(nodeIp2Srv, workerIp2Srv);
 
-  const nodePort = await freePort();
-  const nodeChild = spawn(process.execPath, ['server.mjs'], {
+  const nodeStarted = await spawnCardScopeServer({
+    label: 'node sync server',
     cwd: ROOT,
     env: {
-      ...process.env,
-      PORT: String(nodePort),
-      CATALOG_WARM_ON_START: 'false',
-      CATALOG_SYNC_ON_START: 'false',
-      CARD_IMAGE_CACHE_ON_START: 'false',
       PRICE_SNAPSHOT_ENABLED: 'false',
       SUPABASE_URL: '',
       SUPABASE_SERVICE_KEY: '',
@@ -1936,18 +1895,11 @@ test('第 2 步第二批 A：Worker ↔ Node 認證（/api/auth/*）與收藏雲
       SUPABASE2_ANON_KEY: ANON_KEY,
       AUTH_RATE_LIMIT_PER_MINUTE: '1000',
       SYNC_RATE_LIMIT_PER_MINUTE: '1000'
-    },
-    stdio: ['ignore', 'pipe', 'pipe']
+    }
   });
+  const nodeChild = nodeStarted.child;
   spawnedChildren.push(nodeChild);
-  await new Promise((resolveReady, rejectReady) => {
-    let out = '';
-    const timer = setTimeout(() => rejectReady(new Error(`node sync server start timeout: ${out}`)), 8000);
-    nodeChild.once('exit', code => { clearTimeout(timer); rejectReady(new Error(`node sync server exited ${code}: ${out}`)); });
-    nodeChild.stdout.on('data', d => { out += d; if (out.includes('CardScope is running')) { clearTimeout(timer); resolveReady(); } });
-    nodeChild.stderr.on('data', d => { out += d; });
-  });
-  const nodeBaseUrl = `http://127.0.0.1:${nodePort}`;
+  const nodeBaseUrl = nodeStarted.baseUrl;
 
   const workerHandler = createWorkerHandler({ edgeCache: null });
   const workerEnv = {
@@ -2703,7 +2655,53 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     assert.equal(cmHolo.points.length, 3, '2 筆封存月份 + 1 筆資料庫近期快照 = 3 點');
     assert.deepEqual(cmHolo.points.map(p => p.amount), [10.5, 11.2, 12.5]);
 
-    // 分片預算超限（PRICE_ARCHIVE_SHARD_BUDGET=1 < 需要 2 個分片）-> 自動降級只回 DB 最近 30 天並標示 archiveUnavailable: true
+    // 封存分片放進 Edge Cache：換一個 isolate、再開一張卡，不再向 Supabase 下載同一個檔
+    const shardCache = createMockEdgeCache();
+    let shardDownloads = 0;
+    const countingFetch = (input, init) => { if (String(input?.url || input).includes('.json.gz')) shardDownloads++; return archiveAwareFetch(input, init); };
+    for (let isolate = 0; isolate < 3; isolate++) {
+      for (const key of [...shardCache.store.keys()]) if (!String(key).includes('/price-archive/')) shardCache.store.delete(key);
+      const res = await createWorkerHandler({ fetchFn: countingFetch, edgeCache: shardCache }).fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
+      assert.equal((await res.json()).series.find(s => s.cardId === 'pokemon-p1' && s.provider === 'cardmarket' && s.variant === 'holo').points.length, 3);
+    }
+    assert.equal(shardDownloads, 2, '兩個月份各下載一次');
+
+    // 快取那份壞掉：重新下載並蓋掉，下一個 isolate 不用再下載
+    const shardKey = [...shardCache.store.keys()].find(key => key.includes('/price-archive/'));
+    shardCache.store.set(shardKey, new Response(new Uint8Array([1, 2, 3])));
+    for (let isolate = 0; isolate < 2; isolate++) {
+      for (const key of [...shardCache.store.keys()]) if (!String(key).includes('/price-archive/')) shardCache.store.delete(key);
+      const res = await createWorkerHandler({ fetchFn: countingFetch, edgeCache: shardCache }).fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
+      assert.equal((await res.json()).meta.archiveUnavailable, undefined);
+    }
+    assert.equal(shardDownloads, 3, '只多下載壞掉的那一個');
+
+    // 需要 24 個分片、全部沒有快取：少畫最舊的月份，整次請求的下載＋快取操作不超過免費方案的 50 個
+    const manyFiles = new Map(), manyMonths = {};
+    for (let i = 0; i < 24; i++) {
+      const month = new Date(Date.UTC(2026, 7 + i, 1)).toISOString().slice(0, 7);
+      const shard = await encodeShard(month, p1Shard, [{ card_id: 'pokemon-p1', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: `${month}-15`, amount: 10 + i }]);
+      manyMonths[month] = { [p1ShardPad]: { n: 1, d: shortDigest(shard.digest) } };
+      manyFiles.set(`v1/${month}/${p1ShardPad}.json.gz`, shard.gz);
+    }
+    manyFiles.set('v1/manifest.json', Buffer.from(JSON.stringify({ v: 1, months: manyMonths })));
+    let subrequests = 0;
+    const manyShards = [];
+    const manyFetch = (input, init) => {
+      subrequests++;
+      const key = decodeURIComponent(new URL(String(input?.url || input)).pathname.split('/price-archive/')[1] || '');
+      if (!key) return baseWorkerFetch(input, init);
+      if (key.endsWith('.gz')) manyShards.push(key.slice(3, 10));
+      return Promise.resolve(new Response(manyFiles.get(key)));
+    };
+    const manyCache = createMockEdgeCache();
+    const countedCache = { match: req => { subrequests++; return manyCache.match(req); }, put: (req, res) => { subrequests++; return manyCache.put(req, res); } };
+    const manyRes = await createWorkerHandler({ fetchFn: manyFetch, edgeCache: countedCache }).fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
+    assert.equal((await manyRes.json()).meta.archiveUnavailable, undefined);
+    assert.deepEqual(manyShards.sort(), Object.keys(manyMonths).slice(-18), '留最新的 18 個月份');
+    assert.ok(subrequests <= 50, `一次請求用了 ${subrequests} 個子請求`);
+
+    // 分片預算 1、需要 2 個月份：只留最新的月份，不再整段消失
     const budgetEdgeCache = createMockEdgeCache();
     const budgetPhWorker = createWorkerHandler({ fetchFn: archiveAwareFetch, edgeCache: budgetEdgeCache });
     const budgetPhRes = await budgetPhWorker.fetch(
@@ -2712,21 +2710,19 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     );
     assert.equal(budgetPhRes.status, 200);
     const budgetPhJson = await budgetPhRes.json();
-    assert.equal(budgetPhJson.meta.archiveUnavailable, true, '超過分片讀取預算時應降級並標示 archiveUnavailable');
-    assert.equal(
-      budgetPhJson.series.find(s => s.cardId === 'pokemon-p1')?.points.length,
-      1,
-      '降級時仍應保留資料庫內最近 30 天點位'
-    );
-    assert.equal(budgetEdgeCache.store.size, 0, 'archiveUnavailable 降級回應不可寫入 1 小時 Edge Cache');
+    assert.equal(budgetPhJson.meta.archiveUnavailable, undefined);
+    assert.deepEqual(budgetPhJson.series.find(s => s.cardId === 'pokemon-p1' && s.provider === 'cardmarket' && s.variant === 'holo').points.map(p => p.amount), [11.2, 12.5]);
 
     // 封存分片損毀時亦優雅降級回傳 DB 點位與 archiveUnavailable: true
     state.corruptArchive = true;
-    const corruptPhWorker = createWorkerHandler({ fetchFn: archiveAwareFetch, edgeCache: null });
+    const corruptEdgeCache = createMockEdgeCache();
+    const corruptPhWorker = createWorkerHandler({ fetchFn: archiveAwareFetch, edgeCache: corruptEdgeCache });
     const corruptPhRes = await corruptPhWorker.fetch(new Request('https://cardseektcg.com/api/cards/pokemon-p1/price-history'), baseEnv);
     assert.equal(corruptPhRes.status, 200);
     const corruptPhJson = await corruptPhRes.json();
     assert.equal(corruptPhJson.meta.archiveUnavailable, true);
+    assert.equal(corruptPhJson.series.find(s => s.cardId === 'pokemon-p1')?.points.length, 1, '降級時仍應保留資料庫內最近 30 天點位');
+    assert.equal([...corruptEdgeCache.store.keys()].filter(key => /price-history|price-archive/.test(key)).length, 0, '降級回應和壞分片都不可寫入 Edge Cache');
     state.corruptArchive = false;
 
     // 404 與 400 與 Node 完全一致
@@ -3055,6 +3051,9 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
     }
 
     // 5. 需 DB 的 SEO 頁（/?card=<id>、/?series=<id>）：200 + ETag/304、404 noindex 無 ETag、DB 故障降級 200 index.html
+    // Worker 版的 JS／CSS 換成壓縮後的 /v/<名>.<雜湊>.<副檔名>；換回原檔名後其餘須完全一致。
+    // 字典對照表 <html data-locales> 也只在 Worker 版（見 prepare-worker-assets versionLocales）。
+    const unversion = html => html.replace(/="\/v\/([a-z0-9-]+)\.[0-9a-f]{10}\.(js|css)"/g, '="/$1.$2"').replace(/<html data-locales='[^']*' /, '<html ');
     for (const seoPath of ['/?card=pokemon-p1', '/?series=pokemon-jp-sv2a', '/?series=union-arena-bt01']) {
       const nSeo = await fetch(`${nodeServer.baseUrl}${seoPath}`);
       const wSeo = await phWorker.fetch(new Request(`https://cardseektcg.com${seoPath}`), baseEnv);
@@ -3062,7 +3061,7 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
       assert.equal(wSeo.headers.get('cache-control'), 'no-cache');
       const etag = wSeo.headers.get('etag');
       assert.match(etag, /^"[0-9a-f]{40}"$/);
-      assert.equal(await wSeo.text(), await nSeo.text(), `${seoPath} HTML 應與 Node 完全一致`);
+      assert.equal(unversion(await wSeo.text()), await nSeo.text(), `${seoPath} HTML 應與 Node 完全一致`);
 
       const w304 = await phWorker.fetch(
         new Request(`https://cardseektcg.com${seoPath}`, { headers: { 'If-None-Match': etag } }),
@@ -3078,7 +3077,7 @@ test('Workers 搬遷收尾：price-history（DecompressionStream 與分片預算
       assert.equal(w404.headers.get('etag'), null, '404 SEO 頁不帶 ETag');
       const wHtml = await w404.text();
       assert.match(wHtml, /<meta name="robots" content="noindex">/);
-      assert.equal(wHtml, await n404.text());
+      assert.equal(unversion(wHtml), await n404.text());
     }
 
     // 當 DB 查詢失敗或逾時時，SEO 頁優雅降級回 200 靜態 index.html

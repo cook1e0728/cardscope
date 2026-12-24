@@ -5,10 +5,14 @@
 // drawer（761–999px 或矮視窗，從左側滑出，有遮罩）、sheet（≤760px，從底部拉起）。overlay 模式開著時加 .open，焦點鎖／回復交給 dialog-focus.js。
 (function(scope){
   'use strict';
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   const COLLAPSE_KEY='cardscope-side-collapsed';
   const sideMode=(width,height)=>width<=760?'sheet':width>=1000&&height>=501?'inline':'drawer';
   // 側欄在遊戲頁、全部遊戲的搜尋結果、我的收藏（收藏篩選）出現；首頁 landing、行情與 about／privacy 維持滿版
-  const sideState=(view,hasResults)=>view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
+  // searching：在遊戲頁搜尋是跨遊戲（index.html search()），有結果時要當成搜尋結果，不能還顯示原本遊戲的「選系列」
+  const sideState=(view,hasResults,searching=false)=>searching&&hasResults&&(view==='game'||view==='landing')?'results':view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
+  // 只有首頁搜尋（game==='all'）才顯示側欄版本選單；遊戲頁搜尋為跨遊戲且不分版本，隱藏無效選單。
+  const showSearchRegion=(side,search)=>side==='results'&&!(search&&search.game!=='all');
   // localStorage 在無痕、封鎖網站資料時會丟例外：讀不到就當展開、寫不進去就只在這個分頁記
   const collapsedStore=storage=>({
     read(){try{return storage.getItem(COLLAPSE_KEY)==='1'}catch{return false}},
@@ -36,7 +40,7 @@
     if(type==='tile'){const [kind,...id]=rest;return`.band-tile[data-kind="${q(kind)}"][data-id="${q(id.join(':'))}"]`}
     return{filter:'.series-band-filter',expand:'[data-band-expand]',more:'[data-band-more]'}[type]||'';
   };
-  scope.CardScopeSide={sideMode,sideState,collapsedStore,focusKey,keySelector,COLLAPSE_KEY};
+  scope.CardScopeSide={sideMode,sideState,showSearchRegion,collapsedStore,focusKey,keySelector,COLLAPSE_KEY};
 
   const doc=scope.document;
   const side=doc?.getElementById('sideNav');
@@ -53,7 +57,15 @@
   // 手機的選單在任何頁都能開（首頁沒有側欄，選單裡只有遊戲）；其他寬度只在遊戲頁與搜尋結果
   const usable=()=>sideOn()||mode()==='sheet';
   const isOpen=()=>side.classList.contains('open');
-  let opener=null;
+  let opener=null,nextFocus=null;
+  const seriesTarget=()=>side.querySelector('.band-tile[aria-current="true"],.band-tile[aria-current="page"],.band-tile.on')||side.querySelector('.series-band-filter');
+  function focusSeries(){
+    const target=seriesTarget();
+    if(!target)return null;
+    target.scrollIntoView?.({block:'nearest'});
+    target.focus?.();
+    return target;
+  }
 
   // ---- 搬位置：每個節點只留一處。首頁（桌機）的遊戲列與版本選單留在夜空展示區，進內頁才搬進側欄 ----
   const slots={games:$('sideGames'),region:$('sideRegion'),series:$('sideSeries')},homes=new Map();
@@ -67,7 +79,10 @@
   }
   function dock(){
     place($('channels'),slots.games,(sideOn()||isOpen())&&body.dataset.side!=='collection');
-    place(doc.querySelector('.browse-regions'),slots.region,body.dataset.side==='results');
+    const wantRegion=showSearchRegion(body.dataset.side,typeof activeSearch!=='undefined'?activeSearch:null);
+    place(doc.querySelector('.browse-regions'),slots.region,wantRegion);
+    const regionSec=slots.region?.closest?.('.side-sec-region');
+    if(regionSec)regionSec.hidden=!wantRegion;
     // #gameContext 是 series-band.js 放系列橫幅的錨點（anchor.after(band)）：搬一次，橫幅之後重建也都落在側欄裡
     const anchor=$('gameContext');if(anchor&&anchor.parentNode!==slots.series)slots.series.prepend(anchor);
     // 系列資料比本腳本早到時，橫幅已經接在舊位置的錨點後面：跟著錨點搬過來，否則側欄沒有版本與系列
@@ -80,8 +95,8 @@
     const collapsed=root.dataset.sideCollapsed==='1';
     if(!toggle)return;
     toggle.setAttribute('aria-expanded',String(!collapsed));
-    toggle.setAttribute('aria-label',collapsed?'展開目錄':'收合目錄');
-    const text=toggle.querySelector('.side-toggle-text');if(text)text.textContent=collapsed?'展開目錄':'收合目錄';
+    toggle.setAttribute('aria-label',collapsed?t('展開目錄'):t('收合目錄'));
+    const text=toggle.querySelector('.side-toggle-text');if(text)text.textContent=collapsed?t('展開目錄'):t('收合目錄');
   }
   function reflectOpen(){
     const open=isOpen(),m=mode(),overlay=m!=='inline';
@@ -97,17 +112,29 @@
       else if(button.dataset.nav){button.removeAttribute('aria-haspopup');button.removeAttribute('aria-controls');button.removeAttribute('aria-expanded')}
     }
   }
-  function open(from){
+  function open(from,focusFn=null){
     if(!usable()||mode()==='inline')return false;
+    nextFocus=focusFn;
     opener=from||doc.activeElement;
     side.classList.add('open');dock();reflectOpen();return true;
+  }
+  function showSeries(from){
+    if(mode()==='inline'){
+      if(!sideOn())return false;
+      if(root.dataset.sideCollapsed==='1')toggle?.click();
+      focusSeries();
+      return true;
+    }
+    if(!open(from,seriesTarget))return false;
+    focusSeries();
+    return true;
   }
   function close(){
     if(!isOpen())return;
     side.classList.remove('open');dock();reflectOpen();
   }
   function syncSide(){
-    const results=Boolean($('cardsSection')?.classList.contains('has-results')),next=sideState(body.dataset.view,results);
+    const results=Boolean($('cardsSection')?.classList.contains('has-results')),next=sideState(body.dataset.view,results,typeof activeSearch!=='undefined'&&Boolean(activeSearch?.q));
     if(next)body.dataset.side=next;else delete body.dataset.side;
     dock();
     if(isOpen()&&(!usable()||mode()==='inline'))close();
@@ -117,16 +144,16 @@
   // 手機上「選系列」鈕顯示現在的位置，不用打開選單就知道在哪
   function refreshContext(){
     const label=$('sideSheetCtx');if(!label)return;
-    if(body.dataset.view==='collection'){label.textContent=scope.collectionFilterLabel?.()||'全部收藏';const head=doc.querySelector('.side-sheet-label');if(head)head.textContent='篩選收藏';return}
+    if(body.dataset.view==='collection'){label.textContent=scope.collectionFilterLabel?.()||t('全部收藏');const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('篩選收藏');return}
     if(body.dataset.side==='results'){
-      const head=doc.querySelector('.side-sheet-label');if(head)head.textContent='篩選結果';
-      const q=$('q')?.value?.trim(),select=$('browseRegion'),region=select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',game=(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game);
-      label.textContent=[q?`「${q}」`:'',game?.name,region].filter(Boolean).join('・')||'搜尋結果';
+      const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('篩選結果');
+      const crossGame=typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all'/* 在遊戲頁搜尋是跨遊戲、不帶地區（index.html search()）：標籤不能還掛著舊遊戲與版本 */,q=$('q')?.value?.trim(),select=$('browseRegion'),region=!crossGame&&select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',game=crossGame?null:(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game);
+      label.textContent=[q?t('「{q}」',{q}):'',game?.name?t(game.name):'',region].filter(Boolean).join('・')||t('搜尋結果');
       return;
     }
-    const head=doc.querySelector('.side-sheet-label');if(head)head.textContent='選系列';
+    const head=doc.querySelector('.side-sheet-label');if(head)head.textContent=t('選系列');
     const game=(scope.CARD_GAMES||[]).find(item=>item.id===body.dataset.game),select=$('browseRegion'),region=select&&select.value!=='all'?select.selectedOptions?.[0]?.textContent:'',title=$('selectedProduct')?.querySelector('h2')?.textContent;
-    label.textContent=[game?.name,region,title].filter(Boolean).join('・');
+    label.textContent=[game?.name?t(game.name):'',region,title].filter(Boolean).join('・');
   }
 
   // ---- 系列橫幅：加上「版本」「系列」小標，目前的版本標 aria-current（版本按鈕原本只有 aria-pressed） ----
@@ -135,12 +162,12 @@
     const band=$('seriesBand');if(!band)return;
     const regions=band.querySelector('.series-band-head .series-band-regions');
     if(regions&&!band.querySelector('.side-h-sub')){
-      regions.before(heading('版本'));
-      (band.querySelector('.series-band-tools')||band.querySelector('.series-band-tabs'))?.before(heading('系列'));
+      regions.before(heading(t('版本')));
+      (band.querySelector('.series-band-tools')||band.querySelector('.series-band-tabs'))?.before(heading(t('系列')));
     }
     // 商品分類在同一排分頁的後半（series-band.js 標在第一個商品分頁上）：前面插一個不可讀的小標，換到新的一行
     const firstProduct=band.querySelector('.series-band-tabs .starts-eras');
-    if(firstProduct&&!band.querySelector('.side-tab-label')){const label=doc.createElement('span');label.className='side-tab-label';label.setAttribute('aria-hidden','true');label.textContent='商品';firstProduct.before(label)}
+    if(firstProduct&&!band.querySelector('.side-tab-label')){const label=doc.createElement('span');label.className='side-tab-label';label.setAttribute('aria-hidden','true');label.textContent=t('商品');firstProduct.before(label)}
     band.querySelectorAll('.series-band-head .series-band-regions button').forEach(button=>{
       if(button.classList.contains('on'))button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
     });
@@ -186,7 +213,7 @@
   // 「圖鑑」：手機開選單；桌機在遊戲頁跳到側欄（收合著就先展開）；首頁沒有側欄，交回 game-switcher.js 原本的捲動
   doc.addEventListener('click',event=>{
     const button=event.target.closest?.('[data-nav="browse"]');if(!button)return;
-    if(['collection','market'].includes(body.dataset.view))return;// 這兩頁的「圖鑑」回首頁（game-switcher.js）
+    if(['collection','market','list','about','privacy'].includes(body.dataset.view))return;// 這些獨立頁的「圖鑑」回首頁（game-switcher.js）
     const m=mode();
     if(m==='sheet'||(m==='drawer'&&sideOn())){event.stopImmediatePropagation();if(isOpen())close();else open(button);return}
     if(m==='inline'&&sideOn()){
@@ -202,6 +229,8 @@
   const watch=(node,options)=>{if(node&&typeof scope.MutationObserver==='function')new scope.MutationObserver(()=>{syncSide()}).observe(node,options)};
   watch(body,{attributes:true,attributeFilter:['data-view','data-game']});
   watch($('cardsSection'),{attributes:true,attributeFilter:['class']});
+  watch($('cardsTitle'),{childList:true});
+  doc.addEventListener('cardscope:search',syncSide);
   if(typeof scope.MutationObserver==='function'){
     const sideBody=$('sideBody');
     if(sideBody)new scope.MutationObserver(()=>{decorate();restoreFocus()}).observe(sideBody,{childList:true,subtree:true});
@@ -212,8 +241,10 @@
   if(typeof scope.ResizeObserver==='function'&&topBar)new scope.ResizeObserver(setTop).observe(topBar);
 
   // overlay 模式的焦點鎖、Tab 循環與關閉後回到開啟它的按鈕，沿用卡片詳細視窗那一份（dialog-focus.js，看的是 .open）
-  scope.installDialogFocus?.(side,{doc,initialFocus:()=>side.querySelector('.channel.on')||closeBtn,returnTarget:()=>opener});
+  scope.installDialogFocus?.(side,{doc,initialFocus:()=>{const fn=nextFocus;nextFocus=null;return fn?.()||side.querySelector('.channel.on')||closeBtn},returnTarget:()=>opener});
+  // 手機底部選單（sheet）：頂端區或內容捲到最上時下拉關閉，避免打斷內部捲動
+  scope.CardScopeMobileGestures?.attachPullDownClose?.({root:side,handle:side.querySelector?.('.side-head'),panel:side,scroller:$('sideBody'),scrim,topZone:56,isOpen:()=>isOpen()&&mode()==='sheet',onClose:close});
 
   reflectCollapse();syncSide();setTop();decorate();
-  scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext};
+  scope.cardscopeSideNav={open,close,isOpen,mode,refresh:refreshContext,sync:syncSide,showSeries};
 })(window);

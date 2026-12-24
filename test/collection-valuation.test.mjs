@@ -34,9 +34,9 @@ test('latest row per card+provider+variant, TWD conversion, cards without rows g
   const rows = [
     { card_id: 'a', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-01', amount: '4.00' },
     { card_id: 'a', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-15', amount: '5.50' },
-    { card_id: 'a', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-10-10', amount: 2 },
+    { card_id: 'a', provider: 'cardmarket', variant: 'reverse', currency: 'EUR', snapshot_date: '2026-10-09', amount: 2 },
     { card_id: 'a', provider: 'tcgplayer', variant: 'holofoil', currency: 'USD', snapshot_date: '2026-10-12', amount: 10 },
-    { card_id: 'b', provider: 'tcgplayer', variant: '', currency: 'USD', snapshot_date: '2026-10-05', amount: 3 },
+    { card_id: 'b', provider: 'tcgplayer', variant: '', currency: 'USD', snapshot_date: '2026-10-04', amount: 3 },
     { card_id: 'a', provider: 'ebay', variant: '', currency: 'USD', snapshot_date: '2026-10-19', amount: 99 },
     { card_id: 'a', provider: 'cardmarket', variant: 'x', currency: 'EUR', snapshot_date: 'garbage', amount: 1 },
     { card_id: 'a', provider: 'cardmarket', variant: 'y', currency: 'EUR', snapshot_date: '2026-10-19', amount: -5 },
@@ -46,34 +46,32 @@ test('latest row per card+provider+variant, TWD conversion, cards without rows g
   assert.deepEqual(out.cards.map(c => c.cardId), ['a', 'b', 'c']);
   assert.deepEqual(out.cards[0].prices, [
     { provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 5.5, amountTwd: 220, snapshotDate: '2026-10-15' },
-    { provider: 'cardmarket', variant: 'reverse', currency: 'EUR', amount: 2, amountTwd: 80, snapshotDate: '2026-10-10', stale: true },
+    { provider: 'cardmarket', variant: 'reverse', currency: 'EUR', amount: 2, amountTwd: 80, snapshotDate: '2026-10-09' },
     { provider: 'tcgplayer', variant: 'holofoil', currency: 'USD', amount: 10, amountTwd: 320, snapshotDate: '2026-10-12' }
-  ]);
-  assert.deepEqual(out.cards[1].prices, [{ provider: 'tcgplayer', variant: '', currency: 'USD', amount: 3, amountTwd: 96, snapshotDate: '2026-10-05', stale: true }], 'older than 7 days: still returned, flagged so the front end shows 已過期 and leaves it out of the total');
+  ], '10-day snapshot is still fresh under ADR 0064 14-day window');
+  assert.deepEqual(out.cards[1].prices, [{ provider: 'tcgplayer', variant: '', currency: 'USD', amount: 3, amountTwd: 96, snapshotDate: '2026-10-04', stale: true }], 'older than 14 days: still returned, flagged so the front end shows 已過期 and leaves it out of the total');
   assert.deepEqual(out.cards[2].prices, [], 'no snapshot: the front end shows 未計入');
   assert.equal(out.meta.truncated, false);
   assert.match(out.meta.note, /Cardmarket／TCGplayer 的平台參考價/);
-  assert.match(out.meta.note, /超過 7 天的標「已過期」/);
+  assert.match(out.meta.note, /超過 14 天的標「已過期」/);
   assert.match(buildReferencePrices([rows[0]], ['a'], { fx, amountToTwd, now: Date.parse('2026-10-19T00:00:00Z') }).meta.note, /為 Cardmarket 的平台參考價/, 'only the sources that have data are named');
   const edge = id => buildReferencePrices([{ card_id: 'a', provider: 'cardmarket', variant: '', currency: 'EUR', snapshot_date: id, amount: 1 }], ['a'], { fx, amountToTwd, now: Date.parse('2026-10-19T00:00:00Z') }).cards[0].prices[0];
-  assert.equal(edge('2026-10-12').stale, undefined, 'exactly 7 days is still fresh, as on the detail page');
-  assert.equal(edge('2026-10-11').stale, true);
+  assert.equal(edge('2026-10-09').stale, undefined, '10 days is fresh (ADR 0064)');
+  assert.equal(edge('2026-10-05').stale, undefined, 'exactly 14 days is still fresh, aligned with DB RPC');
+  assert.equal(edge('2026-10-04').stale, true, '15 days is stale');
   assert.equal(out.meta.exchangeRates.source, 'ExchangeRate-API');
   assert.match(out.meta.note, /不是成交價/);
   assert.equal(buildReferencePrices(new Array(REFERENCE_ROW_LIMIT).fill({}), ['a'], { fx, amountToTwd }).meta.truncated, true);
 });
 
-async function listenOnFreePort(httpServer) {
-  await new Promise((resolve, reject) => { httpServer.once('error', reject); httpServer.listen(0, '127.0.0.1', resolve); });
-  return httpServer.address().port;
-}
-const close = httpServer => new Promise(resolve => httpServer.close(resolve));
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 test('POST /api/prices/reference over HTTP: validation errors, one database query, TWD conversion, 502 on database failure, no external TCGdex call', async () => {
   const snapshotRows = [
     { card_id: 'card-jp', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-10', amount: 4 },
     { card_id: 'card-jp', provider: 'cardmarket', variant: 'holo', currency: 'EUR', snapshot_date: '2026-10-17', amount: 5.5 },
-    { card_id: 'card-us', provider: 'tcgplayer', variant: 'holofoil', currency: 'USD', snapshot_date: '2026-10-18', amount: 12 }
+    { card_id: 'card-us', provider: 'tcgplayer', variant: 'holofoil', currency: 'USD', snapshot_date: '2026-10-18', amount: 12 },
+    { card_id: 'card-us', provider: 'cardmarket', variant: '', currency: 'EUR', snapshot_date: '2026-10-18', amount: 5550 }
   ];
   const snapshotQueries = [];
   const mockSupabase = createServer((req, res) => {
@@ -81,6 +79,7 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
     req.resume();
     req.on('end', () => {
       let status = 200, body = [];
+      if (table === 'price_products_shared') body = ['card-us'];
       if (table === 'price_snapshots') {
         snapshotQueries.push(url.searchParams);
         const ids = (url.searchParams.get('card_id') || '').replace(/^in\.\(|\)$/g, '').split(',').map(x => x.replaceAll('"', ''));
@@ -90,22 +89,14 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
       res.end(JSON.stringify(body));
     });
   });
-  const supabasePort = await listenOnFreePort(mockSupabase), probe = createServer(), appPort = await listenOnFreePort(probe);
-  await close(probe);
+  const supabasePort = await listenOnUsablePort(mockSupabase);
   const dir = await mkdtemp(join(tmpdir(), 'cardscope-reference-')), preload = join(dir, 'stub-fetch.mjs');
   const fixtures = [['open.er-api.com', 200, { result: 'success', time_last_update_utc: 'Fri, 09 Oct 2026 00:02:31 +0000', rates: { TWD: 1, JPY: 4.8, USD: 0.03125, EUR: 0.025 } }]];
   await writeFile(preload, `const real=globalThis.fetch,fixtures=${JSON.stringify(fixtures)};globalThis.fetch=async(input,options)=>{const url=String(input?.url||input);if(url.includes('tcgdex'))throw new Error('external TCGdex call: '+url);for(const [key,status,body] of fixtures)if(url.includes(key))return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}});return real(input,options)};`);
-  let app;
+  let started;
   try {
-    app = spawn(process.execPath, ['--import', pathToFileURL(preload).href, 'server.mjs'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(appPort), SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', CATALOG_SYNC_ON_START: 'false', CARD_IMAGE_CACHE_ON_START: 'false', PRICE_SNAPSHOT_ENABLED: 'false' }, stdio: ['ignore', 'pipe', 'pipe'] });
-    await new Promise((resolve, reject) => {
-      let output = '';
-      const timer = setTimeout(() => reject(new Error(`reference fixture start timeout: ${output}`)), 8000);
-      app.once('exit', (code, signal) => { clearTimeout(timer); reject(new Error(`reference fixture exited (${code ?? signal}): ${output}`)); });
-      const onData = chunk => { output += String(chunk); if (output.includes('CardScope is running')) { clearTimeout(timer); resolve(); } };
-      app.stdout.on('data', onData); app.stderr.on('data', onData);
-    });
-    const post = async (body, raw) => { const response = await fetch(`http://127.0.0.1:${appPort}/api/prices/reference`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw ?? JSON.stringify(body) }); return { status: response.status, body: await response.json() }; };
+    started = await spawnTestServer({ label: 'reference fixture', preload, env: { SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key', PRICE_SNAPSHOT_ENABLED: 'false' } });
+    const post = async (body, raw) => { const response = await fetch(`${started.baseUrl}/api/prices/reference`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw ?? JSON.stringify(body) }); return { status: response.status, body: await response.json() }; };
 
     const ok = await post({ cardIds: ['card-jp', 'card-us', 'card-none'] });
     assert.equal(ok.status, 200);
@@ -113,7 +104,7 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
       ['card-jp', [['cardmarket', 'holo', 5.5, 220, '2026-10-17']]],
       ['card-us', [['tcgplayer', 'holofoil', 12, 384, '2026-10-18']]],
       ['card-none', []]
-    ]);
+    ], '和別張卡共用 Cardmarket 商品的歐元價不列，TCGplayer 照列');
     assert.equal(ok.body.data.meta.exchangeRates.source, 'ExchangeRate-API');
     assert.equal(snapshotQueries.length, 1, 'one indexed query for the whole batch');
     assert.equal(snapshotQueries[0].get('card_id'), 'in.("card-jp","card-us","card-none")');
@@ -126,11 +117,11 @@ test('POST /api/prices/reference over HTTP: validation errors, one database quer
     const down = await post({ cardIds: ['card-down'] });
     assert.equal(down.status, 502);
     assert.ok(down.body.error);
-    const get = await fetch(`http://127.0.0.1:${appPort}/api/prices/reference`);
+    const get = await fetch(`${started.baseUrl}/api/prices/reference`);
     assert.notEqual(get.status, 200, 'GET is not served');
   } finally {
-    if (app && app.exitCode === null && app.signalCode === null) await new Promise(resolve => { app.once('exit', resolve); app.kill(); });
-    await close(mockSupabase);
+    await started?.stop();
+    await closeHttpServer(mockSupabase);
     await rm(dir, { recursive: true, force: true });
   }
 });

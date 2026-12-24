@@ -4,6 +4,8 @@
 //   node scripts/import-union-arena.mjs plan  <plan.json>   抓官方卡表、產生計畫檔（不寫資料庫）
 //   node scripts/import-union-arena.mjs plan-new <plan.json> 增量：只收第二庫還沒有的卡（含新平行卡），要讀第二庫，不寫
 //   node scripts/import-union-arena.mjs apply <plan.json>   把計畫檔寫進第二庫（需 SUPABASE2_URL、SUPABASE2_SERVICE_KEY）
+//   node scripts/import-union-arena.mjs plan-regions <plan.json>   繁中（tc）、亞洲英文（en）官網卡表 → 掛到既有日版卡的地區版本（要讀第二庫，不寫）
+//   node scripts/import-union-arena.mjs apply-regions <plan.json>  寫入地區系列、版本，補卡片中文名／英文名，並重建瀏覽鍵
 // 寫入只新增（ignore-duplicates），既有列不改；重跑安全。抓取中斷時進度存在 <plan.json>.partial，重跑會接著做。
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -21,7 +23,7 @@ const decode = text => String(text).replace(/&amp;/g, '&').replace(/&quot;/g, '"
 export function parseUaSeries(html) {
   const select = html.slice(html.indexOf('name="series"'));
   return [...select.slice(0, select.indexOf('</select>')).matchAll(/<option value="(\d+)"[^>]*>([^<]*)/g)]
-    .map(([, value, label]) => ({ value, label: decode(label), code: decode(label).match(/【([A-Z0-9]+)】/)?.[1] || null }));
+    .map(([, value, label]) => ({ value, label: decode(label), code: decode(label).match(/【([A-Z0-9]+)】|\[([A-Z0-9]+)\]\s*$/)?.slice(1).find(Boolean) || null }));
 }
 
 /** 卡表結果頁 → [{ key, number, parallel, name, image }]；key 是官方 card_no（平行卡帶 _p1、_p2）。
@@ -137,6 +139,104 @@ export async function collectUa({ fetchText = officialText, delay = DELAY_MS, lo
   return { fetchedAt: new Date().toISOString(), series, cardsBySeries: p.cardsBySeries, rarityByKey: p.rarityByKey, rarityLabelByKey: p.rarityLabelByKey, boosters };
 }
 
+// 繁中、亞洲英文官網的卡號與平行卡編號（_p1…）和日版相同：同一張卡掛不同地區的版本（照航海王的做法），
+// 卡片補官方中文名／英文名。北美版（/na/）卡號是另一套（UE01BT…），對不上日版，先不收。
+export const UA_REGIONS = {
+  tc: { region: 'TW', language: 'zh-Hant-TW', source: 'union-arena-official-tc', idPrefix: 'union-arena-tw-', nameField: 'name_zh' },
+  en: { region: 'ASIA', language: 'en', source: 'union-arena-official-en', idPrefix: 'union-arena-asia-', nameField: 'name_en' }
+};
+const stripCode = label => label.replace(/\s*(?:【[A-Z0-9]+】|\[[A-Z0-9]+\])\s*$/, '');
+
+export async function collectUaRegion(key, { fetchText = officialText, delay = DELAY_MS, log = () => {} } = {}) {
+  const series = parseUaSeries(await fetchText(`${UA_ORIGIN}/${key}/cardlist/`));
+  if (series.length < 20) throw new Error(`UA_${key.toUpperCase()}_SERIES_TOO_FEW:${series.length}`);
+  const cardsBySeries = {};
+  for (const entry of series) {
+    await pause(delay);
+    cardsBySeries[entry.value] = parseUaCards(await fetchText(`${UA_ORIGIN}/${key}/cardlist/index.php?search=true`, new URLSearchParams({ series: entry.value }).toString()));
+    log(`${key} ${entry.value} ${cardsBySeries[entry.value].length} ${entry.label}`);
+  }
+  return { series, cardsBySeries };
+}
+
+/** jpCards：第二庫既有日版卡 [{ id, rarity }]。只掛得上日版卡的才收；對不上的列在 unmatched。 */
+export function buildUaRegionRows(key, { series, cardsBySeries }, jpCards) {
+  const cfg = UA_REGIONS[key], jp = new Map(jpCards.map(card => [card.id, card])), seriesRows = [], printings = [], names = {}, unmatched = [], seen = new Set();
+  for (const entry of series) {
+    const list = cardsBySeries[entry.value] || [], seriesId = `${cfg.idPrefix}${entry.code ? lower(entry.code) : entry.value}`;
+    let used = 0;
+    for (const item of list) {
+      if (seen.has(item.key)) continue;
+      const card = jp.get(uaCardId(item));
+      if (!card) { unmatched.push(item.key); continue; }
+      seen.add(item.key); used++;
+      if (item.name) names[card.id] = item.name;
+      printings.push({ card_id: card.id, series_id: seriesId, region: cfg.region, language: cfg.language, local_set_code: item.number.split('/')[0], local_card_number: item.number,
+        rarity: card.rarity || null, image_url: item.image, source_url: `${UA_ORIGIN}/${key}/cardlist/detail.php?card_no=${encodeURIComponent(item.key)}`,
+        source: cfg.source, provider_id: item.key, image_rehost_required: false, image_rights_status: 'not-provided', metadata: {}, data_status: 'incomplete' });
+    }
+    if (!used) continue;
+    seriesRows.push({ id: seriesId, game_id: 'union-arena', official_code: entry.code || entry.value, name_ja: null, name_zh: cfg.nameField === 'name_zh' ? stripCode(entry.label) : null,
+      name_en: cfg.nameField === 'name_en' ? stripCode(entry.label) : null, name_ko: null, region: cfg.region, language: cfg.language, release_date: null,
+      aliases: [entry.code, entry.label].filter(Boolean), source_url: `${UA_ORIGIN}/${key}/cardlist/`, image_url: null, image_kind: null,
+      source: cfg.source, provider_id: entry.value, metadata: { officialSeriesId: entry.value, cardsCount: used } });
+  }
+  return { series: seriesRows, printings, names, unmatched };
+}
+
+/** 卡片名稱補寫：只改官方名稱和現有不同的卡；aliases 併入新名稱。回傳要 upsert 的列（只含必要欄位與名稱）。 */
+export function uaNameUpdates(existing, namesByRegion) {
+  const rows = [];
+  for (const card of existing) {
+    const zh = namesByRegion.tc?.[card.id] ?? card.name_zh ?? null, en = namesByRegion.en?.[card.id] ?? card.name_en ?? null;
+    if (zh === (card.name_zh ?? null) && en === (card.name_en ?? null)) continue;
+    // 帶上卡號：upsert 會先過 tcg_cards_number_or_not_printed 檢查才看是否重複。
+    rows.push({ id: card.id, canonical_id: card.canonical_id, game_id: card.game_id, official_card_number: card.official_card_number, name_zh: zh, name_en: en,
+      aliases: [...new Set([...(card.aliases || []), zh, en].filter(Boolean))], updated_at: new Date().toISOString() });
+  }
+  return rows;
+}
+
+async function existingUaCards() {
+  const { rest, headers } = secondDb(), rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const response = await fetch(`${rest}/tcg_cards?source=eq.${UA_SOURCE}&select=id,canonical_id,game_id,official_card_number,rarity,name_zh,name_en,aliases&order=id&offset=${offset}&limit=1000`, { headers });
+    if (!response.ok) throw new Error(`cards ${response.status}: ${(await response.text()).slice(0, 300)}`);
+    const page = await response.json();
+    rows.push(...page);
+    if (page.length < 1000) break;
+  }
+  if (!rows.length) throw new Error('UA_KNOWN_EMPTY：第二庫讀不到任何 UNION ARENA 卡');
+  return rows;
+}
+
+// 新卡寫入後重建卡牆瀏覽鍵，否則新卡要等下次手動重建才出現在系列卡牆的快取路徑。
+// build 與 publish 分兩個請求：單一 PostgREST 請求約 20 秒就被切斷，冷建置可能更久（讀過的頁會留在快取，重試很快）。
+async function refreshBrowseKeys({ attempts = 3 } = {}) {
+  const { rest, headers } = secondDb();
+  const call = async fn => {
+    const response = await fetch(`${rest}/rpc/${fn}`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_game: 'union-arena' }) });
+    if (!response.ok) throw new Error(`${fn} ${response.status}: ${(await response.text()).slice(0, 300)}`);
+  };
+  for (const fn of ['browse_refresh_keys_build', 'browse_refresh_keys_publish']) {
+    for (let attempt = 1; ; attempt++) {
+      try { await call(fn); break; } catch (error) { if (attempt >= attempts) throw error; console.error(`${error.message}；重試 ${attempt + 1}/${attempts}`); }
+    }
+  }
+  console.log('browse keys rebuilt');
+}
+
+async function upsertMerge(path, rows, onConflict) {
+  const { rest, headers } = secondDb();
+  for (let index = 0; index < rows.length; index += 500) {
+    const response = await fetch(`${rest}${path}?on_conflict=${onConflict}`, { method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rows.slice(index, index + 500)) });
+    if (!response.ok) throw new Error(`${path} ${response.status}: ${(await response.text()).slice(0, 500)}`);
+  }
+  return rows.length;
+}
+
 function secondDb() {
   const base = process.env.SUPABASE2_URL, key = process.env.SUPABASE2_SERVICE_KEY;
   if (!base || !key) throw new Error('SUPABASE2_URL / SUPABASE2_SERVICE_KEY 沒有設定');
@@ -189,9 +289,25 @@ async function main([mode, file]) {
     console.log('series', await insertOnly('/tcg_series', plan.series, 'id'));
     console.log('cards', await insertOnly('/tcg_cards', plan.cards, 'id'));
     console.log('printings', await insertOnly('/tcg_printings', plan.printings, 'source,provider_id'));
-    console.log('寫入完成；接著在第二庫執行 select public.browse_refresh_keys(); 重建瀏覽鍵。');
+    await refreshBrowseKeys();
+  } else if (mode === 'plan-regions' && file) {
+    const existing = await existingUaCards(), out = { series: [], printings: [], names: {}, unmatched: {} };
+    for (const key of Object.keys(UA_REGIONS)) {
+      const rows = buildUaRegionRows(key, await collectUaRegion(key, { log: line => console.error(line) }), existing);
+      out.series.push(...rows.series); out.printings.push(...rows.printings); out.names[key] = rows.names; out.unmatched[key] = rows.unmatched;
+      console.log(`${key}: series ${rows.series.length}, printings ${rows.printings.length}, names ${Object.keys(rows.names).length}, unmatched ${rows.unmatched.length}`);
+    }
+    out.nameUpdates = uaNameUpdates(existing, out.names);
+    console.log(`name updates ${out.nameUpdates.length}`);
+    fs.writeFileSync(file, JSON.stringify(out, null, 1));
+  } else if (mode === 'apply-regions' && file) {
+    const plan = JSON.parse(fs.readFileSync(file, 'utf8'));
+    console.log('series', await insertOnly('/tcg_series', plan.series, 'id'));
+    console.log('printings', await insertOnly('/tcg_printings', plan.printings, 'source,provider_id'));
+    console.log('names', await upsertMerge('/tcg_cards', plan.nameUpdates, 'id'));
+    await refreshBrowseKeys();
   } else {
-    console.error('用法：node scripts/import-union-arena.mjs plan|plan-new|apply <plan.json>');
+    console.error('用法：node scripts/import-union-arena.mjs plan|plan-new|apply|plan-regions|apply-regions <plan.json>');
     process.exitCode = 2;
   }
 }

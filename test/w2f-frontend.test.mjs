@@ -16,7 +16,7 @@ test('B6: 第一次進站不自動開導覽（U6 起桌機也一樣）；看導�
   assert.match(showcase, /if\(mark\)\{try\{localStorage\.setItem\(DONE,'1'\)\}catch\{\}syncReplayLabel\(\)\}/, '看完／略過後文字改成重看導覽');
   const run = done => {
     const button = { textContent: '', classList: { set: new Set(), toggle(name, on) { on ? this.set.add(name) : this.set.delete(name) } } };
-    const context = vm.createContext({ DONE: 'cs-tour-done', doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
+    const context = vm.createContext({ DONE: 'cs-tour-done', t: k => k, doc: { querySelectorAll: () => [button] }, localStorage: { getItem: () => (done ? '1' : null) } });
     vm.runInContext(slice(showcase, 'const tourDone=', '\n  const firstVis') , context);
     vm.runInContext('syncReplayLabel()', context);
     return button;
@@ -34,12 +34,12 @@ test('B6: 第一次進站不自動開導覽（U6 起桌機也一樣）；看導�
   assert.match(showcaseCss, /\.cs1-replay\{display:inline-flex;[^}]*min-height:44px/, '觸控目標 44px');
 });
 
-test('D2: 頁尾連結列：站內三個連結＋勘誤表單＋聯絡信箱', () => {
+test('D2: 頁尾連結列：站內連結（含使用條款、權利通知與下架）＋勘誤表單＋聯絡信箱', () => {
   const footer = html.match(/<footer class="brand-footer">[\s\S]*?<\/footer>/)[0];
   const links = footer.match(/<nav class="footer-links" aria-label="站內資訊">[\s\S]*?<\/nav>/)[0];
-  assert.deepEqual([...links.matchAll(/<a href="([^"]+)" data-spa>([^<]+)<\/a>/g)].map(m => [m[1], m[2]]), [['/?view=market', '行情'], ['/?view=about', '資料收錄狀態'], ['/?view=privacy', '隱私說明'], ['/?view=privacy#sources', '資料來源']]);
-  assert.equal((links.match(/<a /g) || []).length, 6, '沒有多出來的（死）連結');
-  assert.match(links, /<a href="https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform" target="_blank" rel="noopener">勘誤回報<\/a>/);
+  assert.deepEqual([...links.matchAll(/<a href="([^"]+)" data-spa>([^<]+)<\/a>/g)].map(m => [m[1], m[2]]), [['/?view=market', '行情'], ['/?view=about', '資料收錄狀態'], ['/?view=privacy', '隱私說明'], ['/?view=privacy#terms', '使用條款'], ['/?view=privacy#sources', '資料來源'], ['/?view=privacy#rights', '權利通知與下架']]);
+  assert.equal((links.match(/<a /g) || []).length, 8, '沒有多出來的（死）連結');
+  assert.match(links, /<a href="https:\/\/docs\.google\.com\/forms\/d\/e\/[\w-]+\/viewform" target="_blank" rel="noopener noreferrer">勘誤回報<\/a>/);
   assert.match(links, /<a href="mailto:contact@cardseektcg.com">聯絡我們<\/a>/);
   assert.doesNotMatch(links, /href="(#|mailto:|)"/);
   assert.match(footer, /權利人要求時將立即移除/, '版權與免責文字保留');
@@ -94,7 +94,7 @@ test('D2: data-spa 連結走 pushState 站內導覽，不整頁重載', async ()
 const crumbSource = slice(ui, 'function crumbTrail(', '\n// ── 分頁標題 end');
 function crumbContext(extra = {}) {
   const context = vm.createContext({
-    e: esc, G: id => ({ pokemon: { nameZh: '寶可夢' }, onepiece: { nameZh: '航海王' } }[id] || {}), rn: (region, game) => (region === 'TW' && game === 'onepiece' ? '亞洲日文版' : { JP: '日版', TW: '台版', US: '美版' }[region] || region),
+    e: esc, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, G: id => ({ pokemon: { nameZh: '寶可夢' }, onepiece: { nameZh: '航海王' } }[id] || {}), rn: (region, game) => (region === 'TW' && game === 'onepiece' ? '亞洲日文版' : { JP: '日版', TW: '台版', US: '美版' }[region] || region),
     titleName: row => row.nameZh || row.officialCode || '', URLSearchParams, ...extra
   });
   vm.runInContext(crumbSource, context);
@@ -105,16 +105,22 @@ test('D3: crumbsMarkup 輸出 nav＞ol，前面是連結、最後一格 aria-cur
   const context = crumbContext();
   const markup = vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','JP',{id:'pokemon-jp-m6a',nameZh:'<b>M6a</b>'}).concat([{label:'<img src=x onerror=1>'}]))`, context);
   assert.match(markup, /^<nav class="crumbs" aria-label="麵包屑"><ol>/);
-  assert.deepEqual([...markup.matchAll(/<li><a href="([^"]+)" data-spa>([^<]+)<\/a><\/li>/g)].map(m => [m[1], m[2]]), [
-    ['/?game=pokemon', '寶可夢'], ['/?game=pokemon&amp;region=JP', '日版'], ['/?game=pokemon&amp;series=pokemon-jp-m6a', '&lt;b&gt;M6a&lt;/b&gt;']
+  assert.deepEqual([...markup.matchAll(/<li><a href="([^"]+)" data-spa([^>]*)>([^<]+)<\/a><\/li>/g)].map(m => [m[1], m[2], m[3]]), [
+    ['/?game=pokemon&amp;region=JP', ' data-crumb-directory title="打開寶可夢（日版）的系列目錄"', '寶可夢（日版）'],
+    ['/?game=pokemon&amp;series=pokemon-jp-m6a', '', '&lt;b&gt;M6a&lt;/b&gt;']
   ]);
   assert.match(markup, /<li><span aria-current="page">&lt;img src=x onerror=1&gt;<\/span><\/li><\/ol><\/nav>$/);
   assert.equal((markup.match(/aria-current/g) || []).length, 1);
   assert.doesNotMatch(markup, /<img|<b>/, '外部字串不得以標籤出現');
   // 版本用既有地區名稱（航海王台版叫亞洲日文版）；沒有地區或系列就省略那一格，不留死連結
-  assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('onepiece','TW',null).concat([{label:'卡'}]))`, context), /亞洲日文版/);
+  assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('onepiece','TW',null).concat([{label:'卡'}]))`, context), /航海王（亞洲日文版）/);
+  // 台版、美版點遊戲那一格要回到自己的版本，不能落回預設的日版
+  for (const region of ['TW', 'US']) assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','${region}',{id:'s',nameZh:'S'}))`, context), new RegExp(`<a href="/\\?game=pokemon&amp;region=${region}" data-spa data-crumb-directory title="打開寶可夢（[^"]+）的系列目錄">寶可夢（`));
   const bare = vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','',null).concat([{label:'卡'}]))`, context);
   assert.equal((bare.match(/<a /g) || []).length, 1);
+  // 英文等非中日文語系麵包屑使用半形括號
+  const enContext = crumbContext({ I18N: { lang: 'en' }, G: () => ({ nameZh: 'Pokémon' }), rn: () => 'Japanese' });
+  assert.match(vm.runInContext(`crumbsMarkup(crumbTrail('pokemon','JP',{id:'s',nameZh:'151'}))`, enContext), /Pokémon \(Japanese\)/);
 });
 
 test('D3: 系列頁卡牆上方才有麵包屑；首頁、搜尋、全部卡片、關於頁都沒有', () => {
@@ -127,14 +133,14 @@ test('D3: 系列頁卡牆上方才有麵包屑；首頁、搜尋、全部卡片�
   sync();
   assert.ok(host && host.id === 'seriesCrumbs');
   assert.match(host.innerHTML, /寶可夢[\s\S]*日版[\s\S]*<span aria-current="page">M6a 系列<\/span>/);
-  assert.equal((host.innerHTML.match(/<a /g) || []).length, 2);
+  assert.equal((host.innerHTML.match(/<a /g) || []).length, 1, '遊戲（版本）合成一格');
   const first = host; sync(); assert.equal(host, first, '內容沒變不重畫');
   for (const [label, setup] of [['首頁', "document.body.dataset.view='landing'"], ['搜尋', "document.body.dataset.view='game';activeSearch={q:'x'}"], ['全部卡片', "activeSearch=null;browse.all=true"], ['沒選系列', "browse.all=false;browse.seriesId=''"]]) {
     vm.runInContext("document.body.dataset.view='game';game='pokemon';activeSearch=null;browse.all=false;browse.seriesId='pokemon-jp-m6a'", context); sync(); assert.ok(host, `${label} 前置`);
     vm.runInContext(setup, context); sync(); assert.equal(host, null, `${label}不顯示麵包屑`);
   }
   // 詳細頁：卡名在最後，前面都是連結；crumbs 接在 #detail 內容最前面（與 .detail 同層）
-  assert.match(ui, /detailCrumbs=crumbsMarkup\(\[\.\.\.crumbTrail\(gid,crumbSeries\?\.region\|\|selectedPrinting\?\.region,crumbSeries\),\{label:name\(c\)\}\]\);/);
+  assert.match(ui, /detailCrumbs=crumbsMarkup\(\[\.\.\.crumbTrail\(gid,crumbSeries\?\.region\|\|selectedPrinting\?\.region,crumbSeries,typeof c\.game==='object'\?c\.game:null\),\{label:name\(c\)\}\]\);/);
   assert.match(ui, /box\.innerHTML=`\$\{detailCrumbs\}<div class="detail detail-flow"/);
   assert.match(ui, /syncSeriesCrumbs\(\)\}catch/, '跟分頁標題同時機更新');
   // 樣式：觸控 44px、滑鼠 24px 以上，焦點框有實線
@@ -145,11 +151,11 @@ test('D3: 系列頁卡牆上方才有麵包屑；首頁、搜尋、全部卡片�
 
 test('F4: 隱私頁寫明每天只統計各類頁面開啟總次數，且前面的句子不再說「完全沒有分析」', () => {
   const privacy = html.match(/<section class="info-page" id="privacy"[\s\S]*?<\/section>/)[0];
-  assert.ok(privacy.includes('<li>伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。</li>'));
-  assert.ok(privacy.includes('<li>不使用第三方的分析或廣告工具（沒有 Google Analytics、沒有像素、沒有指紋辨識）。</li>'));
+  assert.ok(privacy.includes('<li>伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，以及從我們的 Instagram、Threads、Facebook 連結點進來的次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。</li>'));
+  assert.ok(privacy.includes('<li>除了下面說明的 Cloudflare Web Analytics 流量統計，不使用其他分析或廣告工具（沒有 Google Analytics、沒有像素、沒有指紋辨識）。</li>'));
   assert.doesNotMatch(privacy, /不使用任何分析/);
-  assert.match(privacy, /最後更新：2026-12-02/);
-  for (const phrase of ['個人資料保護法告知事項', '個人經營的非官方網站', '個人資料保護法第 3 條', '不提供的影響']) assert.ok(privacy.includes(phrase), phrase);
+  assert.match(privacy, /最後更新：2026-12-23/);
+  for (const phrase of ['個人資料保護法告知事項', '個人經營的非官方網站', '個人資料保護法第 3 條', '不提供的影響', '航海王與 UNION ARENA', 'i.ebayimg.com', 'cardseek-lang', 'cardseek-fx', 'cardscope-value-history', 'cardscope-side-collapsed', 'https://myaccount.google.com/permissions', '未成年使用提醒']) assert.ok(privacy.includes(phrase), phrase);
   assert.match(privacy, /預設只存在你的瀏覽器/); assert.match(privacy, /雲端同步（要自己開啟才會上傳）/);
   for (const phrase of ['日本東京區', 'Google 帳號登入', 'Supabase Auth 保存你的 Google 信箱、帳號 ID、姓名與大頭照網址', '「刪除雲端資料」只刪收藏，不刪帳號紀錄', '處理完畢後保存 1 年', '同步碼等於密碼', '弄丟了我們找不回來', '按「登出」或「停止同步」', '按「刪除雲端資料」', '180 天', '不強制登入']) assert.ok(privacy.includes(phrase), phrase);
   assert.doesNotMatch(privacy, /這些資料不會上傳到 CardSeek 的伺服器/, 'the old blanket promise is gone');

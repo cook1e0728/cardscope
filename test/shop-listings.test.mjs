@@ -75,7 +75,7 @@ test('exports expected constants', () => {
   assert.equal(SHOP_CACHE_MAX, 500);
 });
 
-test('shopQuery validates pokemon and onepiece inputs and builds queryText', () => {
+test('shopQuery validates all 7 supported games and builds queryText (ADR 0060 / ADR 0064)', () => {
   const p = shopQuery({ game: 'pokemon', name: 'ピカチュウ', number: '025/165' });
   assert.deepEqual(p, {
     key: 'pokemon:ピカチュウ:025/165',
@@ -105,9 +105,17 @@ test('shopQuery validates pokemon and onepiece inputs and builds queryText', () 
   assert.equal(opNoName.queryText, 'ST01-001 ワンピースカード');
   assert.equal(shopQuery({ game: 'onepiece', number: 'P-001' }).queryText, 'P-001 ワンピースカード');
 
+  // ADR 0064: remaining 5 Japanese IPs
+  assert.equal(shopQuery({ game: 'yugioh', name: '青眼の白龍', number: 'LOB-JP001' }).queryText, '青眼の白龍 LOB-JP001 遊戯王');
+  assert.equal(shopQuery({ game: 'weiss-schwarz', name: 'フリーレン', number: 'SFN/S108-001' }).queryText, 'フリーレン SFN/S108-001 ヴァイスシュヴァルツ');
+  assert.equal(shopQuery({ game: 'haikyuu', name: '', number: 'HV-P02-005' }).queryText, 'HV-P02-005 ハイキュー バボカ');
+  assert.equal(shopQuery({ game: 'dragonball-fw', name: '', number: 'FB01-001' }).queryText, 'FB01-001 ドラゴンボール フュージョンワールド');
+  assert.equal(shopQuery({ game: 'union-arena', name: '紅月 カレン', number: 'UA01BT/CGH-1-004' }).queryText, '紅月 カレン UA01BT/CGH-1-004 ユニオンアリーナ');
+
   for (const bad of [
     null,
     {},
+    { game: 'digimon', name: 'Agumon', number: 'BT1-010' },
     { game: 'yugioh', name: '青眼', number: '123' },
     { game: 'pokemon', name: '', number: '025/165' },
     { game: 'pokemon', name: '   ', number: '025/165' },
@@ -118,7 +126,8 @@ test('shopQuery validates pokemon and onepiece inputs and builds queryText', () 
     { game: 'pokemon', name: 'ピカチュウ', number: 'R' },
     { game: 'onepiece', name: 'ルフィ', number: '123' },
     { game: 'onepiece', name: 'ルフィ', number: '025/165' },
-    { game: 'onepiece', name: 'bad<tag>', number: 'OP05-060' }
+    { game: 'onepiece', name: 'bad<tag>', number: 'OP05-060' },
+    { game: 'union-arena', name: 'bad<tag>', number: 'UA01BT/CGH-1-004' }
   ]) {
     assert.equal(shopQuery(bad), null);
   }
@@ -167,6 +176,16 @@ test('matches pokemon fraction/promo numbers and onepiece fullwidth ー while bl
     'ルフィ OP05ー060 リーダー',
     'ルフィ OP05－060'
   ]);
+
+  const { lookup: uaLookup } = makeClient({}, {
+    yahooHits: [
+      yahooHit({ name: 'ユニオンアリーナ UA01BT/CGH-1-004 紅月カレン SR', price: 800 }),
+      yahooHit({ name: 'ユニオンアリーナ UA01BT/CGH-1-0041 誤爆', price: 100 })
+    ],
+    rakutenItems: []
+  });
+  const uaRes = await uaLookup({ game: 'union-arena', name: '紅月 カレン', number: 'UA01BT/CGH-1-004' });
+  assert.deepEqual(uaRes.shops.yahoo.map(i => i.title), ['ユニオンアリーナ UA01BT/CGH-1-004 紅月カレン SR']);
 });
 
 test('excludes graded cards and exclusion keywords without blocking embedded ASCII words like SANDBOX', async () => {

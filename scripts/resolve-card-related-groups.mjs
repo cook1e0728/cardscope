@@ -26,6 +26,8 @@ export async function resolveGroups({ groups, fetchJson }) {
   const resolveMember = async (group, member) => {
     const game = member.game || group.game || 'pokemon', label = `${member.setCode || '?'} ${member.number || '?'} ${member.region || '?'}`;
     const miss = reason => ({ miss: { groupId: group.id, member: `${member.nameZh || member.nameEn || label}（${label}${member.rarity ? ` ${member.rarity}` : ''}）`, reason } });
+    // 直接寫 cardId：給這支腳本連不到的資料庫（Union Arena 在第二個資料庫）或異圖版（-p1、-p2 和原版同卡號）用。
+    if (member.cardId) return { canonicalId: member.cardId, ids: [member.cardId] };
     if (!member.region || !member.setCode || !member.number) return miss('缺 region／setCode／number');
     // 資料庫的英文版地區叫 US；策展檔可能寫 EN。
     const region = member.region === 'EN' ? 'US' : member.region;

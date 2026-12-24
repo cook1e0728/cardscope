@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { matchYgoprodeckSet, crossVersionLowestPrices } from '../providers/ygoprodeck.mjs';
+import { T_STUB_SOURCE, tStub, localPriceStub } from './helpers/t-stub.mjs';
 
 // Market data names the printing it belongs to; Yu-Gi-Oh! shows only a per-printing set price; collection totals skip prices older than 7 days.
 
@@ -31,7 +32,7 @@ test('YGOPRODeck cross-version fallback keeps only real platform prices and says
   assert.deepEqual(crossVersionLowestPrices({ referencePrices: { tcgplayerUsd: 0.15, cardmarketEur: 0.14, ebayUsd: 4.95 } }), [{ market: 'TCGplayer', amount: 0.15, currency: 'USD' }, { market: 'Cardmarket', amount: 0.14, currency: 'EUR' }]);
   assert.deepEqual(crossVersionLowestPrices({ referencePrices: { tcgplayerUsd: null, cardmarketEur: 0.14 } }), [{ market: 'Cardmarket', amount: 0.14, currency: 'EUR' }]);
   assert.deepEqual(crossVersionLowestPrices({}), []);
-  const context = vm.createContext({ e: escapeHtml, rn: region => region, ln: language => language });
+  const context = vm.createContext({ t: tStub, localPrice: localPriceStub, e: escapeHtml, rn: region => region, ln: language => language });
   vm.runInContext(slice(html, 'const MARKET_VARIANTS=', 'async function openCard'), context);
   const out = context.marketBlock({ meta: { priceTypes: { market: '平台參考價' } }, records: [{ provider: 'ygoprodeck', market: 'TCGplayer', priceType: 'market', currency: 'USD', amount: 0.15, priceTwd: 5, scope: 'cross-version-lowest' }] });
   assert.match(out, /跨版本最低參考價/);
@@ -39,7 +40,7 @@ test('YGOPRODeck cross-version fallback keeps only real platform prices and says
 });
 
 test('market rows name the printing they belong to, and an empty list says there is no price for this version', () => {
-  const context = vm.createContext({ e: escapeHtml, rn: region => ({ JP: '日版', US: '美版' }[region] || region), ln: language => language });
+  const context = vm.createContext({ t: tStub, localPrice: localPriceStub, e: escapeHtml, rn: region => ({ JP: '日版', US: '美版' }[region] || region), ln: language => language });
   vm.runInContext(slice(html, 'const MARKET_VARIANTS=', 'async function openCard'), context);
   const meta = { priceTypes: { market: '平台參考價' }, exchangeRates: { source: 'ExchangeRate-API', updatedAt: '2026-10-23' } };
   const base = { priceType: 'market', currency: 'USD', amount: 12.34, priceTwd: 400, observedAt: '2026-10-23T00:00:00.000Z' };
@@ -57,18 +58,18 @@ test('market rows name the printing they belong to, and an empty list says there
   assert.match(out, /對應版本：未標示/, 'neither: said so, not guessed');
   assert.match(out, /YGOPRODeck 參考價為美元計價、來源平台未標示，不是成交價/);
   assert.doesNotMatch(out, /TCGplayer/, 'only the sources present are named');
-  assert.match(context.marketBlock({ meta, records: [] }), /目前沒有這個版本的參考價/);
+  assert.match(context.marketBlock({ meta, records: [] }), /沒有各平台的價格紀錄/);
 });
 
-test('collection rows: a price older than 7 days is shown as 已過期 and left out of the total', () => {
+test('collection rows: a price older than 14 days is shown as 已過期 and left out of the total (ADR 0064)', () => {
   const context = vm.createContext({ window: {} });
   vm.runInContext(storeSource, context);
   const CS = context.window.CollectionStore;
   const items = [{ id: 'fresh', quantity: 2, condition: '', finish: '' }, { id: 'old', quantity: 1, condition: '', finish: '' }, { id: 'mixed', quantity: 1, condition: '', finish: '' }];
   const price = (provider, snapshotDate, amountTwd, extra = {}) => ({ provider, variant: '', currency: provider === 'cardmarket' ? 'EUR' : 'USD', amount: 1, amountTwd, snapshotDate, ...extra });
-  const sandbox = vm.createContext({ CS, e: escapeHtml, watchlistMeta: {}, collectionItems: () => items,
+  const sandbox = vm.createContext({ t: tStub, CS, e: escapeHtml, watchlistMeta: {}, collectionItems: () => items, shopPrices: () => new Map(), shopReady: () => true,
     collectionUi: { pricesState: 'ready', prices: { fresh: [price('cardmarket', '2026-10-22', 100)], old: [price('cardmarket', '2026-10-01', 500, { stale: true })], mixed: [price('cardmarket', '2026-10-22', 50), price('tcgplayer', '2026-10-01', 900, { stale: true })] } },
-    COLLECTION_REASONS: { none: '尚無參考價快照' } });
+    COLLECTION_REASONS: { none: '尚無參考價（平價卡或無來源）' } });
   vm.runInContext(slice(ui, 'function collectionValuation', 'function valueHtml'), sandbox);
   const valuation = sandbox.collectionValuation();
   assert.equal(valuation.byProvider.cardmarket.twd, 100 + 50, 'stale rows are not summed; copies are not counted');
@@ -76,8 +77,10 @@ test('collection rows: a price older than 7 days is shown as 已過期 and left 
   assert.equal(valuation.counted, 2);
   assert.deepEqual([...valuation.uncounted.map(x => x.id)], ['old']);
   const row = id => sandbox.rowPriceHtml(items.find(item => item.id === id), valuation);
-  assert.match(row('old'), /未計入：參考價已過期（超過 7 天）[^]*2026-10-01 · <b>已過期<\/b>，不計入/, 'only a stale price: not counted, and the date and 已過期 are shown');
+  assert.match(row('old'), /未計入：參考價已過期（超過 14 天）[^]*2026-10-01 · <b>已過期<\/b>，不計入/, 'only a stale price: not counted, and the date and 已過期 are shown');
   assert.match(row('fresh'), /2026-10-22/);
+  assert.doesNotMatch(row('fresh'), /近全新品相/, 'Cardmarket 沒分卡況，不標');
+  assert.match(row('mixed'), /TCGplayer 參考價[^]*近全新品相 · 2026-10-01/);
   assert.doesNotMatch(row('fresh'), /已過期/);
   assert.match(row('mixed'), /Cardmarket 參考價[^]*2026-10-22[^]*TCGplayer 參考價[^]*2026-10-01 · <b>已過期<\/b>/, 'fresh counted, stale listed beside it');
 });

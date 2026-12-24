@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
-import { foldSearch, foldedSpan, gameHintFor, parseSearchQuery } from '../providers/search-query.mjs';
+import { foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery } from '../providers/search-query.mjs';
 
 test('foldedSpan 從資料庫卡名切出對應原文（保留空白與中點）',()=>{
   const span=(name,query)=>foldedSpan(name,foldSearch(query));
@@ -26,9 +26,7 @@ test('稀有度單獨搜尋的解析與 IP 名稱提示',()=>{
   for(const q of ['魯夫','噴火龍','黑魔導女孩','排球少年 日向',''])assert.equal(gameHintFor(q),null,q);
 });
 
-const BAD_PORTS=new Set([6000,6665,6666,6667,6668,6669,10080]);
-async function listen(httpServer){for(;;){await new Promise((resolve,reject)=>{httpServer.once('error',reject);httpServer.listen(0,'127.0.0.1',resolve)});const {port}=httpServer.address();if(!BAD_PORTS.has(port))return port;await close(httpServer)}}
-async function close(httpServer){if(httpServer?.listening){httpServer.closeAllConnections?.();await new Promise((resolve,reject)=>httpServer.close(error=>error?reject(error):resolve()))}}
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 const card=(id,nameZh,over={})=>({id,canonicalId:id,game:'pokemon',seriesId:'s1',officialCardNumber:'001',rarity:'C',nameZh,nameJa:null,nameEn:null,nameKo:null,aliases:[],metadata:{},matchRank:0,printings:[{id:`p-${id}`,cardId:id,seriesId:'s1',region:'JP',language:'ja-JP',localSetCode:'S1',localCardNumber:'001',rarity:'C',rarityCode:'C',imageUrl:null,imageRehostRequired:false}],...over});
 const answer=cards=>({matchedBy:cards.length?'name':null,matchedSeries:0,matchCount:cards.length,groupCount:cards.length,cards});
 
@@ -47,20 +45,15 @@ async function withApp(handlers,run){
       respond(value);
     });
   });
-  const supabasePort=await listen(mock),probe=createServer(),appPort=await listen(probe);await close(probe);
-  let app;
+  const supabasePort=await listenOnUsablePort(mock);
+  let started;
   try{
-    app=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),env:{...process.env,PORT:String(appPort),SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key',CATALOG_SYNC_ON_START:'false',CARD_IMAGE_CACHE_ON_START:'false'},stdio:['ignore','pipe','pipe']});
-    await new Promise((resolve,reject)=>{
-      let output='';const timer=setTimeout(()=>reject(new Error(`server start timeout: ${output}`)),8000);
-      app.once('exit',(code,signal)=>{clearTimeout(timer);reject(new Error(`server exited (${code??signal})`))});
-      app.stdout.on('data',chunk=>{output+=String(chunk);if(output.includes('CardScope is running')){clearTimeout(timer);resolve()}});
-    });
-    const search=async params=>{const response=await fetch(`http://127.0.0.1:${appPort}/api/search?${new URLSearchParams(typeof params==='string'?{q:params}:params)}`);return {status:response.status,body:await response.json()}};
+    started=await spawnTestServer({env:{SUPABASE_URL:`http://127.0.0.1:${supabasePort}`,SUPABASE_SERVICE_KEY:'local-fixture-key'}});
+    const search=async params=>{const response=await fetch(`${started.baseUrl}/api/search?${new URLSearchParams(typeof params==='string'?{q:params}:params)}`);return {status:response.status,body:await response.json()}};
     return await run({search,calls});
   }finally{
-    if(app&&app.exitCode===null&&app.signalCode===null)await new Promise(resolve=>{app.once('exit',resolve);app.kill()});
-    await close(mock);
+    await started?.stop();
+    await closeHttpServer(mock);
   }
 }
 
@@ -192,4 +185,16 @@ test('固定驗收詞有結果時不多打 RPC，meta 欄位與原本一致',asy
     assert.equal(calls.search_fold_names.length+calls.search_name_suggestion.length,0);
     assert.equal(calls.search_cards_ranked.length,8);
   });
+});
+
+test('franchiseQueryFor：只打作品中文名時改搜作品範圍詞，單一英文字與「死神」不改寫', () => {
+  assert.equal(franchiseQueryFor('獵人'), 'HUNTER×HUNTER');
+  assert.equal(franchiseQueryFor('全職獵人'), 'HUNTER×HUNTER');
+  assert.equal(franchiseQueryFor('鬼滅之刃'), '鬼滅の刃');
+  assert.equal(franchiseQueryFor('咒術迴戰'), '呪術廻戦');
+  assert.equal(franchiseQueryFor('HUNTER'), null);
+  assert.equal(franchiseQueryFor('SPY'), null);
+  assert.equal(franchiseQueryFor('死神'), null);
+  assert.equal(franchiseQueryFor('HUNTER×HUNTER'), null);
+  assert.equal(franchiseQueryFor('皮卡丘'), null);
 });

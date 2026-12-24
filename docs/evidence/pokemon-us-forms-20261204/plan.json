@@ -1,0 +1,1082 @@
+[
+ {
+  "id": "pokemon-pokemontcg-sv3pt5-29",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv3pt5-83",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-me55c-106m",
+  "name_en": "M Gardevoir-EX",
+  "name_zh": "超級沙奈朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-85",
+  "name_en": "M Sceptile-EX",
+  "name_zh": "超級蜥蜴王 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-92",
+  "name_en": "M Tyranitar-EX",
+  "name_zh": "超級班基拉斯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-98",
+  "name_en": "M Rayquaza-EX",
+  "name_zh": "超級烈空坐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-28",
+  "name_en": "M Ampharos-EX",
+  "name_zh": "超級電龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-43",
+  "name_en": "M Tyranitar-EX",
+  "name_zh": "超級班基拉斯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-8",
+  "name_en": "M Sceptile-EX",
+  "name_zh": "超級蜥蜴王 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy7-88",
+  "name_en": "M Ampharos-EX",
+  "name_zh": "超級電龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy2-107",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy2-108",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy2-109",
+  "name_en": "M Kangaskhan-EX",
+  "name_zh": "超級袋獸 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy2-79",
+  "name_en": "M Kangaskhan-EX",
+  "name_zh": "超級袋獸 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy2-69",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy2-13",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-base6-82",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-40",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-base4-82",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv8-48",
+  "name_en": "Black Kyurem ex",
+  "name_zh": "闇黑酋雷姆 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv8-218",
+  "name_en": "Black Kyurem ex",
+  "name_zh": "闇黑酋雷姆 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm115-45",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-base2-57",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm5-143",
+  "name_en": "Dawn Wings Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 拂曉之翼 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm5-145",
+  "name_en": "Dusk Mane Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 黃昏之鬃 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm5-161",
+  "name_en": "Dawn Wings Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 拂曉之翼 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm5-63",
+  "name_en": "Dawn Wings Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 拂曉之翼 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm5-90",
+  "name_en": "Dusk Mane Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 黃昏之鬃 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm5-163",
+  "name_en": "Dusk Mane Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 黃昏之鬃 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-105",
+  "name_en": "M Pidgeot-EX",
+  "name_zh": "超級大比鳥 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-101",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-2",
+  "name_en": "M Venusaur-EX",
+  "name_zh": "超級妙蛙花 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-13",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-22",
+  "name_en": "M Blastoise-EX",
+  "name_zh": "超級水箭龜 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-27",
+  "name_en": "M Slowbro-EX",
+  "name_zh": "超級呆殼獸 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-65",
+  "name_en": "M Pidgeot-EX",
+  "name_zh": "超級大比鳥 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-68",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-100",
+  "name_en": "M Venusaur-EX",
+  "name_zh": "超級妙蛙花 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy12-102",
+  "name_en": "M Blastoise-EX",
+  "name_zh": "超級水箭龜 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy3-113",
+  "name_en": "M Lucario-EX",
+  "name_zh": "超級路卡利歐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy3-55a",
+  "name_en": "M Lucario-EX",
+  "name_zh": "超級路卡利歐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy3-112",
+  "name_en": "M Heracross-EX",
+  "name_zh": "超級赫拉克羅斯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy3-55",
+  "name_en": "M Lucario-EX",
+  "name_zh": "超級路卡利歐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy3-5",
+  "name_en": "M Heracross-EX",
+  "name_zh": "超級赫拉克羅斯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh4-174",
+  "name_en": "Galarian Sirfetch'd V",
+  "name_zh": "伽勒爾 蔥遊兵 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-2",
+  "name_en": "M Venusaur-EX",
+  "name_zh": "超級妙蛙花 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy1-30",
+  "name_en": "M Blastoise-EX",
+  "name_zh": "超級水箭龜 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw8-95",
+  "name_en": "Black Kyurem-EX",
+  "name_zh": "闇黑酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw8-96",
+  "name_en": "White Kyurem-EX",
+  "name_zh": "焰白酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy158",
+  "name_en": "M Beedrill-EX",
+  "name_zh": "超級大針蜂 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy200",
+  "name_en": "M Sharpedo-EX",
+  "name_zh": "超級巨牙鯊 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy87",
+  "name_en": "M Swampert-EX",
+  "name_zh": "超級巨沼怪 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy198a",
+  "name_en": "M Camerupt-EX",
+  "name_zh": "超級噴火駝 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy35",
+  "name_en": "M Metagross-EX",
+  "name_zh": "超級巨金怪 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy44",
+  "name_en": "M Diancie-EX",
+  "name_zh": "超級蒂安希 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy63",
+  "name_en": "M Absol-EX",
+  "name_zh": "超級阿勃梭魯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy80",
+  "name_en": "Black Kyurem",
+  "name_zh": "闇黑酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy81",
+  "name_en": "White Kyurem",
+  "name_zh": "焰白酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy86",
+  "name_en": "M Blaziken-EX",
+  "name_zh": "超級火焰雞 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy98",
+  "name_en": "M Aerodactyl-EX",
+  "name_zh": "超級化石翼龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy104",
+  "name_en": "M Mawile-EX",
+  "name_zh": "超級大嘴娃 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy128",
+  "name_en": "White Kyurem",
+  "name_zh": "焰白酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy160",
+  "name_en": "Black Kyurem",
+  "name_zh": "闇黑酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy166",
+  "name_en": "M Gengar-EX",
+  "name_zh": "超級耿鬼 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy168",
+  "name_en": "M Garchomp-EX",
+  "name_zh": "超級烈咬陸鯊 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy171",
+  "name_en": "M Salamence-EX",
+  "name_zh": "超級暴飛龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy198",
+  "name_en": "M Camerupt-EX",
+  "name_zh": "超級噴火駝 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xyp-xy200a",
+  "name_en": "M Sharpedo-EX",
+  "name_zh": "超級巨牙鯊 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy5-154",
+  "name_en": "M Aggron-EX",
+  "name_zh": "超級波士可多拉 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy5-156",
+  "name_en": "M Gardevoir-EX",
+  "name_zh": "超級沙奈朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy5-94",
+  "name_en": "M Aggron-EX",
+  "name_zh": "超級波士可多拉 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy5-106",
+  "name_en": "M Gardevoir-EX",
+  "name_zh": "超級沙奈朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy5-66",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-base1-27",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss4-69",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh9-115",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-me55-87",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv8pt5-168",
+  "name_en": "Bloodmoon Ursaluna ex",
+  "name_zh": "月月熊 赫月 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6-202",
+  "name_en": "Bloodmoon Ursaluna ex",
+  "name_zh": "月月熊 赫月 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6-216",
+  "name_en": "Bloodmoon Ursaluna ex",
+  "name_zh": "月月熊 赫月 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6-222",
+  "name_en": "Bloodmoon Ursaluna ex",
+  "name_zh": "月月熊 赫月 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6-132",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sv6-141",
+  "name_en": "Bloodmoon Ursaluna ex",
+  "name_zh": "月月熊 赫月 ex",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-pgo-4",
+  "name_en": "Radiant Venusaur",
+  "name_zh": "光輝妙蛙花",
+  "rule": "pokeapi-radiant"
+ },
+ {
+  "id": "pokemon-pokemontcg-pgo-18",
+  "name_en": "Radiant Blastoise",
+  "name_zh": "光輝水箭龜",
+  "rule": "pokeapi-radiant"
+ },
+ {
+  "id": "pokemon-pokemontcg-cel25c-76-a",
+  "name_en": "M Rayquaza-EX",
+  "name_zh": "超級烈空坐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh6-78",
+  "name_en": "Galarian Farfetch'd",
+  "name_zh": "伽勒爾 大蔥鴨",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh6-79",
+  "name_en": "Galarian Sirfetch'd",
+  "name_zh": "伽勒爾 蔥遊兵",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv063",
+  "name_en": "Galarian Farfetch'd",
+  "name_zh": "伽勒爾 大蔥鴨",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh45sv-sv064",
+  "name_en": "Galarian Sirfetch'd",
+  "name_zh": "伽勒爾 蔥遊兵",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh3-98",
+  "name_en": "Galarian Sirfetch'd",
+  "name_zh": "伽勒爾 蔥遊兵",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-94",
+  "name_en": "Galarian Farfetch'd",
+  "name_zh": "伽勒爾 大蔥鴨",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swsh2-95",
+  "name_en": "Galarian Sirfetch'd",
+  "name_zh": "伽勒爾 蔥遊兵",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh043",
+  "name_en": "Galarian Sirfetch'd V",
+  "name_zh": "伽勒爾 蔥遊兵 V",
+  "rule": "pokeapi-regional-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-swshp-swsh230",
+  "name_en": "Radiant Eevee",
+  "name_zh": "光輝伊布",
+  "rule": "pokeapi-radiant"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-61",
+  "name_en": "Black Kyurem",
+  "name_zh": "闇黑酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm12-164",
+  "name_en": "Ultra Necrozma",
+  "name_zh": "究極奈克洛茲瑪",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm9-54",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm9-127",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm8-63",
+  "name_en": "White Kyurem",
+  "name_zh": "焰白酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm75-74",
+  "name_en": "White Kyurem-GX",
+  "name_zh": "焰白酋雷姆 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm75-78",
+  "name_en": "Ultra Necrozma-GX",
+  "name_zh": "究極奈克洛茲瑪 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm75-48",
+  "name_en": "White Kyurem-GX",
+  "name_zh": "焰白酋雷姆 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm6-140",
+  "name_en": "Ultra Necrozma-GX",
+  "name_zh": "究極奈克洛茲瑪 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm6-127",
+  "name_en": "Ultra Necrozma-GX",
+  "name_zh": "究極奈克洛茲瑪 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-sm6-95",
+  "name_en": "Ultra Necrozma-GX",
+  "name_zh": "究極奈克洛茲瑪 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy11-109",
+  "name_en": "M Steelix-EX",
+  "name_zh": "超級大鋼蛇 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy11-112",
+  "name_en": "M Gardevoir-EX",
+  "name_zh": "超級沙奈朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy11-68",
+  "name_en": "M Steelix-EX",
+  "name_zh": "超級大鋼蛇 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy11-79",
+  "name_en": "M Gardevoir-EX",
+  "name_zh": "超級沙奈朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy10-118",
+  "name_en": "M Alakazam-EX",
+  "name_zh": "超級胡地 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy10-121",
+  "name_en": "M Altaria-EX",
+  "name_zh": "超級七夕青鳥 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy10-21",
+  "name_en": "White Kyurem",
+  "name_zh": "焰白酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy10-26",
+  "name_en": "M Alakazam-EX",
+  "name_zh": "超級胡地 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy10-69",
+  "name_en": "M Altaria-EX",
+  "name_zh": "超級七夕青鳥 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy10-85",
+  "name_en": "M Audino-EX",
+  "name_zh": "超級差不多娃娃 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-rc31",
+  "name_en": "M Gardevoir-EX",
+  "name_zh": "超級沙奈朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-12",
+  "name_en": "M Charizard-EX",
+  "name_zh": "超級噴火龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-18",
+  "name_en": "M Blastoise-EX",
+  "name_zh": "超級水箭龜 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-g1-2",
+  "name_en": "M Venusaur-EX",
+  "name_zh": "超級妙蛙花 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy9-120",
+  "name_en": "M Scizor-EX",
+  "name_zh": "超級巨鉗螳螂 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy9-115",
+  "name_en": "M Gyarados-EX",
+  "name_zh": "超級暴鯉龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy9-27",
+  "name_en": "M Gyarados-EX",
+  "name_zh": "超級暴鯉龍 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy9-77",
+  "name_en": "M Scizor-EX",
+  "name_zh": "超級巨鉗螳螂 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-156",
+  "name_en": "M Glalie-EX",
+  "name_zh": "超級冰鬼護 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-159",
+  "name_en": "M Mewtwo-EX",
+  "name_zh": "超級超夢 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-160",
+  "name_en": "M Mewtwo-EX",
+  "name_zh": "超級超夢 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-154",
+  "name_en": "M Houndoom-EX",
+  "name_zh": "超級黑魯加 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-63",
+  "name_en": "M Mewtwo-EX",
+  "name_zh": "超級超夢 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-64",
+  "name_en": "M Mewtwo-EX",
+  "name_zh": "超級超夢 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-22",
+  "name_en": "M Houndoom-EX",
+  "name_zh": "超級黑魯加 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy8-35",
+  "name_en": "M Glalie-EX",
+  "name_zh": "超級冰鬼護 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-102",
+  "name_en": "M Latios-EX",
+  "name_zh": "超級拉帝歐斯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-105",
+  "name_en": "M Rayquaza-EX",
+  "name_zh": "超級烈空坐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-100",
+  "name_en": "M Gallade-EX",
+  "name_zh": "超級艾路雷朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-59",
+  "name_en": "M Latios-EX",
+  "name_zh": "超級拉帝歐斯 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-61",
+  "name_en": "M Rayquaza-EX",
+  "name_zh": "超級烈空坐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-76",
+  "name_en": "M Rayquaza-EX",
+  "name_zh": "超級烈空坐 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy6-35",
+  "name_en": "M Gallade-EX",
+  "name_zh": "超級艾路雷朵 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy4-120",
+  "name_en": "M Manectric-EX",
+  "name_zh": "超級雷電獸 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy4-24a",
+  "name_en": "M Manectric-EX",
+  "name_zh": "超級雷電獸 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy4-121",
+  "name_en": "M Gengar-EX",
+  "name_zh": "超級耿鬼 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy4-24",
+  "name_en": "M Manectric-EX",
+  "name_zh": "超級雷電獸 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy4-35",
+  "name_en": "M Gengar-EX",
+  "name_zh": "超級耿鬼 EX",
+  "rule": "pokeapi-mega"
+ },
+ {
+  "id": "pokemon-pokemontcg-xy0-25",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw11-100",
+  "name_en": "Black Kyurem-EX",
+  "name_zh": "闇黑酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw11-101",
+  "name_en": "White Kyurem-EX",
+  "name_zh": "焰白酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw9-40",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-146",
+  "name_en": "White Kyurem-EX",
+  "name_zh": "焰白酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-145",
+  "name_en": "Black Kyurem-EX",
+  "name_zh": "闇黑酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-101",
+  "name_en": "Black Kyurem-EX",
+  "name_zh": "闇黑酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-107",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-100",
+  "name_en": "Black Kyurem",
+  "name_zh": "闇黑酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-102",
+  "name_en": "White Kyurem",
+  "name_zh": "焰白酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bw7-103",
+  "name_en": "White Kyurem-EX",
+  "name_zh": "焰白酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bwp-bw58",
+  "name_en": "Black Kyurem",
+  "name_zh": "闇黑酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bwp-bw59",
+  "name_en": "White Kyurem",
+  "name_zh": "焰白酋雷姆",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bwp-bw62",
+  "name_en": "Black Kyurem-EX",
+  "name_zh": "闇黑酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-bwp-bw63",
+  "name_en": "White Kyurem-EX",
+  "name_zh": "焰白酋雷姆 EX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-hgss1-19",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-pl2-71",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp7-38",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp3-49",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-dp2-91",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex9-107",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex6-70",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-ex6-23",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard3-55",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard3-81",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-ecard3-82",
+  "name_en": "Nidoran ♀",
+  "name_zh": "尼多蘭",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-neo3-43",
+  "name_en": "Farfetch'd",
+  "name_zh": "大蔥鴨",
+  "rule": "pokeapi-species"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm101",
+  "name_en": "Dawn Wings Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 拂曉之翼 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm141",
+  "name_en": "White Kyurem-GX",
+  "name_zh": "焰白酋雷姆 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm124",
+  "name_en": "Dusk Mane Necrozma",
+  "name_zh": "奈克洛茲瑪 黃昏之鬃",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm126",
+  "name_en": "Ultra Necrozma-GX",
+  "name_zh": "究極奈克洛茲瑪 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm102",
+  "name_en": "Dusk Mane Necrozma-GX",
+  "name_zh": "奈克洛茲瑪 黃昏之鬃 GX",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm107",
+  "name_en": "Dusk Mane Necrozma",
+  "name_zh": "奈克洛茲瑪 黃昏之鬃",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm123",
+  "name_en": "Dawn Wings Necrozma",
+  "name_zh": "奈克洛茲瑪 拂曉之翼",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm165",
+  "name_en": "Ultra Necrozma",
+  "name_zh": "究極奈克洛茲瑪",
+  "rule": "tw-form"
+ },
+ {
+  "id": "pokemon-pokemontcg-smp-sm106",
+  "name_en": "Dawn Wings Necrozma",
+  "name_zh": "奈克洛茲瑪 拂曉之翼",
+  "rule": "tw-form"
+ }
+]

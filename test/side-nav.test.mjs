@@ -32,6 +32,8 @@ test('側欄只在遊戲頁與全部遊戲的搜尋結果出現',()=>{
   const s=side.sideState;
   assert.equal(s('game',false),'game');
   assert.equal(s('game',true),'game');
+  assert.equal(s('game',true,true),'results','在遊戲頁搜尋（跨遊戲）有結果時是搜尋結果，不是原遊戲的選系列');
+  assert.equal(s('game',false,true),'game');
   assert.equal(s('landing',true),'results');
   assert.equal(s('landing',false),'');
   assert.equal(s('about',false),'');
@@ -88,7 +90,7 @@ test('標記：aside 有名稱，收合鈕帶 aria-expanded／aria-controls 且�
 
 test('標記：側欄在 <main> 之前，略過連結仍指向卡片牆；腳本在 navigation-state.js 與 dialog-focus.js 之後載入',()=>{
   assert.ok(html.indexOf('<aside id="sideNav"')<html.indexOf('<main'));
-  assert.match(html,/<a class="skip-link" href="#main">/);
+  assert.match(html,/<a class="skip-link" href="#main"(?: data-i18n)?>/);
   assert.match(html,/<main[^>]*id="main"/);
   const at=name=>html.indexOf(`<script src="/${name}"></script>`);
   assert.ok(at('dialog-focus.js')>0&&at('navigation-state.js')>at('dialog-focus.js')&&at('side-nav.js')>at('navigation-state.js'));
@@ -140,7 +142,7 @@ test('樣式：暫停動態與 prefers-reduced-motion 時側欄沒有動畫，�
 
 test('瀏覽器驗收（smoke）涵蓋側欄：桌機、平板抽屜、手機選單、封鎖儲存、上一頁',()=>{
   assert.match(smoke,/async function runSidebarChecks/);
-  assert.match(smoke,/results\.push\(await runSidebarChecks\(browser\)\)/);
+  assert.match(smoke,/const checks=\[.*\(\)=>runSidebarChecks\(browser\)/);
   assert.match(smoke,/storage blocked/);
   assert.match(smoke,/goBack/);
   assert.doesNotMatch(smoke,/mobile-quick-grid \.mqg-tile/);
@@ -161,6 +163,16 @@ test('系列清單附縮圖：有圖的系列顯示裁切後的商品圖，同�
 test('Weiß Schwarz 在導覽顯示為「黑白雙翼」（不是作品名芙莉蓮）', async ()=>{
   const taxonomy = JSON.parse(await readFile(new URL('../data/game-taxonomy.json', import.meta.url), 'utf8'));
   assert.equal(taxonomy.systems.find(s=>s.id==='weiss-schwarz').displayNameZh, '黑白雙翼');
-  assert.match(switcher, /name:system\.displayNameZh\|\|singleWork\?\.nameZh/);
+  assert.match(switcher, /name:gameChoiceName\(system\.displayNameZh\|\|singleWork\?\.nameZh/);
   assert.match(switcher, /id:'weiss-schwarz'[^}]*displayNameZh:'黑白雙翼'/);
+});
+
+test('遊戲頁跨遊戲搜尋時隱藏側欄與手機頂欄的版本選單，首頁搜尋維持顯示', ()=>{
+  assert.equal(side.showSearchRegion('results', { q: '皮卡丘', game: 'all' }), true);
+  assert.equal(side.showSearchRegion('results', { q: '皮卡丘', game: 'pokemon' }), false);
+  assert.equal(side.showSearchRegion('game', null), false);
+  assert.match(source, /const wantRegion=showSearchRegion\(body\.dataset\.side,typeof activeSearch!=='undefined'\?activeSearch:null\)/);
+  assert.match(source, /if\(regionSec\)regionSec\.hidden=!wantRegion/);
+  assert.match(ui, /const hideRegion=typeof activeSearch!=='undefined'&&Boolean\(activeSearch\)&&activeSearch\.game!=='all'/);
+  assert.match(ui, /if\(regPill\)\{regPill\.hidden=hideRegion;regPill\.style\.display=hideRegion\?'none':''\}/);
 });

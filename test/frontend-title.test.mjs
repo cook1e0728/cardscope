@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import { T_STUB_SOURCE } from './helpers/t-stub.mjs';
 
 // B2：分頁標題。文案與 providers/seo.mjs 的伺服器端標題一致；六種頁面（首頁／遊戲／搜尋／系列／卡片詳細／收藏／關於）標題必須各不相同。
 const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
@@ -14,7 +15,7 @@ function load(setup = '') {
   const modal = { classList: { contains: () => modal.open }, open: false };
   const context = vm.createContext({ document, window: {}, console });
   context.window = context;
-  vm.runInContext(`var inCollectionView=()=>document.body.dataset.view==='collection',game='all',browse={seriesId:'',total:0},C={series:[]},cardFilters={rarity:'all'},seriesTotals=new Map(),activeSearch=null,
+  vm.runInContext(`${T_STUB_SOURCE};var inCollectionView=()=>document.body.dataset.view==='collection',game='all',browse={seriesId:'',total:0},C={series:[]},cardFilters={rarity:'all'},seriesTotals=new Map(),activeSearch=null,
     G=id=>({nameZh:({pokemon:'寶可夢',onepiece:'航海王'})[id]||''}),$=id=>id==='modal'?globalThis.__modal:null,
     zhParts=name=>({name:name||''}),original=c=>c.nameJa||c.nameEn||'',printingSeries=(c,selected)=>selected?.series||c.series,
     rarityInfo=raw=>({code:raw||'NONE'}),cardRarityRaw=c=>c.rarity,cardGameId=c=>c.game;${setup}`, context);
@@ -127,4 +128,13 @@ test('openCard sets the title from the loaded card, resets it on a new open, and
   assert.match(ui, /detailTitleInfo=cardTitleParts\(c,selectedPrinting\);syncPageTitle\(\);/, 'the detail view sets the title when its content is drawn');
   assert.match(ui, /new MutationObserver\(syncPageTitle\)/, 'closing the modal or switching view re-syncs');
   assert.match(ui, /watch\(document\.body,\['data-view','data-game'\]\)/, 'entering or leaving the collection or market page re-syncs');
+});
+
+test('One Piece Taiwan series title uses the in-site name 亞洲日文版, other games keep 台版', () => {
+  const h = load("C={series:[{id:'op18',nameZh:'OP-18',region:'TW'},{id:'pk',nameZh:'151',region:'TW'}]};game='onepiece';browse.seriesId='op18';");
+  h.run('syncPageTitle()');
+  assert.equal(h.document.title, 'OP-18 卡表｜亞洲日文版航海王｜好卡在 CardSeek');
+  h.run("game='pokemon';browse.seriesId='pk'");
+  h.run('syncPageTitle()');
+  assert.equal(h.document.title, '151 卡表｜台版寶可夢｜好卡在 CardSeek');
 });

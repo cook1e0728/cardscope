@@ -20,16 +20,17 @@ const viewports=[
   {name:'mobile-430',width:430,height:932},
   {name:'desktop',width:1440,height:1000}
 ];
-const gameIds=['pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw'];
+const gameIds=['pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw','union-arena'];
 const gameLabels={
   pokemon:'寶可夢',
   onepiece:'航海王',
   yugioh:'遊戲王',
   haikyuu:'排球少年',
   'weiss-schwarz':'黑白雙翼',
-  'dragonball-fw':'七龍珠超'
+  'dragonball-fw':'七龍珠超',
+  'union-arena':'UNION ARENA'
 };
-const gameCodes={pokemon:'SV',onepiece:'OP',yugioh:'YS',haikyuu:'HV','weiss-schwarz':'S','dragonball-fw':'DB'};
+const gameCodes={pokemon:'SV',onepiece:'OP',yugioh:'YS',haikyuu:'HV','weiss-schwarz':'S','dragonball-fw':'DB','union-arena':'UA'};
 const healthySvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700"><rect width="500" height="700" rx="24" fill="#fff"/><rect x="14" y="14" width="472" height="672" rx="18" fill="#7edbd2" stroke="#171717" stroke-width="12"/><rect x="45" y="58" width="410" height="505" fill="#ffe46c"/><text x="250" y="630" text-anchor="middle" font-size="30" font-family="sans-serif">BETA FIXTURE</text></svg>';
 
 const sleep=milliseconds=>new Promise(resolveSleep=>setTimeout(resolveSleep,milliseconds));
@@ -40,7 +41,7 @@ const responseBody=(route,body,status=200)=>route.fulfill({
 });
 
 function gameDefinition(id){
-  return {id,nameZh:gameLabels[id],nameEn:id==='pokemon'?'Pokémon':id==='onepiece'?'ONE PIECE':id==='yugioh'?'Yu-Gi-Oh!':id==='haikyuu'?'Haikyuu!!':id==='dragonball-fw'?'Dragon Ball Super Card Game Fusion World':'Weiß Schwarz'};
+  return {id,nameZh:gameLabels[id],nameEn:id==='pokemon'?'Pokémon':id==='onepiece'?'ONE PIECE':id==='yugioh'?'Yu-Gi-Oh!':id==='haikyuu'?'Haikyuu!!':id==='dragonball-fw'?'Dragon Ball Super Card Game Fusion World':id==='union-arena'?'UNION ARENA':'Weiß Schwarz'};
 }
 
 function makeCard(game,index,rarity,nameSuffix,imageState='ok'){
@@ -290,8 +291,10 @@ async function runViewport(browser,viewport){
     const chooseRarity=async value=>{await rarityFilter.selectOption(String(value))};
     assert.equal(await page.locator('.filter-sheet-toggle, #filterSheet, .rarity-pills, .rarity-hud').count(),0,`${viewport.name} the old phone filter sheet and rarity quick-pick are gone`);
     await waitForVisible(rarityFilter,`${viewport.name} rarity filter missing`);
-    assert.deepEqual(await page.locator('#cardControls').evaluate(row=>[...row.children].filter(item=>!item.hidden).map(item=>item.id||item.className.split(' ')[0])),['cardViewSwitch','cardGroupSwitch','filter-field','filter-field','collectionState'],`${viewport.name} toolbar order: display | grouping | rarity | sort | collection state`);
-    assert.equal(await page.locator('#cardTools .filter-field:not([hidden])').count(),2,`${viewport.name} one rarity select and one sort select (the price filter only shows when verified prices exist), no second set`);
+    // 注意力三焦點重排：第一列只放版本、稀有度、排序；顯示、分組、收藏狀態收進「更多篩選與工具」。
+    assert.deepEqual(await page.locator('#cardControls').evaluate(row=>[...row.children].filter(item=>!item.hidden).map(item=>item.className.split(' ').slice(0,2).join(' '))),['filter-field filter-region','filter-field','filter-field'],`${viewport.name} toolbar first row: version | rarity | sort`);
+    assert.deepEqual(await page.locator('#moreToolsBody').evaluate(body=>['cardViewSwitch','cardGroupSwitch','collectionState'].filter(id=>body.querySelector('#'+id))),['cardViewSwitch','cardGroupSwitch','collectionState'],`${viewport.name} display, grouping and collection state live under more tools`);
+    assert.equal(await page.locator('#cardControls .filter-field:not([hidden])').count(),3,`${viewport.name} one version, one rarity and one sort select (the price filter only shows when verified prices exist), no second set`);
     const srValue=await rarityFilter.locator('option').evaluateAll(options=>options.find(option=>option.value==='SR'||/^SR(?:\b|（)/.test(option.textContent||''))?.value);
     assert.ok(srValue,`${viewport.name} fixture should expose an SR rarity option`);
     await chooseRarity(srValue);
@@ -368,8 +371,9 @@ async function runViewport(browser,viewport){
     assert.deepEqual(smallTargets,[],`${viewport.name} controls under 44px`);
 
     if(viewport.width<=760){
-      await page.locator('nav.bottom [data-nav="search"]').click();
-      await page.waitForFunction(()=>document.activeElement?.id==='q',undefined,{timeout:5000});
+      // W28 四格底部導覽（首頁／圖鑑／行情／收藏冊）不再有搜尋鈕，搜尋框常駐在手機頂欄。
+      assert.deepEqual(await page.locator('nav.bottom [data-nav]').evaluateAll(items=>items.map(item=>item.dataset.nav)),['home','browse','market','collection'],`${viewport.name} bottom nav is home | browse | market | collection`);
+      await waitForVisible(page.locator('header.top #q'),`${viewport.name} the phone top bar lacks the search box`);
     }
 
     // Nineteen more real clicks make twenty IP switches in this viewport.
@@ -388,6 +392,7 @@ async function runViewport(browser,viewport){
     // Cross-IP search remains available from the all-games landing state and
     // must show an honest zero result without fixture/demo cards.
     await clickIp(page,'all');
+    await page.waitForFunction(()=>document.body.dataset.view==='landing',null,{timeout:3000}); // 換頁轉場晚一兩格畫面才切過去，先等到再判斷用哪個搜尋框
     const heroSearch=await page.locator('#heroQ').isVisible();
     await page.locator(heroSearch?'#heroQ':'#q').fill('no-such-card');
     await page.locator(heroSearch?'#heroGo':'#go').click();
@@ -713,8 +718,9 @@ async function runCollectionChecks(browser,viewport){
     assert.equal(await view(),'landing',`${label}: back returns to the home page`);
 
     // 行情頁：首頁最夯 → 看參考價漲跌 → 上一頁。
-    const more=page.locator('.rails-more a[data-spa]').first();
-    await waitForVisible(more,`${label}: home 最夯 has no 看參考價漲跌 link`);
+    // W28 首頁：漲跌榜底部的「看完整行情」進行情頁。
+    const more=page.locator('a.movers-more[data-spa]').first();
+    await waitForVisible(more,`${label}: home movers has no 看完整行情 link`);
     await more.click();
     await page.waitForFunction(()=>document.body.dataset.view==='market',undefined,{timeout:8000});
     assert.equal(new URL(page.url()).searchParams.get('view'),'market');
@@ -724,7 +730,7 @@ async function runCollectionChecks(browser,viewport){
     assert.match(await page.locator('#trendsSection').innerText(),/歐洲平台參考價，不是成交價/);
     await waitForVisible(page.locator('#eventsSection li').first(),`${label}: the market page lacks the card events`);
     assert.equal(await page.locator('#hero:visible, #homeRails:visible').count(),0,`${label}: the home hero and rails stay off the market page`);
-    assert.equal(await page.locator('[data-nav]:visible').count(),3,`${label}: the top bar keeps three buttons`);
+    assert.equal(await page.locator(':is(header.top .nav, nav.bottom) [data-nav]:visible').count(),4,`${label}: the main nav (top bar on desktop, bottom bar on phones) keeps four buttons: home, browse, market, collection`);
     assert.ok(await overflow()<=0,`${label}: market page overflows sideways`);
     await page.goBack();
     await page.waitForFunction(()=>document.body.dataset.view==='landing',undefined,{timeout:5000});
@@ -733,23 +739,33 @@ async function runCollectionChecks(browser,viewport){
   return {viewport:viewport.name,checks:['collection-page','manage-menu','panel-edit','export-import','market-page']};
 }
 
-const launchOptions={headless:true};
-if(requestedChannel)launchOptions.channel=requestedChannel;
-let browser;
-try{
-  browser=await chromium.launch(launchOptions);
-}catch(error){
-  if(requestedChannel||process.env.CI)throw error;
-  // The bundled Windows runtime commonly has Edge but not a downloaded
-  // Chromium. Keep local validation reproducible while CI pins Chromium.
-  browser=await chromium.launch({headless:true,channel:'msedge'});
+// 首頁點遊戲、還沒載完就按返回：要回到首頁，不能離開網站，轉場也要收乾淨。
+async function runBackCheck(browser){
+  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  try{
+    await installFixtures(page,makeFixtureState(fixtureCatalog()));
+    await page.goto(baseUrl,{waitUntil:'domcontentloaded'});
+    const tile=page.locator('#channels .channel[data-ip="onepiece"]');
+    await waitForVisible(tile,'back check: game tiles did not render');
+    await page.waitForLoadState('networkidle');
+    await page.route('**/api/cards?*',async route=>{await sleep(1500);await route.fallback()});
+    for(const wait of [50,600,2600]){
+      await tile.click();
+      await page.waitForTimeout(wait);
+      assert.equal(new URL(page.url()).searchParams.get('game'),'onepiece',`back check (${wait} ms): the game entry was not written on tap`);
+      if(wait>1500)assert.equal(await page.evaluate(()=>document.documentElement.dataset.fxTurn),undefined,'back check: the page transition did not finish');
+      await page.goBack();
+      await page.waitForFunction(()=>document.body.dataset.view==='landing'&&!location.search&&!document.documentElement.dataset.fxTurn,undefined,{timeout:5000}).catch(()=>{throw Error(`back check (${wait} ms): Back did not return to the landing page`)});
+      await page.waitForTimeout(1800);
+      assert.equal(new URL(page.url()).search,'',`back check (${wait} ms): a late response rewrote the landing URL`);
+    }
+    assert.deepEqual(errors,[],'back check: page errors');
+    return {viewport:'back-390',checks:['back-while-loading','page-turn']};
+  }finally{await page.close()}
 }
-try{
-  const results=[];
-  for(const viewport of viewports)results.push(await runViewport(browser,viewport));
-  results.push(await runPhaseTwoChecks(browser));
-  results.push(await runSidebarChecks(browser));
-  for(const viewport of [viewports[0],viewports[2]])results.push(await runCollectionChecks(browser,viewport));
+
+async function runZoomCheck(browser){
   // 200% zoom on a 1280x800 screen: the header scrolls away and nothing overflows sideways.
   const zoomed=await browser.newPage({viewport:{width:640,height:400},deviceScaleFactor:1});
   try{
@@ -769,8 +785,29 @@ try{
     // 開卡有 View Transition（look-effects.js）：轉場期間 elementFromPoint 只拿到 <html>，所以等最多 3 秒讓它結束再量。
     const closeHit=await zoomed.waitForFunction(()=>{const box=document.getElementById('close').getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight&&document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)?.closest('#close')!==null},null,{timeout:3000}).then(()=>true,()=>false);
     assert.ok(closeHit,'200% zoom: the detail close button is off screen or covered');
-    results.push({viewport:'zoom-200',header:layout.header});
+    return {viewport:'zoom-200',header:layout.header};
   }finally{await zoomed.close()}
+}
+
+const launchOptions={headless:true};
+if(requestedChannel)launchOptions.channel=requestedChannel;
+let browser;
+try{
+  browser=await chromium.launch(launchOptions);
+}catch(error){
+  if(requestedChannel||process.env.CI)throw error;
+  // The bundled Windows runtime commonly has Edge but not a downloaded
+  // Chromium. Keep local validation reproducible while CI pins Chromium.
+  browser=await chromium.launch({headless:true,channel:'msedge'});
+}
+try{
+  const results=[];
+  // CI 用 SMOKE_SHARD=1/3 把這些互不相干的檢查分給三台機器同時跑；不設就全部跑。
+  const [shard,shards]=(process.env.SMOKE_SHARD||'1/1').split('/').map(Number);
+  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser),()=>runBackCheck(browser)];
+  const mine=checks.filter((_,index)=>index%shards===shard-1);
+  assert.ok(mine.length,`SMOKE_SHARD=${process.env.SMOKE_SHARD} selects no checks`);
+  for(const check of mine){const started=Date.now(),result=await check();results.push({...result,seconds:Math.round((Date.now()-started)/1000)})}
   console.log(`Beta browser smoke passed: ${JSON.stringify(results)}`);
 }finally{
   await browser.close();

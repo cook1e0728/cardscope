@@ -30,6 +30,7 @@ function makeUiSandbox() {
     'formatCardCopyText',
     'detailSubname',
     'cardMetadataRows',
+    'officialRulesLink',
     'cardTextBlock',
     'parallelLabel',
     'cardParallelLabel',
@@ -39,6 +40,7 @@ function makeUiSandbox() {
     '\nconst cardOpenId = card => card?.id;';
   const sandbox = {
     window: {},
+    t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k,
     zhParts: v => {
       const s = String(v || '').trim();
       return { name: s, note: '' };
@@ -99,10 +101,11 @@ test('cardMetadataRows renders existing Pokemon and Yu-Gi-Oh metadata attributes
   assert.equal(s.cardMetadataRows({ metadata: {} }), '');
 });
 
-test('cardTextBlock removes negative empty copy, links official sourceUrl, and uses h3 heading', () => {
+test('cardTextBlock removes negative empty copy, officialRulesLink links official sourceUrl, and cardTextBlock uses h3 heading', () => {
   const s = makeUiSandbox();
   assert.equal(s.cardTextBlock({ metadata: {} }, {}), '');
-  const linkHtml = s.cardTextBlock({ metadata: {} }, { sourceUrl: 'https://www.pokemon-card.com/card-search/details.php/card/1' });
+  assert.equal(s.officialRulesLink({ metadata: {} }, {}), '');
+  const linkHtml = s.officialRulesLink({ metadata: {} }, { sourceUrl: 'https://www.pokemon-card.com/card-search/details.php/card/1' });
   assert.match(linkHtml, /技能與規則見官方卡表/);
   assert.doesNotMatch(linkHtml, /沒有提供卡面技能文字/);
   const textHtml = s.cardTextBlock({ metadata: { effectText: 'Draw 2 cards.' } }, {});

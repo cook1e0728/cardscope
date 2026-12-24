@@ -8,16 +8,17 @@ const read=name=>readFile(new URL(`../${name}`,import.meta.url),'utf8');
 const [ui,layout,v2]=await Promise.all(['ui-enhancements.js','catalog-layout.css','look-v2.css'].map(read));
 const cut=ui.slice(ui.indexOf('// 柔性登入提示'),ui.indexOf('function setWatchQuantity'));
 
-function setup({signedIn=false,failWrites=false,stored={}}={}){
+function setup({signedIn=false,failWrites=false,stored={},userAgent=''}={}){
   const storage=new Map(Object.entries(stored)),nodes={},timers=[],log={sync:0,toast:0};
   const mk=()=>{const handlers={};return {hidden:false,className:'',attrs:{},innerHTML:'',classList:{add(){},remove(){}},setAttribute(k,v){this.attrs[k]=v},addEventListener(t,fn){handlers[t]=fn},click(act){handlers.click({target:{closest:()=>({dataset:{syncHint:act}})}})},contains:()=>false}};
   const body={append(node){nodes[node.id]=node}};
   const sandbox=vm.createContext({
+    t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k,
     syncState:signedIn?{google:true}:null,
     uiLocal:{get:(key,fallback)=>storage.get(key)||fallback,set:(key,value)=>{if(failWrites)return false;storage.set(key,value);return true}},
     $:id=>nodes[id]||null,document:{body,activeElement:null,createElement:()=>mk()},
     openSyncDialog:()=>{log.sync++},setTimeout:fn=>timers.push(fn)&&timers.length,clearTimeout(){},
-    toastShown:0
+    navigator:{userAgent},toastShown:0
   });
   vm.runInContext(cut.replace("let toast=$('brandCollectionToast');","let toast={classList:{add(){log.toast++},remove(){}},setAttribute(){},innerHTML:''};").replace(/if\(!toast\)\{[^}]*\}/,''),sandbox);
   Object.assign(sandbox,{log});
@@ -39,6 +40,14 @@ test('第 3 次收藏才出現提示；前兩次與之後都只出一般的「�
   assert.equal(t.storage.get('cardscope-sync-hint-seen'),'1');
   hint.hidden=true;t.collect();t.collect();
   assert.equal(t.nodes.syncHint.hidden,true,'看過一次就不再出現');assert.equal(t.log.toast,4);
+});
+
+test('從 Instagram 等 App 的內建瀏覽器進來：第 1 次收藏就提醒，只提醒一次',()=>{
+  const t=setup({userAgent:'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/21F90 Instagram 390.0.0'});
+  t.collect();
+  assert.match(t.nodes.syncHint.innerHTML,/收藏只存在這個 App 的內建瀏覽器/);assert.doesNotMatch(t.nodes.syncHint.innerHTML,/登入 Google/);
+  t.nodes.syncHint.hidden=true;t.collect();t.collect();
+  assert.equal(t.nodes.syncHint.hidden,true);assert.equal(t.log.toast,2);
 });
 
 test('「登入同步」開雲端同步對話框、「不用了」只關掉；兩者都收起提示',()=>{
@@ -89,6 +98,7 @@ test('連續收藏第 3 次顯示 syncHint 時，立即收起還在畫面上的 
   };
   const body={append(node){nodes[node.id]=node}};
   const sandbox=vm.createContext({
+    t:(k,v)=>v?String(k).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(v,n)?String(v[n]):m):k,
     syncState:null,
     uiLocal:{get:(k,f)=>storage.get(k)||f,set:(k,v)=>{storage.set(k,v);return true}},
     $:id=>nodes[id]||null,document:{body,activeElement:null,createElement:()=>mk()},

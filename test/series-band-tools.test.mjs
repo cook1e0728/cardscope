@@ -13,7 +13,7 @@ test('picking a series or product from the expanded grid collapses it before scr
 
 test('the expand button follows whether the grid is showing, filter included',()=>{
   assert.match(band,/const open=band\.classList\.contains\('is-grid'\);bandExpanded\[game\]=!open;if\(open\)bandFilter\[game\]=''/,'a click while the grid shows closes it and clears the filter');
-  assert.match(band,/toggle\.textContent=grid\?'收合':'展開全部';toggle\.setAttribute\('aria-expanded',grid\)/,'paint keeps the label and aria-expanded in sync');
+  assert.match(band,/toggle\.textContent=grid\?t\('收合'\):t\('展開全部'\);toggle\.setAttribute\('aria-expanded',grid\)/,'paint keeps the label and aria-expanded in sync');
 });
 
 test('filtering dims the tabs and says what is searched',()=>{
@@ -41,7 +41,7 @@ test('touch targets are 44px and the rail arrows respect reduced motion and the 
   assert.match(css,/width:44px;height:44px;min-height:0;margin-top:calc\(var\(--rail-mid,82px\) - 22px\)/);
   assert.match(band,/behavior:matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\?'auto':'smooth'/);
   assert.match(band,/button\.tabIndex=-1;/);
-  assert.match(band,/button\.setAttribute\('aria-label',dir<0\?'往左看更多系列':'往右看更多系列'\)/,'the arrows keep their labels');
+  assert.match(band,/button\.setAttribute\('aria-label',dir<0\?t\('往左看更多系列'\):t\('往右看更多系列'\)\)/,'the arrows keep their labels');
 });
 
 test('home latest sits on the cream background (方案一), so its arrows use the shared light style',()=>{
@@ -58,4 +58,14 @@ test('the desktop dock is gone, and home latest has no rabbit tile',async()=>{
   assert.match(showcase,/@media \(min-width:761px\)\{html\.look-clean nav\.bottom\{display:none\}/);
   assert.match(band,/rail\.innerHTML=list\.map\(item=>paint\(item,/,'home latest starts with the first series');
   assert.doesNotMatch(band,/mascot/,'no rabbit tile on the game page either');
+});
+
+test('deck-variant series that share one box borrow that box as their cover',()=>{
+  const source=band.match(/const SHARED_BOX=(\(\(\)=>\{[^\n]*\}\)\(\));/)[1];
+  const map=Function(`return ${source}`)();
+  assert.equal(Object.keys(map).length,21);
+  assert.equal(map['pokemon-official-ja-dpt-gbpo'],'pokemon-jp-product-11f78c52569daf90');
+  assert.equal(map['pokemon-official-ja-hszt'],'pokemon-jp-product-0de0baf17185a1f1');
+  assert.ok(Object.keys(map).every(id=>/^pokemon-official-ja-[a-z0-9-]+$/.test(id)));
+  assert.match(band,/\[0\]\?\.imageUrl\n\s+\|\|\(SHARED_BOX\[item\.id\]&&\(P\|\|\[\]\)\.find\(row=>row\.id===SHARED_BOX\[item\.id\]\)\?\.imageUrl\)\|\|null;/,'a series own product still wins');
 });

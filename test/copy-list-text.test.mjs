@@ -87,7 +87,7 @@ test('collectionListText: omits empty fields, missing seriesName, and empty url 
 
 test('ui wiring: series #copyMissing visibility, manage menu item, and 44px touch target', async () => {
   const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
-  assert.match(ui, /p\.missing>0\?'<button type="button" id="copyMissing">複製缺卡清單<\/button>':''/);
+  assert.match(ui, /p\.missing>0\?`<button type="button" id="copyMissing">\$\{t\('複製缺卡清單'\)\}<\/button>`:''/);
   assert.match(ui, /<button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單<\/button>/);
   assert.match(ui, /'collCopyText' in item\.dataset/);
   assert.match(ui, /\.series-progress #copyMissing\{[^}]*min-height:44px/);

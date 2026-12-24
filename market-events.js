@@ -1,11 +1,12 @@
 // 卡牌時事：把 /api/market-events 畫進行情頁（?view=market）；其他頁不顯示也不請求。近期排前面，即將發生的標「即將」；只是發售日與官方消息，不代表會影響價格。
 (root=>{
-  const LIMIT=8,GAMES={pokemon:'寶可夢',yugioh:'遊戲王',onepiece:'航海王',haikyuu:'排球少年','weiss-schwarz':'黑白雙翼','dragonball-fw':'七龍珠超','union-arena':'UNION ARENA'};
+  function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+  const LIMIT=8,gameLabel=id=>({pokemon:t('寶可夢'),yugioh:t('遊戲王'),onepiece:t('航海王'),haikyuu:t('排球少年'),'weiss-schwarz':t('黑白雙翼'),'dragonball-fw':t('七龍珠超'),'union-arena':'UNION ARENA'})[id]||id;
   const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   // 純函式：即將發生的由近到遠排最前，接著已發生的由新到舊，只取前幾筆。
   function arrange(events,today,limit=LIMIT){const list=Array.isArray(events)?events:[],soon=list.filter(e=>e.date>today).sort((a,b)=>a.date<b.date?-1:1),past=list.filter(e=>e.date<=today).sort((a,b)=>a.date<b.date?1:-1);return [...soon,...past].slice(0,limit)}
   const cleanTitle=value=>String(value??'').replace(/\s*\u2014\s*/g,'：');
-  const item=(event,today,showGame)=>`<li><time datetime="${esc(event.date)}">${esc(event.date.slice(5))}${event.date>today?'<span class="soon">即將</span>':''}</time><div>${showGame?`<span class="game">${esc(GAMES[event.game]||event.game)}</span>`:''}<b>${esc(cleanTitle(event.title))}</b>${/^https:\/\//.test(event.url)?`<a href="${esc(event.url)}" target="_blank" rel="noopener noreferrer">來源：${esc(event.source)}</a>`:''}</div></li>`;
+  const item=(event,today,showGame)=>`<li><time datetime="${esc(event.date)}">${esc(event.date.slice(5))}${event.date>today?`<span class="soon">${t('即將')}</span>`:''}</time><div>${showGame?`<span class="game">${esc(gameLabel(event.game))}</span>`:''}<b>${esc(cleanTitle(event.title))}</b>${/^https:\/\//.test(event.url)?`<a href="${esc(event.url)}" target="_blank" rel="noopener noreferrer">${esc(t('來源：{source}',{source:event.source}))}</a>`:''}</div></li>`;
   let pending=null;
   function render(){
     const section=root.document?.getElementById('eventsSection');if(!section)return;
@@ -15,16 +16,16 @@
     pending.then(res=>{
       if(!res?.ok){
         pending=null;
-        const msg=res?.status===429?'查詢太頻繁，請一分鐘後再試。':'暫時讀不到卡牌時事資料';
+        const msg=res?.status===429?t('查詢太頻繁，請一分鐘後再試。'):t('暫時讀不到卡牌時事資料');
         section.hidden=false;
-        section.innerHTML=`<div class="title"><div><h2>卡牌時事</h2></div></div><div class="trend-empty" role="status"><b>${esc(msg)}</b><p class="meta">不影響其他資料，可稍後再試。</p><button type="button" class="rails-retry">重試</button></div>`;
+        section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2></div></div><div class="trend-empty" role="status"><b>${esc(msg)}</b><p class="meta">${t('不影響其他資料，可稍後再試。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
         section.querySelector('.rails-retry')?.addEventListener('click',()=>{pending=null;render()},{once:true});
         return;
       }
       const body=res.body;
       const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10),rows=arrange((body?.data||[]).filter(e=>!game||e.game===game),today);
       section.hidden=!rows.length;
-      section.innerHTML=rows.length?`<div class="title"><div><h2>卡牌時事</h2><span class="meta">${esc(body.meta?.note||'')}</span></div></div><ul>${rows.map(e=>item(e,today,!game)).join('')}</ul>`:'';
+      section.innerHTML=rows.length?`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${esc(body.meta?.note||'')}</span></div></div><ul>${rows.map(e=>item(e,today,!game)).join('')}</ul>`:'';
     });
   }
   root.renderMarketEvents=render;root.MarketEvents={arrange};

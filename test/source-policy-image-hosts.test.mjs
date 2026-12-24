@@ -22,6 +22,7 @@ test('data/source-registry.json imageHosts covers all active risk-accepted card-
   assert.equal(curatedImageSourceAllowed('pokemon-card-official-jp'), true);
   assert.equal(curatedImageSourceAllowed('onepiece-official-tw'), true);
   assert.equal(curatedImageSourceAllowed('union-arena-official'), true);
+  for (const region of ['tc', 'en']) assert.equal(imageUrlMatchesSourceHost(`union-arena-official-${region}`, `https://www.unionarena-tcg.com/${region}/images/cardlist/card/UA04BT_IMS-1-001.png?v5`), true);
 });
 
 test('external-only, link-only and denied sources are blocked by curatedImageSourceAllowed', () => {
@@ -112,4 +113,23 @@ test('yahoo-shopping and rakuten-ichiba registry entries, policies, and exact im
   assert.match(sourceById('yahoo-shopping').notes, /Webサービス by Yahoo! JAPAN/);
   assert.match(sourceById('yahoo-shopping').notes, /未核對/);
   assert.match(sourceById('rakuten-ichiba').notes, /503/);
+});
+
+test('curated official card-list sources are registered in data/source-registry.json sources', () => {
+  for (const [id, game, region] of [
+    ['pokemon-card-official-jp', 'pokemon', 'JP'],
+    ['pokemon-tw-official', 'pokemon', 'TW'],
+    ['yugioh-official-us', 'yugioh', 'US']
+  ]) {
+    const entry = sourceById(id);
+    assert.ok(entry, `missing source-registry entry for ${id}`);
+    assert.equal(entry.kind, 'official-page');
+    assert.equal(entry.game, game);
+    assert.equal(entry.region, region);
+    assert.equal(entry.access, 'official-page');
+    assert.equal(entry.metadataCollection, 'risk-accepted');
+    assert.equal(entry.collectionEnabled, true);
+    assert.equal(entry.imagePolicy, 'not-collected');
+    assert.equal(curatedImageSourceAllowed(id), true);
+  }
 });

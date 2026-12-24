@@ -72,7 +72,7 @@ test('S3: graded-prices 補 Edge Cache、no-sales 不寫 KV、配額節流且不
     throw new Error(`unexpected fetch: ${url}`);
   };
 
-  const env = { SNAPSHOT_KV: kv, POKEMONPRICETRACKER_API_KEY: 'key', GRADED_DAILY_LOOKUPS: '15' };
+  const env = { SNAPSHOT_KV: kv, POKEMONPRICETRACKER_API_KEY: 'key', GRADED_DAILY_LOOKUPS: '60' };
   const api = createReadApi({ env, fetchFn, edgeCache, now: () => clock });
   const call = async (path, runtimeEnv = env) => {
     const res = await api.handle('graded-prices', new Request(`https://cardseektcg.com${path}`), new URL(`https://cardseektcg.com${path}`), ctx, runtimeEnv);
@@ -93,17 +93,17 @@ test('S3: graded-prices 補 Edge Cache、no-sales 不寫 KV、配額節流且不
   assert.equal((await resEdge.json()).data.status, 'no-sales');
   assert.equal(upstreamHits, 1, '應命中 Edge Cache');
 
-  // 3) 連續查 9 張不同卡（第 2..10 次）：配額不應每次寫 KV
-  for (let i = 2; i <= 10; i++) {
-    const d = await call(`/api/graded-prices?tcgPlayerId=20000${i}`);
+  // 3) 連續查 49 張不同卡（第 2..50 次）：配額不應每次寫 KV
+  for (let i = 2; i <= 50; i++) {
+    const d = await call(`/api/graded-prices?tcgPlayerId=${200000 + i}`);
     assert.equal(d.status, 'ok');
   }
-  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 1, '累計未滿 10 次且未滿 1 分鐘不重寫配額');
+  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 1, '累計未滿 50 次且未滿 30 分鐘不重寫配額');
 
-  // 第 11 次（距離上次寫入滿 10 次）觸發寫入
-  const d11 = await call('/api/graded-prices?tcgPlayerId=200011');
+  // 第 51 次（距離上次寫入滿 50 次）觸發寫入
+  const d11 = await call('/api/graded-prices?tcgPlayerId=200051');
   assert.equal(d11.status, 'ok');
-  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 2, '每累計 10 次寫入一次配額');
+  assert.equal(puts.filter(p => p.key === KV_KEYS.gradedQuota).length, 2, '每累計 50 次寫入一次配額');
 
   // 4) MONETIZATION=on 與未設定 key 仍直接回 not-configured，不讀 Edge Cache
   const mon = await call('/api/graded-prices?tcgPlayerId=100001', { ...env, MONETIZATION: 'on' });
@@ -130,7 +130,7 @@ test('S3: ebay-listings 冷 isolate 從 KV 既有配額起算不放大寫入，�
     return (await res.json()).data;
   };
 
-  // used 16, 17 不寫 KV（距離同步值 15 不足 10 次且未滿 1 分鐘）
+  // used 16, 17 不寫 KV（距離同步值 15 不足 50 次且未滿 30 分鐘）
   assert.equal((await call('001')).status, 'no-match');
   assert.equal((await call('002')).status, 'no-match');
   assert.equal(puts.filter(p => p.key === KV_KEYS.ebayQuota).length, 0);
@@ -141,6 +141,56 @@ test('S3: ebay-listings 冷 isolate 從 KV 既有配額起算不放大寫入，�
   const limited = await call('004');
   assert.equal(limited.status, 'limited');
   assert.equal(limited.limited, true);
+});
+
+test('KV 配額：cost=3 第一筆寫 KV；雙 isolate 交錯不倒退；token 已存在不重寫', async () => {
+  const clock = Date.UTC(2026, 11, 2, 8, 0, 0);
+  const today = new Date(clock + 8 * 3600e3).toISOString().slice(0, 10);
+  const { kv, store, puts } = makeMockKv();
+  const ctx = makeMockCtx();
+  let tokenCalls = 0;
+  let releaseToken;
+  const tokenGate = new Promise(resolve => { releaseToken = resolve; });
+  const fetchFn = async input => {
+    const url = String(input?.url || input);
+    if (url.includes('oauth2/token')) {
+      tokenCalls++;
+      if (tokenCalls === 2) await tokenGate;
+      return new Response(JSON.stringify({ access_token: `tok-${tokenCalls}`, expires_in: 7200 }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ itemSummaries: [] }), { status: 200 });
+  };
+  const env = { SNAPSHOT_KV: kv, EBAY_CLIENT_ID: 'cid', EBAY_CLIENT_SECRET: 'csec', EBAY_DAILY_LOOKUPS: '200' };
+
+  // 1) cost=3 (tiers=1) 第一筆就會寫 KV，且雙冷 isolate 並行拿 token 時第二個看到 KV 已有 token 不覆寫
+  const iso1 = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
+  const iso2 = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
+  const callIso = async (api, num, tiers = false) => {
+    const u = `https://cardseektcg.com/api/ebay-listings?name=Pikachu&number=${num}/165${tiers ? '&tiers=1' : ''}`;
+    const res = await api.handle('ebay-listings', new Request(u), new URL(u), ctx, env);
+    await ctx.flush();
+    return (await res.json()).data;
+  };
+
+  const p1 = callIso(iso1, '001', true);
+  // 讓 iso2 先讀完空白 KV 再卡在 tokenGate，等 iso1 寫完 KV 後再醒來檢查寫前先讀
+  const p2 = iso2.handle('ebay-listings', new Request('https://cardseektcg.com/api/ebay-listings?name=Pikachu&number=002/165&tiers=1'), new URL('https://cardseektcg.com/api/ebay-listings?name=Pikachu&number=002/165&tiers=1'), ctx, env);
+  await p1;
+  assert.equal(JSON.parse(store.get(KV_KEYS.ebayQuota)).used, 3, 'cost=3 第一筆就應寫入 KV');
+  assert.equal(puts.filter(p => p.key === KV_KEYS.ebayToken).length, 1);
+
+  releaseToken();
+  await p2;
+  await ctx.flush();
+  assert.equal(puts.filter(p => p.key === KV_KEYS.ebayToken).length, 1, 'KV 已有未過期 token 時不重複寫入');
+
+  // 2) 兩個 isolate 交錯：iso3 讀到 KV 後累積未寫的增量，期間外部/另一 isolate 已把 KV 推高，iso3 寫入時不把 KV 倒退回較小值
+  const iso3 = createReadApi({ env, fetchFn, edgeCache: null, now: () => clock });
+  store.set(KV_KEYS.ebayQuota, JSON.stringify({ day: today, used: 6 }));
+  await callIso(iso3, '003', false); // used 6 -> 7 (lastWriteUsed=6)
+  store.set(KV_KEYS.ebayQuota, JSON.stringify({ day: today, used: 60 }));
+  for (let i = 4; i <= 52; i++) await callIso(iso3, String(i).padStart(3, '0'), false); // 累積 +50 次觸發寫入
+  assert.equal(JSON.parse(store.get(KV_KEYS.ebayQuota)).used, 110, 'KV 值由 60 加上本地增量 50 成 110，不倒退');
 });
 
 test('S4: getTwdRates 與 ebayPending 單飛去重，sync-status 與 /?card= SEO 命中 Edge Cache', async () => {
@@ -227,8 +277,10 @@ test('S4: getTwdRates 與 ebayPending 單飛去重，sync-status 與 /?card= SEO
   const html = '<!doctype html><html><head><title>CardSeek</title></head><body></body></html>';
   const assets = { async fetch() { return new Response(html, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); } };
   const envSeo = { ...env, ASSETS: assets };
+  // sec-fetch-dest 不是 document：不算開頁，ctx 不會多等 10 秒的統計寫入
+  const seoRequest = () => new Request('https://cardseektcg.com/?card=pokemon-sv8a-217', { headers: { 'sec-fetch-dest': 'empty' } });
   const w1 = createWorkerHandler({ fetchFn, edgeCache, now: () => clock });
-  const rSeo1 = await w1.fetch(new Request('https://cardseektcg.com/?card=pokemon-sv8a-217'), envSeo, ctx);
+  const rSeo1 = await w1.fetch(seoRequest(), envSeo, ctx);
   await ctx.flush();
   assert.equal(rSeo1.status, 200);
   assert.match(await rSeo1.text(), /月亮伊布ex/);
@@ -236,7 +288,7 @@ test('S4: getTwdRates 與 ebayPending 單飛去重，sync-status 與 /?card= SEO
   assert.ok(callsAfterFirstSeo >= 1);
 
   const w2 = createWorkerHandler({ fetchFn, edgeCache, now: () => clock });
-  const rSeo2 = await w2.fetch(new Request('https://cardseektcg.com/?card=pokemon-sv8a-217'), envSeo, ctx);
+  const rSeo2 = await w2.fetch(seoRequest(), envSeo, ctx);
   assert.equal(rSeo2.status, 200);
   assert.match(await rSeo2.text(), /月亮伊布ex/);
   assert.equal(seoCardCalls, callsAfterFirstSeo, '新 isolate 應命中 SEO Edge Cache，不再查 DB');
@@ -347,12 +399,15 @@ test('D1: 遊戲王即時市價優先 id=<passcode> 精確查詢，無密碼退�
   assert.equal(resId.status, 200);
   const bodyId = await resId.json();
   assert.equal(bodyId.data.records.some(r => r.provider === 'ygoprodeck' && r.amount === 42.5), true);
+  assert.equal(bodyId.data.records.find(r => r.provider === 'ygoprodeck').observedAt, new Date(clock).toISOString());
   assert.ok(apiUrls[0].includes('id=46986414'));
 
+  clock += 60 * 60 * 1000;
   const resName = await api.handle('card-market', new Request('https://cardseektcg.com/api/cards/yugioh-nonpass-traphole/market'), new URL('https://cardseektcg.com/api/cards/yugioh-nonpass-traphole/market'), ctx, env, 'yugioh-nonpass-traphole');
   assert.equal(resName.status, 200);
   const bodyName = await resName.json();
   assert.equal(bodyName.data.records.some(r => r.provider === 'ygoprodeck' && r.amount === 3.2), true);
+  assert.equal(bodyName.data.records.find(r => r.provider === 'ygoprodeck').observedAt, new Date(clock).toISOString());
   assert.ok(apiUrls[1].includes('name=Trap+Hole'));
 });
 
@@ -430,4 +485,28 @@ test('O4: sitemap 先寫 series 與 cards-1..N 最後才寫 sitemapIndex，且�
     sitemapCardsKvKey(2),
     KV_KEYS.sitemapIndex
   ]);
+});
+
+test('kv-snapshots 匯率：exchange_rates 超過 36 小時改用即時匯率（不寫回資料庫），新的就照表', async () => {
+  const env = { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'secret' };
+  const NOW = Date.UTC(2026, 11, 9, 8, 0, 0);
+  const run = async fetchedAt => {
+    const calls = [];
+    const fakeFetch = async (input, init) => {
+      const url = String(input?.url || input);
+      calls.push([init?.method || 'GET', url]);
+      if (url.includes('/exchange_rates')) return new Response(JSON.stringify([{ currency: 'USD', rate_to_twd: 30, fetched_at: fetchedAt }]), { status: 200 });
+      if (url.startsWith('https://open.er-api.com/')) return new Response(JSON.stringify({ result: 'success', rates: { TWD: 1, USD: 0.03125, CNY: 0.2 } }), { status: 200 });
+      return new Response('[]', { status: 200 });
+    };
+    const rates = await createSnapshotGenerator({ env, fetchFn: fakeFetch, now: () => NOW }).loadRates();
+    return { rates, calls };
+  };
+  const stale = await run('2026-12-03T04:27:58Z');
+  assert.equal(stale.rates.USD, 32);
+  assert.equal(stale.rates.CNY, 5);
+  assert.equal(stale.calls.some(([method]) => method !== 'GET'), false, '不寫資料庫');
+  const fresh = await run(new Date(NOW - 3600e3).toISOString());
+  assert.equal(fresh.rates.USD, 30);
+  assert.equal(fresh.calls.some(([, url]) => url.includes('er-api')), false);
 });
