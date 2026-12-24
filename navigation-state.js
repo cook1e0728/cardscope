@@ -300,7 +300,7 @@
   node('modal')?.addEventListener('click',event=>{if(event.target===node('modal')&&!restoring)closeDetailWithHistory()});
   // 側板（桌機）常駐時：Esc 在任何地方都只關側板（側欄、卡牆、側板內都是），但搜尋框、選單裡的 Esc 留給它們自己（清字、關建議）；ⓘ 說明先關（ui-actions.js 已 preventDefault）。
   document.addEventListener('keydown',event=>{
-    if(event.key!=='Escape'||event.defaultPrevented||restoring||node('cardZoom')?.classList.contains('open')||!node('modal')?.classList.contains('open'))return;
+    if(event.key!=='Escape'||event.defaultPrevented||restoring||event.target?.closest?.('dialog[open]')||node('cardZoom')?.classList.contains('open')||!node('modal')?.classList.contains('open'))return;
     if(panelMode()&&editable(event.target))return;
     event.preventDefault();
     closeDetailWithHistory();

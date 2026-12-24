@@ -815,6 +815,20 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .sync-alt-body>[data-sync-start]{width:100%}
 .sync-upgrade{padding-top:12px;border-top:1px solid var(--v2-line)}
 .sync-dialog :is(.sync-btn,.sync-close,.sync-input,.sync-code,.sync-alt summary):focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+/* 玩家回報成交價（ADR 0077） */
+.report-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+html.look-clean .dhp-amount.report-range{font-size:24px}
+.report-open{min-height:44px;padding:0 14px;font:inherit;font-size:14px;font-weight:700}
+.report-card{font-size:14px;font-weight:700;color:var(--v2-ink)}
+.report-form{display:grid;gap:14px}
+.report-form label{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--v2-ink)}
+.report-form .sync-input{flex:none;box-sizing:border-box;width:100%;min-height:44px;font-size:16px;text-transform:none}
+.report-mine{display:grid;gap:8px;padding-top:14px;border-top:1px solid var(--v2-line)}
+.report-mine h3{margin:0;font-size:14px}
+.report-mine ul{display:grid;gap:8px;padding:0;list-style:none}
+.report-mine li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.report-mine li b{display:block}
+.report-mine small{display:block;font-size:13px;color:var(--v2-ink-2)}
 @media (max-width:480px){.sync-box{gap:20px;padding:22px 20px}}
 @media (hover:hover) and (pointer:fine){
   .sync-btn:not(.sync-primary):not(.sync-danger):hover{box-shadow:var(--v2-shadow-up)}

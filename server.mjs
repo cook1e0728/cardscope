@@ -30,6 +30,7 @@ import { aggregateCatalogBaselines } from './providers/catalog-baseline.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, createRateLimiter, imageSourceOf, summarizeImageHealth } from './providers/backend-reliability.mjs';
 import './collection-store.js'; // 瀏覽器與伺服器共用的收藏驗證與合併規則（掛在 globalThis.CollectionStore）
 import { createAuthSyncController, googleCallbackLocation } from './providers/auth-sync.mjs';
+import {createPriceReports} from './providers/price-reports.mjs';
 import { SERIES_SEO_SELECT, SITEMAP_MAX_URLS, seriesSeoCards, applyNoindexToHtml, applySeoToHtml, cardSeo, cardSitemapEntries, chunkEntries, homeSeo, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo, withSeriesPages } from './providers/seo.mjs';
 import { API_CSP, NOT_FOUND_HTML, PUBLIC_STATIC, REVALIDATE_EXTENSIONS, SECURITY_HEADERS, buildPageCsp, inlineScripts, mergeVaryHeader, renderSecurityTxt, seoRequestTarget } from './providers/http-security.mjs';
 import { BASE_CATALOG_GAME_IDS, CATALOG_REGION_IDS, MAIN_ONLY_PATH, SECOND_DB_GAMES, dbForGame, dbForId } from './providers/supabase-client.mjs';
@@ -735,6 +736,8 @@ const authLimiter=createRateLimiter({limit:Number(process.env.AUTH_RATE_LIMIT_PE
 const syncError=(res,status,error,extra={})=>json(res,status,{error},extra);
 const clientIp=req=>trustedCfIp(req)||req.socket?.remoteAddress||'unknown';
 const authSync=createAuthSyncController({getEnv:()=>process.env,fetchFn:fetch,supabaseFetch,now:Date.now});
+const priceReports=createPriceReports({getEnv:()=>process.env,supabaseFetch,accountKey:authSync.googleSyncKey});
+const reportLimiter=createRateLimiter({limit:Number(process.env.REPORT_RATE_LIMIT_PER_MINUTE||10)});
 const authPublicUrl=()=>authSync.configUrl();
 const isJsonContentType=value=>{const raw=String(value||'').trim().toLowerCase();if(!raw)return false;const mediaType=raw.split(';',1)[0].trim();return mediaType==='application/json'||mediaType.endsWith('+json')};
 async function handleAuth(req,res,action){
@@ -751,6 +754,13 @@ async function handleCollectionSync(req,res,action){
   if(!isJsonContentType(req.headers['content-type']))return syncError(res,415,'Content-Type 須為 application/json');
   const result=await authSync.handleSync({action,authorizationHeader:req.headers.authorization,contentLengthHeader:req.headers['content-length'],readBody:maxBytes=>readJsonBody(req,maxBytes)});
   return json(res,result.status,result.body,result.headers||{});
+}
+// 玩家回報成交價（ADR 0077），和 Worker 共用 providers/price-reports.mjs
+async function handlePriceReport(req,res,action){
+  if(!reportLimiter(clientIp(req)))return syncError(res,429,'回報太頻繁，請一分鐘後再試',{'Retry-After':'60'});
+  if(!isJsonContentType(req.headers['content-type']))return syncError(res,415,'Content-Type 須為 application/json');
+  const result=await priceReports.write({action,authorizationHeader:req.headers.authorization,readBody:maxBytes=>readJsonBody(req,maxBytes)});
+  return json(res,result.status,result.body);
 }
 async function loadAdminCatalogHealth(){
   const [summary,missingChinese,missingSeries,pendingPrintingImages,pendingCardImages,storage,secondStorage]=await Promise.all([
@@ -1416,6 +1426,9 @@ const handleRequest=async(req,res)=>{
   if(url.pathname==='/api/auth/google/callback'&&req.method==='GET'){res.writeHead(302,{Location:googleCallbackLocation(url.searchParams),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'});return res.end()}
   if(['/api/auth/exchange','/api/auth/refresh','/api/auth/logout'].includes(url.pathname)&&req.method==='POST')return handleAuth(req,res,url.pathname.slice(10));
   if(['/api/sync/pull','/api/sync/push','/api/sync/delete'].includes(url.pathname)&&req.method==='POST')return handleCollectionSync(req,res,url.pathname.slice(10));
+  if(url.pathname==='/api/price-reports'&&req.method==='GET'){const result=await priceReports.read({cardId:url.searchParams.get('card'),authorizationHeader:req.headers.authorization});return json(res,result.status,result.body)}
+  if(url.pathname==='/api/price-reports'&&req.method==='POST')return handlePriceReport(req,res,'save');
+  if(url.pathname==='/api/price-reports/delete'&&req.method==='POST')return handlePriceReport(req,res,'delete');
   if(url.pathname==='/api/reports'&&req.method==='GET'){const cardId=(url.searchParams.get('cardId')||'').trim(),cardName=(url.searchParams.get('cardName')||'').trim(),game=(url.searchParams.get('game')||'').trim(),limit=Math.min(100,Math.max(1,Math.floor(Number(url.searchParams.get('limit')))||20));if(!cardId&&!cardName)return json(res,400,{error:'請提供 cardId 或 cardName'});if(cardId&&(cardId.length>128||/[\u0000-\u001f\u007f]/.test(cardId)))return json(res,400,{error:'cardId 格式不正確'});if(cardName&&(cardName.length>100||/[\u0000-\u001f\u007f]/.test(cardName)))return json(res,400,{error:'cardName 長度或格式不正確'});if(game&&!CATALOG_GAME_IDS.has(game))return json(res,400,{error:'不支援的卡牌遊戲'});if(!supabaseConfigured())return json(res,200,{data:{reports:[],stats:[],total:0},meta:{status:'unavailable',reason:'尚未設定使用者回報資料庫'}});const base=new URLSearchParams();if(cardId)base.set('card_id',`eq.${cardId}`);else base.set('card_name',`ilike.*${cardName.replace(/[\\%_]/g,'\\$&').replace(/\*/g,'_')}*`);/* ilike wildcards in user input are escaped; PostgREST has no escape for *, so a literal * matches any one character */if(game)base.set('game',`eq.${game}`);try{const statsParams=new URLSearchParams(base);statsParams.set('select','currency,price');statsParams.set('limit','1000');const recentParams=new URLSearchParams(base);recentParams.set('select',PUBLIC_SELECT);recentParams.set('order','traded_at.desc');recentParams.set('limit',String(limit));const [all,recent]=await Promise.all([supabaseFetch(`/reports?${statsParams}`),supabaseFetch(`/reports?${recentParams}`)]);return json(res,200,{data:{reports:recent,stats:buildStats(all),total:all.length}})}catch{return json(res,502,{error:'資料庫查詢失敗'})}}
   if(url.pathname==='/api/admin/scrape/yuyutei'&&req.method==='POST'){if(!adminAuthorized(req))return json(res,401,{error:'未授權；管理密鑰不可放在網址'});if(!catalogCollectionAllowed('yuyutei'))return json(res,409,{error:'來源權利尚未確認，已由來源政策暫停自動抓取'});if(!supabaseConfigured())return json(res,503,{error:'尚未設定資料庫'});let targetUrl=url.searchParams.get('url');if(req.method==='POST'){try{targetUrl=(await readJsonBody(req)).url||targetUrl}catch{return json(res,400,{error:'JSON 格式錯誤'})}}if(!targetUrl?.startsWith('https://yuyu-tei.jp/buy/'))return json(res,400,{error:'請提供合法的遊々亭買取頁'});try{const {game,setTitle,cards:found}=await scrapeYuyutei(targetUrl),rows=found.map(c=>({source:'yuyutei',game,set_code:c.setCode,set_name:setTitle,card_code:c.cardCode,card_number:c.number,rarity:c.rarity,card_name:c.name,price:c.price,currency:'JPY',card_url:c.cardUrl,image_url:null,scraped_at:new Date().toISOString()}));for(let i=0;i<rows.length;i+=200)await supabaseFetch('/jp_buyback_prices?on_conflict=source,game,set_code,card_code',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify(rows.slice(i,i+200))});return json(res,200,{data:{message:'抓取並存檔成功',game,setTitle,count:rows.length}})}catch(e){return json(res,502,{error:`抓取失敗：${e.message}`})}}
   if(url.pathname==='/api/catalog/sync-status'&&req.method==='GET'){if(!supabaseConfigured())return json(res,200,{data:[]});try{const data=await supabaseFetch('/catalog_sync_runs?select=provider,scope,status,rowsSeen:rows_seen,rowsWritten:rows_written,startedAt:started_at,finishedAt:finished_at&provider=not.in.(price-snapshot,price-archive)&order=started_at.desc&limit=12');return json(res,200,{data})}catch(e){return failJson(res,502,'sync status failed',e)}}
