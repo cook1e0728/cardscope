@@ -35,7 +35,7 @@ status: accepted
 
 收到 SNKRDUNK 或權利人通知時，先停再討論：
 
-1. 在站長電腦的爬蟲資料夾執行 `py -3.12 -X utf8 publish_site.py --remove`（刪掉 16 包價格和排行），約 6 分鐘內全站不再顯示（KV 同步約 1 分鐘，加上 5 分鐘快取）；已經打開的頁面要重新整理。
+1. 在站長電腦的爬蟲資料夾執行 `py -3.12 -X utf8 publish_site.py --remove`（刪掉 16 包價格和排行），約 6 分鐘內全站不再顯示（KV 同步約 1 分鐘，加上 5 分鐘快取）；已經打開的頁面要重新整理。同一包裡的 TCGplayer 市價（ADR 0074）也會一起消失。
 2. 在站長電腦執行 `Disable-ScheduledTask SnkrdunkDailyCards`，否則隔天會再寫入。
 
 ## 重新檢討的時機
