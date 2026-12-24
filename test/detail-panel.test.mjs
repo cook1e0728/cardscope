@@ -391,3 +391,36 @@ test('價格讀取失敗寫「暫時讀不到」並可重試，不寫成沒有�
   await tick();
   assert.match(slot().innerHTML, /目前沒有價格紀錄[^]*美版市價（TCGplayer）/);
 });
+
+// ADR 0075：同一張英文卡的蓋章、特殊閃、大尺寸版本只列在這張卡的美版裡，價格不進主價格。
+const usCard = versions => ({ ...cardOf('pk-us', '老大的指令'), region: 'US', printings: [{ id: 1, cardId: 'pk-us', region: 'US', language: 'en', localCardNumber: '132', ...(versions ? { otherVersions: versions } : {}) }] });
+const version = (productId, extra) => ({ productId, kind: 'prize-pack', note: null, image: true, usd: { Normal: productId }, pricedOn: '2026-12-24', ...extra });
+const versionsHtml = (h, versions) => h.run(`otherVersionsMarkup(${JSON.stringify(usCard(versions).printings[0])})`);
+
+test('其他版本：價格高的在前、只先列 4 個、名稱與日期都有；沒有圖或沒有價格照實寫', async () => {
+  const h = harness({ fetch: () => Promise.resolve(emptyMarket) });
+  assert.equal(versionsHtml(h, null), '');
+  assert.equal(versionsHtml(h, []), '');
+  const out = versionsHtml(h, [version(1), version(2, { kind: 'championship', note: 'Regional Championships · Staff' }), version(3, { usd: { Normal: 1, Holofoil: 9 } }), version(4, { image: false, usd: null, pricedOn: null }), version(5, { note: '1st Place' }), version(6, { kind: 'new-kind', note: '<b>x</b>' })]);
+  assert.deepEqual([...out.matchAll(/data-version-zoom="[^"]*\/(\d+)\.jpg"/g)].map(m => m[1]), ['3', '6', '5', '2', '1']);
+  assert.match(out, /其餘 2 個版本/);
+  assert.match(out, /錦標賽版<\/b><span class="ov-note">Regional Championships · 工作人員版/);
+  assert.match(out, /第 1 名/);
+  assert.match(out, /活動特典版<\/b><span class="ov-note">&lt;b&gt;x/);
+  assert.match(out, /普通版 <span class="nowrap">US\$1\.00[\s\S]*閃卡 Holo <span class="nowrap">US\$9\.00/);
+  assert.match(out, /圖片待補[\s\S]*目前沒有價格紀錄/);
+  assert.match(out, /data-img-error="swap-hidden"/);
+});
+
+test('其他版本：接在價格區塊後面，頭條價格不受影響；日版印刷沒有這一區', async () => {
+  const show = async card => {
+    const h = harness({ fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(card)) });
+    const box = h.document.getElementById('detail');
+    await h.run(`openCard('${card.id}')`); await tick();
+    return { html: box.innerHTML, headline: box.querySelector('[data-price-headline]').innerHTML };
+  };
+  const us = await show(usCard([version(99)]));
+  assert.ok(us.html.indexOf('id="detailPrice"') < us.html.indexOf('class="detail-versions"'));
+  assert.doesNotMatch(us.headline, /99/);
+  assert.doesNotMatch((await show(cardOf('pk-jp', '老大的指令'))).html, /detail-versions/);
+});
