@@ -36,6 +36,8 @@ test('頭條：用卡牆那筆；共用商品的歐元價不當頭條；別版�
   assert.equal(head(undefined, [live('jp', 'JP', 196000)], { sharedPriceCardIds: ['jp'] }), null);
   assert.equal(head(ref, [live('us', 'US', 30)], {}, 'US').region, 'US');
   assert.equal(head(ref, [], {}, 'TW').region, 'JP');
+  assert.equal(head({ ...ref, changeUnsure: true }, []).tone, 'unsure', '載入走勢前就說明紀錄異常，不先寫漲跌');
+  assert.equal(head({ ...ref, currency: 'EUR', source: 'cardmarket', variant: '', changeUnsure: true }, [{ ...live('jp', 'JP', 40), observedAt: '2026-12-22T00:00:00Z' }]).tone, 'unsure', '換成即時價也一樣');
 });
 
 test('走勢圖回報：不同平台或不同版本的線不改頭條', () => {

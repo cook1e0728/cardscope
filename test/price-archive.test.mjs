@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  backfillPriceJumps, priceJumps,
   ARCHIVE_SHARDS, archiveDay, catalogSyncRunning, createArchiveReader, createArchiveStorage, createPriceArchiveController, decodeShard, encodeShard, loadManifest, mergeArchiveRows, mergeSnapshotRows,
   monthOf, normalizeArchiveRow, rowKey, runPriceArchive, shardOf, storeRowsInArchive
 } from '../providers/price-archive.mjs';
@@ -352,4 +353,27 @@ test('keys and months', () => {
   assert.equal(monthOf('2026-09-30'), '2026-09');
   assert.notEqual(rowKey(row('a', '2026-09-01', 1)), rowKey(row('a', '2026-09-01', 1, { variant: '' })));
   assert.equal(rowKey({ card_id: 'a', provider: 'p', variant: undefined, snapshot_date: '2026-09-01T00:00:00Z' }), rowKey({ card_id: 'a', provider: 'p', variant: '', snapshot_date: '2026-09-01' }));
+});
+
+test('price jumps: 3x between neighbours of one line, like the chart; copied reverse prices do not count', () => {
+  const rows = [
+    row('zard', '2026-10-16', 58.1), row('zard', '2026-10-19', 0.02), row('zard', '2026-10-20', 155), row('zard', '2026-12-16', 177), row('zard', '2026-12-23', 372),
+    row('jp', '2026-10-20', 1, { provider: 'tcgplayer', currency: 'USD', variant: 'tcgapi-holofoil' }), row('jp', '2026-12-22', 3, { provider: 'tcgplayer', currency: 'USD', variant: 'tcgcsv-holofoil' }),
+    row('copy', '2026-12-20', 2, { variant: 'normal' }), row('copy', '2026-12-20', 2, { variant: 'reverse' }), row('copy', '2026-12-22', 9, { variant: 'reverse' })
+  ];
+  assert.deepEqual(priceJumps(rows).map(j => [j.card_id, j.variant, j.from_date]), [['zard', 'holo', '2026-10-16'], ['zard', 'holo', '2026-10-19'], ['jp', 'holofoil', '2026-10-20']]);
+});
+
+test('backfill: archived and database rows are joined, so a jump across the boundary is found; pages may split a card', async () => {
+  const storage = fakeStorage(), posted = [], filler = Array.from({ length: 1100 }, (_, i) => row(`m${String(i).padStart(4, '0')}`, '2026-12-20', 5));
+  await storeRowsInArchive(storage, [row('a', '2026-10-16', 60), row('a', '2026-11-20', 1), row('z', '2026-11-20', 10)]);
+  const table = [row('a', '2026-12-20', 1.5), ...filler, row('z', '2026-12-10', 40), row('z', '2026-12-20', 41)];
+  const db = async (path, options = {}) => {
+    if (options.method === 'POST') { assert.equal(path, '/price_jumps'); assert.match(options.headers.Prefer, /ignore-duplicates/); posted.push(...JSON.parse(options.body)); return null; }
+    const from = new URLSearchParams(path.split('?')[1]).get('card_id').replace('gte.', '');
+    return table.filter(r => r.card_id >= from).slice(0, 1000);
+  };
+  const result = await backfillPriceJumps({ db, storage });
+  assert.equal(result.jumps, 2);
+  assert.deepEqual(posted.map(j => [j.card_id, j.from_date]), [['a', '2026-10-16'], ['z', '2026-11-20']]);
 });

@@ -549,6 +549,8 @@ export function referencePriceFromRow(row) {
 
 export const REFERENCE_FLAT_PCT = 0.5;
 export function referenceChange(price, prior) {
+  // 近 180 天有相鄰兩筆差 3 倍以上：漲跌幅不可信，和走勢圖同一條規則（price_jumps，migration 20261224120000）
+  if (price && prior?.jumped) return { changeUnsure: true };
   const before = Number(prior?.amount);
   const date = String(prior?.snapshot_date || '').slice(0, 10);
   if (!price || !(before > 0) || prior.currency !== price.currency || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return {};

@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { gunzip, gzip } from 'node:zlib';
 import { promisify } from 'node:util';
+import { dropCopiedReversePrices } from './catalog-core.mjs';
 
 const gzipAsync = promisify(gzip), gunzipAsync = promisify(gunzip);
 
@@ -311,6 +312,37 @@ export async function runPriceArchive({ db, storage, reader, now = Date.now, log
   stats.finishedAt = new Date(now()).toISOString();
   if (runId) await patchRun(db, runId, { status: stats.status === 'completed' ? 'completed' : 'failed', rows_seen: stats.rows, rows_written: stats.deleted, error: stats.error, metadata: { dates: stats.dates, filesWritten: stats.filesWritten }, finished_at: stats.finishedAt }).catch(error => log.error?.('price archive run record failed', error.message));
   return stats;
+}
+
+// Neighbouring points of one chart line that differ by 3x or more (same rule as biggestJump in price-timeline.js); from_date = the older one.
+export function priceJumps(rows) {
+  const last = new Map(), jumps = [];
+  for (const row of dropCopiedReversePrices(rows).sort((a, b) => cmp(a.snapshot_date, b.snapshot_date))) {
+    const variant = row.variant.replace(/^tcg(api|csv)-/, ''), key = JSON.stringify([row.card_id, row.provider, variant, row.currency]), before = last.get(key);
+    if (before && Math.max(row.amount, before.amount) >= 3 * Math.min(row.amount, before.amount)) jumps.push({ card_id: row.card_id, provider: row.provider, variant, from_date: before.snapshot_date });
+    last.set(key, row);
+  }
+  return jumps;
+}
+
+// One-off (safe to repeat): record the jumps of rows archived before migration 20261224120000; from then on price_snapshots_archive_delete records them itself.
+export async function backfillPriceJumps({ db, storage }) {
+  const { months } = await loadManifest(storage), archived = [], current = [];
+  for (const [month, shards] of Object.entries(months)) for (const shard of Object.keys(shards).map(Number)) {
+    const file = await storage.get(storage.shardPath(month, shard));
+    if (!file) throw archiveError('ARCHIVE_FILE_MISSING', `${month}/${pad(shard)}`);
+    for (const row of (await decodeShard(file, { month, shard })).rows) archived.push(row);
+  }
+  for (let from = '';;) {   // each page starts again at the last card of the previous one; mergeSnapshotRows drops the repeats
+    const page = await db(`/price_snapshots?select=card_id,provider,variant,currency,snapshot_date,amount&card_id=gte.${encodeURIComponent(from)}&order=card_id.asc&limit=1000`);
+    for (const row of page) current.push(normalizeArchiveRow(row));
+    if (page.length < 1000) break;
+    if (page.at(-1).card_id === from) throw archiveError('ARCHIVE_PAGE_STUCK', from);
+    from = page.at(-1).card_id;
+  }
+  const jumps = priceJumps(mergeSnapshotRows(current, archived));
+  for (let i = 0; i < jumps.length; i += 500) await db('/price_jumps', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(jumps.slice(i, i + 500)) });
+  return { status: 'completed', archived: archived.length, current: current.length, jumps: jumps.length };
 }
 
 // What server.mjs wires in: a daily look (cheap when nothing is old enough), status / run-now for the admin endpoints. Runs never overlap with themselves or with a snapshot round (isBusy).

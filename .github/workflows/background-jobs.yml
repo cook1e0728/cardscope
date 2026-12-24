@@ -26,7 +26,7 @@ on:
         description: '要跑的工作'
         required: true
         type: choice
-        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, tcgcsv-pricing, yugioh-images, official-jp-images, union-arena-sync, price-health]
+        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, tcgcsv-pricing, yugioh-images, official-jp-images, union-arena-sync, price-health, price-jumps-backfill]
 
 permissions:
   contents: read

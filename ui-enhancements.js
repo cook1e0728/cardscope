@@ -162,7 +162,7 @@ function headlineFromCardMarket(card,market,viewingRegion){
   if(ref&&!(Number(ref.amountTwd)>0&&!ok(ref.amountTwd))){
     const refRegion=ref.region||(card?.printings||[]).find(p=>p.cardId&&String(p.cardId)===String(ref.cardId||card.id))?.region||card?.region||'',regionName=refRegion?rn(refRegion,gid):'';
     const marketName=REFERENCE_SOURCE_NAMES[ref.source]||String(ref.source||t('參考來源')),twdNum=Number(ref.amountTwd),twd=Number.isFinite(twdNum)&&twdNum>0?localPrice(twdNum):referenceAmountText(ref.amount,ref.currency);
-    const chg=referenceChangeInfo(ref),tone=chg?chg.dir:'none',pct=chg&&chg.dir!=='flat'?Math.abs(Number(ref.changePct)).toLocaleString('en-US',{maximumFractionDigits:1}):'',rawDate=String(ref.snapshotDate||'').slice(5,10);
+    const chg=referenceChangeInfo(ref),tone=ref.changeUnsure?'unsure':chg?chg.dir:'none',pct=chg&&chg.dir!=='flat'?Math.abs(Number(ref.changePct)).toLocaleString('en-US',{maximumFractionDigits:1}):'',rawDate=String(ref.snapshotDate||'').slice(5,10);
     return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone,pct,provider:ref.source||'',market:marketName,region:refRegion,regionName,cardId:ref.cardId||card.id||'',variant:ref.variant||'',date:/^\d{2}-\d{2}$/.test(rawDate)?rawDate:''};
   }
   const mRows=records.filter(r=>r.priceType==='market'&&r.confidence!=='unreliable'&&(Number(r.priceTwd)>0?ok(r.priceTwd):Number(r.amount)>0));

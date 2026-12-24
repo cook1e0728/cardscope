@@ -408,11 +408,22 @@ test('referenceChange: percent rounded to 0.1, under 0.5% is flat, no usable pri
   for (const bad of [undefined, prior(0), prior(null), prior(8, { currency: 'USD' }), prior(8, { snapshot_date: null })]) assert.deepEqual(referenceChange(price, bad), {}, JSON.stringify(bad));
 });
 
+test('referenceChange: a line with an abnormal jump has no percent, only the flag (migration 20261224120000)', async () => {
+  const prior = { amount: 8, currency: 'EUR', snapshot_date: '2026-10-29' };
+  assert.deepEqual(referenceChange({ amount: 10, currency: 'EUR' }, { ...prior, jumped: true }), { changeUnsure: true });
+  assert.equal(referenceChange({ amount: 10, currency: 'EUR' }, { ...prior, jumped: false }).changePct, 25);
+  const sql = await readFile(new URL('../supabase/migrations/20261224120000_price_jumps.sql', import.meta.url), 'utf8');
+  assert.ok(sql.indexOf('insert into public.price_jumps') < sql.indexOf('delete from public.price_snapshots s'), '先記下跳動才刪列');
+  assert.match(sql, /p_date >= current_date - 16/, '保留天數不變');
+  assert.match(sql, /p\.snapshot_date <= current_date - least\(greatest\(coalesce\(p_days, 7\), 1\), 30\)\s+and p\.snapshot_date >= current_date - 60/, '選列條件不變');
+  assert.match(sql, /revoke all on function public\.price_reference_prior\(text\[\], integer\) from public, anon, authenticated;\s*grant execute on function public\.price_reference_prior\(text\[\], integer\) to service_role;/, 'drop 後要重新設權限');
+});
+
 test('browse: prior prices are matched by provider and the original variant, tcgapi- prefix included; no match means no change fields', async () => {
-  const cards = [cardRow('p1', '001'), cardRow('p2', '002'), cardRow('p3', '003'), cardRow('p4', '004'), cardRow('p5', '005')];
-  const best = [priceRow('p1', 10, { variant: 'holo' }), priceRow('p2', 4.5, { variant: 'tcgapi-holofoil', currency: 'USD' }), priceRow('p3', 10, { variant: 'normal' }), priceRow('p4', 10, { variant: 'holo' }), priceRow('p5', 7, { variant: 'normal' })];
+  const cards = [cardRow('p1', '001'), cardRow('p2', '002'), cardRow('p3', '003'), cardRow('p4', '004'), cardRow('p5', '005'), cardRow('p6', '006')];
+  const best = [priceRow('p1', 10, { variant: 'holo' }), priceRow('p2', 4.5, { variant: 'tcgapi-holofoil', currency: 'USD' }), priceRow('p3', 10, { variant: 'normal' }), priceRow('p4', 10, { variant: 'holo' }), priceRow('p5', 7, { variant: 'normal' }), priceRow('p6', 10, { variant: 'normal' })];
   const prior = (id, provider, variant, amount, extra = {}) => ({ card_id: id, provider, variant, currency: provider === 'tcgplayer' ? 'USD' : 'EUR', amount, snapshot_date: '2026-10-27', ...extra });
-  const rows = [prior('p1', 'cardmarket', 'holo', 8), prior('p2', 'tcgplayer', 'tcgapi-holofoil', 5), prior('p3', 'cardmarket', 'normal', 9.98), prior('p4', 'cardmarket', 'reverse', 1), prior('p5', 'tcgplayer', 'tcgapi-normal', 1)];
+  const rows = [prior('p1', 'cardmarket', 'holo', 8), prior('p2', 'tcgplayer', 'tcgapi-holofoil', 5), prior('p3', 'cardmarket', 'normal', 9.98), prior('p4', 'cardmarket', 'reverse', 1), prior('p5', 'tcgplayer', 'tcgapi-normal', 1), prior('p6', 'cardmarket', 'normal', 5, { jumped: true })];
   await withServer({ browse_cards_page: pageRpc(cards), price_reference_best: () => best, price_reference_prior: () => rows }, async ({ get, calls }) => {
     const { json } = await get('/api/cards?game=pokemon&limit=60'), byId = Object.fromEntries(json.data.map(card => [card.id, card.referencePrice]));
     assert.deepEqual([byId.p1.changePct, byId.p1.changeFrom], [25, '2026-10-27']);
@@ -420,10 +431,11 @@ test('browse: prior prices are matched by provider and the original variant, tcg
     assert.equal(byId.p3.changePct, 0, '持平');
     assert.ok(!('changePct' in byId.p4), 'variant 對不上就不算');
     assert.ok(!('changePct' in byId.p5), 'provider 對不上就不算');
+    assert.deepEqual([byId.p6.amount, byId.p6.changeUnsure, 'changePct' in byId.p6], [10, true, false], '紀錄異常：價格照給，不給漲跌');
     const lookups = calls.filter(call => call.name === 'price_reference_prior');
     assert.equal(lookups.length, 1);
     assert.equal(lookups[0].args.p_days, 7);
-    assert.deepEqual(lookups[0].args.p_ids, ['p1', 'p2', 'p3', 'p4', 'p5']);
+    assert.deepEqual(lookups[0].args.p_ids, ['p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
   });
 });
 
