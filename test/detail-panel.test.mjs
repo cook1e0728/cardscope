@@ -6,7 +6,7 @@ import vm from 'node:vm';
 // 重新設計階段 4（docs/REDESIGN_PLAN.md 第 6 節「側板要解的五件事」）：兩段顯示（卡牆資料先畫、價格後到）、過期答案丟棄、
 // 開關時卡牆上正在看的那張不跳位置、卡牆標記與「n / 共」、桌機／手機的模式切換。焦點、歷史、方向鍵各在 dialog-focus／navigation-state／detail-tabs 測試。
 const read = name => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
-const [html, ui, css] = await Promise.all(['index.html', 'ui-enhancements.js', 'look-v2.css'].map(read));
+const [html, ui, css, archiveCss] = await Promise.all(['index.html', 'ui-enhancements.js', 'look-v2.css', 'look-archive.css'].map(read));
 const appSource = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n').split('async function init()')[0];
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 
@@ -257,6 +257,64 @@ test('首頁的上一張／下一張走使用者點的那一排；有卡牆時�
 
 test('動作偏好：reduced-motion／暫停動態時詳細頁不做動畫', () => {
   assert.match(ui, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\|\|document\.documentElement\.hasAttribute\('data-cs-paused'\)\?'auto':'smooth'/, '跳到價格區塊不平滑捲動');
+});
+
+test('置中視窗左欄光暈與紙紋：換卡時光暈換成新卡、無圖或關閉後清掉；手機與側邊面板不出現', async () => {
+  const cards = {
+    a: { ...cardOf('a', '噴火龍'), imageUrl: 'https://img.example/a.png' },
+    b: { ...cardOf('b', '水箭龜'), imageUrl: 'https://img.example/b.png' },
+    c: { ...cardOf('c', '無圖卡'), imageUrl: '' }
+  };
+  const h = harness({ fetch: url => (/\/market$/.test(url) ? Promise.resolve(emptyMarket) : Promise.resolve(json(cards[url.split('/api/cards/')[1].split('?')[0]]))), mode: 'wide' });
+  // 假 DOM 的 dialog 支援 insertBefore 與雙光暈 <img>
+  const imgs = [0, 1].map(() => {
+    const img = h.node();
+    img.complete = false;
+    img.naturalWidth = 0;
+    img.decode = () => Promise.resolve();
+    let srcVal = '';
+    Object.defineProperty(img, 'src', {
+      get: () => srcVal,
+      set: v => { srcVal = v; img.complete = true; img.naturalWidth = 110; img.onload?.(); }
+    });
+    return img;
+  });
+  const layer = h.node();
+  layer.querySelectorAll = sel => (sel === '.modal-bg-glow-img' ? imgs : []);
+  const dlg = h.byId.get('modal').querySelector('.dialog');
+  dlg.insertBefore = child => child;
+  dlg.querySelector = sel => (sel === '.modal-bg-layer' ? layer : h.node());
+
+  // 1. 開 A 卡：光暈換成 A 圖
+  await h.run('openCard("a")');
+  await tick();
+  assert.deepEqual(imgs.map(i => [i.src, i.classList.contains('is-active')]), [['', false], ['https://img.example/a.png', true]]);
+
+  // 2. 換 B 卡：切到另一張槽位並顯示 B 圖，舊槽淡出
+  await h.run('openCard("b")');
+  await tick();
+  assert.deepEqual(imgs.map(i => [i.src, i.classList.contains('is-active')]), [['https://img.example/b.png', true], ['https://img.example/a.png', false]]);
+
+  // 3. 換無圖卡：兩張都清掉
+  await h.run('openCard("c")');
+  await tick();
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false]);
+
+  // 4. 再開 A 卡後關閉：closeCardDetail 清掉光暈
+  await h.run('openCard("a")');
+  await tick();
+  assert.equal(imgs.some(i => i.classList.contains('is-active')), true);
+  h.run('closeCardDetail()');
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false]);
+
+  // 5. CSS 邊界：預設隱藏，僅桌機置中視窗（≥1000×501 且 data-mode="dialog"）顯示；手機與側板不出現、不用 backdrop-filter、reduced-motion 停動畫
+  const bgBlock = archiveCss.slice(archiveCss.indexOf('.modal-bg-layer{display:none}')).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(bgBlock, /^\.modal-bg-layer\{display:none\}/);
+  assert.match(bgBlock, /@media \(min-width:1000px\) and \(min-height:501px\)\{/);
+  assert.match(bgBlock, /#modal\[data-mode="dialog"\]\.open \.modal-bg-layer\{[^}]*display:block/);
+  assert.doesNotMatch(bgBlock, /data-mode="panel"|backdrop-filter|data-modal-bg/);
+  assert.match(bgBlock, /@media \(prefers-reduced-motion:reduce\)\{\s*\.modal-bg-glow-img\{transition:none!important\}/);
+  assert.match(bgBlock, /html\[data-cs-paused\] \.modal-bg-glow-img\{transition:none!important\}/);
 });
 
 test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與隱藏麵包屑', async () => {

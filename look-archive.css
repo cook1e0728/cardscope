@@ -4676,3 +4676,113 @@ html.look-clean:not([lang^="zh"]) body[data-view="landing"]:not([data-side]) .ph
 /* 側欄系列清單常有四百到六百多項：畫面外的先不排版，換遊戲時主執行緒少忙一半（55px 是實際平均高度） */
 html.look-clean #sideNav .band-tile{content-visibility:auto;contain-intrinsic-size:auto 55px}
 .nowrap{white-space:nowrap}
+
+/* ===== 置中大視窗左欄紙紋與卡片光暈（ADR 0076 站長選 C；僅桌機置中視窗，手機與側板維持原樣） ===== */
+.modal-bg-layer{display:none}
+@media (min-width:1000px) and (min-height:501px){
+  /* 暗幕稍沉穩並疊極淡站內波浪紙紋，不用大面積 backdrop-filter，讓後方首頁退後不搶主導性 */
+  html.look-clean #modal[data-mode="dialog"].open{
+    background:rgba(24,21,17,.74);
+  }
+  html.look-clean[data-theme="dark"] #modal[data-mode="dialog"].open{
+    background:rgba(10,9,8,.80);
+  }
+  html.look-clean #modal[data-mode="dialog"].open::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    background:var(--bv-seigaiha);
+    opacity:.07;
+  }
+  html.look-clean[data-theme="dark"] #modal[data-mode="dialog"].open::before{
+    opacity:.12;
+  }
+  html.look-clean #modal[data-mode="dialog"].open .dialog,
+  html.look-clean #modal[data-mode="dialog"].open #detail{
+    position:relative;
+    z-index:1;
+  }
+  /* 靜止背景容器：sticky height:0 釘在視窗內，捲動右欄時完全不動也不觸發重繪模糊 */
+  html.look-clean #modal[data-mode="dialog"].open .modal-bg-layer{
+    display:block;
+    position:sticky;
+    top:0;
+    height:0;
+    overflow:visible;
+    z-index:0;
+    pointer-events:none;
+  }
+  html.look-clean #modal[data-mode="dialog"].open .modal-bg-canvas{
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:min(820px,100dvh - 48px);
+    overflow:hidden;
+    pointer-events:none;
+    contain:strict;
+  }
+  /* 卡片下方柔和自然陰影（讓主角卡圖穩穩浮在左欄紙紋與光暈之上） */
+  html.look-clean #modal[data-mode="dialog"] #detail .detail-art{
+    box-shadow:0 14px 26px -10px rgba(34,32,29,.22),0 4px 10px -4px rgba(34,32,29,.12);
+  }
+  html.look-clean[data-theme="dark"] #modal[data-mode="dialog"] #detail .detail-art{
+    box-shadow:0 16px 30px -8px rgba(0,0,0,.58),0 4px 12px -4px rgba(0,0,0,.38);
+  }
+  /* 左欄紙紋：鋪站內波浪紙紋，往右欄柔和消散，右欄維持乾淨底色 */
+  html.look-clean #modal[data-mode="dialog"].open .modal-bg-seigaiha{
+    position:absolute;
+    inset:0 auto 0 0;
+    width:268px;
+    z-index:0;
+    pointer-events:none;
+    background:var(--bv-seigaiha);
+    -webkit-mask-image:linear-gradient(to right,#000 0%,#000 76%,transparent 100%);
+    mask-image:linear-gradient(to right,#000 0%,#000 76%,transparent 100%);
+    opacity:.42;
+  }
+  html.look-clean[data-theme="dark"] #modal[data-mode="dialog"].open .modal-bg-seigaiha{
+    opacity:.58;
+  }
+  /* 左欄卡片光暈：同一張卡圖以 110×154 小圖靜止模糊再放大，往右欄漸層消失 */
+  html.look-clean #modal[data-mode="dialog"].open .modal-bg-glow{
+    position:absolute;
+    inset:0 auto 0 0;
+    width:330px;
+    z-index:1;
+    pointer-events:none;
+    -webkit-mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.92) 50%,rgba(0,0,0,.20) 74%,transparent 100%);
+    mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.92) 50%,rgba(0,0,0,.20) 74%,transparent 100%);
+    opacity:.19;
+  }
+  html.look-clean[data-theme="dark"] #modal[data-mode="dialog"].open .modal-bg-glow{
+    opacity:.27;
+  }
+  html.look-clean #modal[data-mode="dialog"].open .modal-bg-glow-img{
+    position:absolute;
+    left:69px;
+    top:112px;
+    width:110px;
+    height:154px;
+    object-fit:cover;
+    border-radius:12px;
+    transform:scale(2.45);
+    transform-origin:center;
+    filter:blur(18px) saturate(1.28);
+    opacity:0;
+    transition:opacity .26s ease-out;
+    pointer-events:none;
+  }
+  html.look-clean[data-theme="dark"] #modal[data-mode="dialog"].open .modal-bg-glow-img{
+    filter:blur(18px) saturate(1.38) brightness(1.08);
+  }
+  html.look-clean #modal[data-mode="dialog"].open .modal-bg-glow-img.is-active{
+    opacity:1;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .modal-bg-glow-img{transition:none!important}
+}
+html[data-cs-paused] .modal-bg-glow-img{transition:none!important}
