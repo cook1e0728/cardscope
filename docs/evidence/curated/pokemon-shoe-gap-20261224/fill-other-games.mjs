@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 官方卡表有、站內沒有的推廣卡：黑白雙翼白名單 6 部作品（ADR 0065，官方放在共用的「PRカード」收錄彈，每日同步讀不到）與七龍珠日版獨有推廣卡。
-// 只新增、可重跑；系列必須已存在。還原＝依 other-games-official.json 的 id 刪這批（created_at 為 2026-12-24）。
+// 只新增、可重跑；系列必須已存在。寫入前確認過這 102 個 id 站內都沒有；還原＝依 other-games-official.json 先刪版本（provider_id）、再刪卡片（id）。
 // 用法（repo 根目錄）：node --env-file=.env.local docs/evidence/curated/pokemon-shoe-gap-20261224/fill-other-games.mjs --apply
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
