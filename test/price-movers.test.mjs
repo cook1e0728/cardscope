@@ -23,6 +23,17 @@ test('price movers split by direction, convert to TWD and skip broken rows', () 
   assert.match(body.meta.note, /不是成交價/);
 });
 
+test('跨過 12-22 的反閃版漲跌是換算法造成的，漲跌兩邊都不上榜', () => {
+  const row = { direction: 'up', card_id: 'a', variant: 'reverse', currency: 'EUR', from_date: '2026-12-12', from_amount: '5.21', to_date: '2026-12-22', to_amount: '10.72', change_percent: '105.8' };
+  const ids = list => list.map(item => item.cardId);
+  const { data } = buildPriceMovers([
+    row, { ...row, card_id: 'down', direction: 'down' },
+    { ...row, card_id: 'holo', variant: 'holo' }, { ...row, card_id: 'before', to_date: '2026-12-20' }, { ...row, card_id: 'after', from_date: '2026-12-22', to_date: '2027-01-05' },
+    { ...row, card_id: 'down-holo', direction: 'down', variant: 'holo' }
+  ], { rates: { EUR: 35 } });
+  assert.deepEqual([ids(data.up), ids(data.down)], [['holo', 'before', 'after'], ['down-holo']]);
+});
+
 test('a card with only an English name shows that name, not its number', async () => {
   const row = { direction: 'up', card_id: 'pokemon-x', currency: 'EUR', from_date: '2026-10-16', from_amount: '10', to_date: '2026-10-29', to_amount: '30', change_percent: '200', name_zh: null, name_ja: null, name_en: 'Dark Exeggutor', card_number: '33' };
   assert.equal(buildPriceMovers([row], { rates: { EUR: 35 } }).data.up[0].name, 'Dark Exeggutor');

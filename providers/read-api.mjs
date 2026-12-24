@@ -129,6 +129,7 @@ import {
   normalizeSearch,
   onePieceImageTarget,
   prepareBrowseSeriesSorted,
+  dropCopiedReversePrices,
   priceHistoryCardIds,
   productFeedMeta,
   providerStatusFromEnv,
@@ -223,7 +224,7 @@ export function priceHistoryNote(series) {
 export function buildPriceHistory(rows, { card, requestedId, fx, now = Date.now() }) {
   const groups = new Map();
   const regionOf = cardId => (card?.printings || []).find(p => p.cardId === cardId)?.region || (card?.id === cardId ? card.region : null) || null;
-  for (const row of rows || []) {
+  for (const row of dropCopiedReversePrices(rows)) {
     const amount = Number(row.amount);
     if (!row?.card_id || !row.snapshot_date || !Number.isFinite(amount)) continue;
     const variant = row.provider === 'tcgplayer' ? String(row.variant || '').replace(/^tcg(api|csv)-/, '') : (row.variant || '');
