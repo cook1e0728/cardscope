@@ -22,11 +22,11 @@ export function referenceQueryParams(ids){return {select:'card_id,provider,varia
 
 // sharedIds：和別張卡共用同一個 Cardmarket 商品的卡，歐元價可能是別張卡的，不列（卡牆的 price_reference_best 同一條規則）。
 // Latest row per card+provider+variant (compares dates, so row order does not matter). Cards without rows get prices:[].
-export function buildReferencePrices(rows,ids,{fx,amountToTwd,now=Date.now(),sharedIds=[]}){
+export function buildReferencePrices(rows,ids,{fx,amountToTwd,now=Date.now(),sharedIds=[],sharedLookupFailed=false}){
   const latest=new Map(),shared=new Set(sharedIds);
   for(const row of rows||[]){
     const amount=Number(row?.amount),date=String(row?.snapshot_date||'').slice(0,10),rawVariant=String(row?.variant||'');
-    if(!row?.card_id||!PROVIDERS.has(row.provider)||/^tcgapi-/i.test(rawVariant)||!Number.isFinite(amount)||amount<=0||(row.provider==='cardmarket'&&shared.has(row.card_id))||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+    if(!row?.card_id||!PROVIDERS.has(row.provider)||/^tcgapi-/i.test(rawVariant)||!Number.isFinite(amount)||amount<=0||(row.provider==='cardmarket'&&(sharedLookupFailed||shared.has(row.card_id)))||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
     // tcgcsv-* 與 TCGdex 各自以原始 variant 分開取最新一筆，不跨資料管道覆蓋（停用來源 tcgapi-* 已排除）。
     const isTcgcsv=row.provider==='tcgplayer'&&/^tcgcsv-/i.test(rawVariant);
     const variant=isTcgcsv?rawVariant.replace(/^tcgcsv-/i,''):rawVariant;

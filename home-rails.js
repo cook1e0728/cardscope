@@ -224,7 +224,7 @@
     const codeLine=mixed?[gameName(row.game),row.seriesCode||shortNo].filter(Boolean).join('・'):[shortNo,regionText].filter(Boolean).join('・');
     // 日本鞋店價只套用在日版分頁（或精選頁中獨立日版 ID 的寶可夢卡），美版／亞洲版／台版絕不套用日版鞋店價。
     const effectiveRegion=region||row.region||'';
-    const allowShop=effectiveRegion==='JP'||(mixed&&row.game==='pokemon'&&/(?:-jp$|^pokemon-official-ja-)/i.test(String(row.cardId||'')));
+    const allowShop=effectiveRegion==='JP'||(mixed&&row.game==='pokemon'&&/(?:-jp$|^pokemon-(?:official|tcgdex)-ja-)/i.test(String(row.cardId||'')));
     const shop=allowShop?(root.ShopMain?.text(String(row.cardId))||''):'';
     const priceHtml=shop?`<span class="prize-price mono-num">${esc(shop)}</span><small class="prize-price-note">${t('日本成交價')}</small>`:twd>0
       ?`<span class="prize-price mono-num">${esc(localPrice(twd,false))}</span><small class="prize-price-note">${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`

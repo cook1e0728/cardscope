@@ -5,17 +5,18 @@ import vm from 'node:vm';
 import { applyVersionReferencePrices, buildPriceMovers, buildVersionPrices, referencePriceFromRow, searchReferenceCardId } from '../providers/catalog-core.mjs';
 import { buildReferencePrices } from '../providers/collection-valuation.mjs';
 import { mergePrizeRows, prizeGameEntry } from '../providers/pack-prizes.mjs';
-import { buildPriceHistory as workerBuildPriceHistory } from '../providers/read-api.mjs';
+import { buildPriceHistory as workerBuildPriceHistory, createReadApi } from '../providers/read-api.mjs';
 import { tStub, localPriceStub } from './helpers/t-stub.mjs';
 
 const read = p => readFile(new URL(`../${p}`, import.meta.url), 'utf8');
-const [uiSource, timelineSource, homeRailsSource, collectionStoreSource, indexHtml, serverSource] = await Promise.all([
+const [uiSource, timelineSource, homeRailsSource, collectionStoreSource, indexHtml, serverSource, readApiSource] = await Promise.all([
   read('ui-enhancements.js'),
   read('price-timeline.js'),
   read('home-rails.js'),
   read('collection-store.js'),
   read('index.html'),
-  read('server.mjs')
+  read('server.mjs'),
+  read('providers/read-api.mjs')
 ]);
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -40,6 +41,9 @@ function loadCollectionStore() {
 function loadUiHelpers(extra = {}) {
   const ctx = vm.createContext({
     window: {},
+    URLSearchParams,
+    document: { getElementById: () => null },
+    location: { search: '' },
     t: tStub,
     e: esc,
     rn: (r, g) => ({ JP: '日版', TW: g === 'onepiece' ? '亞洲日文版' : '台版', US: '美版', ASIA: '亞洲版', KR: '韓版' }[r] || r || ''),
@@ -50,6 +54,7 @@ function loadUiHelpers(extra = {}) {
     loadJpyRate: async () => {},
     jpyRate: 0.2,
     usdRate: 32,
+    image: c => c?.imageUrl || '',
     cardGameId: c => (c?.game && typeof c.game === 'object' ? c.game.id : c?.game) || '',
     cardOpenId: c => c?.id || '',
     marketDate: d => String(d || '').slice(0, 10),
@@ -57,7 +62,7 @@ function loadUiHelpers(extra = {}) {
     tipMarkup: () => '',
     setCodeText: v => v || '',
     printingLanguage: p => p?.language || '',
-    cardFilters: { sort: 'number-asc', region: 'ALL' },
+    cardFilters: { sort: 'number-asc' }, // 正式站 cardFilters 不存 region，地區在 #browseRegion 或網址
     watchlistMeta: {},
     collectionUi: { priceMeta: { exchangeRates: { rates: { JPY: 0.2 } } } },
     console,
@@ -73,6 +78,7 @@ function loadUiHelpers(extra = {}) {
   };
   vm.runInContext([
     grab('const REFERENCE_SOURCE_NAMES=', '// 詳細頁取得較新即時參考價時'),
+    grab('function cardSnapshot(', 'function persistCollection('),
     grab('function fillVersionPrices(', '// 收錄版本列：')
   ].join('\n'), ctx);
   return ctx;
@@ -138,17 +144,45 @@ test('P0-1: PriceTimeline.model 保護 preferredLine 不被單點或 7 天 stale
 // =========================================================================
 // P0-2: 多地區共用 card_id 的日本鞋店價閘門（航海王 / 七龍珠 / UNION ARENA）
 // =========================================================================
-test('P0-2: 卡牆 cardReferenceMarkup 只對 JP 套用日本鞋店價，美版/台版/亞洲版絕不套用', async () => {
-  const ctx = loadUiHelpers({
-    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { 'op-shared': 3900 }, late: 0 } }) })
+test('P0-2: 卡牆 cardReferenceMarkup 與收藏 cardSnapshot 讀 #browseRegion／網址，UNION ARENA 亞洲版與台版絕不套用日本鞋店價', async () => {
+  // 真實正式站資料形狀：UNION ARENA 共用同一個 cardId，printings 依序為 JP/TW/ASIA，card.region 為 JP，cardFilters 無 region
+  const uaCard = {
+    id: 'union-arena-ex03bt-ims-2-001',
+    game: 'union-arena',
+    region: 'JP',
+    printings: [
+      { id: 927, cardId: 'union-arena-ex03bt-ims-2-001', region: 'JP', seriesId: 'union-arena-ex03bt', localCardNumber: 'EX03BT/IMS-2-001', rarity: 'C' },
+      { id: 65072, cardId: 'union-arena-ex03bt-ims-2-001', region: 'TW', seriesId: 'union-arena-tw-ex03bt', localCardNumber: 'EX03BT/IMS-2-001', rarity: 'C' },
+      { id: 69984, cardId: 'union-arena-ex03bt-ims-2-001', region: 'ASIA', seriesId: 'union-arena-asia-ex03bt', localCardNumber: 'EX03BT/IMS-2-001', rarity: 'C' }
+    ]
+  };
+  const makeCtx = (browseValue, urlSearch = '') => loadUiHelpers({
+    document: { getElementById: id => (id === 'browseRegion' && browseValue != null ? { value: browseValue } : null) },
+    location: { search: urlSearch },
+    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { 'union-arena-ex03bt-ims-2-001': 3900 }, late: 0 } }) })
   });
-  await ctx.window.ShopMain.load();
-  const shared = region => ({ id: 'op-shared', game: 'onepiece', region, printings: [{ cardId: 'op-shared', region }] });
-  ctx.cardFilters.region = 'JP';
-  assert.match(ctx.cardReferenceMarkup(shared('JP'), 'op-shared'), /日本鞋店/, 'JP 顯示日本鞋店');
-  for (const r of ['US', 'ASIA', 'TW']) {
-    ctx.cardFilters.region = r;
-    assert.equal(ctx.cardReferenceMarkup(shared(r), 'op-shared'), '', `${r} 不可顯示日本鞋店`);
+
+  const ctxJp = makeCtx('JP', '?game=union-arena&region=JP');
+  await ctxJp.window.ShopMain.load();
+  assert.match(ctxJp.cardReferenceMarkup(uaCard, uaCard.id), /日本鞋店/, 'JP 顯示日本鞋店');
+
+  for (const r of ['ASIA', 'TW']) {
+    const ctxDom = makeCtx(r, `?game=union-arena&region=${r}`);
+    await ctxDom.window.ShopMain.load();
+    assert.equal(ctxDom.cardDisplayRegion(uaCard, uaCard.id), r);
+    assert.equal(ctxDom.cardReferenceMarkup(uaCard, uaCard.id), '', `#browseRegion=${r} 不可顯示日本鞋店`);
+
+    // 即使 DOM 下拉尚未掛載，也能從網址 ?region=... 取得正確地區
+    const ctxUrl = makeCtx(null, `?game=union-arena&region=${r}`);
+    await ctxUrl.window.ShopMain.load();
+    assert.equal(ctxUrl.cardReferenceMarkup(uaCard, uaCard.id), '', `URL ?region=${r} 不可顯示日本鞋店`);
+
+    // 從亞洲版／台版加入收藏時，cardSnapshot 寫入真實地區，進收藏總值 shopPrices 絕不套日版鞋店價
+    const snap = ctxDom.cardSnapshot(uaCard, uaCard.id);
+    assert.equal(snap.region, r, `從 ${r} 加入收藏應記錄 region=${r}`);
+    assert.equal(snap.seriesId, `union-arena-${r.toLowerCase()}-ex03bt`);
+    ctxDom.watchlistMeta[uaCard.id] = snap;
+    assert.equal(ctxDom.shopPrices([{ id: uaCard.id, region: snap.region }]).has(uaCard.id), false, `${r} 收藏不可套用日本鞋店價`);
   }
 });
 
@@ -339,30 +373,37 @@ test('P0-5 & 決定 4: 排除 tcgapi-*，且 tcgcsv-* 與 tcgdex 各自獨立成
 // =========================================================================
 // P0-6 + 決定 3: 遊戲王未選印刷版本主價格留空，硬性排除 cross-version-lowest
 // =========================================================================
-test('P0-6 & 決定 3: 遊戲王未選版本時頭條為 null 並提示先選版本；永遠排除 cross-version-lowest', () => {
+test('P0-6 & 決定 3: 遊戲王真實資料形狀（46986414 選 CT13-EN003 比 localCardNumber 顯示 US$6.97）；未選留空且排除 cross-version-lowest', () => {
   const ctx = loadUiHelpers();
+  // 真實正式站 /api/cards/yugioh-ygoprodeck-46986414 與 /market 資料形狀
   const ygoCard = {
-    id: 'ygo-blue-eyes', game: 'yugioh', region: 'JP',
+    id: 'yugioh-ygoprodeck-46986414',
+    game: 'yugioh',
+    region: 'US',
     printings: [
-      { id: 1, cardId: 'ygo-blue-eyes', region: 'JP', localSetCode: 'LB-01', rarity: 'UR' },
-      { id: 2, cardId: 'ygo-blue-eyes', region: 'US', localSetCode: 'LOB-001', rarity: 'UR' },
-      { id: 3, cardId: 'ygo-blue-eyes', region: 'US', localSetCode: 'SDK-001', rarity: 'UR' }
+      { id: 18963, cardId: 'yugioh-ygoprodeck-46986414', region: 'US', localSetCode: '2016 Mega-Tins', localCardNumber: 'CT13-EN003', rarity: 'Ultra Rare' },
+      { id: 18964, cardId: 'yugioh-ygoprodeck-46986414', region: 'US', localSetCode: 'Legend of Blue Eyes White Dragon', localCardNumber: 'LOB-005', rarity: 'Ultra Rare' },
+      { id: 18965, cardId: 'yugioh-ygoprodeck-46986414', region: 'JP', localSetCode: 'Vol.1', localCardNumber: 'VOL1-JP001', rarity: 'Ultra Rare' }
     ]
   };
   const ygoMarket = {
     records: [
-      { priceType: 'market', market: 'YGOPRODeck', cardId: 'ygo-blue-eyes', region: 'US', setCode: 'LOB-001', rarity: 'UR', scope: 'printing-set-price', amount: 2999.98, currency: 'USD', priceTwd: 96000 },
-      { priceType: 'market', market: 'YGOPRODeck', cardId: 'ygo-blue-eyes', region: 'US', setCode: 'SDK-001', rarity: 'UR', scope: 'printing-set-price', amount: 21.66, currency: 'USD', priceTwd: 693 }
+      { provider: 'ygoprodeck', market: 'YGOPRODeck', cardId: 'yugioh-ygoprodeck-46986414', cardNumber: 'CT13-EN003', setCode: 'CT13-EN003', rarity: 'Ultra Rare', priceType: 'market', amount: 6.97, currency: 'USD', priceTwd: 231, region: 'US', scope: 'printing-set-price', observedAt: '2026-12-24T09:22:57.916Z' },
+      { provider: 'ygoprodeck', market: 'YGOPRODeck', cardId: 'yugioh-ygoprodeck-46986414', cardNumber: 'LOB-005', setCode: 'LOB-005', rarity: 'Ultra Rare', priceType: 'market', amount: 150.0, currency: 'USD', priceTwd: 4970, region: 'US', scope: 'printing-set-price', observedAt: '2026-12-24T09:22:57.916Z' }
     ]
   };
-  assert.equal(ctx.headlineFromCardMarket(ygoCard, ygoMarket, 'JP'), null, '遊戲王開日版未選版本不可抓隨機美版印刷價');
+  assert.equal(ctx.headlineFromCardMarket(ygoCard, ygoMarket, 'JP'), null, '遊戲王開日版未選版本不可抓美版印刷價');
   assert.equal(ctx.headlineFromCardMarket(ygoCard, ygoMarket, 'US'), null, '遊戲王多美版印刷未選定單一版本時主價格留空');
-  const picked = ctx.headlineFromCardMarket(ygoCard, ygoMarket, 'US', { selectedPrinting: ygoCard.printings[2], explicitPrinting: true });
-  assert.equal(picked?.twdNum, 693, '明確選定 SDK-001 印刷後顯示該印刷自己的價格');
+  const picked = ctx.headlineFromCardMarket(ygoCard, ygoMarket, 'US', { selectedPrinting: ygoCard.printings[0], explicitPrinting: true });
+  assert.equal(picked?.twdNum, 231, '選定 CT13-EN003 顯示對應台幣價');
+  assert.equal(picked?.orig, 'US$6.97', '選定 CT13-EN003 顯示原幣 US$6.97');
+  const html = ctx.detailHeadlineMarkup({ primary: picked, viewingRegion: 'US', viewingRegionName: '美版' });
+  assert.match(html, /US\$6\.97/, '頭條畫面須顯示 US$6.97');
+  assert.match(html, /NT\$ 231/);
 
   // 永遠排除 cross-version-lowest
-  const crossOnly = { records: [{ priceType: 'market', market: 'TCGplayer', cardId: 'ygo-blue-eyes', scope: 'cross-version-lowest', amount: 0.5, currency: 'USD', priceTwd: 16 }] };
-  assert.equal(ctx.headlineFromCardMarket(ygoCard, crossOnly, 'US', { selectedPrinting: ygoCard.printings[1], explicitPrinting: true }), null);
+  const crossOnly = { records: [{ priceType: 'market', market: 'TCGplayer', cardId: 'yugioh-ygoprodeck-46986414', scope: 'cross-version-lowest', amount: 0.5, currency: 'USD', priceTwd: 16 }] };
+  assert.equal(ctx.headlineFromCardMarket(ygoCard, crossOnly, 'US', { selectedPrinting: ygoCard.printings[0], explicitPrinting: true }), null);
 
   const emptyYgoHtml = ctx.detailHeadlineMarkup({ primary: null, needsVersionPick: true });
   assert.match(emptyYgoHtml, /先選擇.*版本|選擇印刷版本/);
@@ -419,18 +460,25 @@ test('P1-2: headlineConfidence、findRecord、liveReference 強制比對 cardId 
 });
 
 // =========================================================================
-// P1-5: collection-store holo 不誤套鞋店一般版 + index.html sortPrice 不混幣
+// P1-5: 保留 ADR 0071 holo 套用鞋店價（只排除 reverse 等其他版本），保留 index.html sortPrice 缺匯率修正
 // =========================================================================
-test('P1-5: collection-store valuate 的 holo 不誤套鞋店一般版；index.html sortPrice 缺 amountTwd 不混原幣', () => {
+test('P1-5: collection-store valuate 依 ADR 0071 保留 holo 用鞋店價、排除 reverse；index.html sortPrice 缺 amountTwd 不混原幣', () => {
   const CS = loadCollectionStore();
-  const shopById = new Map([['jp1', { variant: '', currency: 'JPY', amount: 5000, amountTwd: 1000 }]]);
-  const prices = { jp1: [{ provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 10, amountTwd: 350, snapshotDate: '2026-12-23' }] };
-  const valHolo = CS.valuate([{ id: 'jp1', quantity: 1, condition: 'NM', finish: 'holo' }], prices, shopById);
-  assert.equal(valHolo.byProvider.snkrdunk, undefined, '選了 holo 不得誤套鞋店一般版價');
-  assert.equal(valHolo.byProvider.cardmarket.twd, 350);
+  const shopById = new Map([['pokemon-tcgdex-ja-m2a-240', { variant: '', currency: 'JPY', amount: 31170, amountTwd: 6234 }]]);
+  const prices = { 'pokemon-tcgdex-ja-m2a-240': [
+    { provider: 'cardmarket', variant: 'holo', currency: 'EUR', amount: 258, amountTwd: 9041, snapshotDate: '2026-12-23' },
+    { provider: 'cardmarket', variant: 'reverse', currency: 'EUR', amount: 120, amountTwd: 4200, snapshotDate: '2026-12-23' }
+  ] };
+  const valHolo = CS.valuate([{ id: 'pokemon-tcgdex-ja-m2a-240', quantity: 1, condition: 'NM', finish: 'holo' }], prices, shopById);
+  assert.equal(valHolo.byProvider.snkrdunk.twd, 6234, 'ADR 0071：選閃卡仍套用鞋店價');
+  assert.equal(valHolo.byProvider.cardmarket, undefined);
 
-  const valNormal = CS.valuate([{ id: 'jp1', quantity: 1, condition: 'NM', finish: 'normal' }], prices, shopById);
-  assert.equal(valNormal.byProvider.snkrdunk.twd, 1000, '一般版照常用鞋店價');
+  const valReverse = CS.valuate([{ id: 'pokemon-tcgdex-ja-m2a-240', quantity: 1, condition: 'NM', finish: 'reverse' }], prices, shopById);
+  assert.equal(valReverse.byProvider.snkrdunk, undefined, '選反閃不套用鞋店一般版價');
+  assert.equal(valReverse.byProvider.cardmarket.twd, 4200);
+
+  const valNormal = CS.valuate([{ id: 'pokemon-tcgdex-ja-m2a-240', quantity: 1, condition: 'NM', finish: 'normal' }], prices, shopById);
+  assert.equal(valNormal.byProvider.snkrdunk.twd, 6234, '一般版照常用鞋店價');
 
   // index.html sortPrice
   const match = indexHtml.match(/const sortPrice=([^\n;]+);/);
@@ -549,5 +597,126 @@ test('ADR 0075 其他版本隔離：otherVersions 價格絕不進主價格、走
 test('P0-1 延伸：日版鞋店頭條下方的歐美走勢圖標題與說明標明為歐美參考價、不同市場', () => {
   assert.match(uiSource, /trendTitle\.textContent=shopForHeadline\?t\('歐美參考價走勢'\):t\('價格走勢'\)/);
   assert.match(uiSource, /此走勢為歐美平台參考價，與上方日本鞋店成交價屬不同市場。/);
+});
+
+// =========================================================================
+// PR #275 審查回歸防護：必修 2（前置 migration）、必修 4（搜尋點日版開日版）、
+// 走勢邊緣快取換鍵、共用商品查詢失敗 fail-closed、home-rails 涵蓋 pokemon-tcgdex-ja-*
+// =========================================================================
+test('審查必修 2：PR #275 前置 migration 排除 tcgapi-* 並重整 price_reference_mat，且不加任何擋寫入／還原的約束', async () => {
+  const mig = await read('supabase/migrations/20261224150000_price_reference_exclude_tcgapi.sql');
+  assert.match(mig, /set lock_timeout = '3s'/);
+  assert.match(mig, /create or replace function public\.price_reference_best/);
+  assert.match(mig, /create or replace function public\.price_reference_prior/);
+  assert.equal([...mig.matchAll(/variant not like 'tcgapi-%'/g)].length >= 3, true);
+  assert.match(mig, /when '' then 13\s+else 12/);
+  assert.match(mig, /refresh materialized view public\.price_reference_mat/);
+  assert.doesNotMatch(mig, /add constraint/i, 'PR #275 前置 migration 不可加任何 CHECK 約束，避免擋寫入或還原');
+});
+
+test('審查必修 4：台版頁面搜尋點日版超級耿鬼ex 必開日版；UNION ARENA 亞洲版共用 ID 必開亞洲版', async () => {
+  const m = uiSource.match(/const selectedPrinting=([^;\n]+);/);
+  assert.ok(m, 'extract selectedPrinting expression');
+  const pick = new Function('options', 'ps', 'reqRegion', 'id', 'c', 'ref', `return ${m[1]};`);
+
+  // 真實搜尋結果形狀：超級耿鬼ex（JP / TW / US 各有獨立 cardId）
+  const gengarPs = [
+    { id: 836935, cardId: 'pokemon-tcgdex-ja-m2a-240', region: 'JP', language: 'ja-JP', localSetCode: 'M2a', localCardNumber: '240' },
+    { id: 872759, cardId: 'pokemon-official-tw-m2a-240', region: 'TW', language: 'zh-TW', localSetCode: 'M2a', localCardNumber: '240' },
+    { id: 53303, cardId: 'pokemon-pokemontcg-me2pt5-284', region: 'US', language: 'en-US', localSetCode: 'me2pt5', localCardNumber: '284' }
+  ];
+  const openedGengar = pick({ region: 'TW' }, gengarPs, 'TW', 'pokemon-tcgdex-ja-m2a-240', { id: 'pokemon-official-tw-m2a-240', region: 'JP', language: 'ja-JP' }, gengarPs[0]);
+  assert.equal(openedGengar.region, 'JP', '點日版 cardId 即使來自台版頁面也必須打開日版');
+  assert.equal(openedGengar.cardId, 'pokemon-tcgdex-ja-m2a-240');
+
+  // 同時驗證台版頁搜尋出這張獨立 ID 的日版卡時，卡牆 cardDisplayRegion 也正確判定為 JP（和點開後一致）
+  const ctxTw = loadUiHelpers({
+    document: { getElementById: id => (id === 'browseRegion' ? { value: 'TW' } : null) },
+    location: { search: '?game=pokemon&region=TW' }
+  });
+  assert.equal(ctxTw.cardDisplayRegion({ id: 'pokemon-official-tw-m2a-240', game: 'pokemon', region: 'JP', printings: gengarPs }, 'pokemon-tcgdex-ja-m2a-240'), 'JP');
+
+  // 真實 UNION ARENA 共用 ID：從亞洲版點開必開亞洲版
+  const uaPs = [
+    { id: 927, cardId: 'union-arena-ex03bt-ims-2-001', region: 'JP', language: 'ja-JP' },
+    { id: 65072, cardId: 'union-arena-ex03bt-ims-2-001', region: 'TW', language: 'zh-Hant-TW' },
+    { id: 69984, cardId: 'union-arena-ex03bt-ims-2-001', region: 'ASIA', language: 'en' }
+  ];
+  const openedUa = pick({ region: 'ASIA' }, uaPs, 'ASIA', 'union-arena-ex03bt-ims-2-001', { id: 'union-arena-ex03bt-ims-2-001', region: 'JP', language: 'ja-JP' }, uaPs[0]);
+  assert.equal(openedUa.region, 'ASIA', '共用 ID 依來源地區打開亞洲版');
+});
+
+test('審查建議：走勢邊緣快取換用 price-history-v2；查共用商品失敗時 fail-closed 排除 Cardmarket 且不寫邊緣快取', async () => {
+  assert.match(readApiSource, /canonicalEdgeKeyRequest\('price-history-v2'/);
+
+  // 純函式 fail-closed
+  const fx = { rates: { EUR: 35, USD: 32 } };
+  const now = Date.parse('2026-12-24T00:00:00Z');
+  const rows = [
+    { card_id: 'xyp-xy101', provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-12-23', amount: 5550 },
+    { card_id: 'xyp-xy101', provider: 'tcgplayer', variant: 'normal', currency: 'USD', snapshot_date: '2026-12-23', amount: 48 }
+  ];
+  const histFail = workerBuildPriceHistory(rows, { card: { id: 'xyp-xy101', region: 'US', printings: [] }, requestedId: 'xyp-xy101', fx, now, sharedIds: [], sharedLookupFailed: true });
+  assert.deepEqual(histFail.series.map(s => s.provider), ['tcgplayer'], '查共用商品失敗時不得顯示 Cardmarket 走勢');
+
+  const refFail = buildReferencePrices(rows, ['xyp-xy101'], { fx, amountToTwd: (a, c) => Math.round(a * fx.rates[c]), now, sharedIds: [], sharedLookupFailed: true });
+  assert.deepEqual(refFail.cards[0].prices.map(p => p.provider), ['tcgplayer'], '查共用商品失敗時參考價也不得顯示 Cardmarket');
+
+  // 端對端 read-api：/rpc/price_products_shared 回 500 時不回 Cardmarket 走勢且不寫入 Edge Cache
+  const edgeStore = new Map();
+  const edgeCache = {
+    async match(req) { return edgeStore.get(req.url)?.clone() || undefined; },
+    async put(req, res) { edgeStore.set(req.url, res.clone()); }
+  };
+  const fetchFn = async input => {
+    const url = String(input?.url || input);
+    if (url.includes('/rpc/get_card_detail')) {
+      return new Response(JSON.stringify({ cards: [{ id: 'xyp-xy101', game: 'pokemon', region: 'US', printings: [{ id: 1, cardId: 'xyp-xy101', region: 'US' }] }], series: [], games: [{ id: 'pokemon', nameZh: '寶可夢' }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.includes('/price_snapshots')) {
+      return new Response(JSON.stringify(rows), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.includes('/rpc/price_products_shared')) {
+      return new Response('upstream timeout', { status: 500 });
+    }
+    if (url.includes('/exchange_rates')) {
+      return new Response(JSON.stringify([{ currency: 'EUR', rate_to_twd: 35 }, { currency: 'USD', rate_to_twd: 32 }]), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    if (url.includes('/storage/v1/object/')) return new Response('{}', { status: 404 });
+    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const api = createReadApi({ env: { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc' }, fetchFn, edgeCache, now: () => now });
+  const ctx = { waitUntil: p => p };
+  const res = await api.handle('card-price-history', new Request('https://cardseektcg.com/api/cards/xyp-xy101/price-history'), new URL('https://cardseektcg.com/api/cards/xyp-xy101/price-history'), ctx, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc' });
+  const body = await res.json();
+  assert.deepEqual(body.series.map(s => s.provider), ['tcgplayer'], 'Worker API 查共用商品失敗時排除 Cardmarket 走勢');
+  assert.equal(body.meta.sharedLookupFailed, true);
+  assert.equal(edgeStore.size, 0, '共用商品查詢失敗的降級走勢不可寫入邊緣快取');
+});
+
+test('審查建議：home-rails 精選頁日版判斷涵蓋 pokemon-tcgdex-ja-*，排除台版卡', () => {
+  const ctx = vm.createContext({
+    window: {
+      ShopMain: { text: id => (id.includes('m2a-240') ? 'NT$ 6,234' : '') },
+      priceMoversShared: { image: () => '<img alt="">', rgbLetter: () => '' }
+    },
+    I18N: { t: tStub, money: localPriceStub },
+    document: { body: {} },
+    location: { search: '' }
+  });
+  ctx.globalThis = ctx;
+  ctx.priceMoversShared = ctx.window.priceMoversShared;
+  vm.runInContext(homeRailsSource, ctx);
+  const prizes = {
+    pinned: [
+      { cardId: 'pokemon-tcgdex-ja-m2a-240', name: 'メガゲンガーex', cardNumber: '240', rarity: 'SAR', game: 'pokemon' },
+      { cardId: 'pokemon-official-tw-m2a-240', name: '超級耿鬼ex', cardNumber: '240', rarity: 'SAR', game: 'pokemon' }
+    ],
+    games: []
+  };
+  const html = ctx.window.homeRails.trendingPanel(prizes, {}, 'all');
+  const parts = html.split('</article>');
+  assert.match(parts[0], /NT\$ 6,234/, '精選頁 pokemon-tcgdex-ja-* 應顯示日本鞋店價');
+  assert.doesNotMatch(parts[1], /NT\$ 6,234/, '精選頁 pokemon-official-tw-* 不可顯示日本鞋店價');
 });
 

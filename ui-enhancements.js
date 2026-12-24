@@ -128,13 +128,29 @@ function shopPrices(entries){
   return new Map(entries.filter(entry=>shopEst(entry.id)&&!watchlistMeta[entry.id]?.ambiguous&&isJpShopEntry(entry)).map(({id})=>[id,{variant:'',currency:'JPY',amount:shopEst(id),amountTwd:rate?shopEst(id)*rate:null}]));
 }
 if(typeof window!=='undefined')window.ShopMain={load:loadShopMain,text:id=>shopEst(id)?shopText(shopEst(id)):''};
+function activeBrowseRegion(){
+  const el=typeof document!=='undefined'&&typeof document.getElementById==='function'?document.getElementById('browseRegion'):null;
+  const fromEl=el&&typeof el.value==='string'?el.value:'';
+  const fromUrl=!fromEl&&typeof location!=='undefined'&&typeof location.search==='string'&&typeof URLSearchParams==='function'?new URLSearchParams(location.search).get('region')||'':'';
+  const raw=fromEl||fromUrl;
+  return raw&&!/^all$/i.test(String(raw))?String(raw).toUpperCase():'';
+}
 function cardDisplayRegion(card,openId){
-  const filterRegion=typeof cardFilters!=='undefined'&&cardFilters?.region&&!/^all$/i.test(String(cardFilters.region))?String(cardFilters.region).toUpperCase():'';
+  const filterRegion=activeBrowseRegion();
   const ps=Array.isArray(card?.printings)?card.printings:[];
+  const own=ps.filter(p=>p?.cardId&&String(p.cardId)===String(openId));
+  // 獨立 ID（只對應單一地區印刷，例：台版頁跨地區搜尋出的日版卡）直接以該印刷自己的地區為準；
+  // 共用 ID（多地區共用同一個 cardId，例：UNION ARENA / 航海王 / 七龍珠）優先依目前瀏覽地區 #browseRegion / 網址決定。
+  if(own.length===1&&own[0].region)return String(own[0].region).toUpperCase();
   if(filterRegion){
-    if(ps.some(p=>String(p?.region||'').toUpperCase()===filterRegion)||String(card?.region||'').toUpperCase()===filterRegion||!ps.length&&!card?.region)return filterRegion;
+    if(own.length>1){
+      const hit=own.find(p=>String(p?.region||'').toUpperCase()===filterRegion);
+      if(hit)return filterRegion;
+    }else if(ps.some(p=>String(p?.region||'').toUpperCase()===filterRegion)||String(card?.region||'').toUpperCase()===filterRegion||(!ps.length&&!card?.region)){
+      return filterRegion;
+    }
   }
-  const hit=ps.find(p=>p?.cardId&&String(p.cardId)===String(openId)&&p.region);
+  const hit=own.find(p=>p.region);
   return String(hit?.region||card?.region||ps[0]?.region||'').toUpperCase();
 }
 function cardReferenceMarkup(card,openId){
@@ -174,9 +190,9 @@ function detailPriceMarkup(card,records,viewingRegion){
 function unsharedRecords(market){const shared=new Set((market?.meta?.sharedPriceCardIds||[]).map(String));return (Array.isArray(market?.records)?market.records:[]).filter(r=>!(r.market==='Cardmarket'&&shared.has(String(r.cardId))))}
 function headlineFromRecord(best,gid){
   if(!best)return null;
-  const reg=best.region||'',regionName=reg?rn(reg,gid):'',twdNum=Number(best.priceTwd),twd=Number.isFinite(twdNum)&&twdNum>0?localPrice(twdNum):referenceAmountText(best.amount,best.currency);
+  const reg=best.region||'',regionName=reg?rn(reg,gid):'',twdNum=Number(best.priceTwd),orig=referenceAmountText(best.amount,best.currency),twd=Number.isFinite(twdNum)&&twdNum>0?localPrice(twdNum):orig;
   const obs=Date.parse(best.observedAt||''),date=Number.isFinite(obs)?new Date(obs+8*3600000).toISOString().slice(5,10):'';
-  return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,tone:'none',pct:'',provider:String(best.market||best.provider||'').toLowerCase(),market:best.market||best.provider||'',region:reg,regionName,cardId:best.cardId||'',variant:best.variant||'',date:/^\d{2}-\d{2}$/.test(date)?date:''};
+  return {twd,twdNum:Number.isFinite(twdNum)?twdNum:0,orig,tone:'none',pct:'',provider:String(best.market||best.provider||'').toLowerCase(),market:best.market||best.provider||'',region:reg,regionName,cardId:best.cardId||'',variant:best.variant||'',date:/^\d{2}-\d{2}$/.test(date)?date:''};
 }
 function headlineFromCardMarket(card,market,viewingRegion,options={}){
   const gid=cardGameId(card),records=unsharedRecords(market);
@@ -185,9 +201,9 @@ function headlineFromCardMarket(card,market,viewingRegion,options={}){
     const ps=card?.printings||[],explicit=Boolean(options.explicitPrinting)||ps.length<=1;
     if(!explicit||viewingRegion==='JP')return null;
     const picked=options.selectedPrinting||ps[0]||null;
-    const setCode=String(picked?.localSetCode||'').trim().toUpperCase(),rarity=String(picked?.rarity||'').trim().toLowerCase();
+    const cardNo=String(picked?.localCardNumber||picked?.localSetCode||'').trim().toUpperCase(),rarity=String(picked?.rarity||'').trim().toLowerCase();
     const ygoRows=records.filter(r=>r.priceType==='market'&&r.confidence!=='unreliable'&&r.scope!=='cross-version-lowest'&&(!viewingRegion||r.region===viewingRegion)&&(Number(r.priceTwd)>0||Number(r.amount)>0));
-    const hit=ygoRows.find(r=>(!setCode||String(r.setCode||'').trim().toUpperCase()===setCode)&&(!rarity||String(r.rarity||'').trim().toLowerCase()===rarity))||(ps.length<=1&&ygoRows.length===1?ygoRows[0]:null);
+    const hit=ygoRows.find(r=>{const rCode=String(r.setCode||r.cardNumber||'').trim().toUpperCase();return (!cardNo||rCode===cardNo)&&(!rarity||String(r.rarity||'').trim().toLowerCase()===rarity)})||(ps.length<=1&&ygoRows.length===1?ygoRows[0]:null);
     return headlineFromRecord(hit,gid);
   }
   let ref=usableReference(card);
@@ -406,7 +422,7 @@ function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,
   if(!primary)return `<p class="dhp-empty">${t('目前沒有價格紀錄')}</p>`;
   if(confidence==='unreliable')return `<p class="dhp-empty">${t('平台的幾個價格差太多，暫不顯示參考價')}</p>`;
   const chgHtml=primary.tone==='up'?`<span class="dhp-chg cr-up">↑${e(primary.pct)}%</span>`:primary.tone==='down'?`<span class="dhp-chg cr-down">↓${e(primary.pct)}%</span>`:primary.tone==='flat'?`<span class="dhp-chg cr-flat">${t('持平')}</span>`:'';
-  const kicker=/^cardmarket$/i.test(primary.market||'')?t('歐洲參考價'):primary.usd?t('美國市價'):/^tcgplayer$/i.test(primary.market||'')?t('美國參考價'):t('參考價'),srcHead=[primary.regionName,primary.market].filter(Boolean).join(' · '),srcLine=[srcHead,primary.usd===primary.twd?'':primary.usd,/^tcgplayer$/i.test(primary.market||'')?t('近全新品相'):'',primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
+  const kicker=/^cardmarket$/i.test(primary.market||'')?t('歐洲參考價'):primary.usd?t('美國市價'):/^tcgplayer$/i.test(primary.market||'')?t('美國參考價'):t('參考價'),srcHead=[primary.regionName,primary.market].filter(Boolean).join(' · '),origText=primary.usd||primary.orig||'',srcLine=[srcHead,origText===primary.twd?'':origText,/^tcgplayer$/i.test(primary.market||'')?t('近全新品相'):'',primary.date?t('{date} 更新',{date:primary.date}):''].filter(Boolean).join(' · '),otherLine=(Array.isArray(others)?others.filter(Boolean):[]).join(' · ');
   const cross=viewingRegionName&&primary.regionName&&primary.regionName!==viewingRegionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:primary.regionName,viewing:viewingRegionName}))}</div>`:'',low=(confidence==='low'?`<div class="dhp-flag">${t('成交少，價格僅供參考')}</div>`:'')+(primary.tone==='unsure'?`<div class="dhp-flag">${t('價格紀錄有異常，暫不顯示漲跌')}</div>`:'');
   return `<div class="dhp-main"><span class="dhp-kicker">${kicker}</span><b class="dhp-amount">${e(primary.twd)}</b>${chgHtml}</div>${low}${cross}${srcLine?`<div class="dhp-source">${keepDate(e(srcLine))}</div>`:''}${otherLine?`<div class="dhp-others">${priceItems(otherLine)}</div>`:''}`;
 }
@@ -465,9 +481,14 @@ function cardForWatch(id){const card=allKnownCards().find(item=>String(item.id)=
 const CS=window.CollectionStore,COMMON_FINISHES=['normal','holo','reverse'],renderedCards=new Map();
 function physicalIdOf(card){const id=String(cardOpenId(card));return id===String(card.id)&&card.physicalCardIds?.length===1?String(card.physicalCardIds[0]):id}
 function entryKey(card){const key=physicalIdOf(card);return[key,String(card.id)].find(item=>watchQuantity(item)>0||isWish(item))||key}
-function cardSnapshot(card,key){
-  const printing=(card.printings||[]).find(p=>String(p.cardId)===String(key))||null;
-  return{id:String(key),canonicalId:String(card.canonicalId||card.id||''),game:cardGameId(card)||'',...(printing?.seriesId||card.seriesId?{seriesId:printing?.seriesId||card.seriesId}:{}),nameZh:card.nameZh||'',nameEn:card.nameEn||'',nameJa:card.nameJa||'',nameKo:card.nameKo||'',officialCardNumber:card.officialCardNumber||printing?.localCardNumber||'',rarity:printing?.rarity||card.rarity||'',region:printing?.region||card.region||card.printings?.[0]?.region||'',version:printing?.metadata?.variantName||card.metadata?.variantName||'',image:(printing?.imageUrl&&!printing.imageRehostRequired?printing.imageUrl:image(card))||''};
+function cardSnapshot(card,key,preferredRegion=''){
+  const ps=Array.isArray(card?.printings)?card.printings:[];
+  const own=ps.filter(p=>String(p.cardId)===String(key));
+  const detailReg=typeof activeDetailViewingRegion!=='undefined'&&activeDetailViewingRegion&&String(activeDetailCardId||'')===String(key)?String(activeDetailViewingRegion).toUpperCase():'';
+  const wantedRegion=String(preferredRegion||detailReg||activeBrowseRegion()||'').toUpperCase();
+  const printing=(own.length===1?own[0]:null)||(wantedRegion&&own.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||own[0]||(wantedRegion&&ps.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||null;
+  const region=String(printing?.region||(own.length!==1&&wantedRegion?wantedRegion:'')||card.region||ps[0]?.region||'').toUpperCase();
+  return{id:String(key),canonicalId:String(card.canonicalId||card.id||''),game:cardGameId(card)||'',...(printing?.seriesId||card.seriesId?{seriesId:printing?.seriesId||card.seriesId}:{}),nameZh:card.nameZh||'',nameEn:card.nameEn||'',nameJa:card.nameJa||'',nameKo:card.nameKo||'',officialCardNumber:card.officialCardNumber||printing?.localCardNumber||'',rarity:printing?.rarity||card.rarity||'',region,version:printing?.metadata?.variantName||card.metadata?.variantName||'',image:(printing?.imageUrl&&!printing.imageRehostRequired?printing.imageUrl:image(card))||''};
 }
 function persistCollection(){if(typeof stampSync==='function')stampSync();return[uiLocal.set('cardscope-watchlist',JSON.stringify(watchlist)),uiLocal.set('cardscope-watchlist-meta',JSON.stringify(watchlistMeta))].every(Boolean)}
 // 舊 ☆ 清單只在第一次載入時搬成數量 1（已有數量的不變）。舊鍵原封不動留作備份；數量寫入成功才記下已搬移，失敗下次載入再搬，不會遺失。
@@ -1942,7 +1963,7 @@ openCard=async function(id,options={}){
     // 多地區共用同一個卡片 ID 時，依來源地區選中對應版本（不再把亞洲版強制改回台版）；遊戲王亦支援點選單一印刷版本（options.printingId）。
     const ps=c.printings||[],gid=cardGameId(c),reqRegion=options.region&&!/^all$/i.test(String(options.region))?String(options.region).toUpperCase():'',explicitPrinting=Boolean(options.printingId)||ps.length<=1;
     const ref=ps.find(p=>p.region==='JP')||ps.find(p=>p.region==='TW')||ps.find(p=>p.region==='US')||ps.find(p=>p.region==='KR')||ps[0];
-    const selectedPrinting=(options.printingId&&ps.find(p=>String(p.id??`${p.region||''}|${p.localSetCode||''}|${p.rarity||''}`)===String(options.printingId)))||(reqRegion&&ps.find(p=>p.region===reqRegion&&p.cardId&&String(p.cardId)===String(id)))||(reqRegion&&ps.find(p=>p.region===reqRegion))||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref;
+    const selectedPrinting=(options.printingId&&ps.find(p=>String(p.id??`${p.region||''}|${p.localSetCode||''}|${p.rarity||''}`)===String(options.printingId)))||(reqRegion&&ps.find(p=>p.region===reqRegion&&p.cardId&&String(p.cardId)===String(id)))||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||(reqRegion&&ps.find(p=>p.region===reqRegion))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref;
     const printingKeyOf=p=>String(p?.id??`${p?.region||''}|${p?.localSetCode||''}|${p?.rarity||''}`);
     const versions=versionOrder(ps).map(p=>{const diff=[];if(ref&&p!==ref&&p.localCardNumber&&p.localCardNumber!==ref.localCardNumber)diff.push(t('卡號不同'));if(ref&&p!==ref&&p.rarity&&ref.rarity&&p.rarity!==ref.rarity)diff.push(t('稀有度不同'));const isCurrent=p===selectedPrinting&&(gid!=='yugioh'||explicitPrinting),switchable=!isCurrent&&(gid==='yugioh'||(p.cardId&&(String(p.cardId)!==String(selectedPrinting?.cardId)||p.region!==selectedPrinting?.region))),body=`<b>${e(rn(p.region,c.game))}</b>${isCurrent?`<span class="ver-seg"> · <span class="badge">${t('目前顯示')}</span></span>`:''}<span class="ver-seg"> · ${e(printingLanguage(p,gid))}</span><span class="ver-seg"> · ${e(setCodeText(p.localSetCode)||t('系列未標示'))}</span>${p.localCardNumber?`<span class="ver-seg"> · ${e(p.localCardNumber)}</span>`:''}<span class="ver-seg">${parallelLabel(p,gid)?` · <span class="badge">${e(parallelLabel(p,gid))}</span>`:''}</span><span class="ver-seg">${p.rarity?` · ${rarityMarkup(p.rarity,gid)}`:''}</span>${p.metadata?.variantName?`<span class="ver-seg"> · ${e(p.metadata.variantName)}</span>`:''}${diff.length?`<br><span class="meta">${t('版本差異：{diff}',{diff:e(diff.join('、'))})}</span>`:''}${switchable?`<span class="sr-only">${t('，點擊查看此版本的卡圖')}</span>`:''}`;return switchable?`<button type="button" class="state version-switch" data-version-card="${e(p.cardId||id)}" data-version-region="${e(p.region||'')}" data-version-printing="${e(printingKeyOf(p))}">${body}</button>`:`<div class="state${isCurrent?' is-current':''}"${isCurrent?' aria-current="true"':''}>${body}</div>`}).join('');
     const detailImageSources=cardImageSourceCandidates(c,selectedPrinting),detailImageUrl=detailImageSources[0]||image(c),zhPart=zhParts(c.nameZh),zhName=zhPart.name||t('中文名稱待補'),rarityCodes=new Set(),rarities=[selectedPrinting?.rarity,c.rarity,...ps.map(p=>p.rarity)].filter(Boolean).map(rarityText).filter(value=>{const key=rarityInfo(value,gid).code||value;if(rarityCodes.has(key))return false;rarityCodes.add(key);return true}).map(value=>rarityMarkup(value,gid,true)).join('、')||t('稀有度待補');
@@ -2582,7 +2603,7 @@ async function resolveCollectionEntry(key){
   const response=await fetch('/api/cards/'+encodeURIComponent(key));
   if(response.status===404){collectionUi.failed.add(key);return}
   if(!response.ok)throw Error(`HTTP ${response.status}`);
-  const card=(await response.json()).data,where=CS.locateCard(key,card),snapshot={...cardSnapshot(card,where.id),id:where.id,canonicalId:where.canonicalId||String(card.canonicalId||card.id),ambiguous:!!where.ambiguous,choices:where.choices||[],v:1};
+  const card=(await response.json()).data,where=CS.locateCard(key,card),savedRegion=watchlistMeta[where.id]?.region||watchlistMeta[key]?.region||'',snapshot={...cardSnapshot(card,where.id,savedRegion),id:where.id,canonicalId:where.canonicalId||String(card.canonicalId||card.id),ambiguous:!!where.ambiguous,choices:where.choices||[],v:1};
   if(where.id!==key){const items=typeof collectionEntries==='function'?collectionEntries():collectionItems(),from=items.find(item=>item.id===key);if(from)applyItems(CS.mergeItems(items.filter(item=>item.id!==key),[{...from,id:where.id,canonicalId:snapshot.canonicalId}]).items)}
   watchlistMeta[where.id]={...watchlistMeta[where.id],...snapshot};
 }
