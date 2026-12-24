@@ -1,10 +1,10 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # ADR 0074：沒有價格的美版卡和寶可夢日版卡用 TCGplayer 市價，放 KV、不當成別版的價格
 
-**狀態：提案（2026-12-24）。來源和 `tcgcsv-pricing`（寶可夢日版）相同，條款風險等級也相同（risk-accepted，上游授權不明）。**
+**狀態：已採用，2026-12-24 上線（Worker 33660b92）。來源和 `tcgcsv-pricing`（寶可夢日版）相同，條款風險等級也相同（risk-accepted，上游授權不明）。**
 
 ## 為什麼
 
