@@ -55,6 +55,9 @@ test('頭條：低可信加註、跨版本講明、不可信不顯示數字', as
   assert.doesNotMatch(low, /近全新品相/, 'Cardmarket 沒分卡況，不標');
   assert.match(ctx.detailHeadlineMarkup({ primary: { ...primary, market: 'TCGplayer' } }), /美國參考價[^]*日版 · TCGplayer · 近全新品相 · <span class="nowrap">12-21<\/span> 更新/);
   assert.doesNotMatch(ctx.detailHeadlineMarkup({ primary, confidence: 'high', viewingRegionName: '日版' }), /dhp-flag/);
+  const unsure = ctx.detailHeadlineMarkup({ primary: { ...primary, tone: 'unsure' }, confidence: 'high' });
+  assert.match(unsure, /7,633[^]*<div class="dhp-flag">價格紀錄有異常，暫不顯示漲跌<\/div>/);
+  assert.doesNotMatch(unsure, /dhp-chg/);
   const bad = ctx.detailHeadlineMarkup({ primary, confidence: 'unreliable' });
   assert.doesNotMatch(bad, /7,633/);
   assert.match(bad, /暫不顯示參考價/);

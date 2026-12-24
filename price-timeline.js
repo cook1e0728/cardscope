@@ -61,11 +61,12 @@
     for(let time=points[0].time;time<=points.at(-1).time;time+=DAY_MS){while(at+1<points.length&&points[at+1].time<=time)at++;days.push({time,twd:points[at].twd,fresh:points[at].time===time,from:points[at].time,observedAt:points[at].observedAt||null,amount:points[at].amount})}
     return days;
   }
-  // 純函式：和範圍起點相比的白話句。
-  function compareText(start,current){
+  // 純函式：和範圍起點相比的白話句。days＝兩天之間的每一天；中間有 3 倍以上的跳動時漲跌幅不可信，不寫（和頭條同一條規則）。
+  function compareText(start,current,days=[]){
     const diff=current.twd-start.twd,pct=Math.round(Math.abs(diff)/start.twd*100),label=md(start.time);
     if(current.time===start.time)return {tone:'flat',text:t('這是 {date} 的起點',{date:label})};
     if(!diff)return {tone:'flat',text:t('和 {date} 一樣',{date:label})};
+    if(biggestJump(days))return {tone:'flat',text:t('價格紀錄有異常，暫不顯示漲跌')};
     return diff<0?{tone:'down',text:t('比 {date} 便宜 {amount}（↓ {pct}%）',{date:label,amount:ntd(-diff),pct})}:{tone:'up',text:t('比 {date} 貴 {amount}（↑ {pct}%）',{date:label,amount:ntd(diff),pct})};
   }
   // 純函式：這段範圍的重點日。
@@ -89,7 +90,7 @@
 
   const SYMBOLS={EUR:'€',USD:'$'},MIN_BARS={week:2,month:3};
   const original=(amount,currency)=>Number.isFinite(Number(amount))?`${SYMBOLS[currency]||`${currency} `}${Number(amount).toFixed(2)}`:'';
-  const signed=(diff,base)=>`${diff>=0?'+':'−'}${ntd(Math.abs(diff))}（${diff>=0?'+':'−'}${Math.round(Math.abs(diff)/base*100)}%）`;
+  const signed=(diff,base)=>`${diff>=0?'+':'−'}${ntd(Math.abs(diff))}${biggestJump([{twd:base},{twd:base+diff}])?'':`（${diff>=0?'+':'−'}${Math.round(Math.abs(diff)/base*100)}%）`}`;
   // 純函式：每週（週一起算）或每月一根，由每日參考價算出，不是真實成交。
   function periodBars(days,kind){
     const bars=[];
@@ -179,7 +180,7 @@
     // 範圍內最高、最低點標小圓點與價格，平盤不標；透明大圓是點擊範圍，點了跳到那天
     const extremes=(g,from)=>{let hi=from,lo=from;for(let i=from;i<=last();i++){if(line.days[i].twd>line.days[hi].twd)hi=i;if(line.days[i].twd<line.days[lo].twd)lo=i}if(line.days[hi].twd===line.days[lo].twd)return '';return [[hi,-9],[lo,17]].map(([i,dy])=>{const x=g.x(i),y=g.y(line.days[i].twd),nearLeft=x<pad.l+42,nearRight=x>g.W-pad.r-42,anchor=nearLeft?'start':nearRight?'end':'middle',tx=nearLeft?Math.max(pad.l+8,x+6):nearRight?Math.min(g.W-pad.r-4,x-6):x;return `<circle class="ptl-ext" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/><text class="ptl-ext-text" x="${tx.toFixed(1)}" y="${(y+dy).toFixed(1)}" text-anchor="${anchor}" paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round">${esc(ntd(line.days[i].twd))}</text><circle class="ptl-ext-hit" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14"/>`}).join('')};
     // 線尾實心圓點標「現在在這裡」；左上角寫這段範圍的漲跌（紅漲綠跌），和 TCGplayer／Collectr 一樣一眼看出整段方向
-    const ends=(g,from)=>{const first=line.days[from],now=line.days[last()],diff=now.twd-first.twd,pct=first.twd?Math.abs(diff)/first.twd*100:0,tone=pct<0.5?'flat':diff>0?'up':'down',p=pct<10?pct.toFixed(1):Math.round(pct),text=tone==='flat'?t('這段持平'):diff>0?t('這段 ↑ {pct}%',{pct:p}):t('這段 ↓ {pct}%',{pct:p});return `<circle class="ptl-end" cx="${g.x(last()).toFixed(1)}" cy="${g.y(now.twd).toFixed(1)}" r="5"/><text class="ptl-corner ${tone}" x="${pad.l}" y="14">${esc(text)}</text>`};
+    const ends=(g,from)=>{const first=line.days[from],now=line.days[last()],diff=now.twd-first.twd,pct=first.twd?Math.abs(diff)/first.twd*100:0,jump=biggestJump(line.days.slice(from)),tone=pct<0.5?'flat':diff>0?'up':'down',p=pct<10?pct.toFixed(1):Math.round(pct),text=jump?'':tone==='flat'?t('這段持平'):diff>0?t('這段 ↑ {pct}%',{pct:p}):t('這段 ↓ {pct}%',{pct:p});return `<circle class="ptl-end" cx="${g.x(last()).toFixed(1)}" cy="${g.y(now.twd).toFixed(1)}" r="5"/><text class="ptl-corner ${tone}" x="${pad.l}" y="14">${esc(text)}</text>`};
     const path=(g,from,to)=>{let d='';for(let i=from;i<=to;i++){const x=g.x(i).toFixed(1),y=g.y(line.days[i].twd).toFixed(1);d+=i===from?`M${x} ${y}`:`L${x} ${g.y(line.days[i-1].twd).toFixed(1)}L${x} ${y}`}return d};
     // 底圖（軸、線、紀錄點）只在範圍或尺寸變動時重畫；播放時每格只動讀數頭，手機才跑得順。
     function drawBase(){
@@ -216,7 +217,7 @@
       attrs($('tip'),{x:bx.toFixed(1),width:bw.toFixed(1)});attrs($('tipText'),{x:(bx+bw/2).toFixed(1)});$('tipText').textContent=label;
     }
     function selectBar(i){
-      if(!bars.length)return;barAt=Math.max(0,Math.min(bars.length-1,i));const bar=bars[barAt],compare=compareText({time:bar.first,twd:bar.open},{time:bar.last,twd:bar.close});
+      if(!bars.length)return;barAt=Math.max(0,Math.min(bars.length-1,i));const bar=bars[barAt],compare=compareText({time:bar.first,twd:bar.open},{time:bar.last,twd:bar.close},line.days.filter(day=>day.time>=bar.first&&day.time<=bar.last));
       $('when').textContent=period==='month'?t('這個月 {from} 到 {to}',{from:md(bar.first),to:md(bar.last)}):t('這週 {from} 到 {to}',{from:md(bar.first),to:md(bar.last)});setNumber(bar.close,true);
       $('say').className=`ptl-say ${compare.tone}`;$('say').textContent=bar.first===bar.last?t('這段只有一天'):compare.text;$('prev').textContent='';cells('','',t('每日參考價彙整'),'');
       $('barText').textContent=t('開頭 {open} · 最高 {high} · 最低 {low} · 結尾 {close}',{open:ntd(bar.open),high:ntd(bar.high),low:ntd(bar.low),close:ntd(bar.close)});$('range').value=barAt;$('range').setAttribute('aria-valuetext',barValueText(bar,period));drawBarHead();
@@ -236,7 +237,7 @@
     const pulse=()=>{if(!off)$('ring').animate?.([{transform:'scale(1)',opacity:.6},{transform:'scale(2.6)',opacity:0}],{duration:420,easing:'cubic-bezier(0.23, 1, 0.32, 1)'})};
     function setNumber(value,animate){root.cancelAnimationFrame(tween);if(!animate||off){shown=value;$('big').textContent=ntd(value);return}const from=shown,t0=root.performance.now();const step=t=>{const k=Math.min((t-t0)/260,1);shown=from+(value-from)*(1-(1-k)**3);$('big').textContent=ntd(shown);if(k<1)tween=root.requestAnimationFrame(step)};tween=root.requestAnimationFrame(step)}
     function select(i,animate=false,gliding=false){
-      index=Math.max(start,Math.min(last(),i));if(!gliding)pos=index;const day=line.days[index],compare=compareText(line.days[pin??start],day),event=events.find(item=>ms(item?.date)===day.time&&/^https:\/\//.test(String(item.url||'')));
+      index=Math.max(start,Math.min(last(),i));if(!gliding)pos=index;const base=pin??start,day=line.days[index],compare=compareText(line.days[base],day,line.days.slice(Math.min(base,index),Math.max(base,index)+1)),event=events.find(item=>ms(item?.date)===day.time&&/^https:\/\//.test(String(item.url||'')));
       $('when').textContent=index===last()?t('{date}（最新）',{date:dayText(day.time)}):dayText(day.time);setNumber(day.twd,animate);
       $('say').className=`ptl-say ${compare.tone}`;$('say').textContent=line.days.length>1?compare.text:'';cells(original(day.amount,line.currency),sourceTime(day.observedAt),day.fresh?t('當日新紀錄'):t('沿用 {date}',{date:md(day.from)}),event?.title);
       const before=index>0?line.days[index-1]:null;$('prev').textContent=before?(day.twd===before.twd?t('和前一天一樣'):t('比前一天 {change}',{change:signed(day.twd-before.twd,before.twd)})):'';$('pin').textContent=pin==null?t('從這天開始比較'):t('取消比較（從 {date}）',{date:md(line.days[pin].time)});$('pin').setAttribute('aria-pressed',String(pin!=null));for(const item of $('events').querySelectorAll('[data-i]'))item.classList.toggle('on',Number(item.dataset.i)===index);$('range').value=index;$('range').setAttribute('aria-valuetext',rangeValueText(day));
@@ -265,8 +266,8 @@
     function emitHeadline(){
       if(!options.onHeadline||!line?.days?.length)return;
       const firstDay=line.days[start],lastDay=line.days[last()],diff=lastDay.twd-firstDay.twd,pct=firstDay.twd?Math.abs(diff)/firstDay.twd*100:0;
-      // 期間內有單筆 3 倍以上的跳動時，起點或終點多半是來源的異常值（例：噴火龍 10-19 記成 €0.02），漲跌幅不可信就不顯示；圖上照樣有提醒
-      const tone=line.days.length<2||biggestJump(line.days.slice(start))?'none':pct<0.5?'flat':diff>0?'up':'down';
+      // 期間內有單筆 3 倍以上的跳動時，起點或終點多半是來源的異常值（例：噴火龍 10-19 記成 €0.02），漲跌幅不可信就不顯示，改寫一句說明（tone 'unsure'）
+      const tone=line.days.length<2?'none':biggestJump(line.days.slice(start))?'unsure':pct<0.5?'flat':diff>0?'up':'down';
       const regionName=line.region&&options.regionLabel?options.regionLabel(line.region):(line.region||'');
       options.onHeadline({twd:ntd(lastDay.twd),twdNum:lastDay.twd,tone,pct:tone==='up'||tone==='down'?(pct<10?pct.toFixed(1):String(Math.round(pct))):'',provider:line.provider,market:SOURCES[line.provider]?.market||line.provider||'',region:line.region||'',regionName,cardId:line.cardId||'',variant:line.variants?.[0]||'',date:md(lastDay.time)});
     }
