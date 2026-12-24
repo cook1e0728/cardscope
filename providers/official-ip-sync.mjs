@@ -105,11 +105,11 @@ export function weissCardRows(item, titleCfg = DEFAULT_WEISS_TITLE) {
 // 英文官方站沒有 JSON API：卡表頁第一頁帶 max_page，之後的頁由 cardsearch_ex 回傳同樣的 <li>。
 export const WEISS_EN = 'https://en.ws-tcg.com';
 
-/** 卡表搜尋表單的擴充包選項 → [{ id, name }]，只留指定作品（class 帶 title-<作品編號>）。 */
+/** 卡表搜尋表單的擴充包選項 → [{ id, name }]，只留指定作品（class 帶 title-<作品編號>）；所有作品共用的 PR Card 由 collectWeissEnPromos 讀。 */
 export function parseWeissEnExpansions(html, title = FRIEREN_TITLE_EN) {
   if (!title) return [];
   const found = new Map();
-  for (const [, id, name] of String(html).matchAll(new RegExp(`<option class="[^"]*\\btitle-${title}"[^>]*value="(\\d+)">([^<]+)<`, 'g'))) found.set(id, { id, name: decodeEntities(name) });
+  for (const [, id, name] of String(html).matchAll(new RegExp(`<option class="[^"]*\\btitle-${title}"[^>]*value="(\\d+)">(?!PR Card)([^<]+)<`, 'g'))) found.set(id, { id, name: decodeEntities(name) });
   return [...found.values()];
 }
 
@@ -130,20 +130,25 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
   const workAliases = weissTitleAliases(cfg);
   const seriesPrefix = `weiss-${cfg.key}-`;
   const byNumber = new Map(jpCards.map(card => [card.official_card_number, card]));
-  const printings = [], enNameById = new Map(), newCards = new Map(), seen = new Set(), enSeries = new Map();
+  const jpSeries = new Set(jpCards.map(card => card.series_id));
+  const printings = [], enNameById = new Map(), newCards = new Map(), seen = new Set(), enSeries = new Map(), waiting = [];
   for (const { expansion, cards } of enCards) for (const item of cards) {
     const jp = byNumber.get(weissEnToJpNumber(item.cardNo));
     let card = jp || newCards.get(`weiss-en-${lower(item.cardNo)}`);
     if (!card) {
       const code = String(item.cardNo).match(/\/([A-Z0-9]+)-/)?.[1];
+      // W150、S136、WE53 這種代號日版會有：日版系列還沒公開就先等，否則會先建成美版系列，之後日版掛不上自己的系列名。
+      if (/^[WS]E?\d+$/.test(code) && !jpSeries.has(`${seriesPrefix}${lower(code)}`)) { waiting.push(item.cardNo); continue; }
       card = { id: `weiss-en-${lower(item.cardNo)}`, canonical_id: `weiss-${lower(item.cardNo)}`, game_id: 'weiss-schwarz', series_id: `${seriesPrefix}${lower(code)}`, official_card_number: item.cardNo,
         rarity: item.rarity, name_ja: null, name_zh: null, name_en: item.name || null, name_ko: null, aliases: [...new Set([item.name, ...workAliases].filter(Boolean))], source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
         search_text: [...new Set([item.name, item.cardNo, ...workAliases].filter(Boolean))].join(' '), metadata: { ip: cfg.key, displayNameLanguage: 'en', englishOnly: true }, data_status: 'verified' };
       newCards.set(card.id, card);
       // 英文版獨有的系列（如宣傳卡 AOT/BRO2022）日版擴充包清單裡沒有：補一筆英文版系列，否則寫卡會違反 series_id 外鍵。
-      if (code && !enSeries.has(card.series_id)) enSeries.set(card.series_id, { id: card.series_id, game_id: 'weiss-schwarz', official_code: code, name_ja: null, name_zh: null, name_en: expansion?.name || null, name_ko: null,
+      // 系列代號在資料庫是全遊戲唯一，活動代號（BCS2425 等）卻各作品共用，所以帶作品代號（BTR/BCS2425）。已有的系列認 id，不受影響。
+      const seriesCode = item.cardNo.split('-')[0];
+      if (code && !enSeries.has(card.series_id)) enSeries.set(card.series_id, { id: card.series_id, game_id: 'weiss-schwarz', official_code: seriesCode, name_ja: null, name_zh: null, name_en: expansion?.name || null, name_ko: null,
         region: 'US', language: 'en-US', release_date: null, aliases: workAliases, source_url: `${WEISS_EN}/cardlist/?expansion=${encodeURIComponent(expansion?.id ?? '')}`,
-        image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: `en:${expansion?.id ?? ''}:${code}`, metadata: { ip: cfg.key, englishOnly: true } });
+        image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: `en:${expansion?.id ?? ''}:${seriesCode}`, metadata: { ip: cfg.key, englishOnly: true } });
     }
     if (jp && item.name && !enNameById.has(jp.id)) enNameById.set(jp.id, item.name);
     if (seen.has(item.cardNo)) continue;
@@ -152,7 +157,38 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
       rarity: item.rarity, image_url: item.image, source_url: `${WEISS_EN}/cardlist/?cardno=${encodeURIComponent(item.cardNo)}&expansion=${expansion.id}`, source: WEISS_SOURCE, provider_id: `en:${item.cardNo}`,
       image_rehost_required: false, image_rights_status: 'not-provided', metadata: { imageLanguage: 'en' }, data_status: 'incomplete' });
   }
-  return { printings, enNameById, cards: [...newCards.values()], series: [...enSeries.values()] };
+  return { printings, enNameById, cards: [...newCards.values()], series: [...enSeries.values()], waiting };
+}
+
+/** 讀一個英文擴充包的全部頁面；讀不到頁數、任何一頁沒有卡，或有卡片連結解析不出來，就停。 */
+async function readWeissEnExpansion(get, expansion) {
+  const parse = (html, page) => {
+    const found = parseWeissEnCards(html), links = new Set(html.match(/\/cardlist\/\?cardno=[^&"]+/g)).size;
+    if (found.length < links) throw new Error(`WEISS_EN_CARDS_UNPARSED:${expansion.id}:${page}:${found.length}/${links}`);
+    return found;
+  };
+  const first = await get(`${WEISS_EN}/cardlist/searchresults/?expansion=${expansion.id}`), pages = Number(first.match(/max_page = (\d+)/)?.[1]), cards = parse(first, 1);
+  if (!cards.length) throw new Error(`FRIEREN_EN_EXPANSION_EMPTY:${expansion.id}`);
+  if (!pages) throw new Error(`WEISS_EN_PAGES_MISSING:${expansion.id}`);
+  for (let page = 2; page <= pages; page++) {
+    const found = parse(await get(`${WEISS_EN}/cardlist/cardsearch_ex?expansion=${expansion.id}&view=text&page=${page}`), page);
+    if (!found.length) throw new Error(`FRIEREN_EN_PAGE_EMPTY:${expansion.id}:${page}`);
+    cards.push(...found);
+  }
+  return { expansion, cards };
+}
+
+/**
+ * 英文官網所有作品共用的「PR Card 【Weiẞ Side】【Schwarz Side】」。作品標籤沒有列全（孤獨搖滾的卡在裡面但沒標），關鍵字查詢搭配擴充包時無效，所以整包讀完再依作品代號分。
+ * 少一側就停，不能默默漏卡。
+ */
+export async function collectWeissEnPromos({ fetchText = officialText, delay = PAGE_DELAY_MS, indexHtml }) {
+  const get = async url => { await pause(delay); return fetchText(url); };
+  const expansions = [...new Map([...String(indexHtml).matchAll(/<option class="[^"]*"[^>]*value="(\d+)">(PR Card[^<]*)</g)].map(([, id, name]) => [id, { id, name: decodeEntities(name) }])).values()];
+  if (expansions.length < 2) throw new Error(`WEISS_EN_PROMO_EXPANSIONS_MISSING:${expansions.length}`);
+  const result = [];
+  for (const expansion of expansions) result.push(await readWeissEnExpansion(get, expansion));
+  return result;
 }
 
 /** 讀英文官方卡表的指定作品擴充包；任何一頁讀不到卡就停，不寫入。可傳入已抓取的 `indexHtml` 避免多作品重複請求首頁。 */
@@ -166,16 +202,7 @@ export async function collectWeissFrierenEn({ fetchText = officialText, delay = 
     throw new Error(`WEISS_EN_EXPANSIONS_MISSING:${title}`);
   }
   const result = [];
-  for (const expansion of expansions) {
-    const first = await get(`${WEISS_EN}/cardlist/searchresults/?expansion=${expansion.id}`), pages = Number(first.match(/max_page = (\d+)/)?.[1] || 1), cards = parseWeissEnCards(first);
-    for (let page = 2; page <= pages; page++) {
-      const found = parseWeissEnCards(await get(`${WEISS_EN}/cardlist/cardsearch_ex?expansion=${expansion.id}&view=text&page=${page}`));
-      if (!found.length) throw new Error(`FRIEREN_EN_PAGE_EMPTY:${expansion.id}:${page}`);
-      cards.push(...found);
-    }
-    if (!cards.length) throw new Error(`FRIEREN_EN_EXPANSION_EMPTY:${expansion.id}`);
-    result.push({ expansion, cards });
-  }
+  for (const expansion of expansions) result.push(await readWeissEnExpansion(get, expansion));
   return result;
 }
 
@@ -431,7 +458,7 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     // 推廣卡不在作品自己的收錄彈，官方放在所有作品共用的「PRカード【Wサイド】【Sサイド】」；title_name 沒有列出全部作品，所以認名稱、再用作品代號查。
     const promoExpansions = allExpansions.filter(expansion => String(expansion.name).startsWith('PRカード'));
     if (!promoExpansions.length) throw new Error('WEISS_PROMO_EXPANSIONS_MISSING'); // 官方改名時要停下來讓人看到，不能默默漏卡
-    const series = new Map(), perExpansion = {}, perTitle = {}, promoWaiting = [];
+    const series = new Map(), perExpansion = {}, perTitle = {}, promoWaiting = [], enWaiting = [];
     let promoCards = 0;
     const readCards = async (titleCfg, expansion, keyword = null) => {
       const found = [];
@@ -495,18 +522,27 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     if (enTargets.length) {
       await pause(delay);
       const enIndexHtml = await fetchText(`${WEISS_EN}/cardlist/`);
+      const enPromos = await collectWeissEnPromos({ fetchText, delay, indexHtml: enIndexHtml });
       for (const { titleCfg, jpCards: titleJpCards } of enTargets) {
         const collected = await collectWeissFrierenEn({ fetchText, delay, title: titleCfg.enTitleId, indexHtml: enIndexHtml, allowEmpty: true });
-        if (!collected.length) continue;
+        // 推廣卡接在作品自己的擴充包後面；英文獨有的系列（如 BCS2425）用作品英文名（別名最後一個）命名，不叫「PR Card 【Weiẞ Side】」。
+        const prefixes = new Set(titleJpCards.map(card => card.official_card_number.split('/')[0]));
+        for (const { expansion, cards } of enPromos) collected.push({ expansion: { ...expansion, name: `${titleCfg.aliases.at(-1)} PR Card` }, cards: cards.filter(card => prefixes.has(card.cardNo.split('/')[0])) });
         const en = weissEnglishRows(collected, titleJpCards, titleCfg);
         const knownSeries = new Set([...series.values()].map(row => row.id));
         for (const row of en.series) if (!knownSeries.has(row.id)) series.set(`en:${row.id}`, row);
         enCards.push(...en.cards);
         enPrintings.push(...en.printings);
+        enWaiting.push(...en.waiting);
         for (const [id, name] of en.enNameById) if (!enNameById.has(id)) enNameById.set(id, name);
         perTitle[titleCfg.key].enPrintings = en.printings.length;
         perTitle[titleCfg.key].enOnlyCards = en.cards.length;
       }
+      // 和日版推廣卡一樣逐張核對：站內已有的英文版本這次沒看到，代表英文卡表只讀到一部分。
+      const seenEn = new Set([...enPrintings.map(row => row.provider_id), ...enWaiting.map(number => `en:${number}`)]);
+      const storedEn = await storedRows(db, '/tcg_printings', WEISS_SOURCE, 'id,provider_id,series_id', '&region=eq.US');
+      const lostEn = storedEn.filter(row => titles.some(title => title.enTitleId && row.series_id?.startsWith(`weiss-${title.key}-`)) && !seenEn.has(row.provider_id));
+      if (lostEn.length) throw new Error(`WEISS_EN_LOST:${lostEn.length}:${lostEn.slice(0, 20).map(row => row.provider_id.slice(3)).join(',')}`);
     }
     const result = await writeNew(db, { source: WEISS_SOURCE, series: [...series.values()], cards: [...jpCards, ...enCards], printings: [...jpPrintings, ...enPrintings], guardRenumber: true });
     // 英文名只補空欄位，不覆蓋
@@ -514,7 +550,7 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     const filledNames = await patchRows(db, '/tcg_cards', blankEn.filter(row => enNameById.has(row.id)).map(row => ({ id: row.id, guard: 'name_en=is.null', body: { name_en: enNameById.get(row.id) } })));
     stats.seen = jpCards.length + enPrintings.length;
     stats.written = result.written + filledNames;
-    stats.metadata = { officialCount: expected, promoCards, promoWaiting, perExpansion, perTitle, titles: Object.keys(perTitle), cards: jpCards.length, enPrintings: enPrintings.length, enOnlyCards: enCards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034 / ADR 0065' };
+    stats.metadata = { officialCount: expected, promoCards, promoWaiting, enWaiting, perExpansion, perTitle, titles: Object.keys(perTitle), cards: jpCards.length, enPrintings: enPrintings.length, enOnlyCards: enCards.length, filledNames, newSeries: result.newSeries, newCards: result.newCards, newPrintings: result.newPrintings, differences: result.differences, renumbered: result.renumbered, renumberedCount: result.renumberedCount, basis: 'ADR 0034 / ADR 0065' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
   } catch (error) { await finishRun(db, runId, 'failed', stats, error); throw error; }
