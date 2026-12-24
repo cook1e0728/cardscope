@@ -36,6 +36,8 @@ test('頭條：用卡牆那筆；共用商品的歐元價不當頭條；別版�
   assert.equal(head(undefined, [live('jp', 'JP', 196000)], { sharedPriceCardIds: ['jp'] }), null);
   assert.equal(head(ref, [live('us', 'US', 30)], {}, 'US').region, 'US');
   assert.equal(head(ref, [], {}, 'TW').region, 'JP');
+  const before = head({ ...ref, changePct: 110.1, changeFrom: '2026-12-16', changeBase: 11 }, []);
+  assert.deepEqual([before.twdNum, before.tone, before.pct], [24, 'none', ''], '走勢載入前只寫價格，不寫漲跌');
 });
 
 test('走勢圖回報：不同平台或不同版本的線不改頭條', () => {
