@@ -273,7 +273,7 @@
       const qty=1/* 收藏不計張數（2026-11-27）：舊資料的多張也只算一張 */,prices=Object.hasOwn(pricesById,id)&&pricesById[id]||[],counted=[];let needsFinish=false,reason='';
       const itemCost=Number.isInteger(rawCost)&&rawCost>0?rawCost:0;
       if(itemCost>0){cost.total+=itemCost;cost.entries++}
-      const shop=['','normal','holo'].includes(finishKey(finish))&&shopById?.get(id); // 鞋店只配對一般版，選了反閃等版本就不能用
+      const shop=['','normal'].includes(finishKey(finish))&&shopById?.get(id); // 鞋店只配對一般版，選了閃卡或反閃等版本就不能用
       if(condition==='SLAB')reason='slab';
       else if(shop)counted.push({provider:'snkrdunk',price:shop,qty});
       else if(!prices.length)reason='none';

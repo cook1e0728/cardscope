@@ -347,7 +347,7 @@ test('C1 後端: /api/search 回應在有參考價時附帶 referencePrice', asy
         return new Response(JSON.stringify([{
           card_id: cardId,
           provider: 'tcgplayer',
-          variant: 'tcgapi-holofoil',
+          variant: 'tcgcsv-holofoil',
           amount: 250,
           currency: 'USD',
           snapshot_date: '2026-12-01',
@@ -358,7 +358,7 @@ test('C1 後端: /api/search 回應在有參考價時附帶 referencePrice', asy
         });
       }
       if (path.endsWith('/rpc/price_reference_prior')) {
-        return new Response(JSON.stringify([{ card_id: cardId, provider: 'tcgplayer', variant: 'tcgapi-holofoil', currency: 'USD', amount: 200, snapshot_date: '2026-11-24' }]), {
+        return new Response(JSON.stringify([{ card_id: cardId, provider: 'tcgplayer', variant: 'tcgcsv-holofoil', currency: 'USD', amount: 200, snapshot_date: '2026-11-24' }]), {
           status: 200,
           headers: { 'Content-Type': 'application/json' }
         });

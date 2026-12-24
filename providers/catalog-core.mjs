@@ -520,15 +520,50 @@ export function detailPriceIds(data, id) {
   return [...new Set([id, ...(data.printings || []).map(p => p.cardId), data.id].filter(Boolean).map(String))];
 }
 
+export const isRetiredPriceVariant = variant => /^tcgapi-/i.test(String(variant || ''));
+
+const PRICE_VARIANT_RANK = {
+  normal: 0,
+  holo: 1,
+  reverse: 2,
+  holofoil: 3,
+  unlimited: 4,
+  'unlimited-holofoil': 5,
+  'tcgcsv-normal': 6,
+  'tcgcsv-holofoil': 7,
+  'tcgcsv-unlimited': 8,
+  'tcgcsv-unlimited-holofoil': 9,
+  'reverse-holofoil': 10,
+  'tcgcsv-reverse-holofoil': 11
+};
+
+export function priceVariantRank(rawVariant) {
+  const value = String(rawVariant || '');
+  if (Object.hasOwn(PRICE_VARIANT_RANK, value)) return PRICE_VARIANT_RANK[value];
+  return value === '' ? 13 : 12;
+}
+
+export function searchReferenceCardId(card, region = 'ALL') {
+  if (!card) return null;
+  const printings = Array.isArray(card.printings) ? card.printings : [];
+  const wanted = region && String(region).toUpperCase() !== 'ALL' ? String(region).toUpperCase() : null;
+  if (wanted) {
+    const matched = printings.find(p => String(p?.region || '').toUpperCase() === wanted && p?.cardId);
+    if (matched) return String(matched.cardId);
+    return String(card.region || '').toUpperCase() === wanted && card.id ? String(card.id) : null;
+  }
+  if (card.id && printings.some(p => String(p?.cardId || '') === String(card.id))) return String(card.id);
+  return printings[0]?.cardId ? String(printings[0].cardId) : (card.id ? String(card.id) : null);
+}
+
 export function applyVersionReferencePrices(data, id, priced) {
   const byId = new Map((priced || []).filter(row => row.referencePrice).map(row => [String(row.id), row.referencePrice]));
   const printings = data.printings || [];
   data.printings = printings.map(p => (byId.has(String(p.cardId)) ? { ...p, referencePrice: byId.get(String(p.cardId)) } : p));
-  const ordered = [String(id), ...printings.filter(p => p.region === 'JP').map(p => String(p.cardId)), ...detailPriceIds(data, id)];
-  const cardId = ordered.find(key => byId.has(key));
-  if (!cardId) return data;
-  const region = printings.find(p => String(p.cardId) === cardId)?.region || data.region || null;
-  data.referencePrice = { ...byId.get(cardId), cardId, ...(region ? { region } : {}) };
+  const ownId = String(id);
+  if (!byId.has(ownId)) return data;
+  const region = printings.find(p => String(p.cardId) === ownId)?.region || data.region || null;
+  data.referencePrice = { ...byId.get(ownId), cardId: ownId, ...(region ? { region } : {}) };
   return data;
 }
 
@@ -536,12 +571,15 @@ export function referencePriceFromRow(row) {
   const amount = Number(row?.amount);
   const date = String(row?.snapshot_date || '').slice(0, 10);
   const usd = row?.currency === 'USD';
-  if (!row?.card_id || !Number.isFinite(amount) || amount <= 0 || !(row.currency === 'EUR' || usd) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const rawVariant = String(row?.variant || '');
+  if (!row?.card_id || isRetiredPriceVariant(rawVariant) || !Number.isFinite(amount) || amount <= 0 || !(row.currency === 'EUR' || usd) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const isTcgcsv = usd && /^tcgcsv-/i.test(rawVariant);
   return {
     amount,
     currency: row.currency,
     source: usd ? 'tcgplayer' : 'cardmarket',
-    variant: usd ? String(row.variant || '').replace(/^tcg(api|csv)-/, '') : row.variant || '',
+    variant: isTcgcsv ? rawVariant.replace(/^tcgcsv-/i, '') : rawVariant,
+    ...(isTcgcsv ? { rawVariant } : {}),
     observedAt: row.observed_at || `${date}T00:00:00.000Z`,
     snapshotDate: date
   };
@@ -1390,8 +1428,9 @@ export function priceHistoryCardIds(card, requestedId) {
 const VERSION_REGION_ORDER = ['JP', 'TW', 'US', 'KR', 'ASIA'];
 const SNAPSHOT_SOURCE_NAMES = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' };
 
-export function buildVersionPrices(card, records = [], snapshotCards = [], { fx = null } = {}) {
+export function buildVersionPrices(card, records = [], snapshotCards = [], { fx = null, sharedIds = [] } = {}) {
   const printings = new Map();
+  const shared = new Set((sharedIds || []).map(String));
   for (const p of card?.printings || []) if (p?.cardId && !printings.has(p.cardId)) printings.set(p.cardId, p);
   if (!printings.size && card?.id) printings.set(card.id, { cardId: card.id, region: card.region, language: card.language, localCardNumber: card.officialCardNumber });
   const perRegion = new Map();
@@ -1405,7 +1444,7 @@ export function buildVersionPrices(card, records = [], snapshotCards = [], { fx 
     .sort((a, b) => order(a.region) - order(b.region) || compareAscii(String(a.localCardNumber || ''), String(b.localCardNumber || '')) || compareAscii(String(a.cardId), String(b.cardId)))
     .map(p => {
       const live = perRegion.get(p.region || '') === 1
-        ? (records || []).filter(r => r?.region === p.region && r.confidence !== 'unreliable' && Number.isFinite(Number(r.amount))).map(r => ({
+        ? (records || []).filter(r => r?.region === p.region && r.confidence !== 'unreliable' && !(r.market === 'Cardmarket' && shared.has(String(r.cardId || p.cardId))) && Number.isFinite(Number(r.amount))).map(r => ({
             provider: r.provider,
             source: r.provider === 'yuyutei' ? '遊々亭' : (r.market || r.provider),
             priceType: r.priceType,
@@ -1419,7 +1458,7 @@ export function buildVersionPrices(card, records = [], snapshotCards = [], { fx 
         : [];
       const has = new Set(live.filter(r => r.priceType === 'market').map(r => `${r.source}|${r.variant}`));
       const snapshot = (snapshots.get(p.cardId) || [])
-        .filter(r => !r.stale && SNAPSHOT_SOURCE_NAMES[r.provider] && !has.has(`${SNAPSHOT_SOURCE_NAMES[r.provider]}|${r.variant || ''}`))
+        .filter(r => !r.stale && !isRetiredPriceVariant(r.rawVariant || r.variant) && !(r.provider === 'cardmarket' && shared.has(String(p.cardId))) && SNAPSHOT_SOURCE_NAMES[r.provider] && !has.has(`${SNAPSHOT_SOURCE_NAMES[r.provider]}|${r.variant || ''}`))
         .map(r => ({
           provider: r.provider,
           source: SNAPSHOT_SOURCE_NAMES[r.provider],

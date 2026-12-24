@@ -314,19 +314,15 @@ test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資�
   assert.deepEqual([...others], ['美國 TCGplayer NT$ 1,152', '歐洲 Cardmarket 日版 NT$ 66']);
 });
 
-test('各版本參考價：過濾明顯錯誤的極低價（NT$1 對上 NT$900 級），日版正常低價保留', () => {
-  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
-  assert.deepEqual(JSON.parse(h.run(`JSON.stringify([1,322,918,1355].map(plausibleTwdFilter([1,322,322,918,1006,1355])))`)), [false, true, true, true]);
-  assert.deepEqual(JSON.parse(h.run(`JSON.stringify([66,929].map(plausibleTwdFilter([929,1152,66])))`)), [true, true], '日版約美版 7% 仍保留');
-  assert.equal(h.run('plausibleTwdFilter([5])(5)'), true, '只有一筆時無從比較，照常顯示');
+test('各版本參考價：已移除跨版本中位數篩選，各版本價格互不影響', () => {
+  assert.doesNotMatch(ui, /plausibleTwdFilter/, '不得以跨平台／跨版本中位數互相過濾價格');
   assert.match(ui, /fillVersionPrices\(box,m,c\)/, '市場資料回來後填入版本切換的價格');
 });
 
-test('頭條參考價：參考價本身是極低異常值時改用其他合理市場價', () => {
+test('頭條參考價：絕不跨地區借價，無本版價格時回傳 null', () => {
   const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
-  const r = JSON.parse(h.run(`JSON.stringify(headlineFromCardMarket({game:'pokemon',referencePrice:null,printings:[]},{records:[{priceType:'market',priceTwd:1,region:'JP',market:'Cardmarket'},{priceType:'market',priceTwd:918,region:'US',market:'Cardmarket'},{priceType:'market',priceTwd:1355,region:'US',market:'TCGplayer'}]},'JP'))`));
-  assert.equal(r.twdNum, 918, '日版 NT$1 被略過，改顯示美版並標出地區');
-  assert.equal(r.region, 'US');
+  const r = JSON.parse(h.run(`JSON.stringify(headlineFromCardMarket({game:'pokemon',referencePrice:null,printings:[]},{records:[{priceType:'market',priceTwd:918,region:'US',market:'Cardmarket'},{priceType:'market',priceTwd:1355,region:'US',market:'TCGplayer'}]},'JP'))`));
+  assert.equal(r, null, '看日版時不可借美版價格當主價格');
 });
 
 // ADR 0074：台版、日版和美版共用一個卡片 ID。走完整個 openCard，才測得到「實際選到哪個版本」
@@ -341,16 +337,25 @@ const headlineOf = async (game, regions, region, shop) => {
 const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, withShop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
 const usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約\u00a0NT\$\u00a023,770 · <span class="nowrap">12-24<\/span> 更新<\/div>$/;
 
-test('台美共用 ID：看台版或亞洲版時主價格仍寫沒有價格，下面另列一行美版市價', async () => {
-  for (const region of [undefined, 'all', 'TW', 'ASIA']) {
+test('台美共用 ID：看台版寫「目前沒有台版價格」並另列日版鞋店與美版市價；看亞洲版不套用日本鞋店價', async () => {
+  for (const region of [undefined, 'all', 'TW']) {
     const out = await headlineOf('dragonball-fw', ['TW', 'US', 'ASIA'], region, usOnly);
-    assert.match(out, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/, String(region));
+    assert.match(out, /^<p class="dhp-empty">目前沒有台版價格<\/p>/, String(region));
     assert.match(out, usLine);
     assert.doesNotMatch(out, /dhp-amount/);
   }
-  // 卡牆選亞洲版時照舊選台版，日本鞋店價才不會跟著消失
+  const asiaUsOnly = await headlineOf('dragonball-fw', ['TW', 'US', 'ASIA'], 'ASIA', usOnly);
+  assert.match(asiaUsOnly, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/);
+  assert.match(asiaUsOnly, usLine);
+  // 航海王看台版時：主價格寫目前沒有台版價格，日版鞋店價與美版市價各自另列一行；看亞洲版絕不套用日本鞋店價
+  const twWithShop = await headlineOf('onepiece', ['TW', 'US', 'ASIA'], 'TW', withShop);
+  assert.match(twWithShop, /^<p class="dhp-empty">目前沒有台版價格<\/p>/);
+  assert.match(twWithShop, /日版成交行情（SNKRDUNK A 品）/);
+  assert.match(twWithShop, usLine);
+  assert.doesNotMatch(twWithShop, /dhp-amount/);
   const asia = await headlineOf('onepiece', ['TW', 'US', 'ASIA'], 'ASIA', withShop);
-  assert.match(asia, /NT\$ 2,000<[^]*這是日版的價格，不是亞洲日文版價格/);
+  assert.match(asia, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/);
+  assert.doesNotMatch(asia, /NT\$ 2,000|SNKRDUNK/, '亞洲版絕不可套用日本鞋店價');
   assert.match(asia, usLine);
 });
 
@@ -389,7 +394,7 @@ test('價格讀取失敗寫「暫時讀不到」並可重試，不寫成沒有�
   down = false;
   await slot().querySelector('[data-detail-price-retry]').onclick();
   await tick();
-  assert.match(slot().innerHTML, /目前沒有價格紀錄[^]*美版市價（TCGplayer）/);
+  assert.match(slot().innerHTML, /目前沒有台版價格[^]*美版市價（TCGplayer）/);
 });
 
 // ADR 0075：同一張英文卡的蓋章、特殊閃、大尺寸版本只列在這張卡的美版裡，價格不進主價格。

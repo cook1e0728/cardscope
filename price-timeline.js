@@ -30,21 +30,33 @@
     }
     return [...byDate.values()].sort((a,b)=>a.time-b.time);
   }
-  const findRecord=(records,item,type)=>records.find(r=>r.priceType===type&&r.market===SOURCES[item.provider]?.market&&(r.variant||'')===(item.variant||'')&&(!r.cardId||r.cardId===item.cardId));
-  // 純函式：API 回應 → 可選的線。重複走勢併成一個選項；已停更的來源（例如只記到某天的 TCGplayer）在有其他線時不列。
+  const isTcgcsvItem=item=>item?.channel==='tcgcsv'||/^tcgcsv-/i.test(String(item?.rawVariant||''));
+  const findRecord=(records,item,type)=>records.find(r=>r.priceType===type&&r.market===SOURCES[item.provider]?.market&&(r.variant||'')===(item.variant||'')&&(item.cardId?Boolean(r.cardId)&&String(r.cardId)===String(item.cardId):!r.cardId)&&!(isTcgcsvItem(item)&&r.provider==='tcgdex'));
+  const matchesPreferred=(line,pref)=>{
+    if(!pref)return false;
+    if(pref.provider&&line.provider!==pref.provider)return false;
+    if(pref.cardId&&String(line.cardId||'')!==String(pref.cardId))return false;
+    if(pref.rawVariant&&line.rawVariant&&line.rawVariant!==pref.rawVariant)return false;
+    if(pref.variant&&!line.variants.includes(pref.variant))return false;
+    return true;
+  };
+  // 純函式：API 回應 → 可選的線。重複走勢併成一個選項；已停更的來源在有其他線時不列，但絕不刪掉頭條正在顯示的那條線（preferredLine）。
   function model(history,market,options={}){
-    const records=Array.isArray(market?.records)?market.records:[],find=(item,type)=>findRecord(records,item,type);
+    const records=Array.isArray(market?.records)?market.records:[],find=(item,type)=>findRecord(records,item,type),pref=options.preferredLine||null;
     let lines=(Array.isArray(history?.series)?history.series:[]).map(item=>{
       const current=find(item,'market'),low=find(item,'listing'),points=linePoints(item,current),amount=Number(points.at(-1)?.amount),lowAmount=Number(low?.amount);
       const fx=Number(history?.meta?.exchangeRates?.rates?.[item.currency]),rate=fx>0?fx:Number(current?.priceTwd)/Number(current?.amount),average=value=>Number(value)>=MIN_LOW&&rate>0?Math.round(Number(value)*rate):null;
-      return {avg7:average(current?.avg7),avg30:average(current?.avg30),cardId:item.cardId,region:item.region,provider:item.provider,variants:[item.variant||''],points,low:low&&lowAmount>=MIN_LOW&&low.priceTwd!=null?Number(low.priceTwd):null,gap:low&&lowAmount>=MIN_LOW&&amount/lowAmount>=GAP_RATIO?Math.round(amount/lowAmount):0,currency:item.currency,observedAt:current?.observedAt||null};
+      const rawVariant=item.rawVariant||item.variant||'',channel=item.channel||(isTcgcsvItem(item)?'tcgcsv':'');
+      return {avg7:average(current?.avg7),avg30:average(current?.avg30),cardId:item.cardId,region:item.region,provider:item.provider,variants:[item.variant||''],rawVariant,channel,points,low:low&&lowAmount>=MIN_LOW&&low.priceTwd!=null?Number(low.priceTwd):null,gap:low&&lowAmount>=MIN_LOW&&amount/lowAmount>=GAP_RATIO?Math.round(amount/lowAmount):0,currency:item.currency,observedAt:current?.observedAt||null};
     }).filter(line=>line.points.length);
-    if(lines.some(line=>line.points.length>=2))lines=lines.filter(line=>line.points.length>=2);
+    if(lines.some(line=>line.points.length>=2))lines=lines.filter(line=>line.points.length>=2||matchesPreferred(line,pref));
     const newest=Math.max(...lines.map(line=>line.points.at(-1).time),0);
-    lines=lines.filter(line=>newest-line.points.at(-1).time<STALE_DAYS*DAY_MS);
+    lines=lines.filter(line=>newest-line.points.at(-1).time<STALE_DAYS*DAY_MS||matchesPreferred(line,pref));
     const merged=new Map();
-    for(const line of lines){const key=JSON.stringify([line.cardId,line.provider,line.points.map(p=>[p.time,p.twd])]),same=merged.get(key);if(same)same.variants.push(...line.variants);else merged.set(key,line)}
+    for(const line of lines){const key=JSON.stringify([line.cardId,line.provider,line.channel||'',line.points.map(p=>[p.time,p.twd])]),same=merged.get(key);if(same)same.variants.push(...line.variants);else merged.set(key,line)}
     const out=[...merged.values()],regions=new Set(out.map(line=>line.region)),sources=new Set(out.map(line=>line.provider));
+    const prefIndex=pref?out.findIndex(line=>matchesPreferred(line,pref)):-1;
+    if(prefIndex>0){const [chosen]=out.splice(prefIndex,1);out.unshift(chosen)}
     const showRegion=(region,set,cardRegion)=>Boolean(region)&&(set.size>1||(Boolean(cardRegion)&&region!==cardRegion));
     for(const line of out){
       const variant=line.variants.map(v=>v&&(options.variantLabel?options.variantLabel(v):v)).filter(Boolean).join('／');
@@ -269,7 +281,7 @@
       // 期間內有單筆 3 倍以上的跳動時，起點或終點多半是來源的異常值（例：噴火龍 10-19 記成 €0.02），漲跌幅不可信就不顯示，改寫一句說明（tone 'unsure'）
       const tone=line.days.length<2?'none':biggestJump(line.days.slice(start))?'unsure':pct<0.5?'flat':diff>0?'up':'down';
       const regionName=line.region&&options.regionLabel?options.regionLabel(line.region):(line.region||'');
-      options.onHeadline({twd:ntd(lastDay.twd),twdNum:lastDay.twd,tone,pct:tone==='up'||tone==='down'?(pct<10?pct.toFixed(1):String(Math.round(pct))):'',provider:line.provider,market:SOURCES[line.provider]?.market||line.provider||'',region:line.region||'',regionName,cardId:line.cardId||'',variant:line.variants?.[0]||'',date:md(lastDay.time)});
+      options.onHeadline({twd:ntd(lastDay.twd),twdNum:lastDay.twd,tone,pct:tone==='up'||tone==='down'?(pct<10?pct.toFixed(1):String(Math.round(pct))):'',provider:line.provider,market:SOURCES[line.provider]?.market||line.provider||'',region:line.region||'',regionName,cardId:line.cardId||'',variant:line.variants?.[0]||'',...(line.channel?{rawVariant:line.rawVariant||'',channel:line.channel}:{}),date:md(lastDay.time)});
     }
     function setRange(days){stop();start=days?Math.max(0,last()-days):0;if(pin!=null&&pin<start)pin=null;$('range').min=start;listEvents();select(index);emitHeadline();moveView(start)}
     function setLine(next){

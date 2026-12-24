@@ -122,7 +122,9 @@ import {
   onePieceImageTarget,
   pokemonProductNameZh,
   dropCopiedReversePrices,
+  isRetiredPriceVariant,
   priceHistoryCardIds,
+  priceVariantRank,
   productFeedMeta,
   providerStatusFromEnv,
   rarityCanonicalCode,
@@ -131,6 +133,7 @@ import {
   readBoundedBytes,
   referenceChange,
   referencePriceFromRow,
+  searchReferenceCardId,
   detailPriceIds,
   applyVersionReferencePrices,
   regionLabel,
@@ -400,10 +403,11 @@ async function loadReferencePrices(ids,{prior=false}={}){
   }catch(error){prices.failed=true;console.error('reference price lookup failed; cards go out without it',error.message)}
   return prices;
 }
-async function attachReferencePrices(cards){
-  const prices=await loadReferencePrices((cards||[]).map(card=>card.id),{prior:true});
+async function attachReferencePrices(cards,{region=null}={}){
+  const idOf=card=>(region?searchReferenceCardId(card,region):card.id);
+  const prices=await loadReferencePrices((cards||[]).map(idOf).filter(Boolean),{prior:true});
   let rates={};if(prices.size){try{rates=(await getTwdRates()).rates||{}}catch(error){console.error('reference price fx failed',error.message)}}
-  for(const card of cards||[]){const price=prices.get(card.id),rate=Number(rates[price?.currency]);if(price)card.referencePrice=rate>0?{...price,amountTwd:Math.round(price.amount*rate)}:price}
+  for(const card of cards||[]){const lookupId=idOf(card),price=lookupId?prices.get(lookupId):null,rate=Number(rates[price?.currency]);if(price){const extra=lookupId!==card.id?{cardId:lookupId}:{};card.referencePrice=rate>0?{...price,...extra,amountTwd:Math.round(price.amount*rate)}:{...price,...extra}}}
   // 查詢逾時或失敗時標記，呼叫端就不讓瀏覽器快取這份沒有價格的回應
   return Object.assign(cards,{referenceFailed:!!prices.failed});
 }
@@ -1054,7 +1058,7 @@ async function yuyuteiMarket(card,fx){if(!supabaseConfigured()||!card.officialCa
 // Snapshots of every printing of the card (the same read as the collection valuation); a failure only means the table falls back to the live records.
 async function loadVersionSnapshots(card,fx){
   const ids=priceHistoryCardIds(card,card?.id);if(card?.game!=='pokemon'||ids.length<2||!supabaseConfigured())return [];
-  try{return buildReferencePrices(await supabaseFetch(`/price_snapshots?${new URLSearchParams(referenceQueryParams(ids))}`),ids,{fx,amountToTwd}).cards}catch(error){console.error('version price snapshots failed',error.message);return []}
+  try{const [rows,sharedIds]=await Promise.all([supabaseFetch(`/price_snapshots?${new URLSearchParams(referenceQueryParams(ids))}`),supabaseFetch('/rpc/price_products_shared',{method:'POST',body:JSON.stringify({p_ids:ids})}).catch(()=>[])]);return buildReferencePrices(rows,ids,{fx,amountToTwd,sharedIds:Array.isArray(sharedIds)?sharedIds:[]}).cards}catch(error){console.error('version price snapshots failed',error.message);return []}
 }
 async function unifiedMarket(card){
   const fx=await getTwdRates(),snapshotsPending=loadVersionSnapshots(card,fx),tasks=sourceDisplayDenied('yuyutei')?[]:[['yuyutei',()=>yuyuteiMarket(card,fx)]];
@@ -1069,7 +1073,7 @@ async function unifiedMarket(card){
   const settled=await Promise.all(tasks.map(async([source,run])=>{try{return {source,status:'ok',data:await run()}}catch(error){return {source,status:'unavailable',error:publicReason(`market source ${source} failed`,error)}}})),records=settled.flatMap(x=>Array.isArray(x.data)?x.data:[]);
   // 上游把不同的卡對到同一個 Cardmarket 商品時標出來（price_products_shared）；查不到就不標，不影響價格本身。
   let sharedPriceCardIds=[];if(card.game==='pokemon'&&supabaseConfigured()&&records.some(r=>r.market==='Cardmarket')){try{sharedPriceCardIds=(await supabaseFetch('/rpc/price_products_shared',{method:'POST',body:JSON.stringify({p_ids:priceHistoryCardIds(card,card.id)})}))||[]}catch(error){console.error('price shared lookup failed',error.message)}}
-  return {records,versions:buildVersionPrices(card,records,await snapshotsPending,{fx}),sources:settled.map(x=>({source:x.source,status:x.status,error:x.error||null,notice:x.data?.notice||null})),meta:{sharedPriceCardIds,exchangeRates:fx,priceTypes:{listing:'最低掛牌價',buyback:'店家買取／回收',market:'平台參考價',sale:'可驗證成交',user_report:'使用者回報（未驗證）'},warning:'不同價格性質不混算中位價；目前沒有可靠成交來源時，不顯示成交價或交易量。'}}
+  return {records,versions:buildVersionPrices(card,records,await snapshotsPending,{fx,sharedIds:sharedPriceCardIds}),sources:settled.map(x=>({source:x.source,status:x.status,error:x.error||null,notice:x.data?.notice||null})),meta:{sharedPriceCardIds,exchangeRates:fx,priceTypes:{listing:'最低掛牌價',buyback:'店家買取／回收',market:'平台參考價',sale:'可驗證成交',user_report:'使用者回報（未驗證）'},warning:'不同價格性質不混算中位價；目前沒有可靠成交來源時，不顯示成交價或交易量。'}}
 }
 
 // 詳細頁的價格分頁：同一張卡短時間內不重查；有來源失敗的結果不快取，下次重試。
@@ -1083,21 +1087,22 @@ const archiveStorage=createArchiveStorage(),archiveReader=createArchiveReader({s
 // 來源名稱依資料實際有的列出：TCGdex 現在不回 TCGplayer，快照裡的 TCGplayer 只到舊日期，不寫死兩個平台。
 const PRICE_SOURCE_LABELS={cardmarket:'Cardmarket',tcgplayer:'TCGplayer'};
 const priceHistoryNote=series=>{const names=[...new Set((series||[]).map(x=>PRICE_SOURCE_LABELS[x.provider]).filter(Boolean))];return `參考價為${names.length?` ${names.join('／')} 的`:''}平台參考價（經 TCGdex 轉供），不是成交價或台灣行情；新台幣以今日匯率換算，歷史點位不代表當時匯率。`};
-// TCG API、TCGCSV 轉來的 TCGplayer 價（variant 'tcgapi-…'、'tcgcsv-…'）在這裡去掉前綴，前端才對得到 market 紀錄、翻得出中文版本名；和 referencePriceFromRow 一致。
-function buildPriceHistory(rows,{card,requestedId,fx,now=Date.now()}){
-  const groups=new Map(),regionOf=cardId=>(card?.printings||[]).find(p=>p.cardId===cardId)?.region||(card?.id===cardId?card.region:null)||null;
-  for(const row of dropCopiedReversePrices(rows)){const amount=Number(row.amount);if(!row?.card_id||!row.snapshot_date||!Number.isFinite(amount))continue;const variant=row.provider==='tcgplayer'?String(row.variant||'').replace(/^tcg(api|csv)-/,''):row.variant||'',key=JSON.stringify([row.card_id,row.provider,variant,row.currency]);let group=groups.get(key);if(!group){group={cardId:row.card_id,region:regionOf(row.card_id),provider:row.provider,variant,currency:row.currency,points:[]};groups.set(key,group)}group.points.push({date:String(row.snapshot_date).slice(0,10),amount,amountTwd:amountToTwd(amount,row.currency,fx),observedAt:row.observed_at||null})}
+// 保留原始 variant 前綴區隔資料管道（tcgcsv-* 與 TCGdex 不混縫在同一條走勢線；停用來源 tcgapi-* 已排除）；排序對齊 price_reference_best。
+function buildPriceHistory(rows,{card,requestedId,fx,now=Date.now(),sharedIds=[]}){
+  const groups=new Map(),shared=new Set((sharedIds||[]).map(String)),regionOf=cardId=>(card?.printings||[]).find(p=>p.cardId===cardId)?.region||(card?.id===cardId?card.region:null)||null;
+  for(const row of dropCopiedReversePrices(rows)){const amount=Number(row.amount),rawVariant=String(row?.variant||'');if(!row?.card_id||!row.snapshot_date||!Number.isFinite(amount)||isRetiredPriceVariant(rawVariant))continue;if(row.provider==='cardmarket'&&shared.has(String(row.card_id)))continue;const isTcgcsv=row.provider==='tcgplayer'&&/^tcgcsv-/i.test(rawVariant),variant=isTcgcsv?rawVariant.replace(/^tcgcsv-/i,''):rawVariant,key=JSON.stringify([row.card_id,row.provider,rawVariant,row.currency]);let group=groups.get(key);if(!group){group={cardId:row.card_id,region:regionOf(row.card_id),provider:row.provider,variant,...(isTcgcsv?{rawVariant,channel:'tcgcsv'}:{}),currency:row.currency,points:[]};groups.set(key,group)}group.points.push({date:String(row.snapshot_date).slice(0,10),amount,amountTwd:amountToTwd(amount,row.currency,fx),observedAt:row.observed_at||null})}
   const series=[...groups.values()].map(g=>({...g,points:g.points.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}));
-  const cmp=(x,y)=>x<y?-1:x>y?1:0;series.sort((a,b)=>(b.cardId===requestedId)-(a.cardId===requestedId)||b.points.length-a.points.length||cmp(b.points.at(-1).date,a.points.at(-1).date)||cmp(a.cardId+a.provider+a.variant,b.cardId+b.provider+b.variant));
+  const freshCutoff=new Date(now-14*86400000).toISOString().slice(0,10),isFresh=g=>(g.points.at(-1)?.date>=freshCutoff?1:0),regionOrder=['JP','US','TW','KR','ASIA'],regionRank=r=>{const i=regionOrder.indexOf(r);return i<0?regionOrder.length:i};
+  const cmp=(x,y)=>x<y?-1:x>y?1:0;series.sort((a,b)=>(b.cardId===requestedId)-(a.cardId===requestedId)||isFresh(b)-isFresh(a)||regionRank(a.region)-regionRank(b.region)||(a.provider!=='cardmarket')-(b.provider!=='cardmarket')||priceVariantRank(a.rawVariant??a.variant)-priceVariantRank(b.rawVariant??b.variant)||cmp(a.cardId+a.provider+(a.rawVariant??a.variant),b.cardId+b.provider+(b.rawVariant??b.variant)));
   const from=new Date(now-PRICE_HISTORY_DAYS*86400000).toISOString().slice(0,10);return {series,meta:{exchangeRates:fx,note:priceHistoryNote(series),windowDays:PRICE_HISTORY_DAYS,from,events:marketEventsFor(card?.game,from,now),generatedAt:new Date(now).toISOString()}};
 }
 async function loadPriceHistory(card,requestedId){
   const ids=priceHistoryCardIds(card,requestedId),from=new Date(Date.now()-PRICE_HISTORY_DAYS*86400000).toISOString().slice(0,10);
-  const [rows,fx]=await Promise.all([supabaseFetchAll(`/price_snapshots?${new URLSearchParams({select:'card_id,provider,variant,currency,snapshot_date,amount,observed_at',card_id:`in.(${ids.map(id=>`"${id.replaceAll('"','')}"`).join(',')})`,snapshot_date:`gte.${from}`,order:'card_id.asc,provider.asc,variant.asc,snapshot_date.asc'})}`),getTwdRates()]);
+  const [rows,fx,sharedIds]=await Promise.all([supabaseFetchAll(`/price_snapshots?${new URLSearchParams({select:'card_id,provider,variant,currency,snapshot_date,amount,observed_at',card_id:`in.(${ids.map(id=>`"${id.replaceAll('"','')}"`).join(',')})`,snapshot_date:`gte.${from}`,order:'card_id.asc,provider.asc,variant.asc,snapshot_date.asc'})}`),getTwdRates(),card?.game==='pokemon'&&supabaseConfigured()?supabaseFetch('/rpc/price_products_shared',{method:'POST',body:JSON.stringify({p_ids:ids})}).catch(()=>[]):Promise.resolve([])]);
   // 先讀資料庫再讀封存：封存器是先寫封存、驗證、才刪資料庫的列，這個順序下兩邊至少有一邊有那一列，重複的列以主鍵去除。
   // 封存讀取失敗時退回只有資料庫的列（最近 30 天仍可畫），標 meta.archiveUnavailable，且只快取一分鐘；不假裝是完整資料。
   let archived=[],archiveUnavailable=false;try{archived=await archiveReader.rowsFor(ids,{from})}catch(error){archiveUnavailable=true;console.error('price archive unavailable',error.message)}
-  const body=buildPriceHistory(mergeSnapshotRows(rows,archived),{card,requestedId,fx});body.meta.events=mergeMarketEvents(body.meta.events,(await loadCatalogEvents().catch(()=>[])).filter(event=>event.game===card?.game&&event.date>=from));if(archiveUnavailable)body.meta.archiveUnavailable=true;return body;
+  const body=buildPriceHistory(mergeSnapshotRows(rows,archived),{card,requestedId,fx,sharedIds:Array.isArray(sharedIds)?sharedIds:[]});body.meta.events=mergeMarketEvents(body.meta.events,(await loadCatalogEvents().catch(()=>[])).filter(event=>event.game===card?.game&&event.date>=from));if(archiveUnavailable)body.meta.archiveUnavailable=true;return body;
 }
 // 一小時快取（以請求的卡片 ID 為鍵、合併同時的請求）；失敗不快取。
 function priceHistoryCached(card,requestedId){const hit=priceHistoryCache.get(requestedId);if(hit&&(hit.pending||Date.now()-hit.at<PRICE_HISTORY_TTL_MS))return hit.promise;const entry={pending:true,at:0,promise:null};entry.promise=loadPriceHistory(card,requestedId).then(value=>{entry.pending=false;entry.at=Date.now()-(value.meta?.archiveUnavailable?PRICE_HISTORY_TTL_MS-60000:0);return value},error=>{priceHistoryCache.delete(requestedId);throw error});priceHistoryCache.set(requestedId,entry);while(priceHistoryCache.size>PRICE_HISTORY_CACHE_MAX)priceHistoryCache.delete(priceHistoryCache.keys().next().value);return entry.promise}
@@ -1392,7 +1397,7 @@ const handleRequest=async(req,res)=>{
       else if(total===0){const trimmed=searchName.replace(/\s+[A-Za-z]$/,'');if(trimmed&&trimmed!==searchName)try{const base=await searchCatalogDatabase(trimmed,regionParam,1);if(base.cards.length)suggestion={q:trimmed,reason:'去掉結尾的單一字母'}}catch(error){console.error('search suggestion failed',error.message)}}
       // Still nothing (typo?): offer the closest card name; an IP name that has no cards of its own (排球少年) is not a typo.
       if(total===0&&!suggestion&&!gameHint&&!otherRegion)suggestion=await suggestCardName(searchName,region);
-      if(!suggestOnly&&data.length){const pokemonCards=data.filter(card=>card?.game==='pokemon');if(pokemonCards.length)await attachReferencePrices(pokemonCards)}
+      if(!suggestOnly&&data.length){const pokemonCards=data.filter(card=>card?.game==='pokemon');if(pokemonCards.length)await attachReferencePrices(pokemonCards,{region:regionParam})}
       const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(aliasExpanded?{aliasExpanded}:{}),...(otherRegion?{otherRegion}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
     }catch(error){
       console.error('catalog search failed',error.message);
@@ -1471,7 +1476,7 @@ const priceArchive=createPriceArchiveController({db:supabaseFetch,storage:archiv
 let sitemapWarm=null,coverageWarm=null;
 server.listen(port,()=>{
   if(supabaseConfigured()){pageStats.start();cardHot.start()}
-  if(supabaseConfigured()&&process.env.CATALOG_WARM_ON_START!=='false'){priceSnapshot.start();priceArchive.start();tcgapiPricing.start()}
+  if(supabaseConfigured()&&process.env.CATALOG_WARM_ON_START!=='false'){priceSnapshot.start();priceArchive.start()}
   console.log(`CardScope is running at http://localhost:${server.address()?.port ?? port}`);
   // Load the catalog and product feed now so the first visitor after a deploy does not wait 2-4 s for them.
   if(process.env.CATALOG_WARM_ON_START!=='false'&&supabaseConfigured()){loadCatalog().catch(error=>console.error('catalog warm-up failed',error.message));loadCatalogHealth().catch(error=>console.error('health warm-up failed',error.message));loadProductSets().catch(error=>console.error('product warm-up failed',error.message));loadTrendSnapshot().catch(error=>console.error('trend warm-up failed',error.message));loadPriceMovers().catch(error=>console.error('price movers warm-up failed',error.message));loadPackPrizes().catch(error=>console.error('pack prizes warm-up failed',error.message));
