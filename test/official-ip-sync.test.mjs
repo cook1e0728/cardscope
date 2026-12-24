@@ -270,7 +270,7 @@ test('黑白雙翼推廣卡：各彈自己的 PR 卡、官方重編 ID、英文�
   assert.equal(runs.at(-1).body.status, 'completed');
 });
 
-const enSync = ({ index, page2, page1 = weissEnItem('BD/W47-PE01', 'Other work', 'PR') + weissEnItem('BTR/BCS2425-03', 'With 4 of Us!', 'PR') }) => {
+const enSync = ({ index, page2, own = weissEnItem('BTR/W107-PE01', 'Hitori', 'PR'), ownPages = 'var max_page = 1;', page1 = weissEnItem('BD/W47-PE01', 'Other work', 'PR') + weissEnItem('BTR/BCS2425-03', 'With 4 of Us!', 'PR') }) => {
   const urls = [];
   const fetchJson = async url => url.endsWith('/filter-options') ? { expansions: [{ id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' }, noPromoExpansion] }
     : url.includes('expansion=13&') ? noPromoItems : { items: [{ id: 82001, card_number: 'BTR/W107-101', card_name: 'ちみキャラ', rare: 'PR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
@@ -278,7 +278,7 @@ const enSync = ({ index, page2, page1 = weissEnItem('BD/W47-PE01', 'Other work',
     urls.push(url);
     if (url.endsWith('/cardlist/')) return index;
     if (url.includes('cardsearch_ex')) return page2;
-    if (url.endsWith('expansion=221')) return `var max_page = 1;${weissEnItem('BTR/W107-PE01', 'Hitori', 'PR')}`;
+    if (url.endsWith('expansion=221')) return `${ownPages}${own}`;
     if (url.endsWith('expansion=3')) return `var max_page = 2;${page1}`;
     return enPromoPage;
   };
@@ -294,6 +294,60 @@ test('黑白雙翼英文推廣卡：讀完共用的 PR Card 全部頁面，只�
   assert.deepEqual(posts.map(p => [p.path.split('?')[0], p.rows.map(row => row.provider_id)]), [['/tcg_series', ['en:3:BTR/BCS2425']], ['/tcg_cards', ['en:BTR/BCS2425-03']], ['/tcg_printings', ['en:BTR/BCS2425-03', 'en:BTR/W107-E101']]]);
   assert.deepEqual([posts[0].rows[0].name_en, posts[0].rows[0].official_code], ['BOCCHI THE ROCK! PR Card', 'BTR/BCS2425'], '活動代號各作品共用，要帶作品代號才不會撞唯一鍵');
   assert.equal(posts[2].rows[1].card_id, 'weiss-82001', '日文卡已在庫裡，只掛英文版本');
+});
+
+const btrStored = {
+  '/tcg_series': [{ id: 'weiss-bocchi-the-rock-w107' }, { id: 'weiss-bocchi-the-rock-bcs2425', official_code: 'BCS2425' }],
+  '/tcg_cards': [{ id: 'weiss-82001', name_en: '人工改過的名稱' }, { id: 'weiss-en-btr/w107-pe01', name_en: 'Hitori' }, { id: 'weiss-en-btr/bcs2425-03', name_en: 'With 4 of Us!' }],
+  '/tcg_printings': [{ id: 'a', provider_id: '82001' }, ...[['BTR/W107-PE01', 'w107'], ['BTR/BCS2425-03', 'bcs2425'], ['BTR/W107-E101', 'w107']].map(([number, code]) => ({ id: number, provider_id: `en:${number}`, series_id: `weiss-bocchi-the-rock-${code}` }))]
+};
+const btrPage2 = weissEnItem('BTR/W107-E101', 'Chimi', 'PR');
+// 真資料庫會照條件過濾；mockDb 不會，這裡補上「英文名是空白」這個條件。
+const filteredDb = stored => { const mock = mockDb(stored); return { ...mock, db: async (path, options) => { const rows = await mock.db(path, options); return path.includes('name_en=is.null') && Array.isArray(rows) ? rows.filter(row => row.name_en == null) : rows; } }; };
+
+test('黑白雙翼英文推廣卡：站內已有代號 BCS2425 的舊系列時不重複新增，人工改過的英文名不覆蓋', async () => {
+  const { db, posts, patches, runs } = filteredDb(btrStored);
+  await enSync({ index: enIndex + enPromoOptions, page2: btrPage2 }).run(db);
+  assert.deepEqual([posts, patches], [[], []]);
+  assert.equal(runs.at(-1).body.status, 'completed');
+});
+
+test('黑白雙翼英文版：站內已有的英文版本少看到一張就停止並記為失敗（含作品自己的收錄彈整個讀不到）', async () => {
+  for (const [index, own, error] of [[enIndex, weissEnItem('BTR/W107-E101', 'Chimi', 'PR'), /WEISS_EN_LOST:1:BTR\/W107-PE01$/], ['', '', /WEISS_EN_LOST:1:BTR\/W107-PE01$/]]) {
+    const { db, posts, runs } = mockDb(btrStored);
+    await assert.rejects(enSync({ index: index + enPromoOptions, page2: btrPage2, own }).run(db), error);
+    assert.deepEqual(posts, []);
+    assert.equal(runs.at(-1).body.status, 'failed');
+  }
+});
+
+test('黑白雙翼英文版：讀不到 max_page，或有卡片解析不出來時停止，不當成只有一頁', async () => {
+  const broken = '<li><a href="/cardlist/?cardno=BTR/W107-E102&expansion=221">版面改了</a></li>';
+  for (const [extra, error] of [[{ ownPages: '' }, /WEISS_EN_PAGES_MISSING:221/], [{ own: weissEnItem('BTR/W107-PE01', 'Hitori', 'PR') + broken }, /WEISS_EN_CARDS_UNPARSED:221:1:1\/2/]]) {
+    const { db, posts, runs } = mockDb({});
+    await assert.rejects(enSync({ index: enIndex + enPromoOptions, page2: btrPage2, ...extra }).run(db), error);
+    assert.deepEqual(posts, []);
+    assert.equal(runs.at(-1).body.status, 'failed');
+  }
+});
+
+test('黑白雙翼英文推廣卡：作品沒有自己的英文收錄彈時，仍收共用收錄彈裡的卡', async () => {
+  const { db, posts } = mockDb({});
+  await enSync({ index: enPromoOptions, page2: btrPage2 }).run(db);
+  assert.deepEqual(posts.at(-1).rows.map(row => row.provider_id), ['82001', 'en:BTR/BCS2425-03', 'en:BTR/W107-E101']);
+});
+
+test('黑白雙翼英文版：兩部作品同一個活動代號時系列代號不同，作品自己的收錄彈也一樣', () => {
+  const series = [['bocchi-the-rock', 'BTR/BCS2526-01'], ['attack-on-titan', 'AOT/BCS2526-02']].flatMap(([key, number]) =>
+    weissEnglishRows([{ expansion: { id: '175', name: 'Own' }, cards: [{ cardNo: number, name: 'x', rarity: 'PR', image: 'https://en.ws-tcg.com/x.png' }] }], [], WEISS_TITLES.find(title => title.key === key)).series);
+  assert.deepEqual(series.map(row => [row.id, row.official_code, row.provider_id]), [['weiss-bocchi-the-rock-bcs2526', 'BTR/BCS2526', 'en:175:BTR/BCS2526'], ['weiss-attack-on-titan-bcs2526', 'AOT/BCS2526', 'en:175:AOT/BCS2526']]);
+});
+
+test('黑白雙翼英文推廣卡：日版系列還沒公開時先不寫，只記在執行紀錄', async () => {
+  const { db, posts, runs } = mockDb(btrStored);
+  await enSync({ index: enIndex + enPromoOptions, page2: btrPage2 + weissEnItem('BTR/W150-PE01', 'Future', 'PR') }).run(db);
+  assert.deepEqual(posts, []);
+  assert.deepEqual(runs.at(-1).body.metadata.enWaiting, ['BTR/W150-PE01']);
 });
 
 test('黑白雙翼英文推廣卡：官方把共用的 PR Card 標上這部作品時，仍不把別部作品的卡收進來', () => {
@@ -532,7 +586,7 @@ test('weissEnglishRows：英文版獨有的宣傳卡系列（AOT/BRO2022）補�
   assert.equal(out.series[0].id, 'weiss-attack-on-titan-bro2022');
   assert.equal(out.series[0].region, 'US');
   assert.equal(out.series[0].name_en, 'Bushiroad Promo 2022');
-  assert.equal(out.series[0].provider_id, 'en:501:BRO2022');
+  assert.equal(out.series[0].provider_id, 'en:501:AOT/BRO2022');
   // 有日版對應的卡不另建系列
   const jp = weissEnglishRows([{ expansion: { id: '239' }, cards: [{ cardNo: 'SFN/S108-E001', name: 'Frieren', rarity: 'RR', image: 'https://en.ws-tcg.com/y.png' }] }], [{ id: 'weiss-1', official_card_number: 'SFN/S108-001', series_id: 'weiss-frieren-s108' }]);
   assert.equal(jp.series.length, 0);
