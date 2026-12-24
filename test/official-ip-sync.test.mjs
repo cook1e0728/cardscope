@@ -78,9 +78,12 @@ test('官方總數與實際取得張數不同時停止，不寫入', async () =>
   assert.equal(runs.at(-1).body.status, 'failed');
 });
 
+const noPromoExpansion = { id: 13, name: 'PRカード【Sサイド】', title_name: '1' }, noPromoItems = { items: [], total: 0, page_count: 0 };
+
 test('芙莉蓮同步只讀作品編號 147 的擴充包，新系列與新卡只新增', async () => {
   const fetchJson = async url => {
-    if (url.endsWith('/filter-options')) return { expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }, { id: 1, name: 'D.C.', title_name: '1' }] };
+    if (url.endsWith('/filter-options')) return { expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }, { id: 1, name: 'D.C.', title_name: '1' }, noPromoExpansion] };
+    if (url.includes('expansion=13&')) return noPromoItems;
     assert.match(url, /expansion=563/);
     return { items: [{ id: 70000, card_number: 'SFN/S136-001', card_name: 'フリーレン', rare: 'RR', picture: 's/x.png' }], total: 1, page_count: 1 };
   };
@@ -149,12 +152,14 @@ test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip �
         expansions: [
           { id: 420, name: 'SPY×FAMILY', title_name: '130' },
           { id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' },
-          { id: 1, name: 'D.C.', title_name: '1' }
+          { id: 1, name: 'D.C.', title_name: '1' },
+          noPromoExpansion
         ]
       };
     }
     if (url.includes('expansion=420')) return { items: [{ id: 81001, card_number: 'SPY/S106-001', card_name: 'アーニャ', rare: 'RR', picture: 's/spy.png' }], total: 1, page_count: 1 };
     if (url.includes('expansion=444')) return { items: [{ id: 82001, card_number: 'BTR/W107-001', card_name: '後藤ひとり', rare: 'RR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
+    if (url.includes('expansion=13&')) return noPromoItems;
     throw new Error(`unexpected json url: ${url}`);
   };
   const fetchText = async url => {
@@ -180,6 +185,84 @@ test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip �
   assert.deepEqual(stats.metadata.titles, ['spy-family', 'bocchi-the-rock']);
   assert.equal(stats.metadata.perTitle['spy-family'].enOnlyCards, 1);
   assert.equal(stats.metadata.perTitle['bocchi-the-rock'].jpCards, 1);
+});
+
+// 官方把推廣卡放在所有作品共用的「PRカード」收錄彈，要用作品代號查。
+const promoFetch = (promos, { total } = {}) => {
+  const urls = [];
+  const fetchJson = async url => {
+    urls.push(url);
+    if (url.endsWith('/filter-options')) return { expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }, { id: 13, name: 'PRカード【Sサイド】', title_name: '1,2' }] };
+    if (url.includes('expansion=563')) return { items: [{ id: 70000, card_number: 'SFN/S136-001', card_name: 'フリーレン', rare: 'RR', picture: 's/x.png' }], total: 1, page_count: 1 };
+    const page = Number(new URL(url).searchParams.get('page'));
+    return { items: promos.slice(page - 1, page), total: total ?? promos.length, page_count: promos.length };
+  };
+  return { fetchJson, urls };
+};
+const promoItem = (id, card_number) => ({ id, card_number, card_name: '推しカード', rare: 'PR', picture: 's/pr.png' });
+const jpOnly = [{ ...WEISS_TITLES[0], enTitleId: null }];
+
+test('黑白雙翼推廣卡：用作品代號查共用的 PRカード，逐頁讀完並掛進既有系列，別部作品的卡不收', async () => {
+  const { fetchJson, urls } = promoFetch([promoItem(90001, 'SFN/S136-P01'), promoItem(90002, 'SFN/S136-P02'), promoItem(90003, 'XSFN/S99-P01')]);
+  const { db, posts } = mockDb({ '/tcg_series': [{ id: 'weiss-frieren-s136' }], '/tcg_cards': [{ id: 'weiss-70000' }, { id: 'weiss-90001' }], '/tcg_printings': [{ id: 'a', provider_id: '70000' }, { id: 'b', provider_id: '90001' }] });
+  const stats = await syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly });
+  assert.deepEqual(urls.filter(url => url.includes('expansion=13')).map(url => new URL(url).search), [1, 2, 3].map(page => `?expansion=13&keyword=SFN%2F&page=${page}`));
+  assert.deepEqual(posts.map(p => p.path.split('?')[0]), ['/tcg_cards', '/tcg_printings'], '只新增站內沒有的那張，不新增系列');
+  assert.deepEqual(posts[0].rows.map(r => [r.id, r.series_id, r.official_card_number, r.rarity]), [['weiss-90002', 'weiss-frieren-s136', 'SFN/S136-P02', 'PR']]);
+  assert.deepEqual([stats.metadata.promoCards, stats.metadata.promoWaiting, stats.metadata.officialCount], [2, [], 1]);
+});
+
+test('黑白雙翼推廣卡：所屬收錄彈還沒公開時先不寫，只記在執行紀錄', async () => {
+  const { fetchJson } = promoFetch([promoItem(90001, 'SFN/S150-P01')]);
+  const { db, posts } = mockDb({ '/tcg_series': [{ id: 'weiss-frieren-s136' }], '/tcg_cards': [{ id: 'weiss-70000' }], '/tcg_printings': [{ id: 'a', provider_id: '70000' }] });
+  const stats = await syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly });
+  assert.deepEqual(posts, []);
+  assert.deepEqual([stats.metadata.promoCards, stats.metadata.promoWaiting], [0, ['SFN/S150-P01']]);
+});
+
+test('黑白雙翼推廣卡：官方總數與取得張數不同時停止，不寫入', async () => {
+  const { fetchJson } = promoFetch([promoItem(90001, 'SFN/S136-P01')], { total: 5 });
+  const { db, posts, runs } = mockDb({ '/tcg_series': [], '/tcg_cards': [], '/tcg_printings': [] });
+  await assert.rejects(syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly }), /WEISS_PROMO_COUNT_MISMATCH:frieren:13:1\/5/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+test('黑白雙翼推廣卡：官方選項裡找不到 PRカード 時停止，不默默漏卡', async () => {
+  const fetchJson = async () => ({ expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }] });
+  const { db, posts, runs } = mockDb({});
+  await assert.rejects(syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly }), /WEISS_PROMO_EXPANSIONS_MISSING/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+const storedPromo = (id, official_card_number, series_id = 'weiss-frieren-s136') => ({ id, official_card_number, series_id, rarity: 'PR' });
+
+test('黑白雙翼推廣卡：兩個 PRカード 只改名一個時停止並記為失敗，不寫入', async () => {
+  const { fetchJson } = promoFetch([promoItem(90001, 'SFN/S136-P01')]);
+  const renamed = async url => {
+    const body = await fetchJson(url);
+    return url.endsWith('/filter-options') ? { expansions: [...body.expansions, { id: 12, name: 'プロモーションカード【Wサイド】', title_name: '1' }] } : body;
+  };
+  const { db, posts, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-90001', 'SFN/S136-P01'), storedPromo('weiss-90002', 'SFN/S136-P02')] });
+  await assert.rejects(syncWeissFrieren(db, { fetchJson: renamed, delay: 0, titles: jpOnly }), /WEISS_PROMO_LOST:1:SFN\/S136-P02$/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+test('黑白雙翼推廣卡：關鍵字查詢一律回 0 張時停止並記為失敗，不寫入', async () => {
+  const { fetchJson } = promoFetch([]);
+  const { db, posts, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-90001', 'SFN/S136-P01')] });
+  await assert.rejects(syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly }), /WEISS_PROMO_LOST:1:SFN\/S136-P01$/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+test('黑白雙翼推廣卡：各彈自己的 PR 卡、官方重編 ID、英文版卡、這次沒同步的作品都不算少', async () => {
+  const { fetchJson } = promoFetch([promoItem(90009, 'SFN/S136-P01')]);
+  const { db, runs } = mockDb({ '/tcg_cards': [storedPromo('weiss-70000', 'SFN/S136-001'), storedPromo('weiss-90001', 'SFN/S136-P01'), storedPromo('weiss-en-sfn/s136-pe01', 'SFN/S136-PE01'), storedPromo('weiss-90003', 'SPY/S106-P01', 'weiss-spy-family-s106')] });
+  await syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly });
+  assert.equal(runs.at(-1).body.status, 'completed');
 });
 
 // ---- 七龍珠超 Fusion World ----
