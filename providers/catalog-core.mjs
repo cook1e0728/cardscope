@@ -1374,6 +1374,15 @@ export function tcgdexLookups(card) {
   return [...seen.values()].slice(0, 3);
 }
 
+// 2026-12-22 前，反閃版（reverse）存的是同一天其他版本的 Cardmarket 價格；ADR 0066 之後才讀真正的反閃價。兩種畫在同一條線會變成假的大漲大跌，所以不畫舊的那幾筆。
+export const REVERSE_PRICE_FROM = '2026-12-22';
+export function dropCopiedReversePrices(rows) {
+  const key = row => JSON.stringify([row.card_id, String(row.snapshot_date).slice(0, 10), Number(row.amount)]);
+  const cardmarket = (rows || []).filter(row => row?.provider === 'cardmarket');
+  const others = new Set(cardmarket.filter(row => row.variant !== 'reverse').map(key));
+  return (rows || []).filter(row => !(row?.provider === 'cardmarket' && row.variant === 'reverse' && String(row.snapshot_date) < REVERSE_PRICE_FROM && others.has(key(row))));
+}
+
 export function priceHistoryCardIds(card, requestedId) {
   return [...new Set([requestedId, card?.id, ...(card?.printings || []).map(p => p.cardId)].filter(id => typeof id === 'string' && id))].slice(0, PRICE_HISTORY_IDS_MAX);
 }
@@ -1442,6 +1451,8 @@ export function buildPriceMovers(rows, fx, now = Date.now()) {
     const to = Number(row.to_amount);
     const change = Number(row.change_percent);
     if (!row?.card_id || !Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(change)) continue;
+    // 反閃版在 12-22 換過算法（見 dropCopiedReversePrices），跨過那天的漲跌是假的；資料庫留 16 天，2027-01-07 起沒有更早的紀錄，這行可以刪
+    if (row.variant === 'reverse' && String(row.from_date) < REVERSE_PRICE_FROM && String(row.to_date) >= REVERSE_PRICE_FROM) continue;
     (row.direction === 'up' ? up : down).push({
       cardId: row.card_id,
       name: row.name_zh || row.name_ja || row.name_en || row.card_number || row.card_id,

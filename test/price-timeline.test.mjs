@@ -45,6 +45,10 @@ test('compare text and highlights are plain and correct', () => {
   assert.equal(T.compareText(one.days[0], one.days[4]).text, '比 10-16 便宜 NT$ 346（↓ 11%）');
   assert.equal(T.compareText(one.days[0], one.days[0]).text, '這是 10-16 的起點');
   assert.equal(T.compareText(one.days[1], one.days[2]).tone, 'flat');
+  assert.match(T.compareText(one.days[0], one.days[4], one.days).text, /↓ 11%/, '沒有異常跳動照常寫');
+  assert.deepEqual(plain(T.compareText({ time: 1, twd: 100 }, { time: 3, twd: 640 }, [{ time: 1, twd: 100 }, { time: 2, twd: 1 }, { time: 3, twd: 640 }])), { tone: 'flat', text: '價格紀錄有異常，暫不顯示漲跌' });
+  assert.equal(T.compareText({ time: 1, twd: 100 }, { time: 3, twd: 100 }, [{ time: 1, twd: 100 }, { time: 2, twd: 1 }, { time: 3, twd: 100 }]).text, '價格紀錄有異常，暫不顯示漲跌', '頭尾同價、中間異常也和頭條一致');
+  assert.deepEqual(plain(T.recordRows([{ time: 1, twd: 1, amount: 0.02 }, { time: 2, twd: 5294, amount: 149.58 }], 'EUR')).map(row => row.change), ['+NT$ 5,293', '第一筆'], '單筆差 3 倍以上只寫金額');
   assert.deepEqual(plain(T.highlights(one.days, 0).map(h => h.index)), [3, 0, 4]);
   assert.deepEqual(plain(T.highlights([{ time: 0, twd: 5 }, { time: 864e5, twd: 5 }], 0)), []);
   assert.equal(T.rangeOptions(5).length, 0);
@@ -417,6 +421,16 @@ test('同期時事、這個版本的行情、每筆價格紀錄預設皆收合�
     provider: 'cardmarket', market: 'Cardmarket', region: 'US', regionName: '美版',
     cardId: 'c', variant: 'normal', date: '10-20'
   });
+  // 來源有一筆異常低價（噴火龍 10-19 記成 €0.02）：價格照樣顯示，但不說漲了幾倍；圖下仍有提醒
+  const spiky = line();
+  spiky.points[0] = { ...spiky.points[0], amount: 0.02, amountTwd: 1 };
+  const slotSpiky = makeSlot();
+  await M.load(slotSpiky, { fetchFn: async () => ({ ok: true, status: 200, json: async () => ({ series: [spiky], meta: {} }) }), market: {}, onHeadline: h => headlines.push(h) });
+  assert.deepEqual([headlines[1].twd, headlines[1].tone, headlines[1].pct], ['NT$ 2,917', 'unsure', '']);
+  assert.equal(slotSpiky.nodes.get('say').textContent, '價格紀錄有異常，暫不顯示漲跌');
+  assert.equal(slotSpiky.nodes.get('say').className, 'ptl-say flat');
+  assert.doesNotMatch(slotSpiky.nodes.get('base').innerHTML, /這段/, '圖上左上角也不寫漲跌幅');
+  assert.match(slotSpiky.nodes.get('jump').innerHTML, /可能是成交稀少/);
   const eventsHtml = slot1.nodes.get('events').innerHTML;
   assert.match(eventsHtml, /^<details class="ptl-rec-details ptl-events-details"><summary>同期時事（2）<\/summary>/);
   assert.doesNotMatch(eventsHtml, /<details[^>]*\bopen\b/, '同期時事預設收合');
