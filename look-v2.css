@@ -649,6 +649,7 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal .detail-flow-main .detail-key-facts{order:30;margin:0 0 var(--s3)}
   html.look-clean #modal .detail-flow-main .detail-headline-box{order:40;margin:0 0 var(--s4)}
   html.look-clean #modal .detail-flow-main .detail-quick-shops{order:41}
+  html.look-clean #modal .detail-flow-main .detail-versions{order:55}
   html.look-clean #modal .detail-flow-main .detail-related{order:60;margin:0 0 var(--s4);padding-top:var(--s4)}
   html.look-clean #modal .detail-flow-main [data-price-body]{order:70}
   html.look-clean #modal .detail-flow-main .dpanel-text{order:80}
@@ -1454,6 +1455,27 @@ a.load-more{width:fit-content;line-height:42px;text-align:center;text-decoration
 html.look-clean body[data-view] a.load-more{line-height:var(--btn-h,44px)}
 
 /* ===== 11. 詳細頁「你可能有興趣」分區推薦（對齊設計預覽 docs/design-previews/redesign/card.html） ===== */
+/* 同一張卡的其他版本（ADR 0075）：一列一個版本，左圖右字；欄寬夠就排兩欄 */
+html.look-clean .detail-versions{margin:0 0 var(--s4);padding-top:var(--s4);border-top:1px solid var(--v2-line)}
+html.look-clean .detail-versions h3{margin:0;font-size:var(--fs-body);font-weight:700;color:var(--v2-ink)}
+html.look-clean .detail-versions .ov-count{font-weight:500;color:var(--v2-ink-2);font-variant-numeric:tabular-nums}
+html.look-clean .detail-versions .ov-why{margin:4px 0 14px;font-size:var(--fs-sub);line-height:1.5;color:var(--v2-ink-2)}
+html.look-clean .detail-versions .ov-why span{display:block;text-wrap:pretty}
+html.look-clean .detail-versions .ov-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin:0;padding:0;list-style:none}
+html.look-clean .detail-versions li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start}
+html.look-clean .detail-versions .ov-art{display:block;width:72px;min-height:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;overflow:hidden}
+html.look-clean .detail-versions button.ov-art{cursor:zoom-in}
+html.look-clean .detail-versions button.ov-art:disabled{opacity:1;cursor:default}
+html.look-clean .detail-versions button.ov-art:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px}
+html.look-clean .detail-versions .ov-art img{display:block;width:72px;height:auto}
+html.look-clean .detail-versions .ov-missing{display:grid;place-items:center;aspect-ratio:63/88;padding:4px;text-align:center;background:var(--v2-well);color:var(--v2-ink-2);font-size:var(--fs-note);font-weight:400;line-height:1.3}
+html.look-clean .detail-versions :is(.ov-art img,.ov-missing)[hidden]{display:none}
+html.look-clean .detail-versions .ov-text{display:grid;gap:2px;min-width:0;font-size:var(--fs-14);line-height:1.4;color:var(--v2-ink)}
+html.look-clean .detail-versions .ov-text b{font-weight:600}
+html.look-clean .detail-versions .ov-note{font-size:var(--fs-sub);color:var(--v2-ink-2);overflow-wrap:anywhere}
+html.look-clean .detail-versions .ov-price{margin-top:2px;font-variant-numeric:tabular-nums}
+html.look-clean .detail-versions small{font-size:var(--fs-note);color:var(--v2-ink-2)}
+html.look-clean .detail-versions .snk-more[open] .ov-list{margin-top:8px}
 html.look-clean .detail-related{margin:40px 0 0;padding:28px 0 0;border:0;border-top:2px solid var(--v2-ink);border-radius:0;background:transparent;box-shadow:none}
 html.look-clean .detail-related .recs-title{margin:0 0 4px;font-size:20px;font-weight:700;letter-spacing:.02em;color:var(--v2-ink)}
 html.look-clean .detail-related .recs-lede{margin:0 0 24px;font-size:var(--fs-sub);color:var(--v2-ink-2)}
@@ -1696,6 +1718,7 @@ html.look-clean #detail .ptl-rec-details[open]>summary::after{transform:rotate(1
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-headline-box{order:40;margin:0 0 var(--s3)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-quick-shops{order:41;margin:0 0 var(--s3)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-actions{order:50;margin:0 0 var(--s4)}
+  html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-versions{order:55}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-related{order:60;margin:var(--s2) 0 var(--s4);padding-top:var(--s4)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) [data-price-body]{order:70}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .dpanel-text{order:80}

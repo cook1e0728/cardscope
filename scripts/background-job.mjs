@@ -4,7 +4,7 @@
 //   node scripts/background-job.mjs price-snapshot   每日價格快照（一次最多跑 --budget-minutes，沒跑完下一輪從 cursor 接著跑）
 //   node scripts/background-job.mjs price-archive    把 30 天前的價格快照封存到 Storage
 //   node scripts/background-job.mjs tcgapi-pricing   TCGAPI 日版價格與卡圖（需要 TCGAPI_KEY；2026-12-22 起不排程，改用 tcgcsv-pricing）
-//   node scripts/background-job.mjs tcgcsv-pricing   TCGCSV 日版 TCGplayer 市價（免金鑰）
+//   node scripts/background-job.mjs tcgcsv-pricing   TCGCSV 日版 TCGplayer 市價，與英文卡其他版本的市價（免金鑰）
 //   node scripts/background-job.mjs yugioh-images    只跑遊戲王卡圖快取（取代 /api/admin/catalog/cache-images）
 //   node scripts/background-job.mjs official-jp-images 寶可夢日版缺圖卡補日本官方外連卡圖（每週）
 //   node scripts/background-job.mjs price-health     每日匯率寫入＋價格異常清單（週一加抽查 20 張），寫進 Actions 摘要（ADR 0066）
@@ -18,6 +18,7 @@ import { createArchiveStorage, runPriceArchive } from '../providers/price-archiv
 import { planNextSnapshotRun, runPriceSnapshot } from '../providers/price-snapshot.mjs';
 import { createTcgapiPricing } from '../providers/tcgapi-pricing.mjs';
 import { runTcgcsvPricing } from '../providers/tcgcsv-pricing.mjs';
+import { refreshVersionPrices } from '../providers/other-versions.mjs';
 import { runOfficialJpImages } from '../providers/pokemon-jp-official-images.mjs';
 import { runPriceHealth } from '../providers/price-health.mjs';
 import { filterAllowedCatalogProviders, imageCollectionAllowed } from '../providers/source-policy.mjs';
@@ -98,7 +99,11 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   // 營利後不能再用限非商業的 TCG API（PRODUCT_PLAN 規則）。
   else if (job === 'tcgapi-pricing' && String(env.MONETIZATION || '').trim().toLowerCase() === 'on') result = { status: 'disabled', note: 'MONETIZATION=on，TCG API 限非商業，略過' };
   else if (job === 'tcgapi-pricing') result = env.TCGAPI_KEY ? await createTcgapiPricing({ apiKey: env.TCGAPI_KEY, db, lastImageRun: tcgapiImagesDue() ? 0 : Date.now() }).runOnce() : { status: 'not-configured', note: '沒有設定 TCGAPI_KEY，略過' };
-  else if (job === 'tcgcsv-pricing') result = await runTcgcsvPricing({ db, log: console });
+  else if (job === 'tcgcsv-pricing') {
+    result = await runTcgcsvPricing({ db, log: console });
+    // 日版價格先寫完，再更新英文卡其他版本的價格（ADR 0075）；資料庫太滿而暫停時兩個都不寫。
+    if (result.status === 'completed') result.otherVersions = await refreshVersionPrices({ db, log: console });
+  }
   else if (job === 'yugioh-images') result = await runYugiohImages({ db, env });
   else if (job === 'official-jp-images') result = await runOfficialJpImages({ db });
   else if (job === 'price-health') {
