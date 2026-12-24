@@ -1,0 +1,665 @@
+{
+ "cards": [
+  {
+   "id": "pokemon-official-ja-20th-068",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "20th-068",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 068 20th-068 20th068"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "20th-068",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 068 20th-068 20th068"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp3-019",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-019"
+    ],
+    "search_text": "サーナイトEX 019 CP3-019 cp3019"
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-019"
+    ],
+    "search_text": "サーナイトEX 019 CP3-019 cp3019"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-125",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "CP4-125",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 125 CP4-125 cp4125"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "CP4-125",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 125 CP4-125 cp4125"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-p-044",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-044",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 044 MMB-P-044 mmb-p044"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-044",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 044 MMB-P-044 mmb-p044"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-s-044",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-044",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 044 MMB-S-044 mmb-s044"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-044",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 044 MMB-S-044 mmb-s044"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-038",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-038"
+    ],
+    "search_text": "サーナイトEX 038 XY11-Br-038 xy11-br038"
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-038"
+    ],
+    "search_text": "サーナイトEX 038 XY11-Br-038 xy11-br038"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-056",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-056"
+    ],
+    "search_text": "サーナイトEX 056 XY11-Br-056 xy11-br056"
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-056"
+    ],
+    "search_text": "サーナイトEX 056 XY11-Br-056 xy11-br056"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-077",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XY2-077",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 077 XY2-077 xy2077"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XY2-077",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 077 XY2-077 xy2077"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-085",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XY2-085",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 085 XY2-085 xy2085"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XY2-085",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 085 XY2-085 xy2085"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-050",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-050"
+    ],
+    "search_text": "サーナイトEX 050 XY5-Bt-050 xy5-bt050"
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-050"
+    ],
+    "search_text": "サーナイトEX 050 XY5-Bt-050 xy5-bt050"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-075",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-075"
+    ],
+    "search_text": "サーナイトEX 075 XY5-Bt-075 xy5-bt075"
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-075"
+    ],
+    "search_text": "サーナイトEX 075 XY5-Bt-075 xy5-bt075"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xya-020",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XYA-020",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 020 XYA-020 xya020"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XYA-020",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 020 XYA-020 xya020"
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xyd-017",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XYD-017",
+     "弗拉達利◇"
+    ],
+    "search_text": "弗拉達利◇ フラダリ 017 XYD-017 xyd017"
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XYD-017",
+     "弗拉達利"
+    ],
+    "search_text": "弗拉達利 フラダリ 017 XYD-017 xyd017"
+   }
+  },
+  {
+   "id": "pokemon-official-tw-m6a-156",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": "Gardevoir EX",
+    "aliases": [
+     "Gardevoir EX",
+     "M6a-156",
+     "サーナイトEX"
+    ],
+    "search_text": "M沙奈朵EX 156 M6a-156 m6a156 サーナイトEX Gardevoir EX"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": "M Gardevoir EX",
+    "aliases": [
+     "M Gardevoir EX",
+     "M6a-156",
+     "MサーナイトEX"
+    ],
+    "search_text": "M沙奈朵EX 156 M6a-156 m6a156 MサーナイトEX M Gardevoir EX"
+   }
+  },
+  {
+   "id": "pokemon-tcgdex-ja-m6a-156",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M6a-156"
+    ],
+    "search_text": "サーナイトEX 156 M6a-156 m6a156"
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M6a-156"
+    ],
+    "search_text": "MサーナイトEX 156 M6a-156 m6a156"
+   }
+  }
+ ],
+ "canonical": [
+  {
+   "id": "pokemon-official-ja-20th-068",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "20th-068",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "20th-068",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp3-019",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-019",
+     "M沙奈朵EX",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "CP3-019",
+     "サーナイトEX",
+     "沙奈朵EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-cp4-125",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "CP4-125",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "CP4-125",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-p-044",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-044",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "MMB-P-044",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-mmb-s-044",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-044",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "MMB-S-044",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-038",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY11-Br-038",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-038",
+     "サーナイトEX",
+     "沙奈朵EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy11-br-056",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY11-Br-056",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY11-Br-056",
+     "サーナイトEX",
+     "沙奈朵EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-077",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XY2-077",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XY2-077",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy2-085",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XY2-085",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XY2-085",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-050",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY5-Bt-050",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-050",
+     "サーナイトEX",
+     "沙奈朵EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xy5-bt-075",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "M沙奈朵EX",
+     "XY5-Bt-075",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "沙奈朵EX",
+    "name_en": null,
+    "aliases": [
+     "XY5-Bt-075",
+     "サーナイトEX",
+     "沙奈朵EX"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xya-020",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XYA-020",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XYA-020",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-ja-xyd-017",
+   "before": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利◇",
+    "name_en": null,
+    "aliases": [
+     "XYD-017",
+     "フラダリ",
+     "弗拉達利◇"
+    ]
+   },
+   "after": {
+    "name_ja": "フラダリ",
+    "name_zh": "弗拉達利",
+    "name_en": null,
+    "aliases": [
+     "XYD-017",
+     "フラダリ",
+     "弗拉達利"
+    ]
+   }
+  },
+  {
+   "id": "pokemon-official-tw-m6a-156",
+   "before": {
+    "name_ja": "サーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": "Gardevoir EX",
+    "aliases": [
+     "Gardevoir EX",
+     "M6a-156",
+     "M沙奈朵EX",
+     "サーナイトEX"
+    ]
+   },
+   "after": {
+    "name_ja": "MサーナイトEX",
+    "name_zh": "M沙奈朵EX",
+    "name_en": "M Gardevoir EX",
+    "aliases": [
+     "M Gardevoir EX",
+     "M6a-156",
+     "MサーナイトEX",
+     "M沙奈朵EX"
+    ]
+   }
+  }
+ ]
+}
