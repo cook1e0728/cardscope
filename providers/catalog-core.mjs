@@ -10,7 +10,8 @@ import {
   rarityDefinition as normalizeRarityDefinition,
   rarityDisplayLabel as normalizeRarityDisplayLabel,
   rarityRank as normalizeRarityRank,
-  rarityToken as normalizeRarityToken
+  rarityToken as normalizeRarityToken,
+  weissEnToJpNumber
 } from './normalize.mjs';
 import { normalizeProduct } from './products.mjs';
 import { anniversaryTerms, postgrestLike } from './search-query.mjs';
@@ -1370,16 +1371,23 @@ export const sourceMarkupTerms = term => {
   return variants;
 };
 
+// 黑白雙翼的英文卡號（AOT/S35-E101）只在版本表；搜尋比對的卡片表存日文卡號，所以一併查日文卡號。
+const weissJpNumber = term => weissEnToJpNumber(term.normalize('NFKC').toUpperCase().replace(/[\s\-‐-―]+/g, '-'));
+
 export const searchQueryTerms = rawQuery => {
   const raws = [].concat(rawQuery);
   const mapped = externalAliasIndex.get(normalizeSearch(raws[0]))?.query;
-  return [...new Set(
-    [...raws, mapped]
-      .filter(Boolean)
-      .map(postgrestLike)
-      .filter(Boolean)
-      .flatMap(term => [term, ...sourceMarkupTerms(term), ...anniversaryTerms(term), ...cardNumberTerms(term)])
-  )].slice(0, SEARCH_PATTERNS_MAX);
+  const typed = [...raws, mapped].filter(Boolean).map(value => String(value).trim());
+  // 縮寫卡名（C.C.、A.O.）去掉句點只剩兩個字母，會先帶出幾百張 Piccolo 之類的卡，所以只比對原樣。
+  const isInitials = value => /^[a-z0-9]{1,2}$/i.test(postgrestLike(value)) && /[a-z0-9][.,]+[a-z0-9]/i.test(value);
+  const plain = typed.map(value => (isInitials(value) ? value : postgrestLike(value))).filter(Boolean);
+  return [...new Set([
+    ...plain,
+    // 名稱本身有逗號、句點、括號（Mr. Mime、Tony Tony.Chopper (Parallel)）時要比對原樣；撇號在資料裡有 ' 和 ’ 兩種寫法。
+    ...typed,
+    ...typed.map(value => (value.includes('’') ? value.replaceAll('’', "'") : value.replaceAll("'", '’'))),
+    ...plain.flatMap(term => [...sourceMarkupTerms(term), ...anniversaryTerms(term), ...cardNumberTerms(term), weissJpNumber(term)])
+  ])].filter(Boolean).slice(0, SEARCH_PATTERNS_MAX);
 };
 
 export function suggestBody(body, region) {
