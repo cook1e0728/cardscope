@@ -3,6 +3,8 @@
 // 使用者接受未確認條款的風險；只收文字事實與官方圖片網址（外連，不轉存）。
 // 只新增官方有而資料庫沒有的系列、卡片與版本；既有列（含手動整理的中文別名、系列中文名）一律不改，
 // 官方與既有資料不一致處只記在執行紀錄的 metadata。單一連線、每個請求間隔至少 1 秒、非 200 重試兩次後停止。
+import { weissEnToJpNumber } from './normalize.mjs';
+export { weissEnToJpNumber };
 
 export const HAIKYUU_SOURCE = 'haikyu-official';
 export const WEISS_SOURCE = 'weiss-schwarz-official';
@@ -117,9 +119,6 @@ export function parseWeissEnCards(html) {
   return [...String(html).matchAll(/<li[^>]*>\s*<a href="\/cardlist\/\?cardno=([^&"]+)&[^"]*">\s*<div class="image"><img src="([^"]+)" alt="([^"]*)"[\s\S]*?<dt>Rarity<\/dt>\s*<dd>([^<]*)<\/dd>/g)].map(([, cardNo, src, name, rarity]) => ({
     cardNo, image: new URL(src, WEISS_EN).href, name: decodeEntities(name), rarity: rarity.trim() || null }));
 }
-
-/** 英文卡號對回日文卡號：SFN/S108-E001SSP → SFN/S108-001SSP、SFN/S108-TE01R → SFN/S108-T01R；PE 等英文推廣卡沒有日文版，回 null。 */
-export const weissEnToJpNumber = number => /\/[A-Z0-9]+-T?E\d/.test(number) ? number.replace(/-(T?)E(\d)/, '-$1$2') : null;
 
 /**
  * 英文卡表（enCards: [{ expansion, cards }]）→ 美版版本列、英文名，以及英文獨有的卡（日文卡號對不到的，如 PE 推廣卡）。

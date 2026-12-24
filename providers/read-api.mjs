@@ -54,7 +54,7 @@ import {
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
-import { buildSeriesIndex, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
+import { buildSeriesIndex, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
@@ -2069,10 +2069,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     };
     const query = columns => {
       const filters = [];
-      for (const term of terms) for (const column of columns) filters.push(`${column}.ilike.*${term}*`);
+      for (const term of terms) for (const column of columns) filters.push(`${column}.ilike.${postgrestPattern(term)}`);
       return cardsFetch({ or: `(${filters.join(',')})`, limit: String(SEARCH_CANDIDATE_LIMIT) });
     };
-    const patterns = terms.map(term => `%${term}%`);
+    const patterns = terms.map(term => `%${escapeLike(term)}%`);
     const rankedCall = body => timed('rpc', dbFetch('/rpc/search_cards_ranked', { method: 'POST', body: JSON.stringify(body) }));
     const rankedShape = value => Boolean(value && Array.isArray(value.cards) && Number.isFinite(Number(value.matchCount)));
     const regionArg = region === 'ALL' ? null : region;
@@ -2181,7 +2181,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       if (!cards?.length && !(viaRanked && 'matchedBy' in ranked) && !budget?.exhausted()) cards = await timed('text', query(['search_text']));
       if (!cards?.length && !rankedMatched && !(viaRanked && 'matchedSeries' in ranked) && !budget?.exhausted()) {
         const seriesFilters = [];
-        for (const term of terms) for (const column of ['name_zh', 'name_ja', 'name_en', 'name_ko', 'official_code']) seriesFilters.push(`${column}.ilike.*${term}*`);
+        for (const term of terms) for (const column of ['name_zh', 'name_ja', 'name_en', 'name_ko', 'official_code']) seriesFilters.push(`${column}.ilike.${postgrestPattern(term)}`);
         const series = await dbFetch(`/tcg_series?${new URLSearchParams({ select: 'id', or: `(${seriesFilters.join(',')})`, limit: '5' })}`);
         if (series?.length && !budget?.exhausted()) {
           matchedSeries = series.length;
@@ -3983,7 +3983,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const offset = Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset'))) || 0, 0), 200000);
           const suggestOnly = url.searchParams.get('fields') === 'suggest';
           const noAlias = url.searchParams.get('noAlias') === '1';
-          const cacheReq = canonicalEdgeKeyRequest('search', '/api/search', {
+          // 換用 v2 邊緣快取鍵，避免部署後舊的 0 筆搜尋結果留在邊緣快取（30 分鐘新鮮＋60 分鐘過期先回）。
+          const cacheReq = canonicalEdgeKeyRequest('search-v2', '/api/search', {
             q: rawQ,
             ...(illustrator ? { illustrator } : {}),
             region: regionParam,

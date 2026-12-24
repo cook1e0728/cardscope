@@ -184,10 +184,12 @@ export const GLUED_RARITY_TOKEN_RE = GLUED_RARITY_ALTS
 // 與資料庫 tcg_search_fold 同一個折疊（小寫、NFKC、去空白／中點／連字號等），伺服器的 normalizeSearch 也是這個規則。
 export const foldSearch = value => String(value ?? '').toLocaleLowerCase().normalize('NFKC').replace(/[\s・·._:：'’"\-<>\[\]​-‍⁠﻿]/g, '');
 
-// PostgREST / LIKE 查詢字詞清理：移除萬用字元與 PostgREST 語法字元。
+// 去掉萬用字元與 PostgREST 語法字元的查詢詞（「皮卡丘,」也找得到皮卡丘）；名稱本身有這些符號時另外比對原樣，見 searchQueryTerms。
 export const postgrestLike = value => String(value ?? '').replace(/[\\%_*(),.]/g, '').trim();
-// SQL LIKE 字面跳脫（若需保留原始符號比對時使用）。
+// SQL LIKE 字面跳脫：送進 RPC 的樣式保留名稱裡的 % 與 _。
 export const escapeLike = value => String(value ?? '').replace(/[\\%_]/g, '\\$&');
+// PostgREST 篩選字串的樣式：語法字元不能照寫，換成 LIKE 的單字元萬用字 `_`。
+export const postgrestPattern = value => `*${String(value ?? '').replace(/[\\%_*(),.]/g, '_')}*`;
 
 // 中文數字（1–99）與阿拉伯數字互轉。
 const CN_DIGITS = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };

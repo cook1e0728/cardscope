@@ -15,6 +15,9 @@ export const RARITY_RANKINGS = rarityRankingsData;
 export const CATALOG_DATA_STATUSES = new Set(['verified','pending','incomplete']);
 export const CARD_NAME_TYPES = new Set(['official','alias','romanized','search-alias']);
 
+/** 黑白雙翼英文卡號對回日文卡號：SFN/S108-E001SSP → SFN/S108-001SSP、SFN/S108-TE01R → SFN/S108-T01R（沒打作品代號的 S108-E001 也可以）；PE 等英文推廣卡沒有日文版，回 null。 */
+export const weissEnToJpNumber = number => /(?:\/[A-Z0-9]+|^[WS]E?\d+)-T?E\d/.test(number) ? number.replace(/-(T?)E(\d)/, '-$1$2') : null;
+
 const clean = value => value == null ? null : String(value).trim() || null;
 const numberOrNull = value => {
   if(value == null || value === '') return null;
