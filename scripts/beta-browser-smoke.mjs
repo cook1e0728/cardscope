@@ -799,6 +799,7 @@ async function runDialogCheck(browser){
         assert.equal(await page.locator('#detailPos').textContent(),`1 / ${rail.length}`);
         await page.keyboard.press('ArrowRight');
         await page.waitForFunction(id=>new URL(location.href).searchParams.get('card')===id,rail[1].cardId,{timeout:5000});
+        assert.equal(await page.evaluate(()=>getComputedStyle(document.querySelector('#modal .detail-visual')).position),'static','dialog: a short window pins the left column and cuts its buttons');
         await page.locator('#modal .detail-prev').click();
         await page.waitForFunction(id=>new URL(location.href).searchParams.get('card')===id,rail[0].cardId,{timeout:5000});
         await page.locator('#close').click();
@@ -808,6 +809,13 @@ async function runDialogCheck(browser){
       await page.waitForFunction(id=>!document.querySelector('#modal.open')&&!new URL(location.href).searchParams.has('card')&&document.activeElement?.dataset?.arg===id,rail[0].cardId,{timeout:5000}).catch(()=>{throw new Error(`dialog: ${how} did not close and hand focus back`)});
       assert.ok(Math.abs(await page.evaluate(()=>scrollY)-before)<=2,`dialog: ${how} lost the scroll position`);
     }
+    // 剛點過的首頁那一排只在首頁有效；輸入框裡的 Esc 留給輸入法，不關視窗
+    await opener.click();
+    await waitForVisible(page.locator('#modal.open .detail-headline-box'),'dialog: the card did not reopen');
+    const kept=await page.evaluate(()=>{const home=detailStepRows().length;document.body.dataset.view='market';const market=detailStepRows().some(card=>card.cardId!=null);document.body.dataset.view='landing';
+      const field=document.createElement('input');document.getElementById('detail').append(field);field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));field.remove();
+      return{home,market,open:document.getElementById('modal').classList.contains('open')}});
+    assert.deepEqual(kept,{home:rail.length,market:false,open:true},'dialog: stale home row or Escape in a field');
     // 有卡牆的頁面：≥1200 側板，1000–1199 置中視窗，<1000 全螢幕；跨過斷點即時切換
     await page.goto(`${baseUrl}/?game=onepiece&card=${encodeURIComponent(rail[0].cardId)}`,{waitUntil:'domcontentloaded'});
     for(const [width,height,mode] of [[1280,800,'panel'],[1199,800,'dialog'],[999,800,'page'],[1280,500,'page']]){

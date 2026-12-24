@@ -48,7 +48,6 @@
     node('modal')?.classList.remove('open');
     clearActiveDetailCard();
   }
-  const panelMode=()=>window.detailMode?.()==='panel';
   // 搜尋框、選單、滑桿自己處理 Esc／方向鍵；側板常駐時不能被這裡搶走。
   const editable=target=>Boolean(target?.closest?.('input,select,textarea,[contenteditable="true"],[contenteditable=""],[role="combobox"],[role="listbox"],[role="slider"]'));
 
@@ -301,10 +300,10 @@
   let pressedBackdrop=true;
   node('modal')?.addEventListener('pointerdown',event=>{pressedBackdrop=event.target===node('modal')});
   node('modal')?.addEventListener('click',event=>{if(event.target===node('modal')&&pressedBackdrop&&!restoring)closeDetailWithHistory()});
-  // 側板（桌機）常駐時：Esc 在任何地方都只關側板（側欄、卡牆、側板內都是），但搜尋框、選單裡的 Esc 留給它們自己（清字、關建議）；ⓘ 說明先關（ui-actions.js 已 preventDefault）。
+  // 側板與置中視窗（桌機）：Esc 在任何地方都只關詳細資料（側欄、卡牆、側板內都是），但搜尋框、選單裡的 Esc 留給它們自己（清字、關建議）；ⓘ 說明先關（ui-actions.js 已 preventDefault）。
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||event.defaultPrevented||restoring||node('cardZoom')?.classList.contains('open')||!node('modal')?.classList.contains('open'))return;
-    if(panelMode()&&editable(event.target))return;
+    if(window.detailMode?.()!=='page'&&editable(event.target))return;
     event.preventDefault();
     closeDetailWithHistory();
   },true);

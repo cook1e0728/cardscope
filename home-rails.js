@@ -509,7 +509,6 @@
           :inside('movers')?(state.movers?.[state.moversDir==='down'?'down':'up']||[]).slice(0,MOVERS_DESKTOP_N)
           :inside('binder')?(readCollectionFallback().recent||[]).slice(0,BINDER_SLOTS)
           :(tabs.find(tab=>tab.key===state.prizeGame)||tabs[0])?.rows||null;
-        cardEl.focus?.({preventScroll:true}); // Safari 點連結不會給焦點，關閉詳細頁時才回得來
       }
       const button=event.target.closest?.('[data-rail-collect]'),row=button&&rowsById.get(button.dataset.railCollect);
       if(row&&typeof root.collectRailCard==='function')root.collectRailCard(row);

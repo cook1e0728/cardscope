@@ -1259,9 +1259,7 @@ function detailZoomList(){
     index,
     onChange:(_idx,card)=>{
       const nextId=card?.cardId!=null&&card?.id==null?card.cardId:cardOpenId(card);
-      if(!nextId)return;
-      detailTile(nextId)?.scrollIntoView?.({block:'nearest',inline:'nearest'});
-      openCard(nextId,{region:$('browseRegion')?.value});
+      if(nextId)stepToCard(nextId);
     }
   };
 }
@@ -1500,8 +1498,11 @@ function activateDetailInteractions(){
 function detailRows(){const rows=filteredCards(currentCardRows||[]);return rows.length?rows:(currentCardRows||[])}
 // 上一張／下一張走的那一排：沒有卡牆的頁面（首頁）是使用者剛點的那一排，其餘是卡牆
 const stepCardId=card=>String(card?.cardId!=null&&card?.id==null?card.cardId:cardOpenId(card));
-function detailStepRows(){const rail=document.body?.dataset?.side?null:window.homeRails?.listForCard?.(activeDetailCardId,true);return rail?.length>1?rail:detailRows()}
-function openAdjacentCard(step){const rows=detailStepRows(),index=rows.findIndex(card=>stepCardId(card)===String(activeDetailCardId));if(index<0||rows.length<2)return;const next=stepCardId(rows[(index+step+rows.length)%rows.length]);/* 置中視窗後面的頁面不動，關掉才會回到原位 */if(window.detailMode()!=='dialog')detailTile(next)?.scrollIntoView({block:'nearest',inline:'nearest'});openCard(next,{region:$('browseRegion')?.value})}
+const onHome=()=>document.body?.dataset?.view==='landing'&&!document.body.dataset.side;
+function detailStepRows(){const rail=onHome()?window.homeRails?.listForCard?.(activeDetailCardId,true):null;return rail?.length>1?rail:detailRows()}
+// 置中視窗後面的頁面不動，關掉才會回到原位；首頁的卡照它自己的版本開，不套卡牆的版本篩選
+function stepToCard(id){if(window.detailMode()!=='dialog')detailTile(id)?.scrollIntoView?.({block:'nearest',inline:'nearest'});openCard(id,onHome()?undefined:{region:$('browseRegion')?.value})}
+function openAdjacentCard(step){const rows=detailStepRows(),index=rows.findIndex(card=>stepCardId(card)===String(activeDetailCardId));if(index<0||rows.length<2)return;stepToCard(stepCardId(rows[(index+step+rows.length)%rows.length]))}
 
 // ADR 0044 Q10：資料來源 id 轉成人看得懂的名稱（名稱對照 data/source-registry.json；未知 id 照原樣顯示）。
 const DETAIL_SOURCE_NAMES={'pokemon-card-official-jp':t('日本官方卡片搜尋'),'pokemon-jp':t('日本官方卡片搜尋'),'pokemon-tw-official':t('台灣官方卡片搜尋'),'pokemon-tw':t('台灣官方卡片搜尋'),'asia-pokemon-card-official-tw':t('台灣官方卡片搜尋'),tcgdex:'TCGdex','tcgdex-ja':'TCGdex','tcgdex-zh-tw':'TCGdex','tcgdex-zh-hant-tw':'TCGdex',pokemontcg:'PokemonTCG',tcgplayer:'TCGplayer',tcgapi:'TCG API',ygoprodeck:'YGOPRODeck','cardscope-yugioh-cache':'YGOPRODeck','yugioh-official-us':t('遊戲王美國官方卡片資料庫'),'yugioh-neuron':t('遊戲王官方 Neuron 資料庫'),'onepiece-official':t('ONE PIECE 官方卡表'),'onepiece-official-p':t('ONE PIECE 官方卡表'),'onepiece-official-runtime':t('ONE PIECE 官方卡表'),'onepiece-official-tw':t('ONE PIECE 台灣官方卡表'),'onepiece-official-tw-p':t('ONE PIECE 台灣官方卡表'),'onepiece-tw':t('ONE PIECE 台灣官方卡表'),'optcg-api':'OPTCG API','weiss-schwarz-official':t('Weiß Schwarz 官方卡表'),'haikyu-official':t('排球少年卡牌官方卡表'),'dbs-fw-official':t('七龍珠超 FW 官方卡表'),'union-arena-official':t('UNION ARENA 官方卡表')};
@@ -1613,6 +1614,8 @@ function syncDetailMode(){
   if(panel)dialog.removeAttribute('aria-modal');else dialog.setAttribute('aria-modal','true');
   // 視窗跨過斷點時同步更新背景主內容的 inert 狀態
   modal.syncDialogFocus?.();
+  // 側板變成視窗時，焦點若還在剛鎖住的背景，移進視窗
+  if(modal.classList.contains('open')&&document.activeElement?.closest?.('[inert]'))$('close')?.focus();
 }
 for(const query of [desktopQuery,panelQuery])query?.addEventListener?.('change',syncDetailMode);
 if(typeof MutationObserver==='function'&&document.body)new MutationObserver(syncDetailMode).observe(document.body,{attributes:true,attributeFilter:['data-side']});
