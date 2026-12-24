@@ -337,7 +337,7 @@ const headlineOf = async (game, regions, region, shop) => {
 const usOnly = { us: { usd: 742.81, at: '2026-12-24' } }, withShop = { ...usOnly, item: 1, a: 9000, psa10: null, collectedAt: '2026-12-24', sold: { a: { last: 10000, date: '2026-12-20', n: 5, tier: 'high', est: 10000, low: 9000, high: 11000, m: 3, w: 30 } } };
 const usLine = /<div class="dhp-others">美版市價（TCGplayer） · US\$742\.81 · 約\u00a0NT\$\u00a023,770 · <span class="nowrap">12-24<\/span> 更新<\/div>$/;
 
-test('台美共用 ID：看台版寫「目前沒有台版價格」並另列日版鞋店與美版市價；看亞洲版不套用日本鞋店價', async () => {
+test('台美共用 ID：航海王、七龍珠台版以日本行情為主價格，沒有鞋店價才寫「目前沒有台版價格」；美版、亞洲版與其他遊戲台版不套用', async () => {
   for (const region of [undefined, 'all', 'TW']) {
     const out = await headlineOf('dragonball-fw', ['TW', 'US', 'ASIA'], region, usOnly);
     assert.match(out, /^<p class="dhp-empty">目前沒有台版價格<\/p>/, String(region));
@@ -347,12 +347,20 @@ test('台美共用 ID：看台版寫「目前沒有台版價格」並另列日�
   const asiaUsOnly = await headlineOf('dragonball-fw', ['TW', 'US', 'ASIA'], 'ASIA', usOnly);
   assert.match(asiaUsOnly, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/);
   assert.match(asiaUsOnly, usLine);
-  // 航海王看台版時：主價格寫目前沒有台版價格，日版鞋店價與美版市價各自另列一行；看亞洲版絕不套用日本鞋店價
-  const twWithShop = await headlineOf('onepiece', ['TW', 'US', 'ASIA'], 'TW', withShop);
-  assert.match(twWithShop, /^<p class="dhp-empty">目前沒有台版價格<\/p>/);
-  assert.match(twWithShop, /日版成交行情（SNKRDUNK A 品）/);
-  assert.match(twWithShop, usLine);
-  assert.doesNotMatch(twWithShop, /dhp-amount/);
+  // 台版就是同一張日文卡：主價格寫日本行情，不再另列一行日版價，也不寫「這是日版的價格」；美版市價仍另列
+  for (const game of ['onepiece', 'dragonball-fw']) {
+    const tw = await headlineOf(game, ['TW', 'US', 'ASIA'], 'TW', withShop);
+    assert.match(tw, /^<div class="dhp-main"><span class="dhp-kicker">日本行情<\/span><b class="dhp-amount">NT\$ 2,000<\/b><\/div><div class="dhp-flag">台灣成交價可能不同<\/div>/, game);
+    assert.doesNotMatch(tw, /dhp-jp-ref|日版成交行情|這是|目前沒有台版價格/, game);
+    assert.match(tw, usLine);
+    const us = await headlineOf(game, ['TW', 'US', 'ASIA'], 'US', withShop);
+    assert.match(us, /美國市價/, game);
+    assert.doesNotMatch(us, /日本行情|SNKRDUNK|NT\$ 2,000/, game);
+  }
+  const uaTw = await headlineOf('union-arena', ['TW', 'ASIA'], 'TW', withShop);
+  assert.match(uaTw, /^<p class="dhp-empty">目前沒有台版價格<\/p>/);
+  assert.match(uaTw, /日版成交行情（SNKRDUNK A 品）/);
+  assert.doesNotMatch(uaTw, /dhp-amount/);
   const asia = await headlineOf('onepiece', ['TW', 'US', 'ASIA'], 'ASIA', withShop);
   assert.match(asia, /^<p class="dhp-empty">目前沒有價格紀錄<\/p>/);
   assert.doesNotMatch(asia, /NT\$ 2,000|SNKRDUNK/, '亞洲版絕不可套用日本鞋店價');

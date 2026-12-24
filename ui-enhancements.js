@@ -113,13 +113,15 @@ const shopEst=id=>shopMain&&Object.hasOwn(shopMain,id)?shopMain[id]:0;
 const shopText=est=>jpyTwd(est)||yenText(est);
 // 名單讀不到、是空的，或超過 5% 的卡過期沒列出：總值會少算，不能記進走勢（ADR 0071）。
 const shopReady=()=>Boolean(shopMain)&&Object.keys(shopMain).length>19*shopLate;
-// 總值用的鞋店價；還沒選版本的卡不知道是哪一張，不給；非日版（美版、台版、亞洲版）不套用日本鞋店價。
+// 日本鞋店價能不能當這個版本的主價格，卡片頁、卡牆、收藏總值、首頁大獎都問這裡。航海王、七龍珠沒有繁體中文卡，台版就是同一張日文卡，所以也用（標「日本行情」，站長 2026-12-24）；其他遊戲只給日版。
+const TW_IS_JP_CARD=new Set(['onepiece','dragonball-fw']);
+const shopIsMain=(region,gid)=>region==='JP'||region==='TW'&&TW_IS_JP_CARD.has(gid);
+// 總值用的鞋店價；還沒選版本的卡不知道是哪一張，不給；其他版本（美版、亞洲英文版等）不套用日本鞋店價。
 const SHARED_ID_SHOP_GAMES=new Set(['onepiece','dragonball-fw','union-arena','yugioh','weiss-schwarz']);
 function isJpShopEntry(entry){
   const id=String(entry?.id||''),meta=typeof watchlistMeta!=='undefined'?watchlistMeta[id]:null;
-  const region=entry?.region||meta?.region||'';
-  if(region)return region==='JP';
-  const gid=entry?.game||meta?.game||'';
+  const region=entry?.region||meta?.region||'',gid=entry?.game||meta?.game||'';
+  if(region)return shopIsMain(region,gid);
   if(SHARED_ID_SHOP_GAMES.has(gid)||/^(?:onepiece|dragonball-fw|union-arena|yugioh|weiss-schwarz)-/.test(id))return false;
   return true;
 }
@@ -127,7 +129,7 @@ function shopPrices(entries){
   const rate=Number(collectionUi.priceMeta?.exchangeRates?.rates?.JPY)||jpyRate;
   return new Map(entries.filter(entry=>shopEst(entry.id)&&!watchlistMeta[entry.id]?.ambiguous&&isJpShopEntry(entry)).map(({id})=>[id,{variant:'',currency:'JPY',amount:shopEst(id),amountTwd:rate?shopEst(id)*rate:null}]));
 }
-if(typeof window!=='undefined')window.ShopMain={load:loadShopMain,text:id=>shopEst(id)?shopText(shopEst(id)):''};
+if(typeof window!=='undefined')window.ShopMain={load:loadShopMain,isMain:shopIsMain,text:id=>shopEst(id)?shopText(shopEst(id)):''};
 function activeBrowseRegion(){
   const el=typeof document!=='undefined'&&typeof document.getElementById==='function'?document.getElementById('browseRegion'):null;
   const fromEl=el&&typeof el.value==='string'?el.value:'';
@@ -154,12 +156,12 @@ function cardDisplayRegion(card,openId){
   return String(hit?.region||card?.region||ps[0]?.region||'').toUpperCase();
 }
 function cardReferenceMarkup(card,openId){
-  // 依價格排序時順序照歐美參考價排，所以畫面也顯示同一種價格；日本鞋店價只套用在日版卡，美版／台版／亞洲版絕不套用。
-  const displayRegion=cardDisplayRegion(card,openId);
-  const est=(typeof cardFilters!=='undefined'&&String(cardFilters.sort).startsWith('price-'))||displayRegion!=='JP'?0:shopEst(String(openId));
+  // 依價格排序時順序照歐美參考價排，所以畫面也顯示同一種價格；日本鞋店價只套用在 shopIsMain 的版本。
+  const displayRegion=cardDisplayRegion(card,openId),tw=displayRegion==='TW';
+  const est=(typeof cardFilters!=='undefined'&&String(cardFilters.sort).startsWith('price-'))||!shopIsMain(displayRegion,cardGameId(card))?0:shopEst(String(openId));
   if(est){
-    const money=shopText(est),yen=yenText(est),tip=t('SNKRDUNK 日本成交價，A 品單卡；不是台灣行情');
-    return `<div class="card-price card-reference" data-card-open="${e(openId)}" aria-label="${e(`${t('日本鞋店')} ${money}，${tip}`)}"><span class="cr-amount">${e(money)}</span><small class="cr-src" title="${e(tip)}" aria-hidden="true">${t('日本鞋店')}</small>${money===yen?'':`<small class="cr-original" aria-hidden="true">${e(yen)}</small>`}<small class="card-reference-tip" aria-hidden="true">${e(tip)}</small></div>`;
+    const money=shopText(est),yen=yenText(est),label=tw?t('日本行情'):t('日本鞋店'),tip=tw?t('SNKRDUNK 日本成交價，A 品單卡；台灣成交價可能不同'):t('SNKRDUNK 日本成交價，A 品單卡；不是台灣行情');
+    return `<div class="card-price card-reference" data-card-open="${e(openId)}" aria-label="${e(`${label} ${money}，${tip}`)}"><span class="cr-amount">${e(money)}</span><small class="cr-src" title="${e(tip)}" aria-hidden="true">${e(label)}</small>${money===yen?'':`<small class="cr-original" aria-hidden="true">${e(yen)}</small>`}<small class="card-reference-tip" aria-hidden="true">${e(tip)}</small></div>`;
   }
   const ref=usableReference(card);if(!ref)return '';
   const amount=Number(ref.amount),chg=referenceChangeInfo(ref);
@@ -286,7 +288,7 @@ function detailQuickShopsMarkup(card,region,collectKey=''){
   const groups={jp:[...(snk&&!lead?[{label:'SNKRDUNK',url:snk}]:[]),...links.filter(x=>x.region==='jp')],tw:links.filter(x=>x.region==='tw')};
   const order=region==='TW'?['tw','jp']:['jp','tw'],titles={jp:t('日本'),tw:t('台灣')};
   const rows=order.filter(k=>groups[k].length).map(k=>`<div class="dqs-row"><span class="dqs-region">${titles[k]}</span>${groups[k].map(x=>`<a class="dqs-link" href="${e(x.url)}" target="_blank" rel="noopener noreferrer">${e(x.label)}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a>`).join('')}</div>`).join('');
-  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><div class="dqs-hint" data-snk-price hidden></div>${region==='TW'?`<p class="dqs-hint">${t('鞋店是日版行情，不是台版價格。')}</p>`:''}`:'';
+  const leadHtml=lead?`<a class="dqs-main" href="${e(snk)}" target="_blank" rel="noopener noreferrer">${t('看鞋店行情（SNKRDUNK）')}<span class="sr-only">${t('（外部網站，另開分頁）')}</span></a><div class="dqs-hint" data-snk-price hidden></div>${region==='TW'?`<p class="dqs-hint">${shopIsMain('TW',cardGameId(card))?t('鞋店是日本行情，台灣成交價可能不同。'):t('鞋店是日版行情，不是台版價格。')}</p>`:''}`:'';
   const mine=collectKey?`<div class="detail-my-price" data-my-price="${e(collectKey)}"></div>`:'';
   return rows||leadHtml||mine?`<div class="detail-quick-shops" role="group" aria-label="${e(t('去哪查行情'))}"><p class="dqs-title">${t('去哪查行情')}<span class="dqs-note">${t('搜尋連結，結果不一定都是這張卡')}</span></p>${leadHtml}${mine}${rows}</div>`:'';
 }
@@ -348,7 +350,7 @@ function snkrdunkBody(id){
 }
 async function fillSnkrdunkPrice(box,id,card,region,stale){
   const slot=box.querySelector('[data-snk-price]');if(!slot)return;
-  // 日本鞋店價只在日版（主價格）與台版（另列一行日版參考）讀取；美版、亞洲版等絕不套用。
+  // 日本鞋店價只在日版（主價格）與台版（航海王、七龍珠當主價格，其他另列一行日版參考）讀取；美版、亞洲版等絕不套用。
   if(region&&region!=='JP'&&region!=='TW')return;
   const ids=region==='JP'||cardGameId(card)!=='pokemon'?[id]:[...new Set((card.printings||[]).filter(p=>p.region==='JP'&&p.cardId).map(p=>p.cardId))];
   if(ids.length!==1)return;
@@ -392,11 +394,11 @@ const usPriceLine=us=>`<div class="dhp-others">${keepDate(e([t('美版市價（T
 // 頭條（ADR 0070）：鞋店 A 品有估值就當主價格；沒有估值但 90 天內有 ¥1,500 以上的成交，用最近一筆。歐美參考價列在下面。
 // 每個平台的「版本＋金額」自成一組，手機換行時不拆成「美版／NT$ 66」
 const priceItems=line=>line.split(' · ').map(item=>`<span class="nowrap">${e(item)}</span>`).join(' · ');
-function shopHeadlineMarkup(shop,west,viewingRegionName){
-  const twd=jpyTwd(shop.price),cross=viewingRegionName&&viewingRegionName!==shop.regionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:shop.regionName,viewing:viewingRegionName}))}</div>`:'';
+function shopHeadlineMarkup(shop,west,viewingRegionName,viewingRegion){
+  const twd=jpyTwd(shop.price),tw=viewingRegion==='TW',cross=tw?`<div class="dhp-flag">${t('台灣成交價可能不同')}</div>`:viewingRegionName&&viewingRegionName!==shop.regionName?`<div class="dhp-flag">${e(t('這是{region}的價格，不是{viewing}價格',{region:shop.regionName,viewing:viewingRegionName}))}</div>`:'';
   const source=['SNKRDUNK',t('A 品'),twd?yenText(shop.price):'',t('{date} 收集',{date:shop.collectedAt.slice(5)})].filter(Boolean).join(' · ');
   const how=shop.tier?`${t('參考區間 {low}～{high}',{low:yenText(shop.low),high:yenText(shop.high)})} · ${shop.tier==='high'?t('成交穩定'):t('區間較寬')}`:`${t('{date} 成交',{date:shop.date.replace(/-/g,'/')})} · ${shop.n<3?t('近 90 天只有 {n} 筆成交',{n:shop.n}):t('成交價格差太多')}`;
-  return `<div class="dhp-main"><span class="dhp-kicker">${shop.tier?t('日本成交行情'):t('日本最近成交')}</span><b class="dhp-amount">${e(twd||yenText(shop.price))}</b></div>${cross}<div class="dhp-source">${e(how)}</div><div class="dhp-source">${keepDate(e(source))}</div>${west?`<div class="dhp-others">${priceItems(west)}</div>`:''}`;
+  return `<div class="dhp-main"><span class="dhp-kicker">${tw?t('日本行情'):shop.tier?t('日本成交行情'):t('日本最近成交')}</span><b class="dhp-amount">${e(twd||yenText(shop.price))}</b></div>${cross}<div class="dhp-source">${e(how)}</div><div class="dhp-source">${keepDate(e(source))}</div>${west?`<div class="dhp-others">${priceItems(west)}</div>`:''}`;
 }
 // 走勢圖讀完會回報最新價；只有和頭條同平台、同版本、同管道的線才更新頭條，換看別條線不會改頭條。
 function sameHeadlineLine(current,next,market){
@@ -415,7 +417,7 @@ function headlineConfidence(primary,records){
 const keepDate=html=>html.replace(/\d\d-\d\d/g,'<span class="nowrap">$&</span>');
 function detailHeadlineMarkup({loading=false,primary=null,others=[],retry=false,confidence='',viewingRegion='',viewingRegionName='',shop=null,jpReference=null,needsVersionPick=false}={}){
   if(loading)return `<p class="dhp-state" role="status">${t('正在讀取價格…')}</p>`;
-  if(shop&&viewingRegion!=='TW')return shopHeadlineMarkup(shop,[primary&&confidence!=='unreliable'?`${placedMarket(primary.market,primary.regionName===shop.regionName?'':primary.regionName)} ${primary.twd}`:'',...others].filter(Boolean).join(' · '),viewingRegionName);
+  if(shop)return shopHeadlineMarkup(shop,[primary&&confidence!=='unreliable'?`${placedMarket(primary.market,primary.regionName===shop.regionName?'':primary.regionName)} ${primary.twd}`:'',...others].filter(Boolean).join(' · '),viewingRegionName,viewingRegion);
   if(!primary&&retry)return `<button type="button" class="detail-price detail-price-retry" data-detail-price-retry><b class="dp-retry">${t('參考價暫時讀不到')}</b><small class="dp-note">${t('按一下重新讀取')}</small></button>`;
   if(!primary&&needsVersionPick)return `<p class="dhp-empty">${t('請先在下方選擇印刷版本以查看價格')}</p>`;
   if(!primary&&viewingRegion==='TW')return `<p class="dhp-empty">${t('目前沒有台版價格')}</p>${jpReference?jpReferenceLineMarkup(jpReference):''}`;
@@ -2016,11 +2018,11 @@ openCard=async function(id,options={}){
       if(patch.primary&&!needsVersionPick&&(!viewingRegion||!patch.primary.region||patch.primary.region===viewingRegion)&&sameHeadlineLine(hlState.primary,patch.primary,m))hlState.primary=patch.primary;
       if('platforms' in patch)hlState.platforms=patch.platforms;
       const us=usPrice?.region===viewingRegion?usPrice:null;
-      // 日本鞋店價只當日版主價格；台版卡若無台版價格，改為另列一行日版參考價（決定 2）。
-      const shopForHeadline=viewingRegion==='JP'&&!needsVersionPick?shop:null;
+      // 日本鞋店價只當 shopIsMain 的版本的主價格；其他遊戲的台版卡若無台版價格，改為另列一行日版參考價（決定 2）。
+      const shopForHeadline=shopIsMain(viewingRegion,gid)&&!needsVersionPick?shop:null;
       let shown=needsVersionPick?null:(hlState.primary||us),confidence=headlineConfidence(shown,m.records);
       if(confidence==='unreliable'){const alt=headlineFromCardMarket({...c,referencePrice:null},m,viewingRegion,hlOpts);if(alt){shown=alt;confidence=headlineConfidence(alt,m.records)}}
-      const jpRef=viewingRegion==='TW'&&!shown?jpReferenceForTw(c,m,shop):null;
+      const jpRef=viewingRegion==='TW'&&!shown&&!shopForHeadline?jpReferenceForTw(c,m,shop):null;
       const others=otherPlatformPrices(shown,hlState.platforms,m,gid,viewingRegion);
       hlSlot.innerHTML=detailHeadlineMarkup({primary:shown,others,confidence,shop:shopForHeadline,jpReference:jpRef,needsVersionPick,viewingRegion,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!shown&&!jpRef&&!needsVersionPick&&Boolean(pricesFailed||c?.referencePriceFailed&&gid==='pokemon')})+(usPrice&&!us?usPriceLine(usPrice):'');
       hlSlot.removeAttribute('aria-busy');
@@ -2029,7 +2031,7 @@ openCard=async function(id,options={}){
       if(trendTitle)trendTitle.textContent=shopForHeadline?t('歐美參考價走勢'):t('價格走勢');
       if(trendNote){trendNote.hidden=!shopForHeadline;trendNote.textContent=shopForHeadline?t('此走勢為歐美平台參考價，與上方日本鞋店成交價屬不同市場。'):''}
       // 左欄各版本價格裡，主價格那個版本改寫成和頭條同一個數字
-      const p=confidence==='unreliable'?null:shown,main=shopForHeadline?{twd:shopText(shopForHeadline.price),region:'JP',regionName:shopForHeadline.regionName,market:'SNKRDUNK'}:p,slot=main&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
+      const p=confidence==='unreliable'?null:shown,main=shopForHeadline?{twd:shopText(shopForHeadline.price),region:viewingRegion,regionName:shopForHeadline.regionName,market:'SNKRDUNK'}:p,slot=main&&box.querySelector('.detail-ver-switch button.on [data-vs-price]');
       if(slot&&main.twd&&main.region&&slot.dataset.vsRegion===main.region){slot.textContent=main.twd;slot.classList.remove('vs-none');slot.title=[main.regionName,main.market].filter(Boolean).join(' ')}
       syncWallCardPrice(id,c,m,p);
       const retry=hlSlot.querySelector?.('[data-detail-price-retry]');
@@ -2405,7 +2407,7 @@ function rowPriceHtml(item,valuation){
   if(state==='loading'||state==='idle')return `<span class="meta">${t('查詢參考價中…')}</span>`;
   if(state==='error'||!entry)return '';
   const priceLine=(provider,price,stale)=>`<span class="${stale?'coll-skip':'coll-price-line'}">${t('{provider} 參考價 {currency} {amount}',{provider:e(t(CS.PROVIDER_LABELS[provider])),currency:e(price.currency),amount:Number(price.amount).toLocaleString()})}${Number.isFinite(price.amountTwd)?t('（約 {amount}）',{amount:e(fmtMoney(price.amountTwd))}):''} · ${provider==='tcgplayer'?`${t('近全新品相')} · `:''}${e(price.snapshotDate)}${stale?` · <b>${t('已過期')}</b>${t('，不計入')}`:''}</span>`,used=entry.counted[0];
-  if(used?.provider==='snkrdunk')return `<span class="coll-price-line">${t('日本鞋店')} ${e(yenText(used.price.amount))}${Number.isFinite(used.price.amountTwd)?t('（約 {amount}）',{amount:e(fmtMoney(used.price.amountTwd))}):''} · ${t('A 品')}</span>`;
+  if(used?.provider==='snkrdunk')return `<span class="coll-price-line">${watchlistMeta[item.id]?.region==='TW'?t('日本行情'):t('日本鞋店')} ${e(yenText(used.price.amount))}${Number.isFinite(used.price.amountTwd)?t('（約 {amount}）',{amount:e(fmtMoney(used.price.amountTwd))}):''} · ${t('A 品')}${watchlistMeta[item.id]?.region==='TW'?` · ${t('台灣成交價可能不同')}`:''}</span>`;
   const seen=new Set(),stale=(collectionUi.prices[item.id]||[]).filter(price=>price.stale&&price.provider!==used?.provider&&(!item.finish||CS.finishKey(price.variant)===CS.finishKey(item.finish))&&!seen.has(price.provider)&&seen.add(price.provider)).map(price=>priceLine(price.provider,price,true)).join('');
   if(!used)return `<span class="coll-skip">${t('未計入：{reason}',{reason:e(stale?t('參考價已過期（超過 14 天）'):reasonText(item.id,entry.reason))})}</span>${stale}`;
   return priceLine(used.provider,used.price,false)+stale+(watchlistMeta[item.id]?.region==='JP'&&shopReady()?`<span class="coll-skip">${t('沒有可用的日本鞋店價，先用歐美參考價')}</span>`:'');
