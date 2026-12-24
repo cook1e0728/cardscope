@@ -430,6 +430,7 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
     const allExpansions = options.expansions || [];
     // 推廣卡不在作品自己的收錄彈，官方放在所有作品共用的「PRカード【Wサイド】【Sサイド】」；title_name 沒有列出全部作品，所以認名稱、再用作品代號查。
     const promoExpansions = allExpansions.filter(expansion => String(expansion.name).startsWith('PRカード'));
+    if (!promoExpansions.length) throw new Error('WEISS_PROMO_EXPANSIONS_MISSING'); // 官方改名時要停下來讓人看到，不能默默漏卡
     const series = new Map(), perExpansion = {}, perTitle = {}, promoWaiting = [];
     let promoCards = 0;
     const readCards = async (titleCfg, expansion, keyword = null) => {

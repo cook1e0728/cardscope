@@ -78,9 +78,12 @@ test('官方總數與實際取得張數不同時停止，不寫入', async () =>
   assert.equal(runs.at(-1).body.status, 'failed');
 });
 
+const noPromoExpansion = { id: 13, name: 'PRカード【Sサイド】', title_name: '1' }, noPromoItems = { items: [], total: 0, page_count: 0 };
+
 test('芙莉蓮同步只讀作品編號 147 的擴充包，新系列與新卡只新增', async () => {
   const fetchJson = async url => {
-    if (url.endsWith('/filter-options')) return { expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }, { id: 1, name: 'D.C.', title_name: '1' }] };
+    if (url.endsWith('/filter-options')) return { expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }, { id: 1, name: 'D.C.', title_name: '1' }, noPromoExpansion] };
+    if (url.includes('expansion=13&')) return noPromoItems;
     assert.match(url, /expansion=563/);
     return { items: [{ id: 70000, card_number: 'SFN/S136-001', card_name: 'フリーレン', rare: 'RR', picture: 's/x.png' }], total: 1, page_count: 1 };
   };
@@ -149,12 +152,14 @@ test('ADR 0065：WEISS_TITLES 5 部白名單、動態 series_id／metadata.ip �
         expansions: [
           { id: 420, name: 'SPY×FAMILY', title_name: '130' },
           { id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' },
-          { id: 1, name: 'D.C.', title_name: '1' }
+          { id: 1, name: 'D.C.', title_name: '1' },
+          noPromoExpansion
         ]
       };
     }
     if (url.includes('expansion=420')) return { items: [{ id: 81001, card_number: 'SPY/S106-001', card_name: 'アーニャ', rare: 'RR', picture: 's/spy.png' }], total: 1, page_count: 1 };
     if (url.includes('expansion=444')) return { items: [{ id: 82001, card_number: 'BTR/W107-001', card_name: '後藤ひとり', rare: 'RR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
+    if (url.includes('expansion=13&')) return noPromoItems;
     throw new Error(`unexpected json url: ${url}`);
   };
   const fetchText = async url => {
@@ -219,6 +224,14 @@ test('黑白雙翼推廣卡：官方總數與取得張數不同時停止，不�
   const { fetchJson } = promoFetch([promoItem(90001, 'SFN/S136-P01')], { total: 5 });
   const { db, posts, runs } = mockDb({ '/tcg_series': [], '/tcg_cards': [], '/tcg_printings': [] });
   await assert.rejects(syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly }), /WEISS_PROMO_COUNT_MISMATCH:frieren:13:1\/5/);
+  assert.deepEqual(posts, []);
+  assert.equal(runs.at(-1).body.status, 'failed');
+});
+
+test('黑白雙翼推廣卡：官方選項裡找不到 PRカード 時停止，不默默漏卡', async () => {
+  const fetchJson = async () => ({ expansions: [{ id: 563, name: '葬送のフリーレン Vol.2', title_name: '147' }] });
+  const { db, posts, runs } = mockDb({});
+  await assert.rejects(syncWeissFrieren(db, { fetchJson, delay: 0, titles: jpOnly }), /WEISS_PROMO_EXPANSIONS_MISSING/);
   assert.deepEqual(posts, []);
   assert.equal(runs.at(-1).body.status, 'failed');
 });
