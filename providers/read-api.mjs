@@ -130,7 +130,9 @@ import {
   onePieceImageTarget,
   prepareBrowseSeriesSorted,
   dropCopiedReversePrices,
+  isRetiredPriceVariant,
   priceHistoryCardIds,
+  priceVariantRank,
   productFeedMeta,
   providerStatusFromEnv,
   rarityCanonicalCode,
@@ -140,6 +142,7 @@ import {
   readBoundedBytes,
   referenceChange,
   referencePriceFromRow,
+  searchReferenceCardId,
   detailPriceIds,
   applyVersionReferencePrices,
   regionLabel,
@@ -221,14 +224,20 @@ export function priceHistoryNote(series) {
   return `參考價為${names.length ? ` ${names.join('／')} 的` : ''}平台參考價（經 TCGdex 轉供），不是成交價或台灣行情；新台幣以今日匯率換算，歷史點位不代表當時匯率。`;
 }
 
-export function buildPriceHistory(rows, { card, requestedId, fx, now = Date.now() }) {
+export function buildPriceHistory(rows, { card, requestedId, fx, now = Date.now(), sharedIds = [], sharedLookupFailed = false }) {
   const groups = new Map();
+  const shared = new Set((sharedIds || []).map(String));
   const regionOf = cardId => (card?.printings || []).find(p => p.cardId === cardId)?.region || (card?.id === cardId ? card.region : null) || null;
   for (const row of dropCopiedReversePrices(rows)) {
     const amount = Number(row.amount);
-    if (!row?.card_id || !row.snapshot_date || !Number.isFinite(amount)) continue;
-    const variant = row.provider === 'tcgplayer' ? String(row.variant || '').replace(/^tcg(api|csv)-/, '') : (row.variant || '');
-    const key = JSON.stringify([row.card_id, row.provider, variant, row.currency]);
+    const rawVariant = String(row?.variant || '');
+    if (!row?.card_id || !row.snapshot_date || !Number.isFinite(amount) || isRetiredPriceVariant(rawVariant)) continue;
+    // 查共用商品失敗時 fail-closed：不顯示 Cardmarket 走勢，避免共用商品錯價外漏。
+    if (row.provider === 'cardmarket' && (sharedLookupFailed || shared.has(String(row.card_id)))) continue;
+    // 保留原始 variant 前綴區隔資料管道（tcgcsv-* 與 TCGdex 不混縫在同一條走勢線）；顯示用 variant 另行轉乾淨名稱。
+    const isTcgcsv = row.provider === 'tcgplayer' && /^tcgcsv-/i.test(rawVariant);
+    const variant = isTcgcsv ? rawVariant.replace(/^tcgcsv-/i, '') : rawVariant;
+    const key = JSON.stringify([row.card_id, row.provider, rawVariant, row.currency]);
     let group = groups.get(key);
     if (!group) {
       group = {
@@ -236,6 +245,7 @@ export function buildPriceHistory(rows, { card, requestedId, fx, now = Date.now(
         region: regionOf(row.card_id),
         provider: row.provider,
         variant,
+        ...(isTcgcsv ? { rawVariant, channel: 'tcgcsv' } : {}),
         currency: row.currency,
         points: []
       };
@@ -252,12 +262,19 @@ export function buildPriceHistory(rows, { card, requestedId, fx, now = Date.now(
     ...g,
     points: g.points.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   }));
+  const freshCutoff = new Date(now - 14 * 86400000).toISOString().slice(0, 10);
+  const isFresh = g => (g.points.at(-1)?.date >= freshCutoff ? 1 : 0);
+  const regionOrder = ['JP', 'US', 'TW', 'KR', 'ASIA'];
+  const regionRank = r => { const i = regionOrder.indexOf(r); return i < 0 ? regionOrder.length : i; };
   const cmp = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+  // 與 price_reference_best 同一套優先序：本卡 > 14 天內新鮮 > 地區 > Cardmarket 優先 > 固定 variant 優先序（空 variant 放最後）。
   series.sort((a, b) =>
     (b.cardId === requestedId) - (a.cardId === requestedId) ||
-    b.points.length - a.points.length ||
-    cmp(b.points.at(-1).date, a.points.at(-1).date) ||
-    cmp(a.cardId + a.provider + a.variant, b.cardId + b.provider + b.variant)
+    isFresh(b) - isFresh(a) ||
+    regionRank(a.region) - regionRank(b.region) ||
+    (a.provider !== 'cardmarket') - (b.provider !== 'cardmarket') ||
+    priceVariantRank(a.rawVariant ?? a.variant) - priceVariantRank(b.rawVariant ?? b.variant) ||
+    cmp(a.cardId + a.provider + (a.rawVariant ?? a.variant), b.cardId + b.provider + (b.rawVariant ?? b.variant))
   );
   const from = new Date(now - PRICE_HISTORY_DAYS * 86400000).toISOString().slice(0, 10);
   return {
@@ -1467,8 +1484,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return prices;
   }
 
-  async function attachReferencePrices(cards) {
-    const prices = await loadReferencePrices((cards || []).map(card => card.id), { prior: true });
+  async function attachReferencePrices(cards, { region = null } = {}) {
+    const idOf = card => (region ? searchReferenceCardId(card, region) : card.id);
+    const prices = await loadReferencePrices((cards || []).map(idOf).filter(Boolean), { prior: true });
     let rates = {};
     if (prices.size) {
       try {
@@ -1478,9 +1496,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }
     }
     for (const card of cards || []) {
-      const price = prices.get(card.id);
+      const lookupId = idOf(card);
+      const price = lookupId ? prices.get(lookupId) : null;
       const rate = Number(rates[price?.currency]);
-      if (price) card.referencePrice = rate > 0 ? { ...price, amountTwd: Math.round(price.amount * rate) } : price;
+      if (price) {
+        const extra = lookupId !== card.id ? { cardId: lookupId } : {};
+        card.referencePrice = rate > 0 ? { ...price, ...extra, amountTwd: Math.round(price.amount * rate) } : { ...price, ...extra };
+      }
     }
     return Object.assign(cards, { referenceFailed: !!prices.failed });
   }
@@ -2560,8 +2582,16 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const ids = priceHistoryCardIds(card, card?.id);
     if (card?.game !== 'pokemon' || ids.length < 2 || !db.supabaseConfigured()) return [];
     try {
-      const rows = await db.fetchJson(`/price_snapshots?${new URLSearchParams(referenceQueryParams(ids))}`, { db: 'main' });
-      return buildReferencePrices(rows, ids, { fx, amountToTwd, now: now() }).cards;
+      let sharedLookupFailed = false;
+      const [rows, sharedIds] = await Promise.all([
+        db.fetchJson(`/price_snapshots?${new URLSearchParams(referenceQueryParams(ids))}`, { db: 'main' }),
+        db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: ids }) }).catch(error => {
+          sharedLookupFailed = true;
+          console.error('version price shared lookup failed', error?.message || error);
+          return [];
+        })
+      ]);
+      return buildReferencePrices(rows, ids, { fx, amountToTwd, now: now(), sharedIds: Array.isArray(sharedIds) ? sharedIds : [], sharedLookupFailed }).cards;
     } catch (error) {
       console.error('version price snapshots failed', error?.message || error);
       return [];
@@ -2680,19 +2710,25 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }));
     const records = settled.flatMap(x => (Array.isArray(x.data) ? x.data : []));
     let sharedPriceCardIds = [];
+    let sharedLookupFailed = false;
     if (card.game === 'pokemon' && db.supabaseConfigured() && records.some(r => r.market === 'Cardmarket')) {
+      const cardIds = priceHistoryCardIds(card, card.id);
       try {
-        sharedPriceCardIds = await db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: priceHistoryCardIds(card, card.id) }) }) || [];
+        sharedPriceCardIds = await db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: cardIds }) }) || [];
       } catch (error) {
+        // 查共用商品失敗時不可當成沒有共用：將此卡相關 ID 全列為暫時排除 Cardmarket（fail-closed）
+        sharedLookupFailed = true;
+        sharedPriceCardIds = cardIds;
         console.error('price shared lookup failed', error?.message || error);
       }
     }
     const market = {
       records,
-      versions: buildVersionPrices(card, records, await snapshotsPending, { fx }),
+      versions: buildVersionPrices(card, records, await snapshotsPending, { fx, sharedIds: sharedPriceCardIds }),
       sources: settled.map(x => ({ source: x.source, status: x.status, error: x.error || null, notice: x.data?.notice || null })),
       meta: {
         sharedPriceCardIds,
+        ...(sharedLookupFailed ? { sharedLookupFailed: true } : {}),
         exchangeRates: fx,
         priceTypes: { listing: '最低掛牌價', buyback: '店家買取／回收', market: '平台參考價', sale: '可驗證成交', user_report: '使用者回報（未驗證）' },
         warning: '不同價格性質不混算中位價；目前沒有可靠成交來源時，不顯示成交價或交易量。'
@@ -2709,7 +2745,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     entry.promise = unifiedMarket(card).then(value => {
       entry.pending = false;
       entry.at = now();
-      if (value.sources.some(source => source.status !== 'ok') || !marketFxCacheable.get(value)) marketCache.delete(card.id);
+      if (value.sources.some(source => source.status !== 'ok') || value.meta?.sharedLookupFailed || !marketFxCacheable.get(value)) marketCache.delete(card.id);
       return value;
     }, error => {
       marketCache.delete(card.id);
@@ -2895,8 +2931,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const ids = priceHistoryCardIds(card, requestedId);
     const from = new Date(current - PRICE_HISTORY_DAYS * 86400000).toISOString().slice(0, 10);
     let archiveUnavailable = false;
-    // 四份資料互不相依，同時抓。
-    const [rows, fxResult, archived, catalogEvents] = await Promise.all([
+    // 五份資料互不相依，同時抓；與 price_reference_best 同一規則排除共用 Cardmarket 商品。
+    const [rows, fxResult, archived, catalogEvents, sharedIds] = await Promise.all([
       db.fetchAll(
         `/price_snapshots?${new URLSearchParams({
           select: 'card_id,provider,variant,currency,snapshot_date,amount,observed_at',
@@ -2913,19 +2949,31 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         console.error('price archive unavailable', error?.message || error);
         return [];
       }),
-      loadCatalogEvents(current).catch(() => [])
+      loadCatalogEvents(current).catch(() => []),
+      card?.game === 'pokemon' && db.supabaseConfigured()
+        ? db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: ids }) }).then(
+            list => ({ ids: Array.isArray(list) ? list : [], failed: false }),
+            error => {
+              console.error('price history shared lookup failed', error?.message || error);
+              return { ids: [], failed: true };
+            }
+          )
+        : Promise.resolve({ ids: [], failed: false })
     ]);
     const body = buildPriceHistory(mergeSnapshotRowsWeb(rows, archived), {
       card,
       requestedId,
       fx: fxResult.data,
-      now: current
+      now: current,
+      sharedIds: sharedIds.ids,
+      sharedLookupFailed: sharedIds.failed
     });
     body.meta.events = mergeMarketEvents(
       body.meta.events,
       catalogEvents.filter(event => event.game === card?.game && event.date >= from)
     );
     if (archiveUnavailable) body.meta.archiveUnavailable = true;
+    if (sharedIds.failed) body.meta.sharedLookupFailed = true;
     return body;
   }
 
@@ -2937,7 +2985,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     entry.promise = loadPriceHistory(card, requestedId).then(
       value => {
         entry.pending = false;
-        entry.at = now() - (value.meta?.archiveUnavailable ? PRICE_HISTORY_TTL_MS - 60000 : 0);
+        entry.at = now() - (value.meta?.archiveUnavailable || value.meta?.sharedLookupFailed ? PRICE_HISTORY_TTL_MS - 60000 : 0);
         return value;
       },
       error => {
@@ -3976,7 +4024,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               const data = resDb.cards.map(c => ({ ...c, matchRank: 0 }));
               if (!suggestOnly && data.length && !budget.exhausted()) {
                 const pokemonCards = data.filter(card => card?.game === 'pokemon');
-                if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards);
+                if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards, { region: regionParam });
               }
               const total = regionParam !== 'ALL' && offset === 0 && resDb.rawCount < limit ? data.length : Math.max(resDb.total, offset + data.length);
               const hasMore = resDb.rawCount > 0 && offset + resDb.rawCount < resDb.total;
@@ -4245,7 +4293,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
             if (!suggestOnly && data.length && !budget.exhausted()) {
               const pokemonCards = data.filter(card => card?.game === 'pokemon');
-              if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards);
+              if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards, { region: regionParam });
             }
 
             const searchBody = withPaging({
@@ -4290,7 +4338,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }
           const id = tail.slice(0, -14);
           if (!validCardId(id)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
-          const cacheReq = canonicalEdgeKeyRequest('price-history', `/api/cards/${encodeURIComponent(id)}/price-history`);
+          // 換用 v2 邊緣快取鍵，避免部署後約 12 小時內新畫面仍讀到舊版未排除共用商品／未對齊優先序的走勢快取。
+          const cacheReq = canonicalEdgeKeyRequest('price-history-v2', `/api/cards/${encodeURIComponent(id)}/price-history`);
           const cached = await matchEdgeCache(cacheReq, 'no-store', reqState);
           if (cached) return cached;
           const result = await priceHistoryResponse(id);
@@ -4299,6 +4348,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             result.status === 200 &&
             db.supabaseConfigured() &&
             !result.body?.meta?.archiveUnavailable &&
+            !result.body?.meta?.sharedLookupFailed &&
             !result.body?.meta?.unavailable
           ) {
             writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_PRICE_HISTORY);
@@ -4495,7 +4545,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const { card } = await getCard(id);
           if (!card) return jsonRes(404, { error: '找不到這張卡' });
           const market = await unifiedMarketCached(card);
-          const allOk = market.sources.every(source => source.status === 'ok');
+          const allOk = market.sources.every(source => source.status === 'ok') && !market.meta?.sharedLookupFailed;
           const fxCacheable = marketFxCacheable.get(market) !== false;
           const res = jsonRes(200, { data: market });
           if (allOk && fxCacheable) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_MARKET);

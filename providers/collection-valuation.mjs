@@ -22,17 +22,19 @@ export function referenceQueryParams(ids){return {select:'card_id,provider,varia
 
 // sharedIds：和別張卡共用同一個 Cardmarket 商品的卡，歐元價可能是別張卡的，不列（卡牆的 price_reference_best 同一條規則）。
 // Latest row per card+provider+variant (compares dates, so row order does not matter). Cards without rows get prices:[].
-export function buildReferencePrices(rows,ids,{fx,amountToTwd,now=Date.now(),sharedIds=[]}){
+export function buildReferencePrices(rows,ids,{fx,amountToTwd,now=Date.now(),sharedIds=[],sharedLookupFailed=false}){
   const latest=new Map(),shared=new Set(sharedIds);
   for(const row of rows||[]){
-    const amount=Number(row?.amount),date=String(row?.snapshot_date||'').slice(0,10);
-    if(!row?.card_id||!PROVIDERS.has(row.provider)||!Number.isFinite(amount)||amount<=0||(row.provider==='cardmarket'&&shared.has(row.card_id))||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
-    // TCG API、TCGCSV 轉來的 TCGplayer 列以 'tcgapi-'、'tcgcsv-' 開頭分開存；顯示時跟 TCGdex 的 TCGplayer 列同名，同 variant 取最新一筆。
-    const variant=String(row.variant||'').replace(/^tcg(api|csv)-/,''),key=JSON.stringify([row.card_id,row.provider,variant]),hit=latest.get(key);
-    if(!hit||date>hit.snapshotDate)latest.set(key,{cardId:row.card_id,provider:row.provider,variant,currency:row.currency,amount,amountTwd:amountToTwd(amount,row.currency,fx),snapshotDate:date,...(now-Date.parse(date)>TCGDEX_PRICING_MAX_AGE_MS?{stale:true}:{})});
+    const amount=Number(row?.amount),date=String(row?.snapshot_date||'').slice(0,10),rawVariant=String(row?.variant||'');
+    if(!row?.card_id||!PROVIDERS.has(row.provider)||/^tcgapi-/i.test(rawVariant)||!Number.isFinite(amount)||amount<=0||(row.provider==='cardmarket'&&(sharedLookupFailed||shared.has(row.card_id)))||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+    // tcgcsv-* 與 TCGdex 各自以原始 variant 分開取最新一筆，不跨資料管道覆蓋（停用來源 tcgapi-* 已排除）。
+    const isTcgcsv=row.provider==='tcgplayer'&&/^tcgcsv-/i.test(rawVariant);
+    const variant=isTcgcsv?rawVariant.replace(/^tcgcsv-/i,''):rawVariant;
+    const key=JSON.stringify([row.card_id,row.provider,rawVariant]),hit=latest.get(key);
+    if(!hit||date>hit.snapshotDate)latest.set(key,{cardId:row.card_id,provider:row.provider,variant,...(isTcgcsv?{rawVariant}:{}),currency:row.currency,amount,amountTwd:amountToTwd(amount,row.currency,fx),snapshotDate:date,...(now-Date.parse(date)>TCGDEX_PRICING_MAX_AGE_MS?{stale:true}:{})});
   }
   const byCard=new Map(ids.map(id=>[id,[]]));
   for(const {cardId,...price} of latest.values())byCard.get(cardId)?.push(price);
   const cmp=(a,b)=>a<b?-1:a>b?1:0;
-  return {cards:ids.map(cardId=>({cardId,prices:byCard.get(cardId).sort((a,b)=>cmp(a.provider,b.provider)||cmp(a.variant,b.variant))})),meta:{exchangeRates:fx,note:referenceNote([...new Set([...latest.values()].map(p=>PROVIDER_NAMES[p.provider]))]),truncated:(rows||[]).length>=REFERENCE_ROW_LIMIT,generatedAt:new Date(now).toISOString()}};
+  return {cards:ids.map(cardId=>({cardId,prices:byCard.get(cardId).sort((a,b)=>cmp(a.provider,b.provider)||cmp(a.variant,b.variant)||cmp(a.rawVariant||'',b.rawVariant||''))})),meta:{exchangeRates:fx,note:referenceNote([...new Set([...latest.values()].map(p=>PROVIDER_NAMES[p.provider]))]),truncated:(rows||[]).length>=REFERENCE_ROW_LIMIT,generatedAt:new Date(now).toISOString()}};
 }

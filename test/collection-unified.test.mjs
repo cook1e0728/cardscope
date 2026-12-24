@@ -142,7 +142,7 @@ test('收錄版本: _p1／_r2 parallel cards are labelled 異圖 N, ordinary pri
   assert.equal(run(`parallelLabel({imageUrl:null,cardId:'onepiece-official-eb01-001-p2'},'onepiece')`), '異圖 2', 'no image: the card id suffix is used for One Piece');
   assert.equal(run(`parallelLabel({imageUrl:'https://a/b/EB01-001.png?261007',cardId:'onepiece-official-eb01-001'},'onepiece')`), '');
   assert.equal(run(`parallelLabel({imageUrl:null,cardId:'pokemon-promo-p1'},'pokemon')`), '', 'a card id suffix means nothing outside One Piece');
-  assert.match(ui, /parallelLabel\(p,cardGameId\(c\)\)\?` · <span class="badge">/);
+  assert.match(ui, /parallelLabel\(p,(?:cardGameId\(c\)|gid)\)\?` · <span class="badge">/);
 });
 
 test('收錄版本: the series name follows the displayed printing, never the Taiwan one for a Japanese card', () => {

@@ -449,7 +449,7 @@ test('總值（ADR 0071）：每張卡只算一個價格，鞋店 → 歐洲 →
   const both = [price('cardmarket', 'holo', 30, 1000), price('tcgplayer', 'holofoil', 45, 1400)];
   const prices = { jp: both, us: both, usOnly: [price('tcgplayer', 'holofoil', 9, 300)], mirror: [price('cardmarket', 'reverse', 2, 80)], slab: both, multi: [price('cardmarket', 'holo', 1, 1), price('cardmarket', 'reverse', 2, 2), price('tcgplayer', 'holofoil', 9, 50)] };
   const shops = new Map([['jp', shop(3300)], ['mirror', shop(3300)], ['slab', shop(3300)], ['noWest', shop(500)], ['noRate', shop(null)]]);
-  const v = CS.valuate([item({ id: 'jp', cost: 1000 }), item({ id: 'us' }), item({ id: 'usOnly' }), item({ id: 'mirror', finish: 'reverse' }), item({ id: 'slab', condition: 'SLAB' }), item({ id: 'noWest', finish: 'holo' }), item({ id: 'noRate' }), item({ id: 'multi' }), item({ id: 'constructor' })], prices, shops);
+  const v = CS.valuate([item({ id: 'jp', cost: 1000 }), item({ id: 'us' }), item({ id: 'usOnly' }), item({ id: 'mirror', finish: 'reverse' }), item({ id: 'slab', condition: 'SLAB' }), item({ id: 'noWest', finish: 'normal' }), item({ id: 'noRate' }), item({ id: 'multi' }), item({ id: 'constructor' })], prices, shops);
   assert.deepEqual(v.byProvider, {
     snkrdunk: { twd: 3800, entries: 3, missingFx: 1 },
     cardmarket: { twd: 1080, entries: 2, missingFx: 0 },

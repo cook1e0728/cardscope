@@ -74,37 +74,31 @@ export function prizeRow(card,series){
 }
 
 // 同一彈各版本（台灣→日本→亞洲）挑出來的卡合成一排：同卡號（含異圖 -p 編號）只留第一個版本的；
-// 台版常缺卡、也沒有參考價，缺的卡用日版補，缺的價格借同卡號別版的（標 priceRegion，前端寫「日版參考價」）。
+// 絕不跨版本借價（硬規則：不同版本的價格不互相套用），只保留每張卡自己的參考價。
 // 寶可夢「124/165」只取斜線前；黑白雙翼「SFN/S136-100R」、UNION ARENA「UA57BT/STG-1-001」的斜線是卡號的一部分。
 const cardKey=(game,number)=>(game==='pokemon'?number.split('/')[0]:number).replace(/^0+(?=\d)/,'').toUpperCase();
 const rowKey=(game,row)=>`${cardKey(game,String(row.cardNumber||''))}|${(String(row.cardId||'').match(/-p\d+$/i)||[''])[0]}`;
 const rowPrice=row=>Number(row?.referencePrice?.amountTwd)||Number(row?.referencePrice?.amount)||0;
 export function mergePrizeRows(game,versions,limit=PACK_PRIZE_LIMIT){
   const byKey=new Map();
-  for(const {region,rows} of versions||[])for(const row of rows||[]){
+  for(const {rows} of versions||[])for(const row of rows||[]){
     if(!row?.cardNumber)continue;
-    const key=rowKey(game,row),have=byKey.get(key);
-    if(!have)byKey.set(key,{...row});
-    else if(!rowPrice(have)&&rowPrice(row))Object.assign(have,{referencePrice:row.referencePrice,priceRegion:region});
-  }
-  // 別版本同一張卡在該版系列裡沒標稀有度（例如日版 M6a 的 FUR）就不會進上面的 rows，改從該版有價格的全部卡借。
-  for(const {region,priced} of versions||[])for(const row of priced||[]){
-    const have=row?.cardNumber&&byKey.get(rowKey(game,row));
-    if(have&&!rowPrice(have)&&rowPrice(row)&&have.cardId!==row.cardId)Object.assign(have,{referencePrice:row.referencePrice,priceRegion:region});
+    const key=rowKey(game,row);
+    if(!byKey.has(key))byKey.set(key,{...row});
   }
   const rank=row=>rarityRank(game,row.rarity);
   return [...byKey.values()].sort((a,b)=>rank(a)-rank(b)||b.altArt-a.altArt||rowPrice(b)-rowPrice(a)||String(a.cardNumber).localeCompare(String(b.cardNumber),'en',{numeric:true})).slice(0,limit);
 }
 
-// 一彈的本彈大獎：每個版本各排一排（只放該版本的卡與卡圖，價格可借別版同卡號），依 REGION_ORDER 第一個是預設。
+// 一彈的本彈大獎：每個版本各排一排（只放該版本的卡、卡圖與自己的價格，不跨版借價），依 REGION_ORDER 第一個是預設。
 // 每個版本都不到 3 張時才退回舊做法：各版本合成一排（缺的卡用別版補）。release[i] 對應 versions[i]。
 export function prizeGameEntry(game,release,versions,limit=PACK_PRIZE_LIMIT){
   // 美版的中文名是本站自己拼的（「寶可夢系列｜30th Celebration」），用官方英文名。
   const meta=s=>({seriesId:s.id,region:s.region,seriesName:(s.region==='US'&&s.nameEn)||s.nameZh||s.nameJa||s.nameEn||s.officialCode,releaseDate:s.releaseDate});
-  // 別版是大獎、這一版自己那張沒標稀有度（日版 M6a 的 FUR 134、135）：用這一版自己的卡（卡圖、語言不變），稀有度借別版的。
+  // 別版是大獎、這一版自己那張沒標稀有度（日版 M6a 的 FUR 134、135）：用這一版自己的卡（卡圖、語言與價格不變），只補稀有度標籤。
   const borrow=(v,i)=>{const mine=new Map((v.priced||[]).map(row=>[rowKey(game,row),row]));
     return versions.flatMap((o,j)=>j===i?[]:(o.rows||[]).map(row=>{const hit=mine.get(rowKey(game,row));return hit&&!hit.rarity?{...hit,rarity:row.rarity}:null}).filter(Boolean))};
-  const own=(versions||[]).map((v,i)=>({...meta(release[i]),data:mergePrizeRows(game,versions.map((o,j)=>j===i?{...o,rows:[...(o.rows||[]),...borrow(o,i)]}:{...o,rows:[]}),limit)})).filter(v=>v.data.length>=3);
+  const own=(versions||[]).map((v,i)=>({...meta(release[i]),data:mergePrizeRows(game,[{...v,rows:[...(v.rows||[]),...borrow(v,i)]}],limit)})).filter(v=>v.data.length>=3);
   if(own.length)return {game,...own[0],...(own.length>1?{versions:own}:{})};
   const data=mergePrizeRows(game,versions,limit);
   return data.length>=3?{game,...meta(release[0]),data}:null;

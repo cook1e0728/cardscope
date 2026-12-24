@@ -131,16 +131,17 @@ test.after(async () => {
   await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 
-test('tcgapi- prefix is dropped from TCGplayer history variants and groups with the plain name', () => {
+test('retired tcgapi-* rows are excluded; tcgcsv-* and plain tcgdex rows stay on separate lines', () => {
   const row = (provider, variant, currency, snapshot_date, amount) => ({ card_id: 'c1', provider, variant, currency, snapshot_date, amount });
   const body = buildPriceHistory([
     row('tcgplayer', 'tcgapi-holofoil', 'USD', '2026-11-01', 5),
+    row('tcgplayer', 'tcgcsv-holofoil', 'USD', '2026-11-02', 6),
     row('tcgplayer', 'holofoil', 'USD', '2026-10-01', 4),
     row('tcgplayer', 'tcgapi-normal', 'USD', '2026-11-01', 1),
-    row('cardmarket', 'tcgapi-odd', 'EUR', '2026-11-01', 2)
-  ], { card: { id: 'c1', printings: [] }, requestedId: 'c1', fx: { rates: { USD: 30, EUR: 36 } }, now: Date.parse('2026-11-02T00:00:00Z') });
-  const keys = body.series.map(s => `${s.provider}:${s.variant}:${s.points.length}`).sort();
-  assert.deepEqual(keys, ['cardmarket:tcgapi-odd:1', 'tcgplayer:holofoil:2', 'tcgplayer:normal:1']);
+    row('cardmarket', 'normal', 'EUR', '2026-11-01', 2)
+  ], { card: { id: 'c1', printings: [] }, requestedId: 'c1', fx: { rates: { USD: 30, EUR: 36 } }, now: Date.parse('2026-11-03T00:00:00Z') });
+  const keys = body.series.map(s => `${s.provider}:${s.rawVariant || s.variant}:${s.points.length}`).sort();
+  assert.deepEqual(keys, ['cardmarket:normal:1', 'tcgplayer:holofoil:1', 'tcgplayer:tcgcsv-holofoil:1']);
 });
 
 test('2026-12-22 前抄自其他版本的反閃價不畫進走勢；自己有價的反閃版照舊', async () => {
