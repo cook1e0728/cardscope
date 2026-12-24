@@ -47,6 +47,7 @@ test('compare text and highlights are plain and correct', () => {
   assert.equal(T.compareText(one.days[1], one.days[2]).tone, 'flat');
   assert.match(T.compareText(one.days[0], one.days[4], one.days).text, /↓ 11%/, '沒有異常跳動照常寫');
   assert.deepEqual(plain(T.compareText({ time: 1, twd: 100 }, { time: 3, twd: 640 }, [{ time: 1, twd: 100 }, { time: 2, twd: 1 }, { time: 3, twd: 640 }])), { tone: 'flat', text: '價格紀錄有異常，暫不顯示漲跌' });
+  assert.equal(T.compareText({ time: 1, twd: 100 }, { time: 3, twd: 100 }, [{ time: 1, twd: 100 }, { time: 2, twd: 1 }, { time: 3, twd: 100 }]).text, '價格紀錄有異常，暫不顯示漲跌', '頭尾同價、中間異常也和頭條一致');
   assert.deepEqual(plain(T.recordRows([{ time: 1, twd: 1, amount: 0.02 }, { time: 2, twd: 5294, amount: 149.58 }], 'EUR')).map(row => row.change), ['+NT$ 5,293', '第一筆'], '單筆差 3 倍以上只寫金額');
   assert.deepEqual(plain(T.highlights(one.days, 0).map(h => h.index)), [3, 0, 4]);
   assert.deepEqual(plain(T.highlights([{ time: 0, twd: 5 }, { time: 864e5, twd: 5 }], 0)), []);

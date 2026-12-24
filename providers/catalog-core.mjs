@@ -1451,7 +1451,7 @@ export function buildPriceMovers(rows, fx, now = Date.now()) {
     const to = Number(row.to_amount);
     const change = Number(row.change_percent);
     if (!row?.card_id || !Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(change)) continue;
-    // 反閃版在 12-22 換過算法（見 dropCopiedReversePrices），跨過那天的漲跌是假的；2027-01-05 後資料庫沒有更早的紀錄，這行可以刪
+    // 反閃版在 12-22 換過算法（見 dropCopiedReversePrices），跨過那天的漲跌是假的；資料庫留 16 天，2027-01-07 起沒有更早的紀錄，這行可以刪
     if (row.variant === 'reverse' && String(row.from_date) < REVERSE_PRICE_FROM && String(row.to_date) >= REVERSE_PRICE_FROM) continue;
     (row.direction === 'up' ? up : down).push({
       cardId: row.card_id,

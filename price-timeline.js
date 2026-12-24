@@ -65,8 +65,8 @@
   function compareText(start,current,days=[]){
     const diff=current.twd-start.twd,pct=Math.round(Math.abs(diff)/start.twd*100),label=md(start.time);
     if(current.time===start.time)return {tone:'flat',text:t('這是 {date} 的起點',{date:label})};
-    if(!diff)return {tone:'flat',text:t('和 {date} 一樣',{date:label})};
     if(biggestJump(days))return {tone:'flat',text:t('價格紀錄有異常，暫不顯示漲跌')};
+    if(!diff)return {tone:'flat',text:t('和 {date} 一樣',{date:label})};
     return diff<0?{tone:'down',text:t('比 {date} 便宜 {amount}（↓ {pct}%）',{date:label,amount:ntd(-diff),pct})}:{tone:'up',text:t('比 {date} 貴 {amount}（↑ {pct}%）',{date:label,amount:ntd(diff),pct})};
   }
   // 純函式：這段範圍的重點日。
