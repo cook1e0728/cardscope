@@ -631,7 +631,7 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   /* 置中大視窗：高度固定，換卡時不會忽高忽低；後面的頁面鎖住不捲，捲軸的位置留著，版面不跳 */
   html.look-clean:has(#modal[data-mode="dialog"].open){overflow:hidden;scrollbar-gutter:stable;background:color-mix(in srgb,var(--bv-page) 38%,#14110D)}
   html.look-clean #modal[data-mode="dialog"].open{display:grid;place-items:center;padding:24px;overflow:hidden;background:rgba(20,17,13,.62)}
-  html.look-clean #modal[data-mode="dialog"].open .dialog{width:min(880px,100%);max-width:none;height:min(820px,100dvh - 48px);max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bv-line);border-radius:16px;box-shadow:var(--v2-shadow-pop)}
+  html.look-clean #modal[data-mode="dialog"].open .dialog{width:min(880px,100%);max-width:none;height:min(820px,100dvh - 48px);max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bv-line);border-radius:16px;clip-path:inset(0 round 16px);box-shadow:none}/* clip-path：Windows 的捲軸不受 border-radius 裁切，會把右邊兩角變直角 */
   #modal[data-mode="dialog"]{--art-w:200px}
   html.look-clean body[data-view] #modal[data-mode="dialog"] #detail .detail-visual>.detail-actions{grid-template-columns:minmax(0,1fr)}
   /* 兩者都是兩欄：左卡圖＋版本＋動作（sticky），右卡名→彈數／卡號／稀有度→主價格→你可能有興趣→走勢與其他 */
