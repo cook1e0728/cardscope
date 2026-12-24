@@ -1754,9 +1754,10 @@ function otherVersionsMarkup(printing){
 function mountOtherVersions(box,stale){
   const host=box.querySelector('.detail-versions');if(!host)return;
   window.loadWhenNear?.(host);
-  host.querySelectorAll('[data-version-zoom]').forEach(button=>button.addEventListener('click',()=>openCardZoom([button.dataset.versionZoom],button.dataset.versionLabel)));
-  // 匯率可能還沒讀到：先顯示美元，讀到再補換算；選美元或換算後不到 NT$1 就只留美元
-  Promise.resolve(loadJpyRate()).then(()=>{if(stale()||!usdRate)return;host.querySelectorAll('[data-version-usd]').forEach(slot=>{const usd=Number(slot.dataset.versionUsd),amount=localPrice(usd*usdRate);if(usd*usdRate>=1&&amount.replace(/[^\d.]/g,'')!==usd.toFixed(2))slot.innerHTML=` · <span class="nowrap">${e(t('約 {amount}',{amount}))}</span>`})});
+  host.querySelectorAll('[data-version-zoom]').forEach(button=>{button.addEventListener('click',()=>openCardZoom([button.dataset.versionZoom],button.dataset.versionLabel));button.querySelector('img').addEventListener('error',()=>{button.disabled=true})});
+  if(typeof I18N!=='undefined'&&I18N.lang==='en')return;// 英文介面本來就用美元
+  // 匯率可能還沒讀到：先顯示美元，讀到再補換算；換算後不到 NT$1 就只留美元
+  Promise.resolve(loadJpyRate()).then(()=>{if(stale()||!usdRate)return;host.querySelectorAll('[data-version-usd]').forEach(slot=>{const twd=Number(slot.dataset.versionUsd)*usdRate;if(twd>=1)slot.innerHTML=` · <span class="nowrap">${e(t('約 {amount}',{amount:localPrice(twd)}))}</span>`})});
 }
 
 // 「你可能有興趣」：詳情畫好後另外查 /api/cards/:id/related，依連圖、上下張、其他連圖、對卡、同稀有度、同卡其他版本分區顯示；全部為空或失敗時不畫。
@@ -1830,7 +1831,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       parts.push(block(t('{name} 的其他版本',{name:e(curName)}),t('同一套裡的不同稀有度'),renderShelf(sameNameItems)));
     }
     const relatedHtml=`<section class="detail-related recs" aria-labelledby="detailRelatedTitle"><h2 class="recs-title" id="detailRelatedTitle" title="${e(t('依這張卡的系列、稀有度、畫家與進化關係挑出來的，不是廣告。'))}">${t('你可能有興趣')}</h2>${parts.join('')}</section>`;
-    const priceSec=host.querySelector('#detailPrice');
+    const priceSec=host.querySelector('.detail-versions')||host.querySelector('#detailPrice');
     if(priceSec&&typeof priceSec.insertAdjacentHTML==='function')priceSec.insertAdjacentHTML('afterend',relatedHtml);
     else host.insertAdjacentHTML('beforeend',relatedHtml);
     const rel=host.querySelector('.detail-related');

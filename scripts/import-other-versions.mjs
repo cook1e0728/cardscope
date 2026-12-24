@@ -50,9 +50,9 @@ async function main([mode, target, ...flags]) {
   const sql = query => { writeFileSync(file, query); return JSON.parse(execFileSync(process.execPath, [RUN_SQL, file], { encoding: 'utf8', maxBuffer: 1 << 28 })); };
   try {
     if (mode === 'plan' && target) {
-      const day = new Date().toISOString().slice(0, 10), { rows, skipped } = await buildPlan(sql);
+      const time = new Date().toISOString(), day = time.slice(0, 10), { rows, skipped } = await buildPlan(sql);
       mkdirSync(target, { recursive: true });
-      writeFileSync(join(target, 'plan.json'), `{"batch":"pokemon-us-other-versions-${day.replaceAll('-', '')}","pricedOn":"${day}","rows":[\n${rows.map(r => JSON.stringify(r)).join(',\n')}\n]}\n`);
+      writeFileSync(join(target, 'plan.json'), `{"batch":"pokemon-us-other-versions-${time.slice(0, 16).replace(/\D/g, '')}","pricedOn":"${day}","rows":[\n${rows.map(r => JSON.stringify(r)).join(',\n')}\n]}\n`);
       writeFileSync(join(target, 'skipped.csv'), `productId,groupId,name,number,why,near\n${skipped.map(s => [s.productId, s.groupId, s.name, s.number, s.why, s.near].map(csv).join(',')).join('\n')}\n`);
       console.log(`${rows.length} 個版本、${new Set(rows.map(r => r.cardId)).size} 張卡；沒對到 ${skipped.length} 筆`);
       return;

@@ -86,6 +86,8 @@ export function matchVersions({ cards, main, groups }) {
   const byName = new Map();
   for (const c of cards) if (c.number && !REPRINT_SERIES.test(c.series)) { const key = `${part(c.number)}|${nameKey(c.name)}`; if (!byName.has(key)) byName.set(key, []); byName.get(key).push(c); }
   for (const { groupId, products, prices } of groups) {
+    // 認不出是站內哪個特典系列，就分不出原版和蓋章版，整批停下來
+    if (PROMO_GROUPS.has(groupId) && !home.has(groupId)) throw new Error(`特典系列 ${groupId} 對不到站內系列`);
     const promo = PROMO_GROUPS.has(groupId) ? home.get(groupId) : null, usd = usdByProduct(prices);
     // 特典系列：同號同名有幾個商品時，標示最少的那個是站內已有的原版
     const original = new Map();
@@ -134,20 +136,21 @@ export function usdByProduct(prices) {
   const usd = new Map();
   for (const row of prices || []) {
     const amount = Math.round(Number(row.marketPrice) * 100) / 100;
-    if (amount > 0) usd.set(row.productId, { ...usd.get(row.productId), [row.subTypeName]: amount });
+    if (amount > 0 && Number.isInteger(row.productId)) usd.set(row.productId, { ...usd.get(row.productId), [row.subTypeName]: amount });
   }
   return usd;
 }
 
-// 每日對價（接在 tcgcsv-pricing 後面跑）：抓 VERSION_GROUPS 的價格檔，一次更新全部版本。
+// 每日對價（接在 tcgcsv-pricing 後面跑）：抓 VERSION_GROUPS 的價格檔，一次更新全部版本。有檔案抓不到時，抓到的照樣更新，最後再報錯讓工作亮紅燈。
 export async function refreshVersionPrices({ db, fetchFn = globalThis.fetch, now = () => new Date(), gapMs = 300, log = console } = {}) {
-  const all = {};
+  const all = {}, failed = [];
   for (const groupId of Object.keys(VERSION_GROUPS)) {
-    for (const [productId, usd] of usdByProduct(await fetchTcgcsvUs(`${groupId}/prices`, { fetchFn }))) all[productId] = usd;
+    try { for (const [productId, usd] of usdByProduct(await fetchTcgcsvUs(`${groupId}/prices`, { fetchFn }))) all[productId] = usd; } catch (error) { failed.push(`${groupId} ${error.message}`); }
     if (gapMs) await new Promise(resolve => setTimeout(resolve, gapMs));
   }
   const updated = await db('/rpc/refresh_other_version_prices', { method: 'POST', body: JSON.stringify({ p_prices: all, p_day: now().toISOString().slice(0, 10) }) });
   const result = { priced: Object.keys(all).length, updated };
   log.log?.('other version prices', JSON.stringify(result));
+  if (failed.length) throw new Error(`其他版本的價格檔抓不到：${failed.join('、')}`);
   return result;
 }

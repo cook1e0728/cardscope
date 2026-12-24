@@ -32,6 +32,7 @@ test('卡號、總張數、卡名都相同才掛上去；價格依工藝分開',
 test('特典系列的原版不算其他版本，蓋章的才算；早期特典印 06/53 也一樣', () => {
   const { rows } = run([{ groupId: 1418, products: main[2].products, prices: [] }]);
   assert.deepEqual(rows.map(r => [r.productId, r.cardId]), [[303, 'pokemon-pokemontcg-basep-11']]);
+  assert.throws(() => run([{ groupId: 1423, products: main[2].products, prices: [] }]), /1423/);
 });
 
 test('MEE 能量、圖和卡號矛盾的商品、整組賣的 V-UNION 都不掛', () => {
@@ -48,13 +49,14 @@ test('標示：牌組裡的位置與系列名不算，名次、選手、年份�
   assert.equal(versionTags('Fire Energy (2024)'), '2024');
 });
 
-test('每日對價：所有系列抓完一次更新，不碰 price_snapshots；抓失敗就整個不寫', async () => {
+test('每日對價：所有系列抓完一次更新，不碰 price_snapshots；有檔案抓不到時其他照寫，最後報錯', async () => {
   const calls = [], db = async (path, init) => { calls.push([path, JSON.parse(init.body)]); return 1; };
-  const fetchFn = async url => ({ ok: true, json: async () => ({ results: /\/22880\/prices$/.test(url) ? [{ productId: 1, subTypeName: 'Normal', marketPrice: 2.5 }, { productId: 2, subTypeName: 'Normal', marketPrice: 0 }] : [] }) });
+  const fetchFn = async url => ({ ok: true, json: async () => ({ results: /\/22880\/prices$/.test(url) ? [{ productId: 1, subTypeName: 'Normal', marketPrice: 2.5 }, { productId: 2, subTypeName: 'Normal', marketPrice: 0 }, { subTypeName: 'Normal', marketPrice: 9 }] : [] }) });
   await refreshVersionPrices({ db, fetchFn, gapMs: 0, now: () => new Date('2026-12-25T00:00:00Z'), log: {} });
   assert.deepEqual(calls, [['/rpc/refresh_other_version_prices', { p_prices: { 1: { Normal: 2.5 } }, p_day: '2026-12-25' }]]);
-  await assert.rejects(refreshVersionPrices({ db, fetchFn: async () => ({ ok: false, status: 503 }), gapMs: 0, log: {} }), /TCGCSV_HTTP_503/);
-  assert.equal(calls.length, 1);
+  const partly = async url => (/\/1539\//.test(url) ? { ok: false, status: 503 } : fetchFn(url));
+  await assert.rejects(refreshVersionPrices({ db, fetchFn: partly, gapMs: 0, log: {} }), /1539 TCGCSV_HTTP_503/);
+  assert.deepEqual(calls[1][1].p_prices, { 1: { Normal: 2.5 } });
 });
 
 test('匯入只新增、可依批次撤回；引號會跳脫', () => {
