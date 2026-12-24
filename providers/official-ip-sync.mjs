@@ -105,11 +105,11 @@ export function weissCardRows(item, titleCfg = DEFAULT_WEISS_TITLE) {
 // 英文官方站沒有 JSON API：卡表頁第一頁帶 max_page，之後的頁由 cardsearch_ex 回傳同樣的 <li>。
 export const WEISS_EN = 'https://en.ws-tcg.com';
 
-/** 卡表搜尋表單的擴充包選項 → [{ id, name }]，只留指定作品（class 帶 title-<作品編號>）。 */
+/** 卡表搜尋表單的擴充包選項 → [{ id, name }]，只留指定作品（class 帶 title-<作品編號>）；所有作品共用的 PR Card 由 collectWeissEnPromos 讀。 */
 export function parseWeissEnExpansions(html, title = FRIEREN_TITLE_EN) {
   if (!title) return [];
   const found = new Map();
-  for (const [, id, name] of String(html).matchAll(new RegExp(`<option class="[^"]*\\btitle-${title}"[^>]*value="(\\d+)">([^<]+)<`, 'g'))) found.set(id, { id, name: decodeEntities(name) });
+  for (const [, id, name] of String(html).matchAll(new RegExp(`<option class="[^"]*\\btitle-${title}"[^>]*value="(\\d+)">(?!PR Card)([^<]+)<`, 'g'))) found.set(id, { id, name: decodeEntities(name) });
   return [...found.values()];
 }
 
@@ -141,9 +141,11 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
         search_text: [...new Set([item.name, item.cardNo, ...workAliases].filter(Boolean))].join(' '), metadata: { ip: cfg.key, displayNameLanguage: 'en', englishOnly: true }, data_status: 'verified' };
       newCards.set(card.id, card);
       // 英文版獨有的系列（如宣傳卡 AOT/BRO2022）日版擴充包清單裡沒有：補一筆英文版系列，否則寫卡會違反 series_id 外鍵。
-      if (code && !enSeries.has(card.series_id)) enSeries.set(card.series_id, { id: card.series_id, game_id: 'weiss-schwarz', official_code: code, name_ja: null, name_zh: null, name_en: expansion?.name || null, name_ko: null,
+      // 系列代號在資料庫是全遊戲唯一；活動代號（BCS2425 等）各作品共用，所以共用收錄彈的要帶作品代號（BTR/BCS2425）。
+      const seriesCode = expansion?.shared ? item.cardNo.split('-')[0] : code;
+      if (code && !enSeries.has(card.series_id)) enSeries.set(card.series_id, { id: card.series_id, game_id: 'weiss-schwarz', official_code: seriesCode, name_ja: null, name_zh: null, name_en: expansion?.name || null, name_ko: null,
         region: 'US', language: 'en-US', release_date: null, aliases: workAliases, source_url: `${WEISS_EN}/cardlist/?expansion=${encodeURIComponent(expansion?.id ?? '')}`,
-        image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: `en:${expansion?.id ?? ''}:${code}`, metadata: { ip: cfg.key, englishOnly: true } });
+        image_url: null, image_kind: null, source: WEISS_SOURCE, provider_id: `en:${expansion?.id ?? ''}:${seriesCode}`, metadata: { ip: cfg.key, englishOnly: true } });
     }
     if (jp && item.name && !enNameById.has(jp.id)) enNameById.set(jp.id, item.name);
     if (seen.has(item.cardNo)) continue;
@@ -158,12 +160,12 @@ export function weissEnglishRows(enCards, jpCards, titleCfg = DEFAULT_WEISS_TITL
 /** 讀一個英文擴充包的全部頁面；任何一頁讀不到卡就停。 */
 async function readWeissEnExpansion(get, expansion) {
   const first = await get(`${WEISS_EN}/cardlist/searchresults/?expansion=${expansion.id}`), pages = Number(first.match(/max_page = (\d+)/)?.[1] || 1), cards = parseWeissEnCards(first);
+  if (!cards.length) throw new Error(`FRIEREN_EN_EXPANSION_EMPTY:${expansion.id}`);
   for (let page = 2; page <= pages; page++) {
     const found = parseWeissEnCards(await get(`${WEISS_EN}/cardlist/cardsearch_ex?expansion=${expansion.id}&view=text&page=${page}`));
     if (!found.length) throw new Error(`FRIEREN_EN_PAGE_EMPTY:${expansion.id}:${page}`);
     cards.push(...found);
   }
-  if (!cards.length) throw new Error(`FRIEREN_EN_EXPANSION_EMPTY:${expansion.id}`);
   return { expansion, cards };
 }
 
@@ -517,7 +519,7 @@ export async function syncWeissFrieren(db, { fetchJson = officialJson, fetchText
         if (!collected.length) continue;
         // 推廣卡接在作品自己的擴充包後面；英文獨有的系列（如 BCS2425）用作品名命名，不叫「PR Card 【Weiẞ Side】」。
         const prefixes = new Set(titleJpCards.map(card => card.official_card_number.split('/')[0])), workName = (collected.find(({ expansion }) => !expansion.name.startsWith('[')) || collected[0]).expansion.name;
-        for (const { expansion, cards } of enPromos) collected.push({ expansion: { ...expansion, name: `${workName} PR Card` }, cards: cards.filter(card => prefixes.has(card.cardNo.split('/')[0])) });
+        for (const { expansion, cards } of enPromos) collected.push({ expansion: { ...expansion, name: `${workName} PR Card`, shared: true }, cards: cards.filter(card => prefixes.has(card.cardNo.split('/')[0])) });
         const en = weissEnglishRows(collected, titleJpCards, titleCfg);
         const knownSeries = new Set([...series.values()].map(row => row.id));
         for (const row of en.series) if (!knownSeries.has(row.id)) series.set(`en:${row.id}`, row);

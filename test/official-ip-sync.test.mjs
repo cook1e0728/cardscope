@@ -270,7 +270,7 @@ test('黑白雙翼推廣卡：各彈自己的 PR 卡、官方重編 ID、英文�
   assert.equal(runs.at(-1).body.status, 'completed');
 });
 
-const enSync = ({ index, page2 }) => {
+const enSync = ({ index, page2, page1 = weissEnItem('BD/W47-PE01', 'Other work', 'PR') + weissEnItem('BTR/BCS2425-03', 'With 4 of Us!', 'PR') }) => {
   const urls = [];
   const fetchJson = async url => url.endsWith('/filter-options') ? { expansions: [{ id: 444, name: 'ぼっち・ざ・ろっく！', title_name: '141' }, noPromoExpansion] }
     : url.includes('expansion=13&') ? noPromoItems : { items: [{ id: 82001, card_number: 'BTR/W107-101', card_name: 'ちみキャラ', rare: 'PR', picture: 'w/btr.png' }], total: 1, page_count: 1 };
@@ -279,7 +279,7 @@ const enSync = ({ index, page2 }) => {
     if (url.endsWith('/cardlist/')) return index;
     if (url.includes('cardsearch_ex')) return page2;
     if (url.endsWith('expansion=221')) return `var max_page = 1;${weissEnItem('BTR/W107-PE01', 'Hitori', 'PR')}`;
-    if (url.endsWith('expansion=3')) return `var max_page = 2;${weissEnItem('BD/W47-PE01', 'Other work', 'PR')}${weissEnItem('BTR/BCS2425-03', 'With 4 of Us!', 'PR')}`;
+    if (url.endsWith('expansion=3')) return `var max_page = 2;${page1}`;
     return enPromoPage;
   };
   return { urls, run: db => syncWeissFrieren(db, { fetchJson, fetchText, delay: 0, titles: WEISS_TITLES.filter(title => title.key === 'bocchi-the-rock') }) };
@@ -291,15 +291,20 @@ test('黑白雙翼英文推廣卡：讀完共用的 PR Card 全部頁面，只�
   const { db, posts } = mockDb({ '/tcg_cards': [{ id: 'weiss-82001' }, { id: 'weiss-en-btr/w107-pe01' }], '/tcg_series': [{ id: 'weiss-bocchi-the-rock-w107' }], '/tcg_printings': [{ id: 'a', provider_id: '82001' }, { id: 'b', provider_id: 'en:BTR/W107-PE01' }] });
   await run(db);
   assert.ok(urls.some(url => url.includes('expansion=3&view=text&page=2')));
-  assert.deepEqual(posts.map(p => [p.path.split('?')[0], p.rows.map(row => row.provider_id)]), [['/tcg_series', ['en:3:BCS2425']], ['/tcg_cards', ['en:BTR/BCS2425-03']], ['/tcg_printings', ['en:BTR/BCS2425-03', 'en:BTR/W107-E101']]]);
-  assert.equal(posts[0].rows[0].name_en, 'BOCCHI THE ROCK! PR Card');
+  assert.deepEqual(posts.map(p => [p.path.split('?')[0], p.rows.map(row => row.provider_id)]), [['/tcg_series', ['en:3:BTR/BCS2425']], ['/tcg_cards', ['en:BTR/BCS2425-03']], ['/tcg_printings', ['en:BTR/BCS2425-03', 'en:BTR/W107-E101']]]);
+  assert.deepEqual([posts[0].rows[0].name_en, posts[0].rows[0].official_code], ['BOCCHI THE ROCK! PR Card', 'BTR/BCS2425'], '活動代號各作品共用，要帶作品代號才不會撞唯一鍵');
   assert.equal(posts[2].rows[1].card_id, 'weiss-82001', '日文卡已在庫裡，只掛英文版本');
 });
 
+test('黑白雙翼英文推廣卡：官方把共用的 PR Card 標上這部作品時，仍不把別部作品的卡收進來', () => {
+  const tagged = '<option class="side-1 category-4 title-134 title-171" value="3">PR Card 【Weiẞ Side】</option>';
+  assert.deepEqual(parseWeissEnExpansions(enIndex + tagged, '171').map(expansion => expansion.id), ['221']);
+});
+
 test('黑白雙翼英文推廣卡：共用的 PR Card 少一側或某頁讀不到卡時停止，不寫入', async () => {
-  for (const [options, page2, error] of [[enPromoOptions.split('<option class="side-2')[0], '', /WEISS_EN_PROMO_EXPANSIONS_MISSING:1/], [enPromoOptions, '', /FRIEREN_EN_PAGE_EMPTY:3:2/]]) {
+  for (const [options, page2, error, page1] of [[enPromoOptions.split('<option class="side-2')[0], '', /WEISS_EN_PROMO_EXPANSIONS_MISSING:1/], [enPromoOptions, '', /FRIEREN_EN_PAGE_EMPTY:3:2/], [enPromoOptions, weissEnItem('BTR/W107-E101', 'Chimi', 'PR'), /FRIEREN_EN_EXPANSION_EMPTY:3/, '']]) {
     const { db, posts, runs } = mockDb({});
-    await assert.rejects(enSync({ index: enIndex + options, page2 }).run(db), error);
+    await assert.rejects(enSync({ index: enIndex + options, page2, page1 }).run(db), error);
     assert.deepEqual(posts, []);
     assert.equal(runs.at(-1).body.status, 'failed');
   }
