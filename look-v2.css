@@ -1176,7 +1176,7 @@ html.look-clean body[data-view="privacy"] #privacy>p:first-of-type{text-wrap:bal
 
 /* 卡牆浮水印、缺圖佔位框、搜尋標題、詳細側板收斂 */
 html.look-clean body[data-view] .cards .card .card-sample-watermark{left:4%;right:4%;font-size:clamp(12px,1.3vw,18px);letter-spacing:.06em}
-html.look-clean body[data-view] .unified-image-fallback{border:0;background:var(--v2-page);color:var(--v2-ink-2)}
+html.look-clean body[data-view] .unified-image-fallback{border:0;background:var(--v2-page);color:var(--v2-ink-2);box-shadow:none}
 html.look-clean body[data-view] .unified-image-fallback b{color:var(--v2-ink-2);font-size:var(--fs-sub)}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback{padding:4px 2px}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback b{font-size:var(--fs-note);line-height:1.25;word-break:keep-all}

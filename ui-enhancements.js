@@ -1744,7 +1744,7 @@ function syncModalBgArt(rawUrl){
   modalBgUrl=url;const seq=++modalBgSeq,nextSlot=1-modalBgSlot,nextImg=imgs[nextSlot],prevImg=imgs[modalBgSlot];
   const activate=()=>{if(seq!==modalBgSeq)return;nextImg.classList.add('is-active');prevImg.classList.remove('is-active');modalBgSlot=nextSlot};
   nextImg.onload=()=>{(nextImg.decode?nextImg.decode().catch(()=>{}):Promise.resolve()).then(activate)};
-  nextImg.onerror=()=>{if(seq===modalBgSeq&&!prevImg.classList.contains('is-active'))modalBgUrl=''};
+  nextImg.onerror=()=>{if(seq!==modalBgSeq)return;modalBgUrl='';imgs.forEach(img=>img.classList.remove('is-active'));nextImg.removeAttribute('src')};
   nextImg.src=url;
   if(nextImg.complete&&nextImg.naturalWidth>0)(nextImg.decode?nextImg.decode().catch(()=>{}):Promise.resolve()).then(activate);
 }
@@ -1985,7 +1985,7 @@ openCard=async function(id,options={}){
   if(!$('modal').classList.contains('open'))holdPlace(id,()=>$('modal').classList.add('open'));
   // 換版本時保留目前內容、只標記忙碌（變淡），不閃回骨架；新內容換上或失敗時拿掉
   if(options.keepPosition&&box.querySelector('.detail'))box.setAttribute('aria-busy','true');
-  else{box.removeAttribute('aria-busy');const row=detailPreviewRow(id);if(row){const pu=cardImageSourceCandidates(row)[0]||image(row);if(pu)syncModalBgArt(pu)}box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
+  else{box.removeAttribute('aria-busy');const row=detailPreviewRow(id),pu=row?(cardImageSourceCandidates(row)[0]||image(row)):'';syncModalBgArt(pu);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
   try{
     // 手機網路偶爾斷一下：卡片資料讀不到（連不上或回應不是 JSON）就隔一下再試一次；兩次都失敗才算連線失敗
     const getCard=()=>fetch('/api/cards/'+encodeURIComponent(id)+'?open=1').then(response=>response.json().then(body=>[response,body]));

@@ -317,6 +317,105 @@ test('置中視窗左欄光暈與紙紋：換卡時光暈換成新卡、無圖�
   assert.match(bgBlock, /html\[data-cs-paused\] \.modal-bg-glow-img\{transition:none!important\}/);
 });
 
+test('置中視窗光暈例外處理：載入失敗立刻清舊光暈且同網址可重試、無預覽圖不等 API 立刻清掉、快速換卡晚到事件不影響目前這張', async () => {
+  const cards = {
+    a: { ...cardOf('a', '噴火龍'), imageUrl: 'https://img.example/a.png' },
+    b: { ...cardOf('b', '沙奈朵'), imageUrl: 'https://img.example/b.png' },
+    c: { ...cardOf('c', '水箭龜'), imageUrl: 'https://img.example/c.png' }
+  };
+  const pendingCards = {};
+  const h = harness({
+    fetch: url => {
+      if (/\/market$/.test(url)) return Promise.resolve(emptyMarket);
+      const id = url.split('/api/cards/')[1].split('?')[0];
+      if (pendingCards[id]) return pendingCards[id].promise;
+      return Promise.resolve(json(cards[id]));
+    },
+    mode: 'wide'
+  });
+  // 可控圖片載入（每次設 src 不自動觸發 onload，由測試手動決定成功或失敗與順序）
+  const loads = [];
+  const imgs = [0, 1].map(() => {
+    const img = h.node();
+    img.complete = false;
+    img.naturalWidth = 0;
+    img.decode = () => Promise.resolve();
+    let srcVal = '';
+    Object.defineProperty(img, 'src', {
+      get: () => srcVal,
+      set: v => {
+        srcVal = v;
+        img.complete = false;
+        img.naturalWidth = 0;
+        if (v) {
+          const onLoad = img.onload, onError = img.onerror;
+          loads.push({
+            img,
+            url: v,
+            ok: () => { img.complete = true; img.naturalWidth = 110; onLoad?.(); },
+            fail: () => { onError?.(); }
+          });
+        }
+      }
+    });
+    return img;
+  });
+  const layer = h.node();
+  layer.querySelectorAll = sel => (sel === '.modal-bg-glow-img' ? imgs : []);
+  const dlg = h.byId.get('modal').querySelector('.dialog');
+  dlg.insertBefore = child => child;
+  dlg.querySelector = sel => (sel === '.modal-bg-layer' ? layer : h.node());
+
+  // 1. 先開 A 卡成功亮起光暈
+  await h.run('openCard("a")');
+  loads.at(-1).ok();
+  await tick();
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, true], 'A 卡光暈亮起');
+
+  // 2. 切到 B 卡但 B 圖載入失敗：舊 A 卡光暈要立刻清掉，且同一個 B 網址之後可重試成功
+  await h.run('openCard("b")');
+  const bFail = loads.at(-1);
+  assert.equal(bFail.url, 'https://img.example/b.png');
+  bFail.fail();
+  await tick();
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false], '新卡圖失敗時舊卡光暈必須立刻清掉');
+
+  const countBeforeRetry = loads.length;
+  await h.run('openCard("b")');
+  assert.equal(loads.length, countBeforeRetry + 1, '同一個失敗網址之後可以重新載入重試');
+  loads.at(-1).ok();
+  await tick();
+  assert.equal(imgs.some(i => i.classList.contains('is-active') && i.src === 'https://img.example/b.png'), true, '重試成功後光暈亮起');
+
+  // 3. 換到沒有預覽圖的卡（API 還沒回來）：不等 API，立刻清掉舊光暈
+  pendingCards.noprev = deferred();
+  const pendingOpen = h.run('openCard("noprev")');
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false], '換到沒有預覽圖的卡時要立刻清掉舊光暈');
+  pendingCards.noprev.resolve(json({ ...cardOf('noprev', '無預覽卡'), imageUrl: '' }));
+  await pendingOpen;
+  delete pendingCards.noprev;
+
+  // 4. 快速連按換卡：A 開始載入 -> B 開始載入 -> C 載入成功；晚到的 B 成功與 A 失敗都不能影響目前這張 C
+  h.run('syncModalBgArt("https://img.example/a.png")');
+  const lateA = loads.at(-1);
+  h.run('syncModalBgArt("https://img.example/b.png")');
+  const lateB = loads.at(-1);
+  h.run('syncModalBgArt("https://img.example/c.png")');
+  const curC = loads.at(-1);
+  curC.ok();
+  await tick();
+  assert.equal(imgs.some(i => i.classList.contains('is-active') && i.src === 'https://img.example/c.png'), true, '目前顯示 C 光暈');
+
+  lateB.ok();
+  await tick();
+  assert.equal(imgs.filter(i => i.classList.contains('is-active')).length, 1, '晚到的 B 成功不能讓兩張同時亮起');
+  assert.equal(imgs.find(i => i.classList.contains('is-active'))?.src, 'https://img.example/c.png', '晚到的 B 成功不能覆蓋 C');
+
+  lateA.fail();
+  await tick();
+  assert.equal(imgs.find(i => i.classList.contains('is-active'))?.src, 'https://img.example/c.png', '晚到的 A 失敗不能清掉目前這張 C');
+});
+
 test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與隱藏麵包屑', async () => {
   assert.match(css, /html\.look-clean #modal #detail>nav\.crumbs\{display:none\}/, '全詳細頁隱藏麵包屑（由系列膠囊取代）');
   assert.match(css, /\.dpanel\.dpanel-more>summary::after\{content:"▾"[^}]*transition:transform/);
