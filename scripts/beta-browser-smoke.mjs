@@ -790,6 +790,8 @@ async function runDialogCheck(browser){
       assert.ok(Math.abs(open.left-open.right)<=2,`dialog: not centred (${open.left} / ${open.right})`);
       assert.ok(open.price<540,`dialog: the price is below the first screen (${open.price})`);
       await page.waitForFunction(()=>getComputedStyle(document.getElementById('homeFabBar')).visibility==='hidden',undefined,{timeout:3000}).catch(()=>{throw new Error('dialog: the floating bar stays on top')});
+      // 開卡轉場期間點擊會落在 <html> 上，等轉場結束、背景真的點得到再繼續
+      await page.waitForFunction(()=>document.elementFromPoint(20,300)?.id==='modal',undefined,{timeout:5000}).catch(()=>{throw new Error('dialog: the backdrop is covered')});
       const at=await page.evaluate(()=>scrollY);
       await page.mouse.move(20,300);await page.mouse.wheel(0,500);await page.waitForTimeout(150);
       assert.equal(await page.evaluate(()=>scrollY),at,'dialog: the page behind still scrolls');

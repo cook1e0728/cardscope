@@ -1,0 +1,464 @@
+{
+ "series": [
+  {
+   "id": "weiss-bocchi-the-rock-bcs2425",
+   "game_id": "weiss-schwarz",
+   "official_code": "BCS2425",
+   "name_ja": null,
+   "name_zh": null,
+   "name_en": "BOCCHI THE ROCK! PR Card",
+   "name_ko": null,
+   "region": "US",
+   "language": "en-US",
+   "release_date": null,
+   "aliases": [
+    "孤獨搖滾",
+    "孤獨搖滾！",
+    "ぼっち・ざ・ろっく！",
+    "BOCCHI THE ROCK!"
+   ],
+   "source_url": "https://en.ws-tcg.com/cardlist/?expansion=3",
+   "image_url": null,
+   "image_kind": null,
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:3:BCS2425",
+   "metadata": {
+    "ip": "bocchi-the-rock",
+    "englishOnly": true
+   }
+  }
+ ],
+ "cards": [
+  {
+   "id": "weiss-en-btr/bcs2425-03",
+   "canonical_id": "weiss-btr/bcs2425-03",
+   "game_id": "weiss-schwarz",
+   "series_id": "weiss-bocchi-the-rock-bcs2425",
+   "official_card_number": "BTR/BCS2425-03",
+   "rarity": "PR",
+   "name_ja": null,
+   "name_zh": null,
+   "name_en": "With 4 of Us! Kessoku Band",
+   "name_ko": null,
+   "aliases": [
+    "With 4 of Us! Kessoku Band",
+    "孤獨搖滾",
+    "孤獨搖滾！",
+    "ぼっち・ざ・ろっく！",
+    "BOCCHI THE ROCK!"
+   ],
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:BTR/BCS2425-03",
+   "search_text": "With 4 of Us! Kessoku Band BTR/BCS2425-03 孤獨搖滾 孤獨搖滾！ ぼっち・ざ・ろっく！ BOCCHI THE ROCK!",
+   "metadata": {
+    "ip": "bocchi-the-rock",
+    "displayNameLanguage": "en",
+    "englishOnly": true
+   },
+   "data_status": "verified"
+  },
+  {
+   "id": "weiss-en-aot/s35-pe01",
+   "canonical_id": "weiss-aot/s35-pe01",
+   "game_id": "weiss-schwarz",
+   "series_id": "weiss-attack-on-titan-s35",
+   "official_card_number": "AOT/S35-PE01",
+   "rarity": "PR",
+   "name_ja": null,
+   "name_zh": null,
+   "name_en": "Warring Front Lines, Eren",
+   "name_ko": null,
+   "aliases": [
+    "Warring Front Lines, Eren",
+    "進擊的巨人",
+    "進撃の巨人",
+    "Attack on Titan"
+   ],
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-PE01",
+   "search_text": "Warring Front Lines, Eren AOT/S35-PE01 進擊的巨人 進撃の巨人 Attack on Titan",
+   "metadata": {
+    "ip": "attack-on-titan",
+    "displayNameLanguage": "en",
+    "englishOnly": true
+   },
+   "data_status": "verified"
+  },
+  {
+   "id": "weiss-en-aot/s35-pe02",
+   "canonical_id": "weiss-aot/s35-pe02",
+   "game_id": "weiss-schwarz",
+   "series_id": "weiss-attack-on-titan-s35",
+   "official_card_number": "AOT/S35-PE02",
+   "rarity": "PR",
+   "name_ja": null,
+   "name_zh": null,
+   "name_en": "Spreading War, Colossal Titan",
+   "name_ko": null,
+   "aliases": [
+    "Spreading War, Colossal Titan",
+    "進擊的巨人",
+    "進撃の巨人",
+    "Attack on Titan"
+   ],
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-PE02",
+   "search_text": "Spreading War, Colossal Titan AOT/S35-PE02 進擊的巨人 進撃の巨人 Attack on Titan",
+   "metadata": {
+    "ip": "attack-on-titan",
+    "displayNameLanguage": "en",
+    "englishOnly": true
+   },
+   "data_status": "verified"
+  }
+ ],
+ "printings": [
+  {
+   "card_id": "weiss-en-btr/bcs2425-03",
+   "series_id": "weiss-bocchi-the-rock-bcs2425",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "BCS2425",
+   "local_card_number": "BTR/BCS2425-03",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/updates/PR/BTR_BCS2425_03.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=BTR%2FBCS2425-03&expansion=3",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:BTR/BCS2425-03",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-476",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E101",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E101.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E101&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E101",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-477",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E102",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E102.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E102&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E102",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-478",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E103",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E103.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E103&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E103",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-479",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E104",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E104.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E104&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E104",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-480",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E105",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E105.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E105&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E105",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-481",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E106",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E106.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E106&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E106",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-482",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E107",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E107.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E107&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E107",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-483",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E108",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E108.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E108&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E108",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-484",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E109",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E109.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E109&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E109",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-485",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E110",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/updates/errata/AOT_S35_E110%20(E).png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E110&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E110",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-486",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E111",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E111.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E111&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E111",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-487",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-E112",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_E112.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-E112&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-E112",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-en-aot/s35-pe01",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-PE01",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_PE01.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-PE01&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-PE01",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  },
+  {
+   "card_id": "weiss-en-aot/s35-pe02",
+   "series_id": "weiss-attack-on-titan-s35",
+   "region": "US",
+   "language": "en-US",
+   "local_set_code": "S35",
+   "local_card_number": "AOT/S35-PE02",
+   "rarity": "PR",
+   "image_url": "https://en.ws-tcg.com/wordpress/wp-content/images/cardimages/a/aot_s35/AOT_S35_PE02.png",
+   "source_url": "https://en.ws-tcg.com/cardlist/?cardno=AOT%2FS35-PE02&expansion=4",
+   "source": "weiss-schwarz-official",
+   "provider_id": "en:AOT/S35-PE02",
+   "image_rehost_required": false,
+   "image_rights_status": "not-provided",
+   "metadata": {
+    "imageLanguage": "en"
+   },
+   "data_status": "incomplete"
+  }
+ ],
+ "names": [
+  {
+   "id": "weiss-476",
+   "canonical_id": "weiss-aot/s35-101",
+   "name_en": "Chimi Armin"
+  },
+  {
+   "id": "weiss-477",
+   "canonical_id": "weiss-aot/s35-102",
+   "name_en": "Chimi Conny"
+  },
+  {
+   "id": "weiss-478",
+   "canonical_id": "weiss-aot/s35-103",
+   "name_en": "Chimi Eren"
+  },
+  {
+   "id": "weiss-479",
+   "canonical_id": "weiss-aot/s35-104",
+   "name_en": "Chimi Annie"
+  },
+  {
+   "id": "weiss-480",
+   "canonical_id": "weiss-aot/s35-105",
+   "name_en": "Chimi Hange"
+  },
+  {
+   "id": "weiss-481",
+   "canonical_id": "weiss-aot/s35-106",
+   "name_en": "Chimi Levi"
+  },
+  {
+   "id": "weiss-482",
+   "canonical_id": "weiss-aot/s35-107",
+   "name_en": "Chimi Sasha"
+  },
+  {
+   "id": "weiss-483",
+   "canonical_id": "weiss-aot/s35-108",
+   "name_en": "Chimi Christa"
+  },
+  {
+   "id": "weiss-484",
+   "canonical_id": "weiss-aot/s35-109",
+   "name_en": "Chimi Mikasa"
+  },
+  {
+   "id": "weiss-485",
+   "canonical_id": "weiss-aot/s35-110",
+   "name_en": "Chimi Jean"
+  },
+  {
+   "id": "weiss-486",
+   "canonical_id": "weiss-aot/s35-111",
+   "name_en": "Chimi Reiner"
+  },
+  {
+   "id": "weiss-487",
+   "canonical_id": "weiss-aot/s35-112",
+   "name_en": "Chimi Colossal Titan"
+  }
+ ]
+}

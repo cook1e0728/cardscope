@@ -7,7 +7,7 @@
 
 **現況：** 正式站 Worker 是 77ed441b（main 7f418a0，PR #271 英文版寶可夢其他版本 ADR 0075，2026-12-24 部署，完整版本 `77ed441b-9876-4393-adc7-c9418a0c316c`）。前版是 85675984（main 987a11b，PR #267，2026-12-24 09:40 部署）。**退回用 33660b92**（main d283870，價格 PR #262、#265，同日 08:26）：`npx wrangler rollback 33660b92-0ab4-4c4a-933f-6b5e559a34e9`，沒有 migration，KV 不用清。再前一版 caf99610（main 1f49b44，PR #250、#261、#230，同日 06:07），舊版會忽略 `others` 與 `us`。再前一版 c86e6d52（PR #259，2026-12-23）：migration 不用退；新版存的邊緣快取最久留 12 小時（ADR 0072）。更早的 4deb1d78（PR #255），看不懂 `cut`，被擋的卡會改把最近成交價當頭條，總值回到歐美價分開算。再前一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
-**首頁點卡改置中大視窗（ADR 0076，草稿 PR #278，等站長看圖，不合併不部署）：** 疊在 PR #275 上，#275 合併後把 base 改成 main。只改前端：`detailMode()` 決定 `panel`／`dialog`／`page`，樣式看 `#modal[data-mode]`；首頁左右換卡用 `homeRails.listForCard(id, true)`。瀏覽器驗收多一項 `runDialogCheck`。沒有 migration，不用跑 KV。
+**首頁點卡改置中大視窗（ADR 0076，草稿 PR #278，等站長看圖，不合併不部署）：** base 是 main（#275 已合併）。只改前端：`detailMode()` 決定 `panel`／`dialog`／`page`，樣式看 `#modal[data-mode]`；首頁左右換卡用 `homeRails.listForCard(id, true)`。瀏覽器驗收多一項 `runDialogCheck`。沒有 migration，不用跑 KV。
 
 **剛上線：英文版寶可夢其他版本（ADR 0075，PR #271，main 7f418a0，Worker 77ed441b）：** 5,509 個蓋章、特殊閃、大尺寸、牌組重印版本，掛在 3,244 張既有的卡下面，只在卡片頁美版顯示，價格各自獨立不進主價格、走勢圖、卡牆、收藏總值與漲跌榜。資料、沒對到的清單與配對檢查在 `docs/evidence/curated/pokemon-us-other-versions-20261224/`（預覽截圖含官方卡圖，只留本機不進 repo）；撤回用 `scripts/import-other-versions.mjs rollback`。
 
@@ -38,7 +38,9 @@
 
 **鞋店缺卡、錯圖與舊卡名（2026-12-24，PR #270 已合併，資料已在正式庫）：** 只有資料與文件，不用部署。新增 254 張（日版 M7 114、MG 38、黑白雙翼推廣卡 95、七龍珠日版推廣卡 7），修 3 張錯圖、15 張舊卡名；容量 391.9 → 398.5 MB。鞋店 2,457 筆的分類在 `docs/evidence/curated/pokemon-shoe-gap-20261224/`：`match-for-pricing.csv` 給價格線補對應，`not-added.csv` 是沒補的與原因。說明與還沒動的錯誤在 `docs/research/pokemon-old-era-coverage.md` 第 7 章。遊戲王 499 張沒有日文名，還沒處理。
 
-**卡名改正與黑白雙翼推廣卡同步（2026-12-24，分支 `feat/weiss-promo-sync`，PR 待審查，先不合併、不部署）：** 卡名 74 張已寫進正式庫並在正式站逐張確認（M 進化 EX 65、初代錯譯 7、大卡 2）；原名與還原腳本在 `docs/evidence/curated/pokemon-names-20261224b/`。程式只改 `providers/official-ip-sync.mjs`：每日同步多查官方共用的「PRカード」收錄彈，新的黑白雙翼推廣卡會自動補上（ADR 0065 修訂）。同步跑在 GitHub Actions，合併進 main 就生效，不用部署 Worker。
+**卡名改正與黑白雙翼推廣卡同步（2026-12-24，PR #274 已合併，不用部署）：** 卡名 74 張已寫進正式庫並在正式站逐張確認（M 進化 EX 65、初代錯譯 7、大卡 2）；原名與還原腳本在 `docs/evidence/curated/pokemon-names-20261224b/`。程式只改 `providers/official-ip-sync.mjs`：每日同步多查官方共用的「PRカード」收錄彈，新的黑白雙翼推廣卡會自動補上（ADR 0065 修訂）。同步跑在 GitHub Actions，合併進 main 就生效，不用部署 Worker。
+
+**黑白雙翼英文推廣卡（2026-12-24，分支 `feat/weiss-en-promo`，PR #277 待協調者合併、不部署）：** 英文官網共用「PR Card」收錄彈裡我們 6 部作品有 15 張，站內原本都沒有，已全部補進正式庫並在正式站核對：新卡 3 張（AOT/S35-PE01、PE02、BTR/BCS2425-03），另 12 張（AOT/S35-E101～E112）只替既有日文卡補英文版本。清單與還原在 `docs/evidence/curated/weiss-en-promos-20261224/`。程式讓之後新的英文推廣卡自動補上（ADR 0065 第二次修訂）。英文卡表讀不全、或站內已有的英文版本少看到一張，排程會停止變紅（`WEISS_EN_LOST` 等），先看官方是不是下架了那張卡。發現但沒動的舊問題：英文名含逗號的卡，用全名搜尋會是 0 筆（例如 Mysterious, Ryo Yamada）。
 
 **特典與拼圖卡補卡（2026-12-24，PR #263 已合併）：** 日版 1,008、英文版 813、台版 15 張，共 1,836 張；容量 407.0 → 411.1 MB。缺卡清單 `docs/evidence/curated/pokemon-old-20261224/coverage.csv`，新卡 ID `new-card-ids.csv`（給價格線：日版每天 02:50 自動對價，英文版與台版沒有）。沒跑 KV 快照，新系列要等每日排程才會出現在系列清單；搜尋與卡片頁已可用。待站長決定：同號蓋章版約 5,800 張要不要收。撤回：依 `metadata.curatedBatch`（`pokemon-jp-promos-20261224`、`pokemon-us-promos-20261224`、`pokemon-tw-vunion-20261224`）找出這批。
 
