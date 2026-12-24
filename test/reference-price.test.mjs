@@ -322,7 +322,7 @@ test('version table markup: columns, a plain "no reliable price" row, scrolls in
   assert.match(out, /<td>Cardmarket<small>平台參考價 · 閃卡 Holo · 每日快照<\/small><\/td><td class="vp-price"><b>NT\$ 360<\/b><small>EUR 10\.00・/);
   assert.match(out, /<b>—<\/b><small>JPY 800・/, '沒有台幣換算就寫破折號，不補數字');
   assert.match(out, /目前顯示/);
-  assert.match(out, /<td colspan="2" class="vp-none">目前沒有參考價<\/td>/);
+  assert.match(out, /<td colspan="2" class="vp-none">沒有各平台價格<\/td>/);
   assert.doesNotMatch(ui, /min-width:560px/, '表格不再強制 560px 寬');
   assert.match(out, /class="version-prices" role="region"[^>]*tabindex="0"/);
   assert.doesNotMatch(out, /最便宜|最低|合計|總計/, '只並列，不比較也不加總');

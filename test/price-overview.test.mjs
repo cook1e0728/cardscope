@@ -44,7 +44,7 @@ test('the other sources come after the table in the order eBay listings, eBay gr
 
 test('cards without Cardmarket or TCGplayer data say so and still list the other sources', () => {
   const html = T.overviewMarkup({ platforms: { text: '', recent: [], stale: [] }, ebay: 'no', graded: 'no', card });
-  assert.match(html, /沒有參考價/);
+  assert.match(html, /沒有各平台的價格紀錄/);
   assert.doesNotMatch(html, /<table/);
   assert.match(html, /eBay 現售掛牌[\s\S]*eBay 鑑定卡成交價[\s\S]*SNKRDUNK/);
 });

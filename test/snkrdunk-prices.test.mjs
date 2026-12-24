@@ -62,6 +62,14 @@ test('初版（1ED）、鏡面版另外放：逐項驗證，不混進主價格�
   for (const id of ['bad', 'odd']) assert.equal(read(id), null, id);
 });
 
+test('美版市價：格式正確、沒過期才給；可以只有它，也不影響日本價格', () => {
+  const us = { usd: 21.44, at: '2026-12-22' }, cards = { only: { us }, both: { item: 1, a: 100, psa10: null, us }, old: { us: { ...us, at: '2026-12-10' } }, text: { us: { ...us, usd: '<b>' } }, zero: { us: { ...us, usd: 0 } }, day: { us: { usd: 5 } } };
+  const read = id => snkrdunkPrice({ ...saved, cards }, id, NOW);
+  assert.deepEqual(read('only'), { us, collectedAt: '2026-12-22' });
+  assert.deepEqual(read('both'), { item: 1, a: 100, psa10: null, us, collectedAt: '2026-12-22' });
+  for (const id of ['old', 'text', 'zero', 'day']) assert.equal(read(id), null, id);
+});
+
 test('/api/snkrdunk-prices 只讀 KV：有資料、沒資料、KV 沒綁定、參數錯誤', async () => {
   let fetches = 0;
   const kv = { async get(key) { return { [snkrdunkKvKey('a')]: JSON.stringify(saved), [SNKRDUNK_RANK_KEY]: JSON.stringify({ collectedAt: '2026-12-22', games: { pokemon: { high: [] } } }), [SNKRDUNK_MAIN_KEY]: JSON.stringify({ cards: { a: [16200, 'high', '2026-12-22'] } }) }[key] ?? null; } };
@@ -151,6 +159,26 @@ test('走勢：4 個點以上才畫，空的那週跳過；文字說明寫出頭
   assert.equal(innerHTML.match(/<circle /g).length, 4);
 });
 
+test('卡片頁：美版市價帶原始美元；沒有匯率或不到 NT$1 只寫美元；寶可夢只給美版和日版自己', async () => {
+  const load = async (args, data, rate) => {
+    const asked = [], context = vm.createContext({ usdRate: rate, loadJpyRate: async () => {}, rn: region => region, localPrice: v => `NT$ ${Math.round(v)}`, fetch: async url => { asked.push(url); return { ok: true, json: async () => ({ data }) }; } });
+    const start = source.indexOf('async function loadUsPrice'), shared = source.indexOf('let snkrdunkPending');
+    vm.runInContext(source.slice(shared, source.indexOf('async function fillSnkrdunkPrice', shared)), context);
+    vm.runInContext(source.slice(start, source.indexOf('const usPriceLine', start)), context);
+    return { found: await context.loadUsPrice(...args), asked };
+  };
+  const data = { us: { usd: 21.44, at: '2026-12-22' } };
+  for (const region of ['US', 'TW']) {
+    const hit = (await load(['a/b', 'onepiece', region], data, 32)).found;
+    assert.deepEqual([hit.twd, hit.usd, hit.market, hit.region, hit.date, hit.cardId], ['NT$ 686', 'US$21.44', 'TCGplayer', 'US', '12-22', 'a/b'], region);
+  }
+  assert.equal((await load(['a', 'onepiece', 'US'], data, 0)).found.twd, 'US$21.44');
+  assert.equal((await load(['a', 'onepiece', 'US'], { us: { usd: .02, at: '2026-12-22' } }, 32)).found.twd, 'US$0.02');
+  assert.equal((await load(['a', 'pokemon', 'JP'], data, 32)).found.region, 'JP');
+  assert.deepEqual(await load(['a', 'pokemon', 'TW'], data, 32), { found: null, asked: [] });
+  assert.equal((await load(['a', 'onepiece', 'US'], null, 32)).found, null);
+});
+
 test('卡片頁：日版顯示 A 品與 PSA10、標明不是成交價，按鈕連到商品頁', async () => {
   const { slot, main, asked } = await paint();
   assert.deepEqual(asked, ['/api/snkrdunk-prices?card=jp1']);
@@ -217,7 +245,7 @@ test('頭條：日版用鞋店 A 品估值，歐美價列在下面；台版借�
   const west = { twd: 'NT$ 965', twdNum: 965, market: 'Cardmarket', region: 'JP', regionName: '日版' };
   const a = { last: 16000, date: '2026-12-21', n: 20, tier: 'high', est: 16200, m: 20, w: 9 };
   const { headline } = await paint({ data: priced({ a }) }), html = headline({ primary: west, others: ['美國 TCGplayer NT$ 900'], viewingRegionName: '日版' });
-  assert.match(html, /日本成交行情<\/span><b class="dhp-amount">NT\$3240<\/b><\/div><div class="dhp-source">參考區間 ¥13,800～¥18,600 · 成交穩定<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥16,200 · 12-22 收集<\/div><div class="dhp-others"><span class="nowrap">歐洲 Cardmarket NT\$ 965<\/span> · <span class="nowrap">美國 TCGplayer NT\$ 900<\/span><\/div>$/);
+  assert.match(html, /日本成交行情<\/span><b class="dhp-amount">NT\$3240<\/b><\/div><div class="dhp-source">參考區間 ¥13,800～¥18,600 · 成交穩定<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥16,200 · <span class="nowrap">12-22<\/span> 收集<\/div><div class="dhp-others"><span class="nowrap">歐洲 Cardmarket NT\$ 965<\/span> · <span class="nowrap">美國 TCGplayer NT\$ 900<\/span><\/div>$/);
   assert.match(headline({ primary: west, viewingRegionName: '台版' }), /這是日版的價格，不是台版價格/);
   assert.doesNotMatch(headline({ primary: west, confidence: 'unreliable' }), /965/, '不可信的歐美價不列');
   assert.match(headline({}), /NT\$3240/, '沒有歐美價（其他遊戲）也有頭條');
@@ -226,7 +254,7 @@ test('頭條：日版用鞋店 A 品估值，歐美價列在下面；台版借�
 test('頭條：沒有估值時用日本最近成交，寫明日期和原因；¥1,000 上下、太久以前、收集太久的照舊用歐美價', async () => {
   const west = { twd: 'NT$ 965', market: 'Cardmarket', region: 'JP', regionName: '日版' };
   const thin = await paint({ data: priced({ a: { last: 82000, date: '2026-12-01', n: 2, m: 1, w: 30 } }) });
-  assert.match(thin.headline({ primary: west }), /日本最近成交<\/span><b class="dhp-amount">NT\$16400<\/b><\/div><div class="dhp-source">2026\/12\/01 成交 · 近 90 天只有 2 筆成交<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥82,000 · 12-22 收集<\/div><div class="dhp-others"><span class="nowrap">歐洲 Cardmarket NT\$ 965<\/span><\/div>$/);
+  assert.match(thin.headline({ primary: west }), /日本最近成交<\/span><b class="dhp-amount">NT\$16400<\/b><\/div><div class="dhp-source">2026\/12\/01 成交 · 近 90 天只有 2 筆成交<\/div><div class="dhp-source">SNKRDUNK · A 品 · ¥82,000 · <span class="nowrap">12-22<\/span> 收集<\/div><div class="dhp-others"><span class="nowrap">歐洲 Cardmarket NT\$ 965<\/span><\/div>$/);
   const wide = await paint({ data: priced({ a: { last: 82000, date: '2026-12-01', n: 9, m: 1, w: 30 } }) });
   assert.match(wide.headline({}), /成交價格差太多/);
   const late = await paint({ data: priced({ a: { last: 9000, date: '2026-12-01', n: 5, tier: 'mid', est: 9000 } }, Date.parse('2026-12-28T00:00:00Z')) });
