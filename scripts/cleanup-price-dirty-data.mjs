@@ -20,8 +20,10 @@ import {
   ACTIVE_JOB_WINDOW_HOURS,
   CLEANUP_REASONS,
   CONFLICTING_JOB_PROVIDERS,
+  MAX_MGMT_REQUEST_BYTES,
   assertBackupDirEmpty,
   assertExpectedCounts,
+  assertMgmtRequestSize,
   buildDeleteTransactionSql,
   createTimestampedBackupDir,
   planCleanup,
@@ -34,6 +36,7 @@ import {
   decodeShard,
   encodeShard,
   loadManifest,
+  rowKey,
   shortDigest
 } from '../providers/price-archive.mjs';
 
@@ -52,6 +55,7 @@ function parseArgs(argv) {
     apply: false,
     backupDir: '',
     backupRoot: '',
+    referenceBackupDir: '',
     archiveDir: '',
     projectRef: process.env.SUPABASE_PROJECT_REF || DEFAULT_PROJECT_REF,
     skipArchive: false,
@@ -69,6 +73,7 @@ function parseArgs(argv) {
     else if (a === '--repair-manifest') opts.repairManifest = true;
     else if (a === '--backup-dir') opts.backupDir = argv[++i] || '';
     else if (a === '--backup-root') opts.backupRoot = argv[++i] || '';
+    else if (a === '--reference-backup') opts.referenceBackupDir = argv[++i] || '';
     else if (a === '--archive-dir') opts.archiveDir = argv[++i] || '';
     else if (a === '--project-ref') opts.projectRef = argv[++i] || opts.projectRef;
     else if (a === '--expect-json') opts.expectJson = argv[++i] || '';
@@ -102,7 +107,8 @@ export function createLocalArchiveStorage(dir) {
   };
 }
 
-async function mgmtQuery(projectRef, token, sql) {
+async function mgmtQuery(projectRef, token, sql, { label = 'mgmt-sql', maxBytes = MAX_MGMT_REQUEST_BYTES } = {}) {
+  assertMgmtRequestSize(sql, label, maxBytes);
   const res = await fetch(`https://api.supabase.com/v1/projects/${projectRef}/database/query`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -272,8 +278,54 @@ function sameManifestEntry(a, b) {
   return (a?.n ?? null) === (b?.n ?? null) && (a?.d ?? null) === (b?.d ?? null);
 }
 
+/**
+ * --repair-manifest 搭配第一份備份核對：確認每個漂移分片都保留了第一份備份中「不該被刪掉」的所有列，
+ * 避免把異常少資料的合法分片寫進 manifest。
+ */
+async function verifyDriftsAgainstReferenceBackup(referenceBackupDir, manifestDrifts, shards) {
+  if (!referenceBackupDir || !manifestDrifts.length) return;
+  const refManifest = await verifyBackupBundle(referenceBackupDir);
+  const delEntry = refManifest.files.find(f => f.kind === 'archive_deleted_rows');
+  if (!delEntry) {
+    throw new Error('REPAIR_REFERENCE_BACKUP_INVALID: 第一份備份缺少 archive-deleted-rows.json，無法核對不應遺失的列。');
+  }
+  const allowedDeleted = new Set(
+    JSON.parse(await readFile(join(referenceBackupDir, delEntry.relPath), 'utf8')).map(rowKey)
+  );
+  const backupShardByPath = new Map(
+    refManifest.files.filter(f => f.kind === 'archive_shard').map(f => [f.storagePath, f])
+  );
+  const liveShardByPath = new Map(shards.map(s => [s.path, s]));
+
+  for (const drift of manifestDrifts) {
+    const bakEntry = backupShardByPath.get(drift.path);
+    if (!bakEntry) continue;
+    const bakDecoded = await decodeShard(await readFile(join(referenceBackupDir, bakEntry.relPath)), {
+      month: drift.month,
+      shard: drift.shard
+    });
+    const live = liveShardByPath.get(drift.path);
+    const liveByKey = new Map((live?.rows || []).map(r => [rowKey(r), r]));
+    const missing = [];
+    for (const origRow of bakDecoded.rows) {
+      const k = rowKey(origRow);
+      if (allowedDeleted.has(k)) continue;
+      const got = liveByKey.get(k);
+      if (!got || Number(got.amount) !== Number(origRow.amount) || got.currency !== origRow.currency) {
+        missing.push(`${origRow.card_id}/${origRow.provider}/${origRow.variant}/${origRow.snapshot_date}`);
+      }
+    }
+    if (missing.length) {
+      throw new Error(
+        `REPAIR_MANIFEST_DATA_LOSS: 分片 ${drift.path} 少了 ${missing.length} 筆第一份備份中不該刪掉的資料（例：${missing.slice(0, 5).join(', ')}），已停止避免把缺資料的分片寫入 manifest。`
+      );
+    }
+  }
+}
+
 export async function runCleanup(opts) {
   const now = opts.now || (() => new Date());
+  const maxRequestBytes = opts.maxRequestBytes ?? MAX_MGMT_REQUEST_BYTES;
   if (opts.backupDir && opts.backupRoot) {
     throw new Error('不可同時指定 --backup-dir 與 --backup-root，請擇一使用。');
   }
@@ -313,11 +365,18 @@ export async function runCleanup(opts) {
   const { manifest, manifestRaw, shards, manifestDrifts } = await loadArchiveShardsStrict(storage, {
     repairManifest: Boolean(opts.repairManifest)
   });
+  if (opts.repairManifest && opts.referenceBackupDir) {
+    await verifyDriftsAgainstReferenceBackup(opts.referenceBackupDir, manifestDrifts, shards);
+  }
   const plan = planCleanup({ dbRows, archiveShards: shards, sharedCardIds, today: opts.today });
 
   if (opts.apply || expectedCounts) {
     assertExpectedCounts(plan.summary, expectedCounts);
   }
+
+  // 在建立備份之前先組出刪除 SQL 並檢查請求大小 ≤ 2 MB，超過上限直接停止，不浪費備份與不進入寫入階段
+  const deleteSql = plan.dbToDelete.length > 0 ? buildDeleteTransactionSql(plan.dbToDelete) : '';
+  const dbDeleteBytes = deleteSql ? assertMgmtRequestSize(deleteSql, 'db-delete', maxRequestBytes) : 0;
 
   let resolvedBackupDir = null;
   let backupManifest = null;
@@ -353,15 +412,14 @@ export async function runCleanup(opts) {
     // 開始寫入前最後一次確認沒有背景工作啟動
     await assertNoConflictingJobsRunning({ pg, remoteCreds, now });
 
-    // 1) 資料庫刪除：單一 Postgres 交易（DO $$ ... END $$）內核對筆數與總金額，不符自動 ROLLBACK
+    // 1) 資料庫刪除：單一 Postgres 交易（DO $$ ... END $$，同卡同版本日期分組壓縮）內核對筆數與總金額，不符自動 ROLLBACK
     if (plan.dbToDelete.length > 0) {
-      const deleteSql = buildDeleteTransactionSql(plan.dbToDelete);
       if (pg) {
         await pg.exec(deleteSql);
       } else {
         const token = process.env.SUPABASE_ACCESS_TOKEN || '';
         if (!token) throw new Error('遠端 --apply 刪除 DB 列需要 SUPABASE_ACCESS_TOKEN（單一 Postgres 交易執行）。');
-        await mgmtQuery(opts.projectRef, token, deleteSql);
+        await mgmtQuery(opts.projectRef, token, deleteSql, { label: 'db-delete', maxBytes: maxRequestBytes });
       }
       applied.dbDeleted = plan.dbToDelete.length;
     }
@@ -376,7 +434,7 @@ export async function runCleanup(opts) {
     } else if (applied.dbDeleted > 0) {
       const token = process.env.SUPABASE_ACCESS_TOKEN || '';
       if (!token) throw new Error('遠端重整 price_reference_mat 需要 SUPABASE_ACCESS_TOKEN。');
-      await mgmtQuery(opts.projectRef, token, 'REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+      await mgmtQuery(opts.projectRef, token, 'REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;', { label: 'refresh-mat', maxBytes: maxRequestBytes });
       applied.matRefreshed = true;
     }
 
@@ -459,6 +517,12 @@ export async function runCleanup(opts) {
     backupDir: resolvedBackupDir,
     backupFiles: backupManifest?.files?.length || 0,
     manifestDriftsFound: manifestDrifts.length,
+    manifestDriftPaths: manifestDrifts.map(d => d.path),
+    manifestDrifts,
+    requestSizes: {
+      dbDeleteBytes,
+      maxAllowedBytes: maxRequestBytes
+    },
     summary: plan.summary,
     applied
   };
@@ -476,6 +540,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
         '  --expect-db-{copied-reverse|collapsed-floor|retired-tcgapi} <n>',
         '  --expect-archive-{copied-reverse|collapsed-floor|retired-tcgapi} <n>',
         '  --repair-manifest               前次中途失敗重跑時，比對並修復不一致的 manifest 條目',
+        '  --reference-backup <dir>        搭配 --repair-manifest 比對第一份備份，少了不該少的資料就停',
         '  --apply                         實際執行刪除與改寫（預設為 dry-run）'
       ].join('\n')
     );

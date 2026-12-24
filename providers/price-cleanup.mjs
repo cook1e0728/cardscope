@@ -15,6 +15,9 @@ export const CONFLICTING_JOB_PROVIDERS = Object.freeze(['price-snapshot', 'price
 export const ACTIVE_JOB_WINDOW_HOURS = 6;
 // 歷史清理比即時寫入更保守：要求同線其餘正常點位中位數 ≥ €0.75，避免誤刪原本前價就在 €0.50～€0.65 的便宜卡。
 export const CLEANUP_COLLAPSED_MEDIAN_MIN = 0.75;
+// Supabase Management API 實測 3.0 MB 以下正常、4.27 MB 回 413；所有 SQL 請求硬性限制 ≤ 2 MB。
+export const MAX_MGMT_REQUEST_BYTES = 2 * 1024 * 1024;
+export const RESTORE_BATCH_SIZE = 2000;
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const dateOf = row => String(row?.snapshot_date || '').slice(0, 10);
@@ -400,20 +403,55 @@ function pickDollarTag(content, base = 'cs_payload') {
 }
 
 /**
- * 產生單一 Postgres 交易 SQL：一次刪除所有待刪列，並在交易內核對實際刪除筆數與金額總和（精確到分）；
- * 任一不符立刻 RAISE EXCEPTION 整批 ROLLBACK。
+ * 計算送到 Supabase Management API 的實際 HTTP JSON body 大小（位元組）。
+ */
+export function mgmtRequestBodyBytes(sql) {
+  return Buffer.byteLength(JSON.stringify({ query: String(sql || '') }), 'utf8');
+}
+
+/**
+ * 送出前檢查單一 Management API 請求是否超過 2 MB 上限；超過立刻停手避免收到 413。
+ */
+export function assertMgmtRequestSize(sql, label = 'mgmt-sql', maxBytes = MAX_MGMT_REQUEST_BYTES) {
+  const bytes = mgmtRequestBodyBytes(sql);
+  if (bytes > maxBytes) {
+    throw new Error(`MGMT_REQUEST_TOO_LARGE: ${label} 請求大小 ${bytes} bytes（${(bytes / 1048576).toFixed(2)} MB）超過上限 ${maxBytes} bytes（${(maxBytes / 1048576).toFixed(2)} MB）。`);
+  }
+  return bytes;
+}
+
+/**
+ * 把同一 (card_id, provider, variant) 的多個日期合成一組精簡陣列 [card_id, provider, variant, [dates...]]，
+ * 讓 3 萬多筆刪除與總核對請求都能壓在 ~1 MB 內並維持單一交易。
+ */
+function groupKeysByLine(rows) {
+  const groups = new Map();
+  for (const r of rows || []) {
+    const c = String(r.card_id);
+    const p = String(r.provider);
+    const v = String(r.variant ?? '');
+    const d = dateOf(r);
+    const k = `${c}\u0000${p}\u0000${v}`;
+    let entry = groups.get(k);
+    if (!entry) {
+      entry = [c, p, v, []];
+      groups.set(k, entry);
+    }
+    entry[3].push(d);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * 產生單一 Postgres 交易 SQL：將同卡同版本日期分組壓縮，一次刪除所有待刪列，
+ * 並在交易內核對實際刪除筆數與金額總和（精確到分）；任一不符立刻 RAISE EXCEPTION 整批 ROLLBACK。
  */
 export function buildDeleteTransactionSql(rows) {
-  const normalized = (rows || []).map(r => ({
-    card_id: String(r.card_id),
-    provider: String(r.provider),
-    variant: String(r.variant ?? ''),
-    snapshot_date: dateOf(r),
-    amount_cents: Math.round(Number(r.amount) * 100)
-  }));
-  const expectedCount = normalized.length;
-  const expectedCents = normalized.reduce((sum, r) => sum + r.amount_cents, 0);
-  const payloadJson = JSON.stringify(normalized.map(({ card_id, provider, variant, snapshot_date }) => ({ card_id, provider, variant, snapshot_date })));
+  const list = rows || [];
+  const expectedCount = list.length;
+  const expectedCents = list.reduce((sum, r) => sum + Math.round(Number(r.amount) * 100), 0);
+  const grouped = groupKeysByLine(list);
+  const payloadJson = JSON.stringify(grouped);
   const tag = pickDollarTag(payloadJson, 'cs_del');
   return `DO $$
 DECLARE
@@ -423,9 +461,12 @@ DECLARE
   v_deleted_cents bigint;
 BEGIN
   WITH target AS (
-    SELECT x.card_id, x.provider, x.variant, x.snapshot_date::date AS snapshot_date
-    FROM jsonb_to_recordset(${tag}${payloadJson}${tag}::jsonb)
-      AS x(card_id text, provider text, variant text, snapshot_date text)
+    SELECT
+      elem->>0 AS card_id,
+      elem->>1 AS provider,
+      elem->>2 AS variant,
+      jsonb_array_elements_text(elem->3)::date AS snapshot_date
+    FROM jsonb_array_elements(${tag}${payloadJson}${tag}::jsonb) AS elem
   ),
   deleted AS (
     DELETE FROM public.price_snapshots s
@@ -448,8 +489,9 @@ END $$;`;
 }
 
 /**
- * 產生單一 Postgres 交易 SQL：一次還原備份 DB 列（含原始 created_at 與 observed_at），
- * 並在交易內核對還原後所有目標主鍵在 price_snapshots 中的筆數、幣別、金額總和與 created_at 完全吻合；
+ * 產生單批 Postgres 還原交易 SQL（payload 僅傳一次於 v_payload 變數中）：
+ * 一次寫回該批列（含原始 created_at 與 observed_at），ON CONFLICT DO NOTHING 確保重送冪等，
+ * 並在交易內核對該批所有主鍵在 price_snapshots 中的筆數、幣別、金額總和與 created_at 完全吻合；
  * 任一不符立刻 RAISE EXCEPTION 整批 ROLLBACK。
  */
 export function buildRestoreTransactionSql(rows) {
@@ -469,56 +511,103 @@ export function buildRestoreTransactionSql(rows) {
   const tag = pickDollarTag(payloadJson, 'cs_res');
   return `DO $$
 DECLARE
+  v_payload jsonb := ${tag}${payloadJson}${tag}::jsonb;
   v_expected_count integer := ${expectedCount};
   v_expected_cents bigint := ${expectedCents};
   v_matched_count integer;
   v_matched_cents bigint;
 BEGIN
-  WITH src AS (
-    SELECT
-      x.card_id,
-      x.provider,
-      x.variant,
-      x.currency,
-      x.snapshot_date::date AS snapshot_date,
-      x.amount::numeric(12,2) AS amount,
-      x.observed_at::timestamptz AS observed_at,
-      x.created_at::timestamptz AS created_at
-    FROM jsonb_to_recordset(${tag}${payloadJson}${tag}::jsonb)
-      AS x(card_id text, provider text, variant text, currency text, snapshot_date text, amount numeric, observed_at text, created_at text)
-  )
   INSERT INTO public.price_snapshots (card_id, provider, variant, currency, snapshot_date, amount, observed_at, created_at)
-  SELECT card_id, provider, variant, currency, snapshot_date, amount, observed_at, coalesce(created_at, now())
-  FROM src
+  SELECT
+    x.card_id,
+    x.provider,
+    x.variant,
+    x.currency,
+    x.snapshot_date::date,
+    x.amount::numeric(12,2),
+    x.observed_at::timestamptz,
+    coalesce(x.created_at::timestamptz, now())
+  FROM jsonb_to_recordset(v_payload)
+    AS x(card_id text, provider text, variant text, currency text, snapshot_date text, amount numeric, observed_at text, created_at text)
   ON CONFLICT (card_id, provider, variant, snapshot_date) DO NOTHING;
 
-  WITH src AS (
-    SELECT
-      x.card_id,
-      x.provider,
-      x.variant,
-      x.currency,
-      x.snapshot_date::date AS snapshot_date,
-      x.amount::numeric(12,2) AS amount,
-      x.created_at::timestamptz AS created_at
-    FROM jsonb_to_recordset(${tag}${payloadJson}${tag}::jsonb)
-      AS x(card_id text, provider text, variant text, currency text, snapshot_date text, amount numeric, created_at text)
-  )
   SELECT count(*)::integer, coalesce(round(sum(s.amount) * 100)::bigint, 0)
     INTO v_matched_count, v_matched_cents
   FROM public.price_snapshots s
-  JOIN src t
+  JOIN jsonb_to_recordset(v_payload)
+    AS t(card_id text, provider text, variant text, currency text, snapshot_date text, amount numeric, observed_at text, created_at text)
     ON s.card_id = t.card_id
    AND s.provider = t.provider
    AND s.variant = t.variant
-   AND s.snapshot_date = t.snapshot_date
+   AND s.snapshot_date = t.snapshot_date::date
    AND s.currency = t.currency
-   AND s.amount = t.amount
-   AND (t.created_at IS NULL OR s.created_at = t.created_at);
+   AND s.amount = t.amount::numeric(12,2)
+   AND (t.created_at IS NULL OR s.created_at = t.created_at::timestamptz);
 
   IF v_matched_count <> v_expected_count OR v_matched_cents <> v_expected_cents THEN
     RAISE EXCEPTION 'DB_RESTORE_VERIFY_MISMATCH: matched % (expected %), cents % (expected %)',
       v_matched_count, v_expected_count, v_matched_cents, v_expected_cents;
   END IF;
 END $$;`;
+}
+
+/**
+ * 產生全量還原後的單一最終核對 SQL（以同卡同版本分組壓縮，約 ~1 MB），
+ * 核對全部備份列的主鍵總筆數與金額總和皆存在於 price_snapshots 中。
+ */
+export function buildRestoreTotalVerifySql(rows) {
+  const list = rows || [];
+  const expectedCount = list.length;
+  const expectedCents = list.reduce((sum, r) => sum + Math.round(Number(r.amount) * 100), 0);
+  const grouped = groupKeysByLine(list);
+  const payloadJson = JSON.stringify(grouped);
+  const tag = pickDollarTag(payloadJson, 'cs_ver');
+  return `DO $$
+DECLARE
+  v_expected_count integer := ${expectedCount};
+  v_expected_cents bigint := ${expectedCents};
+  v_present_count integer;
+  v_present_cents bigint;
+BEGIN
+  WITH target AS (
+    SELECT
+      elem->>0 AS card_id,
+      elem->>1 AS provider,
+      elem->>2 AS variant,
+      jsonb_array_elements_text(elem->3)::date AS snapshot_date
+    FROM jsonb_array_elements(${tag}${payloadJson}${tag}::jsonb) AS elem
+  )
+  SELECT count(*)::integer, coalesce(round(sum(s.amount) * 100)::bigint, 0)
+    INTO v_present_count, v_present_cents
+  FROM public.price_snapshots s
+  JOIN target t
+    ON s.card_id = t.card_id
+   AND s.provider = t.provider
+   AND s.variant = t.variant
+   AND s.snapshot_date = t.snapshot_date;
+
+  IF v_present_count <> v_expected_count OR v_present_cents <> v_expected_cents THEN
+    RAISE EXCEPTION 'DB_RESTORE_TOTAL_VERIFY_MISMATCH: present % (expected %), cents % (expected %)',
+      v_present_count, v_expected_count, v_present_cents, v_expected_cents;
+  END IF;
+END $$;`;
+}
+
+/**
+ * 將還原列切成每批最多 batchSize 筆（預設 2,000 筆），產出全部批次 SQL 與最終總核對 SQL，
+ * 並在送出前逐一檢查每個請求大小均 ≤ maxBytes（預設 2 MB）。
+ */
+export function buildRestorePlan(rows, { batchSize = RESTORE_BATCH_SIZE, maxBytes = MAX_MGMT_REQUEST_BYTES } = {}) {
+  const list = rows || [];
+  const batches = [];
+  for (let i = 0; i < list.length; i += batchSize) {
+    const slice = list.slice(i, i + batchSize);
+    const sql = buildRestoreTransactionSql(slice);
+    const bytes = assertMgmtRequestSize(sql, `db-restore-batch-${batches.length + 1}`, maxBytes);
+    batches.push({ index: batches.length + 1, count: slice.length, bytes, sql });
+  }
+  const verifySql = list.length ? buildRestoreTotalVerifySql(list) : '';
+  const verifyBytes = verifySql ? assertMgmtRequestSize(verifySql, 'db-restore-total-verify', maxBytes) : 0;
+  const maxBatchBytes = batches.reduce((m, b) => Math.max(m, b.bytes), 0);
+  return { batches, verifySql, verifyBytes, maxBatchBytes, maxRequestBytes: Math.max(maxBatchBytes, verifyBytes) };
 }

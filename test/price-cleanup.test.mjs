@@ -1,17 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { isCollapsedPrice, snapshotDecision } from '../providers/price-snapshot.mjs';
 import {
+  MAX_MGMT_REQUEST_BYTES,
+  RESTORE_BATCH_SIZE,
   buildDeleteTransactionSql,
+  buildRestorePlan,
   classifyDirtyRows,
+  mgmtRequestBodyBytes,
   planCleanup,
   verifyBackupBundle
 } from '../providers/price-cleanup.mjs';
+import { createReadApi } from '../providers/read-api.mjs';
 import {
   ARCHIVE_FORMAT_VERSION,
   createArchiveReader,
@@ -408,6 +413,8 @@ test('必修 3：封存檔寫到一半失敗後，重跑（--repair-manifest）�
     const expZero = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 } };
     const repaired = await runCleanup({ pg, storage, backupRoot: dir, expectedCounts: expZero, repairManifest: true, apply: true, today: '2026-12-24' });
     assert.equal(repaired.manifestDriftsFound, 2);
+    assert.equal(repaired.manifestDriftPaths.length, 2, '明確列出不符的分片路徑');
+    assert.ok(repaired.manifestDriftPaths.every(p => p.startsWith('v1/2026-10/')));
     assert.equal(repaired.applied.manifestRepaired, 2);
 
     // 修復後讀取端兩張卡都能 100% 正常讀回且只剩乾淨列！
@@ -538,4 +545,171 @@ test('必修 5：缺預期筆數或不符立刻停；DB 單一交易刪除核對
     await pg.close();
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+// =========================================================================
+// 複審 r2 必修：3 萬筆以上請求大小 ≤ 2 MB（單一交易刪除、2,000 筆分批冪等還原、總核對、超限在備份前停）
+// =========================================================================
+test('複審 r2 必修：32,000 筆（6,400 卡 × 5 日）單一交易刪除與 2,000 筆分批還原請求皆 ≤ 2 MB，且重送冪等、超限在備份前即停', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-32k-size-'));
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    // 1) 產生 32,000 筆模擬正式結構（6,400 張日版寶可夢 × 5 個快照日）
+    const rows32k = [];
+    const dates = ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
+    for (let i = 0; i < 6400; i++) {
+      const cardId = `pokemon-official-ja-sv${String(i % 12).padStart(2, '0')}-${String(i).padStart(4, '0')}`;
+      for (let d = 0; d < dates.length; d++) {
+        rows32k.push({
+          card_id: cardId,
+          provider: 'tcgplayer',
+          variant: 'tcgapi-normal',
+          currency: 'USD',
+          snapshot_date: dates[d],
+          amount: 1.25 + (d * 0.1),
+          observed_at: `${dates[d]}T00:00:00.000Z`,
+          created_at: `${dates[d]}T04:05:06.123Z`
+        });
+      }
+    }
+    assert.equal(rows32k.length, 32000);
+
+    // 檢查刪除 SQL（單一交易、同卡同版本分組壓縮）大小遠低於 2 MB
+    const delSql = buildDeleteTransactionSql(rows32k);
+    const delBytes = mgmtRequestBodyBytes(delSql);
+    assert.ok(delBytes < MAX_MGMT_REQUEST_BYTES, `32,000 筆單一交易刪除請求應 ≤ 2 MB，實測 ${delBytes} bytes`);
+
+    // 檢查還原計畫（每批 2,000 筆共 16 批 + 最後總核對請求）每支請求均 ≤ 2 MB
+    const restorePlan = buildRestorePlan(rows32k, { batchSize: RESTORE_BATCH_SIZE });
+    assert.equal(restorePlan.batches.length, 16);
+    assert.ok(restorePlan.maxBatchBytes < MAX_MGMT_REQUEST_BYTES, `每批還原請求應 ≤ 2 MB，實測最大 ${restorePlan.maxBatchBytes} bytes`);
+    assert.ok(restorePlan.verifyBytes < MAX_MGMT_REQUEST_BYTES, `總核對請求應 ≤ 2 MB，實測 ${restorePlan.verifyBytes} bytes`);
+    for (const b of restorePlan.batches) {
+      assert.ok(b.bytes <= MAX_MGMT_REQUEST_BYTES, `batch #${b.index} 超過 2 MB: ${b.bytes}`);
+    }
+
+    // 2) 真 Postgres（PGlite）驗證 4,500 筆分批還原（3 批：2000+2000+500）、重送第 1 批冪等不重複、總核對通過
+    const rows4500 = rows32k.slice(0, 4500);
+    const seedPlan = buildRestorePlan(rows4500, { batchSize: RESTORE_BATCH_SIZE });
+    for (const b of seedPlan.batches) await pg.exec(b.sql);
+    await pg.exec('REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 4500);
+
+    const expectedCounts = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 4500 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 } };
+    // 若請求超過 maxRequestBytes，必須在建立備份資料夾之前就停止！
+    const blockedBakDir = join(dir, 'must-not-be-created');
+    await assert.rejects(
+      () => runCleanup({ pg, backupDir: blockedBakDir, expectedCounts, maxRequestBytes: 1024, skipArchive: true, apply: true, today: '2026-12-24' }),
+      /MGMT_REQUEST_TOO_LARGE/
+    );
+    await assert.rejects(() => stat(blockedBakDir), /ENOENT/, '請求超限時必須在建立備份前停止，不可建出備份資料夾');
+
+    // 正常清理（單一交易刪完 4,500 筆）
+    const bakDir = join(dir, 'bak-4500');
+    const cleaned = await runCleanup({ pg, backupDir: bakDir, expectedCounts, skipArchive: true, apply: true, today: '2026-12-24' });
+    assert.equal(cleaned.applied.dbDeleted, 4500);
+    assert.ok(cleaned.requestSizes.dbDeleteBytes > 0 && cleaned.requestSizes.dbDeleteBytes <= MAX_MGMT_REQUEST_BYTES);
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 0);
+
+    // 還原超限檢查（在送出第 1 批前就停，DB 仍為 0）
+    await assert.rejects(
+      () => runRestore({ pg, backupDir: bakDir, maxRequestBytes: 1024, apply: true }),
+      /MGMT_REQUEST_TOO_LARGE/
+    );
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 0);
+
+    // 正常分批還原（3 批：2000 + 2000 + 500 + 總核對）
+    const restored = await runRestore({ pg, backupDir: bakDir, apply: true });
+    assert.equal(restored.restored.dbBatches, 3);
+    assert.equal(restored.restored.dbRows, 4500);
+    assert.equal(restored.restored.totalVerified, true);
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 4500);
+
+    // 驗證重送第 1 批完全冪等（不報錯、不重複）
+    await pg.exec(seedPlan.batches[0].sql);
+    await pg.exec(seedPlan.verifySql);
+    assert.equal((await pg.query('SELECT count(*)::int AS c FROM public.price_snapshots')).rows[0].c, 4500);
+  } finally {
+    await pg.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+// =========================================================================
+// 複審 r2 一起修：--repair-manifest 搭配第一份備份防遺失資料 + 4 處篩選排除 tcgcsv-pricing
+// =========================================================================
+test('複審 r2 一起修：--repair-manifest 比對第一份備份，少了不該少的資料就停，保留完整資料才允許修復', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'cardscope-repair-ref-'));
+  const pg = await createTestPg({ applyMigration: true });
+  try {
+    const c1 = 'repair-keep-1';
+    const sNum = shardOf(c1);
+    const shardPath = `v1/2026-10/${pad(sNum)}.json.gz`;
+    // 找另一張落在同一分片的卡，模擬同分片多筆不該刪的資料
+    let c2 = 'repair-keep-2';
+    for (let i = 1; shardOf(c2) !== sNum; i++) c2 = `repair-keep-2-${i}`;
+
+    const storage = createFakeStorage();
+    await storeRowsInArchive(storage, [
+      { card_id: c1, provider: 'tcgplayer', variant: 'tcgapi-normal', currency: 'USD', snapshot_date: '2026-10-10', amount: 1.5 },
+      { card_id: c1, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 3.0 },
+      { card_id: c2, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 9.0 }
+    ]);
+
+    // 先產生第一份備份（dry-run 含完整原分片與 archive-deleted-rows.json）
+    const firstBak = join(dir, 'first-backup');
+    await runCleanup({ pg, storage, backupDir: firstBak, apply: false, today: '2026-12-24' });
+
+    // 惡意／異常情況：該分片被改壞成只剩 c1 的 €3.00（少了不該刪的 c2 €9.00），manifest 仍指舊版
+    const truncated = await encodeShard('2026-10', sNum, [
+      { card_id: c1, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 3.0 }
+    ]);
+    storage.files.set(shardPath, truncated.gz);
+
+    // 搭配 --reference-backup 重跑：必拋 REPAIR_MANIFEST_DATA_LOSS 停止！
+    await assert.rejects(
+      () => runCleanup({ pg, storage, repairManifest: true, referenceBackupDir: firstBak, apply: false, today: '2026-12-24' }),
+      /REPAIR_MANIFEST_DATA_LOSS/
+    );
+
+    // 正確中途失敗（c1 的 tcgapi 已清，但 c1 €3.00 與 c2 €9.00 都完整保留）：搭配 --reference-backup 允許修復且列出分片名稱
+    const validCleaned = await encodeShard('2026-10', sNum, [
+      { card_id: c1, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 3.0 },
+      { card_id: c2, provider: 'cardmarket', variant: 'normal', currency: 'EUR', snapshot_date: '2026-10-10', amount: 9.0 }
+    ]);
+    storage.files.set(shardPath, validCleaned.gz);
+
+    const expZero = { db: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 }, archive: { copied_reverse: 0, collapsed_floor: 0, retired_tcgapi: 0 } };
+    const ok = await runCleanup({ pg, storage, backupRoot: dir, expectedCounts: expZero, repairManifest: true, referenceBackupDir: firstBak, apply: true, today: '2026-12-24' });
+    assert.deepEqual(ok.manifestDriftPaths, [shardPath]);
+    assert.equal(ok.applied.manifestRepaired, 1);
+  } finally {
+    await pg.close();
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('複審 r2 一起修：price-archive、read-api、server 的 catalog_sync_runs 篩選全面排除 tcgcsv-pricing', async () => {
+  const [pa, ra, srv] = await Promise.all([
+    readFile(new URL('../providers/price-archive.mjs', import.meta.url), 'utf8'),
+    readFile(new URL('../providers/read-api.mjs', import.meta.url), 'utf8'),
+    readFile(new URL('../server.mjs', import.meta.url), 'utf8')
+  ]);
+  assert.match(pa, /not\.in\.\(price-snapshot,price-archive,tcgcsv-pricing\)/);
+  assert.match(ra, /not\.in\.\(price-snapshot,price-archive,tcgcsv-pricing\)/);
+  assert.equal([...srv.matchAll(/not\.in\.\(price-snapshot,price-archive,tcgcsv-pricing\)/g)].length, 2, 'server.mjs 兩處皆須排除 tcgcsv-pricing');
+  assert.doesNotMatch(pa, /not\.in\.\(price-snapshot,price-archive\)/);
+  assert.doesNotMatch(ra, /not\.in\.\(price-snapshot,price-archive\)/);
+  assert.doesNotMatch(srv, /not\.in\.\(price-snapshot,price-archive\)/);
+
+  // 實測 read-api /api/catalog/sync-status 請求 URL 帶出完整排除清單
+  const seenUrls = [];
+  const fetchFn = async input => {
+    seenUrls.push(String(input?.url || input));
+    return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  const api = createReadApi({ env: { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc' }, fetchFn, edgeCache: null });
+  const res = await api.handle('catalog-sync-status', new Request('https://cardseektcg.com/api/catalog/sync-status'), new URL('https://cardseektcg.com/api/catalog/sync-status'), null, { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_SERVICE_KEY: 'svc' });
+  assert.equal(res.status, 200);
+  assert.ok(seenUrls.some(u => u.includes('provider=not.in.(price-snapshot,price-archive,tcgcsv-pricing)')), `expected tcgcsv-pricing excluded in ${seenUrls.join(', ')}`);
 });
