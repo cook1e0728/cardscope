@@ -275,14 +275,79 @@ function extractAnniversary(text) {
 }
 
 // 卡號格式檢查（與 server.mjs cardNumberTerms 同一條件：SV6a 090、SV6a-090、SV8a 217/187、217/187、OP-17-118、BETB EN060）。
+const CARD_NUMBER_HEAD_RE = /^(?:[a-z]{1,5}\d{0,3}[a-z]?|\d{2,4}[a-z]{1,5}|\d{2,4}|(?=[a-z0-9]{2,8}$)(?=.*\d)[a-z0-9]+)$/i;
+const CARD_NUMBER_REGION_RE = /^(?:frp|(?:jp|en|kr|ko|de|fr|it|sp|pt|ae|ch|as|eu|na)[a-z]{0,3})\d{1,4}[a-z]{0,4}(?:\/\d{1,4})?$/i;
+const CARD_NUMBER_ALPHA_REGION_RE = /^en[a-z]{3}$/i;
+const CARD_NUMBER_SHORT_SUFFIX_RE = /^[a-z]{1,3}\d{1,4}[a-z]{0,4}$/i;
+const COMPACT_SERIES_ONLY_CODES = new Set(['YSD6', 'MP01']);
+
 export function isCardNumberQuery(term) {
   const text = String(term ?? '').normalize('NFKC').trim();
   if (/^\d{1,4}\/\d{1,4}$/.test(text)) return true;
+  // Weiss numbers such as AOT/S35-E101 have a slash in their series portion.
+  if (/^[a-z0-9]{2,8}\/[a-z0-9]{1,8}[-\s]+(?:[a-z]{1,3})?\d{1,4}[a-z]{0,4}(?:\/\d{1,4})?$/i.test(text)) return true;
   const tokens = text.split(/[\s\-‐-―]+/).filter(Boolean);
-  if (tokens.length < 2 || tokens.length > 3) return false;
-  const head = tokens.slice(0, -1).join(''), rawLast = tokens.at(-1) || '';
-  const last = rawLast.replace(/\/\d{1,4}$/, '');
-  return tokens.slice(0, -1).every(t => /^[a-z0-9]+$/i.test(t)) && /^[a-z]{1,5}\d{0,3}[a-z]?$/i.test(head) && /^[a-z]{0,3}\d{1,4}$/i.test(last);
+  if (tokens.length >= 2 && tokens.length <= 3) {
+    const head = tokens.slice(0, -1).join(''), rawLast = tokens.at(-1) || '';
+    const last = rawLast.replace(/\/\d{1,4}$/, '');
+    if (tokens.slice(0, -1).every(t => /^[a-z0-9]+$/i.test(t))
+      && CARD_NUMBER_HEAD_RE.test(head)
+      && (/^[a-z]{0,4}\d{1,4}[a-z]{0,4}$/i.test(last) || CARD_NUMBER_REGION_RE.test(rawLast) || CARD_NUMBER_ALPHA_REGION_RE.test(rawLast))) return true;
+  }
+
+  // Compact input is common when a printed code like IGAS-JP000 is typed without its hyphen.
+  // Keep set-only values such as YSD6 and MP01 on their existing series path.
+  const compact = text.replace(/[\s\-‐-―]/g, '').toUpperCase();
+  if (/^\d{6}$/.test(compact)) return true; // legacy numeric IDs such as 301-051
+  if (COMPACT_SERIES_ONLY_CODES.has(compact)) return false;
+  if (/^[A-Z]{1,5}\d{1,4}$/.test(compact)) return true; // legacy codes such as LB-01
+  if (/^[A-Z0-9]{2,8}\/[A-Z0-9]{1,8}[A-Z]{1,3}\d{1,4}[A-Z]{0,4}$/.test(compact)) return true;
+  for (let split = 1; split < compact.length; split++) {
+    const head = compact.slice(0, split), tail = compact.slice(split);
+    if (CARD_NUMBER_HEAD_RE.test(head) && (CARD_NUMBER_REGION_RE.test(tail) || CARD_NUMBER_ALPHA_REGION_RE.test(tail) || CARD_NUMBER_SHORT_SUFFIX_RE.test(tail))) return true;
+  }
+  return false;
+}
+
+// PostgREST patterns for a card number stored on tcg_printings. Asterisks between validated
+// code parts cover hyphen/space/no-hyphen spellings without converting one region's code to another.
+export function cardNumberPrintingPatterns(term) {
+  const text = String(term ?? '').normalize('NFKC').trim().toUpperCase();
+  if (!isCardNumberQuery(text)) return [];
+  const patterns = new Set();
+  const safe = value => /^[A-Z0-9/-]+$/.test(value);
+  const addParts = parts => {
+    const clean = parts.map(value => value.trim()).filter(Boolean);
+    if (clean.length < 2 || !clean.every(safe)) return;
+    patterns.add(`*${clean.join('*')}*`);
+  };
+  const direct = text.replace(/[\s‐-―]+/g, '-');
+  if (safe(direct)) patterns.add(`*${direct}*`);
+  const separated = text.split(/[\s\-‐-―]+/).filter(Boolean);
+  if (separated.length > 1) addParts(separated);
+  const compact = text.replace(/[\s\-‐-―]/g, '');
+  if (compact !== text) patterns.add(`*${compact}*`);
+  if (/^\d{6}$/.test(compact)) addParts([compact.slice(0, 3), compact.slice(3)]);
+  const compactLegacy = compact.match(/^([A-Z]{1,5})(\d{1,4})$/);
+  if (compactLegacy && !COMPACT_SERIES_ONLY_CODES.has(compact)) addParts([compactLegacy[1], compactLegacy[2]]);
+  for (let split = 1; split < compact.length; split++) {
+    const head = compact.slice(0, split), tail = compact.slice(split);
+    if (CARD_NUMBER_HEAD_RE.test(head) && (/^\d{1,4}$/.test(tail) || CARD_NUMBER_SHORT_SUFFIX_RE.test(tail))) addParts([head, tail]);
+  }
+  const slashCode = compact.match(/^([A-Z0-9]{2,8}\/[A-Z0-9]{1,8})([A-Z]{1,3}\d{1,4}[A-Z]{0,4})$/);
+  if (slashCode) addParts([slashCode[1], slashCode[2]]);
+  for (let split = 2; split < compact.length - 2; split++) {
+    const head = compact.slice(0, split), tail = compact.slice(split);
+    if (CARD_NUMBER_HEAD_RE.test(head) && (CARD_NUMBER_REGION_RE.test(tail) || CARD_NUMBER_ALPHA_REGION_RE.test(tail))) {
+      addParts([head, tail]);
+    }
+  }
+  return [...patterns];
+}
+
+export function cardNumberPrintingMatches(localCardNumber, term) {
+  const storedNumber = String(localCardNumber ?? '').normalize('NFKC').trim().replace(/\s+(?:PSE|UR|SE)$/i, '');
+  return foldSearch(storedNumber).toUpperCase() === foldSearch(term).toUpperCase();
 }
 
 // 拆出系列核心名（剝除常見商品包裝前綴與括號，供文字系列名比對）。

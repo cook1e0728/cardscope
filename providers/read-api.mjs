@@ -54,7 +54,7 @@ import {
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
-import { buildSeriesIndex, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
+import { buildSeriesIndex, cardNumberPrintingMatches, cardNumberPrintingPatterns, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
@@ -2178,6 +2178,26 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               : await timed('names', query(['name_zh', 'name_ja', 'name_en', 'name_ko', 'official_card_number']));
       matchedSeries = rankedHits && ranked.matchedBy === 'series' ? Number(ranked.matchedSeries) || 1 : 0;
       const rankedMatched = viaRanked && Number(ranked.matchCount) > 0;
+      if (!cards?.length && !rarityOnly && !budget?.exhausted()) {
+        const numberPatterns = cardNumberPrintingPatterns(rawQuery);
+        if (numberPatterns.length) {
+          const numberFilters = numberPatterns.map(pattern => `local_card_number.ilike.${pattern}`);
+          const numberParams = {
+            select: 'cardId:card_id,seriesId:series_id,region,localCardNumber:local_card_number',
+            or: `(${numberFilters.join(',')})`,
+            order: 'local_card_number.asc,card_id.asc',
+            limit: String(SEARCH_CANDIDATE_LIMIT)
+          };
+          if (regionArg) numberParams.region = `eq.${regionArg}`;
+          if (hasSeriesScope) numberParams.series_id = `in.(${scopedSeries.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',')})`;
+          const numberRows = await timed('printing-number', dbFetch(`/tcg_printings?${new URLSearchParams(numberParams)}`)) || [];
+          const cardIds = [...new Set(numberRows.filter(row => cardNumberPrintingMatches(row.localCardNumber, rawQuery)).map(row => row.cardId).filter(Boolean))];
+          if (cardIds.length && !budget?.exhausted()) {
+            const ids = cardIds.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',');
+            cards = await timed('printing-number-cards', cardsFetch({ id: `in.(${ids})`, limit: String(SEARCH_CANDIDATE_LIMIT) })) || [];
+          }
+        }
+      }
       if (!cards?.length && !(viaRanked && 'matchedBy' in ranked) && !budget?.exhausted()) cards = await timed('text', query(['search_text']));
       if (!cards?.length && !rankedMatched && !(viaRanked && 'matchedSeries' in ranked) && !budget?.exhausted()) {
         const seriesFilters = [];
