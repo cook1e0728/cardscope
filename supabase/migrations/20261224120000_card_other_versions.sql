@@ -1,6 +1,7 @@
 -- ADR 0075：英文版寶可夢「同一張卡的其他版本」（蓋章版、異工藝、大尺寸卡、牌組重印）。
 -- 不是獨立的卡，所以不進 tcg_cards／tcg_printings：搜尋、卡牆、系列張數、收藏與主價格都讀不到這張表，只有 get_card_detail 附給卡片頁。
 -- 第二庫（ip2）也有 get_card_detail；要同步過去時整支一起套，不能只套函式。
+set lock_timeout = '5s';
 create table if not exists public.card_other_versions (
   product_id integer primary key,
   card_id text not null references public.tcg_cards (id) on delete cascade,
@@ -93,4 +94,5 @@ AS $function$
       from public.tcg_games g where g.id in (select game_id from cards)), '[]'::jsonb));
 $function$;
 
+reset lock_timeout;
 notify pgrst, 'reload schema';

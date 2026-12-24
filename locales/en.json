@@ -1,5 +1,10 @@
 {
  "A 品": "Raw (grade A)",
+ "亞軍": "Finalist",
+ "八強": "Quarter-Finalist",
+ "冠軍": "Champion",
+ "前 {n} 強": "Top {n}",
+ "四強": "Semi-Finalist",
  "外部網站": "External site",
  " 和 ": " and ",
  " 至 {date}": " to {date}",

@@ -84,6 +84,7 @@ productId,groupId,name,number,why,near
 268204,3051,Lightning Energy (#39 Pikachu Stamped),,no-number,
 268205,3051,Lightning Energy (#43 Pikachu Stamped),,no-number,
 268206,3051,Lightning Energy (#48 Pikachu Stamped),,no-number,
+268211,3051,Luxray - 096/264 (#47 Pikachu Stamped),093/264,number-mismatch,
 268256,3051,Darkness Energy (Eevee Stamped),,no-number,
 219030,2686,Fire Energy (#2 Charizard Stamped),,no-number,
 219031,2686,Fire Energy (#3 Charizard Stamped),,no-number,
@@ -122,6 +123,7 @@ productId,groupId,name,number,why,near
 219152,2686,Lightning Energy (#43 Pikachu Stamped),,no-number,
 219153,2686,Lightning Energy (#48 Pikachu Stamped),,no-number,
 219192,2686,Psychic Energy (Mewtwo Stamped),,no-number,
+246275,2545,Professor's Research [Professor Willow] - SWSH178 (with Pokemon Go Code),SWSH178,same-as-main,
 247376,2545,Zacian V-UNION [Set of 4],,no-number,
 248895,2545,Mewtwo V-UNION [Set of 4],,no-number,
 248896,2545,Greninja V-UNION [Set of 4],,no-number,
@@ -419,6 +421,10 @@ productId,groupId,name,number,why,near
 168236,2208,Fairy Energy (24),,no-number,
 168237,2208,Fairy Energy (28),,no-number,
 168249,2208,Jigglypuff (22),21/111,name-differs,pokemon-pokemontcg-sm4-21 pokemon-pokemontcg-xy3-21 pokemon-pokemontcg-pl2-21 pokemon-pokemontcg-neo1-21
+196992,1861,Detective Pikachu - SM190 (Stamped),SM190,same-as-main,
+206824,1861,Bulbasaur - SM198 (Detective Pikachu Stamped),SM198,same-as-main,
+206825,1861,Psyduck - SM199 (Detective Pikachu Stamped),SM199,same-as-main,
+206826,1861,Snubbull - SM200 (Detective Pikachu Stamped),SM200,same-as-main,
 97710,1840,Blaziken - 1/106 (Non-Holo),001/106,ambiguous,pokemon-pokemontcg-ex9-1 pokemon-pokemontcg-dp4-1
 126301,1840,Fairy Energy (2013 Unnumbered),,no-number,
 126302,1840,Fire Energy (2013 Unnumbered),,no-number,
@@ -531,12 +537,14 @@ productId,groupId,name,number,why,near
 178493,1539,Water Energy (2005 Unnumbered),,no-number,
 181195,1539,Zebstrika - 82/214 (League Challenge) [3rd Place],082/114,name-differs,pokemon-pokemontcg-bw1-82 pokemon-pokemontcg-xy11-82
 183200,1539,Leafeon - 11/116 (Regional Championship Promo),11,ambiguous,pokemon-pokemontcg-sv6-11 pokemon-pokemontcg-bw9-11
+206297,1539,Lillie - 215a/156 (Regional Championships) [Staff],125a/156,number-mismatch,
 211980,1539,Victory Medal - 2008-2009 (Battle Road Spring),,no-number,
 211981,1539,Victory Medal - 2008-2009 (Battle Road Autumn),,no-number,
 214326,1539,Water Energy (2007 Unnumbered D/P Style Non-Holo),,no-number,
 220258,1539,Psychic Energy (2005 Unnumbered),,no-number,
 220259,1539,Fighting Energy (2006 Unnumbered),,no-number,
 220260,1539,Grass Energy (2006 Unnumbered),,no-number,
+233830,1539,Chaos Tower - 92/124 (National Championship Promo) [Staff],094/124,number-mismatch,
 245967,1539,Darkness Energy (2007-2008 League Promo),,no-number,
 251243,1539,Exploud - 3/106 (National Championships),003/109,name-differs,pokemon-pokemontcg-ex7-3 pokemon-pokemontcg-ex1-3
 282504,1539,Victory Medal - 2006-2007 (Battle Road Spring),,no-number,
@@ -576,8 +584,8 @@ productId,groupId,name,number,why,near
 211417,1528,"Articuno, Moltres, and Zapdos (Warner Bros. Promo)",,no-number,
 211418,1528,______'s Snivy,N/A,no-card,
 211419,1528,______'s Tepig,N/A,no-card,
-211448,1528,Darkrai & Cresselia Legend - 99/102 & 100/102 (Single Oversized Promo),099/102 & 100/102,no-card,
-211449,1528,Palkia & Dialga Legends - 101/102 + 102/102 (Single Oversized Promo),101/102 + 102/102,no-card,
+211448,1528,Darkrai & Cresselia Legend - 99/102 & 100/102 (Single Oversized Promo),099/102 & 100/102,number-mismatch,
+211449,1528,Palkia & Dialga Legends - 101/102 + 102/102 (Single Oversized Promo),101/102 + 102/102,number-mismatch,
 211454,1528,Espeon & Deoxys GX Oversized - SM240 (SM Black Star Promo),SM240,name-differs,pokemon-pokemontcg-smp-sm240
 211457,1528,Keldeo EX - 49/99,049/099,name-differs,pokemon-pokemontcg-bw4-49 pokemon-pokemontcg-pl4-49
 211491,1528,Volcanion - 26/114,026/114,name-differs,pokemon-pokemontcg-bw1-26 pokemon-pokemontcg-xy11-26
@@ -588,20 +596,27 @@ productId,groupId,name,number,why,near
 250253,1528,Zacian V-UNION,,no-number,
 251100,1528,Pikachu V-UNION,,no-number,
 268449,1528,Morpeko V-UNION (SWSH215-218),,no-number,
-284499,1528,Infernape V - SWSH252,SWS252,no-card,
+284499,1528,Infernape V - SWSH252,SWS252,number-mismatch,
 477069,1528,Morpeko V-Union (SWSH287-290),SWSH290,set-of-cards,
 545663,1528,Lugia ex - 017/034,017/034,name-differs,pokemon-pokemontcg-dc1-17
 595035,1528,Terapagos & Friends,,no-number,
+595474,1528,Bloodmoon Ursaluna ex - 177,141/167,number-mismatch,
 599657,1528,Miraidon ex (Unnumbered),,no-number,
 625633,1528,Hop's Zacian ex - SVP193,SVP193,no-card,
 650725,1528,Koraidon ex (Unnumbered),,no-number,
 678659,1528,Pikachu at the Museum,,no-number,
+704880,1528,Mega Greninja ex - 081,022/086,number-mismatch,
+97810,1421,Tropical Winds - DP05 (Worlds 07) [Staff],DP05,name-differs,pokemon-pokemontcg-dpp-dp05
 164204,1421,Gabite - 48/124 (Prerelease),48/124,name-differs,pokemon-pokemontcg-bw6-48 pokemon-pokemontcg-xy10-48
 125111,1853,Combusken,25,ambiguous,pokemon-pokemontcg-ex3-25 pokemon-pokemontcg-ex9-25
 125118,1853,Horsea,58,ambiguous,pokemon-pokemontcg-ex7-58 pokemon-pokemontcg-ex3-58
 125129,1853,Warp Point,88,name-differs,pokemon-pokemontcg-svp-88 pokemon-tcgplayer-en-mep-88
 125130,1853,Cyndaquil,59,ambiguous,pokemon-pokemontcg-ex5-59 pokemon-pokemontcg-ex2-59
-658742,2332,Professor Turo's Scenario - 171/182,177/182,name-differs,pokemon-pokemontcg-sv10-177 pokemon-pokemontcg-sv4-177
+658742,2332,Professor Turo's Scenario - 171/182,177/182,number-mismatch,
+145343,1423,Whismur - 019 (Target Promo),019,same-as-main,
+153316,1423,Treecko - 016 (Target Promo),016,same-as-main,
+153317,1423,Torchic - 017 (Target Promo),017,same-as-main,
+153319,1423,Mudkip - 018 (Target Promo),018,same-as-main,
 696103,1418,Pikachu (Corocoro Grey Star),,no-number,
 164178,2289,Furfrou - 114/146 (Cosmos Holo),114/116,name-differs,pokemon-pokemontcg-bw9-114
 108589,2374,Ancient Mew,1,name-differs,pokemon-pokemontcg-np-1 pokemon-pokemontcg-ru1-1 pokemon-pokemontcg-sve-1 pokemon-pokemontcg-svp-1 pokemon-tcgplayer-en-mep-1

@@ -395,20 +395,29 @@ test('價格讀取失敗寫「暫時讀不到」並可重試，不寫成沒有�
 // ADR 0075：同一張英文卡的蓋章、特殊閃、大尺寸版本只列在這張卡的美版裡，價格不進主價格。
 const usCard = versions => ({ ...cardOf('pk-us', '老大的指令'), region: 'US', printings: [{ id: 1, cardId: 'pk-us', region: 'US', language: 'en', localCardNumber: '132', ...(versions ? { otherVersions: versions } : {}) }] });
 const version = (productId, extra) => ({ productId, kind: 'prize-pack', note: null, image: true, usd: { Normal: productId }, pricedOn: '2026-12-24', ...extra });
-const versionsHtml = (h, versions) => h.run(`otherVersionsMarkup(${JSON.stringify(usCard(versions).printings[0])})`);
+const versionsHtml = (h, versions, cardName = '') => h.run(`otherVersionsMarkup(${JSON.stringify(usCard(versions).printings[0])}, ${JSON.stringify(cardName)})`);
 
-test('其他版本：價格高的在前、只先列 4 個、名稱與日期都有；沒有圖或沒有價格照實寫', async () => {
+test('其他版本：價格高的在前、只先列 4 個、名稱與日期都有；沒有圖、過期或沒有價格照實寫；名次翻譯與放大圖卡名', async () => {
   const h = harness({ fetch: () => Promise.resolve(emptyMarket) });
   assert.equal(versionsHtml(h, null), '');
   assert.equal(versionsHtml(h, []), '');
-  const out = versionsHtml(h, [version(1), version(2, { kind: 'championship', note: 'Regional Championships · Staff' }), version(3, { usd: { Normal: 1, Holofoil: 9 } }), version(4, { image: false, usd: null, pricedOn: null }), version(5, { note: '1st Place' }), version(6, { kind: 'new-kind', note: '<b>x</b>' })]);
+  const out = versionsHtml(h, [
+    version(1, { usd: null, pricedOn: '2026-12-01' }),
+    version(2, { kind: 'championship', note: 'Regional Championships · Staff' }),
+    version(3, { usd: { Normal: 1, Holofoil: 9 } }),
+    version(4, { image: false, usd: null, pricedOn: null }),
+    version(5, { note: '1st Place · Champion · Finalist · Semi-Finalist · Quarter-Finalist · Top Thirty-Two · 2015 Top Sixteen' }),
+    version(6, { kind: 'new-kind', note: '<b>x</b>' })
+  ], '老大的指令');
   assert.deepEqual([...out.matchAll(/data-version-zoom="[^"]*\/(\d+)\.jpg"/g)].map(m => m[1]), ['3', '6', '5', '2', '1']);
   assert.match(out, /其餘 2 個版本/);
   assert.match(out, /錦標賽版<\/b><span class="ov-note">Regional Championships · 工作人員版/);
-  assert.match(out, /第 1 名/);
+  assert.match(out, /第 1 名 · 冠軍 · 亞軍 · 四強 · 八強 · 前 32 強 · 2015 前 16 強/);
+  assert.match(out, /data-version-label="老大的指令 · 比賽獎勵包蓋章版"/);
   assert.match(out, /活動特典版<\/b><span class="ov-note">&lt;b&gt;x/);
   assert.match(out, /普通版 <span class="nowrap">US\$1\.00[\s\S]*閃卡 Holo <span class="nowrap">US\$9\.00/);
   assert.match(out, /圖片待補[\s\S]*目前沒有價格紀錄/);
+  assert.match(out, /參考價已過期（超過 14 天）/);
   assert.match(out, /data-img-error="swap-hidden"/);
 });
 

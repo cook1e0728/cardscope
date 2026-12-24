@@ -25,6 +25,10 @@ const SERIES_TOTAL = { 'pokemon-pokemontcg-pl3': '147' };
 
 // 逐張比過圖：TCGplayer 寫的卡號是同系列另一張同名卡，圖和欄位互相矛盾，不收。
 const IMAGE_DIFFERS = new Set([695476, 695480, 477444, 638215]);
+// 逐張比過圖：站上主圖本身就是這一張（蓋章、非閃或帶碼版），只看標籤長度選錯原版，不重複列。
+const SAME_AS_MAIN_IMAGE = new Set([196992, 206824, 206825, 206826, 153316, 153317, 153319, 145343, 246275]);
+// 有工作人員或名次標示的不能當成原版；單複數分開（World Championships 是活動名，Champion 才是名次）。
+const SPECIAL_RANK = /\b(?:staff|winner|champion|finalist|top\s+(?:\d+|thirty|sixteen|eight|four))\b|\b\d+(?:st|nd|rd|th)\s+place\b/i;
 
 const field = (p, name) => (p.extendedData || []).find(e => e?.name === name)?.value;
 // 兩邊寫法不同的地方先統一：星號、稜鏡之星、多屬性能量的縮寫、卡名後面的卡號。
@@ -36,6 +40,17 @@ const nameKey = value => String(value ?? '').replace(/&quot;/g, '"').replace(/&#
 const part = value => String(value ?? '').trim().toLowerCase().replace(/^([a-z]*)0+(?=\d)/, '$1');
 const numberKey = value => { const [n, total] = String(value ?? '').split('/'); return total ? `${part(n)}/${part(total)}` : part(n); };
 const isCard = p => Boolean(field(p, 'Number') || field(p, 'Rarity')) && !/^Code Card\b/.test(p.name);
+// 商品名稱裡的卡號和 Number 欄位主編號不同（如大卡填錯成常規彈卡號）：一律排除，避免掛錯卡。名稱省略系列前綴（如 299 對 SWSH299）除外。
+const nameNumberMismatch = (name, number) => {
+  const fieldHead = part(String(number ?? '').split('/')[0]);
+  if (!fieldHead) return false;
+  const fieldDigits = part(fieldHead.replace(/^[a-z]+/, ''));
+  const found = [
+    ...[...String(name).matchAll(/\b([A-Z]*\d+[a-z]?\/\d+)\b/gi)].map(m => m[1]),
+    ...[...String(name).matchAll(/ - ([A-Z]*\d+[a-z]?)(?=$|\s|\()/gi)].map(m => m[1]).filter(x => !/^(?:19|20)\d{2}$/.test(x))
+  ];
+  return found.some(token => { const head = part(token.split('/')[0]); return head !== fieldHead && head !== fieldDigits; });
+};
 
 // 名稱括號裡的版本標示。純數字（牌組裡的第幾張）、原系列名稱、屬於卡名的人名不算。
 const RANK = /staff|place|winner|champion|finalist|top |participation|thank you|stamped|pokemon center/i;
@@ -50,7 +65,9 @@ export function versionTags(name) {
 // 同一種標示 TCGplayer 有好幾種寫法，統一成一種；和種類名稱重複的字拿掉。
 const tidy = (tags, kind) => [...new Set(tags.split(' · ').map(tag => tag
   .replace(/^(reverse )?cosmos? (?:holo(?:foil)?|foil)$/i, (all, reverse) => (reverse ? 'Reverse Cosmos Holo' : 'Cosmos Holo')).replace(/^cracked ice(?: holo)?$/i, 'Cracked Ice Holo')
-  .replace(/^non-holo$/i, 'Non-Holo').replace(/\bstaff$/i, 'Staff').replace(/ Championship$/, ' Championships').replace(/^(?:EB ?Games|Game ?stop)\b/i, m => (/^eb/i.test(m) ? 'EB Games' : 'GameStop')))
+  .replace(/^non-holo$/i, 'Non-Holo').replace(/\bstaff$/i, 'Staff').replace(/ Championship$/, ' Championships')
+  .replace(/^quarter finalist$/i, 'Quarter-Finalist').replace(/^top sixteen$/i, 'Top 16').replace(/^top thirty-two$/i, 'Top 32')
+  .replace(/^(?:EB ?Games|Game ?stop)\b/i, m => (/^eb/i.test(m) ? 'EB Games' : 'GameStop')))
   .map(tag => (kind === 'prerelease' ? tag.replace(/^prerelease ?/i, '') : tag)).filter(tag => tag && !(kind === 'set-stamp' && /^stamped$/i.test(tag)) && !(kind === 'staff' && tag === 'Staff')))].join(' · ') || null;
 
 // 站內每張英文卡印的完整卡號：從內容最像的 TCGplayer 系列取總張數。cards: [{id, series, number, name, product}]，main: [{groupId, products}]
@@ -63,37 +80,41 @@ export function printedNumbers(cards, main) {
     const [total, count] = [...totals].sort((a, b) => b[1] - a[1])[0] || [];
     return { groupId, byNumber, total: count > numbered.length / 4 ? total : null, keys: new Set(numbered.map(p => `${part(String(field(p, 'Number')).split('/')[0])}|${nameKey(p.name)}`)) };
   });
-  const printed = new Map(), home = new Map();
+  const printed = new Map(), home = new Map(), unlisted = new Set();
   for (const [series, rows] of Map.groupBy(cards.filter(c => c.number && !REPRINT_SERIES.test(c.series)), c => c.series)) {
     const best = groups.map(g => [g, rows.filter(c => g.keys.has(`${part(c.number)}|${nameKey(c.name)}`)).length / rows.length]).sort((a, b) => b[1] - a[1])[0];
     if (!best || best[1] < 0.7) continue;
     const total = SERIES_TOTAL[series] || best[0].total;
     home.set(best[0].groupId, { series, total });
-    // 112a 這種替代圖不在同一個 TCGplayer 系列，總張數比照整個系列
+    // 112a 這種替代圖不在同一個 TCGplayer 系列，總張數比照整個系列，並記下它沒有主彈原版
     for (const c of rows) {
       const listed = field(best[0].byNumber.get(part(c.number)) || {}, 'Number');
+      if (!listed) unlisted.add(c.id);
       printed.set(c.id, numberKey(listed && (listed.includes('/') || !total) ? listed : total ? `${c.number}/${total}` : c.number));
     }
   }
-  return { printed, home };
+  return { printed, home, unlisted };
 }
 
 // 回傳 {rows, skipped}；rows 是要掛上去的版本，skipped 每筆寫明原因。groups: VERSION_GROUPS 的 [{groupId, products, prices}]
 export function matchVersions({ cards, main, groups }) {
-  const { printed, home } = printedNumbers(cards, main), index = new Map(), rows = [], skipped = [];
+  const { printed, home, unlisted } = printedNumbers(cards, main), index = new Map(), rows = [], skipped = [];
   const own = new Map(cards.filter(c => c.product).map(c => [Number(c.product), c]));
   for (const c of cards) if (printed.has(c.id)) { const key = printed.get(c.id); if (!index.has(key)) index.set(key, []); index.get(key).push(c); }
   const byName = new Map();
   for (const c of cards) if (c.number && !REPRINT_SERIES.test(c.series)) { const key = `${part(c.number)}|${nameKey(c.name)}`; if (!byName.has(key)) byName.set(key, []); byName.get(key).push(c); }
+  const rankOf = tags => (SPECIAL_RANK.test(tags) ? 1 : 0);
+  const originalOrder = (a, b) => rankOf(versionTags(a.name)) - rankOf(versionTags(b.name))
+    || versionTags(a.name).length - versionTags(b.name).length || a.productId - b.productId;
   for (const { groupId, products, prices } of groups) {
     // 認不出是站內哪個特典系列，就分不出原版和蓋章版，整批停下來
     if (PROMO_GROUPS.has(groupId) && !home.has(groupId)) throw new Error(`特典系列 ${groupId} 對不到站內系列`);
     const promo = PROMO_GROUPS.has(groupId) ? home.get(groupId) : null, usd = usdByProduct(prices);
-    // 特典系列：同號同名有幾個商品時，標示最少的那個是站內已有的原版
+    // 特典系列：同號同名有幾個商品時，非 Staff／名次且標示最少的那個是站內已有的原版
     const original = new Map();
     if (promo) for (const [key, same] of Map.groupBy(products.filter(isCard), p => `${numberKey(field(p, 'Number'))}|${nameKey(p.name)}`)) {
-      const known = same.find(p => own.has(p.productId)), sorted = [...same].sort((a, b) => versionTags(a.name).length - versionTags(b.name).length || a.productId - b.productId);
-      original.set(key, (known || sorted[0]).productId);
+      const known = same.find(p => own.has(p.productId)), sorted = [...same].sort(originalOrder);
+      if (known || same.length > 1 || !/\bstaff\b/i.test(versionTags(sorted[0].name))) original.set(key, (known || sorted[0]).productId);
     }
     for (const p of products || []) {
       if (!isCard(p) || own.has(p.productId)) continue;
@@ -106,6 +127,8 @@ export function matchVersions({ cards, main, groups }) {
       // MEE（超級進化基本能量）站內還沒收，卡號和 SVE 的能量一樣，不能掛過去
       if (/\bMEE\b/.test(p.name)) { skip('no-card'); continue; }
       if (IMAGE_DIFFERS.has(p.productId)) { skip('image-differs'); continue; }
+      if (SAME_AS_MAIN_IMAGE.has(p.productId)) { skip('same-as-main'); continue; }
+      if (nameNumberMismatch(p.name, number)) { skip('number-mismatch'); continue; }
       // V-UNION 四張一組賣，價格是整組的，不能掛在其中一張
       if (/\[Set of \d\]|SWSH\d+-\d+/.test(p.name)) { skip('set-of-cards'); continue; }
       // 特典系列自己的編號：沒寫總張數，或總張數就是這個特典系列的（早期特典印 06/53）
@@ -121,7 +144,16 @@ export function matchVersions({ cards, main, groups }) {
       rows.push({ productId: p.productId, cardId: hits[0].id, groupId, kind, note: tidy(tags, kind), image: p.imageCount > 0, usd: usd.get(p.productId) || null });
     }
   }
-  return { rows, skipped };
+  // 主彈 TCGplayer 沒有收的卡（例如卡號帶 a 的活動限定圖、牌組限定原版）：非大卡／非 Battle Academy 裡最基本的那張就是站內主圖原版，不重複列。
+  const unlistedOrigins = new Set();
+  for (const [cardId, list] of Map.groupBy(rows, r => r.cardId)) {
+    if (!unlisted.has(cardId)) continue;
+    const sameSize = list.filter(r => r.kind !== 'jumbo' && r.kind !== 'battle-academy');
+    if (!sameSize.length) continue;
+    const sorted = [...sameSize].sort((a, b) => rankOf(a.note || '') - rankOf(b.note || '') || Number(Boolean(a.note)) - Number(Boolean(b.note)) || a.productId - b.productId);
+    if (sameSize.length > 1 || !/\bstaff\b/i.test(sorted[0].note || '')) unlistedOrigins.add(sorted[0].productId);
+  }
+  return { rows: unlistedOrigins.size ? rows.filter(r => !unlistedOrigins.has(r.productId)) : rows, skipped };
 }
 
 const TCGCSV_US = 'https://tcgcsv.com/tcgplayer/3';
@@ -152,5 +184,6 @@ export async function refreshVersionPrices({ db, fetchFn = globalThis.fetch, now
   const result = { priced: Object.keys(all).length, updated };
   log.log?.('other version prices', JSON.stringify(result));
   if (failed.length) throw new Error(`其他版本的價格檔抓不到：${failed.join('、')}`);
+  if (!result.priced) throw new Error('其他版本抓不到任何價格');
   return result;
 }

@@ -29,10 +29,78 @@ test('卡號、總張數、卡名都相同才掛上去；價格依工藝分開',
   assert.deepEqual(skipped.map(s => [s.productId, s.why]), [[3, 'name-differs'], [4, 'no-card'], [5, 'no-number']]);
 });
 
-test('特典系列的原版不算其他版本，蓋章的才算；早期特典印 06/53 也一樣', () => {
+test('特典系列的原版不算其他版本，蓋章的才算；早期特典印 06/53 也一樣；Staff／名次版不可當原版', () => {
   const { rows } = run([{ groupId: 1418, products: main[2].products, prices: [] }]);
   assert.deepEqual(rows.map(r => [r.productId, r.cardId]), [[303, 'pokemon-pokemontcg-basep-11']]);
   assert.throws(() => run([{ groupId: 1423, products: main[2].products, prices: [] }]), /1423/);
+  // Staff 比 Prerelease 或 Participation 短時，仍應選一般版當原版、把 Staff 收進其他版本
+  const promoCards = [...cards, card('basep', '27', 'Tropical Tidal Wave'), card('basep', '68', 'Chesnaught')];
+  const promoMain = [...main.slice(0, 2), {
+    groupId: 1418,
+    products: [
+      ...main[2].products,
+      p(310, 'Tropical Tidal Wave - 27 (2005 World Championships) [Staff]', '27/53'),
+      p(311, 'Tropical Tidal Wave - 27 (2005 World Championships) [Participation]', '27/53'),
+      p(312, 'Tropical Tidal Wave - 27 (2005 World Championships) [Top Thirty-Two]', '27/53'),
+      p(313, 'Chesnaught - 68 (Prerelease [Staff]', '68/53'),
+      p(314, 'Chesnaught (XY Steam Siege Prerelease)', '68/53')
+    ]
+  }, main[3]];
+  const res = matchVersions({ cards: promoCards, main: promoMain, groups: [{ groupId: 1418, products: promoMain[2].products, prices: [] }] });
+  assert.deepEqual(res.rows.filter(r => r.productId >= 310).map(r => [r.productId, r.cardId, r.note]), [
+    [310, 'pokemon-pokemontcg-basep-27', '2005 World Championships · Staff'],
+    [312, 'pokemon-pokemontcg-basep-27', '2005 World Championships · Top 32'],
+    [313, 'pokemon-pokemontcg-basep-68', null]
+  ]);
+});
+
+test('名稱裡的卡號和 Number 欄位不同就排除；名稱省略系列前綴仍通過', () => {
+  const extraCards = [...cards, card('basep', 'SWSH299', 'Jirachi V')];
+  const extraMain = [...main.slice(0, 2), { groupId: 1418, products: [...main[2].products, p(399, 'Jirachi V', 'SWSH299')] }, main[3]];
+  const { rows, skipped } = matchVersions({
+    cards: extraCards, main: extraMain,
+    groups: [{
+      groupId: 1528,
+      products: [
+        p(595474, 'Machamp - 177', '008/102'),
+        p(268211, 'Machamp - 009/102 (#47 Pikachu Stamped)', '008/102'),
+        p(584511, 'Jirachi V - 299', 'SWSH299')
+      ],
+      prices: []
+    }]
+  });
+  assert.deepEqual(rows.map(r => [r.productId, r.cardId]), [[584511, 'pokemon-pokemontcg-basep-SWSH299']]);
+  assert.deepEqual(skipped.map(s => [s.productId, s.why]), [[595474, 'number-mismatch'], [268211, 'number-mismatch']]);
+});
+
+test('主彈 TCGplayer 沒有收的卡（如帶 a 尾碼的活動限定卡）：最基本那張當主圖原版不重複列，Staff／其他名次與大卡仍保留', () => {
+  const moreBase = [...BASE, ['31', 'Pikachu'], ['32', 'Charmander'], ['33', 'Squirtle'], ['34', 'Bulbasaur'], ['35', 'Gengar']];
+  const altCards = [
+    ...moreBase.map(([n, name]) => card('aa1', n, name)),
+    card('aa1', '113a', 'Mysterious Treasure'), card('aa1', '119a', 'Cynthia'), card('aa1', '152a', 'Pokemon Communication')
+  ];
+  const altMain = [{ groupId: 1, products: moreBase.map(([n, name], i) => p(100 + i, name, `${n.padStart(3, '0')}/102`)) }];
+  const { rows } = matchVersions({
+    cards: altCards, main: altMain,
+    groups: [
+      {
+        groupId: 1539,
+        products: [
+          p(601, 'Mysterious Treasure - 113a/102 (Pokemon League)', '113a/102'),
+          p(602, 'Cynthia - 119a/102 (Regional Championships)', '119a/102'),
+          p(603, 'Cynthia - 119a/102 (Regional Championships) [Staff]', '119a/102'),
+          p(604, 'Pokemon Communication - 152a/102 (Oceania Championships) [Staff]', '152a/102')
+        ],
+        prices: []
+      },
+      { groupId: 1528, products: [p(605, 'Mysterious Treasure - 113a/102', '113a/102')], prices: [] }
+    ]
+  });
+  assert.deepEqual(rows.map(r => [r.productId, r.cardId, r.kind]), [
+    [603, 'pokemon-pokemontcg-aa1-119a', 'championship'],
+    [604, 'pokemon-pokemontcg-aa1-152a', 'championship'],
+    [605, 'pokemon-pokemontcg-aa1-113a', 'jumbo']
+  ]);
 });
 
 test('MEE 能量、圖和卡號矛盾的商品、整組賣的 V-UNION 都不掛', () => {
@@ -57,6 +125,8 @@ test('每日對價：所有系列抓完一次更新，不碰 price_snapshots；�
   const partly = async url => (/\/1539\//.test(url) ? { ok: false, status: 503 } : fetchFn(url));
   await assert.rejects(refreshVersionPrices({ db, fetchFn: partly, gapMs: 0, log: {} }), /1539 TCGCSV_HTTP_503/);
   assert.deepEqual(calls[1][1].p_prices, { 1: { Normal: 2.5 } });
+  const empty = async () => ({ ok: true, json: async () => ({ results: [] }) });
+  await assert.rejects(refreshVersionPrices({ db, fetchFn: empty, gapMs: 0, log: {} }), /抓不到任何價格/);
 });
 
 test('匯入只新增、可依批次撤回；引號會跳脫', () => {
@@ -69,6 +139,7 @@ test('匯入只新增、可依批次撤回；引號會跳脫', () => {
 
 test('資料表只有 service_role 能用；其他版本只從 get_card_detail 給出去', async () => {
   const sql = await readFile(new URL('../supabase/migrations/20261224120000_card_other_versions.sql', import.meta.url), 'utf8');
+  assert.match(sql, /set lock_timeout = '5s'/);
   assert.match(sql, /enable row level security/);
   assert.match(sql, /revoke all on table public\.card_other_versions from public, anon, authenticated/);
   assert.match(sql, /when p\.region = 'US' then/);
