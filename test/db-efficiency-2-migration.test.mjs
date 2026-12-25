@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { REFRESH_REFERENCE_SQL } from '../scripts/cleanup-price-dirty-data.mjs';
 
 const read = path => readFileSync(new URL(`../supabase/${path}`, import.meta.url), 'utf8');
 const first = read('migrations/20261225150000_db_efficiency.sql');
@@ -97,6 +98,19 @@ test('第二批 migration 復原後回到第一批的狀態，可再套用', asy
     assert.equal((await pg.query(`select count(*)::int n from pg_trigger where not tgisinternal`)).rows[0].n, 0);
     assert.equal(await refresh(pg), true, '第一批的重整函式能用');
     await pg.exec(up);
+    assert.equal(await kind(pg), 'r');
+  } finally { await pg.close(); }
+});
+
+test('清理與還原價格的腳本：套用第二批前後都能重整參考價', async () => {
+  const pg = await open();
+  try {
+    for (const amount of [11, 12]) {
+      await pg.exec(`update price_snapshots set amount = ${amount} where card_id = 'b'`);
+      await pg.exec(REFRESH_REFERENCE_SQL);
+      assert.equal((await table(pg)).find(row => row.card_id === 'b').amount, amount);
+      await pg.exec(up);
+    }
     assert.equal(await kind(pg), 'r');
   } finally { await pg.close(); }
 });
