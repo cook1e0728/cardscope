@@ -63,7 +63,7 @@
       seen.add(key);fallback.push(row);
     };
     for(const row of prizes.pinned||[])push(row);
-    for(const g of prizes.games||[])for(const row of g.data||[])push(row);
+    for(const g of prizes.games||[])for(const row of g.data||[])push({...row,region:row?.region||g.region||'',seriesId:row?.seriesId||g.seriesId||''});
     return fallback.length?{mode:'prizes',cards:fallback}:{mode:'empty',cards:[]};
   }
 
@@ -127,7 +127,7 @@
       `<div class="ms-ed-col"><div class="ms-issue-row"><span class="ms-no" aria-hidden="true">No.${pad2(cur+1)}</span><div class="ms-issue-meta">${gLabel?`<span class="ms-rarity">${esc(gLabel)}</span>`:''}<span class="ms-issue-tag">${esc(issueTag)}</span></div></div>`+
       `<h3 class="ms-name">${esc(name)}</h3>`+
       `<div class="ms-meta-block">${subSeries?`<p class="ms-series-line">${esc(subSeries)}</p>`:''}${codeText?`<p class="ms-code-line mono-num">${esc(codeText)}</p>`:''}${altTitle?`<p class="ms-orig-line">${esc(altTitle)}</p>`:''}</div>`+
-      `<div class="ms-actions"><a class="ms-detail-link" href="${esc(cardLink(card.game,card.cardId))}" data-do="openCard" data-arg="${esc(card.cardId)}">${t('看卡片詳情')} →</a><button type="button" class="ms-collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(card.cardId)}" data-rail-name="${esc(name)}" data-collect-style="cover" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}">${esc(cs.text)}</button></div>`+
+      `<div class="ms-actions"><a class="ms-detail-link" href="${esc(cardLink(card.game,card.cardId))}" data-do="openCard" data-arg="${esc(card.cardId)}">${t('看卡片詳情')} →</a><button type="button" class="ms-collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(card.cardId)}" data-rail-name="${esc(name)}" data-collect-style="cover" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}" data-rail-region="${esc(card.region||'')}" data-rail-series="${esc(card.seriesId||'')}">${esc(cs.text)}</button></div>`+
       `${castHtml}</div></div>${tocHtml}</div>`;
   }
 

@@ -514,7 +514,7 @@ function cardSnapshot(card,key,preferredRegion='',allowDetail=true,shown=null){
   const ps=Array.isArray(card?.printings)?card.printings:[];
   const own=ps.filter(p=>String(p.cardId)===String(key));
   const detailReg=allowDetail&&typeof activeDetailViewingRegion!=='undefined'&&activeDetailViewingRegion&&String(activeDetailCardId||'')===String(key)?String(activeDetailViewingRegion).toUpperCase():'';
-  const inCollection=typeof inCollectionView==='function'&&inCollectionView(),wantedRegion=String(preferredRegion||detailReg||(!inCollection?activeBrowseRegion():'')||'').toUpperCase();
+  const inCollection=typeof inCollectionView==='function'&&inCollectionView(),wantedRegion=String(preferredRegion||(card.__shownRegion!=null?card.__shownRegion:detailReg||(!inCollection?activeBrowseRegion():''))||'').toUpperCase();
   const regions=[...new Set((own.length?own:ps).map(p=>String(p?.region||'').toUpperCase()).filter(Boolean))],regionAmbiguous=regions.length>1;
   const printing=shown||(own.length===1?own[0]:null)||(wantedRegion&&own.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(wantedRegion&&ps.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(!regionAmbiguous?own[0]||ps[0]:null);
   const region=String(printing?.region||(wantedRegion&&(!regionAmbiguous||regions.includes(wantedRegion))?wantedRegion:'')||(!regionAmbiguous?card.region||ps[0]?.region:'')||'').toUpperCase();
@@ -2170,10 +2170,10 @@ openCard=async function(id,options={}){
 window.openCard=openCard;
 // 首頁大獎／最熱（home-rails.js）的 ☆：列上只有 cardId（實體卡 ID，ADR 0045 的收藏鍵）與少數欄位，組成最小的卡片物件給收藏快照用，其餘照搜尋結果的 ☆。
 window.railCollectQuantity=id=>watchQuantity(id);
-// shown：本彈大獎目前分頁的版本與系列。幾個版本共用同一個卡片 ID，列上看不出來，要由分頁帶進來
+// shown：畫面上那一列的版本與系列（幾個版本會共用同一個卡片 ID）。__shownRegion 讓 cardSnapshot 以它為準，不套版本選單；列上不知道版本就留空，不猜
 window.collectRailCard=(row,shown={})=>{
   const key=String(row.cardId);
-  renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||'',...(shown.region?{region:shown.region}:{}),...(shown.seriesId?{seriesId:shown.seriesId}:{})});
+  renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||'',__shownRegion:shown.region||'',region:shown.region||'',...(shown.seriesId?{seriesId:shown.seriesId}:{})});
   return toggleFavorite(key);
 };
 // 供頂欄徽章、底部導覽與首頁「我的收藏冊」小卡讀取真實收藏數與最近收藏的卡圖
@@ -4018,10 +4018,13 @@ function onCollectionClick(event){
   const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card){const before=tradeCalc[side].length;addTradeCalcCard(side,card);if(tradeCalc[side].length===before)return;const q=$('collTradeCalc')?.querySelector(`[data-tc-q="${side}"]`);if(q)q.value='';scheduleTradeCalcSearch(side,'');$('collTradeCalc')?.querySelector(`[data-tc-list="${side}"] li:last-child`)?.focus()}/* 焦點留在剛加入的卡，手機不會再跳鍵盤 */return}
   const tcRem=target.closest('[data-tc-remove]');if(tcRem){const side=tcRem.dataset.tcRemove,uid=Number(tcRem.dataset.tcUid);tradeCalc[side]=tradeCalc[side].filter(x=>x.uid!==uid);tradeCalc.notice[side]='';renderTradeCalcLists();return}
 }
+// Esc 不限焦點位置（Safari 用滑鼠點按鈕不給焦點）。和帳號選單一樣在 capture 先接，卡片側板才不會先被關掉；疊在選單上面的視窗開著就留給它
+function onManageEsc(event){
+  const menu=$('collMenu');if(event.key!=='Escape'||!menu||menu.hidden||event.defaultPrevented||document.querySelector('dialog[open],#cardZoom.open,#stripShowcase.open')||($('modal')?.classList.contains('open')&&window.detailMode()!=='panel'))return;
+  event.preventDefault();event.stopPropagation();setManageMenu(false);$('collManageBtn')?.focus();
+}
 function onCollectionKey(event){
   const button=$('collManageBtn'),menu=$('collMenu');if(!button||!menu)return;
-  // Esc 不限焦點位置（Safari 用滑鼠點按鈕不給焦點）；別的視窗開著，或已處理過這次 Esc，就留給它
-  if(event.key==='Escape'&&!menu.hidden&&!event.defaultPrevented&&!document.querySelector('dialog[open]')){event.preventDefault();setManageMenu(false);button.focus();return}
   const onButton=event.target===button,inMenu=Boolean(event.target.closest?.('#collMenu'));if(!onButton&&!inMenu)return;
   const open=!menu.hidden,key=event.key;
   if(key==='Tab'&&open){setManageMenu(false);return}
@@ -4043,6 +4046,7 @@ function onCollectionInput(event){
   scheduleTradeCalcSearch(input.dataset.tcQ,input.value);
 }
 document.addEventListener('click',onCollectionClick);
+document.addEventListener('keydown',onManageEsc,true);
 document.addEventListener('keydown',onCollectionKey);
 document.addEventListener('change',onCollectionChange);
 document.addEventListener('input',onCollectionInput);
