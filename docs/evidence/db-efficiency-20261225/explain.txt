@@ -332,69 +332,73 @@ Unique  (cost=1164.69..1164.74 rows=10 width=27) (actual time=32.088..32.401 row
                     Buffers: shared hit=7120
 
 ===== public: select count(*) from public.price_reference_best(null)
--- 內層：select s.card_id, s.variant, s.currency, s.amount, s.snapsho… 執行 1 次，合計 346.1 ms；以下是最久的一次（346.088 ms，最多 45 行）
-Hash Join  (cost=9732.07..14532.56 rows=1 width=57) (actual time=281.991..337.475 rows=28757 loops=1)
-  Hash Cond: ((s.card_id = w.card_id) AND (s.provider = w.provider) AND (s.variant = w.variant) AND (s.snapshot_date = w.d))
-  Buffers: shared hit=23724
-  ->  Seq Scan on price_snapshots s  (cost=0.00..3319.48 rows=141048 width=67) (actual time=0.006..9.258 rows=141048 loops=1)
-        Buffers: shared hit=1909
-  ->  Hash  (cost=9319.45..9319.45 rows=20631 width=49) (actual time=281.881..281.884 rows=28757 loops=1)
-        Buckets: 32768  Batches: 1  Memory Usage: 2670kB
-        Buffers: shared hit=21815
-        ->  Subquery Scan on w  (cost=8.56..9319.45 rows=20631 width=49) (actual time=29.616..271.239 rows=28757 loops=1)
+-- 內層：select s.card_id, s.variant, s.currency, s.amount, s.snapsho… 執行 1 次，合計 296.0 ms；以下是最久的一次（296.028 ms，最多 45 行）
+Sort  (cost=14532.57..14532.57 rows=1 width=57) (actual time=286.932..291.478 rows=28757 loops=1)
+  Sort Key: s.card_id
+  Sort Method: external merge  Disk: 2080kB
+  Buffers: shared hit=23724, temp read=260 written=261
+  ->  Hash Join  (cost=9732.07..14532.56 rows=1 width=57) (actual time=203.846..241.981 rows=28757 loops=1)
+        Hash Cond: ((s.card_id = w.card_id) AND (s.provider = w.provider) AND (s.variant = w.variant) AND (s.snapshot_date = w.d))
+        Buffers: shared hit=23724
+        ->  Seq Scan on price_snapshots s  (cost=0.00..3319.48 rows=141048 width=67) (actual time=0.010..5.967 rows=141048 loops=1)
+              Buffers: shared hit=1909
+        ->  Hash  (cost=9319.45..9319.45 rows=20631 width=49) (actual time=203.736..203.738 rows=28757 loops=1)
+              Buckets: 32768  Batches: 1  Memory Usage: 2670kB
               Buffers: shared hit=21815
-              ->  Unique  (cost=8.56..9113.14 rows=20631 width=54) (actual time=29.615..268.068 rows=28757 loops=1)
+              ->  Subquery Scan on w  (cost=8.56..9319.45 rows=20631 width=49) (actual time=13.174..197.382 rows=28757 loops=1)
                     Buffers: shared hit=21815
-                    ->  Incremental Sort  (cost=8.56..8936.08 rows=70825 width=54) (actual time=29.614..254.631 rows=123836 loops=1)
-                          Sort Key: m.card_id, ((m.provider <> 'cardmarket'::text)), (CASE m.variant WHEN 'normal'::text THEN 0 WHEN 'holo'::text THEN 1 WHEN 'reverse'::text THEN 2 WHEN 'hol
-                          Presorted Key: m.card_id
-                          Full-sort Groups: 3528  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
+                    ->  Unique  (cost=8.56..9113.14 rows=20631 width=54) (actual time=13.173..194.884 rows=28757 loops=1)
                           Buffers: shared hit=21815
-                          ->  Index Only Scan using price_snapshots_pkey on price_snapshots m  (cost=8.19..7008.00 rows=70825 width=54) (actual time=29.551..114.502 rows=123836 loops=1)
-                                Index Cond: ((provider = ANY ('{cardmarket,tcgplayer}'::text[])) AND (snapshot_date >= (CURRENT_DATE - 14)))
-                                Filter: ((variant !~~ 'tcgapi-%'::text) AND ((provider <> 'cardmarket'::text) OR (NOT (ANY (card_id = (hashed SubPlan 1).col1)))))
-                                Rows Removed by Filter: 3878
-                                Heap Fetches: 0
+                          ->  Incremental Sort  (cost=8.56..8936.08 rows=70825 width=54) (actual time=13.173..184.622 rows=123836 loops=1)
+                                Sort Key: m.card_id, ((m.provider <> 'cardmarket'::text)), (CASE m.variant WHEN 'normal'::text THEN 0 WHEN 'holo'::text THEN 1 WHEN 'reverse'::text THEN 2 WHE
+                                Presorted Key: m.card_id
+                                Full-sort Groups: 3528  Sort Method: quicksort  Average Memory: 27kB  Peak Memory: 27kB
                                 Buffers: shared hit=21815
-                                SubPlan 1
-                                  ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=32) (actual time=29.256..29.331 rows=1293 loops=1)
-                                        Buffers: shared hit=20522
-                                        ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.000..0.001 rows=1 loops=1)
--- 內層：select distinct a.card_id from public.price_product_links a … 執行 1 次，合計 28.4 ms；以下是最久的一次（28.447 ms，最多 45 行）
-Unique  (cost=1164.69..1164.74 rows=10 width=27) (actual time=28.038..28.372 rows=1293 loops=1)
+                                ->  Index Only Scan using price_snapshots_pkey on price_snapshots m  (cost=8.19..7008.00 rows=70825 width=54) (actual time=13.137..75.060 rows=123836 loops=1)
+                                      Index Cond: ((provider = ANY ('{cardmarket,tcgplayer}'::text[])) AND (snapshot_date >= (CURRENT_DATE - 14)))
+                                      Filter: ((variant !~~ 'tcgapi-%'::text) AND ((provider <> 'cardmarket'::text) OR (NOT (ANY (card_id = (hashed SubPlan 1).col1)))))
+                                      Rows Removed by Filter: 3878
+                                      Heap Fetches: 0
+                                      Buffers: shared hit=21815
+                                      SubPlan 1
+                                        ->  ProjectSet  (cost=0.00..5.27 rows=1000 width=32) (actual time=12.951..12.990 rows=1293 loops=1)
+                                              Buffers: shared hit=20522
+                                              ->  Result  (cost=0.00..0.01 rows=1 width=0) (actual time=0.000..0.001 rows=1 loops=1)
+-- 內層：select distinct a.card_id from public.price_product_links a … 執行 1 次，合計 12.7 ms；以下是最久的一次（12.652 ms，最多 45 行）
+Unique  (cost=1164.69..1164.74 rows=10 width=27) (actual time=12.433..12.602 rows=1293 loops=1)
   Buffers: shared hit=20522
   InitPlan 1
-    ->  GroupAggregate  (cost=0.29..1081.11 rows=9969 width=8) (actual time=0.013..5.959 rows=600 loops=1)
+    ->  GroupAggregate  (cost=0.29..1081.11 rows=9969 width=8) (actual time=0.012..3.581 rows=600 loops=1)
           Group Key: l.product_id
           Filter: (count(*) > 1)
           Rows Removed by Filter: 29326
           Buffers: shared hit=86
-          ->  Index Only Scan using price_product_links_product_idx on price_product_links l  (cost=0.29..554.17 rows=30619 width=8) (actual time=0.009..1.804 rows=30619 loops=1)
+          ->  Index Only Scan using price_product_links_product_idx on price_product_links l  (cost=0.29..554.17 rows=30619 width=8) (actual time=0.008..1.120 rows=30619 loops=1)
                 Heap Fetches: 0
                 Buffers: shared hit=86
-  ->  Sort  (cost=83.58..83.61 rows=10 width=27) (actual time=28.036..28.091 rows=1780 loops=1)
+  ->  Sort  (cost=83.58..83.61 rows=10 width=27) (actual time=12.432..12.468 rows=1780 loops=1)
         Sort Key: a.card_id
         Sort Method: quicksort  Memory: 49kB
         Buffers: shared hit=20522
-        ->  Nested Loop  (cost=1.41..83.42 rows=10 width=27) (actual time=6.084..26.077 rows=1780 loops=1)
+        ->  Nested Loop  (cost=1.41..83.42 rows=10 width=27) (actual time=3.632..11.232 rows=1780 loops=1)
               Join Filter: (COALESCE(cb.canonical_id, cb.id) <> COALESCE(ca.canonical_id, ca.id))
               Buffers: shared hit=20522
-              ->  Nested Loop  (cost=0.99..56.94 rows=10 width=80) (actual time=6.073..18.481 rows=1780 loops=1)
+              ->  Nested Loop  (cost=0.99..56.94 rows=10 width=80) (actual time=3.628..8.324 rows=1780 loops=1)
                     Buffers: shared hit=13402
-                    ->  Nested Loop  (cost=0.57..50.09 rows=10 width=54) (actual time=6.050..10.562 rows=1780 loops=1)
+                    ->  Nested Loop  (cost=0.57..50.09 rows=10 width=54) (actual time=3.621..5.305 rows=1780 loops=1)
                           Buffers: shared hit=6282
-                          ->  Index Scan using price_product_links_product_idx on price_product_links a  (cost=0.29..24.91 rows=10 width=35) (actual time=6.039..6.947 rows=1293 loops=1)
+                          ->  Index Scan using price_product_links_product_idx on price_product_links a  (cost=0.29..24.91 rows=10 width=35) (actual time=3.617..3.947 rows=1293 loops=1)
                                 Index Cond: (product_id = ANY ((InitPlan 1).col1))
                                 Buffers: shared hit=1187
-                          ->  Index Scan using price_product_links_product_idx on price_product_links b  (cost=0.29..2.51 rows=1 width=35) (actual time=0.002..0.002 rows=1 loops=1293)
+                          ->  Index Scan using price_product_links_product_idx on price_product_links b  (cost=0.29..2.51 rows=1 width=35) (actual time=0.001..0.001 rows=1 loops=1293)
                                 Index Cond: (product_id = a.product_id)
                                 Filter: (card_id <> a.card_id)
                                 Rows Removed by Filter: 1
                                 Buffers: shared hit=5095
-                    ->  Index Scan using tcg_cards_pkey on tcg_cards cb  (cost=0.42..0.69 rows=1 width=53) (actual time=0.004..0.004 rows=1 loops=1780)
+                    ->  Index Scan using tcg_cards_pkey on tcg_cards cb  (cost=0.42..0.69 rows=1 width=53) (actual time=0.002..0.002 rows=1 loops=1780)
                           Index Cond: (id = b.card_id)
                           Buffers: shared hit=7120
-              ->  Index Scan using tcg_cards_pkey on tcg_cards ca  (cost=0.42..2.64 rows=1 width=53) (actual time=0.003..0.003 rows=1 loops=1780)
+              ->  Index Scan using tcg_cards_pkey on tcg_cards ca  (cost=0.42..2.64 rows=1 width=53) (actual time=0.001..0.001 rows=1 loops=1780)
                     Index Cond: (id = a.card_id)
                     Buffers: shared hit=7120
 

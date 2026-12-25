@@ -58,7 +58,8 @@ begin
         when 'tcgcsv-normal' then 6 when 'tcgcsv-holofoil' then 7 when 'tcgcsv-unlimited' then 8 when 'tcgcsv-unlimited-holofoil' then 9
         when 'reverse-holofoil' then 10 when 'tcgcsv-reverse-holofoil' then 11 when '' then 13 else 12 end, m.variant, m.snapshot_date desc
     ) w
-    join public.price_snapshots s on s.card_id = w.card_id and s.provider = w.provider and s.variant = w.variant and s.snapshot_date = w.d;
+    join public.price_snapshots s on s.card_id = w.card_id and s.provider = w.provider and s.variant = w.variant and s.snapshot_date = w.d
+    order by s.card_id;  -- 和舊版順序相同；少了它，refresh concurrently 比對新舊時會多排一次，省下的時間全賠回去
   else
     return query
     select distinct on (m.card_id) m.card_id, m.variant, m.currency, m.amount, m.snapshot_date, m.observed_at
