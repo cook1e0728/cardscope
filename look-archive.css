@@ -4803,7 +4803,7 @@ body:is([data-view="market"],[data-view="about"],[data-view="privacy"]) #mobileH
 /* 觸控：文字連結用 padding 加高到 40px 以上，負邊距抵掉，版面不變；position 讓加高的部分不被下一個元素蓋住 */
 @media (pointer:coarse){
   html.look-clean body[data-view="landing"] .prize-title{position:relative;padding-block:11px;margin-block:-11px}
-  html.look-clean body[data-view] :is(#detail :is(.snk-guide,.meta,.ptl-events-details li),.info-page :is(p,li,td)) a[href]:not(#_#_){position:relative;padding-block:12px}
+  html.look-clean body[data-view] :is(#detail :is(.snk-guide,.meta,.ptl-events-details li),.info-page :is(p,li,td),.info-tip) a[href]:not(#_#_){position:relative;padding-block:12px}
 }
 /* 下拉選單：Safari 會畫系統灰底，改用自己的底色和箭頭，點開仍是原生選單。強制色彩模式會拿掉背景圖，所以那時保留系統外觀 */
 @media (forced-colors:none){
