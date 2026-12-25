@@ -33,7 +33,7 @@
   // 首頁的「首頁」「圖鑑」是同一頁內的捲動：被點的那個兩處（頂欄與底部導覽）一起亮；獨立頁依 data-view 亮。
   let picked=null;
   function syncNav(){
-    const view=doc.body.dataset.view,cur=view==='collection'?'collection':view==='market'?'market':view==='game'?'browse':view==='landing'?picked||'home':undefined;
+    const view=doc.body.dataset.view,cur=doc.body.dataset.side==='results'?undefined:view==='collection'?'collection':view==='market'?'market':view==='game'?'browse':view==='landing'?picked||'home':undefined; // 搜尋結果不屬於任何分頁，都不亮
     doc.querySelectorAll('header.top .nav [data-nav], nav.bottom [data-nav]').forEach(b=>b.dataset.nav===cur?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   }
 
@@ -249,8 +249,15 @@
 
   /* ---------- 5. 頂欄 placeholder 縮短（我的收藏摘要已在階段 3 併進卡牆工具列，不再於手機折進「更多工具」） ---------- */
   function shortPlaceholder(){
-    const q=$('#q');if(!q)return;const full=q.placeholder,mq=matchMedia('(max-width:760px)'),sync=()=>{q.placeholder=mq.matches?t('卡名或卡號'):full};
-    sync();mq.addEventListener('change',sync);
+    // 量實際寬度：頂欄搜尋框的寬度隨頁面與語言變，不能只看視窗寬
+    // 用頁面裡的 span 量，不用 canvas：canvas 不吃頁面語言，韓文會量到另一套字型
+    const ruler=doc.createElement('span');ruler.setAttribute('aria-hidden','true');ruler.style.cssText='position:fixed;visibility:hidden;white-space:pre';doc.body.append(ruler);
+    const width=text=>{ruler.textContent=text;return ruler.getBoundingClientRect().width};
+    for(const q of [$('#q'),$('#heroQ')]){
+      if(!q)continue;const full=q.placeholder;
+      const sync=()=>{if(!q.clientWidth)return;const s=getComputedStyle(q);ruler.style.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;const room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);q.placeholder=[full,t('卡名或卡號'),t('搜尋')].find(text=>width(text)<=room)||'';ruler.textContent=''};
+      new ResizeObserver(sync).observe(q);doc.fonts?.addEventListener?.('loadingdone',sync); // 日文、韓文字型較晚到，寬度會變
+    }
   }
 
   function init(){
@@ -260,6 +267,7 @@
     $('.browse-regions')?.append(mk(''));
     $('.hero-intro')?.append(mk('cs1-replay-m'));syncReplayLabel();
     new MutationObserver(()=>{picked=null;syncNav();loadFan()}).observe(doc.body,{attributes:true,attributeFilter:['data-view']});
+    new MutationObserver(syncNav).observe(doc.body,{attributes:true,attributeFilter:['data-side']});
     new MutationObserver(syncNav).observe(doc.body,{subtree:true,attributes:true,attributeFilter:['open']});doc.addEventListener('close',syncNav,true);
     doc.querySelectorAll('[data-nav="home"],[data-nav="search"],[data-nav="browse"]').forEach(b=>b.addEventListener('click',()=>{picked=b.dataset.nav==='browse'?'browse':'home';syncNav()}));matchMedia(FAN_CARDS_QUERY).addEventListener('change',loadFan);
     // 桌機浮動快捷列：往下滑約一格滾輪才升起，樣式表同時收起頂欄（站長 12-23：常駐太擋視線）；離首頁立即隱藏

@@ -1084,3 +1084,8 @@
 - 只剩 `/api/admin/*` 代理 Render。鑑定價、eBay 要在 Worker 設 POKEMONPRICETRACKER_API_KEY、EBAY_CLIENT_ID、EBAY_CLIENT_SECRET 才會有資料（值只在 Render）。
 - UptimeRobot 健康檢查逾時改 60 秒（Worker 冷查 /api/catalog/health 約 28–35 秒）。
 - 未做：本輪無外部第二意見（agy 三組週額度都用盡；Gemini 11/28、Claude/GPT 11/26、Argon 11/30 重置）；Google 登入未以真帳號實測。
+
+## 2026-12-25 從 AGENT_BATON.md 搬來
+**剛上線：首頁點卡改置中大視窗（ADR 0076，PR #278，2026-12-24；Worker `a80ff861-3a60-4196-aa50-d65ad06ffa2e`，退回用 `ffe050e5-2905-4c23-84b2-e0bd5843a6b6`）：** 只改前端：`detailMode()` 決定 `panel`（有卡牆且 ≥1200px）／`dialog`（無卡牆 ≥1000px 或有卡牆 1000–1199px）／`page`（<1000px 或 ≤500px 高），樣式看 `#modal[data-mode]`；首頁左右換卡用 `homeRails.listForCard(id, true)`。站長選定左欄背景 C（紙紋加小圖靜止模糊光暈，`.modal-bg-layer` 雙圖 `decode()` crossfade，失敗或無預覽圖立刻清舊光暈且同網址可重試；手機與側板不顯示，不用 `backdrop-filter`），並順手拿掉無圖框頂部黑邊（`look-v2.css` `.unified-image-fallback` `box-shadow:none`）。瀏覽器驗收多一項 `runDialogCheck`。已知未修：原本沒有捲軸的短頁面，開視窗時背景會左移一個捲軸寬。沒有 migration，不用跑 KV。
+
+**剛上線：英文版寶可夢其他版本（ADR 0075，PR #271，main 7f418a0，Worker 77ed441b）：** 5,509 個蓋章、特殊閃、大尺寸、牌組重印版本，掛在 3,244 張既有的卡下面，只在卡片頁美版顯示，價格各自獨立不進主價格、走勢圖、卡牆、收藏總值與漲跌榜。資料、沒對到的清單與配對檢查在 `docs/evidence/curated/pokemon-us-other-versions-20261224/`（預覽截圖含官方卡圖，只留本機不進 repo）；撤回用 `scripts/import-other-versions.mjs rollback`。

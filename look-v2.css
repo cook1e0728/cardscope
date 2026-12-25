@@ -636,10 +636,13 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal[data-mode="dialog"].open .dialog{width:min(880px,100%);max-width:none;height:min(820px,100dvh - 48px);max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bv-line);border-radius:16px;clip-path:inset(0 round 16px);box-shadow:none}/* clip-path：Windows 的捲軸不受 border-radius 裁切，會把右邊兩角變直角 */
   #modal[data-mode="dialog"]{--art-w:200px}
   html.look-clean body[data-view] #modal[data-mode="dialog"] #detail .detail-visual>.detail-actions{grid-template-columns:minmax(0,1fr)}
-  /* 兩者都是兩欄：左卡圖＋版本＋動作（sticky），右卡名→彈數／卡號／稀有度→主價格→你可能有興趣→走勢與其他 */
+}
+/* 兩欄：桌機、平板、手機橫向（矮視窗）共用；手機直向見下方「單欄模式」 */
+@media (min-width:761px),(min-width:560px) and (max-height:500px){
+  /* 左卡圖＋版本＋動作（sticky），右卡名→彈數／卡號／稀有度→主價格→你可能有興趣→走勢與其他 */
   html.look-clean #modal #detail{padding:var(--s4) var(--s5) var(--s7)}
   html.look-clean #modal .detail{grid-template-columns:var(--art-w,240px) minmax(0,1fr);column-gap:28px;row-gap:0;align-items:start}
-  html.look-clean #modal .detail-visual{position:sticky;top:64px;align-self:start}
+  html.look-clean #modal .detail-visual{margin:0;position:sticky;top:64px;align-self:start}
   html.look-clean #modal .detail-visual .detail-art{max-width:var(--art-w,240px)}
   html.look-clean #modal .detail-flow-main{display:flex;flex-direction:column;min-width:0}
   html.look-clean #modal .detail-flow-main #detailPrice{display:contents}
@@ -663,8 +666,10 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal #detail .detail-ver-switch .vs-price.vs-none{font-weight:500;color:var(--v2-ink-2)}
   html.look-clean #modal #detail .detail-ver-switch .vs-sub{display:block;margin-top:2px;font-size:var(--fs-note);font-weight:500;color:var(--v2-ink-2)}
 }
+/* 平板與手機橫向：卡圖不超過第一屏 */
+@media (max-width:999px),(max-height:500px){#modal{--art-w:min(240px,calc((100svh - 76px)*.7))}}
 /* 矮視窗放不下整個左欄，釘住會切掉下面的按鈕：跟著一起捲 */
-@media (min-width:1000px) and (min-height:501px) and (max-height:639px){html.look-clean #modal .detail-visual{position:static}}
+@media (max-height:639px){html.look-clean #modal .detail-visual{position:static}}
 @media (min-width:1000px) and (min-height:501px) and (prefers-reduced-motion:no-preference){
   html:not([data-cs-paused]) #modal[data-mode="dialog"].open{transition:opacity .14s ease-out}
   html:not([data-cs-paused]) #modal[data-mode="dialog"].open .dialog{transition:transform .18s var(--ease)}
@@ -1076,6 +1081,9 @@ html.look-clean #detail .ptl-details{padding-inline:var(--card-pad)}
   html.look-clean .brand-footer .foot-legal{display:block}
   html.look-clean .brand-footer .foot-legal summary{justify-content:space-between;gap:var(--s2);font-size:13px;font-weight:500;line-height:1.4;color:var(--v2-ink-2)}
   html.look-clean .brand-footer .foot-legal summary b{flex:none;font-size:13px;color:var(--lc-ink)}
+  html.look-clean .brand-footer .foot-legal summary span{word-break:normal;text-wrap:balance}
+  /* 在標點處斷行；WebKit 的 keep-all 不在全形標點斷，整句會擠出畫面，所以只給 Chromium 和 Firefox */
+  @supports (word-break:auto-phrase) or (-moz-appearance:none){html.look-clean .brand-footer .foot-legal summary span{word-break:keep-all}}
   html.look-clean .brand-footer .foot-legal summary b:after{content:" ⌄"}
   html.look-clean .brand-footer .foot-legal[open] summary b:after{content:" ⌃"}
   html.look-clean .brand-footer .foot-legal p{margin:0 0 var(--s2);font-size:14px;line-height:1.55}
@@ -1734,8 +1742,10 @@ html.look-clean #detail .ptl-rec-details>summary::-webkit-details-marker{display
 html.look-clean #detail .ptl-rec-details>summary:focus-visible{outline:2px solid var(--v2-ink);outline-offset:2px;border-radius:8px}
 html.look-clean #detail .ptl-rec-details>summary::after{content:"▾";display:inline-block;flex:none;font-size:14px;color:var(--v2-ink-2);transition:transform .18s var(--ease)}
 html.look-clean #detail .ptl-rec-details[open]>summary::after{transform:rotate(180deg)}
-/* 單欄模式（全螢幕一頁）：一組 DOM 透過 display:contents + order 依閱讀重點重排 */
-@media (max-width:999px),(max-height:500px){
+/* 單欄模式（手機直向）：一組 DOM 透過 display:contents + order 依閱讀重點重排 */
+@media (max-width:760px) and (min-height:501px),(max-width:559px){
+  /* 卡圖跟著螢幕高度縮，主價格才進得了第一屏；svh 不會因網址列收合而跳動 */
+  html.look-clean #modal .detail-visual .detail-art{max-width:clamp(150px,24svh,200px)}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview){display:flex;flex-direction:column;gap:0}
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-visual,
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-flow-main,

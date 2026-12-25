@@ -2131,7 +2131,7 @@ openCard=async function(id,options={}){
     repaintHeadline=paintHeadline;paintHeadline();
     bindPriceTrend(c.game,m,c,viewingRegion,paintHeadline,{getPreferredLine});
     detailPainted('price')
-  }catch(error){if(stale())return;box.removeAttribute('aria-busy');if(!error?.network)console.error('openCard',error);box.innerHTML=`<div class="state">${e(detailFailText(error))} <button type="button" class="notice-retry" data-detail-retry>${t('重試')}</button></div>`;const retry=box.querySelector('[data-detail-retry]');if(retry){retry.onclick=()=>openCard(id,options);if(refocus)retry.focus()}detailPainted('error')}
+  }catch(error){if(stale())return;box.removeAttribute('aria-busy');if(!error?.network)console.error('openCard',error);box.innerHTML=`<div class="state">${e(detailFailText(error))} <button type="button" class="notice-retry" data-detail-retry>${t('重試')}</button></div>`;const retry=box.querySelector('[data-detail-retry]');if(retry){retry.onclick=()=>openCard(id,options).then(()=>{if(document.activeElement===document.body)(box.querySelector('[data-detail-retry]')||$('close'))?.focus()});if(refocus)retry.focus()}detailPainted('error')}
 };
 window.openCard=openCard;
 // 首頁大獎／最熱（home-rails.js）的 ☆：列上只有 cardId（實體卡 ID，ADR 0045 的收藏鍵）與少數欄位，組成最小的卡片物件給收藏快照用，其餘照搜尋結果的 ☆。
@@ -2283,6 +2283,12 @@ function betaTrendImage(row){const value=betaValue(row,['imageUrl','image_url','
 function betaTrendAmount(value,currency=''){const amount=betaNumber(value);return amount===null?'價格待補':`${currency?e(currency)+' ':''}${amount.toLocaleString()}`}
 function renderPublicTrends(){
   const section=document.getElementById('trendsSection');if(!section)return;
+  // 讀取失敗不要畫成「沒有資料」
+  if(typeof trendMeta!=='undefined'&&trendMeta?.failed){
+    section.hidden=false;section.innerHTML=`<div class="trend-empty" role="status"><b>${t('暫時讀不到參考價漲跌資料')}</b><p class="meta">${t('可能是網路或伺服器暫時有問題。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
+    section.querySelector('.rails-retry').addEventListener('click',event=>{event.currentTarget.disabled=true;reloadTrends().then(()=>(section.querySelector('.rails-retry')||document.getElementById('marketTitle'))?.focus({preventScroll:true}))},{once:true});
+    return;
+  }
   // 遊々亭買取漲幅停用後，這個位置改放 Cardmarket 參考價漲跌榜（price-movers.js）。
   if(typeof trendMeta!=='undefined'&&trendMeta?.disabled){if(typeof window.renderPriceMovers==='function')window.renderPriceMovers(section);else{section.hidden=true;section.innerHTML=''}return}
   const rows=typeof trendRows!=='undefined'&&Array.isArray(trendRows)?trendRows:[],meta=typeof trendMeta!=='undefined'&&trendMeta&&typeof trendMeta==='object'?trendMeta:{},first=rows[0]||{},source=betaValue(meta,['label','source'],betaTrendSource(first)),type=betaValue(meta,['priceType','scope.priceType'],betaTrendType(first)),coveredGames=betaValue(meta,['scope.coveredGames','coveredGames'],[]),coveredSets=betaValue(meta,['scope.coveredSets','coveredSets'],[]),scope=Array.isArray(coveredGames)&&coveredGames.length?`${coveredGames.length} 個 IP · ${Array.isArray(coveredSets)?coveredSets.length:0} 個系列`:betaTrendScope(first),updated=betaDate(betaValue(meta,['observationWindow.latest','scope.observationWindow.latest'],betaValue(first,['updatedAt','updated_at','fetchedAt','fetched_at','observedAt','observed_at'],''))),state=rows.length?(meta.complete===false?'資料不完整／待核實':betaTrendState(first)):'等待可驗證資料';
@@ -4143,14 +4149,23 @@ renderAccountAvatar();
     const src=REFERENCE_SOURCE_SHORT[ref?.source]||t('平台'),priceNote=date?t('{source} 參考價・{date}，非成交價',{source:src,date:date.slice(5).replace('-','/')}):t('{source} 參考價，非成交價',{source:src});
     return `<p class="cp-name">${e(name(card))}${unofficial?`<span class="cp-tag" title="${e(t('中文名是比對推得，不是官方譯名'))}">${t('非官方譯名')}</span>`:''}</p>${orig&&orig!==name(card)?`<p class="cp-orig">${e(orig)}</p>`:''}<dl class="cp-facts">${facts}</dl>${money?`<p class="cp-price"><b>${e(money)}</b>${chg?`<span class="cp-chg cp-${chg.dir}">${e(chg.label)}</span>`:''}<small>${e(priceNote)}${stale?`<span class="cp-stale">${t('較舊')}</span>`:''}</small></p>`:''}<p class="cp-foot">${qty?`<span class="cp-owned">${t('已收藏 {n} 張',{n:qty})}</span>`:`<span>${t('尚未收藏')}</span>`}</p>`;
   }
+  // 先放右邊、再放左邊；兩邊都會超出 bounds 就回傳 null，不顯示。
+  function peekSpot(rect,width,bounds){
+    if(rect.right+GAP+width<=bounds.right)return {side:'right',left:rect.right+GAP};
+    if(rect.left-GAP-width>=bounds.left)return {side:'left',left:rect.left-GAP-width};
+    return null;
+  }
   function show(el){
     const key=el.querySelector('.card-actions')?.dataset.cardKey,card=key&&renderedCards.get(key);
     if(!card||!el.isConnected||!fine.matches)return;
     if(!peek){peek=document.createElement('div');peek.className='card-peek';peek.setAttribute('aria-hidden','true');document.body.append(peek)}
     peek.innerHTML=peekMarkup(card,key);
-    const r=el.getBoundingClientRect(),w=peek.offsetWidth,h=peek.offsetHeight,right=r.right+GAP+w<=innerWidth-EDGE;
-    peek.dataset.side=right?'right':'left';
-    peek.style.left=`${right?r.right+GAP:Math.max(EDGE,r.left-GAP-w)}px`;
+    const r=el.getBoundingClientRect(),w=peek.offsetWidth,h=peek.offsetHeight;
+    // 側邊面板開著時只能留在卡牆裡，不蓋到面板
+    const spot=peekSpot(r,w,$('modal')?.classList.contains('open')?el.closest('.cards').getBoundingClientRect():{left:EDGE,right:innerWidth-EDGE});
+    if(!spot)return;
+    peek.dataset.side=spot.side;
+    peek.style.left=`${spot.left}px`;
     peek.style.top=`${Math.min(Math.max(r.top,EDGE),Math.max(EDGE,innerHeight-h-EDGE))}px`;
     peek.classList.add('is-on');current=el;
   }

@@ -65,7 +65,7 @@
 .fx-tilt-btn{display:none}
 @media (pointer:coarse){
   .fx-tilt-btn{
-    order:1;display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:10px auto 0;padding:0 18px;
+    display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;margin:8px auto 0;padding:0 18px;
     border:1px solid #D9D1C0;border-radius:999px;background:#fff;color:#1F1B16;font:700 14px/1 var(--font-cjk),system-ui,sans-serif;cursor:pointer;
   }
   .fx-tilt-btn[aria-pressed="true"]{background:#1F1B16;color:#fff;border-color:#1F1B16}
