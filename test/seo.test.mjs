@@ -488,6 +488,30 @@ test('HTTP: an unknown path is a Chinese 404 page with a link home; /api/ stays 
   assert.deepEqual(JSON.parse(api.body), { error: 'Not found' });
 });
 
+// RFC 9309：先挑名稱相符的那一組（沒有才用 *），組內最長的規則優先，同長時 Allow 優先。
+function robotsAllows(robots, agent, path) {
+  const groups = robots.split('\n\n').map(block => block.split('\n').map(line => line.split(/:\s*/)));
+  const named = name => groups.find(lines => lines.some(([key, value]) => key === 'User-agent' && value.toLowerCase() === name));
+  const hits = (named(agent) || named('*')).filter(([key, value]) => /^(Dis)?allow$/i.test(key)
+    && new RegExp('^' + value.split('*').map(part => part.replace(/[.?+^$()[\]{}|\\]/g, '\\$&')).join('.*')).test(path));
+  hits.sort((a, b) => b[1].length - a[1].length || a[0].length - b[0].length);
+  return hits[0]?.[0] !== 'Disallow';
+}
+
+test('robots.txt keeps meta-webindexer off single card pages only, and changes nothing for other crawlers', () => {
+  const robots = renderRobotsTxt('https://example.test');
+  const cards = ['/?game=pokemon&card=pokemon-pokemontcg-base1-4', '/?card=a', '/?card=a&game=pokemon', '/?game=onepiece&region=JP&lang=ja&card=a&series=s', '/index.html?card=a', '/?view=collection&card=a'];
+  const pages = ['/', '/?game=pokemon', '/?game=pokemon&series=pokemon-tcgdex-ja-sv6a', '/?series=s&region=JP', '/?view=market', '/?q=card', '/?game=pokemon&sort=price-desc&page=2', '/sitemap.xml', '/sitemaps/cards-1.xml', '/look-v2.css', '/api/images/onepiece'];
+  for (const path of cards) assert.equal(robotsAllows(robots, 'meta-webindexer', path), false, path);
+  for (const path of pages) assert.equal(robotsAllows(robots, 'meta-webindexer', path), true, path);
+  assert.equal(robotsAllows(robots, 'meta-webindexer', '/api/cards'), false, 'its own group must repeat the /api/ rule');
+  for (const agent of ['facebookexternalhit', 'meta-externalagent', 'googlebot', 'bingbot']) {
+    for (const path of [...cards, ...pages]) assert.equal(robotsAllows(robots, agent, path), true, `${agent} ${path}`);
+    assert.equal(robotsAllows(robots, agent, '/api/cards'), false, agent);
+  }
+  assert.equal(robotsAllows(robots, 'semrushbot', '/'), false);
+});
+
 test('HTTP: /robots.txt allows everything but /api/ and names the sitemap index', async () => {
   const robots = await get('/robots.txt');
   assert.equal(robots.status, 200);
