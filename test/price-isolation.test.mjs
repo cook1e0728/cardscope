@@ -186,10 +186,10 @@ test('P0-2: 卡牆 cardReferenceMarkup 與收藏 cardSnapshot 讀 #browseRegion�
   }
 });
 
-test('P0-2: 本彈大獎 prizeCard 只在日版分頁套用日本鞋店價，美版/亞洲版/台版絕不套用', () => {
+test('P0-2: 本彈大獎 prizeCard 日版分頁與航海王台版分頁套用日本鞋店價，美版/亞洲版與其他遊戲台版絕不套用', () => {
   const ctx = vm.createContext({
     window: {
-      ShopMain: { text: id => (id === 'op-shared' ? 'NT$ 780' : '') },
+      ShopMain: { isMain: loadUiHelpers().window.ShopMain.isMain, text: id => (id === 'op-shared' ? 'NT$ 780' : '') },
       priceMoversShared: { image: () => '<img alt="">', rgbLetter: () => '' }
     },
     I18N: { t: tStub, money: localPriceStub },
@@ -214,31 +214,38 @@ test('P0-2: 本彈大獎 prizeCard 只在日版分頁套用日本鞋店價，美
   };
   const render = region => ctx.window.homeRails.trendingPanel(prizes, { onepiece: region }, 'onepiece');
   assert.match(render('JP'), /日本成交價/, '日版分頁顯示日本鞋店成交價');
-  for (const r of ['US', 'ASIA', 'TW']) {
-    assert.doesNotMatch(render(r), /日本成交價|NT\$ 780/, `${r} 分頁絕不可套用日本鞋店價`);
+  assert.match(render('TW'), /NT\$ 780<\/span><small class="prize-price-note" title="台灣成交價可能不同">日本行情</, '航海王台版是同一張日文卡');
+  for (const r of ['US', 'ASIA']) {
+    assert.doesNotMatch(render(r), /日本成交價|日本行情|NT\$ 780/, `${r} 分頁絕不可套用日本鞋店價`);
   }
 });
 
-test('P0-2: 收藏總值 shopPrices 不把非日版收藏卡套用日本鞋店價', async () => {
+test('P0-2: 收藏總值 shopPrices 只收日版與航海王、七龍珠台版，美版、亞洲版與寶可夢台版不套用', async () => {
   const ctx = loadUiHelpers({
     watchlistMeta: {
       'op-us': { game: 'onepiece', region: 'US' },
       'op-tw': { game: 'onepiece', region: 'TW' },
       'op-asia': { game: 'onepiece', region: 'ASIA' },
-      'op-jp': { game: 'onepiece', region: 'JP' }
+      'op-jp': { game: 'onepiece', region: 'JP' },
+      'db-tw': { game: 'dragonball-fw', region: 'TW' },
+      'pk-tw': { game: 'pokemon', region: 'TW' }
     },
-    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { 'op-us': 5000, 'op-tw': 5000, 'op-asia': 5000, 'op-jp': 5000 }, late: 0 } }) })
+    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { 'op-us': 5000, 'op-tw': 5000, 'op-asia': 5000, 'op-jp': 5000, 'db-tw': 5000, 'pk-tw': 5000 }, late: 0 } }) })
   });
   await ctx.window.ShopMain.load();
   const map = ctx.shopPrices([
     { id: 'op-us', region: 'US' },
     { id: 'op-tw', region: 'TW' },
     { id: 'op-asia', region: 'ASIA' },
-    { id: 'op-jp', region: 'JP' }
+    { id: 'op-jp', region: 'JP' },
+    { id: 'db-tw', region: 'TW' },
+    { id: 'pk-tw', region: 'TW' }
   ]);
   assert.equal(map.has('op-jp'), true);
   assert.equal(map.has('op-us'), false);
-  assert.equal(map.has('op-tw'), false);
+  assert.equal(map.has('op-tw'), true, '航海王台版就是日文卡');
+  assert.equal(map.has('db-tw'), true, '七龍珠台版就是日文卡');
+  assert.equal(map.has('pk-tw'), false, '寶可夢台版是繁中卡');
   assert.equal(map.has('op-asia'), false);
 });
 
@@ -697,7 +704,7 @@ test('審查建議：走勢邊緣快取換用 price-history-v2；查共用商品
 test('審查建議：home-rails 精選頁日版判斷涵蓋 pokemon-tcgdex-ja-*，排除台版卡', () => {
   const ctx = vm.createContext({
     window: {
-      ShopMain: { text: id => (id.includes('m2a-240') ? 'NT$ 6,234' : '') },
+      ShopMain: { isMain: loadUiHelpers().window.ShopMain.isMain, text: id => (id.includes('m2a-240') ? 'NT$ 6,234' : '') },
       priceMoversShared: { image: () => '<img alt="">', rgbLetter: () => '' }
     },
     I18N: { t: tStub, money: localPriceStub },
@@ -720,3 +727,34 @@ test('審查建議：home-rails 精選頁日版判斷涵蓋 pokemon-tcgdex-ja-*�
   assert.doesNotMatch(parts[1], /NT\$ 6,234/, '精選頁 pokemon-official-tw-* 不可顯示日本鞋店價');
 });
 
+
+// =========================================================================
+// 航海王、七龍珠台版以日本行情為主價格（站長 2026-12-24）
+// =========================================================================
+test('卡牆：航海王、七龍珠台版標「日本行情」，美版、亞洲版與寶可夢台版不套用', async () => {
+  const shared = game => ({ id: 'x-1', game, region: 'TW', printings: ['TW', 'US', 'ASIA'].map((region, id) => ({ id, cardId: 'x-1', region })) });
+  const wall = async (game, region) => {
+    const ctx = loadUiHelpers({
+      document: { getElementById: id => (id === 'browseRegion' ? { value: region } : null) },
+      fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { 'x-1': 5000 }, late: 0 } }) })
+    });
+    await ctx.window.ShopMain.load();
+    return ctx.cardReferenceMarkup(shared(game), 'x-1');
+  };
+  for (const game of ['onepiece', 'dragonball-fw']) {
+    const tw = await wall(game, 'TW');
+    assert.match(tw, /cr-amount">NT\$ 1,000<\/span><small class="cr-src" title="[^"]*台灣成交價可能不同"[^>]*>日本行情</, game);
+    assert.doesNotMatch(tw, /日本鞋店|不是台灣行情/, game);
+    for (const region of ['US', 'ASIA']) assert.equal(await wall(game, region), '', `${game} ${region}`);
+  }
+  assert.equal(await wall('pokemon', 'TW'), '', '寶可夢台版維持不套用');
+});
+
+test('日本行情的標籤與說明五種語言都有', async () => {
+  const keys = ['日本行情', '台灣成交價可能不同', 'SNKRDUNK 日本成交價，A 品單卡；台灣成交價可能不同', '鞋店是日本行情，台灣成交價可能不同。'];
+  for (const lang of ['zh-TW', 'zh-CN', 'en', 'ja', 'ko']) {
+    const dict = JSON.parse(await read(`locales/${lang}.json`));
+    for (const key of keys) assert.ok(dict[key], `${lang}: ${key}`);
+    if (['en', 'ko'].includes(lang)) for (const key of keys) assert.doesNotMatch(dict[key], /[\u4e00-\u9fff]/, `${lang} 沒翻譯：${key}`);
+  }
+});

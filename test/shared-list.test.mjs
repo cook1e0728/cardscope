@@ -94,9 +94,11 @@ test('sharedListCardRow: 詳細資料轉成指定實體版本的卡牆列（不�
   const row = CS.sharedListCardRow(detail, 'onepiece-official-eb05-016-p2');
   assert.equal(row.id, 'onepiece-official-eb05-016-p2');
   assert.equal(row.game, 'onepiece');
-  assert.equal(row.rarity, 'SP卡');
-  assert.equal(row.region, 'TW');
-  assert.equal(row.imageUrl, 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/EB05-016_p2.png');
+  assert.equal(row.rarity, 'SR', 'a shared multi-region ID does not borrow one printing\'s rarity');
+  assert.equal(row.region, '', 'a shared multi-region ID stays unknown');
+  assert.equal(row.__regionAmbiguous, true);
+  assert.equal(row.__ambiguous, true);
+  assert.equal(row.imageUrl, detail.imageUrl, 'an ambiguous row does not borrow one region printing\'s image');
   assert.equal(row.printings.length, 2);
   assert.ok(row.printings.every(p => p.cardId === 'onepiece-official-eb05-016-p2'));
   assert.equal(row.series, undefined);
