@@ -8,6 +8,9 @@ phase order, source policy, data priority, UX rules, and release gates. Use
 silently replace those decisions with data copied from a marketplace, social
 site, or image search result.
 
+To check the live site (https://cardseektcg.com), follow `docs/SITE_CHECK.md` and run
+`node scripts/site-check.mjs`; do not write a new one-off checker.
+
 Brand rabbit: anything that shows the CardScope rabbit (site, demo video,
 social images) uses only the files listed in `docs/BRAND_RABBIT.md`. New poses
 are generated from those references and checked against

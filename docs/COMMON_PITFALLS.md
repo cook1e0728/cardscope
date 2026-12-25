@@ -225,3 +225,9 @@
     **避免**：`index.html` 一律 LF（`test/csp-strict.test.mjs` 會擋）；推送前用 `node server.mjs` 開一次，不要只用自己寫的靜態伺服器。
 88. **在正式站模擬 API 失敗，WebKit 沒有失敗**（12-25）：service worker 接管了請求，Playwright 的 `page.route` 攔不到，看起來像錯誤畫面壞掉。
     **避免**：模擬失敗時開瀏覽器加 `serviceWorkers: 'block'`；其他檢查照常開著，才像真實使用。
+89. **axe-core 讓每一頁都報 CSP 阻擋**（12-25，網站檢查腳本）：axe 預設會自己去抓跨網域的樣式表，被本站 CSP 擋下，看起來像網站的問題。
+    **避免**：`axe.run` 加 `preload:false`；檢查工具報出「每一頁都有」的錯時，先關掉該工具再看一次。
+90. **故意弄壞的測試沒生效，卻以為檢查會抓到**（12-25）：正式站 CSS 檔名帶雜湊，注入規則沒比對到，檢查當然顯示正常。
+    **避免**：先確認畫面真的壞了，再看檢查有沒有抓到。
+91. **node 被強制結束，瀏覽器主程序留下來**（12-25）：`timeout` 或工作管理員結束時不會執行 `finally`。
+    **避免**：設定檔資料夾名稱帶 node 的 PID，下次開工先清掉 PID 已經不在的那些（`scripts/site-check.mjs` 的 `sweepOldRuns`）。
