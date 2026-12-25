@@ -3879,7 +3879,7 @@ async function copyMissingCards(){
     let offset=reuse?browse.offset:0,hasMore=reuse?Boolean(browse.hasMore):true,pages=0,total=Number(browse.total)||seriesTotals.get(targetSeries)||0;
     while(hasMore&&pages<30){
       pages++;
-      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset),...(targetGame==='yugioh'?{order:'printed'}:{})});
+      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset),...(targetGame==='yugioh'?{order:'printed-2'}:{})});
       const response=await fetch('/api/cards?'+params),body=await response.json();
       if(!response.ok)throw Error(body.error||t('載入失敗'));
       const batch=(body.data||[]).filter(c=>c.game===targetGame);
