@@ -689,7 +689,7 @@ function collectionVersionPromptMarkup(card){
   if(!card?.__collection)return'';
   const key=entryKey(card),meta=watchlistMeta[key];if(!meta?.versionUnconfirmed)return'';
   const regions=[...new Set((Array.isArray(meta.versionChoices)?meta.versionChoices:[]).map(value=>String(value||'').toUpperCase()).filter(Boolean))];
-  if(!TW_IS_JP_CARD.has(cardGameId(card)||meta.game)||!shopEst(key)||regions.length<2)return'';
+  if(!TW_IS_JP_CARD.has(cardGameId(card)||meta.game)||(typeof shopMain!=='undefined'&&shopMain&&!shopEst(key))||regions.length<2)return'';
   return`<div class="coll-region-prompt" role="group" aria-label="${e(t('選擇你持有的版本'))}"><span>${t('版本不明')} · ${t('選擇你持有的版本')}</span>${regions.map(region=>`<button type="button" data-coll-region="${e(key)}" data-region="${e(region)}">${e(rn(region,card.game))}</button>`).join('')}</div>`;
 }
 function cardMarkup(card){
@@ -2684,6 +2684,7 @@ async function loadCollectionPrices(){
   const ids=entries.map(item=>item.id).filter(id=>!watchlistMeta[id]?.ambiguous&&!(id in collectionUi.prices));
   collectionUi.pricesState='loading';const shop=loadShopMain();
   try{for(let index=0;index<ids.length;index+=100){const response=await fetch('/api/prices/reference',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cardIds:ids.slice(index,index+100)})});if(!response.ok)throw Error(`HTTP ${response.status}`);const body=(await response.json()).data;body.cards.forEach(row=>{collectionUi.prices[row.cardId]=row.prices});collectionUi.priceMeta=body.meta}await shop;collectionUi.pricesState='ready';recordValueHistory(collectionValuation(''))}catch{collectionUi.pricesState='error'}
+  if(typeof inCollectionView==='function'&&inCollectionView()&&typeof rerenderCollection==='function')rerenderCollection();
   refreshCollectionValue();
 }
 

@@ -238,3 +238,16 @@ test('inline version prompt sits above the card open hit target', () => {
   assert.match(css, /\.coll-region-prompt\{[^}]*position:relative;[^}]*z-index:2/);
   assert.match(ui, /if\(regionChoice\)\{event\.stopPropagation\(\);confirmCollectionRegion/);
 });
+
+test('inline version prompt still renders after reload before shopMain arrives', () => {
+  const promptSource = between(ui, 'function collectionVersionPromptMarkup', 'function cardMarkup');
+  const prompt = vm.createContext({
+    t, e: esc, entryKey: () => sharedId, rn: region => ({ TW: '台版', US: '美版', ASIA: '亞洲英文版' }[region]),
+    TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), cardGameId: card => card?.game || '',
+    shopMain: null, shopEst: () => 0,
+    watchlistMeta: { [sharedId]: { versionUnconfirmed: true, versionChecked: true, versionChoices: ['TW', 'US', 'ASIA'] } }
+  });
+  vm.runInContext(promptSource, prompt);
+  const html = prompt.collectionVersionPromptMarkup({ id: sharedId, game: 'onepiece', __collection: true });
+  assert.match(html, /data-coll-region=/, 'reloading collection before shopMain loads must not hide the prompt');
+});
