@@ -4818,7 +4818,7 @@ html.look-clean .detail-position .card-lang-note{display:inline-block;margin-lef
 html.look-clean body[data-view] .cards .card:not(.card-list) .meta:not(#_#_){flex-wrap:wrap}
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-no:not(#_#_){flex:none;max-width:100%}
 /* 首頁熱門卡片的小圖太小，放不下「圖片待補」：沒有圖時只留一個素色卡框 */
-html.look-clean body[data-view="landing"] :is(.ms-toc-thumb,.ms-cast-art) .image-fallback:not(#_#_){padding:0;background:#38342E!important;box-shadow:inset 0 0 0 1px #6B645A}
+html.look-clean body[data-view="landing"] :is(.ms-toc-thumb,.ms-cast-art) .image-fallback.unified-image-fallback:not(#_#_){padding:0;background:#38342E!important;box-shadow:inset 0 0 0 1px #6B645A}
 html.look-clean body[data-view="landing"] :is(.ms-toc-thumb,.ms-cast-art) .image-fallback>*{display:none}
 /* 首頁收藏冊 0 張：自成一列橫排，不和本彈大獎等高，才不會中間空一大塊 */
 @media (min-width:761px){
