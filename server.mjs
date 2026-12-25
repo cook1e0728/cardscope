@@ -893,7 +893,7 @@ function rememberSearch(key,body){searchCache.delete(key);searchCache.set(key,{a
 // search_cards_ranked(..., p_offset, p_rarities) (migration 20261019090000) pages, filters by rarity and returns matchRank; while it is missing the four-argument version answers (first page only) and this is not retried for five minutes.
 // search_cards_ranked(..., p_series_ids) (migration 20261121000000) intersects target series with card features in SQL; while missing, falls back to bounded PostgREST intersection.
 // 稀有度 RPC 兩庫各記一份：第二庫還沒有 search_cards_by_rarity 時，不能連主庫的稀有度搜尋一起停掉。
-let rankedPageMissingUntil=0,rankedSeriesMissingUntil=0,numberRpcMissingUntil=0;const rankedRarityMissingUntil={main:0,ip2:0};
+let rankedPageMissingUntil=0,rankedSeriesMissingUntil=0,numberRpcMissingUntil=0,numberRpcSlowUntil=0;const rankedRarityMissingUntil={main:0,ip2:0};
 // A search that found nothing is retried with the database's own spelling when only spaces, middle dots or hyphens differ (日向翔陽 -> 日向 翔陽, OP-17-118 -> OP17-118):
 // search_fold_names (migration 20261023140000) lists names whose folded form contains the folded query; we cut the matching span out of each. Fewer than 3 folded characters has no trigram index, so no retry.
 async function foldedNameSpans(name){
@@ -960,9 +960,10 @@ async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT
   // 版本表精確卡號（只在第二庫）。失敗只影響自己（結果照回、不進快取）；函式還沒建立時當作沒有，五分鐘內不再試。
   let exactNumber=false,numberFailed=false;
   const exactNumberCards=async()=>{const keys=numberLookup&&Date.now()>=numberRpcMissingUntil?cardNumberKeys(rawQuery):[];if(!keys.length)return [];
+    if(Date.now()<numberRpcSlowUntil){numberFailed=true;return []}
     try{const rows=await timed('printing-number',supabaseFetch('/rpc/search_printings_by_number',{method:'POST',body:JSON.stringify({p_keys:keys,p_region:regionArg}),signal:AbortSignal.timeout(PRINTING_NUMBER_TIMEOUT_MS)}))||[],ids=[...new Set(rows.filter(row=>cardNumberPrintingMatches(row.local_card_number,rawQuery)).map(row=>row.card_id))];
       return ids.length?await timed('printing-number-cards',cardsFetch({id:`in.(${ids.map(id=>`"${String(id).replace(/["\\]/g,'')}"`).join(',')})`,limit:String(SEARCH_CANDIDATE_LIMIT)}))||[]:[]}
-    catch(error){if(/PGRST202|SUPABASE_404/.test(error.message))numberRpcMissingUntil=Date.now()+300000;else numberFailed=true;console.error('search printed number lookup failed',error.message);return []}};
+    catch(error){if(/PGRST202|SUPABASE_404/.test(error.message))numberRpcMissingUntil=Date.now()+300000;else{numberFailed=true;if(searchTimedOut(error))numberRpcSlowUntil=Date.now()+300000}console.error('search printed number lookup failed',error.message);return []}};
   if(hasSeriesScope){
     // 複合系列＋卡片特徵模式：優先呼叫 7 參數 search_cards_ranked；若資料庫尚未套用 migration（PGRST202/404），降級為有限度的 PostgREST 系列×卡名交集。
     if(Date.now()>=rankedSeriesMissingUntil){try{ranked=await rankedCall({p_patterns:patterns,p_needles:terms,p_limit:limit,p_region:regionArg,p_offset:offset,p_rarities:rarityValues.length?rarityValues:null,p_series_ids:scopedSeries});paged=rankedShape(ranked)}catch(error){if(searchTimedOut(error))throw error;if(/PGRST202|SUPABASE_404/.test(error.message))rankedSeriesMissingUntil=Date.now()+300000;console.error('search ranked series rpc failed; using PostgREST series intersection',error.message)}}

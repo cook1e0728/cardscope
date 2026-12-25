@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { cardNumberTerms } from '../providers/catalog-core.mjs';
-import { cardNumberKeys, cardNumberPrintingMatches, isCardNumberQuery } from '../providers/search-query.mjs';
+import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, isCardNumberQuery, parseSearchQuery } from '../providers/search-query.mjs';
 import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
 
 // 搜尋延遲（docs/evidence/search-perf-20261015.md）：對沖請求、單飛、過期先回、不分大小寫快取鍵、卡號寫法。
@@ -72,6 +72,9 @@ test('版本卡號查詢接受舊編號、大小寫與無連字號，系列代�
     assert.ok(cardNumberKeys(query).length,query);
   }
   for(const query of ['IGAS','YSD6','MP01','Pikachu ex','OP05 Nami','BT01 Goku','EB01 Ace'])assert.equal(isCardNumberQuery(query),false,query);
+  const seriesIndex=buildSeriesIndex(['SV6a','BETB','S106-TD','M2a','G5','LB'].map((code,i)=>({id:`s${i}`,gameId:'pokemon',officialCode:code})));
+  for(const query of ['SV6a 090','BETB EN060','G5 B1','LB 01'])assert.equal(parseSearchQuery(query,{seriesIndex}).name,query,query);
+  for(const [query,code] of [['Budew M2a','M2a'],['Budew M2a 001','M2a'],['S106-TD 001','S106-TD']])assert.equal(parseSearchQuery(query,{seriesIndex}).series?.label,code,query);
   assert.deepEqual(cardNumberKeys(['IGAS-JP000']),[]);
   assert.deepEqual(cardNumberKeys('IGAS-JP000 pikachu'),[]);
   assert.deepEqual(cardNumberKeys('PW 1'),['pw','pw1']);

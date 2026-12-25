@@ -9,13 +9,15 @@ import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/
 const make = (id, game, searchText, printings, extra = {}) => ({
   id, canonicalId: id, game, seriesId: `${game}-s`, officialCardNumber: id.split('-').at(-1), rarity: 'R',
   nameZh: null, nameJa: null, nameEn: id, nameKo: null, aliases: [], metadata: {}, searchText, ...extra,
-  printings: printings.map(([localCardNumber, region = 'JP', rarity = 'R'], index) => ({ id: `${id}-${index}`, cardId: id, seriesId: `${game}-s`, region, language: region === 'JP' ? 'ja-JP' : 'en-US', localSetCode: 'S', localCardNumber, rarity, imageUrl: null, imageRehostRequired: false }))
+  printings: printings.map(([localCardNumber, region = 'JP', rarity = 'R'], index) => ({ id: `${id}-${index}`, cardId: id, seriesId: extra.seriesId || `${game}-s`, region, language: region === 'JP' ? 'ja-JP' : 'en-US', localSetCode: 'S', localCardNumber, rarity, imageUrl: null, imageRehostRequired: false }))
 });
 const CARDS = {
   main: [
     make('pokemon-tcgplayer-ja-web1-038', 'pokemon', 'web1-038', [['038']], { officialCardNumber: '038' }),
     make('pokemon-tcgdex-tw-sv6a-090', 'pokemon', 'sv6a-090', [['SV6a-090', 'TW']]),
-    make('onepiece-op05-nami', 'onepiece', 'nami', [['OP05-016']], { nameEn: 'Nami' })
+    make('onepiece-op05-nami', 'onepiece', 'nami', [['OP05-016']], { nameEn: 'Nami' }),
+    make('pokemon-m2a-budew', 'pokemon', 'budew', [['M2a-001']], { nameEn: 'Budew', seriesId: 'pokemon-m2a' }),
+    make('pokemon-sv2a-mew', 'pokemon', 'mew ex', [['SV2a-151']], { nameEn: 'Mew ex', seriesId: 'pokemon-sv2a' })
   ],
   ip2: [
     make('yugioh-ygoprodeck-10000', 'yugioh', '', [['IGAS-JP000', 'JP', 'SE']]),
@@ -27,19 +29,24 @@ const CARDS = {
     make('yugioh-ygoprodeck-93', 'yugioh', 'lod-en093 flod-en093', [['FLOD-EN093', 'US']]),
     make('yugioh-ygoprodeck-94', 'yugioh', '', [['LOD-EN093', 'US']]),
     make('union-arena-ex06bt-mha-2-ap01', 'union-arena', 'ex06bt/mha-2-ap01', [['EX06BT/MHA-2-AP01']]),
-    make('union-arena-ex06bt-mha-2-ap01p', 'union-arena', 'ex06bt/mha-2-ap01★', [['EX06BT/MHA-2-AP01★']])
+    make('union-arena-ex06bt-mha-2-ap01p', 'union-arena', 'ex06bt/mha-2-ap01★', [['EX06BT/MHA-2-AP01★']]),
+    make('union-arena-ua11bt-luffy', 'union-arena', 'luffy', [['UA11BT/NIK-1-001']], { nameEn: 'Luffy', seriesId: 'union-arena-ua11bt' })
   ]
 };
 const SERIES = {
   main: [
     { id: 'pokemon-ja-20th', gameId: 'pokemon', officialCode: '20TH', nameEn: '20th Anniversary', region: 'JP' },
-    { id: 'onepiece-s', gameId: 'onepiece', officialCode: 'OP05', nameEn: 'Awakening of the New Era' }
+    { id: 'onepiece-s', gameId: 'onepiece', officialCode: 'OP05', nameEn: 'Awakening of the New Era' },
+    { id: 'pokemon-m2a', gameId: 'pokemon', officialCode: 'M2a', region: 'JP' },
+    { id: 'pokemon-sv2a', gameId: 'pokemon', officialCode: 'SV2a', region: 'JP' },
+    { id: 'pokemon-pokemontcg-sv3pt5', gameId: 'pokemon', officialCode: 'MEW', region: 'US' },
+    { id: 'pokemon-pokemontcg-hgss2', gameId: 'pokemon', officialCode: 'UL', region: 'US' }
   ],
-  ip2: []
+  ip2: [{ id: 'union-arena-ua11bt', gameId: 'union-arena', officialCode: 'UA11BT', region: 'JP' }]
 };
 const ids = value => new Set([...String(value || '').matchAll(/"([^"]+)"/g)].map(match => match[1]));
 
-// 假 Supabase。state.lookup：'ok'｜'error'（500）｜'missing'（函式還沒建立）。
+// 假 Supabase。state.lookup：'ok'｜'error'（500）｜'missing'（函式還沒建立）｜'hang'（一直不回）。
 function answer(state, db, table, params, body) {
   state.calls.push(`${db}:${table}${table === 'tcg_printings' && params.get('or') ? ':by-number' : ''}`);
   const cards = CARDS[db];
@@ -51,7 +58,8 @@ function answer(state, db, table, params, body) {
     return [{ matchedBy: hits.length ? 'text' : null, matchedSeries: 0, matchCount: hits.length, groupCount: hits.length, cards: hits.slice(offset, offset + body.p_limit).map(card => ({ ...card, hit: true })) }];
   }
   if (table === 'search_printings_by_number') {
-    if (state.lookup === 'error') return [{ message: 'canceling statement due to statement timeout' }, 500];
+    if (state.lookup === 'hang') return ['hang'];
+    if (state.lookup === 'error') return [{ message: 'boom' }, 500];
     if (state.lookup === 'missing') return [{ code: 'PGRST202', message: 'Could not find the function' }, 404];
     const keys = new Set(body.p_keys);
     return [cards.flatMap(card => card.printings)
@@ -74,6 +82,7 @@ async function workerEngine(state) {
   const fetchFn = async (input, options = {}) => {
     const url = new URL(String(input?.url || input));
     const [payload, status = 200] = answer(state, url.host === 'ip2.test' ? 'ip2' : 'main', url.pathname.split('/').at(-1), url.searchParams, options.body ? JSON.parse(options.body) : null);
+    if (payload === 'hang') return new Promise((_, reject) => options.signal.addEventListener('abort', () => reject(options.signal.reason)));
     return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
   };
   const edgeCache = { async match() { return null; }, async put() { state.puts++; } };
@@ -95,6 +104,7 @@ async function serverEngine(state) {
     req.on('end', () => {
       const raw = Buffer.concat(chunks).toString('utf8');
       const [payload, status = 200] = answer(state, url.pathname.startsWith('/ip2/') ? 'ip2' : 'main', url.pathname.split('/').at(-1), url.searchParams, raw ? JSON.parse(raw) : null);
+      if (payload === 'hang') return;
       res.writeHead(status, { 'content-type': 'application/json' });
       res.end(JSON.stringify(payload));
     });
@@ -140,6 +150,7 @@ for (const [label, engine] of [['Worker', workerEngine], ['server.mjs', serverEn
     assert.deepEqual(await found('PAC1-JP001 UR'), ['yugioh-ygoprodeck-30000']);
     assert.deepEqual(await found('QCCU-JP001 QCSE'), ['yugioh-ygoprodeck-40000']);
     assert.deepEqual(await found('QCCU-JP001 QCSE 2'), ['yugioh-ygoprodeck-40000']);
+    assert.deepEqual(await found('QCCU-JP001 UL'), ['yugioh-ygoprodeck-40000'], 'UL 也是系列代號，仍當稀有度');
   });
 
   scenario('超過結果數的 offset 回空頁，總數不灌水', async ({ search }) => {
@@ -165,11 +176,36 @@ for (const [label, engine] of [['Worker', workerEngine], ['server.mjs', serverEn
     assert.deepEqual(await found('EX06BT/MHA-2-AP01★'), ['union-arena-ex06bt-mha-2-ap01p']);
   });
 
-  scenario('系列代號加英文卡名仍照系列拆解', async ({ search }) => {
-    const { body } = await search('OP05 Nami');
-    assert.equal(body.meta.parsed.series?.label, 'OP05');
-    assert.equal(body.meta.parsed.name, 'Nami');
+  scenario('系列代號加英文卡名仍照系列拆解，卡名在前在後都一樣', async ({ state, search }) => {
+    for (const [q, series, name, card] of [
+      ['OP05 Nami', 'OP05', 'Nami', 'onepiece-op05-nami'],
+      ['Budew M2a', 'M2a', 'Budew', 'pokemon-m2a-budew'], ['Luffy UA11BT', 'UA11BT', 'Luffy', 'union-arena-ua11bt-luffy']
+    ]) {
+      const { body } = await search(q);
+      assert.equal(body.meta.parsed.series?.label, series, q);
+      assert.equal(body.meta.parsed.name, name, q);
+      assert.ok(body.data.some(row => row.id === card), `${q} ${JSON.stringify(body.data.map(row => row.id))} ${state.calls.join(' ')}`);
+    }
   });
+
+  scenario('卡名剛好是別的系列代號（MEW）時，帶數字的那個才是系列', async ({ search }) => {
+    for (const q of ['Mew SV2a', 'Mew ex SV2a']) {
+      const { body } = await search(q);
+      assert.equal(body.meta.parsed.series?.label, 'SV2a', q);
+      assert.equal(body.meta.parsed.name, q.replace(' SV2a', ''), q);
+      assert.ok(body.data.some(row => row.id === 'pokemon-sv2a-mew'), q);
+    }
+    assert.equal((await search('MEW Pikachu')).body.meta.parsed.series?.label, 'MEW', '沒有帶數字的代號時照舊');
+  });
+
+  scenario('版本表函式逾時後暫停呼叫，暫停期間缺卡的結果不進快取', async ({ search, lookups }) => {
+    const first = await search('B1-38');
+    assert.deepEqual(first.body.data.map(card => card.id), ['pokemon-tcgplayer-ja-web1-038']);
+    assert.equal(first.cached, false);
+    const second = await search('IGAS-JP000');
+    assert.equal(second.cached, false);
+    assert.equal(lookups().length, 1);
+  }, 'hang');
 
   scenario('邊打字提示不查版本表', async ({ search, lookups }) => {
     await search('IGAS-JP000', '&fields=suggest');

@@ -763,7 +763,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   const SEARCH_CACHE_MAX = 150;
   const searchCache = new Map();
   let rankedPageMissingUntil = 0;
-  let numberRpcMissingUntil = 0;
+  let numberRpcMissingUntil = 0, numberRpcSlowUntil = 0;
   let rankedSeriesMissingUntil = 0;
   // 兩庫各記一份：第二庫還沒有 search_cards_by_rarity 時，不能連主庫的稀有度搜尋一起停掉。
   const rankedRarityMissingUntil = { main: 0, ip2: 0 };
@@ -2088,10 +2088,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     let matchedSeries = 0;
     let exactNumber = false;
     let numberFailed = false;
-    // 版本表精確卡號。失敗只影響自己（結果照回、不進快取）；函式還沒建立時當作沒有，五分鐘內不再試。
+    // 版本表精確卡號。失敗只影響自己（結果照回、不進快取）。函式還沒建立或逾時後五分鐘內不再試；逾時那種可能少卡，期間也不進快取。
     const exactNumberCards = async () => {
       const keys = numberLookup && now() >= numberRpcMissingUntil && !budget?.exhausted() ? cardNumberKeys(rawQuery) : [];
       if (!keys.length) return [];
+      if (now() < numberRpcSlowUntil) { numberFailed = true; return []; }
       try {
         const rows = await timed('printing-number', dbFetch('/rpc/search_printings_by_number', { method: 'POST', body: JSON.stringify({ p_keys: keys, p_region: regionArg }), timeoutMs: PRINTING_NUMBER_TIMEOUT_MS })) || [];
         const ids = [...new Set(rows.filter(row => cardNumberPrintingMatches(row.local_card_number, rawQuery)).map(row => row.card_id))];
@@ -2099,7 +2100,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         return await timed('printing-number-cards', cardsFetch({ id: `in.(${ids.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',')})`, limit: String(SEARCH_CANDIDATE_LIMIT) })) || [];
       } catch (error) {
         if (/PGRST202|SUPABASE_404/.test(error?.message || '')) numberRpcMissingUntil = now() + 300000;
-        else numberFailed = true;
+        else {
+          numberFailed = true;
+          if (searchTimedOut(error)) numberRpcSlowUntil = now() + 300000;
+        }
         console.error('search printed number lookup failed', error?.message || error);
         return [];
       }

@@ -283,25 +283,25 @@ const CARD_NUMBER_ALPHA_REGION_RE = /^en[a-z]{3}$/i;
 const CARD_NUMBER_SHORT_SUFFIX_RE = /^[a-z]{1,3}\d{1,4}[a-z]{0,4}$/i;
 const COMPACT_SERIES_ONLY_CODES = new Set(['YSD6', 'MP01']);
 
-export function isCardNumberQuery(term) {
+export function isCardNumberQuery(term, { plainOnly = false } = {}) {
   if (Array.isArray(term)) return false;
   const text = String(term ?? '').normalize('NFKC').trim();
   if (/^\d{1,4}\/\d{1,4}$/.test(text)) return true;
   // Weiss numbers such as AOT/S35-E101 and UNION ARENA's UA28BT/KJ8-1-001 have a slash in their series portion.
-  if (/^[a-z0-9]{2,8}\/[a-z0-9]{1,8}(?:-\d)?[-\s]+(?:[a-z]{1,3})?\d{1,4}[a-z]{0,4}(?:\/\d{1,4})?$/i.test(text)) return true;
+  if (!plainOnly && /^[a-z0-9]{2,8}\/[a-z0-9]{1,8}(?:-\d)?[-\s]+(?:[a-z]{1,3})?\d{1,4}[a-z]{0,4}(?:\/\d{1,4})?$/i.test(text)) return true;
   const tokens = text.split(/[\s\-‐-―]+/).filter(Boolean);
   if (tokens.length >= 2 && tokens.length <= 3) {
     const head = tokens.slice(0, -1).join(''), rawLast = tokens.at(-1) || '';
     const last = rawLast.replace(/\/\d{1,4}$/, '');
     if (tokens.slice(0, -1).every(t => /^[a-z0-9]+$/i.test(t))
-      && CARD_NUMBER_HEAD_RE.test(head)
-      && (/^[a-z]{0,4}\d{1,4}[a-z]{0,4}$/i.test(last) || CARD_NUMBER_REGION_RE.test(rawLast) || CARD_NUMBER_ALPHA_REGION_RE.test(rawLast))) return true;
+      && (plainOnly ? /^[a-z]{1,5}\d{0,3}[a-z]?$/i.test(head) && /^[a-z]{0,3}\d{1,4}$/i.test(last)
+        : CARD_NUMBER_HEAD_RE.test(head) && (/^[a-z]{0,4}\d{1,4}[a-z]{0,4}$/i.test(last) || CARD_NUMBER_REGION_RE.test(rawLast) || CARD_NUMBER_ALPHA_REGION_RE.test(rawLast)))) return true;
   }
 
   // Compact input is common when a printed code like IGAS-JP000 is typed without its hyphen.
   // Keep set-only values such as YSD6 and MP01 on their existing series path.
   // Spaced input stops here: "OP05 Nami" is a series code plus a name, not OP05NAMI.
-  if (/\s/.test(text)) return false;
+  if (plainOnly || /\s/.test(text)) return false;
   const compact = text.replace(/[\s\-‐-―]/g, '').toUpperCase();
   if (/^\d{6}$/.test(compact)) return true; // legacy numeric IDs such as 301-051
   if (COMPACT_SERIES_ONLY_CODES.has(compact)) return false;
@@ -513,8 +513,13 @@ export function matchSeriesIndex(feature, seriesIndex, { region = 'ALL' } = {}) 
 // 針對已去稀有度與版本詞的剩餘字串，嘗試對照 catalog.series 拆出系列代碼／3位數系列號／核心系列名。
 function extractCatalogSeries(name, seriesIndex) {
   if (!name || !seriesIndex?.entries?.length) return null;
-  if (isCardNumberQuery(name)) return null;
   const tokens = name.split(/\s+/).filter(Boolean);
+  // 拆系列只認原本的卡號寫法（SV6a 090）；版本表放寬的那些會把 "Budew M2a" 也當成卡號。
+  // 例外是「印製卡號＋稀有度」（RC04-JP001 UL）：UL 剛好也是系列代號。
+  // shortcut: 數字開頭的代號用空格打（5DS3 EN024）照原本拆系列、查不到版本表，有人回報再放寬。
+  if (isCardNumberQuery(name, { plainOnly: true }) || (!seriesIndex.byCode.has(foldSearch(tokens[0])) && numberReadings(name).includes(tokens[0]))) return null;
+  // 很多英文卡名剛好是代號（MEW 是 151 彈）：另有字母加數字的代號時，那個才是系列。
+  const hasDigitCode = tokens.some(token => /\d/.test(token) && /[a-z]/i.test(token) && seriesIndex.byCode.has(foldSearch(token)));
 
   // 1) 多詞查詢：檢查任一獨立 token 是否為系列代碼或 3 位數系列號（如「M6a 皮卡丘」「皮卡丘 SV2a」「151 皮卡丘」）
   if (tokens.length >= 2) {
@@ -528,7 +533,7 @@ function extractCatalogSeries(name, seriesIndex) {
         return { feature: { kind: 'number', label: token, terms: [token] }, name: rest };
       }
       const codeKey = foldSearch(token);
-      if (seriesIndex.byCode.has(codeKey)) {
+      if (seriesIndex.byCode.has(codeKey) && (/\d/.test(token) || !hasDigitCode)) {
         const canonicalCode = seriesIndex.byCode.get(codeKey)[0]?.officialCode || token;
         return { feature: { kind: 'code', code: canonicalCode, label: canonicalCode, terms: [...new Set([canonicalCode, token])] }, name: rest };
       }
