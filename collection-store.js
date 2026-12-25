@@ -1,5 +1,5 @@
-// 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
-// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?, refJpy?, refDate?}；平台價格不存（refJpy 是使用者自己填的日圓參考價），只在看總值時向 /api/prices/reference 查。
+﻿// 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
+// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?, refJpy?, refDate?, seriesId?, game?, region?, versionConfirmed?, versionUnconfirmed?}；平台價格不存（refJpy 是使用者自己填的日圓參考價），只在看總值時向 /api/prices/reference 查。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   // 保留繁中原文供 CSV 匯入相容，畫面顯示走翻譯。
@@ -9,7 +9,7 @@
   const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,BACKUP_VERSIONS=[1,2]; // v2 adds the optional seriesId／game／region hints; v1 files still import
   // 鍵＝繁中原文，畫面端用 t() 翻譯；帶地區名，避免「日版 Cardmarket」被當成日本行情
   const PROVIDER_LABELS={cardmarket:'歐洲 Cardmarket',tcgplayer:'美國 TCGplayer'};
-  const SOURCE_LABELS={snkrdunk:'日本鞋店',...PROVIDER_LABELS}; // 總值用的來源，依優先順序（ADR 0071）
+  const SOURCE_LABELS={snkrdunk:'日本行情',...PROVIDER_LABELS}; // 總值用的來源，依優先順序（ADR 0071）
   const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/;
   const idOf=value=>typeof value==='string'&&value.length>0&&value.length<=LIMITS.idMax&&!/[\u0000-\u001f\u007f]/.test(value);
   const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
@@ -40,13 +40,16 @@
   function normalizeItem(raw){
     if(problem(raw))return null;
     const {id}=raw,canonicalId=raw.canonicalId||'',condition=raw.condition||'',finish=raw.finish||'',note=raw.note||'',quantity=raw.quantity||0,favorite=raw.favorite||false,wish=raw.wish===true,trade=raw.trade||0,cost=(quantity>0||favorite)&&raw.cost>0?raw.cost:0;
-    return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(raw,quantity>0||favorite),...hintsOf(raw)};
+    const versionConfirmed=raw.versionConfirmed===true,versionUnconfirmed=!versionConfirmed&&raw.versionUnconfirmed===true;
+    return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(raw,quantity>0||favorite),...hintsOf(raw),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
   }
 
-  // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty.
+  // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty. A confirmed edition owns its region over an older guess.
   function mergeItem(a,b){
     const quantity=Math.max(a.quantity,b.quantity),wish=Boolean(a.wish||b.wish),trade=Math.min(quantity,Math.max(a.trade||0,b.trade||0)),cost=(quantity>0||a.favorite||b.favorite)?(a.cost||b.cost||0):0;
-    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(a.refJpy>0?a:b,quantity>0||a.favorite||b.favorite),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region:a.region||b.region})};
+    const versionConfirmed=Boolean(a.versionConfirmed||b.versionConfirmed),versionUnconfirmed=!versionConfirmed&&Boolean(a.versionUnconfirmed||b.versionUnconfirmed);
+    const region=a.versionConfirmed?a.region:b.versionConfirmed?b.region:a.region||b.region;
+    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(a.refJpy>0?a:b,quantity>0||a.favorite||b.favorite),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region}),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
   }
   function mergeItems(existing,incoming){
     const map=new Map(existing.map(item=>[item.id,item]));let added=0,merged=0;
@@ -55,7 +58,7 @@
   }
 
   // Compact on purpose (empty fields left out): 10,000 cards must still fit under the 2 MB import limit.
-  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,refJpy,refDate,seriesId,game,region})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',refJpy:refJpy>0?refJpy:'',refDate,seriesId,game,region}).filter(([,value])=>value!==''&&value!=null));
+  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,refJpy,refDate,seriesId,game,region,versionConfirmed,versionUnconfirmed})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',refJpy:refJpy>0?refJpy:'',refDate,seriesId,game,region,versionConfirmed:versionConfirmed||'',versionUnconfirmed:versionUnconfirmed||''}).filter(([,value])=>value!==''&&value!=null));
   function exportBackup(items,now=new Date()){return{app:BACKUP_APP,version:BACKUP_VERSION,exportedAt:now.toISOString(),items:items.map(exportItem)}}
 
   // The one validator behind both the old parseBackup and the import preview. Whole-file problems reject the file; single bad items are skipped with a reason.
@@ -240,7 +243,7 @@
     const wishIds=Object.keys(meta||{}).filter(id=>meta[id]?.wish===true);
     return[...new Set([...favoriteIds,...Object.keys(watchlist||{}),...wishIds])].map(id=>{
       const m=meta?.[id]||{},count=Number(watchlist?.[id]),quantity=Number.isInteger(count)&&count>0?Math.min(count,LIMITS.quantityMax):0,wish=m.wish===true,rawTrade=Number(m.trade),trade=Number.isInteger(rawTrade)&&rawTrade>0?Math.min(rawTrade,quantity):0,rawCost=Number(m.cost),cost=(quantity>0||has(id))&&Number.isInteger(rawCost)&&rawCost>0?Math.min(rawCost,LIMITS.costMax):0,refJpy=Number(m.refJpy),ref=refOf({refJpy:Number.isInteger(refJpy)?Math.min(refJpy,LIMITS.refJpyMax):0,refDate:m.refDate},quantity>0||has(id));
-      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref,seriesId:m.seriesId,game:m.game,region:m.region};
+      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref,seriesId:m.seriesId,game:m.game,region:m.region,versionConfirmed:m.versionConfirmed,versionUnconfirmed:m.versionUnconfirmed};
       // An old stored entry that fails the strict check must not disappear: keep it with only what is certain.
       return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:'',...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref};
     });
@@ -483,9 +486,11 @@
   function sharedListCardRow(detail,id){
     if(!plain(detail))return null;
     const key=String(id||''),own=(Array.isArray(detail.printings)?detail.printings:[]).filter(p=>String(p?.cardId)===key);
+    const regions=[...new Set(own.map(p=>String(p?.region||'').toUpperCase()).filter(Boolean))],regionAmbiguous=regions.length>1;
     const pick=own.find(p=>p.region==='TW')||own[0]||null;
     const{series,printingSeries,physicalCardIds,referencePrintingId,referenceRegion,...rest}=detail;
     const row={...rest,id:key||String(detail.id||''),game:plain(detail.game)?String(detail.game.id||''):String(detail.game||'')};
+    if(regionAmbiguous)return{...row,region:'',printings:own,images:[],__ambiguous:true,__regionAmbiguous:true};
     if(!pick)return row;
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }

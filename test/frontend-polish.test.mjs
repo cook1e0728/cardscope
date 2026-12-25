@@ -47,7 +47,7 @@ test('price copy: games without a price source say so; Pokemon summary says Card
 test('resolveCollection fills the whole collection in batches of 200 and does not loop on temporary failures', async () => {
   const total = 450, ids = Array.from({ length: total }, (_, i) => `c${i}`), calls = [];
   const watchlistMeta = {}, collectionUi = { failed: new Set(), progress: '' };
-  const context = vm.createContext({ watchlistMeta, collectionUi, collectionItems: () => ids.map(id => ({ id })), collectionStatus() {}, persistCollection() {}, calls,
+  const context = vm.createContext({ watchlistMeta, collectionUi, TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), collectionItems: () => ids.map(id => ({ id })), collectionStatus() {}, persistCollection() {}, calls,
     resolveCollectionEntry: async key => { calls.push(key); if (key === 'c7') throw new Error('HTTP 503'); watchlistMeta[key] = { v: 1 }; } });
   vm.runInContext(slice(ui, 'async function resolveCollection()', 'async function loadCollectionPrices'), context);
   assert.equal(await vm.runInContext('resolveCollection()', context), true);

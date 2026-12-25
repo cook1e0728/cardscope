@@ -376,12 +376,12 @@ test('日美共用 ID：看日版另列一行；從美版卡牆點進去才以�
   assert.doesNotMatch(us, /美版市價（TCGplayer）/);
 });
 
-test('鞋店價和美版市價共用同一次請求', async () => {
+test('鞋店價和美版市價共用同一次卡片資料請求', async () => {
   const asked = [], h = harness({ fetch: url => Promise.resolve(/\/market$/.test(url) ? emptyMarket : json(sharedCard('onepiece', ['TW', 'US']))) }), real = h.context.fetch;
   h.context.fetch = url => { asked.push(url); return real(url); };
   await h.run('openCard("s")');
   await tick();
-  assert.equal(asked.filter(url => /snkrdunk-prices/.test(url)).length, 1);
+  assert.equal(asked.filter(url => /snkrdunk-prices\?card=/.test(url)).length, 1, '鞋店主價格和美版市價共用一份卡片資料');
 });
 
 test('寶可夢日版：TCGplayer 的日文卡市價當主價格，不寫成美版市價', async () => {
