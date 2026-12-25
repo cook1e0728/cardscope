@@ -278,6 +278,7 @@
       if(itemCost>0){cost.total+=itemCost;cost.entries++}
       const shop=['','normal','holo'].includes(finishKey(finish))&&shopById?.get(id); // 只有一般／閃卡才用鞋店一般版價（ADR 0071），反閃等特定版本不套用
       if(condition==='SLAB')reason='slab';
+      else if(shop?.noEstimate)reason='no-estimate';
       else if(shop)counted.push({provider:'snkrdunk',price:shop,qty});
       else if(!prices.length)reason='none';
       else for(const provider of Object.keys(PROVIDER_LABELS)){
