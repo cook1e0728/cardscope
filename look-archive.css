@@ -4799,12 +4799,15 @@ body:is([data-view="market"],[data-view="about"],[data-view="privacy"]) #mobileH
 @media (max-width:760px){
   html.look-clean body[data-view="collection"] #cardTools:not(#_#_){display:flex;flex-flow:row wrap;align-items:flex-start;justify-content:space-between}
   html.look-clean body[data-view="collection"] .coll-manage:not(#_#_){order:3;align-self:auto;margin-left:auto}
-  /* 面板展開後佔滿一行：「管理」先排，面板往上收 52px（按鈕 44＋列距 8），兩顆鈕維持同一行 */
-  html.look-clean body[data-view="collection"] #cardTools:has(.more-tools[open]) .coll-manage:not(#_#_){order:2;z-index:1}
-  html.look-clean body[data-view="collection"] #cardTools .more-tools[open]:not(#_#_){order:3;margin-top:-52px}
   /* 日文、韓文的「重看導覽」較長，下拉被擠到看不見字：留寬度，放不下就換行 */
   html.look-clean:is(:lang(ja),:lang(ko)) body[data-view="landing"] .home-secondary-tools .browse-regions:not(#_#_){flex-wrap:wrap}
   html.look-clean:is(:lang(ja),:lang(ko)) body[data-view="landing"] .home-secondary-tools .browse-regions select:not(#_#_){min-width:92px}
+}
+/* 351px 以下兩顆鈕併排放不下，不套用 */
+@media (min-width:352px) and (max-width:760px){
+  /* 面板展開後佔滿一行：「管理」先排，面板往上收 52px（按鈕 44＋列距 8），兩顆鈕維持同一行 */
+  html.look-clean body[data-view="collection"] #cardTools:has(.more-tools[open]) .coll-manage:not(#_#_){order:2;z-index:1}
+  html.look-clean body[data-view="collection"] #cardTools .more-tools[open]:not(#_#_){order:3;margin-top:-52px}
 }
 /* 觸控：文字連結用 padding 加高到 40px 以上，負邊距抵掉，版面不變；position 讓加高的部分不被下一個元素蓋住。內文連結只往下加，往上加會蓋住上一行的連結 */
 @media (pointer:coarse){

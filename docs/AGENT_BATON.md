@@ -5,24 +5,21 @@
 
 ## 從這裡接手（2026-12-22）
 
+**剛上線（2026-12-25 15:31，PR #286，main 0387b86）：資料庫效率第一批，回傳內容不變。** migration `20261225150000_db_efficiency.sql` 已套用主庫；Worker 部署為 `8c897010-3902-4b20-a5c4-756cb929cfb9`，16:04 再被含 #282 的 `be2754b7-db98-45f7-b810-cb2e2a6c276b` 蓋過。**退回只跑** `node scripts/run-sql.mjs supabase/rollback/20261225150000_db_efficiency.down.sql`（新 Worker 用的容量函式本來就在，不必退 Worker；退到 8abdf589 會連 #282 一起拿掉）。套用前後同一批 SQL 結果 0 差異；15:40、16:25 排程成功，:25 由約 3.4 秒降到 0.18 秒，:40 由 9～11 秒降到 4.9 秒。`perf/db-efficiency` 分支保留給 `perf/db-efficiency-2`。
+
 **現況：** 正式站 Worker 是 2e30fa65（main b4d39e9，PR #279 航海王與七龍珠台版日本行情＋PR #276 程式已隨同上線，migration 與資料清理尚未執行，2026-12-25 部署，完整版本 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）。**退回用 a80ff861**（main de7fb38，PR #278 首頁點卡置中大視窗，2026-12-24 部署）：`npx wrangler rollback a80ff861-3a60-4196-aa50-d65ad06ffa2e`，沒有 migration，KV 不用清。再前一版 ffe050e5（main dccab54，PR #280 搜尋標點與黑白雙翼英文卡號，2026-12-24 19:07 部署）：`npx wrangler rollback ffe050e5-2905-4c23-84b2-e0bd5843a6b6`，沒有 migration，KV 不用清。再前一版 ac171ca6（main e01cd9c／4b049f5，PR #275 價格隔離修正＋PR #274＋PR #277，同日 17:52 部署，migration `20261224150000_price_reference_exclude_tcgapi.sql` 已套用）：`npx wrangler rollback ac171ca6-798d-4233-a8c0-c8b827421d02`，沒有新 migration，KV 不用清。再前一版 77ed441b（main 7f418a0，PR #271 英文版寶可夢其他版本 ADR 0075，同日 16:36 部署，完整版本 `77ed441b-9876-4393-adc7-c9418a0c316c`）。再前一版 85675984（main 987a11b，PR #267，2026-12-24 09:40 部署）。再前一版 33660b92（main d283870，價格 PR #262、#265，同日 08:26）：`npx wrangler rollback 33660b92-0ab4-4c4a-933f-6b5e559a34e9`，沒有 migration，KV 不用清。再前一版 caf99610（main 1f49b44，PR #250、#261、#230，同日 06:07），舊版會忽略 `others` 與 `us`。再前一版 c86e6d52（PR #259，2026-12-23）：migration 不用退；新版存的邊緣快取最久留 12 小時（ADR 0072）。更早的 4deb1d78（PR #255），看不懂 `cut`，被擋的卡會改把最近成交價當頭條，總值回到歐美價分開算。再前一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **待審（2026-12-25，分支 `fix/device-sweep`，還沒合併、沒部署）：手機、平板、電腦實測修正。** 只改前端：側邊面板開著時懸停小視窗不蓋面板、API 失敗顯示重試、平板直向與手機橫向卡片頁改左圖右文、搜尋結果頁導覽不亮，加上觸控範圍、下拉選單、頁尾等小修。樣式集中在 `look-archive.css` 最後一段與 `look-v2.css` 的兩欄媒體查詢，測試是 `test/device-sweep.test.mjs`。沒有 migration、不用跑 KV 快照。只用模擬器測過，部署後要用真手機看卡片頁和橫向。
 
-**待審：資料庫效率第一批（2026-12-25，分支 `perf/db-efficiency`，還沒合併、migration 還沒套用）：** 七支函式改寫、一個相關統計、來源沒變就跳過每小時重整、健康檢查改查輕量的容量函式。回傳內容不變（459 張卡、71 個系列的 API 逐欄相同）。數字、還沒做的清單與第二庫缺什麼在 `docs/evidence/db-efficiency-20261225/README.md`。
-- 上線：避開每小時 :25、:38～:43 跑 `node scripts/run-sql.mjs supabase/migrations/20261225150000_db_efficiency.sql`；和 Worker 部署互不相依，誰先都可以。
-- 復原：同樣方式跑 `supabase/rollback/20261225150000_db_efficiency.down.sql`（不在 migrations 裡，避免被當成新 migration 套用）。
-- 之後改挑價規則不用另外處理，重整會認出函式內容變了；但清空 `price_snapshots`、`price_product_links`、`tcg_cards` 之後要手動 refresh 一次。
+**待審：資料庫效率第二批（2026-12-25，分支 `perf/db-efficiency-2`，還沒合併、沒部署、migration 沒套用）：** 第一批（PR #286）已合併並在 12-25 15:30 套用到主庫。獨立審查通過，沒有必修。第二批估計再省約 140 秒／天，**沒到 1/4**；剩下最大的是 Meta 爬蟲開卡片頁（約 150 秒／天，網址不重複，快取省不到），要不要擋由站長決定。數字、比對、上線與復原步驟在 `docs/evidence/db-efficiency-2-20261225/README.md`。
+- 主庫 `supabase/migrations/20261225190000_db_efficiency_2.sql`；第二庫 `supabase/ip2/20261225200000_db_efficiency.sql` 要加 `--db ip2`。避開每小時 :25、:38～:43。
+- 套用後 `price_reference_mat` 是一般表，手動重整一律用 `select public.price_reference_refresh()`。每天台灣 08:40 那次會整份重算；漏算紀錄看 `price_reference_state` 的 `drift_rows`、`drift_at`，空的就是沒發生。
 
 **待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
 
 **剛上線：航海王、七龍珠台版以日本行情為主價格（PR #279，main b4d39e9，2026-12-25；Worker `2e30fa65-e702-4cb0-b125-1a35a2256cb4`，退回用 `a80ff861-3a60-4196-aa50-d65ad06ffa2e`；PR #276 程式已隨同上線，migration 與資料清理尚未執行）：** 台版就是同一張日文卡，卡片頁、卡牆、收藏總值、首頁大獎都改用鞋店價，標「日本行情」；美版、亞洲英文版和其他遊戲的台版不變。判斷只有 `ui-enhancements.js` 的 `shopIsMain`，規則與核對在 ADR 0070「修訂」。沒有 migration，也不用跑 KV 快照。部署後有收藏這兩款的人，參考總值會一次變高，不是漲價。
 
 **已上線（2026-12-25，PR #283，main `8534844`，Worker `8abdf589`，退回點 `6462f26f`）：遊戲王、UNION ARENA 印製卡號搜尋。** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動；cardscope-ip2 已套用 `supabase/ip2/20261225030000_printing_number_search.sql`（索引 2,088,960 bytes，函式單次 3–6 ms，回復 SQL 在檔頭）。正式站驗收：`IGAS-JP000`、`IGAS-EN000`、`LB-01`、`B1-38`、`PAC1-JP010` 查得到，1440／375 畫面正常，log 沒有查詢失敗；`PAC1-JP001` 是第二庫本來沒有這張。限制：`5DS3 EN024` 用空格打查不到版本表（打 `5DS3-EN024` 可以）；函式逾時一次，該 Worker 五分鐘內不查版本表（複審建議可改短）。
-
-**剛上線：首頁點卡改置中大視窗（ADR 0076，PR #278，2026-12-24；Worker `a80ff861-3a60-4196-aa50-d65ad06ffa2e`，退回用 `ffe050e5-2905-4c23-84b2-e0bd5843a6b6`）：** 只改前端：`detailMode()` 決定 `panel`（有卡牆且 ≥1200px）／`dialog`（無卡牆 ≥1000px 或有卡牆 1000–1199px）／`page`（<1000px 或 ≤500px 高），樣式看 `#modal[data-mode]`；首頁左右換卡用 `homeRails.listForCard(id, true)`。站長選定左欄背景 C（紙紋加小圖靜止模糊光暈，`.modal-bg-layer` 雙圖 `decode()` crossfade，失敗或無預覽圖立刻清舊光暈且同網址可重試；手機與側板不顯示，不用 `backdrop-filter`），並順手拿掉無圖框頂部黑邊（`look-v2.css` `.unified-image-fallback` `box-shadow:none`）。瀏覽器驗收多一項 `runDialogCheck`。已知未修：原本沒有捲軸的短頁面，開視窗時背景會左移一個捲軸寬。沒有 migration，不用跑 KV。
-
-**剛上線：英文版寶可夢其他版本（ADR 0075，PR #271，main 7f418a0，Worker 77ed441b）：** 5,509 個蓋章、特殊閃、大尺寸、牌組重印版本，掛在 3,244 張既有的卡下面，只在卡片頁美版顯示，價格各自獨立不進主價格、走勢圖、卡牆、收藏總值與漲跌榜。資料、沒對到的清單與配對檢查在 `docs/evidence/curated/pokemon-us-other-versions-20261224/`（預覽截圖含官方卡圖，只留本機不進 repo）；撤回用 `scripts/import-other-versions.mjs rollback`。
 
 **速度第二輪（PR #261，2026-12-24 已上線）：** 邊緣快取過期先回舊的再背景更新、卡牆第一頁與最熱卡先讀 KV（價格仍即時查）、走勢圖同時查。最久會舊多久與還原在 ADR 0072，數字在 `docs/evidence/speed-20261224/`。migration `20261224030000_browse_page_late_rows.sql` 已套用在主庫（前後 10 組參數輸出相同），第二庫的同名函式還沒改。正式站實測：快取滿 32 分鐘仍約 30 ms 先回舊的，5 秒後已是新的；但高雄（KHH）與台北（TPE）機房的快取各自獨立，同一條網路會換機房，換過去就要重查（有 KV 的頁面約 0.4 秒，沒有的 0.3～3.7 秒）。首頁首次載入（手機、一般 4G、CPU 降 4 倍，各 3 次中位）：最大內容 9.2 → 3.1 秒、版面跳動 0.286 → 0.003、開始有畫面 1.08 → 1.10 秒（沒變）。走勢圖沒有快取時仍要 1.2～2.4 秒，沒有變快。大量匯入卡片後跑 `node scripts/clear-browse-cache.mjs --delete`，第一頁才會馬上有新卡。
 
@@ -61,7 +58,7 @@
 
 **日版老卡大量補卡（2026-12-23）：** 121 個系列、5,105 張寫進主庫（neo、VS、web、e、ADV、PCG 全世代，DP～SM 特典，牌組、販賣機卡、活動特典），含站長要的 `004/PLAY`、`005/PLAY`。計畫檔 `docs/evidence/curated/pokemon-jp-old-20261223/plan.json`，匯入 `scripts/import-pokemon-jp-tcgplayer.mjs`（可重跑，只新增）；沒印卡號的卡 id 用 `-tp商品編號` 結尾（`-p數字` 是異圖專用，別混用）；範圍、來源、沒收的項目在 `docs/research/pokemon-old-era-coverage.md` 第 5 章。照 ADR 0062 不和英文版合併。migration 20261223020000 已套用；TCGCSV 價格每天 02:50 用商品編號對價（跑在 GitHub Actions，合併即生效，不用部署 Worker）。沒圖 438 張、1,213 張沒有中文名，不自行翻譯。資料庫 392 → 401 MB，警戒線 430 MB。
 
-**依價格排序加速（2026-12-23）：** migration 20261223120000。`browse_cards_priced` 改讀 materialized view `price_reference_mat`（約 3.5 MB），pg_cron `price-reference-refresh` 每小時 :40 重整。只影響排序順序，最多晚一小時；卡片上的價格仍是即時查。改 `price_reference_best` 的規則後要手動 `refresh materialized view concurrently public.price_reference_mat`。撤回：把函式的 join 改回 `price_reference_best(null)`，再取消排程、刪 view。
+**依價格排序加速（2026-12-23）：** migration 20261223120000。`browse_cards_priced` 改讀 materialized view `price_reference_mat`（約 3.5 MB），pg_cron `price-reference-refresh` 每小時 :40 重整。只影響排序順序，最多晚一小時；卡片上的價格仍是即時查。改 `price_reference_best` 的規則後，下一次 :40 會自己整份重算。
 
 **說明檔整理（2026-12-23）：** 已上線的舊段落原文搬到 `docs/BATON_HISTORY.md`，產品方案的舊執行紀錄搬到 `docs/PRODUCT_PLAN_HISTORY.md`。接力棒超過 2 萬字時 `test/agent-baton.test.mjs` 會失敗，先把已完成的段落搬走再提交。
 

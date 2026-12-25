@@ -21,6 +21,9 @@ const SAME_NAME_LIMIT = 6;
 // 日版／台版官方卡圖存在 card_images，沒一起查的話推薦卡全部沒圖（舊版「你可能也在找」也是這樣）。
 const CARD_WITH_PRINTINGS_SELECT = `${BROWSE_CARD_SELECT},printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT}),images:card_images(${BROWSE_IMAGE_SELECT})`;
 
+// 找同一組插畫時整個系列最多讀 200 張，但只會顯示十幾張：先只讀分組、排序要用的欄位（沒有卡圖表），選出來的再抓完整資料。
+const ART_POOL_SELECT = 'id,canonicalId:canonical_id,game:game_id,seriesId:series_id,officialCardNumber:official_card_number,rarity,metadata,printings:tcg_printings!tcg_printings_card_id_fkey(cardId:card_id,region,localCardNumber:local_card_number,rarity,rarityCode:rarity_code,imageUrl:image_url,imageRehostRequired:image_rehost_required,releaseDate:release_date)';
+
 // 高階稀有度＝該遊戲排名（data/rarity-rankings.json highToLow）最前面的四分之一（寶可夢：MUR、RGB、FUR、BWR、UR、HR、SAR、MA、SSR）。
 export function isHighRarity(game, value) {
   const total = rarityDefinition(game)?.highToLow?.length || 0;
@@ -287,13 +290,13 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     if (!target.seriesId || !target.metadata?.art) return [];
     try {
       const params = new URLSearchParams({
-        select: CARD_WITH_PRINTINGS_SELECT,
+        select: ART_POOL_SELECT,
         series_id: `eq.${target.seriesId}`,
         'metadata->art': 'not.is.null',
         order: 'official_card_number.asc,id.asc',
         limit: '200'
       });
-      return hydrateRows(await fetchJson(`/tcg_cards?${params}`));
+      return hydrateRows(await fetchJson(`/tcg_cards?${params}`)).map(row => ({ ...row, poolOnly: true }));
     } catch (error) {
       partial = true;
       log('related art failed', error?.message || error);
@@ -379,22 +382,8 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     loadSameName()
   ]);
 
-  const ids = [...new Set([...wanted.map(w => w.id), ...autoIds])].filter(id => id !== card.id);
-  let loaded = [], siblings = [];
-  if (ids.length) {
-    const groupIds = [...new Set(wanted.map(w => w.id))];
-    const [cards, sibs] = await Promise.all([
-      loadRelatedCards(fetchJson, ids).catch(error => { partial = true; log('related cards failed', error?.message || error); return []; }),
-      loadCanonicalSiblings(fetchJson, groupIds).catch(error => { partial = true; log('related siblings failed', error?.message || error); return []; })
-    ]);
-    loaded = cards;
-    siblings = sibs;
-  }
-  const byId = new Map(loaded.map(c => [c.id, c]));
-  const siblingsOf = new Map();
-  for (const c of siblings) if (c.id !== card.id) (siblingsOf.get(c.canonicalId) || siblingsOf.set(c.canonicalId, []).get(c.canonicalId)).push(c);
-
-  const data = [];
+  // 選出來要顯示的連圖卡；完整資料和下面的推薦卡一起抓。
+  const shownStrips = [];
   const seenIds = new Set();
   const seenCanonical = new Set();
   const markSeen = c => {
@@ -421,7 +410,7 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   if (myStripRaw.length >= 2) {
     for (const c of sliceStripAroundCurrent(myStripRaw, card.id)) {
       markSeen(c);
-      data.push(publicCard(c, { reason: 'strip', ...(c.id === card.id ? { current: true } : {}) }));
+      shownStrips.push([c, { reason: 'strip', ...(c.id === card.id ? { current: true } : {}) }]);
     }
   }
 
@@ -444,10 +433,30 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     if (clean.length < 2) continue;
     for (const c of clean) {
       markSeen(c);
-      data.push(publicCard(c, { reason: 'set-strip', strip: setStripIndex }));
+      shownStrips.push([c, { reason: 'set-strip', strip: setStripIndex }]);
     }
     setStripIndex++;
   }
+
+  const stripIds = shownStrips.flatMap(([c]) => (c.poolOnly ? [c.id] : []));
+  const ids = [...new Set([...[...wanted.map(w => w.id), ...autoIds].filter(id => id !== card.id), ...stripIds])];
+  let loaded = [], siblings = [];
+  if (ids.length) {
+    const groupIds = [...new Set(wanted.map(w => w.id))];
+    const [cards, sibs] = await Promise.all([
+      loadRelatedCards(fetchJson, ids).catch(error => { partial = true; log('related cards failed', error?.message || error); return []; }),
+      loadCanonicalSiblings(fetchJson, groupIds).catch(error => { partial = true; log('related siblings failed', error?.message || error); return []; })
+    ]);
+    loaded = cards;
+    siblings = sibs;
+  }
+  const byId = new Map(loaded.map(c => [c.id, c]));
+  const siblingsOf = new Map();
+  for (const c of siblings) if (c.id !== card.id) (siblingsOf.get(c.canonicalId) || siblingsOf.set(c.canonicalId, []).get(c.canonicalId)).push(c);
+  const data = shownStrips.flatMap(([c, extra]) => {
+    const full = c.poolOnly ? byId.get(c.id) : c;
+    return full ? [publicCard(full, extra)] : [];
+  });
 
   // 3. group (curated, region-filtered when any same-region members exist)
   const groupLimit = Math.min(RELATED_LIMIT, limit);

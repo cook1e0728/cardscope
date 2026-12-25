@@ -41,6 +41,15 @@ import {
 } from '../providers/price-archive.mjs';
 
 const DEFAULT_PROJECT_REF = 'ubiaftrvmywwmifqzmik';
+
+// 第二批資料庫效率 migration 之後 price_reference_mat 是一般表（只重算有變的卡）；套用前仍是 materialized view。
+export const REFRESH_REFERENCE_SQL = `do $$ begin
+  if (select c.relkind from pg_catalog.pg_class c where c.oid = to_regclass('public.price_reference_mat')) = 'm' then
+    refresh materialized view concurrently public.price_reference_mat;
+  else
+    perform public.price_reference_refresh();
+  end if;
+end $$;`;
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const pad = shard => String(shard).padStart(2, '0');
 
@@ -426,15 +435,15 @@ export async function runCleanup(opts) {
 
     // 2) 重整 price_reference_mat（排序參考價）
     if (pg) {
-      const matExists = await pg.query(`SELECT 1 FROM pg_matviews WHERE schemaname = 'public' AND matviewname = 'price_reference_mat'`);
+      const matExists = await pg.query(`SELECT 1 WHERE to_regclass('public.price_reference_mat') IS NOT NULL`);
       if (matExists?.rows?.length) {
-        await pg.exec('REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+        await pg.exec(REFRESH_REFERENCE_SQL);
         applied.matRefreshed = true;
       }
     } else if (applied.dbDeleted > 0) {
       const token = process.env.SUPABASE_ACCESS_TOKEN || '';
       if (!token) throw new Error('遠端重整 price_reference_mat 需要 SUPABASE_ACCESS_TOKEN。');
-      await mgmtQuery(opts.projectRef, token, 'REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;', { label: 'refresh-mat', maxBytes: maxRequestBytes });
+      await mgmtQuery(opts.projectRef, token, REFRESH_REFERENCE_SQL, { label: 'refresh-mat', maxBytes: maxRequestBytes });
       applied.matRefreshed = true;
     }
 
