@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // 站長管理玩家回報成交價的最小命令列工具（ADR 0077）。
 // 僅能由持有第二庫伺服器金鑰（SUPABASE2_URL + SUPABASE2_SERVICE_KEY）的人執行；
-// 一般登入者的 API 無法存取或得知隱藏狀態；輸出只顯示 8 碼帳號代碼，不顯示信箱或完整帳號雜湊。
+// 一般登入者的 API 無法存取或得知隱藏狀態；輸出只顯示 12 碼帳號代碼，不顯示信箱或完整帳號雜湊。
+// 隱藏單位為「帳號＋卡片」（涵蓋該帳號對該卡的所有品況，防止改報其他品況繞過），自隱藏日起滿 180 天自動清理。
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   RANGE_MIN,
-  REPORT_CONDITIONS,
   REPORT_DAYS,
   median,
   taipeiDay,
@@ -17,16 +17,18 @@ import {
 const USAGE = [
   '用法：',
   '  node scripts/moderate-price-reports.mjs list [--days 30] [--card <cardId>] [--limit 50]',
-  '  node scripts/moderate-price-reports.mjs hide --card <cardId> --condition <NM|LP|MP|HP|DMG> --account <8碼以上帳號代碼> [--reason <原因>]',
-  '  node scripts/moderate-price-reports.mjs unhide --card <cardId> --condition <NM|LP|MP|HP|DMG> --account <8碼以上帳號代碼>',
+  '  node scripts/moderate-price-reports.mjs hide --card <cardId> --account <12碼以上帳號代碼> [--reason <原因>]',
+  '  node scripts/moderate-price-reports.mjs unhide --card <cardId> --account <12碼以上帳號代碼>',
   '',
-  '需要環境變數或 .env.local 裡的 SUPABASE2_URL 與 SUPABASE2_SERVICE_KEY（只讀第二庫，不會輸出金鑰）。'
+  '說明：',
+  '  - 隱藏會套用到該帳號對這張卡的所有品況，不需指定 --condition，並於隱藏滿 180 天後自動刪除。',
+  '  - 需要環境變數或 .env.local 裡的 SUPABASE2_URL 與 SUPABASE2_SERVICE_KEY（只讀第二庫，不會輸出金鑰）。'
 ].join('\n');
 
-const ACCOUNT_PREFIX_RE = /^[0-9a-f]{8,64}$/i;
+const ACCOUNT_PREFIX_RE = /^[0-9a-f]{12,64}$/i;
 const DAY_MS = 86400000;
 
-export const shortAccountCode = hash => String(hash || '').slice(0, 8);
+export const shortAccountCode = hash => String(hash || '').slice(0, 12);
 
 function loadDotEnvLocal() {
   const out = {};
@@ -85,10 +87,10 @@ function parseFlags(args) {
 }
 
 /**
- * 替近期回報補上該帳號回報數、是否已被隱藏、是否待明天計入、以及是否與同卡同品況其他回報差很多（3 倍以上）。
+ * 替近期回報補上該帳號回報數、是否已被隱藏（同卡全品況）、是否待明天計入、以及是否與同卡同品況其他回報差很多（3 倍以上）。
  */
 export function annotateReports(rows, hiddenRows, { nowMs = Date.now(), accountCounts = null } = {}) {
-  const hiddenMap = new Map((hiddenRows || []).map(row => [`${row.account_hash}\0${row.card_id}\0${row.condition}`, row]));
+  const hiddenMap = new Map((hiddenRows || []).map(row => [`${row.account_hash}\0${row.card_id}`, row]));
   const counts = accountCounts || new Map();
   if (!accountCounts) {
     for (const row of rows) counts.set(row.account_hash, (counts.get(row.account_hash) || 0) + 1);
@@ -101,7 +103,7 @@ export function annotateReports(rows, hiddenRows, { nowMs = Date.now(), accountC
   }
   const groupMedian = new Map();
   for (const [key, list] of byGroup) {
-    const active = list.filter(row => !hiddenMap.has(`${row.account_hash}\0${row.card_id}\0${row.condition}`));
+    const active = list.filter(row => !hiddenMap.has(`${row.account_hash}\0${row.card_id}`));
     const base = active.length >= RANGE_MIN ? active : list;
     if (base.length >= RANGE_MIN) {
       groupMedian.set(key, median(base.map(row => row.amount_twd).sort((a, b) => a - b)));
@@ -110,7 +112,7 @@ export function annotateReports(rows, hiddenRows, { nowMs = Date.now(), accountC
   const todayStart = taipeiDayStartIso(nowMs);
   return rows.map(row => {
     const key = `${row.card_id}\0${row.condition}`;
-    const hidden = hiddenMap.get(`${row.account_hash}\0${row.card_id}\0${row.condition}`) || null;
+    const hidden = hiddenMap.get(`${row.account_hash}\0${row.card_id}`) || null;
     const middle = groupMedian.get(key);
     const outlier = middle !== undefined && !withinOutlierBand(row.amount_twd, middle);
     const pending = Boolean(row.updated_at && row.updated_at >= todayStart);
@@ -155,10 +157,10 @@ export function formatReportList(items) {
   return lines.join('\n');
 }
 
-function resolveAccountPrefix(rows, prefix) {
+function resolveAccountPrefix(rows, prefix, missingHint) {
   const want = String(prefix || '').toLowerCase();
   const matches = [...new Set(rows.map(row => row.account_hash).filter(hash => String(hash || '').toLowerCase().startsWith(want)))];
-  if (!matches.length) throw new Error(`找不到帳號代碼 ${want} 的對應紀錄`);
+  if (!matches.length) throw new Error(missingHint || `找不到帳號代碼 ${want} 的對應紀錄`);
   if (matches.length > 1) throw new Error(`帳號代碼 ${want} 符合多筆（${matches.length} 筆），請提供更長的前綴`);
   return matches[0];
 }
@@ -185,7 +187,7 @@ export async function runModerationCli(args, { supabaseFetch, now = Date.now } =
     if (flags.card) reportParams.set('card_id', `eq.${flags.card}`);
 
     const hiddenParams = new URLSearchParams({
-      select: 'account_hash,card_id,condition,hidden_at,reason',
+      select: 'account_hash,card_id,hidden_at,reason',
       limit: '1000'
     });
     if (flags.card) hiddenParams.set('card_id', `eq.${flags.card}`);
@@ -212,47 +214,53 @@ export async function runModerationCli(args, { supabaseFetch, now = Date.now } =
 
   if (command === 'hide' || command === 'unhide') {
     const cardId = String(flags.card || '').trim();
-    const condition = String(flags.condition || '').trim();
     const account = String(flags.account || '').trim();
-    if (!cardId || !REPORT_CONDITIONS.includes(condition) || !ACCOUNT_PREFIX_RE.test(account)) {
-      throw new Error(`參數不正確。\n${USAGE}`);
+    if (!cardId || !ACCOUNT_PREFIX_RE.test(account)) {
+      throw new Error(`參數不正確（--account 須為 12 碼以上十六進位帳號代碼，且不需 --condition）。\n${USAGE}`);
     }
     if (command === 'hide') {
       const reason = String(flags.reason || '').trim().slice(0, 300);
       const candidates = await supabaseFetch(
-        `/user_price_reports?${new URLSearchParams({ card_id: `eq.${cardId}`, condition: `eq.${condition}`, select: 'account_hash', limit: '1000' })}`,
+        `/user_price_reports?${new URLSearchParams({ card_id: `eq.${cardId}`, select: 'account_hash', limit: '1000' })}`,
         { db: 'ip2' }
       ) || [];
-      const fullHash = resolveAccountPrefix(candidates, account);
-      await supabaseFetch('/user_price_report_hidden?on_conflict=account_hash,card_id,condition', {
+      const fullHash = resolveAccountPrefix(
+        candidates,
+        account,
+        `找不到帳號代碼 ${account.toLowerCase()} 在卡片 ${cardId} 的現存回報（對方可能已先刪除該筆回報；由於資料庫只存 64 碼雜湊且工具不暴露完整雜湊，無法僅憑 12 碼代碼隱藏已刪除的回報）。`
+      );
+      await supabaseFetch('/user_price_report_hidden?on_conflict=account_hash,card_id', {
         db: 'ip2',
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({
           account_hash: fullHash,
           card_id: cardId,
-          condition,
           hidden_at: new Date(nowMs).toISOString(),
           reason
         })
       });
       return {
         ok: true,
-        output: `已隱藏：卡片 ${cardId}｜品況 ${condition}｜帳號代碼 ${shortAccountCode(fullHash)}${reason ? `｜原因：${reason}` : ''}（立即不計入，修改或刪除重報也不會恢復）`
+        output: `已隱藏：卡片 ${cardId}（全品況）｜帳號代碼 ${shortAccountCode(fullHash)}${reason ? `｜原因：${reason}` : ''}（立即不計入，修改、改報其他品況或刪除重報也不會恢復，滿 180 天自動清除）`
       };
     }
     const candidates = await supabaseFetch(
-      `/user_price_report_hidden?${new URLSearchParams({ card_id: `eq.${cardId}`, condition: `eq.${condition}`, select: 'account_hash', limit: '1000' })}`,
+      `/user_price_report_hidden?${new URLSearchParams({ card_id: `eq.${cardId}`, select: 'account_hash', limit: '1000' })}`,
       { db: 'ip2' }
     ) || [];
-    const fullHash = resolveAccountPrefix(candidates, account);
+    const fullHash = resolveAccountPrefix(
+      candidates,
+      account,
+      `找不到帳號代碼 ${account.toLowerCase()} 在卡片 ${cardId} 的隱藏紀錄。`
+    );
     await supabaseFetch(
-      `/user_price_report_hidden?${new URLSearchParams({ account_hash: `eq.${fullHash}`, card_id: `eq.${cardId}`, condition: `eq.${condition}` })}`,
+      `/user_price_report_hidden?${new URLSearchParams({ account_hash: `eq.${fullHash}`, card_id: `eq.${cardId}` })}`,
       { db: 'ip2', method: 'DELETE', headers: { Prefer: 'return=minimal' } }
     );
     return {
       ok: true,
-      output: `已取消隱藏：卡片 ${cardId}｜品況 ${condition}｜帳號代碼 ${shortAccountCode(fullHash)}`
+      output: `已取消隱藏：卡片 ${cardId}（全品況）｜帳號代碼 ${shortAccountCode(fullHash)}`
     };
   }
 

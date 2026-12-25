@@ -52,7 +52,6 @@ const seed = (n, { mineToday = false, hideFirst = false } = {}) => {
     db.hidden.push({
       account_hash: db.rows[0].account_hash,
       card_id: CARD,
-      condition: 'NM',
       hidden_at: new Date(Date.now()).toISOString(),
       reason: '示範隱藏'
     });

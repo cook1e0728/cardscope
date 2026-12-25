@@ -13,7 +13,7 @@ const NOW = Date.UTC(2026, 11, 24, 17, 0, 0); // 台灣 12-25 01:00
 const YESTERDAY_ISO = new Date(Date.UTC(2026, 11, 23, 12, 0, 0)).toISOString(); // 台灣 12-23 20:00
 const CARD = 'pokemon-official-tw-m2a-240';
 const ENV = { SUPABASE2_URL: 'x', SUPABASE2_SERVICE_KEY: 'x', SUPABASE2_ANON_KEY: 'x' };
-const hashOf = n => `${String(n).padStart(8, '0')}${'a'.repeat(56)}`;
+const hashOf = n => `${String(n).padStart(12, '0')}${'a'.repeat(52)}`;
 const rowsOf = (amounts, condition = 'NM', updatedAt = YESTERDAY_ISO) => amounts.map((amount_twd, i) => ({
   account_hash: hashOf(i + 1), condition, amount_twd, traded_on: '2026-12-01', updated_at: updatedAt
 }));
@@ -151,7 +151,7 @@ test('寫入：要登入、只收台版、同帳號取代不重複、每日上�
   assert.equal((await save(service, 3, { cardId: `${CARD}-x` })).status, 429);
 });
 
-test('站長隱藏命令列：列出異常標記、不外洩完整雜湊、立即不計入且刪改重報無法恢復、取消隱藏可還原', async () => {
+test('站長隱藏命令列：列出 12 碼帳號代碼與異常標記、隱藏涵蓋同卡全品況、回報已刪時明確報錯、取消隱藏可還原', async () => {
   let clock = NOW;
   const db = memoryReports([
     { account_hash: hashOf(1), card_id: CARD, condition: 'NM', amount_twd: 8800, traded_on: '2026-12-10', updated_at: YESTERDAY_ISO },
@@ -163,41 +163,46 @@ test('站長隱藏命令列：列出異常標記、不外洩完整雜湊、立�
   const service = makeApi(db, { now: () => clock });
   const cli = args => runModerationCli(args, { supabaseFetch: db.supabaseFetch, now: () => clock });
 
-  // 1. 列出近期回報：標出離群值與帳號回報數，且不出現完整 64 碼雜湊或 email
+  // 1. 列出近期回報：顯示 12 碼帳號代碼、標出離群值與帳號回報數，且不出現完整 64 碼雜湊或 email
   const listed = await cli(['list', '--days', '30']);
-  assert.match(listed.output, /00000004 \| 2 \| \[異常/);
+  assert.match(listed.output, /000000000004 \| 2 \| \[異常/);
   assert.doesNotMatch(listed.output, new RegExp(hashOf(4)));
   assert.doesNotMatch(listed.output, /@/);
 
-  // 2. 隱藏帳號 3 的 NM 回報：立即從公開統計移除（3 筆變 2 筆），且本人 API 看不到任何隱藏欄位
-  const hidden = await cli(['hide', '--card', CARD, '--condition', 'NM', '--account', '00000003', '--reason', '疑似灌價']);
-  assert.match(hidden.output, /已隱藏.*00000003/);
+  // 2. 隱藏帳號 3 對該卡的所有品況（不需 --condition）：立即從公開統計移除（3 筆變 2 筆），且本人 API 看不到任何隱藏欄位
+  const hidden = await cli(['hide', '--card', CARD, '--account', '000000000003', '--reason', '疑似灌價']);
+  assert.match(hidden.output, /已隱藏.*000000000003/);
   assert.doesNotMatch(hidden.output, new RegExp(hashOf(3)));
   const afterHide = await service.read({ cardId: CARD, authorizationHeader: as(3) });
   assert.deepEqual(afterHide.body.data.conditions, [{ condition: 'NM', level: 'few', count: 2 }]);
   assert.deepEqual(afterHide.body.data.mine, [{ condition: 'NM', amount: 9500, tradedOn: '2026-12-12' }]);
   assert.doesNotMatch(JSON.stringify(afterHide.body), /hidden|疑似灌價/);
 
-  // 3. 被隱藏的帳號修改、或刪除後重報同一張卡同一品況，即使跨到隔天也不會恢復計入
+  // 3. 被隱藏的帳號修改、或刪除後重報同一張卡（含改報其他品況 LP），即使跨到隔天也不會恢復計入
   await save(service, 3, { amount: 9100 });
   clock += 86400000;
   assert.deepEqual((await service.read({ cardId: CARD })).body.data.conditions, [{ condition: 'NM', level: 'few', count: 2 }]);
   await save(service, 3, {}, 'delete');
   await save(service, 3, { amount: 9050 });
-  clock += 86400000;
-  assert.deepEqual((await service.read({ cardId: CARD })).body.data.conditions, [{ condition: 'NM', level: 'few', count: 2 }]);
-
-  // 4. 同一帳號報不同品況（LP）不受影響
   await save(service, 3, { condition: 'LP', amount: 7000 });
   clock += 86400000;
-  assert.ok((await service.read({ cardId: CARD })).body.data.conditions.some(c => c.condition === 'LP' && c.count === 1));
+  const afterOtherCond = await service.read({ cardId: CARD });
+  assert.deepEqual(afterOtherCond.body.data.conditions, [{ condition: 'NM', level: 'few', count: 2 }], '同卡改報其他品況（LP）同樣不計入');
 
-  // 5. 站長取消隱藏後，原本的 NM 回報恢復計入
-  const unhidden = await cli(['unhide', '--card', CARD, '--condition', 'NM', '--account', '00000003']);
-  assert.match(unhidden.output, /已取消隱藏.*00000003/);
-  assert.deepEqual((await service.read({ cardId: CARD })).body.data.conditions.find(c => c.condition === 'NM'), {
+  // 4. 對方先刪掉回報時，無法僅憑 12 碼代碼隱藏，工具需明確說明原因而不是默默失敗
+  await assert.rejects(
+    () => cli(['hide', '--card', CARD, '--account', '999999999999']),
+    /找不到帳號代碼 999999999999.*可能已先刪除/
+  );
+
+  // 5. 站長取消隱藏後（不需 --condition），該帳號對該卡的 NM 與 LP 回報皆恢復計入
+  const unhidden = await cli(['unhide', '--card', CARD, '--account', '000000000003']);
+  assert.match(unhidden.output, /已取消隱藏.*000000000003/);
+  const restored = await service.read({ cardId: CARD });
+  assert.deepEqual(restored.body.data.conditions.find(c => c.condition === 'NM'), {
     condition: 'NM', level: 'range', count: 3, low: 8800, high: 9200
   });
+  assert.ok(restored.body.data.conditions.some(c => c.condition === 'LP' && c.count === 1));
 });
 
 test('刪除雲端資料（Google 登入）時一併刪除該帳號的玩家回報，不刪別人也不刪隱藏紀錄', async () => {
@@ -223,19 +228,22 @@ test('刪除雲端資料（Google 登入）時一併刪除該帳號的玩家回�
   assert.ok(deletedPaths.every(call => call.method === 'DELETE' && call.db === 'ip2'));
 });
 
-test('migration 草稿：權限隔離（RLS 無 policy、僅 service_role）、隱藏表、180 天清理函式與刪帳號觸發器', async () => {
+test('migration 草稿：權限隔離、同卡全品況隱藏表、雙表 180 天清理與刪帳號觸發器例外保護', async () => {
   const sql = (await readFile(new URL('../supabase/ip2/20261224200000_user_price_reports.sql', import.meta.url), 'utf8')).replace(/--[^\n]*/g, '');
   for (const table of ['user_price_reports', 'user_price_report_hidden']) {
     assert.match(sql, new RegExp(`alter table public\\.${table} enable row level security`));
     assert.match(sql, new RegExp(`revoke all on public\\.${table} from public, anon, authenticated`));
     assert.match(sql, new RegExp(`grant select, insert, update, delete on public\\.${table} to service_role`));
   }
+  assert.match(sql, /constraint user_price_report_hidden_pkey primary key \(account_hash, card_id\)/);
   assert.doesNotMatch(sql, /create policy/i, '不設任何 RLS policy，匿名與一般登入者無法直接讀寫');
   assert.match(sql, /create or replace function public\.user_price_reports_purge_stale\(\)/);
   assert.match(sql, /delete from public\.user_price_reports where traded_on < current_date - 180/);
+  assert.match(sql, /delete from public\.user_price_report_hidden where hidden_at < now\(\) - interval '180 days'/);
   assert.match(sql, /revoke all on function public\.user_price_reports_purge_stale\(\) from public, anon, authenticated/);
   assert.match(sql, /cron\.schedule\('user-price-reports-purge', '\d+ \d+ \* \* \*', 'select public\.user_price_reports_purge_stale\(\)'\)/);
   assert.match(sql, /create or replace function public\.user_price_reports_on_auth_user_delete\(\)/);
+  assert.match(sql, /exception when others then\s+raise warning/i, '刪帳號觸發器要有例外保護，避免阻斷刪帳號');
   assert.match(sql, /after delete on auth\.users/);
   assert.match(sql, /revoke all on function public\.user_price_reports_on_auth_user_delete\(\) from public, anon, authenticated/);
 });

@@ -46,7 +46,7 @@ export const withinOutlierBand = (amount, middle) => amount * OUTLIER_TIMES > mi
  */
 export function summarizeReports(rows, accountHash = '', { nowMs, hiddenKeys = null, mineRows = null } = {}) {
   const todayStart = Number.isFinite(nowMs) ? taipeiDayStartIso(nowMs) : null;
-  const isHidden = row => Boolean(row.hidden_at) || Boolean(hiddenKeys?.has(`${row.account_hash}\0${row.condition}`));
+  const isHidden = row => Boolean(row.hidden_at) || Boolean(hiddenKeys?.has(row.account_hash));
   const isPending = row => Boolean(todayStart && row.updated_at && row.updated_at >= todayStart);
   const publicRows = rows.filter(row => !isHidden(row) && !isPending(row));
   const ownSource = mineRows ?? rows;
@@ -101,7 +101,7 @@ export function createPriceReports({ getEnv, supabaseFetch, accountKey, now = Da
     });
     const hiddenQuery = new URLSearchParams({
       card_id: `eq.${cardId}`,
-      select: 'account_hash,condition',
+      select: 'account_hash',
       limit: '1000'
     });
     const requests = [
@@ -119,7 +119,7 @@ export function createPriceReports({ getEnv, supabaseFetch, accountKey, now = Da
       requests.push(supabaseFetch(`${TABLE}?${mineQuery}`, { db: 'ip2' }));
     }
     const [publicRows, hiddenRows, mineRows] = await Promise.all(requests);
-    const hiddenKeys = new Set((hiddenRows || []).map(row => `${row.account_hash}\0${row.condition}`));
+    const hiddenKeys = new Set((hiddenRows || []).map(row => row.account_hash));
     return summarizeReports(publicRows || [], accountHash, { nowMs, hiddenKeys, mineRows: mineRows || [] });
   }
 

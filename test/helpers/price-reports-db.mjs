@@ -1,7 +1,10 @@
 // 記憶體版的 user_price_reports＋user_price_report_hidden＋tcg_printings，行為照 supabase/ip2/20261224200000_user_price_reports.sql。
 // 測試與本機預覽（scripts/demos/player-price-preview.mjs）共用，不連任何真的資料庫。
 export function memoryReports(rows = [], hidden = []) {
-  const same = (a, b) => ['account_hash', 'card_id', 'condition'].every(key => a[key] === b[key]);
+  const pkOf = {
+    '/user_price_reports': ['account_hash', 'card_id', 'condition'],
+    '/user_price_report_hidden': ['account_hash', 'card_id']
+  };
   const tables = { '/user_price_reports': rows, '/user_price_report_hidden': hidden };
   return {
     rows,
@@ -12,7 +15,8 @@ export function memoryReports(rows = [], hidden = []) {
       const table = db === 'ip2' ? tables[url.pathname] : null;
       if (!table) throw new Error(`unexpected ${db}${path}`);
       if (method === 'POST') {
-        const row = JSON.parse(body), at = table.findIndex(item => same(item, row));
+        const pk = pkOf[url.pathname];
+        const row = JSON.parse(body), at = table.findIndex(item => pk.every(key => item[key] === row[key]));
         if (at < 0) table.push(row); else table[at] = { ...table[at], ...row };
         return null;
       }
