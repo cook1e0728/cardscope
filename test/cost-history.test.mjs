@@ -145,7 +145,7 @@ test('valuate cost stats: owned only; byProvider only counts cards with BOTH cos
   assert.deepEqual(v.cost.byProvider.tcgplayer, { cost: 1000, twd: 1400, entries: 1 }, 'providers never added together');
 });
 
-test('syncSig: items without cost keep exact pre-E3 signature; adding cost changes signature', () => {
+test('syncSig: old items keep their signatures, while cost and a confirmed edition update sync', () => {
   const sandbox = vm.createContext({});
   vm.runInContext(between('function syncSig', 'const syncIso'), sandbox);
 
@@ -160,6 +160,9 @@ test('syncSig: items without cost keep exact pre-E3 signature; adding cost chang
   assert.notEqual(withCost, '19upuvz1yi05th', 'positive cost updates signature');
   assert.notEqual(withCost, sandbox.syncSig({ ...legacy, cost: 1500 }));
   assert.notEqual(sandbox.syncSig({ ...e2, cost: 1200 }), '1bpoxc2ejk8o6');
+  assert.equal(sandbox.syncSig({ ...legacy, region: 'TW' }), '19upuvz1yi05th', 'unconfirmed legacy region hints do not rewrite old sync records');
+  assert.notEqual(sandbox.syncSig({ ...legacy, region: 'US', versionConfirmed: true }), '19upuvz1yi05th', 'a confirmed edition change is sent to cloud sync');
+  assert.notEqual(sandbox.syncSig({ ...legacy, region: 'TW', versionConfirmed: true }), sandbox.syncSig({ ...legacy, region: 'US', versionConfirmed: true }), 'the selected region is part of the confirmation');
 });
 
 test('recordValueHistory: same-day overwrite, 400-day cap, corrupt data safe, 0 owned skipped, write error silent', () => {
@@ -290,7 +293,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
 
   // collectionValueLine appends cost summary when entries > 0
   const lineWithCost = sandbox.collectionValueLine(valuation);
-  assert.match(lineWithCost, /^參考總值：約 NT\$ 2,300 · 日本鞋店 2 款・歐美參考價 1 款；已填成本 2 款 NT\$ 1,500$/);
+  assert.match(lineWithCost, /^參考總值：約 NT\$ 2,300 · 日本行情 2 款・歐美參考價 1 款；已填成本 2 款 NT\$ 1,500$/);
   const lineNoCost = sandbox.collectionValueLine({ ...valuation, cost: { total: 0, entries: 0, byProvider: {} } });
   assert.doesNotMatch(lineNoCost, /已填成本/);
 
@@ -300,7 +303,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
   assert.match(html1, /<h3>購入成本<\/h3>/);
   assert.match(html1, /參考總值 NT\$ 2,300，成本 NT\$ 2,000，帳面 \+NT\$ 300（\+15%）/);
   assert.match(sandbox.valueHtml({ ...valuation, cost: { total: 1000, entries: 1, byProvider: { tcgplayer: { cost: 1000, twd: 800, entries: 1 } } } }), /參考總值 NT\$ 800，成本 NT\$ 1,000，帳面 −NT\$ 200（−20%）/);
-  assert.match(html1, /<b>約 NT\$ 2,300<\/b><\/p><ul class="coll-sums"><li><span>日本鞋店<\/span><b>約 NT\$ 1,500<\/b><small>2 款<\/small><\/li><li><span>美國 TCGplayer<\/span>/);
+  assert.match(html1, /<b>約 NT\$ 2,300<\/b><\/p><ul class="coll-sums"><li><span>日本行情<\/span><b>約 NT\$ 1,500<\/b><small>2 款<\/small><\/li><li><span>美國 TCGplayer<\/span>/);
   assert.match(html1, /只比較同時有成本與參考價的卡；參考價不是成交價。/);
   assert.match(html1, /TCGplayer 參考價大約是近全新品相的行情/);
   assert.match(html1, /明天起會開始畫走勢（每天開收藏頁記一次）/);
@@ -313,6 +316,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
   ]));
   const html2 = sandbox.valueHtml(valuation);
   assert.match(html2, /<h3>總值走勢（這台裝置）<\/h3>/);
+  assert.match(html2, /加入日本行情後總值會變高，不是漲價。/);
   assert.match(html2, /<svg role="img" aria-label="總值走勢：從 2026-12-01 的 NT\$ 1,200 到 2026-12-03 的 NT\$ 1,500"/);
   assert.match(html2, /width="100%" height="120"/);
   assert.match(html2, />2026-12-01</);
@@ -329,7 +333,7 @@ test('valueHtml, collectionValueLine, valueHistoryHtml: cost summary, P&L signs,
     { d: '2026-12-10', p: { main: 2000 }, n: 2, t: 2, c: 0 },
     { d: '2026-12-11', p: { main: 2100 }, n: 2, t: 2, c: 0 }
   ]);
-  assert.match(switched, /2026-12-10 起總值改成優先用日本鞋店價，和之前的虛線不能直接比。/);
+  assert.match(switched, /2026-12-10 起總值改成優先用日本行情，和之前的虛線不能直接比。/);
   assert.match(switched, /aria-label="總值走勢：從 2026-12-10 的 NT\$ 2,000 到 2026-12-11 的 NT\$ 2,100"/);
   assert.equal((switched.match(/<polyline /g) || []).length, 2);
   assert.equal((switched.match(/stroke-dasharray/g) || []).length, 1);

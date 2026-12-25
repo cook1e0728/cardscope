@@ -270,7 +270,7 @@ test('頭條：沒有估值時用日本最近成交，寫明日期和原因；¥
 });
 
 test('卡牆：日版有鞋店估值就用它並標明，美版／台版／亞洲版不套用，依價格排序時維持歐美價', async () => {
-  const start = source.indexOf('let shopMain=null'), context = vm.createContext({ window: {}, t: key => key, e: String, yenText: value => `¥${value}`, jpyTwd: value => `NT$${value / 5}`, loadJpyRate: async () => {}, cardFilters: { sort: 'number-asc', region: 'ALL' }, usableReference: () => null, fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { jp1: 16200 } } }) }) });
+  const start = source.indexOf('let shopMain=null'), context = vm.createContext({ window: {}, t: key => key, e: String, cardGameId: card => card?.game || '', yenText: value => `¥${value}`, jpyTwd: value => `NT$${value / 5}`, loadJpyRate: async () => {}, cardFilters: { sort: 'number-asc', region: 'ALL' }, usableReference: () => null, fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { jp1: 16200 } } }) }) });
   vm.runInContext(source.slice(start, source.indexOf('// 詳細頁卡名下方的價格列', start)), context);
   assert.equal(context.cardReferenceMarkup({ region: 'JP' }, 'jp1'), '', '名單還沒讀到');
   await context.window.ShopMain.load();

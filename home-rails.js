@@ -222,11 +222,11 @@
     const altLabel=row.altArt||altMatch?(altMatch?t('異圖 {n}',{n:Number(altMatch[1])}):t('異圖')):'';
     const shortNo=String(row.cardNumber||'').replace(/^[A-Za-z][A-Za-z0-9]*\//,'');
     const codeLine=mixed?[gameName(row.game),row.seriesCode||shortNo].filter(Boolean).join('・'):[shortNo,regionText].filter(Boolean).join('・');
-    // 日本鞋店價只套用在日版分頁（或精選頁中獨立日版 ID 的寶可夢卡），美版／亞洲版／台版絕不套用日版鞋店價。
+    // 日本鞋店價套用在 ShopMain.isMain 的版本（和卡片頁同一套判斷），以及精選頁中獨立日版 ID 的寶可夢卡。
     const effectiveRegion=region||row.region||'';
-    const allowShop=effectiveRegion==='JP'||(mixed&&row.game==='pokemon'&&/(?:-jp$|^pokemon-(?:official|tcgdex)-ja-)/i.test(String(row.cardId||'')));
+    const allowShop=root.ShopMain?.isMain(effectiveRegion,row.game)||(mixed&&row.game==='pokemon'&&/(?:-jp$|^pokemon-(?:official|tcgdex)-ja-)/i.test(String(row.cardId||'')));
     const shop=allowShop?(root.ShopMain?.text(String(row.cardId))||''):'';
-    const priceHtml=shop?`<span class="prize-price mono-num">${esc(shop)}</span><small class="prize-price-note">${t('日本成交價')}</small>`:twd>0
+    const priceHtml=shop?`<span class="prize-price mono-num">${esc(shop)}</span><small class="prize-price-note"${effectiveRegion==='TW'?` title="${esc(t('台灣成交價可能不同'))}"`:''}>${effectiveRegion==='TW'?t('日本行情'):t('日本成交價')}</small>`:twd>0
       ?`<span class="prize-price mono-num">${esc(localPrice(twd,false))}</span><small class="prize-price-note">${esc(priceReg?t('{region}參考價（約）',{region:priceReg}):t('參考價（約）'))}</small>`
       :row.game==='pokemon'&&!mixed
         ?`<span class="prize-price is-none">—</span><small class="prize-price-note">${t('目前沒有參考價')}</small>`
