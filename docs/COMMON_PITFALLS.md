@@ -225,3 +225,7 @@
     **避免**：`index.html` 一律 LF（`test/csp-strict.test.mjs` 會擋）；推送前用 `node server.mjs` 開一次，不要只用自己寫的靜態伺服器。
 88. **在正式站模擬 API 失敗，WebKit 沒有失敗**（12-25）：service worker 接管了請求，Playwright 的 `page.route` 攔不到，看起來像錯誤畫面壞掉。
     **避免**：模擬失敗時開瀏覽器加 `serviceWorkers: 'block'`；其他檢查照常開著，才像真實使用。
+89. **檢查「網址帶日版」卻量到美版**（12-25）：遊戲王系列都標美版，`region=JP` 會被頁面換掉，檢查只看順序就會誤判通過。
+    **避免**：檢查要連卡號前綴、網址或版本選單一起核對，不能只看有沒有照順序。
+90. **拿舊版檔案和正式站比對，結果新舊一模一樣**（12-25）：service worker 直接回新版檔案，`page.route` 沒換到。
+    **避免**：比對前先確認一個只有舊版或新版才有的元素，再開 `serviceWorkers: 'block'`。
