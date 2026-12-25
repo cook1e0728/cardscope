@@ -81,7 +81,7 @@ test('樣式：按鈕至少 44px、固定在角落（不蓋整頁、不用遮罩
   assert.match(block,/\.sync-hint button\{min-width:44px;min-height:44px/);
   assert.doesNotMatch(block,/backdrop|inset:0|width:100(?:vw|%)/);
   assert.match(layout,/\.brand-collection-toast,\.sync-hint\{right:12px;bottom:74px\}/);
-  assert.match(v2,/body:has\(#modal\.open\) \.sync-hint\{top:calc/);
+  assert.match(v2,/body:has\(#modal\[data-mode="panel"\]\.open\) \.sync-hint\{top:calc/);
   assert.match(ui,/hint\.addEventListener\('click'/);
 });
 
