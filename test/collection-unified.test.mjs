@@ -179,7 +179,7 @@ test('詳細頁收藏按鈕: 卡名右側寶箱一鍵切換（aria-pressed＋名
   const c = collection({ watchlist: {} });
   const slot = { dataset: { detailCollect: 'k1' }, innerHTML: '', contains: () => false, querySelector: () => null };
   const attrs = {}, head = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; }, title: '', innerHTML: '' };
-  Object.assign(c.sandbox, { document: { querySelector: sel => sel.includes('head-collect') ? head : slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {} });
+  Object.assign(c.sandbox, { document: { querySelector: sel => sel.includes('head-collect') ? head : slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {}, pinCard() {}, detailCard: null });
   vm.runInContext(between('function renderDetailCollect', '// ── 詳細資料（ADR 0076'), c.sandbox);
   c.run('renderDetailCollect()');
   assert.equal(attrs['aria-pressed'], 'false');

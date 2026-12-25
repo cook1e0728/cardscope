@@ -173,6 +173,20 @@ test('遊戲王：從卡牆收藏記下畫面上那個印刷；已有的收藏�
   assert.equal(vm.runInContext("printingFor(GLIFE.printings,{number:'BLRR-EN008 SE'}).id", added.ctx), 2, '鞋店排行用印製卡號開');
 });
 
+test('遊戲王：詳細頁切到別的印刷後，卡牆的寶箱仍記卡牆那一個，詳細頁的收藏記詳細頁那一個；對不回印刷的舊收藏照舊', () => {
+  const run = (meta, pin) => {
+    const ctx = ygoContext({ browse: { seriesId: 'glvi' }, watchlistMeta: meta, watchQuantity: () => 1, renderedCards: new Map(), currentCardRows: [GLIFE], entryKey: c => c.id, allKnownCards: () => [] });
+    vm.runInContext(slice(ui, 'function cardSnapshot', 'function persistCollection') + slice(ui, 'function touchMeta', 'const cardscopeBaseFilteredCards') + slice(ui, 'let detailCard=null', 'function activateCardActions'), ctx);
+    vm.runInContext(`detailCard={...GLIFE,__printing:GLIFE.printings[1]};renderedCards.set('yugioh-1',detailCard);${pin};touchMeta('yugioh-1',true)`, ctx);
+    const { region, seriesId, rarity } = ctx.watchlistMeta['yugioh-1'];
+    return plain({ region, seriesId, rarity });
+  };
+  assert.deepEqual(run({}, "pinWallCard('yugioh-1')"), { region: 'US', seriesId: 'glvi', rarity: 'Rare' });
+  assert.deepEqual(run({}, "pinCard('yugioh-1',detailCard)"), { region: 'US', seriesId: 'blrr', rarity: 'Secret Rare' });
+  const old = { v: 1, region: 'US', seriesId: 'gone', rarity: 'Common' };
+  assert.deepEqual(run({ 'yugioh-1': old }, "pinWallCard('yugioh-1')"), { region: 'US', seriesId: 'gone', rarity: 'Common' });
+});
+
 test('載入更多失敗：重試放在按鈕旁邊，上方的「正在載入」收掉；下一次載入再收掉重試', () => {
   const box = () => ({ dataset: {}, style: {}, classList: { toggle() {} }, setAttribute() {} }), nodes = { notice: box(), moreNotice: box() };
   const ctx = vm.createContext({ $: id => nodes[id], e: v => v, t: k => k });
