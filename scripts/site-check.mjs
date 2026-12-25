@@ -172,7 +172,11 @@ async function main(argv){
 
   async function runAxe(p){
     await p.evaluate(axe);
-    return p.evaluate(async()=>(await axe.run(document,{resultTypes:['violations'],preload:false/* 開著會自己去抓 Google 字型，被 CSP 擋下變成假警報 */})).violations.filter(v=>/serious|critical/.test(v.impact)).map(v=>({check:'無障礙',detail:`${v.impact==='critical'?'嚴重':'重大'} ${v.id}`,note:`${v.nodes.length} 處，例如 ${v.nodes[0].target.join(' ').slice(0,120)}`})));
+    return p.evaluate(async()=>{
+      // 卡圖上的 SAMPLE 浮水印是裝飾，已設 aria-hidden，axe 仍當成按鈕文字；只略過這一個元素的這一條
+      const falseAlarm=(rule,e)=>rule==='label-content-name-mismatch'&&e?.matches('.detail-art')&&!!e.querySelector('.card-sample-watermark[aria-hidden="true"]');
+      return (await axe.run(document,{resultTypes:['violations'],preload:false/* 開著會自己去抓 Google 字型，被 CSP 擋下變成假警報 */})).violations.map(v=>({...v,nodes:v.nodes.filter(n=>!falseAlarm(v.id,document.querySelector(n.target[0])))})).filter(v=>v.nodes.length&&/serious|critical/.test(v.impact)).map(v=>({check:'無障礙',detail:`${v.impact==='critical'?'嚴重':'重大'} ${v.id}`,note:`${v.nodes.length} 處，例如 ${v.nodes[0].target.join(' ').slice(0,120)}`}));
+    });
   }
   async function checkPage(s,id){
     const P=PAGES[id],p=await newPage(s),bad=[],add=(check,list)=>{for(const detail of list)bad.push({check,detail})};
