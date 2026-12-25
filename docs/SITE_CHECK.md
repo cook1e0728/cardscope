@@ -15,7 +15,7 @@ npx playwright install chromium webkit firefox
 已經有別份 Playwright 時，可以改設 `PLAYWRIGHT_MODULE` 指到它的 `index.mjs`。
 
 ```sh
-node scripts/site-check.mjs                                   # 完整檢查，約 7 分鐘
+node scripts/site-check.mjs                                   # 完整檢查，約 7～8 分鐘，最多 10 分鐘
 node scripts/site-check.mjs --only=webkit-390                 # 只跑一段，約 1 分鐘
 node scripts/site-check.mjs --only='chromium-1440-light/home' # 只看一頁
 ```

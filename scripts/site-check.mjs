@@ -11,7 +11,7 @@ import {pathToFileURL} from 'node:url';
 import {promisify} from 'node:util';
 
 const HOME=path.join(process.env.LOCALAPPDATA||os.homedir(),'cardseek-site-check'),BASELINE=path.join(HOME,'baseline');
-const HEIGHT={390:844,768:1024,1440:900},API_PER_MIN=74,MAX_BROWSERS=3,STOP_AFTER_MS=8.5*60_000,HARD_STOP_MS=9.4*60_000,KEEP_RUNS=10;
+const HEIGHT={390:844,768:1024,1440:900},API_PER_MIN=74,MAX_BROWSERS=3,STOP_AFTER_MS=9*60_000,HARD_STOP_MS=9.7*60_000,KEEP_RUNS=10;
 // HeadlessChrome 會讓 ws-tcg.com 的圖變空白，所以 Chromium 用一般 Chrome 的身分
 const CHROME_UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
 const NO_PRICE='沒有[^\\n]{0,6}價格|暫不顯示參考價';
