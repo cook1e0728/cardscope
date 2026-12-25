@@ -225,7 +225,7 @@ test('UI local behavior: toggleWish snapshot, setTrade clamping, reducing quanti
     t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, watchlist, watchlistMeta, legacyFavoriteIds: [], renderedCards: new Map(), currentCardRows: [],
     uiLocal: { get: (k, fb) => storage.get(k) || fb, set: (k, v) => { storage.set(k, v); return true; } },
     name: c => c.nameZh, allKnownCards: () => [],
-    cardSnapshot: (card, key) => ({ id: key, game: card.game, nameZh: card.nameZh, officialCardNumber: card.officialCardNumber }),
+    cardGameId: c => c.game, wallPrinting: () => null, cardSnapshot: (card, key) => ({ id: key, game: card.game, nameZh: card.nameZh, officialCardNumber: card.officialCardNumber }),
     repaintCollected() {}, showCollectionToast() {}, confirm: () => true,
     refreshGrid() { refreshed++; }, renderDetailCollect() {}, refreshCollectionValue() {}, inCollectionView: () => false
   });

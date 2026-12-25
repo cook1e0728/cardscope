@@ -103,7 +103,7 @@
     }
 
     cards.forEach(row=>rowsById.set(String(row.cardId),row));
-    const card=cards[cur],name=ln(card)||card.name||card.nameJa||card.cardNumber||t('未命名卡片');
+    const card=cards[cur],name=ln(card)||plain(card.name)||card.nameJa||card.cardNumber||t('未命名卡片');
     const gLabel=gameName(card.game)||card.game||'';
     const codeText=[card.seriesCode,card.cardNumber].filter(Boolean).join(' · ');
     const subSeries=ln({nameJa:card.seriesNameJa,nameEn:card.seriesNameEn})||card.seriesName||'';
@@ -112,7 +112,7 @@
     const cs=collectState(card.cardId,name,'cover');
     const castCount=Math.min(3,Math.max(0,total-1));
     const castHtml=castCount?`<div class="ms-cast"><span class="ms-cast-label">${t('同場收錄')}</span><div class="ms-cast-list" aria-label="${esc(t('同場收錄熱門卡片'))}">${Array.from({length:castCount},(_,offset)=>{
-      const subIdx=(cur+offset+1)%total,sub=cards[subIdx],subName=ln(sub)||sub.name||sub.nameJa||sub.cardNumber||t('未命名卡片');
+      const subIdx=(cur+offset+1)%total,sub=cards[subIdx],subName=ln(sub)||plain(sub.name)||sub.nameJa||sub.cardNumber||t('未命名卡片');
       return `<button type="button" class="ms-cast-card" data-cover-zoom="${subIdx}" aria-label="${esc(t('放大檢視 {name}',{name:subName}))}"><span class="ms-cast-art">${near(shared().image(sub.imageUrl,''))}</span><span class="ms-cast-name">${esc(subName)}</span></button>`;
     }).join('')}</div></div>`:'';
 

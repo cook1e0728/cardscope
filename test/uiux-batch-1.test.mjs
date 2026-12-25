@@ -113,7 +113,7 @@ test('遊戲王：優先顯示目前版本的印製卡號、稀有度與英文�
   const card = { game: 'yugioh', region: 'US', nameEn: 'Glife', nameJa: 'グライフ', officialCardNumber: '12345678', rarity: 'Secret Rare', printings: [
     { region: 'JP', seriesId: 'j', localCardNumber: 'GLVI-JP058', rarity: 'Normal' }, { region: 'US', seriesId: 'a', localCardNumber: 'OLD-EN001', rarity: 'Common' }, { region: 'US', seriesId: 'b', localCardNumber: 'GLVI-EN058', rarity: 'Rare' }] };
   const ctx = vm.createContext({ game: 'yugioh', browse: { seriesId: 'b' }, $: () => ({ value: 'US' }), card, t: k => k, zhParts: v => ({ name: v || '' }), name: c => c.nameJa });
-  vm.runInContext(slice(html, 'const wallPrinting=', '\n') + '\n' + slice(ui, 'function cardNumberLabel', '\n') + '\n' + slice(ui, 'function wallName', '\n'), ctx);
+  vm.runInContext(slice(html, 'const wallPrinting=', '\n') + '\n' + slice(ui, 'function cardNumberLabel', '\n') + '\n' + slice(ui, 'const printedEnglish', '\n') + '\n' + slice(ui, 'function wallName', '\n'), ctx);
   const run = code => plain(vm.runInContext(code, ctx));
   assert.equal(run('cardNumberLabel(card)'), 'GLVI-EN058');
   assert.equal(run('wallPrinting(card).rarity'), 'Rare');
@@ -123,6 +123,73 @@ test('遊戲王：優先顯示目前版本的印製卡號、稀有度與英文�
   assert.equal(run('card.printings=[];cardNumberLabel(card)'), '12345678');
   assert.equal(run("wallPrinting({game:'pokemon',printings:[{localCardNumber:'1'}]})"), null);
   assert.match(css, /\.card-no:not\(#_#_\)\{flex:none;max-width:100%\}/, '密碼不截斷');
+});
+
+const GLIFE = { id: 'yugioh-1', game: 'yugioh', region: 'JP', nameEn: 'Glife the Phantom Bird', nameJa: '怪鳥グライフ', officialCardNumber: '899287', rarity: 'N', referencePrintingId: 1, printings: [
+  { id: 1, cardId: 'yugioh-1', region: 'JP', seriesId: 'blrr', localCardNumber: 'CP18-JP008', rarity: 'N' },
+  { id: 2, cardId: 'yugioh-1', region: 'US', seriesId: 'blrr', localCardNumber: 'BLRR-EN008', rarity: 'Secret Rare' },
+  { id: 3, cardId: 'yugioh-1', region: 'US', seriesId: 'glvi', localCardNumber: 'GLVI-EN058', rarity: 'Rare' }] };
+function ygoContext(extra = {}) {
+  const ctx = vm.createContext({ game: 'yugioh', browse: { seriesId: '' }, region: 'US', t: k => k, zhParts: v => ({ name: v || '' }), name: c => c.nameJa, cardGameId: c => c.game, GLIFE, image: () => '', activeBrowseRegion: () => 'US', activeDetailViewingRegion: '', activeDetailCardId: '', inCollectionView: () => false, ...extra });
+  ctx.$ = () => ({ value: ctx.region });
+  vm.runInContext([slice(html, 'const wallPrinting=', '\n'), slice(ui, 'function cardRarityRaw', '\n'), slice(ui, 'function cardNumberLabel', '\n'), slice(ui, 'const printedEnglish', '\n'), slice(ui, 'function wallName', '\n'), slice(ui, 'function wallOpen', '\n'), slice(ui, 'function printingFor', 'function detailPreviewRow')].join('\n'), ctx);
+  return ctx;
+}
+// openCard 選印刷的那兩行原樣拿來跑：點開後的卡號、稀有度、卡名要和卡牆一致
+function openedLikeWall(ctx, card) {
+  ctx.card = card;
+  return plain(vm.runInContext(`(()=>{const wall=[cardNumberLabel(card),cardRarityRaw(card),wallName(card)],options=wallOpen(card),id=card.id,c={...card},ps=c.printings,gid='yugioh',reqRegion=options.region,ref=ps[0],${slice(ui, 'wantedPrinting=printingFor', ';')};${slice(ui, 'const selectedPrinting=', ';')};c.__printing=selectedPrinting;return {wall,open:[cardNumberLabel(c),cardRarityRaw(c),wallName(c)],explicitPrinting}})()`, ctx));
+}
+
+test('遊戲王：卡牆點開的是同一個印刷（美版系列牆、LOB 同系列多印刷、搜尋 GLVI-EN058）', () => {
+  const lob = { ...GLIFE, id: 'yugioh-2', nameEn: 'The 13th Grave', printings: [{ id: 11, region: 'JP', seriesId: 'lob', localCardNumber: 'LB-13', rarity: 'R' }, { id: 12, region: 'US', seriesId: 'lob', localCardNumber: 'LOB-014', rarity: 'Common' }, { id: 13, region: 'US', seriesId: 'lob', localCardNumber: 'LOB-EN014', rarity: 'Common' }] };
+  for (const [extra, card, wall] of [
+    [{ browse: { seriesId: 'glvi' } }, GLIFE, ['GLVI-EN058', 'Rare', 'Glife the Phantom Bird']],
+    [{ browse: { seriesId: 'lob' } }, lob, ['LOB-014', 'Common', 'The 13th Grave']],
+    [{ activeSearch: { q: 'glvi-en058' } }, GLIFE, ['GLVI-EN058', 'Rare', 'Glife the Phantom Bird']],
+    [{ activeSearch: { q: 'グライフ' } }, GLIFE, ['CP18-JP008', 'N', '怪鳥グライフ']],
+  ]) assert.deepEqual(openedLikeWall(ygoContext(extra), card), { wall, open: wall, explicitPrinting: true });
+  assert.equal(vm.runInContext("wallOpen({game:'pokemon',region:'JP',printings:[{region:'JP'}]})", ygoContext()), null, '其他遊戲照原本的地區開');
+});
+
+test('遊戲王：目前地區的印刷缺卡號時顯示密碼，不拿別的地區的卡號和稀有度', () => {
+  const ctx = ygoContext({ card: { ...GLIFE, printings: [GLIFE.printings[0], { id: 4, region: 'US', seriesId: 'x', rarity: '' }] } });
+  assert.deepEqual(plain(vm.runInContext('[cardNumberLabel(card),cardRarityRaw(card)]', ctx)), ['899287', '']);
+});
+
+test('遊戲王：從卡牆收藏記下畫面上那個印刷；已有的收藏不改版本，再從收藏開也對得上', () => {
+  const run = (meta, extra) => {
+    const ctx = ygoContext({ browse: { seriesId: 'glvi' }, watchlistMeta: meta, watchQuantity: () => 1, renderedCards: new Map([['yugioh-1', GLIFE]]), allKnownCards: () => [], ...extra });
+    vm.runInContext(slice(ui, 'function cardSnapshot', 'function persistCollection') + slice(ui, 'function touchMeta', 'const cardscopeBaseFilteredCards'), ctx);
+    vm.runInContext("touchMeta('yugioh-1',true)", ctx);
+    const { region, seriesId, rarity } = ctx.watchlistMeta['yugioh-1'];
+    return { saved: plain({ region, seriesId, rarity }), ctx };
+  };
+  const added = run({});
+  assert.deepEqual(added.saved, { region: 'US', seriesId: 'glvi', rarity: 'Rare' });
+  assert.equal(vm.runInContext("printingFor(GLIFE.printings,wallOpen(watchlistMeta['yugioh-1'])).id", added.ctx), 3);
+  const old = { region: 'US', seriesId: 'blrr', rarity: 'Secret Rare' };
+  assert.deepEqual(run({ 'yugioh-1': { ...old, v: 1, note: 'keep' } }).saved, old);
+  assert.equal(vm.runInContext("printingFor(GLIFE.printings,{number:'BLRR-EN008 SE'}).id", added.ctx), 2, '鞋店排行用印製卡號開');
+});
+
+test('載入更多失敗：重試放在按鈕旁邊，上方的「正在載入」收掉；下一次載入再收掉重試', () => {
+  const box = () => ({ dataset: {}, style: {}, classList: { toggle() {} }, setAttribute() {} }), nodes = { notice: box(), moreNotice: box() };
+  const ctx = vm.createContext({ $: id => nodes[id], e: v => v, t: k => k });
+  vm.runInContext(slice(html, 'function setNoticeState', '// 斷線'), ctx);
+  vm.runInContext("setNoticeState('loading','正在載入');setNoticeState('error','失敗',()=>{},'moreNotice')", ctx);
+  assert.equal(nodes.notice.style.display, 'none');
+  assert.equal(nodes.moreNotice.style.display, 'block');
+  assert.match(nodes.moreNotice.innerHTML, /data-action="retry"/);
+  vm.runInContext("setNoticeState('loading','正在載入')", ctx);
+  assert.equal(nodes.moreNotice.style.display, 'none');
+  assert.match(html, /id="moreNotice"[^>]*><\/div>\s*<a[^>]*id="loadMore"/);
+});
+
+test('首頁熱門卡片主標與同場收錄不留角括號', () => {
+  const rails = read('home-rails.js');
+  assert.match(rails, /cards\[cur\],name=ln\(card\)\|\|plain\(card\.name\)/);
+  assert.match(rails, /subName=ln\(sub\)\|\|plain\(sub\.name\)/);
 });
 
 test('抽屜無封面圖的系列有代碼小磚；行情頁手機平板的色帶上方高度固定', () => {

@@ -76,6 +76,7 @@
       query:clean(params.get('q')),
       illustrator:clean(params.get('illustrator')),
       card:clean(params.get('card')),
+      printing:clean(params.get('printing')),
       pages:Math.min(20,Math.max(1,Math.floor(number(params.get('pages'),1)))),
       scrollY:number(history.state?.scrollY,number(params.get('scroll'),0))
     };
@@ -101,6 +102,7 @@
     if(view)params.set('view',view);
     if(view==='list'){if(listType)params.set('t',listType);if(listIds)params.set('ids',listIds)}
     if(card)params.set('card',card);
+    const printing=overrides.printing??(card&&card===clean(curSearch?.get('card'))?clean(curSearch.get('printing')):'');if(card&&printing)params.set('printing',printing);
     if(pages>1)params.set('pages',String(pages));
     const search=params.toString();return `${location.pathname}${search?`?${search}`:''}${location.hash||''}`;
   }
@@ -130,6 +132,7 @@
     const rows=typeof currentCardRows!=='undefined'&&Array.isArray(currentCardRows)?currentCardRows:[];
     const cardGame=rows.find(row=>row?.id===card)?.game||GAME_PREFIXES.find(([prefix])=>card.startsWith(prefix))?.[1]||(game&&game!=='all'?game:'');
     const params=new URLSearchParams();if(cardGame)params.set('game',cardGame);params.set('card',card);
+    const printing=clean(new URLSearchParams(location.search).get('printing'));if(printing)params.set('printing',printing);
     return `${location.origin}/?${params}`;
   }
   let toastTimer=0;
@@ -212,6 +215,8 @@
   };
   // openCard 每畫一次（先畫卡牆已有的資料、再畫完整內容）分享鈕都會被換掉，畫完就補回去
   document.addEventListener('cardscope:detail',installDetailShare);
+  // 遊戲王一個卡片 ID 有多個印刷：完整內容一畫好（不等價格）就在網址記下是哪一個，分享、重新整理、上一頁都回到同一個
+  document.addEventListener('cardscope:detail',event=>{if(restoring||event.detail?.phase!=='detail'||typeof activeDetailPrintingId==='undefined')return;const params=new URLSearchParams(location.search),card=clean(params.get('card'));if(card&&card===currentCardId()&&clean(params.get('printing'))!==activeDetailPrintingId)writeUrl('replace',{card,printing:activeDetailPrintingId})});
 
   // 從列表點開的卡，關閉時退回上一筆歷史（按返回鍵就離開列表，不會重開這張卡）；從分享連結直接進來、或開著側板又換過系列／搜尋的，只把 card 參數拿掉。
   let skipRestore=false;
@@ -231,7 +236,7 @@
     const landOnSeries=!state.query&&!state.illustrator&&!state.card&&state.game!=='all'&&Boolean(state.series||state.rarity!=='all')&&!state.scrollY&&history.state?.scrollY==null;
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
     // 網址帶 card 時 index.html 會先打開視窗放骨架，那不算已經開著卡片
-    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region}).then(installDetailShare).catch(()=>{}):null;
+    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region,printingId:state.printing}).then(installDetailShare).catch(()=>{}):null;
     try{
       // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）；從遊戲頁退回首頁也不等，否則會停在遊戲頁。
       if(state.view!=='collection'&&state.view!=='list'&&!(gameBefore!=='all'&&isLanding(state)))await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
@@ -267,7 +272,7 @@
       if(state.illustrator&&typeof window.search==='function')await window.search('',false,{illustrator:state.illustrator});
       else if(state.query&&typeof window.search==='function')await window.search();
       if(move!==moves)return;
-      if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else{await originalOpenCard(state.card,{region:state.region});installDetailShare()}}
+      if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else{await originalOpenCard(state.card,{region:state.region,printingId:state.printing});installDetailShare()}}
       else closeDetail();
       if(move!==moves)return;
       const hashEl=!state.scrollY&&history.state?.scrollY==null&&!landOnSeries&&!landOnResults&&location.hash?findHashTarget(location.hash):null;

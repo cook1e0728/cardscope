@@ -66,7 +66,7 @@ test('a saved US region survives note/reference edits', () => {
     CS, watchlist: { [sharedId]: 1 },
     watchlistMeta: { [sharedId]: { id: sharedId, game: 'onepiece', region: 'US', v: 1 } },
     renderedCards: new Map([[sharedId, sharedDetail]]), allKnownCards: () => [], watchQuantity: () => 1,
-    isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '',
+    isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '', wallPrinting: () => null,
     activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true
   });
   vm.runInContext(`${snapshotSource}\n${touchSource}`, sandbox);
@@ -78,7 +78,7 @@ test('a newly saved, explicitly known shared version is confirmed without a prom
   const oneRegion = { ...sharedDetail, region: 'TW', printings: [sharedDetail.printings[0]] };
   const sandbox = vm.createContext({
     CS, watchlist: { [sharedId]: 1 }, watchlistMeta: {}, renderedCards: new Map([[sharedId, oneRegion]]), allKnownCards: () => [],
-    watchQuantity: () => 1, isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '',
+    watchQuantity: () => 1, isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '', wallPrinting: () => null,
     activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => false
   });
   vm.runInContext(`${between(ui, 'function cardSnapshot', 'function persistCollection')}\n${between(ui, 'function touchMeta', 'const cardscopeBaseFilteredCards')}`, sandbox);
@@ -93,7 +93,7 @@ test('a newly saved, explicitly known shared version is confirmed without a prom
 test('an unselected shared ID does not default to TW', () => {
   const snapshotSource = between(ui, 'function cardSnapshot', 'function persistCollection');
   const sandbox = vm.createContext({
-    cardGameId: card => card?.game?.id || card?.game || '', image: () => '',
+    cardGameId: card => card?.game?.id || card?.game || '', image: () => '', wallPrinting: () => null,
     activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true
   });
   vm.runInContext(snapshotSource, sandbox);
@@ -113,7 +113,7 @@ test('old v1 TW and regionless shared favorites are rechecked and held for one i
       collectionEntries: () => [{ id: sharedId, quantity: 1 }], collectionItems: () => [{ id: sharedId, quantity: 1 }],
       collectionStatus: () => {}, persistCollection: () => true, loadShopMain: async () => {}, shopEst: id => id === sharedId ? 16200 : 0, shopBlocked: () => false,
       TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), fetch: async () => { fetches++; return { ok: true, json: async () => ({ data: sharedDetail }) }; },
-      cardGameId: card => card?.game?.id || card?.game || '', image: () => '', activeDetailViewingRegion: '', activeDetailCardId: '',
+      cardGameId: card => card?.game?.id || card?.game || '', image: () => '', wallPrinting: () => null, activeDetailViewingRegion: '', activeDetailCardId: '',
       activeBrowseRegion: () => '', inCollectionView: () => true
     });
     vm.runInContext(`${snapshotSource}\n${resolveSource}`, sandbox);
@@ -201,9 +201,10 @@ test('the version choice is inline on the collection card, and one tap stores it
 });
 
 test('collection cards pass the saved region into card detail', () => {
-  assert.ok(ui.includes('data-card-region="${e(card.region||\'\')}"'));
+  assert.ok(ui.includes('data-card-region="${e(open?open.region:card.region||\'\')}"'));
   assert.ok(ui.includes("const region=()=>card.dataset.cardRegion||(inCollectionView()||inSharedListView()?'':$('browseRegion')?.value)"));
-  assert.ok(ui.includes('openCard(card.dataset.cardOpen,{region:region()})'));
+  assert.ok(ui.includes('return print?JSON.parse(print):{region:region()}}'));
+  assert.ok(ui.includes('openCard(card.dataset.cardOpen,options())'));
 });
 
 test('confirmation metadata survives backup and cloud sync', () => {
@@ -406,7 +407,7 @@ test('editing reference price or note on an unconfirmed collection card in detai
     CS, watchlist: { [sharedId]: 1 },
     watchlistMeta: { [sharedId]: { id: sharedId, game: 'onepiece', region: '', versionUnconfirmed: true, versionChecked: true, versionChoices: ['TW', 'US', 'ASIA'], v: 1 } },
     renderedCards: new Map([[sharedId, sharedDetail]]), allKnownCards: () => [], watchQuantity: () => 1,
-    isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '',
+    isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '', wallPrinting: () => null,
     activeDetailViewingRegion: 'TW', activeDetailCardId: sharedId, activeBrowseRegion: () => '', inCollectionView: () => true
   });
   vm.runInContext(`${snapshotSource}\n${touchSource}`, sandbox);
@@ -425,7 +426,7 @@ test('暫不估價的多版本卡仍要問版本：沒有 v 的收藏、已要�
       cardGameId: c => c?.game?.id || c?.game || '', cardFilters: { sort: 'number-asc' }, jpyRate: 0.2,
       collectionUi: { failed: new Set(), progress: '', prices: {}, priceMeta: null, filter: { list: '' } },
       usableReference: () => null, yenText: v => `¥${v}`, jpyTwd: v => `NT$${v / 5}`, loadJpyRate: async () => {},
-      image: () => '', activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true,
+      image: () => '', wallPrinting: () => null, activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true,
       collectionItems: () => [{ id, quantity: 1, condition: '', finish: '' }], collectionEntries: () => [{ id, quantity: 1 }],
       collectionStatus: () => {}, persistCollection: () => true,
       fetch: async url => ({ ok: true, json: async () => ({ data: String(url).includes('snkrdunk') ? body : card }) })

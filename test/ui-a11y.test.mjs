@@ -36,6 +36,7 @@ function makeUiSandbox() {
     'cardParallelLabel',
     'cardParallelBadge'
   ].map(name => extractFn(uiSource, name)).join('\n') +
+    '\nconst printedEnglish = () => \'\';' +
     '\nconst setCodeText = value => /^unspecified$/i.test(String(value || \'\').trim()) ? \'\' : String(value || \'\');' +
     '\nconst cardOpenId = card => card?.id;';
   const sandbox = {
