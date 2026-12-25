@@ -3,11 +3,12 @@
 // 用法：node scripts/crawl-yugioh-jp-releases.mjs --cache <資料夾> [--only cid,cid]
 // 規則同 providers/yugioh-official-jp.mjs（ADR 0055）：單一連線、每個請求之後停 1.1 秒。403、429 等 4xx 立刻停，5xx 或斷線重試兩次。
 // 中斷後同一個指令續跑：已抓的不重抓。每次都重讀パック一覧，所以有新パック時只會補抓它裡面的卡。
-// 快取：packs.json（一覧）、pack-cards.ndjson（每個パック的張數與 cid）、cards.ndjson（每張卡的詳細頁片段；同 cid 以最後一行為準）、crawl.log（進度）。
+// 快取：packs.json（一覧）、pack-cards.ndjson（每個パック的張數與 cid）、cards.ndjson（每張卡的詳細頁片段；同 cid 以最後一行為準）、
+// ygoprodeck-ids.json（YGOPRODeck 的卡片代碼對官方 cid）、crawl.log（進度）。
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { konamiIdMap, officialText, PAGE_DELAY_MS, parseYgoJpDetail, parseYgoJpPackCards, parseYgoJpPacks, pause, YGO_JP_PACK_LIST, YGOPRODECK_MISC, ygoJpDetailUrl, ygoJpPackUrl, ygoprodeckJson } from '../providers/yugioh-official-jp.mjs';
+import { officialText, PAGE_DELAY_MS, parseYgoJpDetail, parseYgoJpPackCards, parseYgoJpPacks, pause, YGO_JP_PACK_LIST, YGOPRODECK_MISC, ygoJpDetailUrl, ygoJpPackUrl, ygoprodeckJson } from '../providers/yugioh-official-jp.mjs';
 
 /** 逐行 JSON；電腦突然關機時最後一行可能只寫到一半或全是 NUL，讀不懂的行略過（那一筆會重抓）。 */
 export function readNdjson(path) {
@@ -71,8 +72,9 @@ export async function crawlYgoJp({ cache, only = null, delay = PAGE_DELAY_MS, fe
 
   const pidsByCid = new Map();
   for (const { pid, cards } of packCards.values()) for (const { cid } of cards) pidsByCid.set(cid, (pidsByCid.get(cid) || new Set()).add(pid));
-  if (!existsSync(file('konami-ids.json'))) writeFileSync(file('konami-ids.json'), JSON.stringify([...konamiIdMap((await fetchJson(YGOPRODECK_MISC))?.data)]));
-  for (const [cid] of JSON.parse(readFileSync(file('konami-ids.json'), 'utf8'))) if (!pidsByCid.has(cid)) pidsByCid.set(cid, new Set());
+  if (!existsSync(file('ygoprodeck-ids.json'))) writeFileSync(file('ygoprodeck-ids.json'), JSON.stringify((await fetchJson(YGOPRODECK_MISC)).data.map(card => ({ id: card.id, name: card.name, cid: card.misc_info?.[0]?.konami_id ?? null, frame: card.frameType ?? null, formats: card.misc_info?.[0]?.formats ?? null }))));
+  // パック頁沒列、但有日版賽制的卡也開一次，確認官方真的沒有收錄
+  for (const { cid, frame, formats } of JSON.parse(readFileSync(file('ygoprodeck-ids.json'), 'utf8'))) if (cid && frame !== 'token' && (!formats || formats.includes('OCG')) && !pidsByCid.has(String(cid))) pidsByCid.set(String(cid), new Set());
   const pidsOf = html => { const detail = parseYgoJpDetail(html); return new Set([...detail.printings, ...detail.unnumbered].map(row => row.pid)); };
   const done = new Map(readNdjson(file('cards.ndjson')).map(row => [row.cid, { pids: pidsOf(row.html) }]));
   const targets = (only || [...pidsByCid.keys()].sort((a, b) => Number(a) - Number(b))).filter(cid => needsDetail(done.get(cid), pidsByCid.get(cid) || []));

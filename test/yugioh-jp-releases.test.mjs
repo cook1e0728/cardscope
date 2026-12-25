@@ -9,7 +9,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import { parseYgoJpPackCards, parseYgoJpPacks, ygoJpDetailUrl, ygoJpPackUrl, YGO_JP_PACK_LIST } from '../providers/yugioh-official-jp.mjs';
 import { crawlYgoJp, readNdjson, trimDetail } from '../scripts/crawl-yugioh-jp-releases.mjs';
-import { applyReleases, buildReleases } from '../scripts/import-yugioh-jp-releases.mjs';
+import { applyReleases, buildReleases, matchCards } from '../scripts/import-yugioh-jp-releases.mjs';
 
 // ---- 官方頁面的最小片段（結構取自 2026-12-26 實際頁面）----
 const SITE = '遊戯王ニューロン(オフィシャルカードゲーム カードデータベース)';
@@ -80,14 +80,20 @@ test('抓取：回 200 但不是官方頁面（擋爬蟲）立刻停，不存', 
 }));
 
 const input = (over = {}) => ({ packs: parseYgoJpPacks(pages.list), packCards: [2, 1].map(pid => ({ pid: String(pid), ...parseYgoJpPackCards(pages.packs[pid]) })), details: Object.entries(DETAILS).map(([cid, html]) => ({ cid, html: trimDetail(html) })),
-  cardIdByCid: new Map([['4007', 'yugioh-ygoprodeck-89631139'], ['5000', 'yugioh-ygoprodeck-5'], ['6000', 'yugioh-ygoprodeck-6']]), siteCardIds: new Set(['yugioh-ygoprodeck-89631139', 'yugioh-ygoprodeck-5']), ...over });
+  cardIdByCid: new Map([['4007', 'yugioh-ygoprodeck-89631139'], ['5000', 'yugioh-ygoprodeck-5']]), ...over });
+
+test('對卡：先用卡片代碼；來源改過代碼的用完全相同而且唯一的英文卡名；其他不收', () => {
+  const site = [['1', null], ['46986414', 'Dark Magician'], ['70', 'Twin'], ['71', 'Twin']].map(([id, nameEn]) => ({ id: `yugioh-ygoprodeck-${id}`, nameEn }));
+  const source = [{ id: 1, name: 'A', cid: 10 }, { id: 46986420, name: 'Dark Magician', cid: 4041 }, { id: 80, name: 'Twin', cid: 11 }, { id: 90, name: 'OCG only', cid: 12 }, { id: 91, name: 'No cid', cid: null }];
+  assert.deepEqual([...matchCards(source, site)], [['10', 'yugioh-ygoprodeck-1'], ['4041', 'yugioh-ygoprodeck-46986414']]);
+});
 
 test('整理：同系列多個稀有度分開；沒印卡號留空並列出；站上沒有的卡只列出、不寫', () => {
   const { packs, releases, issues, completeness } = buildReleases(input());
   assert.deepEqual(releases.map(row => [row.card_id, row.pid, row.ciid, row.card_number, row.rarity, row.enc]), [
     ['yugioh-ygoprodeck-89631139', '1', 1, null, 'UR', 'E4007'], ['yugioh-ygoprodeck-89631139', '2', 2, 'RC04-JP001', 'SE', 'E4007'], ['yugioh-ygoprodeck-89631139', '2', 2, 'RC04-JP001', 'UR', 'E4007'],
     ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'N', 'E5000'], ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'SR', 'E5000']]);
-  assert.deepEqual(issues.noCard, [{ cid: 6000, name: '日版だけ', cardId: 'yugioh-ygoprodeck-6', releases: 1 }]);
+  assert.deepEqual(issues.noCard, [{ cid: 6000, name: '日版だけ', releases: 1 }]);
   assert.equal(issues.noNumber.length, 1);
   assert.deepEqual(packs.map(pack => [pack.pid, pack.codes, pack.official_count]), [['9', [], null], ['2', ['RC04'], 3], ['1', [], 1]]);
   assert.deepEqual(completeness.map(row => [row.pid, row.official, row.actual, row.missing, row.extra]), [['9', null, 0, 0, 0], ['2', 3, 3, 0, 0], ['1', 1, 1, 0, 0]]);

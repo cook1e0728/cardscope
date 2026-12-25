@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 遊戲王日版每次收錄 → 第二庫 cardscope-ip2 的 yugioh_jp_packs、yugioh_jp_releases（supabase/ip2/20261226120000_yugioh_jp_releases.sql）。
-// 用法：node scripts/import-yugioh-jp-releases.mjs --cache <crawl-yugioh-jp-releases 的快取> --cards <站上遊戲王卡片 id 的 JSON 陣列> [--out <報告資料夾>] [--apply]
+// 用法：node scripts/import-yugioh-jp-releases.mjs --cache <crawl-yugioh-jp-releases 的快取> --cards <站上遊戲王卡片的 JSON：[{ id, nameEn }]> [--out <報告資料夾>] [--apply]
 // 預設只在本機整理與核對，不連資料庫。加 --apply 才寫（要 --env-file=.env.local）：先看容量，再分批新增；重跑不會重複，既有列不改。
 // 只新增這兩張表，不寫 tcg_series、tcg_printings、tcg_cards，所以網站畫面不會變。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,11 +15,27 @@ const prefixOf = number => String(number).split('-')[0];
 const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rarity ?? ''].join('|');
 
 /**
+ * 官方 cid → 站上卡片 id。先用 YGOPRODeck 現在的卡片代碼；它會改代碼（黑魔導由 46986414 改成 46986420），
+ * 站上還是舊代碼的卡，改用完全相同的英文卡名對，而且兩邊都只能有一張。對不到就不收，不猜。
+ */
+export function matchCards(source, siteCards) {
+  const site = new Set(siteCards.map(card => card.id)), known = new Set(source.map(card => `yugioh-ygoprodeck-${card.id}`)), group = (rows, key) => rows.reduce((map, row) => map.set(key(row), [...(map.get(key(row)) || []), row]), new Map());
+  const orphans = group(siteCards.filter(card => card.nameEn && !known.has(card.id)), card => card.nameEn), byName = group(source, card => card.name), cardIdByCid = new Map();
+  for (const card of source) {
+    if (!card.cid) continue;
+    const id = `yugioh-ygoprodeck-${card.id}`, renamed = orphans.get(card.name);
+    if (site.has(id)) cardIdByCid.set(String(card.cid), id);
+    else if (renamed?.length === 1 && byName.get(card.name).length === 1) cardIdByCid.set(String(card.cid), renamed[0].id);
+  }
+  return cardIdByCid;
+}
+
+/**
  * 快取 → 要寫的列與核對結果（純函式）。
  * packs: parseYgoJpPacks 的列；packCards: [{ pid, count, cards: [{ cid, name }] }]；details: [{ cid, html }]（同 cid 以最後一筆為準）；
- * cardIdByCid: Map(官方 cid → 卡片 id)；siteCardIds: Set(站上有的卡片 id)。對不到卡的收錄只列在 issues，不寫。
+ * cardIdByCid: matchCards 的結果。對不到卡的收錄只列在 issues，不寫。
  */
-export function buildReleases({ packs, packCards, details, cardIdByCid, siteCardIds }) {
+export function buildReleases({ packs, packCards, details, cardIdByCid }) {
   const packByPid = new Map(packs.map(pack => [pack.pid, pack])), listed = new Map(packCards.map(row => [row.pid, row]));
   const issues = { noCard: [], noRelease: [], noNumber: [], noRarity: [], duplicate: [], dateDiffers: [], unknownPack: [], missingInDetail: [], extraInDetail: [], sharedNumber: [] };
   const all = new Map(), nameByCid = new Map(), cidsByPid = new Map();
@@ -52,10 +68,10 @@ export function buildReleases({ packs, packCards, details, cardIdByCid, siteCard
 
   const releases = [], unmatched = new Map();
   for (const release of all.values()) {
-    if (!release.card_id || !siteCardIds.has(release.card_id)) { unmatched.set(release.cid, (unmatched.get(release.cid) || 0) + 1); continue; }
+    if (!release.card_id) { unmatched.set(release.cid, (unmatched.get(release.cid) || 0) + 1); continue; }
     if (packByPid.has(release.pid)) releases.push(release);
   }
-  for (const [cid, count] of unmatched) issues.noCard.push({ cid, name: nameByCid.get(String(cid)), cardId: cardIdByCid.get(String(cid)) ?? null, releases: count });
+  for (const [cid, count] of unmatched) issues.noCard.push({ cid, name: nameByCid.get(String(cid)), releases: count });
 
   // 同一個パック裡兩張不同的卡印同一個卡號：照官方資料存，但列出來給人看
   const byNumber = new Map(), codes = new Map(), stored = new Map();
@@ -98,7 +114,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!cache || !arg('--cards')) { console.error('要給 --cache 與 --cards'); process.exit(1); }
   const json = path => JSON.parse(readFileSync(path, 'utf8'));
   const result = buildReleases({ packs: json(join(cache, 'packs.json')), packCards: readNdjson(join(cache, 'pack-cards.ndjson')), details: readNdjson(join(cache, 'cards.ndjson')),
-    cardIdByCid: new Map(json(join(cache, 'konami-ids.json')).map(([cid, info]) => [cid, info.cardId])), siteCardIds: new Set(json(arg('--cards'))) });
+    cardIdByCid: matchCards(json(join(cache, 'ygoprodeck-ids.json')), json(arg('--cards'))) });
   console.log({ パック: result.packs.length, 官方卡: result.officialCards, 官方收錄: result.officialReleases, 要寫的收錄: result.releases.length, 有收錄的站上卡: new Set(result.releases.map(row => row.card_id)).size,
     完整パック: result.completeness.filter(row => row.official != null && !row.missing).length, ...Object.fromEntries(Object.entries(result.issues).map(([name, rows]) => [name, rows.length])) });
   if (arg('--out')) {
