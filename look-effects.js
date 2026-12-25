@@ -383,7 +383,7 @@
     if (!coarseMQ.matches || typeof DeviceOrientationEvent === 'undefined' || doc.querySelector('#detail .fx-tilt-btn')) return;
     const art = doc.querySelector('#detail .detail-art');
     if (!art) return;
-    (art.closest('.detail-visual-stage') || art).after(buildTiltButton('detail'));
+    (art.closest('.detail-visual-stage') || art).append(buildTiltButton('detail'));
   }
   function stopZoomTilt() {
     clearTimeout(zoomPrepTimer); zoomPrepTimer = 0;

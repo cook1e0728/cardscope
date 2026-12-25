@@ -228,8 +228,12 @@ test('桌機樣式：側板讓位、置中視窗鎖住背景、兩者都是兩�
   assert.match(block, /html:has\(#modal\[data-mode="panel"\]\.open\)\{--side-w:0px\}/, '開側板時系列欄讓出位置給卡牆');
   assert.match(block, /:has\(#modal\[data-mode="dialog"\]\.open\)\{overflow:hidden;scrollbar-gutter:stable/, '置中視窗打開時背景不能捲');
   assert.match(block, /#modal\[data-mode="dialog"\]\.open \.dialog\{width:min\(880px,100%\)/);
-  assert.match(block, /#modal \.detail\{grid-template-columns:var\(--art-w,240px\) minmax\(0,1fr\);/, '兩欄');
-  assert.match(block, /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
+  // 兩欄獨立成一段：平板直向、手機橫向也用同一套，手機直向才是單欄
+  const columns = css.match(/@media \(min-width:761px\),\(min-width:560px\) and \(max-height:500px\)\{([\s\S]*?)\r?\n\}/)?.[1];
+  assert.ok(columns, '有兩欄媒體查詢區段');
+  assert.match(css, /@media \(max-width:760px\) and \(min-height:501px\),\(max-width:559px\)\{/, '單欄是兩欄的互補條件');
+  assert.match(columns, /#modal \.detail\{grid-template-columns:var\(--art-w,240px\) minmax\(0,1fr\);/, '兩欄');
+  assert.match(columns, /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
   assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕（體檢 HCI-07）');
   assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*html:not\(\[data-cs-paused\]\) #modal\[data-mode="dialog"\]/, '減少動態、暫停動態時沒有轉場');
 

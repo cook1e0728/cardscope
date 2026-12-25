@@ -230,7 +230,8 @@
     // 系列／稀有度網址同理：沒有存過位置時，載入完成後捲到卡牆（固定頂欄下方），不要停在首屏頂端。
     const landOnSeries=!state.query&&!state.illustrator&&!state.card&&state.game!=='all'&&Boolean(state.series||state.rarity!=='all')&&!state.scrollY&&history.state?.scrollY==null;
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
-    const earlyCard=state.card&&typeof originalOpenCard==='function'&&!node('modal')?.classList.contains('open')?originalOpenCard(state.card,{region:state.region}).then(installDetailShare).catch(()=>{}):null;
+    // 網址帶 card 時 index.html 會先打開視窗放骨架，那不算已經開著卡片
+    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region}).then(installDetailShare).catch(()=>{}):null;
     try{
       // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）；從遊戲頁退回首頁也不等，否則會停在遊戲頁。
       if(state.view!=='collection'&&state.view!=='list'&&!(gameBefore!=='all'&&isLanding(state)))await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});

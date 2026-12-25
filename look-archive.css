@@ -4284,7 +4284,7 @@ html.look-clean body[data-view="landing"] #homeRails .prize-foot .collect-btn.ra
 /* 本彈大獎卡圖偏右：卡圖連結也帶 .trend-card，吃到橫列的 flex:0 0 190px 而比卡片寬、突出右邊 */
 html.look-clean body[data-view="landing"] #homeRails .prize-card .prize-art{flex:0 0 auto;width:100%;max-width:100%}
 /* 遊戲格：每個遊戲等大（桌機 4×2、手機 2×4 剛好排滿），熱門只在角落掛小標，不再讓寶可夢佔兩格或整列 */
-html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:8px;right:8px;padding:2px 8px;font-size:11px}
+html.look-clean body[data-view="landing"]:not([data-side]) #channels .hg-badge{top:8px;right:8px;padding:2px 8px;font-size:12px}
 /* 日文「ヴァイスシュヴァルツ」要剛好一行，不從字中間斷開 */
 html.look-clean:lang(ja) body[data-view="landing"]:not([data-side]) #channels .channel[data-ip] b{font-size:13px}
 /* 手機：角標貼在格子右上角外緣，不蓋到標誌 */
@@ -4317,7 +4317,7 @@ html.look-clean body[data-view="landing"] summary.price-guide-bar{
 }
 html.look-clean body[data-view="landing"] summary.price-guide-bar::-webkit-details-marker{display:none}
 html.look-clean body[data-view="landing"] .price-tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--bv-ink)}
-html.look-clean body[data-view="landing"] .price-tag b{padding:2px 8px;border-radius:var(--btn-r);background:var(--bv-ink);color:var(--bv-paper);font-family:var(--font-num,inherit);font-size:11px;letter-spacing:.04em}
+html.look-clean body[data-view="landing"] .price-tag b{padding:2px 8px;border-radius:var(--btn-r);background:var(--bv-ink);color:var(--bv-paper);font-family:var(--font-num,inherit);font-size:12px;letter-spacing:.04em}
 html.look-clean body[data-view="landing"] .price-guide-more{margin-left:auto;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1.5px solid var(--bv-line);font-size:16px;line-height:1;color:var(--bv-ink)}
 html.look-clean body[data-view="landing"] .price-guide-section[open] .price-guide-more{background:var(--bv-ink);color:var(--bv-paper);border-color:var(--bv-ink)}
 html.look-clean body[data-view="landing"] .price-guide-section>.price-guide-cols{padding:4px 16px 0}
@@ -4786,3 +4786,47 @@ html.look-clean #sideNav .band-tile{content-visibility:auto;contain-intrinsic-si
   .modal-bg-glow-img{transition:none!important}
 }
 html[data-cs-paused] .modal-bg-glow-img{transition:none!important}
+
+/* ===== 手機與平板實測修正（2026-12-25） ===== */
+/* 手機直向：「傾斜卡片」放在卡圖右側空白處，不佔一行、不蓋卡圖 */
+@media (max-width:760px) and (min-height:501px),(max-width:559px){
+  html.look-clean #modal .detail-visual-stage{position:relative}
+  html.look-clean body[data-view] #detail .detail-visual-stage>.fx-tilt-btn:not(#_#_):not(#_#_){position:absolute;right:0;bottom:0;width:min-content;max-width:calc((100% - clamp(150px,24svh,200px))/2 - 6px);margin:0;padding:4px 6px;font-size:13px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+}
+/* 行情、關於、隱私頁的內容不分遊戲與版本，頂欄這兩個選單用不到，不多佔一行 */
+body:is([data-view="market"],[data-view="about"],[data-view="privacy"]) #mobileHeaderScope:not(#_#_){display:none}
+/* 收藏頁手機：「更多篩選與工具」和「管理」同一行，左右對齊兩側 */
+@media (max-width:760px){
+  html.look-clean body[data-view="collection"] #cardTools:not(#_#_){display:flex;flex-flow:row wrap;align-items:flex-start;justify-content:space-between}
+  html.look-clean body[data-view="collection"] .coll-manage:not(#_#_){order:3;align-self:auto;margin-left:auto}
+}
+/* 觸控：文字連結用 padding 加高到 40px 以上，負邊距抵掉，版面不變；position 讓加高的部分不被下一個元素蓋住 */
+@media (pointer:coarse){
+  html.look-clean body[data-view="landing"] .prize-title{position:relative;padding-block:11px;margin-block:-11px}
+  html.look-clean body[data-view] :is(#detail :is(.snk-guide,.meta,.ptl-events-details li),.info-page :is(p,li,td)) a[href]:not(#_#_){position:relative;padding-block:12px}
+}
+/* 下拉選單：Safari 會畫系統灰底，改用自己的底色和箭頭，點開仍是原生選單。強制色彩模式會拿掉背景圖，所以那時保留系統外觀 */
+@media (forced-colors:none){
+  html.look-clean body[data-view] select:not(.mobile-scope-pill select,.mobile-region-pill select):not(#_#_){
+    -webkit-appearance:none;appearance:none;padding-right:26px;
+    background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);
+    background-position:right 13px center,right 8px center;background-size:5px 5px;background-repeat:no-repeat;
+  }
+}
+/* 手機橫向（高度 500px 以下）：頂欄、底部選單、卡片頁的按鈕列壓矮 */
+@media (max-height:500px){
+  html.look-clean body[data-view] header.top .bar:not(#_#_){min-height:0;height:auto;padding-block:2px}
+  html.look-clean body[data-view] #modal .detail-bar:not(#_#_){padding-block:2px}
+}
+/* 內頁頂欄原本是標誌一行、搜尋框一行：橫向夠寬，併成一行 */
+@media (min-width:560px) and (max-width:760px) and (max-height:500px){
+  html.look-clean body[data-view] header.top .bar:not(#_#_){flex-wrap:nowrap}
+  html.look-clean body[data-view] header.top .search:not(#_#_){order:2;flex:1 1 0}
+  html.look-clean body[data-view]:is(:not([data-view="landing"]),[data-side]) header.top .lang-menu{margin-left:0}
+}
+@media (max-width:760px) and (max-height:500px){
+  html.look-clean body[data-view]{padding-bottom:calc(52px + env(safe-area-inset-bottom))}
+  html.look-clean body[data-view] nav.bottom{min-height:0;padding:2px 4px calc(2px + env(safe-area-inset-bottom))}
+  html.look-clean body[data-view] nav.bottom button:not(#_#_){flex-direction:row;gap:6px;min-height:44px;padding:0 2px}
+  html.look-clean body[data-view] nav.bottom .tab-badge{top:-8px;right:auto;left:-20px}
+}
