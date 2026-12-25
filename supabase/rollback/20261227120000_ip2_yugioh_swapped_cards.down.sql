@@ -29,5 +29,8 @@ begin
     from fix_name f where c.id = f.card_id and c.name_ja = f.wrong;
   get diagnostics v_rows = row_count;
   if v_rows <> 2 then raise exception '日文名改到 % 筆，應為 2', v_rows; end if;
+  -- 作品列的觸發器只補空的，不會蓋掉舊名字
+  update public.tcg_canonical_cards k set name_ja = f.correct, aliases = array_remove(k.aliases, f.wrong), updated_at = now()
+    from fix_name f where k.id = f.card_id and k.name_ja = f.wrong;
 end $$;
 commit;

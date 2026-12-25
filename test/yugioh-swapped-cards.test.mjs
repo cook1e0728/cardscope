@@ -33,7 +33,7 @@ async function ip2() {
   return pg;
 }
 const rows = async (pg, table) => (await pg.query(`select to_jsonb(t) - 'updated_at' v from ${table} t order by id`)).rows.map(row => row.v);
-const state = async pg => ({ cards: await rows(pg, 'tcg_cards'), printings: await rows(pg, 'tcg_printings') });
+const state = async pg => ({ cards: await rows(pg, 'tcg_cards'), printings: await rows(pg, 'tcg_printings'), works: await rows(pg, 'tcg_canonical_cards') });
 
 test('換掛：日版印刷與日文名跟著官方編號走，印刷 ID、卡號、系列與其他資料都不變；重跑無害、可退回', async () => {
   const pg = await ip2();
@@ -45,6 +45,9 @@ test('換掛：日版印刷與日文名跟著官方編號走，印刷 ID、卡�
       assert.deepEqual(after.printings, before.printings.map(row => ({ ...row, card_id: { 63223: ACRO, 63224: THEO }[row.id] || row.card_id })), '只有兩筆日版印刷的 card_id 變');
       assert.deepEqual([card(THEO).name_ja, card(THEO).aliases, card(THEO).search_text], ['無垢なる予幻視', ['Artmage', '無垢なる予幻視'], 'Theorealize 74733322 無垢なる予幻視']);
       assert.deepEqual([card(ACRO).name_ja, card(ACRO).aliases, card(ACRO).search_text], ['神芸学都アルトメギア', ['Artmage'], 'Artmage Academic Arcane Arts Acropolis 48739627']);
+      const work = id => after.works.find(row => row.id === id);
+      assert.deepEqual([work(THEO).name_ja, work(ACRO).name_ja], ['無垢なる予幻視', '神芸学都アルトメギア'], '作品列也一起換');
+      assert.ok(!work(THEO).aliases.includes('神芸学都アルトメギア') && !work(ACRO).aliases.includes('無垢なる予幻視'));
       assert.deepEqual(card('other'), before.cards.find(row => row.id === 'other'));
       const series = Object.fromEntries(after.cards.map(row => [row.id, row.series_id]));
       assert.ok(after.printings.every(row => row.series_id === series[row.card_id]), '搬過去後印刷的系列和卡片一致');

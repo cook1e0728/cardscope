@@ -49,6 +49,7 @@ test('konami_id 對卡：來源給的是卡圖編號時，用同一張卡的其�
   assert.deepEqual(mapped([magician], [site(46986414, 'Magician of Black')]), [['4041', '46986420']], '卡名不同不收');
   assert.deepEqual(mapped([magician], [site(46986414, 'Dark Magician'), site(46986415, 'Dark Magician')]), [['4041', '46986420']], '對到兩張不收');
   assert.deepEqual(mapped([magician, art(5, 'Other', 9, 46986414)], [site(46986414, 'Dark Magician')]), [['4041', '46986420'], ['9', '5']], '卡圖編號同時屬於兩張卡不收');
+  assert.equal(konamiIdMap([magician], [site(46986420, 'Someone Else'), site(46986414, 'Dark Magician')]).get('4041').cardId, null, '代碼對得到但卡名不同：來源可能剛把代碼換給別張卡，先留空');
 });
 
 test('版本列：每種卡圖一筆，卡號與稀有度取最早發售的收錄（同日取頁面第一筆），包代碼清單只放代碼', () => {
@@ -223,4 +224,8 @@ test('同步：來源後來把代碼換給別張卡時，掛錯的日版印刷�
     { providerId: 'jp:21465:1', cardId: 'yugioh-ygoprodeck-74733322', expected: 'yugioh-ygoprodeck-48739627' },
     { providerId: 'jp:21466:1', cardId: 'yugioh-ygoprodeck-48739627', expected: 'yugioh-ygoprodeck-74733322' }]);
   assert.deepEqual([posts, patches], [[], []]);
+  // 應該在的那張卡站上還沒有，也要列出來
+  const { db: other } = mockDb({ '/tcg_cards': [site(1, 'Old')], '/tcg_printings': [{ provider_id: 'jp:7:1', card_id: 'yugioh-ygoprodeck-1' }] });
+  const moved = await syncYugiohJp(other, { delay: 0, fetchText: async () => assert.fail('不用開頁'), fetchJson: async () => ({ data: [art(2, 'New', 7)] }) });
+  assert.deepEqual(moved.metadata.misattachedSample, [{ providerId: 'jp:7:1', cardId: 'yugioh-ygoprodeck-1', expected: 'yugioh-ygoprodeck-2' }]);
 });

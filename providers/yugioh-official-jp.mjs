@@ -92,6 +92,7 @@ const siteCardId = id => `yugioh-ygoprodeck-${id}`;
  * YGOPRODeck（misc=yes）的卡 → Map(官方 cid → { cardId, name })；只收有 konami_id 且（有標示賽制時）有 OCG 的卡，TCG 限定卡官方日文庫沒有。
  * 有多種卡圖的卡，misc=yes 給的代碼可能是其中一張卡圖的編號（黑魔導給 46986420），站上存的是不帶 misc 的代碼（46986414）。
  * 代碼在站上找不到時，改找同一張卡的其他卡圖編號：只屬於這張卡、站上只對到一張、英文卡名完全相同才算，否則照原代碼回報成站上沒有。
+ * 代碼對得到但英文卡名不同，是來源剛改名或把代碼換給別張卡：cardId 給 null，等目錄同步更新卡名後再收。
  */
 export function konamiIdMap(cards, storedCards = []) {
   const map = new Map(), stored = new Map(storedCards.map(card => [card.id, card])), owners = new Map();
@@ -100,8 +101,9 @@ export function konamiIdMap(cards, storedCards = []) {
   for (const card of cards || []) {
     const info = card?.misc_info?.[0], cid = Number(info?.konami_id);
     if (!(cid > 0 && card.id != null && card.frameType !== 'token' && (!Array.isArray(info.formats) || info.formats.includes('OCG')))) continue;
-    const found = stored.has(siteCardId(card.id)) ? [] : artIds(card).filter(id => owners.get(id) === 1 && card.name && stored.get(id)?.name_en === card.name);
-    map.set(String(cid), { cardId: found.length === 1 ? found[0] : siteCardId(card.id), name: card.name || null });
+    const id = siteCardId(card.id), direct = stored.get(id);
+    const found = direct ? [] : artIds(card).filter(artId => owners.get(artId) === 1 && card.name && stored.get(artId)?.name_en === card.name);
+    map.set(String(cid), { cardId: found.length === 1 ? found[0] : direct?.name_en && direct.name_en !== card.name ? null : id, name: card.name || null });
   }
   return map;
 }
@@ -202,7 +204,7 @@ export async function collectYugiohJp({ fetchText = officialText, fetchJson = yg
   // YGOPRODeck 後來把代碼換給別張卡時，舊的日版印刷會留在原本的代碼上（2026-12 兩張卡互換）：只列出來，搬動由人確認後用資料修正檔做
   const misattached = stored.printings.flatMap(({ provider_id: providerId, card_id: cardId }) => {
     const expected = cidToCard.get(String(providerId).split(':')[1])?.cardId;
-    return cardId && cardsById.has(expected) && expected !== cardId ? [{ providerId, cardId, expected }] : [];
+    return cardId && expected && expected !== cardId ? [{ providerId, cardId, expected }] : [];
   });
   const pending = orderYgoJpTargets([...cidToCard].filter(([cid, info]) => cardsById.has(info.cardId) && !fetched.has(cid) && (!only || only.includes(cid))).map(([cid]) => cid), cursor);
   const printings = [], nameByCardId = new Map(), noJpRows = [], processed = [];
