@@ -34,7 +34,7 @@ const PAGES={
   about:{name:'關於',url:'/?view=about',ready:'main',must:[['有說明文字',()=>document.querySelector('main').innerText.trim().length>300]]}
 };
 // 版面比對時遮掉的內容：圖、價格、輪播與每天會換的清單。遮的是元素外框，框的位置或大小變了仍會抓到
-const MASK=['main img','#detail img','.trend-card','#eventsSection li','.image-fallback','#cards .card','[data-price-headline]'];
+const MASK=['main img','#detail img','.trend-card','.shop-rank-row','#eventsSection li','.image-fallback','#cards .card','[data-price-headline]'];
 
 // ---------- 判定（test/site-check.test.mjs 有測） ----------
 // 每一輪是 [{check,detail}]；同一種檢查兩輪都失敗才算問題，只失敗一輪的是偶發
@@ -133,8 +133,9 @@ async function main(argv){
   const late=()=>Date.now()-t0>STOP_AFTER_MS,live=new Set(),shots=[];let stopped=false;
 
   // 本站 API：全部瀏覽器共用一個閘門；成功的回應在同一次檢查裡重複使用，重跑時才重新讀
-  const sent=[],saved=new Map();let turn=Promise.resolve();
-  const gate=s=>{s.waiting=(s.waiting||0)+1;const mine=turn.then(async()=>{for(;;){const now=Date.now();while(sent.length&&now-sent[0]>=61_000)sent.shift();if(sent.length<API_PER_MIN)break;await sleep(200)}sent.push(Date.now());R.apiCalls++;R.apiPeak=Math.max(R.apiPeak,sent.length)}).finally(()=>s.waiting--);turn=mine.catch(()=>{});return mine};
+  const sent=[],saved=new Map();const turn={};
+  // 網站自己等卡牆資料只等 20 秒：圖片分開排隊並留 24 次給資料，資料才不會排在幾十張圖後面被當成失敗
+  const gate=(s,kind)=>{s.waiting=(s.waiting||0)+1;const limit=kind==='image'?API_PER_MIN-24:API_PER_MIN,mine=(turn[kind]||Promise.resolve()).then(async()=>{for(;;){const now=Date.now();while(sent.length&&now-sent[0]>=61_000)sent.shift();if(sent.length<limit)break;await sleep(200)}sent.push(Date.now());R.apiCalls++;R.apiPeak=Math.max(R.apiPeak,sent.length)}).finally(()=>s.waiting--);turn[kind]=mine.catch(()=>{});return mine};
   const saveKey=url=>new URL(url).pathname+new URL(url).search;
 
   async function openBrowser(s){
@@ -146,7 +147,7 @@ async function main(argv){
       if(!['GET','HEAD'].includes(q.method())){R.blockedWrites.add(q.method()+' '+q.url().split('?')[0]);return await route.fulfill({status:204,body:''})}
       if(!own||!new URL(q.url()).pathname.startsWith('/api/'))return await route.continue();
       const hit=!s.fresh&&saved.get(saveKey(q.url()));if(hit)return await route.fulfill(hit);
-      await gate(s);await route.continue()}catch{/* 換頁時請求已取消 */}});
+      await gate(s,new URL(q.url()).pathname.startsWith('/api/images/')?'image':'data');await route.continue()}catch{/* 換頁時請求已取消 */}});
   }
   async function newPage(s){
     const p=await s.ctx.newPage();p.log=[];p.owner=s;p.setDefaultTimeout(20_000);
