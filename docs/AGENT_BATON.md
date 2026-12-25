@@ -5,27 +5,19 @@
 
 ## 從這裡接手（2026-12-22）
 
-**待審（2026-12-25，PR #295，分支 `cook1e0728/uiux-batch-2`，已接到 main 0c2ad95，還沒合併、沒部署）：整站美術第二批，站長選的三題。** 沒有 migration、沒有改資料、沒有新 API。測試 `test/uiux-batch-2.test.mjs`。
-- 手機系列頁、收藏頁：篩選收成一排可左右滑（`#cardToolRow.slide-row`，沒露出的一側淡出，`slideHints()`）；Google 同步、複製清單、分享都在原位。
-- 首頁本彈大獎：滿寬按鈕改成和卡牆相同的寶箱（44px），卡圖放大。
-- 行情頁：日本鞋店行情排最前，標題旁可切換；讀不到時顯示重試，歐美參考價照常。
-- 「稀有度待補」那句只在排序是稀有度時出現。
-- 首頁寫參考價的連結改到 `/?view=market#trendsSection`，時事改到 `#eventsSection`；內容晚到時 `navigation-state.js` 的 `keepAligned()` 會重新對齊，使用者一動就放手。
-- 本彈大獎新收藏會記下目前分頁的版本與系列；收藏頁「管理」選單按 Esc 一律能關。
-
-**剛上線（2026-12-25 21:15，PR #292，main 583e46d）：整站美術第一批，10 項明確問題。** Worker `bd1dd45c-6387-413a-a128-f4f07da82883`。**退回用** `npx wrangler rollback dfb337e8-2e05-4822-8e1d-79a2d128dff6`，沒有 migration、沒有改資料，KV 不用清。樣式在 `look-archive.css` 最後一段，測試 `test/uiux-batch-1.test.mjs`。
-- 預設排序：寶可夢、遊戲王「全部卡片」改最新發布；單一系列依編號；沒鎖系列的搜尋照伺服器相關度（新選項「最相關」）。使用者選過或網址有 `sort` 才算選過（`cardFilters.sortChosen`），預設不寫進網址。其他遊戲的卡沒有發售日，維持依編號。`release-desc` 第一頁加進 KV 與 `scripts/warm-cache.mjs` 預熱。
-- 遊戲王卡牆：`wallPrinting()` 挑目前系列、版本或搜尋命中的印製卡號與稀有度。已知限制：伺服器的稀有度篩選與排序仍用卡片層的稀有度；收藏冊仍顯示收藏當時存的 8 位密碼。
-- 審查必修已修：遊戲王卡牆、點開、收藏、懸停、上一張／下一張、分享與重新整理都是同一個印刷（網址多一個 `printing=` 印刷 ID，canonical 不含它）。同系列、同稀有度有多個印刷時（例如 LOB-014、LOB-E010），舊收藏分不出是哪一個，打開會請使用者選版本。
-- 沒做（等站長看對照圖）：A 品／PSA10 單欄、深色 Logo 底磚、首頁大標、字型、關於頁、本彈大獎按鈕、手機控制列、行情切換。
-- 正式站驗收（未登入，Chromium、WebKit、Firefox，寬 390／768／1440，深淺色抽查）：10 項、遊戲王三張卡的版本一致、載入更多、主要頁面都通過。**沒測：** 真手機、真 Safari、登入後的畫面。
-- 耗時：直接查資料庫的中位數，部署前編號 374、最新發布 219 ms；部署後兩輪 662／411、240／229 ms，最新發布沒有比較慢。最慢一次仍要 4.1 秒，所以第一頁靠 KV 與預熱。遊戲王「最新發布」第一頁回應 507 KB（編號 214 KB，壓縮前）。
-- 上線時發現的兩個小問題，已在分支 `cook1e0728/yugioh-series-order` 修好並開 PR，**還沒合併、沒部署**：①遊戲王單一系列的編號、稀有度排序改照卡牆顯示的印刷（只改 JS，沒有 migration）。②首頁目次無圖格改回深灰。只回報沒改：「全部卡片」的稀有度排序在 SQL，仍用整張卡的稀有度；日版代碼 N／R／SR 不在稀有度排名表，高低順序不對。
-- 第二批 PR #295 以 `cook1e0728/uiux-fix-1` 為基底，那個分支先別刪；合併前要改以 main 為基底並解掉 squash 造成的衝突。
+**剛上線（2026-12-25 22:44，PR #295＋#297，main d765b57）：整站美術第二批（站長選的三題）＋遊戲王單一系列照印製卡號排。** Worker `af61e076-6b57-4a73-a8b6-5fc588229565`。**退回用** `npx wrangler rollback bd1dd45c-6387-413a-a128-f4f07da82883`，沒有 migration、沒有改資料，KV 不用清。測試 `test/uiux-batch-2.test.mjs`、`test/yugioh-series-order.test.mjs`。
+- 手機系列頁、收藏頁：篩選一排可左右滑（`#cardToolRow.slide-row`、`slideHints()`）；首頁本彈大獎改寶箱鈕，記下目前分頁的版本與系列；行情頁日本行情排最前，讀不到時歐美參考價照常。首頁參考價連結到 `#trendsSection`，內容晚到由 `keepAligned()` 重新對齊。
+- 遊戲王單一系列的編號、稀有度排序用卡牆顯示的印刷（`seriesWallPrinting()`，快取鍵多 `order=`）；首頁目次無圖格深灰；代理卡圖失敗改說「圖片暫時讀不到，請重新整理」。
+- 正式站驗收（未登入，Chromium、WebKit、Firefox，寬 390／1440，淺色全看、深色抽查）：篩選列、寶箱、行情、Esc 順序、遊戲王 LOB／GLVI 升降冪與載入更多、寶可夢 M7、無圖格、圖片失敗說法、主要頁面都通過；RA01 日版頁面上看不到，改用 API 驗，順序正確。**沒測：** 真手機、真 Safari、登入後的畫面。
+- 驗收時看到、上一版就有的問題，沒有修：①電腦版收藏頁開著卡片側板時，「管理」選單往左超出畫面被切掉（寬 1280、1440）。②遊戲王系列都標成美版，網址帶 `region=JP` 會被換成美版，頁面看不到日版卡牆。
+- 日版遊戲王稀有度高低（N、R、SR 等代碼）另開 PR 修，還沒合併、沒部署。
+- 第一批（PR #292，21:15）的紀錄已搬到 `docs/BATON_HISTORY.md`。
 
 **剛上線（2026-12-25 21:00，PR #293，main 82fbdae）：robots.txt 請 `meta-webindexer` 不要讀單張卡片頁。** Worker `dfb337e8-2e05-4822-8e1d-79a2d128dff6`，退回用 `npx wrangler rollback 57bf614c-be2d-48e1-8d91-7bfd2125e57b`。只是請求，沒有擋；12-26 20:10 量完整一天看它有沒有照做，不照做再問站長。上線前次數與比對方法在 `docs/TRAFFIC_PLAN.md`「請 Meta 爬蟲不要讀卡片頁」。
 
-**現況：** 正式站 Worker 是 bd1dd45c（見上）。前一版 dfb337e8（PR #293），再前一版 57bf614c（見下方 PR #285）。更早的紀錄：2e30fa65（main b4d39e9，PR #279 航海王與七龍珠台版日本行情＋PR #276 程式已隨同上線，migration 與資料清理尚未執行，2026-12-25 部署，完整版本 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）。**退回用 a80ff861**（main de7fb38，PR #278 首頁點卡置中大視窗，2026-12-24 部署）：`npx wrangler rollback a80ff861-3a60-4196-aa50-d65ad06ffa2e`，沒有 migration，KV 不用清。再前一版 ffe050e5（main dccab54，PR #280 搜尋標點與黑白雙翼英文卡號，2026-12-24 19:07 部署）：`npx wrangler rollback ffe050e5-2905-4c23-84b2-e0bd5843a6b6`，沒有 migration，KV 不用清。再前一版 ac171ca6（main e01cd9c／4b049f5，PR #275 價格隔離修正＋PR #274＋PR #277，同日 17:52 部署，migration `20261224150000_price_reference_exclude_tcgapi.sql` 已套用）：`npx wrangler rollback ac171ca6-798d-4233-a8c0-c8b827421d02`，沒有新 migration，KV 不用清。再前一版 77ed441b（main 7f418a0，PR #271 英文版寶可夢其他版本 ADR 0075，同日 16:36 部署，完整版本 `77ed441b-9876-4393-adc7-c9418a0c316c`）。再前一版 85675984（main 987a11b，PR #267，2026-12-24 09:40 部署）。再前一版 33660b92（main d283870，價格 PR #262、#265，同日 08:26）：`npx wrangler rollback 33660b92-0ab4-4c4a-933f-6b5e559a34e9`，沒有 migration，KV 不用清。再前一版 caf99610（main 1f49b44，PR #250、#261、#230，同日 06:07），舊版會忽略 `others` 與 `us`。再前一版 c86e6d52（PR #259，2026-12-23）：migration 不用退；新版存的邊緣快取最久留 12 小時（ADR 0072）。更早的 4deb1d78（PR #255），看不懂 `cut`，被擋的卡會改把最近成交價當頭條，總值回到歐美價分開算。再前一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+**正式站檢查（2026-12-25，PR #298，只有工具，不用部署）：** 照 `docs/SITE_CHECK.md` 跑 `node scripts/site-check.mjs`；標準圖在桌機，不進 git。站上 2 項無障礙問題另開 PR 修，上線前結束代碼會是 1。
+
+**現況：** 正式站 Worker 是 af61e076（見上）。前一版 bd1dd45c（PR #292），再前一版 dfb337e8（PR #293），再前一版 57bf614c（見下方 PR #285）。更早的紀錄：2e30fa65（main b4d39e9，PR #279 航海王與七龍珠台版日本行情＋PR #276 程式已隨同上線，migration 與資料清理尚未執行，2026-12-25 部署，完整版本 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）。**退回用 a80ff861**（main de7fb38，PR #278 首頁點卡置中大視窗，2026-12-24 部署）：`npx wrangler rollback a80ff861-3a60-4196-aa50-d65ad06ffa2e`，沒有 migration，KV 不用清。再前一版 ffe050e5（main dccab54，PR #280 搜尋標點與黑白雙翼英文卡號，2026-12-24 19:07 部署）：`npx wrangler rollback ffe050e5-2905-4c23-84b2-e0bd5843a6b6`，沒有 migration，KV 不用清。再前一版 ac171ca6（main e01cd9c／4b049f5，PR #275 價格隔離修正＋PR #274＋PR #277，同日 17:52 部署，migration `20261224150000_price_reference_exclude_tcgapi.sql` 已套用）：`npx wrangler rollback ac171ca6-798d-4233-a8c0-c8b827421d02`，沒有新 migration，KV 不用清。再前一版 77ed441b（main 7f418a0，PR #271 英文版寶可夢其他版本 ADR 0075，同日 16:36 部署，完整版本 `77ed441b-9876-4393-adc7-c9418a0c316c`）。再前一版 85675984（main 987a11b，PR #267，2026-12-24 09:40 部署）。再前一版 33660b92（main d283870，價格 PR #262、#265，同日 08:26）：`npx wrangler rollback 33660b92-0ab4-4c4a-933f-6b5e559a34e9`，沒有 migration，KV 不用清。再前一版 caf99610（main 1f49b44，PR #250、#261、#230，同日 06:07），舊版會忽略 `others` 與 `us`。再前一版 c86e6d52（PR #259，2026-12-23）：migration 不用退；新版存的邊緣快取最久留 12 小時（ADR 0072）。更早的 4deb1d78（PR #255），看不懂 `cut`，被擋的卡會改把最近成交價當頭條，總值回到歐美價分開算。再前一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **剛上線（2026-12-25 18:51，PR #285，main b79fbb1）：手機、平板、電腦實測修正。** Worker `57bf614c-be2d-48e1-8d91-7bfd2125e57b`，內含 #288 的程式。**退回用** `npx wrangler rollback c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:07 部署，只退掉這次的前端），沒有 migration，KV 不用清。樣式集中在 `look-archive.css` 最後一段與 `look-v2.css` 的兩欄媒體查詢，測試是 `test/device-sweep.test.mjs`。正式站用未登入的 Chromium、WebKit、Firefox 模擬手機、平板、電腦寬度，13 項都通過。**沒測：** 真手機、真平板、真 Safari、登入後的畫面，請用真手機看卡片頁和橫向。已知小問題：320×568 這種很矮的手機，價格略低於第一屏；WebKit 卡圖外框比 Chromium 高 18px（改版前就有）。
 
