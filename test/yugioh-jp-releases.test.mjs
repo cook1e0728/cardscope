@@ -49,12 +49,13 @@ function site({ list = pages.list, packs = pages.packs, details = pages.details,
     } };
 }
 const inTemp = async run => { const cache = mkdtempSync(join(tmpdir(), 'ygo-jp-')); try { await run(cache); } finally { rmSync(cache, { recursive: true, force: true }); } };
-const crawl = (cache, web, extra = {}) => crawlYgoJp({ cache, delay: 0, log: () => {}, ...web, ...extra });
+const crawl = (cache, web, extra = {}) => crawlYgoJp({ cache, delay: 0, today: '2026-12-26', log: () => {}, ...web, ...extra });
 
 test('パック一覧與パック頁：代號、日期、系列名、分類、張數與卡', () => {
   assert.deepEqual(parseYgoJpPacks(pages.list)[1], { pid: '2', date: '2023-02-18', name: 'RARITY COLLECTION', category: 'その他ブースターパック' });
   assert.deepEqual(parseYgoJpPackCards(pages.packs[1]), { count: 1, cards: [{ cid: '4007', name: '青眼の白龍' }] });
-  assert.equal(trimDetail(DETAILS[4007]).includes('關聯卡'), false);
+  assert.equal(trimDetail(DETAILS[4007], '4007').includes('關聯卡'), false);
+  assert.equal(trimDetail(`${DETAILS[4007]}get_image.action?type=2&cid=99&ciid=1&enc=OTHER`, '4007').includes('OTHER'), false, '頁面上別張卡的圖片代碼不收');
 });
 
 test('抓取：中斷後續跑不重抓；寫到一半的最後一行會重抓；新的再版出現時只補那幾張', () => inTemp(async cache => {
@@ -79,7 +80,7 @@ test('抓取：回 200 但不是官方頁面（擋爬蟲）立刻停，不存', 
   assert.deepEqual(readNdjson(join(cache, 'cards.ndjson')), []);
 }));
 
-const input = (over = {}) => ({ packs: parseYgoJpPacks(pages.list), packCards: [2, 1].map(pid => ({ pid: String(pid), ...parseYgoJpPackCards(pages.packs[pid]) })), details: Object.entries(DETAILS).map(([cid, html]) => ({ cid, html: trimDetail(html) })),
+const input = (over = {}) => ({ packs: parseYgoJpPacks(pages.list), packCards: [2, 1].map(pid => ({ pid: String(pid), ...parseYgoJpPackCards(pages.packs[pid]) })), details: Object.entries(DETAILS).map(([cid, html]) => ({ cid, html: trimDetail(html, cid) })),
   cardIdByCid: new Map([['4007', 'yugioh-ygoprodeck-89631139'], ['5000', 'yugioh-ygoprodeck-5']]), ...over });
 
 test('對卡：先用卡片代碼；來源改過代碼的用完全相同而且唯一的英文卡名；其他不收', () => {
@@ -138,11 +139,11 @@ async function ip2() {
   return pg;
 }
 // 假的 PostgREST：只做匯入程式會用到的兩種請求
-const restOver = pg => async (path, { method, body }) => {
+const restOver = pg => async (path, { method, headers, body }) => {
   assert.equal(method, 'POST');
   if (path.startsWith('/rpc/')) return Object.values((await pg.query(`select public.${path.slice(5)}() v`)).rows[0])[0];
-  const [, table, conflict] = path.match(/^\/(\w+)\?on_conflict=([\w,]+)$/), rows = JSON.parse(body), columns = Object.keys(rows[0]).join(',');
-  await pg.query(`insert into public.${table} (${columns}) select ${columns} from jsonb_populate_recordset(null::public.${table}, $1) on conflict (${conflict}) do nothing`, [JSON.stringify(rows)]);
+  const [, table, conflict] = path.match(/^\/(\w+)\?on_conflict=([\w,]+)$/), rows = JSON.parse(body), columns = Object.keys(rows[0]).join(','), merge = headers.Prefer.includes('merge-duplicates');
+  await pg.query(`insert into public.${table} (${columns}) select ${columns} from jsonb_populate_recordset(null::public.${table}, $1) on conflict (${conflict}) do ${merge ? `update set ${Object.keys(rows[0]).map(name => `${name} = excluded.${name}`).join(', ')}` : 'nothing'}`, [JSON.stringify(rows)]);
 };
 const RMAP = `'[{"raw":"Ultra Rare","code":"UR","token":"ur","rank":1},{"raw":"Common","code":"N","token":"n","rank":9},{"raw":"SE","code":"SE","token":"se","rank":2},{"raw":"N","code":"N","token":"n","rank":9}]'::jsonb`;
 // 網站讀第二庫的每一條路：卡牆、篩選與稀有度、系列頁、卡片頁、四種搜尋、sitemap、健康頁、瀏覽鍵，以及整份目錄資料表
@@ -189,13 +190,17 @@ test('寫進第二庫：網站的每條讀取路徑和目錄資料表，匯入�
     assert.deepEqual((await pg.query(`select r.card_number, r.rarity, p.provider_id from yugioh_jp_releases r join tcg_printings p on p.id = r.printing_id`)).rows, [{ card_number: 'RC04-JP001', rarity: 'SE', provider_id: 'jp:4007:2' }], '舊印刷的編號沿用，只對到自己那一次收錄');
     assert.deepEqual((await pg.query(`select count(*) filter (where has_table_privilege('anon', c.oid, 'select'))::int anon, count(*) filter (where c.relrowsecurity)::int rls from pg_class c where c.relname in ('yugioh_jp_packs','yugioh_jp_releases')`)).rows, [{ anon: 0, rls: 2 }]);
     assert.equal((await pg.query(`select count(*)::int n from pg_constraint where confrelid in ('tcg_cards'::regclass,'tcg_printings'::regclass) and conrelid = 'yugioh_jp_releases'::regclass`)).rows[0].n, 0, '沒有外鍵掛到既有表');
+    // 後來才公開卡表的パック：重跑會補上張數與代號
+    await applyReleases(db, { ...data, packs: data.packs.map(pack => pack.pid === '9' ? { ...pack, official_count: 80, codes: ['NEW1'] } : pack) }, quiet);
+    assert.deepEqual((await pg.query(`select official_count, codes from yugioh_jp_packs where pid = '9'`)).rows, [{ official_count: 80, codes: ['NEW1'] }]);
+    assert.deepEqual(await siteView(pg), before);
     // 反證：同一筆資料寫進 tcg_printings，這個比對就會發現
     await pg.exec(`begin; insert into tcg_printings (card_id, series_id, region, language, local_set_code, local_card_number, rarity, source, provider_id) values ('yugioh-ygoprodeck-5','yugioh-ygoprodeck-lob','JP','ja-JP','RC04','RC04-JP002','SR','yugioh-neuron','jp:5000:1')`);
     await assert.rejects(async () => assert.deepEqual(await siteView(pg), before));
     await pg.exec('rollback');
     for (let round = 0; round < 2; round++) { await pg.exec(DOWN); assert.deepEqual(await siteView(pg), before); }
     await pg.exec('create table public.card_other_versions (id int)'); // 主庫才有這張表
-    await assert.rejects(() => pg.exec(UP), /--db ip2/);
+    for (const sql of [UP, DOWN]) { await assert.rejects(() => pg.exec(sql), /--db ip2/); await pg.exec('rollback'); }
   } finally { await pg.close(); }
 });
 

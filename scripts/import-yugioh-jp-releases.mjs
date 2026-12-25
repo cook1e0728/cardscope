@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // 遊戲王日版每次收錄 → 第二庫 cardscope-ip2 的 yugioh_jp_packs、yugioh_jp_releases（supabase/ip2/20261226120000_yugioh_jp_releases.sql）。
 // 用法：node scripts/import-yugioh-jp-releases.mjs --cache <crawl-yugioh-jp-releases 的快取> --cards <站上遊戲王卡片的 JSON：[{ id, nameEn }]> [--out <報告資料夾>] [--apply]
-// 預設只在本機整理與核對，不連資料庫。加 --apply 才寫（要 --env-file=.env.local）：先看容量，再分批新增；重跑不會重複，既有列不改。
+// 預設只在本機整理與核對，不連資料庫。加 --apply 才寫（要 --env-file=.env.local）：先看容量，再分批新增；重跑不會重複，既有的收錄不改，パック資料更新成最新。快取還沒抓完就拒絕寫。
 // 只新增這兩張表，不寫 tcg_series、tcg_printings、tcg_cards，所以網站畫面不會變。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseYgoJpDetail, ygoJpDetailUrl } from '../providers/yugioh-official-jp.mjs';
+import { parseYgoJpDetail, pause, ygoJpDetailUrl } from '../providers/yugioh-official-jp.mjs';
 import { DB_NEAR_LIMIT_BYTES } from '../providers/catalog-core.mjs';
 import { readNdjson } from './crawl-yugioh-jp-releases.mjs';
 
 const BATCH = 500;
+// 一筆收錄連索引實測約 260 位元組（docs/evidence/yugioh-jp-releases-20261226），抓寬一點
+const BYTES_PER_RELEASE = 400;
 const prefixOf = number => String(number).split('-')[0];
 const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rarity ?? ''].join('|');
 
@@ -37,7 +39,7 @@ export function matchCards(source, siteCards) {
  */
 export function buildReleases({ packs, packCards, details, cardIdByCid }) {
   const packByPid = new Map(packs.map(pack => [pack.pid, pack])), listed = new Map(packCards.map(row => [row.pid, row]));
-  const issues = { noCard: [], noRelease: [], noNumber: [], noRarity: [], duplicate: [], dateDiffers: [], unknownPack: [], missingInDetail: [], extraInDetail: [], sharedNumber: [] };
+  const issues = { noCard: [], noRelease: [], noNumber: [], noRarity: [], noImage: [], duplicate: [], dateDiffers: [], unknownPack: [], missingInDetail: [], extraInDetail: [], sharedNumber: [] };
   const all = new Map(), nameByCid = new Map(), cidsByPid = new Map();
   for (const { cid, html } of new Map(details.map(row => [row.cid, row])).values()) {
     const detail = parseYgoJpDetail(html), rows = [...detail.printings, ...detail.unnumbered];
@@ -46,13 +48,14 @@ export function buildReleases({ packs, packCards, details, cardIdByCid }) {
     for (const row of rows) {
       const release = { card_id: cardIdByCid.get(cid) ?? null, cid: Number(cid), pid: row.pid, ciid: Number(row.ciid), card_number: row.number, rarity: row.rarity, enc: detail.images.get(row.ciid) ?? null };
       const key = keyOf(release);
-      if (all.has(key)) { issues.duplicate.push({ cid, pid: row.pid, number: row.number, rarity: row.rarity }); continue; }
+      if (all.has(key)) { issues.duplicate.push({ cid, pid: row.pid, number: row.number, rarity: row.rarity, label: row.rarityLabel }); continue; }
       all.set(key, release);
       cidsByPid.set(row.pid, (cidsByPid.get(row.pid) || new Set()).add(cid));
       const pack = packByPid.get(row.pid);
       if (!pack) issues.unknownPack.push({ cid, pid: row.pid, packName: row.packName, date: row.date, number: row.number });
       else if (pack.date !== row.date) issues.dateDiffers.push({ cid, pid: row.pid, packDate: pack.date, rowDate: row.date });
       if (!row.number) issues.noNumber.push({ cid, name: detail.name, pid: row.pid, pack: row.packName, date: row.date });
+      if (!release.enc) issues.noImage.push({ cid, name: detail.name, pid: row.pid, ciid: row.ciid });
       if (!row.rarity) issues.noRarity.push({ cid, name: detail.name, pid: row.pid, number: row.number });
     }
   }
@@ -92,13 +95,14 @@ export function buildReleases({ packs, packCards, details, cardIdByCid }) {
   };
 }
 
-/** 寫第二庫：先看容量，再新增兩張表。衝突的列略過（既有列不改），最後用筆數核對。 */
+/** 寫第二庫：先看容量，再寫兩張表。收錄只新增；パック重跑時更新（後來才公開卡表的張數與代號要補上）。 */
 export async function applyReleases(db, { packs, releases }, { log = console.log } = {}) {
   const size = Number(await db('/rpc/cardscope_db_size_bytes', { method: 'POST', body: '{}' }));
-  if (!(size > 0) || size >= DB_NEAR_LIMIT_BYTES) throw new Error(`DB_SIZE_BLOCKED:${size}`);
-  for (const [path, rows, conflict] of [['/yugioh_jp_packs', packs, 'pid'], ['/yugioh_jp_releases', releases, 'cid,pid,ciid,card_number,rarity']]) {
+  if (!(size > 0) || size + releases.length * BYTES_PER_RELEASE >= DB_NEAR_LIMIT_BYTES) throw new Error(`DB_SIZE_BLOCKED:${size}`);
+  for (const [path, rows, conflict, onConflict] of [['/yugioh_jp_packs', packs, 'pid', 'merge'], ['/yugioh_jp_releases', releases, 'cid,pid,ciid,card_number,rarity', 'ignore']]) {
     for (let index = 0; index < rows.length; index += BATCH) {
-      await db(`${path}?on_conflict=${conflict}`, { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(rows.slice(index, index + BATCH)) });
+      await db(`${path}?on_conflict=${conflict}`, { method: 'POST', headers: { Prefer: `resolution=${onConflict}-duplicates,return=minimal` }, body: JSON.stringify(rows.slice(index, index + BATCH)) });
+      await pause(200); // 網站同時在讀第二庫，寫慢一點
     }
     log(`${path} 已送出 ${rows.length} 筆`);
   }
@@ -125,6 +129,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(join(arg('--out'), 'issues.json'), JSON.stringify(result.issues, null, 1));
   }
   if (process.argv.includes('--apply')) {
+    const unfetched = result.issues.missingInDetail.filter(row => !row.fetched).length, unread = result.completeness.filter(row => row.official == null && row.actual).length;
+    if (unfetched || unread) throw new Error(`快取還沒抓完：${unfetched} 張卡、${unread} 個パック，先跑完 crawl-yugioh-jp-releases.mjs`);
     const { createDb } = await import('./background-job.mjs'), { ip2Db } = await import('../providers/supabase-client.mjs');
     await applyReleases(ip2Db(createDb()), result);
   }
