@@ -19,7 +19,8 @@ const NO_PRICE='沒有[^\\n]{0,6}價格|暫不顯示參考價';
 // ready：等到這個元素才開始判斷；must：[說明, 在頁面內執行的條件]
 const wallPriced=['至少一張卡有價格',()=>[...document.querySelectorAll('#cards .card-pricing')].some(e=>/[$¥€]\s?\d/.test(e.innerText))];
 const cards=n=>[`至少 ${n} 張卡`,n=>document.querySelectorAll('#cards .card').length>=n,n];
-const detail=text=>({ready:'#detail .detail-flow:not(.detail-preview)',must:[[`是「${text}」這張卡`,text=>document.querySelector('#detail').innerText.includes(text),text],['有價格或明確的無價格說明',re=>{const t=document.querySelector('#detail [data-price-headline]')?.innerText||'';return /[$¥€]\s?\d/.test(t)||new RegExp(re).test(t)},NO_PRICE],['卡圖有顯示',()=>[...document.querySelectorAll('#detail .detail-visual img')].some(i=>i.naturalWidth&&i.offsetWidth)]]});
+// 卡牆載完才會出現上一張／下一張那一列，所以卡片頁也要等卡牆
+const detail=text=>({ready:'body:has(#cards .card) #detail .detail-flow:not(.detail-preview)',must:[[`是「${text}」這張卡`,text=>document.querySelector('#detail').innerText.includes(text),text],['有價格或明確的無價格說明',re=>{const t=document.querySelector('#detail [data-price-headline]')?.innerText||'';return /[$¥€]\s?\d/.test(t)||new RegExp(re).test(t)},NO_PRICE],['卡圖有顯示',()=>[...document.querySelectorAll('#detail .detail-visual img')].some(i=>i.naturalWidth&&i.offsetWidth)]]});
 const PAGES={
   home:{name:'首頁',url:'/',ready:'.ms-toc-thumb',must:[['本彈大獎有卡',()=>document.querySelectorAll('.prize-foot button').length>0],['頁面上有價格',()=>/NT\$\s?\d/.test(document.querySelector('main').innerText)]]},
   all:{name:'寶可夢全部卡片',url:'/?game=pokemon&region=JP&view=all',ready:'#cards .card',must:[cards(40),wallPriced]},
@@ -179,10 +180,10 @@ async function main(argv){
       await p.goto(base+P.url,{waitUntil:'load',timeout:45_000});
       const slow=await ready(p,P.ready);if(slow)add('沒有載完',[slow]);
       for(const [label,test,arg] of P.must)if(!await p.evaluate(test,arg).catch(()=>false))add('關鍵內容',['缺少：'+label]);
-      const file=path.join(OUT,`${id}-${s.width}-${s.theme}-${s.engine}.png`);
+      const file=path.join(OUT,`${id}-${s.width}-${s.theme}-${s.engine}${s.again?'-retry':''}.png`);
       await toEdge(p,'top');add('固定列蓋住按鈕',await p.evaluate(covered,'top'));
       await p.screenshot({path:file,animations:'disabled'});
-      const layout=file.replace('.png','-layout.png');await p.screenshot({path:layout,animations:'disabled',caret:'hide',mask:MASK.filter(m=>s.width>=1000||!P.ready.startsWith('#detail')||m.startsWith('#detail')||m.startsWith('[data-price')).map(m=>p.locator(m))/* 手機的卡片頁蓋住卡牆，遮底下的卡會連卡片頁一起塗掉 */});
+      const layout=file.replace('.png','-layout.png');await p.screenshot({path:layout,animations:'disabled',caret:'hide',mask:MASK.filter(m=>s.width>=1000||!P.ready.includes('#detail')||m.startsWith('#detail')||m.startsWith('[data-price')).map(m=>p.locator(m))/* 手機的卡片頁蓋住卡牆，遮底下的卡會連卡片頁一起塗掉 */});
       const axeOn=s.engine==='chromium'&&s.width!==768,first=axeOn?await runAxe(p):[];
       await sweepDown(p);await ready(p,P.ready);await toEdge(p,'bottom');
       add('固定列蓋住按鈕',await p.evaluate(covered,'bottom'));
@@ -224,15 +225,16 @@ async function main(argv){
   const tiles=p=>p.evaluate(()=>[...document.querySelectorAll('#cards .card')].map(c=>({no:c.querySelector('.card-no').innerText.trim(),name:c.querySelector('h3').innerText.trim(),rarity:c.querySelector('.card-rarity').innerText.trim(),printing:new URL(c.querySelector('.card-open-hit').href).searchParams.get('printing')})));
   const shownCard=p=>p.evaluate(()=>({name:document.querySelector('#detail h2').innerText.trim(),facts:(document.querySelector('#detail .detail-key-facts,#detail .dkf,#detail .card-identity')?.innerText||'').replace(/\s+/g,' '),printing:new URLSearchParams(location.search).get('printing')}));
   async function checkOp(s,id){
-    const p=await newPage(s),file=path.join(OUT,`${id}-${s.width}-${s.engine}.png`);let bad=[];
+    const p=await newPage(s),file=path.join(OUT,`${id}-${s.width}-${s.engine}${s.again?'-retry':''}.png`);let bad=[];
     try{try{await OPS[id][1](p)}catch(e){bad.push({check:'操作',detail:`${OPS[id][0]}：${e.message.split('\n')[0].slice(0,400)}`})}
       await p.screenshot({path:file}).catch(()=>{});return {bad:[...bad,...p.log],file}}finally{await p.close().catch(()=>{})}
   }
 
   // ---------- 標準圖比對：在空白分頁用 canvas 比，不另外裝比圖套件 ----------
   // shortcut: 只比第一個畫面；下方內容每天變，要比更下面時先決定哪些區塊固定
+  const refOf=file=>path.join(BASELINE,path.basename(file).replace(/(-retry)?-layout/,''));
   async function layoutDiff(s,file){
-    const ref=path.join(BASELINE,path.basename(file).replace('-layout',''));if(!fs.existsSync(ref))return null;
+    const ref=refOf(file);if(!fs.existsSync(ref))return null;
     const data=f=>'data:image/png;base64,'+fs.readFileSync(f,'base64');
     const p=await s.ctx.newPage();
     try{return await p.evaluate(async([a,b])=>{const load=async u=>{const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;const x=c.getContext('2d');x.drawImage(i,0,0);return {w:i.width,h:i.height,d:x.getImageData(0,0,i.width,i.height).data}};
@@ -241,14 +243,14 @@ async function main(argv){
       return {ratio:n/(x.w*x.h),top,bottom}},[data(ref),data(file)])}finally{await p.close()}
   }
   async function runCheck(s,id){
-    const op=id.startsWith('op-'),once=async()=>{const r=op?await checkOp(s,id):await checkPage(s,id);if(r.layout){const d=await layoutDiff(s,r.layout);r.noRef=!d;if(d?.ratio>.015)r.bad.push({check:'版面和標準圖不同',detail:`${(d.ratio*100).toFixed(1)}% 的畫面，位置 y ${d.top}～${d.bottom}`})}return r};
+    const op=id.startsWith('op-'),once=async()=>{const r=op?await checkOp(s,id):await checkPage(s,id);if(r.layout&&!opt['update-baseline']){const d=await layoutDiff(s,r.layout);r.noRef=!d;if(d?.ratio>.015)r.bad.push({check:'版面和標準圖不同',detail:`${(d.ratio*100).toFixed(1)}% 的畫面，位置 y ${d.top}～${d.bottom}`})}return r};
     const guard=f=>Promise.race([f(),sleep(Math.max(1000,Math.min(100_000,HARD_STOP_MS-(Date.now()-t0))),null,{ref:false}).then(async()=>{for(const p of s.ctx.pages().slice(1))p.close().catch(()=>{});throw new Error('時間到還沒檢查完')})]).catch(e=>({bad:[{check:'開不起來',detail:e.message.split('\n')[0].slice(0,200)}]}));
-    const t=Date.now();R.checked++;s.fresh=false;let r=await guard(once),verdict={problems:[],flaky:[]};
+    const t=Date.now();R.checked++;s.fresh=s.again=false;let r=await guard(once),verdict={problems:[],flaky:[]};
     if(r.bad.length&&late())R.toolErrors.push(`${s.name}/${id}：時間到，失敗後沒有重跑：${r.bad.map(x=>x.check+' '+x.detail).join('；').slice(0,300)}`);
-    else if(r.bad.length&&!stopped){s.fresh=r.bad.some(x=>!/版面|溢出|蓋住/.test(x.check));const again=await guard(once);verdict=classify(r.bad,again.bad);r=again}
+    else if(r.bad.length&&!stopped){s.fresh=r.bad.some(x=>!/版面|溢出|蓋住/.test(x.check));s.again=true;const firstShot=r.file,again=await guard(once);verdict=classify(r.bad,again.bad);if(!verdict.problems.length&&firstShot)for(const x of verdict.flaky)if(r.bad.includes(x))x.shot=firstShot;r=again}
     console.error(`  ${s.name}/${id} ${((Date.now()-t)/1000).toFixed(1)} 秒${verdict.problems.length||r.a11y?.problems.length?'　有問題':verdict.flaky.length?'　偶發':''}`);
     const tag={page:op?OPS[id][0]:PAGES[id].name,width:s.width,engine:s.engine,theme:s.theme,shot:r.file};
-    for(const k of ['problems','flaky'])R[k].push(...[...verdict[k],...(r.a11y?.[k]||[])].map(x=>({...x,...tag})));
+    for(const k of ['problems','flaky'])R[k].push(...[...verdict[k],...(r.a11y?.[k]||[])].map(x=>({...tag,...x})));
     if(r.noRef)R.undecided.push(`${tag.page}｜${s.width}｜${s.engine}${s.theme==='dark'?'｜深色':''}`);
     if(r.layout&&!r.bad.some(x=>x.check!=='版面和標準圖不同'))shots.push(r.layout);
   }
@@ -273,7 +275,7 @@ async function main(argv){
     }}));
   }finally{if(!stopped)await cleanup()}
   if(stopped)return new Promise(()=>{}); // 由上面的中斷處理收尾並結束
-  if(opt['update-baseline']){fs.mkdirSync(BASELINE,{recursive:true});for(const f of shots)fs.copyFileSync(f,path.join(BASELINE,path.basename(f).replace('-layout','')));console.error(`標準圖更新 ${shots.length} 張：${BASELINE}`)}
+  if(opt['update-baseline']){fs.mkdirSync(BASELINE,{recursive:true});for(const f of shots)fs.copyFileSync(f,refOf(f));console.error(`標準圖更新 ${shots.length} 張：${BASELINE}`)}
   Object.assign(R,{seconds:Math.round((Date.now()-t0)/1000),thirdParty:[...R.thirdParty],blockedWrites:[...R.blockedWrites]});
   const text=summarize(R);fs.writeFileSync(path.join(OUT,'summary.md'),text);fs.writeFileSync(path.join(OUT,'result.json'),JSON.stringify({exitCode:exitCode(R),...R},null,1));
   for(const old of fs.readdirSync(path.join(HOME,'runs')).filter(d=>/^\d{8}-\d{6}-\d+$/.test(d)).sort().slice(0,-KEEP_RUNS))fs.rmSync(path.join(HOME,'runs',old),{recursive:true,force:true});

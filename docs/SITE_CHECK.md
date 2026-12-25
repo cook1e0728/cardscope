@@ -65,4 +65,4 @@ node scripts/site-check.mjs --update-baseline                 # 全部
 node scripts/site-check.mjs --only=light/home --update-baseline # 只更新首頁
 ```
 
-這會用當次的畫面覆蓋標準圖；當次有其他問題的頁面（無障礙除外）不會存。更新後打開幾張看一下，不要把壞掉的畫面存成標準。
+這會用當次的畫面覆蓋標準圖，更新時不做版面比對；當次有其他問題的頁面（無障礙除外）不會存。更新後打開幾張看一下，不要把壞掉的畫面存成標準。
