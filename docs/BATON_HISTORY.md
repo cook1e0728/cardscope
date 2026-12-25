@@ -2,6 +2,13 @@
 
 只供查歷史，不用在開工時讀。內容是當時的狀態。
 
+## 整站美術第二批與遊戲王編號排序（2026-12-25，PR #295＋#297，從 AGENT_BATON 搬出）
+**剛上線（2026-12-25 22:44，PR #295＋#297，main d765b57）：整站美術第二批（站長選的三題）＋遊戲王單一系列照印製卡號排。** Worker `af61e076-6b57-4a73-a8b6-5fc588229565`。**退回用** `npx wrangler rollback bd1dd45c-6387-413a-a128-f4f07da82883`，沒有 migration、沒有改資料，KV 不用清。測試 `test/uiux-batch-2.test.mjs`、`test/yugioh-series-order.test.mjs`。
+- 手機系列頁、收藏頁：篩選一排可左右滑（`#cardToolRow.slide-row`、`slideHints()`）；首頁本彈大獎改寶箱鈕，記下目前分頁的版本與系列；行情頁日本行情排最前，讀不到時歐美參考價照常。首頁參考價連結到 `#trendsSection`，內容晚到由 `keepAligned()` 重新對齊。
+- 遊戲王單一系列的編號、稀有度排序用卡牆顯示的印刷（`seriesWallPrinting()`，快取鍵多 `order=`）；首頁目次無圖格深灰；代理卡圖失敗改說「圖片暫時讀不到，請重新整理」。
+- 正式站驗收（未登入，Chromium、WebKit、Firefox，寬 390／1440，淺色全看、深色抽查）：篩選列、寶箱、行情、Esc 順序、遊戲王 LOB／GLVI 升降冪與載入更多、寶可夢 M7、無圖格、圖片失敗說法、主要頁面都通過；RA01 日版頁面上看不到，改用 API 驗，順序正確。**沒測：** 真手機、真 Safari、登入後的畫面。
+- 驗收時看到、上一版就有、沒有修：遊戲王系列都標成美版，網址帶 `region=JP` 會被換成美版，頁面看不到日版卡牆；要不要開放由站長決定。
+
 ## 整站美術第一批（2026-12-25，PR #292，從 AGENT_BATON 搬出）
 **剛上線（2026-12-25 21:15，PR #292，main 583e46d）：整站美術第一批，10 項明確問題。** Worker `bd1dd45c-6387-413a-a128-f4f07da82883`。**退回用** `npx wrangler rollback dfb337e8-2e05-4822-8e1d-79a2d128dff6`，沒有 migration、沒有改資料，KV 不用清。樣式在 `look-archive.css` 最後一段，測試 `test/uiux-batch-1.test.mjs`。
 - 預設排序：寶可夢、遊戲王「全部卡片」改最新發布；單一系列依編號；沒鎖系列的搜尋照伺服器相關度（新選項「最相關」）。使用者選過或網址有 `sort` 才算選過（`cardFilters.sortChosen`），預設不寫進網址。其他遊戲的卡沒有發售日，維持依編號。`release-desc` 第一頁加進 KV 與 `scripts/warm-cache.mjs` 預熱。
