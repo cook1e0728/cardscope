@@ -3957,7 +3957,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             limit,
             offset,
             // 遊戲王單一系列改照印製卡號排：換一把鍵，舊順序的快取不會和新順序的下一頁接在一起
-            order: requestedGame === 'yugioh' && seriesId ? 'printed' : null
+            order: requestedGame === 'yugioh' && seriesId ? 'printed-2' : null
           });
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;

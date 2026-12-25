@@ -253,7 +253,7 @@ export function rarityDisplayLabel(game, value) {
 }
 
 export function browseRarityRank(game, value) {
-  return normalizeRarityRank(game, value);
+  return normalizeRarityRank(game, rarityDefinition(game)?.rankAs?.[value] ?? value);
 }
 
 export function browseValues(card, printings, key) {

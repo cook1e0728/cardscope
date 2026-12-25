@@ -173,6 +173,13 @@
         "CR": ["Collector's Rare", "Collectors Rare"],
         "PSR": ["Prismatic Secret Rare"]
       },
+      "rankAsNoteZh": "日版代碼排在哪個稀有度那一階，只用來排序，不合併名稱、篩選或搜尋。依據：官方資料庫 https://www.db.yugioh-card.com/yugiohdb/ 日文、英文頁共用的稀有度編號（rid，2026-12-25 查）；帶 P／KC／M 的看官方名稱裡的原本稀有度，單獨的 P、KC、M 是普卡加工（https://yugipedia.com/wiki/Normal_Parallel_Rare）。20th SE、10000 SE 查不到高低依據，不排。",
+      "rankAs": {
+        "QCSE": "QCSR", "HR": "Ghost Rare", "PSE": "PSR", "EXSE": "Platinum Secret Rare", "P+EXSE": "Platinum Secret Rare", "UL": "Ultimate Rare",
+        "SE": "Secret Rare", "P+SE": "Secret Rare", "M+SE": "Secret Rare", "PG": "Premium Gold Rare", "GSE": "Gold Secret Rare", "GR": "Gold Rare", "M+GR": "Gold Rare",
+        "UR": "Ultra Rare", "P+UR": "Ultra Rare", "KC+UR": "Ultra Rare", "M+UR": "Ultra Rare", "SR": "Super Rare", "P+SR": "Super Rare",
+        "R": "Rare", "KC+R": "Rare", "N": "Common", "P": "Common", "KC": "Common", "M": "Common"
+      },
       "highToLow": [
         ["QCSR", "Quarter Century Secret Rare", "Quarter Century Rare"],
         ["Starlight Rare"],

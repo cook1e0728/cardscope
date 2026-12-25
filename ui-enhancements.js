@@ -3826,6 +3826,8 @@ function setManageMenu(open,focusFirst){
   const menu=$('collMenu'),button=$('collManageBtn');if(!menu||!button)return;
   menu.hidden=!open;button.setAttribute('aria-expanded',String(open));
   const scrim=document.querySelector('[data-coll-menu-scrim]');if(scrim)scrim.hidden=!open;
+  // 開側板時按鈕會換到左邊，靠右對齊的下拉會超出畫面，改從按鈕左緣展開
+  menu.classList.remove('from-left');menu.classList.toggle('from-left',menu.getBoundingClientRect().left<0);
   // ≤760px 是底部抽屜（look-v2.css），不用捲；桌機下拉若超出視窗才捲到可見
   if(open&&!matchMedia('(max-width:760px)').matches)menu.scrollIntoView({block:'nearest'});
   if(open&&focusFirst)manageItems()[0]?.focus();
@@ -3879,7 +3881,7 @@ async function copyMissingCards(){
     let offset=reuse?browse.offset:0,hasMore=reuse?Boolean(browse.hasMore):true,pages=0,total=Number(browse.total)||seriesTotals.get(targetSeries)||0;
     while(hasMore&&pages<30){
       pages++;
-      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset),...(targetGame==='yugioh'?{order:'printed'}:{})});
+      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset),...(targetGame==='yugioh'?{order:'printed-2'}:{})});
       const response=await fetch('/api/cards?'+params),body=await response.json();
       if(!response.ok)throw Error(body.error||t('載入失敗'));
       const batch=(body.data||[]).filter(c=>c.game===targetGame);
