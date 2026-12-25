@@ -52,5 +52,5 @@ test('日版／台版寶可夢卡借用英文版圖時標「英文版卡圖」�
   assert.equal(run({ game: 'pokemon', region: 'US' }, en), false);
   assert.equal(run({ game: 'pokemon', region: 'JP' }, 'https://www.pokemon-card.com/assets/x.jpg'), false);
   assert.equal(run({ game: 'onepiece', region: 'JP' }, en), false);
-  assert.match(ui, /options\.englishStandIn\?`<span class="card-lang-note"/);
+  assert.match(ui, /options\.englishStandIn\?`<span class="badge card-lang-note"/);
 });

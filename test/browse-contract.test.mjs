@@ -76,11 +76,14 @@ test('card image falls back to the other versions before showing 圖片待補',(
   const standIn=h.run("resilientImage(null,'測試卡','圖片待補',{fallbacks:['/tw.png','/en.png']})");
   assert.match(standIn,/<img src="\/tw\.png"/);
   assert.match(standIn,/data-fallbacks="\[&quot;\/en\.png&quot;\]"/);
-  assert.match(standIn,/其他版本卡圖/);
+  assert.doesNotMatch(standIn,/其他版本卡圖/,'說明不疊在卡圖上');
+  assert.match(h.run("cardImageNote(null,{fallbacks:['/tw.png','/en.png']})"),/title="[^"]+">其他版本卡圖</);
+  assert.equal(h.run("cardImageNote('/x.png')"),'','本卡自己的圖不標');
+  assert.equal(h.run("cardImageNote(null)"),'','沒有圖就沒有來源可標');
   assert.match(h.run("resilientImage(null,'測試卡','圖片待補')"),/<b>圖片待補<\/b>/);
   assert.match(h.run("resilientImage('/x.png','測試卡','圖片待補')"),/<b>測試卡<\/b><small>圖片待補<\/small>/);
   assert.match(h.run("resilientImage('/x.png','','圖片待補')"),/<b>圖片待補<\/b><small>圖片待補<\/small>/);
-  assert.match(h.run("resilientImage('https://product-images.tcgplayer.com/fit-in/400x400/1.jpg','測試卡','圖片待補')"),/TCGplayer 卡圖/);
+  assert.match(h.run("cardImageNote('https://product-images.tcgplayer.com/fit-in/400x400/1.jpg')"),/title="[^"]+">TCGplayer 卡圖</);
 });
 
 test('card detail prefers provider high-resolution images before thumbnails',()=>{

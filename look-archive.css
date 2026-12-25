@@ -4846,3 +4846,51 @@ html.look-clean .series-band-filter:placeholder-shown{text-overflow:ellipsis}
   html.look-clean:is(:lang(en),:lang(ja)) body[data-view] header.top .nav .px-ic:not(#_#_){display:none}
   html.look-clean:is(:lang(en),:lang(ja)) body[data-view] header.top .nav button:not(#_#_){padding-inline:6px}
 }
+
+/* ===== 整站美術第一批（2026-12-25） ===== */
+/* 異圖、卡圖來源標籤放在卡圖外的標籤列（以前疊在圖上，蓋住費用和卡片下緣） */
+html.look-clean body[data-view] .cards .card .card-flags .badge{white-space:normal}
+html.look-clean .detail-position .card-lang-note{display:inline-block;margin-left:8px;padding:2px 8px;background:var(--bv-well);color:var(--bv-ink);font-size:13px;font-weight:600}
+/* 遊戲王沒有印製卡號時顯示完整的 8 位密碼：放不下就讓稀有度換到下一行，不截斷卡號 */
+html.look-clean body[data-view] .cards .card:not(.card-list) .meta:not(#_#_){flex-wrap:wrap}
+html.look-clean body[data-view] .cards .card:not(.card-list) .card-no:not(#_#_){flex:none;max-width:100%}
+/* 首頁熱門卡片的小圖太小，放不下「圖片待補」：沒有圖時只留一個素色卡框 */
+html.look-clean body[data-view="landing"] :is(.ms-toc-thumb,.ms-cast-art) .image-fallback:not(#_#_){padding:0;background:#38342E!important;box-shadow:inset 0 0 0 1px #6B645A}
+html.look-clean body[data-view="landing"] :is(.ms-toc-thumb,.ms-cast-art) .image-fallback>*{display:none}
+/* 首頁收藏冊 0 張：自成一列橫排，不和本彈大獎等高，才不會中間空一大塊 */
+@media (min-width:761px){
+  html.look-clean body[data-view="landing"] #homeRails .bento-grid:has(.binder-empty) .bento-binder{flex-direction:row;align-items:center;gap:24px}
+  html.look-clean body[data-view="landing"] #homeRails .bento-binder:has(.binder-empty) .binder-empty{flex:1;min-width:0}
+  html.look-clean body[data-view="landing"] #homeRails .bento-binder:has(.binder-empty) .btn-mag{flex:none;width:auto;margin:0}
+}
+@media (min-width:761px) and (max-width:1099px){
+  html.look-clean body[data-view="landing"] #homeRails .bento-grid:has(.binder-empty) :is(.bento-movers,.bento-binder){grid-column:1/-1}
+}
+@media (min-width:1100px){
+  html.look-clean body[data-view="landing"] #homeRails .bento-grid:has(.binder-empty) .bento-binder{grid-area:2/1/3/13}
+  html.look-clean body[data-view="landing"] #homeRails .bento-grid:has(.binder-empty) .bento-prizes{grid-area:3/1/4/13}
+}
+/* 未登入的帳號視窗：右上關閉鈕、同步碼入口 */
+.account-menu-close{position:absolute;top:6px;right:6px;margin:0}
+.account-menu-who{padding-right:36px}
+.account-menu-code{flex:1 1 100%;min-height:44px;padding:0;border:0;background:none;color:var(--bv-ink);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.account-menu-code:focus-visible{outline:2px solid var(--bv-ink);outline-offset:-2px}
+/* 收藏頁空狀態的去背兔子：不加框 */
+html.look-clean body[data-view] .coll-empty img{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+/* 選系列、篩選收藏：收合朝下，展開朝上 */
+.side-sheet-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* 載入失敗：說明和重試放在卡牆原位 */
+html.look-clean body[data-view] .cards-state.error{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 20px}
+/* 側欄系列清單：沒有封面圖的系列放深色代碼小磚，和有圖的對齊 */
+html.look-clean #sideNav .series-band:has(.band-tile-art img) .band-tile:has(.band-tile-art.is-type){grid-template-columns:40px minmax(0,1fr) auto}
+html.look-clean #sideNav .series-band:has(.band-tile-art img) .band-tile-art.is-type:before{content:attr(data-code);grid-column:1;grid-row:1/3;align-self:center;display:grid;place-items:center;box-sizing:border-box;width:40px;height:40px;max-width:none;padding:2px;overflow:hidden;border-radius:6px;background:#22201D;color:#FFFDF8;font-size:12px;font-weight:700;line-height:1.1;letter-spacing:0;text-align:center;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px var(--bv-line)}
+html.look-clean #sideNav .series-band:has(.band-tile-art img) .band-tile-art.is-text:before{content:"—"}
+html.look-clean #sideNav .series-band:has(.band-tile-art img) .band-tile:has(.is-type) .band-tile-name{grid-column:2/4}
+html.look-clean #sideNav .series-band:has(.band-tile-art img) .band-tile:has(.is-type) .band-tile-code{grid-column:2}
+html.look-clean #sideNav .series-band:has(.band-tile-art img) .band-tile:has(.is-type) .band-tile-flag{grid-column:3;grid-row:2;justify-self:end}
+/* 行情頁手機、平板：卡名固定兩行、前後金額各一行、漲跌幅與差額各一行，同一列的色帶才會對齊 */
+@media (max-width:1199px){
+  html.look-clean body[data-view="market"] #trendsSection .trend-card-head b:not(#_#_){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-height:2.7em;overflow:hidden;line-height:1.35}
+  html.look-clean body[data-view="market"] #trendsSection .trend-card-number:not(#_#_){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html.look-clean body[data-view] #trendsSection:not(#_#_):not(#_#_) :is(.mv-price,.mv-band){flex-flow:column nowrap;align-items:flex-start}
+}

@@ -4,7 +4,7 @@
   const PAGE_SIZE=typeof CARDS_PAGE_SIZE==='number'?CARDS_PAGE_SIZE:48;
   const allowedGames=new Set(['all','pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw','union-arena']);
   const allowedRegions=new Set(['all','JP','TW','US','CN','KR','ASIA']);
-  const allowedSorts=new Set(['number-asc','number-desc','rarity-desc','rarity-asc','price-asc','price-desc','release-desc']);
+  const allowedSorts=new Set(['number-asc','number-desc','rarity-desc','rarity-asc','price-asc','price-desc','release-desc','relevance']);
   const allowedPrices=new Set(['all','priced','unpriced']);
   const SITE_VIEWS=['about','privacy','collection','market','list'];
   let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
@@ -72,7 +72,7 @@
       listIds:clean(params.get('ids')),
       rarity:clean(params.get('rarity'))||'all',
       price:allowedPrices.has(clean(params.get('price')))?clean(params.get('price')):'all',
-      sort:allowedSorts.has(clean(params.get('sort')))?clean(params.get('sort')):'number-asc',
+      sort:allowedSorts.has(clean(params.get('sort')))?clean(params.get('sort')):'',
       query:clean(params.get('q')),
       illustrator:clean(params.get('illustrator')),
       card:clean(params.get('card')),
@@ -88,14 +88,14 @@
   const searchScope=q=>q&&game!=='all'?{game:'all',series:'',region:'all'}:{};
   function urlFor(overrides={}){
     const curSearch=typeof location!=='undefined'?new URLSearchParams(location.search):null;
-    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??cardFilters?.sort??'number-asc',activeIllustrator=typeof activeSearch!=='undefined'&&activeSearch?.illustrator?clean(activeSearch.illustrator):'',illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':clean(node('q')?.value)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
+    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??(cardFilters?.sortChosen?cardFilters.sort:''),activeIllustrator=typeof activeSearch!=='undefined'&&activeSearch?.illustrator?clean(activeSearch.illustrator):'',illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':clean(node('q')?.value)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
     const listType=overrides.listType!==undefined?clean(overrides.listType):clean(curSearch?.get('t')),listIds=overrides.listIds!==undefined?clean(overrides.listIds):clean(curSearch?.get('ids'));
     if(selectedGame&&selectedGame!=='all')params.set('game',selectedGame);
     if(region&&region!=='all')params.set('region',region);
     if(series)params.set('series',series);
     if(rarity&&rarity!=='all')params.set('rarity',rarity);
     if(price&&price!=='all')params.set('price',price);
-    if(sort&&sort!=='number-asc')params.set('sort',sort);
+    if(sort)params.set('sort',sort);
     if(illustrator)params.set('illustrator',illustrator);
     else if(query)params.set('q',query);
     if(view)params.set('view',view);
@@ -244,9 +244,9 @@
       const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
       if(ownSeries?.region&&state.region!=='all'&&state.region!==ownSeries.region)state.region=ownSeries.region;
       if(node('browseRegion'))node('browseRegion').value=state.region!=='all'?state.region:ownSeries?.region||'all';
-      cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort;
+      cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort||'number-asc';cardFilters.sortChosen=Boolean(state.sort);
       if(node('priceFilter'))node('priceFilter').value=state.price;
-      if(node('cardSort'))node('cardSort').value=state.sort;
+      if(node('cardSort'))node('cardSort').value=cardFilters.sort;
       if(node('q'))node('q').value=state.illustrator||state.query;
       if(node('heroQ'))node('heroQ').value=state.illustrator||state.query;
       if(typeof siteView!=='undefined')siteView=SITE_VIEWS.includes(state.view)?state.view:'';
@@ -262,6 +262,8 @@
       if(state.game!=='all'&&state.rarity&&state.rarity!=='all'&&cardFilters.rarity!==state.rarity){cardFilters.rarity=state.rarity;if(node('rarityFilter'))node('rarityFilter').value=state.rarity;if(typeof loadCardsPage==='function')await loadCardsPage(true);await waitFor(()=>!browse?.loading).catch(()=>{})}
       while(move===moves&&state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
       if(move!==moves)return;
+      // 首頁重畫時還沒在搜尋，「最相關」會被換掉；網址指定的排序在搜尋前再套一次
+      if(state.sort){cardFilters.sort=state.sort;cardFilters.sortChosen=true}
       if(state.illustrator&&typeof window.search==='function')await window.search('',false,{illustrator:state.illustrator});
       else if(state.query&&typeof window.search==='function')await window.search();
       if(move!==moves)return;

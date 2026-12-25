@@ -321,7 +321,8 @@ test('sort menu: Pokemon gets a reference-price sort, other games keep the buyba
   const run = (game, hasPrices) => {
     const options = ['number-asc', 'price-asc', 'price-desc'].map(value => ({ value, hidden: true, disabled: true, textContent: '' })), sort = { options, value: 'price-desc' };
     const filter = { closest: () => ({ hidden: true }) }, note = { hidden: false }, cardFilters = { price: 'all', sort: 'price-desc' };
-    const context = vm.createContext({ t: tStub, game, verifiedPrices: { size: hasPrices ? 3 : 0 }, cardFilters, $: id => ({ priceFilter: filter, cardSort: sort, priceNote: note })[id] });
+    const context = vm.createContext({ t: tStub, game, browse: { seriesId: '' }, verifiedPrices: { size: hasPrices ? 3 : 0 }, cardFilters, $: id => ({ priceFilter: filter, cardSort: sort, priceNote: note })[id] });
+    vm.runInContext(slice(html, 'const DATED_GAMES', 'function invalidateBrowseRequest'), context);
     vm.runInContext(slice(html, 'function syncPriceControls()', 'function clearProduct'), context);
     vm.runInContext('syncPriceControls()', context);
     return { options, cardFilters, note };
@@ -398,6 +399,7 @@ test('sort menu: a Pokemon series with no reference prices falls back to number 
   const note = { hidden: true, textContent: '' }, options = ['number-asc', 'price-asc', 'price-desc'].map(value => ({ value, disabled: false, textContent: '' }));
   const sort = { value: 'price-desc', options }, cardFilters = { sort: 'price-desc' };
   const context = vm.createContext({ t: tStub, game: 'pokemon', browse: { seriesId: 's1' }, cardFilters, currentCardRows: [{ id: 'a' }], $: id => ({ priceNote: note, cardSort: sort })[id] || null });
+  vm.runInContext(slice(html, 'const DATED_GAMES', 'function invalidateBrowseRequest'), context);
   vm.runInContext(slice(html, 'const noReferenceSeries', 'window.priceScopeNote'), context);
   assert.equal(vm.runInContext('referenceSortHint()', context), '');
   assert.equal(cardFilters.sort, 'number-asc');

@@ -124,6 +124,7 @@ const detail = vm.createContext({
   ] },
   rn: (r, g) => r === 'TW' && (g?.id || g) === 'onepiece' ? '亞洲日文版' : ({ TW: '台版', JP: '日版', US: '美版' }[r] || r),
   cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game,
+  wallPrinting: () => null,
   DETAIL_SOURCE_NAMES: {}
 });
 vm.runInContext(`${lnSource};\n${between('function cardNumberLabel', 'function cardPriceLabel')}\n${between('// 系列名要跟隨', '// ADR 0042')}\n${between('// 收錄版本列', '// 詳細頁的收藏按鈕')}`, detail);

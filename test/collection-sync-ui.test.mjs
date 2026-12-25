@@ -12,6 +12,7 @@ new Function('window', read('collection-store.js'))(win);
 const CS = win.CollectionStore;
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const CHEVRON = ui.match(/const SYNC_CHEVRON=.*/)[0];
 const ENGINE = [between('const inAppBrowser', 'const SYNC_HINT_ADDS'), between('function persistCollection', '// 舊 ☆ 清單只在'), between('// 把 items 寫回三個既有 localStorage 鍵', '// 舊資料搬移'), between('// ── 雲端同步（docs/NEXT_PHASE_PLAN.md Y4）──', '// ── 雲端同步結束 ──')].join('\n');
 
 function fakeCloud() {
@@ -71,7 +72,7 @@ function device(cloud, clock, { online = true, stored = {}, session = {}, search
   };
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  run(`let syncState=null;\n${ENGINE}`);
+  run(`let syncState=null;\n${CHEVRON}\n${ENGINE}`);
   const api = {
     sandbox, storage, sessionStore, loc, hist, timers, statuses, watchlist, run,
     qty(id, count, meta = {}) { clock.t += 1000; run(`(()=>{const id=${JSON.stringify(id)};if(${count})watchlist[id]=${count};else delete watchlist[id];Object.assign(watchlistMeta[id]=watchlistMeta[id]||{id},${JSON.stringify(meta)});persistCollection()})()`); },
@@ -476,7 +477,7 @@ test('OAuth ?error=access_denied strips URL params, clears PKCE verifier, and ke
     collectionItems: () => []
   };
   vm.createContext(sandbox);
-  vm.runInContext(`let syncState=null;\n${ENGINE}`, sandbox);
+  vm.runInContext(`let syncState=null;\n${CHEVRON}\n${ENGINE}`, sandbox);
   assert.equal(loc.search, '?view=collection');
   assert.equal(sessionStore.has('cardscope-pkce'), false);
   assert.equal(vm.runInContext('syncUi.notice', sandbox), '已取消 Google 登入，本機收藏不受影響。');
@@ -517,7 +518,7 @@ test('Worker 回呼帶 ?login=failed：一載入就處理，打開同步對話�
     collectionItems: () => []
   };
   vm.createContext(sandbox);
-  vm.runInContext(`let syncState=null;\n${ENGINE}`, sandbox);
+  vm.runInContext(`let syncState=null;\n${CHEVRON}\n${ENGINE}`, sandbox);
   assert.equal(loc.search, '?view=collection');
   assert.equal(sessionStore.has('cardscope-pkce'), false);
   assert.equal(nodes.get('syncDialog')?.open, true, '失敗時要直接打開對話框，不能只把訊息存起來');

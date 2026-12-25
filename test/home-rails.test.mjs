@@ -241,7 +241,7 @@ test('載入順序與 CSP：home-rails.js 在 ui-actions（infoTip）與 price-m
   const at=name=>html.indexOf(`<script src="/${name}"></script>`);
   assert.ok(at('ui-actions.js')>0&&at('price-movers.js')>at('ui-actions.js')&&at('home-rails.js')>at('price-movers.js'));
   assert.doesNotMatch(railsSrc,/\son[a-z]+=/);
-  assert.match(moversSrc,/root\.priceMoversShared=\{request,card,image,info,rgbLetter,head\}/);
+  assert.match(moversSrc,/root\.priceMoversShared=\{plainName,request,card,image,info,rgbLetter,head\}/);
   assert.match(moversSrc,/歐洲平台參考價，不是成交價/,'完整漲跌榜標題旁的警語還在');
 });
 
@@ -305,7 +305,7 @@ test('我的收藏冊小卡：顯示真實張數與最多 6 張最近收藏卡�
   assert.match(filled,/橫跨 2 個系列/);
   assert.equal(filled.match(/class="binder-thumb"/g).length,4);
   assert.equal(filled.match(/class="binder-slot"/g).length,2);
-  assert.equal(empty.match(/class="binder-slot"/g).length,6);
+  assert.doesNotMatch(empty,/binder-slot/,'0 張時不畫空卡格');
   const many=rails.binderPanel({count:8,recent:Array.from({length:8},(_,i)=>({cardId:`m${i}`,name:`卡 ${i}`}))});
   assert.equal(many.match(/class="binder-thumb"/g).length,6,'最多顯示 6 張最近收藏');
   assert.doesNotMatch(many,/binder-slot/);

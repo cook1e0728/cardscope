@@ -356,7 +356,7 @@ test('detail panel, collection page UI wiring, tags, manage menu and 44px / CSP 
   assert.match(ui, /sw\.id='collListSwitch';sw\.className='coll-list-switch';sw\.setAttribute\('role','group'\)/);
   assert.match(ui, /\$\('cardTools'\)\?\.before\(sw\)/, 'tabs sit above the toolbar, apart from the view toggles');
   assert.match(ui, /'':\['全部收藏',ownedCount\],wish:\['願望單',wishCount\],trade:\['可換',tradeCount\]/);
-  assert.match(ui, /<div class="art">\$\{picture\}\$\{altBadge\}\$\{collTags\}<\/div>/, 'grid tags overlay the card art');
+  assert.match(ui, /<div class="art">\$\{picture\}\$\{collTags\}<\/div>/, 'grid tags overlay the card art');
   assert.match(ui, /list==='wish'\?t\('徵 \{n\} 張',/);
   assert.match(ui, /在卡片詳細資料按「加入願望單」，想收的卡會列在這裡。/);
   assert.match(ui, /class="coll-wish-tag">\$\{t\('徵'\)\}</);

@@ -9,6 +9,7 @@
   // 小縮圖也是官方原檔（單張可到 2.3 MB）：快捲到才載（loadWhenNear 在 ui-actions.js）
   const near=html=>html.replaceAll('<img src=','<img data-src=');
   const ln=row=>typeof root.localName==='function'?root.localName(row):''; // i18n.js：卡名依介面語系，中文介面回空字串
+  const plain=name=>root.priceMoversShared?.plainName?.(name)??String(name||'');// 去掉「<小霞的>」的角括號，規則在 price-movers.js
   const pad2=n=>String(n).padStart(2,'0');
   const gameName=id=>{const n=(root.CARD_GAMES||[]).find(game=>game.id===id)?.name||'';return n?t(n):''};
   const regionLabel=r=>({JP:t('日版'),TW:t('台版'),ASIA:t('亞洲版'),US:t('美版')})[r]||'';
@@ -116,7 +117,7 @@
     }).join('')}</div></div>`:'';
 
     const tocHtml=`<div class="ms-toc" aria-label="${esc(t('熱門卡片目次'))}"><span class="ms-toc-label">${t('目次')}</span><div class="ms-toc-list" role="list">${cards.map((item,idx)=>{
-      const itemName=ln(item)||item.name||item.nameJa||item.cardNumber||t('未命名卡片'),on=idx===cur;
+      const itemName=ln(item)||plain(item.name)||item.nameJa||item.cardNumber||t('未命名卡片'),on=idx===cur;
       return `<button type="button" class="ms-toc-item${on?' is-active':''}" role="listitem" data-cover-pick="${idx}"${on?' aria-current="true"':''} aria-label="${esc(t('切換到 No.{num} {name}',{num:pad2(idx+1),name:itemName}))}"><span class="ms-toc-thumb">${near(shared().image(item.imageUrl,''))}</span><span class="ms-toc-num mono-num">${pad2(idx+1)}</span></button>`;
     }).join('')}</div></div>`;
 
@@ -132,7 +133,7 @@
 
   // ---- 區塊 4：漲跌榜（漲最多／跌最多切換，無品相切換） ----
   function moverRow(row,isUp){
-    const name=ln(row)||row.name||row.cardNumber||t('未命名卡片');
+    const name=ln(row)||plain(row.name)||row.cardNumber||t('未命名卡片');
     const series=ln({nameJa:row.seriesNameJa,nameEn:row.seriesNameEn})||row.seriesName||row.seriesCode||'',number=row.cardNumber?`${series?'・':''}${row.cardNumber}`:'';
     const dates=formatDateRange(row.from?.date,row.to?.date);
     const priceText=formatPriceTwd(row.to?.amountTwd);
@@ -188,10 +189,10 @@
     const subNote=seriesCount>0?t('橫跨 {n} 個系列',{n:seriesCount}):t('只存在此裝置，不用登入');
     const thumbsHtml=recent.length
       ?`<div class="binder-recent"><span class="caption-meta binder-recent-label">${t('最近收藏')}</span><div class="binder-thumbs">${recent.map(item=>{
-        const itemName=item.name||item.cardId;
+        const itemName=plain(item.name)||item.cardId;
         return `<a class="binder-thumb" href="${esc(cardLink(item.game,item.cardId))}" data-do="openCard" data-arg="${esc(item.cardId)}"><span class="binder-thumb-art">${shared().image(item.imageUrl,'')}</span><span class="binder-thumb-name">${esc(itemName)}</span></a>`;
       }).join('')}${slots}</div></div>`
-      :`<div class="binder-empty"><p>${t('還沒有收藏卡片')}</p><span class="caption-meta">${t('點卡片上的收藏鈕，就會出現在這裡。')}</span></div><div class="binder-thumbs is-empty">${slots}</div>`;
+      :`<div class="binder-empty"><p>${t('還沒有收藏卡片')}</p><span class="caption-meta">${t('點卡片上的收藏鈕，就會出現在這裡。')}</span></div>`;
     return `<div class="binder-top"><div class="binder-head"><h3 class="sec-h3">${t('我的收藏冊')}</h3><span class="badge-yellow">${esc(badgeText)}</span></div>`+
       `<div class="binder-stats"><div class="binder-progress-row"><span class="binder-progress-num mono-num">${t('已收 {n} 張',{n:`<strong>${count.toLocaleString('en-US')}</strong>`})}</span></div><span class="caption-meta">${esc(subNote)}</span></div></div>`+
       thumbsHtml+
@@ -215,7 +216,7 @@
 
   function prizeCard(row,mixed,tier='top',regionText='',region=''){
     rowsById.set(String(row.cardId),row);
-    const name=ln(row)||row.name||row.cardNumber||t('未命名卡片');
+    const name=ln(row)||plain(row.name)||row.cardNumber||t('未命名卡片');
     const twd=row.game==='pokemon'?Number(row.referencePrice?.amountTwd):0;
     const priceReg=regionLabel(row.priceRegion);
     const altMatch=/-p(\d+)$/i.exec(String(row.cardId||''));

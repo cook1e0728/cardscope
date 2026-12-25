@@ -69,6 +69,7 @@ test('點擊繪師按鈕會關閉詳細頁並以 illustrator 參數執行搜尋'
     clearProduct() {},
     syncSearchClear() {},
     syncCardsMode() {},
+    syncSort() {},
     setNoticeState() {},
     setCardDisplayState() {},
     scrollBelowHeader() {},

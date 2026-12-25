@@ -304,12 +304,11 @@ body[data-side="results"] #sideNav .side-sec-region[hidden],html.look-clean body
 #sideNav .band-tile,#sideNav .series-band.is-grid .band-tile{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;flex:none;width:100%;min-width:0;min-height:var(--btn-h);padding:6px 10px;border:0;border-radius:10px;background:transparent;box-shadow:none;color:var(--v2-ink);text-align:left;scroll-snap-align:none;transition:transform .14s var(--ease),background-color .14s var(--ease)}
 #sideNav .band-tile-art{display:contents}
 #sideNav .band-tile-art:before{content:none}
-/* 系列清單附縮圖（使用者回饋：只看文字很難找）；沒有圖的系列在同一清單裡空出同寬，文字對齊；官方商品圖是四周大量留白的正方形，放大後裁掉外圈 16px（顯示 48px） */
+/* 系列清單附縮圖（使用者回饋：只看文字很難找）；沒有圖的系列在同一清單裡放深色代碼小磚，文字對齊；官方商品圖是四周大量留白的正方形，放大後裁掉外圈 16px（顯示 48px） */
 #sideNav .band-tile:has(.band-tile-art img){grid-template-columns:48px minmax(0,1fr) auto}
 #sideNav .band-tile-art img{grid-column:1;grid-row:1/3;align-self:center;display:block;width:80px;height:80px;margin:-16px;object-fit:contain;clip-path:inset(16px round 6px);background:#fff}
 #sideNav .band-tile:has(.band-tile-art img) :is(.band-tile-name,.band-tile-code){grid-column:2}
 #sideNav .band-tile:has(.band-tile-art img) .band-tile-flag{grid-column:3}
-#sideNav .series-band:has(.band-tile-art img) .band-tile:not(:has(.band-tile-art img)){padding-left:66px}
 #sideNav .band-tile-flag{position:static;grid-column:2;grid-row:1;padding:2px 8px;border-radius:var(--btn-r);font-size:var(--fs-note);font-weight:700}
 #sideNav .band-tile-name{grid-column:1;grid-row:1;display:block;width:auto;min-height:0;margin:0;overflow:visible;font-size:14px;font-weight:500;line-height:1.35;white-space:normal;text-overflow:clip;color:var(--v2-ink)}
 #sideNav .band-tile-code{grid-column:1/-1;grid-row:2;width:auto;margin:0;overflow:hidden;font-size:var(--fs-note);font-weight:400;line-height:1.4;color:var(--v2-ink-2);text-overflow:ellipsis;white-space:nowrap}
@@ -413,7 +412,6 @@ html.look-clean body[data-view] .cards .card:not(.card-list){
 }
 html.look-clean body[data-view] .cards .card:not(.card-list) .art{position:relative;grid-area:art;margin:0 0 8px;padding:0;border-radius:8px;background:var(--v2-page)}
 html.look-clean body[data-view] .cards .card.card-list .art{position:relative}
-html.look-clean body[data-view] .cards .card .card-alt-badge{position:absolute;left:6px;top:6px;z-index:4;padding:1px 7px;border-radius:999px;background:rgba(31,27,22,.85);color:#fff;font-size:12px;font-weight:700;line-height:1.5;pointer-events:none}
 html.look-clean body[data-view] .cards .card:not(.card-list) .art img{border-radius:6px}
 html.look-clean body[data-view] .cards .card:not(.card-list) h3{grid-area:name;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;min-height:2.7em;margin:0;overflow:hidden;overflow-wrap:anywhere;white-space:normal;font-size:14px;font-weight:700;line-height:1.35;letter-spacing:0;color:var(--v2-ink)}
 html.look-clean body[data-view] .cards .card:not(.card-list) .meta{grid-area:meta;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:2px 6px;min-width:0;margin:0;color:var(--v2-ink-2)}
@@ -833,7 +831,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .sync-alt summary::marker{content:""}
 .sync-chevron{flex:none;width:16px;height:16px;overflow:visible;color:var(--v2-ink-2);transform-origin:50% 50%;transition:transform .16s var(--ease)}
 .sync-alt[open] summary{color:var(--v2-ink)}
-.sync-alt[open] .sync-chevron{transform:rotate(180deg);color:var(--v2-ink)}
+:is(.sync-alt,.feature-tour,.foot-legal)[open]>summary .sync-chevron{transform:rotate(180deg);color:var(--v2-ink)}
 .sync-alt-body{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:12px;padding:10px 0 2px}
 .sync-alt-body>[data-sync-start]{width:100%}
 .sync-upgrade{padding-top:12px;border-top:1px solid var(--v2-line)}
@@ -1030,7 +1028,6 @@ html.look-clean body[data-side] #main :is(#seriesCrumbs,#cardsTitle,#cardsMeta,#
 #sideNav .channel[data-ip]{padding-inline:var(--keyline-off)}
 #sideNav .channel-art{place-items:center start}
 #sideNav .band-tile,#sideNav .series-band.is-grid .band-tile{padding-inline:var(--keyline-off)}
-#sideNav .series-band:has(.band-tile-art img) .band-tile:not(:has(.band-tile-art img)){padding-left:calc(var(--keyline-off) + 56px)}
 html.look-clean body[data-view] #cards{padding:0}
 html.look-clean body[data-view] .cards .card:not(.card-list){padding-inline:var(--keyline-off)}
 @media (min-width:761px){html.look-clean body[data-view] #cardControls .view-switch button{padding-inline:18px}}
@@ -1084,8 +1081,6 @@ html.look-clean #detail .ptl-details{padding-inline:var(--card-pad)}
   html.look-clean .brand-footer .foot-legal summary span{word-break:normal;text-wrap:balance}
   /* 在標點處斷行；WebKit 的 keep-all 不在全形標點斷，整句會擠出畫面，所以只給 Chromium 和 Firefox */
   @supports (word-break:auto-phrase) or (-moz-appearance:none){html.look-clean .brand-footer .foot-legal summary span{word-break:keep-all}}
-  html.look-clean .brand-footer .foot-legal summary b:after{content:" ⌄"}
-  html.look-clean .brand-footer .foot-legal[open] summary b:after{content:" ⌃"}
   html.look-clean .brand-footer .foot-legal p{margin:0 0 var(--s2);font-size:14px;line-height:1.55}
   html.look-clean .brand-footer .footer-links ul{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s4);margin:0}
   html.look-clean .brand-footer .footer-links a{font-size:var(--fs-14)}

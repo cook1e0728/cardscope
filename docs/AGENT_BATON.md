@@ -11,6 +11,11 @@
 
 **剛上線（2026-12-25 18:51，PR #285，main b79fbb1）：手機、平板、電腦實測修正。** Worker `57bf614c-be2d-48e1-8d91-7bfd2125e57b`，內含 #288 的程式。**退回用** `npx wrangler rollback c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:07 部署，只退掉這次的前端），沒有 migration，KV 不用清。樣式集中在 `look-archive.css` 最後一段與 `look-v2.css` 的兩欄媒體查詢，測試是 `test/device-sweep.test.mjs`。正式站用未登入的 Chromium、WebKit、Firefox 模擬手機、平板、電腦寬度，13 項都通過。**沒測：** 真手機、真平板、真 Safari、登入後的畫面，請用真手機看卡片頁和橫向。已知小問題：320×568 這種很矮的手機，價格略低於第一屏；WebKit 卡圖外框比 Chromium 高 18px（改版前就有）。
 
+**待審（2026-12-25，分支 `cook1e0728/uiux-fix-1`，還沒合併、沒部署）：整站美術第一批，10 項明確問題。** 沒有 migration、沒有改資料。樣式在 `look-archive.css` 最後一段，測試 `test/uiux-batch-1.test.mjs`。
+- 預設排序：寶可夢、遊戲王「全部卡片」改最新發布；單一系列依編號；沒鎖系列的搜尋照伺服器相關度（新選項「最相關」）。使用者選過或網址有 `sort` 才算選過（`cardFilters.sortChosen`），預設不寫進網址。其他遊戲的卡沒有發售日，維持依編號。`release-desc` 第一頁加進 KV 與 `scripts/warm-cache.mjs` 預熱。
+- 遊戲王卡牆：`wallPrinting()` 挑目前系列、版本或搜尋命中的印製卡號與稀有度。已知限制：伺服器的稀有度篩選與排序仍用卡片層的稀有度；收藏冊仍顯示收藏當時存的 8 位密碼。
+- 沒做（等站長看對照圖）：A 品／PSA10 單欄、深色 Logo 底磚、首頁大標、字型、關於頁、本彈大獎按鈕、手機控制列、行情切換。
+
 **待審：資料庫效率第二批（2026-12-25，分支 `perf/db-efficiency-2`，還沒合併、沒部署、migration 沒套用）：** 第一批（PR #286）已合併並在 12-25 15:30 套用到主庫。獨立審查通過，沒有必修。第二批估計再省約 140 秒／天，**沒到 1/4**；剩下最大的是 Meta 爬蟲開卡片頁（約 150 秒／天，網址不重複，快取省不到），要不要擋由站長決定。數字、比對、上線與復原步驟在 `docs/evidence/db-efficiency-2-20261225/README.md`。
 - 主庫 `supabase/migrations/20261225190000_db_efficiency_2.sql`；第二庫 `supabase/ip2/20261225200000_db_efficiency.sql` 要加 `--db ip2`。避開每小時 :25、:38～:43。
 - 套用後 `price_reference_mat` 是一般表，手動重整一律用 `select public.price_reference_refresh()`。每天台灣 08:40 那次會整份重算；漏算紀錄看 `price_reference_state` 的 `drift_rows`、`drift_at`，空的就是沒發生。

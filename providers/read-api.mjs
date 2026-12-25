@@ -1578,7 +1578,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   // 卡牆的資料庫原始結果也放 KV，換機房或久沒人看時不用等資料庫暖起來（冷的時候 1～6 秒）。這裡不含價格，價格每次另外即時查。
   // 只收數量固定的 key（第一頁＋常用排序、篩選數字、稀有度清單），KV 免費方案每天只有 1000 次寫入。
   // SQL 函式的輸出格式改了要把 v1 加一。
-  const BROWSE_KV_SORTS = new Set(['number-asc', 'rarity-desc', 'price-desc']);
+  const BROWSE_KV_SORTS = new Set(['number-asc', 'release-desc', 'rarity-desc', 'price-desc']);
   function browseKvFirst(cacheKey, loader, { ctx, useful, refresh = false, priceSort = false }) {
     return kvFirst(`browse:v1:${cacheKey}`, loader, ctx, { freshMs: (priceSort ? 3 : 12) * 3600000, maxStaleMs: (priceSort ? 6 : 24) * 3600000, useful, refresh });
   }
