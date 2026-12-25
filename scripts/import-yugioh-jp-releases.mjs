@@ -11,7 +11,7 @@ import { DB_NEAR_LIMIT_BYTES } from '../providers/catalog-core.mjs';
 import { readNdjson } from './crawl-yugioh-jp-releases.mjs';
 
 const BATCH = 500;
-// 一筆收錄連索引實測約 260 位元組（docs/evidence/yugioh-jp-releases-20261226），抓寬一點
+// 一筆收錄連索引實測 270～370 位元組（docs/evidence/yugioh-jp-releases-20261226），抓寬一點
 const BYTES_PER_RELEASE = 400;
 const prefixOf = number => String(number).split('-')[0];
 const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rarity ?? '', row.rarity_version ?? ''].join('|');

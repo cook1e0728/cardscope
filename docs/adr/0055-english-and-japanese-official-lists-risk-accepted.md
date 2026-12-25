@@ -21,6 +21,13 @@ status: accepted
 - **頻率與禮貌**：與既有官方同步相同：每 72 小時最多一次、單一連線、請求間隔至少 1.1 秒、非 200 重試兩次後停止，解析到 0 張即整輪不寫入。
 - **撤回**：`collectionEnabled` 改回 `false` 即停止；已寫入的資料保留。
 
+## 修訂（2026-12-26）：日版每次收錄
+
+- 站長決定先補齊遊戲王日版的**每次收錄**（原本每種卡圖只存最早一次），看過容量與缺漏再決定要不要開放日版卡牆。
+- 範圍不變：只收文字事實與官方圖片代碼，間隔與身分照舊。由 `scripts/crawl-yugioh-jp-releases.mjs` 手動執行，沒有排程。
+- 資料放第二庫的 `yugioh_jp_packs`、`yugioh_jp_releases`，不寫 `tcg_series`、`tcg_printings`。網站不讀這兩張表，所以畫面不變；舊的日版印刷 ID 也不變。
+- 結果、容量、匯入與退回步驟在 `docs/evidence/yugioh-jp-releases-20261226/README.md`。
+
 ## Consequences
 
 - 遊戲王繁中版沒有做：官方資料庫的語系有 ja、en、ae、cn、ko 等，沒有繁中，查不到官方來源。
