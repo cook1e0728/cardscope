@@ -8,7 +8,7 @@ test('catalog/health?storage=1 只回兩庫狀態，不呼叫 catalog_health_sna
   const fetchFn = async input => {
     const url = new URL(typeof input === 'string' ? input : input.url);
     paths.push(url.host + url.pathname);
-    if (url.pathname.endsWith('/rpc/db_size_report')) return new Response(JSON.stringify({ databaseBytes: 10 * 1024 * 1024, tables: [] }), { status: 200 });
+    if (url.pathname.endsWith('/rpc/cardscope_db_size_bytes')) return new Response(JSON.stringify(10 * 1024 * 1024), { status: 200 });
     return new Response('[]', { status: 200 });
   };
   const env = { SUPABASE_URL: 'https://main.example.test', SUPABASE_SERVICE_KEY: 'k', SUPABASE2_URL: 'https://ip2.example.test', SUPABASE2_SERVICE_KEY: 'k2' };
@@ -18,5 +18,5 @@ test('catalog/health?storage=1 只回兩庫狀態，不呼叫 catalog_health_sna
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).data, { storage: { status: 'ok' }, secondStorage: { status: 'ok' } });
   assert.ok(!paths.some(p => p.includes('catalog_health_snapshot')), '不跑收錄統計');
-  assert.deepEqual(paths.sort(), ['ip2.example.test/rest/v1/rpc/db_size_report', 'main.example.test/rest/v1/rpc/db_size_report']);
+  assert.deepEqual(paths.sort(), ['ip2.example.test/rest/v1/rpc/cardscope_db_size_bytes', 'main.example.test/rest/v1/rpc/cardscope_db_size_bytes']);
 });

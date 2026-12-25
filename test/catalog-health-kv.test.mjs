@@ -81,8 +81,8 @@ function createDbFetch({ failV2 = false, failLegacy = false, failIp2 = false, de
         orphans: { printingsWithoutCard: 0, imagesWithoutCard: 0, cardsWithoutSeries: 0, cardsWithoutPrinting: 0 }
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
-    if (url.pathname.endsWith('/rpc/db_size_report')) {
-      return new Response(JSON.stringify({ databaseBytes: 120 * 1024 * 1024 }), {
+    if (url.pathname.endsWith('/rpc/cardscope_db_size_bytes')) {
+      return new Response(JSON.stringify(120 * 1024 * 1024), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
       });

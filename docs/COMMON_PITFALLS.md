@@ -197,3 +197,7 @@
     **避免**：改這類共用判斷時，正反例都要有：卡號要是真、「系列代號＋英文卡名」**兩種順序**（`OP05 Nami`、`Budew M2a`）要是假；系列拆解用 `isCardNumberQuery(name, { plainOnly: true })`。
 74. **`ILIKE *A*B*` 加了 trigram 索引仍掃全表**（12-25，PR #283）：片段少於 3 字元時 `pg_trgm` 抽不出 trigram。
     **避免**：短碼的精確查詢用正規化的 B-tree 運算式索引加函式，並用 `explain` 確認沒有 `Seq Scan`。
+75. **以為 SQL 函式會沿用執行計畫**（12-25）：`language sql` 又帶 `SET search_path` 的函式不能展開，PG 17 每次呼叫都重新規劃；`get_card_detail` 的規劃時間比查詢本身還久。
+    **避免**：常被呼叫的唯讀函式用 `plpgsql` 包起來（同一連線會沿用計畫），查詢內容不必改；`returns table` 要加 `#variable_conflict use_column`。量測用固定連線的 pgbench，單次 `EXPLAIN ANALYZE` 看不出差別。
+76. **「先 distinct 再過濾」寫成每列都呼叫函式**（12-25）：`browse_keys_stale` 的條件被推到最內層，5 個遊戲的檢查變成 7.8 萬次。
+    **避免**：清單從小表（`tcg_games`）出發；改完看 EXPLAIN 的讀取區塊數，不要只看時間。
