@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { buildBrowsePage, buildPrintingIndex, seriesWallPrinting } from '../providers/catalog-core.mjs';
+import { browseRarityRank, buildBrowsePage, buildPrintingIndex, rarityCanonicalCode, seriesWallPrinting } from '../providers/catalog-core.mjs';
 import { createReadApi } from '../providers/read-api.mjs';
 
 // 遊戲王單一系列的排序：照卡牆顯示的印製卡號與稀有度，不是 8 位密碼（2026-12-25）。
@@ -30,6 +30,29 @@ test('單一系列照印製卡號排；沒有印製卡號的，兩個方向都�
 test('稀有度排序用卡牆那個印刷的稀有度，不是整張卡的', () => {
   assert.deepEqual(ids({ sort: 'rarity-desc' }).slice(0, 2), ['ygo-4', 'ygo-1']);
   assert.deepEqual(ids({ sort: 'rarity-asc' }).slice(-2), ['ygo-1', 'ygo-4']);
+});
+
+test('日版稀有度代碼照高低排，同一階的排一起；查不到依據的兩個方向都在最後', () => {
+  const codes = ['N', 'UR', '20th SE', 'QCSE', 'SR', 'KC+UR', 'R', 'SE', 'P', 'UL', 'EXSE', 'PSE'];
+  const rows = codes.map((_, i) => ({ id: `jp-${i}`, game: 'yugioh', officialCardNumber: String(i), rarity: 'Common' }));
+  const index = buildPrintingIndex(codes.map((code, i) => p(i, `jp-${i}`, 'JP', `LB-${i}`, code)));
+  const order = sort => buildBrowsePage(rows, { seriesId: 'lob', region: 'JP', sort, printingByCard: index }).data.map(card => codes[Number(card.id.slice(3))]);
+  assert.deepEqual(order('rarity-desc'), ['QCSE', 'PSE', 'EXSE', 'UL', 'SE', 'KC+UR', 'UR', 'SR', 'R', 'N', 'P', '20th SE']);
+  assert.deepEqual(order('rarity-asc'), ['N', 'P', 'R', 'SR', 'KC+UR', 'UR', 'SE', 'UL', 'EXSE', 'PSE', 'QCSE', '20th SE']);
+});
+
+test('日版代碼的排名前後端一致，只影響排序：名稱與篩選代碼不變', () => {
+  const rankings = JSON.parse(read('data/rarity-rankings.json')), { rankAs, canonicalCodes } = rankings.systems.yugioh;
+  const ctx = vm.createContext({ rarityRankings: rankings });
+  vm.runInContext(slice(html, 'const rarityRankingToken=', '\nfunction compareRarityLabels'), ctx);
+  for (const [code, same] of Object.entries(rankAs)) {
+    assert.ok(canonicalCodes.includes(same), `${code} → ${same}`);
+    assert.equal(browseRarityRank('yugioh', code), browseRarityRank('yugioh', same), code);
+    assert.equal(vm.runInContext(`rarityRank('yugioh',${JSON.stringify(code)})`, ctx), browseRarityRank('yugioh', code), code);
+    assert.equal(rarityCanonicalCode('yugioh', code), code);
+  }
+  for (const code of ['20th SE', '10000 SE']) assert.equal(browseRarityRank('yugioh', code), Number.MAX_SAFE_INTEGER, code);
+  assert.equal(browseRarityRank('pokemon', 'N'), Number.MAX_SAFE_INTEGER, '其他遊戲不受影響');
 });
 
 test('分頁接起來不重複、不漏卡，輸入順序不影響結果', () => {
@@ -76,9 +99,9 @@ test('快取：遊戲王單一系列換新的鍵，其他頁的鍵不變；前�
   const api = createReadApi({ env: { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'k', SUPABASE2_URL: 'https://two.test', SUPABASE2_SERVICE_KEY: 'k' }, fetchFn, edgeCache });
   for (const query of ['game=yugioh&series=lob', 'game=yugioh', 'game=pokemon&series=m7']) { const url = new URL(`https://cardseektcg.com/api/cards?${query}`); await api.handle('cards', new Request(url), url, { waitUntil() {} }, {}); }
   const orders = keys.filter(url => url.includes('/api/cards')).map(url => new URL(url).searchParams.get('order'));
-  assert.deepEqual(orders, ['printed', null, null]);
-  assert.match(html, /selectedGame==='yugioh'\)params\.set\('order','printed'\)/);
-  assert.match(read('ui-enhancements.js'), /targetGame==='yugioh'\?\{order:'printed'\}/);
+  assert.deepEqual(orders, ['printed-2', null, null]);
+  assert.match(html, /selectedGame==='yugioh'\)params\.set\('order','printed-2'\)/);
+  assert.match(read('ui-enhancements.js'), /targetGame==='yugioh'\?\{order:'printed-2'\}/);
 });
 
 test('深色模式：目次無圖格的深灰壓過全站無圖底色', () => {

@@ -51,6 +51,21 @@ test('manage menu: Esc closes it wherever focus is, and leaves other windows alo
   assert.deepEqual(run({ defaultPrevented: true }), [], 'an Esc already used by another window');
 });
 
+test('manage menu: 管理鈕被側板擠到左邊時，下拉改從按鈕左緣展開，不超出畫面左邊', () => {
+  const open = (menuLeft, before = []) => {
+    const classes = new Set(before);
+    const menu = { hidden: true, scrollIntoView() {}, getBoundingClientRect: () => ({ left: classes.has('from-left') ? 32 : menuLeft }), classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)), remove: name => classes.delete(name) } };
+    const ctx = vm.createContext({ $: id => ({ collManageBtn: { setAttribute() {} }, collMenu: menu })[id], document: { querySelector: () => null, querySelectorAll: () => [] }, matchMedia: () => ({ matches: false }) });
+    vm.runInContext(between('function setManageMenu', 'function exportCollection'), ctx);
+    ctx.setManageMenu(true);
+    return classes.has('from-left');
+  };
+  assert.equal(open(-76), true, '1280／1440 開著側板');
+  assert.equal(open(698), false, '沒開側板：照舊靠按鈕右緣');
+  assert.equal(open(698, ['from-left']), false, '關掉側板後再開，回到原位');
+  assert.match(read('look-v2.css'), /@media \(min-width:761px\)\{\.coll-menu\.from-left\{right:auto;left:0\}\}/, '手機的底部抽屜不套用');
+});
+
 test('manage menu: a real menu (aria, arrow keys, Esc closes only the menu and returns focus), every action says what happened', () => {
   const keys = between('function onManageEsc', 'function onCollectionChange');
   assert.match(keys, /Escape/);
