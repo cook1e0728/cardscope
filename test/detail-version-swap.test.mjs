@@ -6,5 +6,5 @@ test('切換版本保留目前內容並標記忙碌，其他開卡路徑先清�
   assert.match(ui,/catch\(error\)\{if\(stale\(\)\)return;box\.removeAttribute\('aria-busy'\)/);
 });
 test('捲到結果超過一個畫面高時直接跳，不平滑掃過中間區塊',()=>{
-  assert.match(html,/behavior:reduce\|\|Math\.abs\(top-scrollY\)>innerHeight\?'auto':'smooth'/);
+  assert.match(html,/behavior:jump\|\|reduce\|\|Math\.abs\(top-scrollY\)>innerHeight\?'auto':'smooth'/);
 });

@@ -25,8 +25,8 @@ test('route: 我的收藏 and 行情 are SPA views — pushState then restore, p
 });
 
 test('market page entries: header/bottom nav, homepage movers & prizes links (a[data-spa]), the collection page text link, and the footer link', () => {
-  assert.match(rails, /href="\/\?view=market" data-spa>\$\{t\('看參考價漲跌'\)\} →<\/a>/);
-  assert.match(rails, /href="\/\?view=market" data-spa>\$\{t\('看完整行情'\)\} →<\/a>/);
+  assert.match(rails, /href="\/\?view=market#trendsSection" data-spa>\$\{t\('看參考價漲跌'\)\} →<\/a>/);
+  assert.match(rails, /href="\/\?view=market#trendsSection" data-spa>\$\{t\('看完整行情'\)\} →<\/a>/);
   assert.match(ui, /<a class="coll-market-link" href="\/\?view=market" data-spa>看卡牌行情<\/a>/);
   assert.match(html, /<a href="\/\?view=market" data-spa>行情<\/a>/);
   assert.equal((html.match(/<nav class="bottom"[\s\S]*?<\/nav>/)[0].match(/<button /g) || []).length, 4);
@@ -34,8 +34,25 @@ test('market page entries: header/bottom nav, homepage movers & prizes links (a[
   assert.match(events, /if\(view\.view!=='market'\)\{section\.hidden=true;return\}/, 'events are fetched only on the market page');
 });
 
+test('manage menu: Esc closes it wherever focus is, and leaves other windows alone', () => {
+  const run = ({ hidden = false, dialog = null, defaultPrevented = false, detail = '' } = {}) => {
+    const log = [], button = { focus: () => log.push('focus') }, menu = { hidden };
+    const ctx = vm.createContext({ $: id => ({ collManageBtn: button, collMenu: menu, modal: { classList: { contains: () => Boolean(detail) } } })[id], window: { detailMode: () => detail }, document: { querySelector: () => dialog }, setManageMenu: open => log.push(open) });
+    vm.runInContext(between('function onManageEsc', 'function onCollectionKey'), ctx);
+    ctx.onManageEsc({ key: 'Escape', defaultPrevented, target: { closest: () => null }, preventDefault: () => log.push('prevent'), stopPropagation: () => log.push('stop') });
+    return log;
+  };
+  assert.deepEqual(run(), ['prevent', 'stop', false, 'focus']);
+  assert.deepEqual(run({ detail: 'panel' }), ['prevent', 'stop', false, 'focus'], 'the card side panel stays open under the menu');
+  assert.deepEqual(run({ detail: 'dialog' }), [], 'a card window covering the menu closes first');
+  assert.match(ui, /addEventListener\('keydown',onManageEsc,true\)/, 'capture: runs before navigation-state closes the panel');
+  assert.deepEqual(run({ hidden: true }), []);
+  assert.deepEqual(run({ dialog: {} }), [], 'an open dialog keeps its own Esc');
+  assert.deepEqual(run({ defaultPrevented: true }), [], 'an Esc already used by another window');
+});
+
 test('manage menu: a real menu (aria, arrow keys, Esc closes only the menu and returns focus), every action says what happened', () => {
-  const keys = between('function onCollectionKey', 'function onCollectionChange');
+  const keys = between('function onManageEsc', 'function onCollectionChange');
   assert.match(keys, /Escape/);
   assert.match(keys, /preventDefault/, 'Esc is consumed so the side panel stays open (navigation-state skips defaultPrevented)');
   for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End', 'Tab']) assert.ok(keys.includes(key), key);

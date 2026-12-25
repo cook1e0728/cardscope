@@ -233,11 +233,14 @@ body[data-view="game"] #cardsSection>.title{min-height:55px}
 /* 標題＋「共 N 張」說明在第一批卡回來後才長到兩行：先留好高度，標題文字不會往上跳 */
 html:not(.cs-no-hold-tools):not(.cs-no-hold-panel) body[data-view="game"] #cardsSection>.title>div:first-child{min-height:55px}
 body[data-view="game"] #cards{min-height:calc(100dvh - 400px);align-content:start}
+/* 行情、收藏頁：內容還沒到時先不顯示頁尾，免得閃一下又被推走 */
+body[data-view="market"] #main:not(:has(#shopRankSection:not(:empty))) .brand-footer,body[data-view="collection"] #main:not(:has(#cards>*)) .brand-footer{visibility:hidden}
 /* 篩選列的欄位會陸續長出來（檢視切換、集卡進度、稀有度快選）：第一批卡回來前先藏起來（visibility 不占 CLS，高度已由上面預留）；look-showcase.js 8 秒後仍沒好也會放行。 */
 html:not(.cs-tools-ready):not(.cs-no-hold-tools) body[data-view="game"] #cardTools>*{visibility:hidden}
 @media(max-width:760px){
   html:not(.cs-no-hold-band) body[data-view="game"] .hero:not(:has(#seriesBand))::after{height:261px}
   html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty{min-height:94px}
+  body[data-view="game"] #cards{min-height:calc(100dvh - 320px)}
   /* 標題區只在第一批卡回來前預留（長名稱時「全部卡片」按鈕會換行到 136px）；回來後收回，短名稱的系列才不會留下一塊空白。 */
   html:not(.cs-no-hold-tools):not(.cs-no-hold-panel):not(.cs-tools-ready) body[data-view="game"] #cardsSection>.title{min-height:136px;justify-content:flex-start;align-content:flex-start}
   html:not(.cs-no-hold-tools):not(.cs-no-hold-panel):not(.cs-tools-ready) body[data-view="game"] #cardsSection>.title>div:first-child{min-height:74px}

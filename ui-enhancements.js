@@ -514,7 +514,7 @@ function cardSnapshot(card,key,preferredRegion='',allowDetail=true,shown=null){
   const ps=Array.isArray(card?.printings)?card.printings:[];
   const own=ps.filter(p=>String(p.cardId)===String(key));
   const detailReg=allowDetail&&typeof activeDetailViewingRegion!=='undefined'&&activeDetailViewingRegion&&String(activeDetailCardId||'')===String(key)?String(activeDetailViewingRegion).toUpperCase():'';
-  const inCollection=typeof inCollectionView==='function'&&inCollectionView(),wantedRegion=String(preferredRegion||detailReg||(!inCollection?activeBrowseRegion():'')||'').toUpperCase();
+  const inCollection=typeof inCollectionView==='function'&&inCollectionView(),wantedRegion=String(preferredRegion||(card.__shownRegion!=null?card.__shownRegion:detailReg||(!inCollection?activeBrowseRegion():''))||'').toUpperCase();
   const regions=[...new Set((own.length?own:ps).map(p=>String(p?.region||'').toUpperCase()).filter(Boolean))],regionAmbiguous=regions.length>1;
   const printing=shown||(own.length===1?own[0]:null)||(wantedRegion&&own.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(wantedRegion&&ps.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(!regionAmbiguous?own[0]||ps[0]:null);
   const region=String(printing?.region||(wantedRegion&&(!regionAmbiguous||regions.includes(wantedRegion))?wantedRegion:'')||(!regionAmbiguous?card.region||ps[0]?.region:'')||'').toUpperCase();
@@ -627,7 +627,8 @@ function installViewToggle(){
   controls.append(regionField,...[rarityField,sortField].filter(Boolean));
   const modeBtn=$('cardsMode'),priceInfo=$('priceInfo');
   moreBody.append(display,group,...[priceField,modeBtn,priceInfo].filter(Boolean));
-  tools.prepend(controls,more);
+  // 手機把篩選收成一排可左右滑；電腦版這層是 display:contents，版面不變
+  const row=document.createElement('div');row.id='cardToolRow';row.className='slide-row';row.append(controls,more);tools.prepend(row);
   // 展開「更多篩選與工具」時支援從頂端區下拉關閉，保留內容捲動與點擊操作
   attachPullDownClose({root:more,handle:moreSum,panel:moreBody,scroller:moreBody,topZone:56,isOpen:()=>Boolean(more.open),onClose:()=>{more.open=false}});
   const browseSel=$('browseRegion');
@@ -657,7 +658,12 @@ function installViewToggle(){
 }
 // 手機排序與稀有度同一行：依「目前選項」的實際字寬分配寬度（各語系字長不同），只寫 --fit，套不套用由 CSS 媒體查詢決定
 let fitCanvas;
-function fitCardFilters(){document.querySelectorAll('#cardControls .filter-field select').forEach(select=>{const option=select.selectedOptions[0],style=getComputedStyle(select);if(!option)return;fitCanvas??=document.createElement('canvas').getContext('2d');fitCanvas.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;select.parentElement.style.setProperty('--fit',Math.ceil(fitCanvas.measureText(option.textContent).width)+37)})} // 37 = 左右內距 16 + 原生下拉箭頭約 21
+// 可左右滑的一排（.slide-row）：還有內容沒露出來的那一側淡出，樣式在 look-archive.css
+function slideHints(){document.querySelectorAll('.slide-row').forEach(row=>{const x=Math.abs(row.scrollLeft);row.classList.toggle('more-left',x>4);row.classList.toggle('more-right',x+row.clientWidth<row.scrollWidth-4)})}
+window.slideHints=slideHints;
+document.addEventListener?.('scroll',event=>{if(event.target.classList?.contains('slide-row'))slideHints()},{capture:true,passive:true});
+window.addEventListener?.('resize',slideHints);
+function fitCardFilters(){document.querySelectorAll('#cardControls .filter-field select').forEach(select=>{const option=select.selectedOptions[0],style=getComputedStyle(select);if(!option)return;fitCanvas??=document.createElement('canvas').getContext('2d');fitCanvas.font=`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;select.parentElement.style.setProperty('--fit',Math.ceil(fitCanvas.measureText(option.textContent).width)+37)});slideHints()} // 37 = 左右內距 16 + 原生下拉箭頭約 21
 function drawViewButtons(){
   const mark=(selector,attribute,current)=>document.querySelectorAll(selector).forEach(button=>{const on=button.dataset[attribute]===current;button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on))});
   mark('#cardViewSwitch [data-view]','view',cardViewMode);mark('#cardGroupSwitch [data-group]','group',cardGroupMode);
@@ -2166,9 +2172,10 @@ openCard=async function(id,options={}){
 window.openCard=openCard;
 // 首頁大獎／最熱（home-rails.js）的 ☆：列上只有 cardId（實體卡 ID，ADR 0045 的收藏鍵）與少數欄位，組成最小的卡片物件給收藏快照用，其餘照搜尋結果的 ☆。
 window.railCollectQuantity=id=>watchQuantity(id);
-window.collectRailCard=row=>{
+// shown：畫面上那一列的版本與系列（幾個版本會共用同一個卡片 ID）。__shownRegion 讓 cardSnapshot 以它為準，不套版本選單；列上不知道版本就留空，不猜
+window.collectRailCard=(row,shown={})=>{
   const key=String(row.cardId);
-  renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||''});
+  renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||'',__shownRegion:shown.region||'',region:shown.region||'',...(shown.seriesId?{seriesId:shown.seriesId}:{})});
   return toggleFavorite(key);
 };
 // 供頂欄徽章、底部導覽與首頁「我的收藏冊」小卡讀取真實收藏數與最近收藏的卡圖
@@ -2880,7 +2887,7 @@ function ensureCollectionHosts(){
   if(!$('collManage')){
     const box=document.createElement('div');box.id='collManage';box.className='coll-manage';
     box.innerHTML='<button type="button" id="collManageBtn" class="coll-manage-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="collMenu">管理 <span aria-hidden="true">▾</span></button><div class="coll-menu" id="collMenu" role="menu" aria-label="管理我的收藏" hidden><button type="button" role="menuitem" data-coll-export title="把收藏存成 JSON 備份檔">匯出備份</button><button type="button" role="menuitem" data-coll-import title="匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV">匯入備份</button><button type="button" role="menuitem" id="collectionCsv" title="下載清單 CSV">下載 CSV</button><button type="button" role="menuitem" data-coll-copy-text title="複製成 PTT／LINE 可貼的文字">複製收藏清單</button><button type="button" role="menuitem" data-coll-copy-trade title="複製徵卡與可換清單（PTT／LINE 可貼）">複製收換清單</button><button type="button" role="menuitem" data-coll-trade-calc title="比較交換雙方卡片的參考總值">面交計算機</button><button type="button" role="menuitem" data-coll-sync title="用同步碼在多台裝置同步收藏">雲端同步</button><button type="button" role="menuitemcheckbox" aria-checked="false" data-coll-series-toggle>各系列進度</button></div><div class="coll-menu-scrim" data-coll-menu-scrim hidden></div><input type="file" id="collFile" accept="application/json,.json,text/csv,.csv" hidden>';
-    $('cardTools').append(box);
+    ($('cardToolRow')||$('cardTools')).append(box);
     window.I18N?.translateDom?.(box);
   }
 }
@@ -4013,11 +4020,15 @@ function onCollectionClick(event){
   const tcAdd=target.closest('[data-tc-add]');if(tcAdd){const side=tcAdd.dataset.tcAdd,card=tradeCalc.results[side]?.[Number(tcAdd.dataset.tcIdx)];if(card){const before=tradeCalc[side].length;addTradeCalcCard(side,card);if(tradeCalc[side].length===before)return;const q=$('collTradeCalc')?.querySelector(`[data-tc-q="${side}"]`);if(q)q.value='';scheduleTradeCalcSearch(side,'');$('collTradeCalc')?.querySelector(`[data-tc-list="${side}"] li:last-child`)?.focus()}/* 焦點留在剛加入的卡，手機不會再跳鍵盤 */return}
   const tcRem=target.closest('[data-tc-remove]');if(tcRem){const side=tcRem.dataset.tcRemove,uid=Number(tcRem.dataset.tcUid);tradeCalc[side]=tradeCalc[side].filter(x=>x.uid!==uid);tradeCalc.notice[side]='';renderTradeCalcLists();return}
 }
+// Esc 不限焦點位置（Safari 用滑鼠點按鈕不給焦點）。和帳號選單一樣在 capture 先接，卡片側板才不會先被關掉；疊在選單上面的視窗開著就留給它
+function onManageEsc(event){
+  const menu=$('collMenu');if(event.key!=='Escape'||!menu||menu.hidden||event.defaultPrevented||document.querySelector('dialog[open],#cardZoom.open,#stripShowcase.open')||($('modal')?.classList.contains('open')&&window.detailMode()!=='panel'))return;
+  event.preventDefault();event.stopPropagation();setManageMenu(false);$('collManageBtn')?.focus();
+}
 function onCollectionKey(event){
   const button=$('collManageBtn'),menu=$('collMenu');if(!button||!menu)return;
   const onButton=event.target===button,inMenu=Boolean(event.target.closest?.('#collMenu'));if(!onButton&&!inMenu)return;
   const open=!menu.hidden,key=event.key;
-  if(key==='Escape'&&open){event.preventDefault();setManageMenu(false);button.focus();return}
   if(key==='Tab'&&open){setManageMenu(false);return}
   if(!['ArrowDown','ArrowUp','Home','End'].includes(key))return;
   event.preventDefault();if(!open)setManageMenu(true);
@@ -4037,6 +4048,7 @@ function onCollectionInput(event){
   scheduleTradeCalcSearch(input.dataset.tcQ,input.value);
 }
 document.addEventListener('click',onCollectionClick);
+document.addEventListener('keydown',onManageEsc,true);
 document.addEventListener('keydown',onCollectionKey);
 document.addEventListener('change',onCollectionChange);
 document.addEventListener('input',onCollectionInput);

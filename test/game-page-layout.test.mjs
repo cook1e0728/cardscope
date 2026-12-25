@@ -18,15 +18,15 @@ test('game pages open on series and cards; the landing keeps its introduction',(
 
 // 重新設計 v2 階段 3（決定 11）：工具列只有一套。手機不再有「篩選與排序」底部面板，同一排橫向捲動。
 test('the card toolbar is one row for every width: no phone bottom sheet, no second copy of the filters',async()=>{
-  const v2=await readFile(new URL('../look-v2.css',import.meta.url),'utf8');
+  const archive=await readFile(new URL('../look-archive.css',import.meta.url),'utf8');
   assert.doesNotMatch(ui,/installFilterSheet|filter-sheet-toggle|filter-sheet-apply|refreshFilterSummary/,'the phone sheet is gone');
   assert.match(ui,/installCardUtilities\(\);/);
   assert.match(ui,/controls\.id='cardControls'/,'primary filters (region, rarity, sort) live in cardControls');
   assert.match(ui,/controls\.append\(regionField,\.\.\.\[rarityField,sortField\]\.filter\(Boolean\)\)/,'the existing rarity and sort selects are moved, not copied');
   assert.match(ui,/moreBody\.append\(display,group,\.\.\.\[priceField,modeBtn,priceInfo\]\.filter\(Boolean\)\)/,'secondary controls fold into moreToolsBody');
   assert.match(ui,/\(moreBody\|\|\$\('cardControls'\)\|\|tools\)\.append\(state\)/,'the collection state group lives in the folded tools container');
-  assert.match(v2,/@media \(max-width:760px\)\{[\s\S]*#cardControls\{flex-wrap:wrap;overflow-x:visible/,'phones wrap the row so sort and 圖鑑／清單 are visible without sideways scrolling');
-  assert.match(v2,/#cardControls \.filter-field\{flex:1 1 calc\(var\(--fit,140\) \* 1px\)/,'sort and rarity widths follow the selected text in each language');
+  assert.match(archive,/@media \(max-width:760px\)\{[^@]*#cardToolRow,\.shop-rank-tools \.seg-group\)[^{]*\{display:flex;flex-flow:row nowrap;[^}]*overflow-x:auto/,'phones keep the filters on one sideways-scrolling row (owner, 12-25)');
+  assert.match(archive,/#cardToolRow #cardControls \.filter-field[^{]*\{flex:none;width:calc\(var\(--fit,140\)\*1px/,'sort and rarity widths follow the selected text in each language');
   assert.match(ui,/function fitCardFilters\(\)/,'--fit is measured from the selected option');
 });
 

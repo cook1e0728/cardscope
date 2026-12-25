@@ -20,11 +20,23 @@
     if(!hash||hash.length<2)return null;
     try{return node(decodeURIComponent(hash.slice(1)))}catch{return null}
   }
+  // 內容晚到時會把錨點推走（Safari 不會自動修正），或頁面還不夠長、捲不到記下的位置：使用者還沒動之前，版面一變就再對齊一次
+  let releaseTarget=()=>{};
   function scrollToTarget(target){
-    if(!target)return;
-    if(window.scrollBelowHeader)window.scrollBelowHeader(target);
-    else target.scrollIntoView?.();
+    // 重新對齊時直接到位：平滑捲動會被下一次版面變動打斷，停在半路
+    if(target)keepAligned(jump=>window.scrollBelowHeader?window.scrollBelowHeader(target,undefined,jump):target.scrollIntoView?.());
   }
+  function keepAligned(align){
+    releaseTarget();
+    align();
+    const main=node('main');if(!main||typeof ResizeObserver!=='function')return;
+    let first=true;const observer=new ResizeObserver(()=>{if(first)first=false;else align(true)}),types=['wheel','touchstart','pointerdown','keydown','popstate'];
+    const timer=setTimeout(()=>releaseTarget(),15000);
+    releaseTarget=()=>{clearTimeout(timer);observer.disconnect();types.forEach(type=>window.removeEventListener(type,releaseTarget,true));releaseTarget=()=>{}};
+    types.forEach(type=>window.addEventListener(type,releaseTarget,{capture:true,passive:true}));
+    observer.observe(main);
+  }
+  window.scrollToTarget=scrollToTarget;
   function focusTarget(el){
     if(!el?.focus)return;
     if(el.getAttribute?.('tabindex')==null)el.tabIndex=-1;
@@ -279,7 +291,7 @@
       if(!pendingSpaUrl){
         if(landOnSeries)requestAnimationFrame(()=>window.scrollBelowHeader?.(node('cardsTitle')));
         else if(hashEl)requestAnimationFrame(()=>{scrollToTarget(hashEl);if(!state.card)focusTarget(hashEl)});
-        else if(!landOnResults&&!landed)requestAnimationFrame(()=>window.scrollTo({top:state.scrollY,behavior:'auto'}));
+        else if(!landOnResults&&!landed)requestAnimationFrame(()=>keepAligned(()=>{window.scrollTo({top:state.scrollY,behavior:'auto'});if(Math.abs((window.scrollY||0)-state.scrollY)<2)setTimeout(()=>releaseTarget(),0)}));
       }
     }finally{
       if(move===moves){

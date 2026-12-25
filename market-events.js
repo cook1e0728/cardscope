@@ -12,6 +12,7 @@
     const section=root.document?.getElementById('eventsSection');if(!section)return;
     const view=root.document.body?.dataset||{},game=view.game&&view.game!=='all'?view.game:null;
     if(view.view!=='market'){section.hidden=true;return}
+    if(!section.innerHTML){section.hidden=false;section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${t('讀取中…')}</span></div></div>`}
     pending=pending||root.fetch('/api/market-events').then(async r=>r.ok?{ok:true,body:await r.json()}:{ok:false,status:r.status}).catch(()=>({ok:false,status:0}));
     pending.then(res=>{
       if(!res?.ok){
