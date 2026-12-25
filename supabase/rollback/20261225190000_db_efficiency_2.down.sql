@@ -249,6 +249,7 @@ $function$;
 
 revoke all on function public.price_reference_refresh() from public, anon, authenticated, service_role;
 update public.price_reference_state set marker = '' where marker <> '';
+alter table public.price_reference_state drop column if exists drift_rows, drop column if exists drift_at;
 
 notify pgrst, 'reload schema';
 commit;

@@ -293,7 +293,11 @@ begin
   end loop;
 end $$;
 
--- 挑價規則改了就整份重算；其他時候只算記下來的卡、換日後有價格掉出 14 天窗口的卡，加上和它們共用 Cardmarket 商品的卡。
+-- 整份重算時才發現的漏算：最近一次差幾列、什麼時候。空的就是沒發生過。
+-- 查：select drift_rows, drift_at from public.price_reference_state
+alter table public.price_reference_state add column if not exists drift_rows integer, add column if not exists drift_at timestamptz;
+
+-- 每天（UTC）第一次、或挑價規則改了，就整份重算；其他時候只算記下來的卡，加上和它們共用 Cardmarket 商品的卡。
 create or replace function public.price_reference_refresh() returns boolean language plpgsql set search_path to '' as $function$
 #variable_conflict use_column
 declare
@@ -301,6 +305,8 @@ declare
     where p.pronamespace = 'public'::regnamespace and p.proname in ('price_reference_best', 'price_products_shared'));
   v_last date;
   v_ids text[];
+  v_full boolean;
+  v_drift integer;
 begin
   -- 一次只跑一個：排程和手動重整同時跑時，先開始的會用較舊的價格蓋掉後面的結果。TRUNCATE 的觸發器改的也是這一列，會等這次做完。
   perform 1 from public.price_reference_state for update;
@@ -308,33 +314,40 @@ begin
   -- 先取走記錄再讀價格（後面的快照比較新）：中間才寫入的價格最多多算一次，不會漏。
   with taken as (delete from public.price_reference_dirty returning card_id)
   select array_agg(distinct t.card_id) into v_ids from taken t;
-  if v_last is not null then
-    v_ids := array(
-      with changed as (
-        select unnest(v_ids) as id
-        union
-        select s.card_id from public.price_snapshots s
-        where v_last < current_date and s.snapshot_date >= v_last - 14 and s.snapshot_date < current_date - 14
-      )
-      select c.id from changed c
+  v_full := v_last is distinct from current_date;
+  -- 本來就該變的卡：記下來的、換日後有價格掉出 14 天窗口的，加上共用商品的。整份重算時用來分辨哪些是漏算。
+  v_ids := array(
+    with changed as (
+      select unnest(v_ids) as id
       union
-      select b.card_id from changed c join public.price_product_links a on a.card_id = c.id join public.price_product_links b on b.product_id = a.product_id);
-    if cardinality(v_ids) = 0 then
-      update public.price_reference_state set refreshed_at = now() where v_last < current_date;
-      return false;
-    end if;
-  else
-    v_ids := null;  -- 整份
-  end if;
-  with best as materialized (select b.card_id, b.currency, b.amount from public.price_reference_best(v_ids) b),
+      select s.card_id from public.price_snapshots s
+      where v_last < current_date and s.snapshot_date >= v_last - 14 and s.snapshot_date < current_date - 14
+    )
+    select c.id from changed c
+    union
+    select b.card_id from changed c join public.price_product_links a on a.card_id = c.id join public.price_product_links b on b.product_id = a.product_id);
+  if not v_full and cardinality(v_ids) = 0 then return false; end if;
+  with best as materialized (select b.card_id, b.currency, b.amount from public.price_reference_best(case when not v_full then v_ids end) b),
   gone as (
     delete from public.price_reference_mat m
-    where (v_ids is null or m.card_id = any(v_ids)) and not exists (select 1 from best b where b.card_id = m.card_id)
+    where (v_full or m.card_id = any(v_ids)) and not exists (select 1 from best b where b.card_id = m.card_id)
+    returning m.card_id
+  ),
+  saved as (
+    insert into public.price_reference_mat as m (card_id, currency, amount)
+    select b.card_id, b.currency, b.amount from best b
+    on conflict (card_id) do update set currency = excluded.currency, amount = excluded.amount
+    where (m.currency, m.amount) is distinct from (excluded.currency, excluded.amount)
+    returning m.card_id
   )
-  insert into public.price_reference_mat as m (card_id, currency, amount)
-  select b.card_id, b.currency, b.amount from best b
-  on conflict (card_id) do update set currency = excluded.currency, amount = excluded.amount
-  where (m.currency, m.amount) is distinct from (excluded.currency, excluded.amount);
+  select count(*) into v_drift from (select g.card_id from gone g union all select s.card_id from saved s) x
+  where v_last is not null and x.card_id <> all (v_ids)
+    -- 剛好在這一刻寫入、下一輪才會取走的不算漏算。
+    -- shortcut: 同一刻新增的對照，和它共用商品的卡會多算進來；數字常常不是 0 時再改成一起展開。
+    and not exists (select 1 from public.price_reference_dirty d where d.card_id = x.card_id);
+  if v_drift > 0 then
+    update public.price_reference_state set drift_rows = v_drift, drift_at = now();
+  end if;
   insert into public.price_reference_state (marker) values (v_marker)
   on conflict (id) do update set marker = excluded.marker, refreshed_at = now();
   return true;

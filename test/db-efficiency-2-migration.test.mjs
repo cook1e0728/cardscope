@@ -84,6 +84,42 @@ test('參考價只重算有變動的卡，結果和整份重算相同', async ()
   } finally { await pg.close(); }
 });
 
+test('每天第一次整份重算：漏算會自己修好並記下差幾列，該變的不算漏算', async () => {
+  const pg = await open();
+  const drift = async () => (await pg.query('select drift_rows as rows, drift_at = refreshed_at as now from price_reference_state')).rows[0];
+  const nextDay = () => pg.exec(`update price_reference_state set refreshed_at = now() - interval '1 day'`);
+  try {
+    await pg.exec(up);
+    // 第一次整份重算是為了補裝觸發器之前的變動，不是漏算。
+    await pg.exec(`update price_reference_mat set amount = 99 where card_id = 'a'`);
+    assert.equal(await refresh(pg), true);
+    assert.deepEqual(await table(pg), await truth(pg));
+    assert.equal((await drift()).rows, null);
+    // 換日時同時有正常的新價格、改對照和過期價格，都不算漏算。
+    await pg.exec(`insert into price_snapshots values ('new','tcgplayer','','USD',3,current_date), ('old','cardmarket','normal','EUR',1,current_date - 15);
+      insert into price_reference_mat values ('old','EUR',1); update price_product_links set product_id = 1 where card_id = 'c'`);
+    await nextDay();
+    assert.equal(await refresh(pg), true);
+    assert.deepEqual(await table(pg), await truth(pg));
+    assert.equal((await drift()).rows, null);
+    // 觸發器關掉：改價沒記到、一列被改壞、一列不見、一列多出來。
+    for (const name of ['price_snapshots', 'price_product_links', 'tcg_cards']) await pg.exec(`alter table ${name} disable trigger user`);
+    await pg.exec(`update price_snapshots set amount = 8 where card_id = 'd'; update price_reference_mat set amount = 77 where card_id = 'e';
+      delete from price_reference_mat where card_id = 'new'; insert into price_reference_mat values ('ghost','EUR',1)`);
+    assert.equal(await refresh(pg), false, '同一天的增量看不到');
+    assert.notDeepEqual(await table(pg), await truth(pg));
+    await nextDay();
+    assert.equal(await refresh(pg), true);
+    assert.deepEqual(await table(pg), await truth(pg));
+    assert.deepEqual(await drift(), { rows: 4, now: true });
+    // 之後沒有漏算的那天，紀錄要留著。
+    await nextDay();
+    assert.equal(await refresh(pg), true, '沒有變動也每天整份算一次');
+    assert.deepEqual(await drift(), { rows: 4, now: false });
+    assert.equal(await refresh(pg), false, '同一天只整份算一次');
+  } finally { await pg.close(); }
+});
+
 test('第二批 migration 復原後回到第一批的狀態，可再套用', async () => {
   const pg = await open();
   try {
