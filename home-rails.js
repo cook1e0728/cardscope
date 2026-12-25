@@ -77,9 +77,9 @@
   const quantity=id=>Number(root.railCollectQuantity?.(id))||0;
   const collectState=(id,name,style='pill')=>{
     const q=quantity(id);
-    const label=q?t('已收藏：{name}，按一下取消',{name}):t('加入我的收藏：{name}',{name});
-    // 封面用文字鈕；本彈大獎用和卡牆相同的寶箱（站長 12-25），名稱在 aria-label
+    // 封面用文字鈕，讀屏名稱要含畫面上的字；本彈大獎用和卡牆相同的寶箱（站長 12-25），沒有字，名稱全在 aria-label
     const text=style==='pill'?'':q?t('✓ 已收藏'):t('＋ 加入收藏');
+    const label=text?`${text} ${name}`:q?t('已收藏：{name}，按一下取消',{name}):t('加入我的收藏：{name}',{name});
     return {pressed:String(q>0),collected:q>0,label,text,title:q?t('已收藏'):t('加入我的收藏')};
   };
   const rowsById=new Map();
@@ -123,7 +123,7 @@
 
     return `<div class="ms" tabindex="0" role="region" aria-roledescription="${esc(t('雜誌封面跨頁'))}" aria-label="${esc(t('熱門卡片封面跨頁，可用左右方向鍵或下方目次切換'))}">${head}`+
       (total>1?'<div class="ms-progress-track" aria-hidden="true"><div class="ms-progress-fill"></div></div>':'')+
-      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(t('放大檢視 {name}',{name}))}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'').replace('loading="lazy"','fetchpriority="high"')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
+      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(`${t('點擊放大檢視')} ${name}`)}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'').replace('loading="lazy"','fetchpriority="high"')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
       `<div class="ms-ed-col"><div class="ms-issue-row"><span class="ms-no" aria-hidden="true">No.${pad2(cur+1)}</span><div class="ms-issue-meta">${gLabel?`<span class="ms-rarity">${esc(gLabel)}</span>`:''}<span class="ms-issue-tag">${esc(issueTag)}</span></div></div>`+
       `<h3 class="ms-name">${esc(name)}</h3>`+
       `<div class="ms-meta-block">${subSeries?`<p class="ms-series-line">${esc(subSeries)}</p>`:''}${codeText?`<p class="ms-code-line mono-num">${esc(codeText)}</p>`:''}${altTitle?`<p class="ms-orig-line">${esc(altTitle)}</p>`:''}</div>`+
@@ -235,8 +235,9 @@
         :'';
     const cs=collectState(row.cardId,name,'pill');
     const href=cardLink(row.game,row.cardId);
-    return `<article class="prize-card"><a class="prize-art trend-card" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${shared().image(row.imageUrl,'',{rgb:shared().rgbLetter?.(row.rarity,row.cardNumber)})}${altLabel?`<span class="tc-alt">${esc(altLabel)}</span>`:''}</div></a>`+
-      `<div class="prize-caption"><a class="prize-title" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}">${esc(name)}</a>`+
+    // 卡圖和下面的卡名連到同一張卡：讀屏與 Tab 只留卡名，異圖標記也補在卡名
+    return `<article class="prize-card"><a class="prize-art trend-card" aria-hidden="true" tabindex="-1" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${shared().image(row.imageUrl,'',{rgb:shared().rgbLetter?.(row.rarity,row.cardNumber)})}${altLabel?`<span class="tc-alt">${esc(altLabel)}</span>`:''}</div></a>`+
+      `<div class="prize-caption"><a class="prize-title" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}">${esc(name)}${altLabel?`<span class="sr-only"> ${esc(altLabel)}</span>`:''}</a>`+
       `<span class="prize-code mono-num" title="${esc(row.cardNumber||'')}">${esc(codeLine)}</span>${priceHtml}</div>`+
       `<div class="prize-foot">${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:''}`+
       `<button type="button" class="collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(row.cardId)}" data-rail-name="${esc(name)}" data-collect-style="pill" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}" data-rail-region="${esc(effectiveRegion)}" data-rail-series="${esc(seriesId||row.seriesId||'')}">${esc(cs.text)}</button></div></article>`;

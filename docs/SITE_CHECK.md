@@ -48,7 +48,7 @@ node scripts/site-check.mjs --only='chromium-1440-light/home' # 只看一頁
 | 10 個頁面（首頁、寶可夢全部卡片、單一系列、搜尋皮卡丘、三張卡片頁、行情、空收藏冊、關於） | Chromium、WebKit、Firefox × 390、768、1440 淺色；深色抽查 Chromium 390、1440 |
 | 每頁 | 程式錯誤、CSP 阻擋、4xx／5xx、左右溢出、破圖、關鍵內容、固定列蓋住按鈕、版面比對 |
 | 操作（開卡、重新整理、返回、上一張／下一張、載入更多不重複、遊戲王同一版本） | 三種瀏覽器 × 三種寬度，淺色 |
-| 無障礙（axe-core，只列嚴重與重大） | Chromium 390、1440，淺色與深色 |
+| 無障礙（axe-core，只列嚴重與重大） | Chromium 390、1440，淺色與深色。卡片頁卡圖的 `label-content-name-mismatch` 不列：axe 把已隱藏的 SAMPLE 浮水印當成按鈕文字，是誤報 |
 
 頁面、固定用的卡片和必須出現的內容，寫在 `scripts/site-check.mjs` 開頭的 `PAGES`。那張卡下架或改編號時改那裡。
 
