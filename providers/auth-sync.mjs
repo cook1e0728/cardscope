@@ -398,6 +398,16 @@ export function createAuthSyncController({
           method: 'DELETE',
           headers: { Prefer: 'return=minimal' }
         });
+        if (google) {
+          // 刪除雲端資料時一併清除該 Google 帳號的玩家回報成交價；資料表尚未建立（404）時不影響既有的收藏刪除。
+          await supabaseFetch(`/user_price_reports?account_hash=eq.${hash}`, {
+            db: 'ip2',
+            method: 'DELETE',
+            headers: { Prefer: 'return=minimal' }
+          }).catch(error => {
+            if (!String(error?.message || '').startsWith('SUPABASE_404')) throw error;
+          });
+        }
         return { status: 200, body: { data: { deleted: true } } };
       }
       if (action === 'pull') {
