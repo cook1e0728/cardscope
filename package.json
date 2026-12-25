@@ -13,6 +13,7 @@
     "test": "node --test"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "esbuild": "^0.28.2",
     "wrangler": "^4.166.0"
   }

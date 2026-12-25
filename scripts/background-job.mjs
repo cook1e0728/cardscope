@@ -100,9 +100,17 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   else if (job === 'tcgapi-pricing' && String(env.MONETIZATION || '').trim().toLowerCase() === 'on') result = { status: 'disabled', note: 'MONETIZATION=on，TCG API 限非商業，略過' };
   else if (job === 'tcgapi-pricing') result = env.TCGAPI_KEY ? await createTcgapiPricing({ apiKey: env.TCGAPI_KEY, db, lastImageRun: tcgapiImagesDue() ? 0 : Date.now() }).runOnce() : { status: 'not-configured', note: '沒有設定 TCGAPI_KEY，略過' };
   else if (job === 'tcgcsv-pricing') {
-    result = await runTcgcsvPricing({ db, log: console });
-    // 日版價格先寫完，再更新英文卡其他版本的價格（ADR 0075）；資料庫太滿而暫停時兩個都不寫。
-    if (result.status === 'completed') result.otherVersions = await refreshVersionPrices({ db, log: console });
+    const runRows = await db('/catalog_sync_runs', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify([{ provider: 'tcgcsv-pricing', scope: `daily-${new Date().toISOString().slice(0, 10)}`, status: 'running' }]) }).catch(() => null);
+    const runId = runRows?.[0]?.id;
+    try {
+      result = await runTcgcsvPricing({ db, log: console });
+      // 日版價格先寫完，再更新英文卡其他版本的價格（ADR 0075）；資料庫太滿而暫停時兩個都不寫。
+      if (result.status === 'completed') result.otherVersions = await refreshVersionPrices({ db, log: console });
+      if (runId) await db(`/catalog_sync_runs?id=eq.${runId}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: result.status === 'failed' ? 'failed' : 'completed', rows_seen: result.matched || 0, rows_written: result.written || 0, error: result.error || null, finished_at: new Date().toISOString() }) }).catch(() => {});
+    } catch (error) {
+      if (runId) await db(`/catalog_sync_runs?id=eq.${runId}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'failed', error: String(error?.message || error).slice(0, 1000), finished_at: new Date().toISOString() }) }).catch(() => {});
+      throw error;
+    }
   }
   else if (job === 'yugioh-images') result = await runYugiohImages({ db, env });
   else if (job === 'official-jp-images') result = await runOfficialJpImages({ db });

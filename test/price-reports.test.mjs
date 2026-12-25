@@ -300,3 +300,54 @@ test('畫面：各門檻的文字、隔日計入提示、都標明玩家回報�
   assert.match(todayPending, /已有 2 筆回報[^]*已收到你的回報，明天更新時計入/);
   assert.match(ui, /viewingRegion==='TW'&&gid==='pokemon'\?mountPlayerPrice\(/);
 });
+
+test('畫面順序：寶可夢台版滿 5 筆玩家回報先顯示後，晚到的鞋店價只更新日版版本鈕、不覆蓋台版玩家回報', async () => {
+  const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  const makeSlot = (cardId, region) => ({
+    dataset: { vsPrice: cardId, vsRegion: region },
+    textContent: '',
+    title: '',
+    classes: new Set(),
+    classList: {
+      remove(c) { this._s.classes.delete(c); },
+      toggle(c, on) { if (on) this._s.classes.add(c); else this._s.classes.delete(c); },
+      _s: null
+    }
+  });
+  const jpSlot = makeSlot('pokemon-jp-m2a-240', 'JP'); jpSlot.classList._s = jpSlot;
+  const twSlot = makeSlot('pokemon-official-tw-m2a-240', 'TW'); twSlot.classList._s = twSlot;
+  const box = { querySelectorAll: () => [jpSlot, twSlot] };
+
+  let shopLoaded = false;
+  const ctx = {
+    cardGameId: c => c.game,
+    REFERENCE_SOURCE_NAMES: {},
+    shopIsMain: (region, gid) => region === 'JP' || (region === 'TW' && (gid === 'onepiece' || gid === 'dragonball-fw')),
+    shopEst: id => (shopLoaded && id === 'pokemon-jp-m2a-240' ? 5621 : 0),
+    shopText: n => `NT$ ${n.toLocaleString('en-US')}`,
+    localPrice: n => `NT$ ${n.toLocaleString('en-US')}`,
+    loadShopMain: () => { shopLoaded = true; return Promise.resolve(); },
+    t: (key, vars = {}) => key.replace(/\{(\w+)\}/g, (m, name) => vars[name] ?? m)
+  };
+  vm.runInNewContext(ui.slice(ui.indexOf('function fillVersionPrices'), ui.indexOf('function versionPriceTable')), ctx);
+
+  const card = { game: 'pokemon', printings: [{ cardId: 'pokemon-jp-m2a-240', region: 'JP' }, { cardId: 'pokemon-official-tw-m2a-240', region: 'TW' }] };
+  const market = { versions: [] };
+
+  // 1. 先跑初次 fillVersionPrices（鞋店價尚未載完）
+  ctx.fillVersionPrices(box, market, card);
+  assert.equal(jpSlot.textContent, '無價格');
+  assert.equal(twSlot.textContent, '無價格');
+
+  // 2. 玩家回報滿 5 筆先回來，台版版本鈕寫入玩家回報主價格並標記 dataset.player = '1'
+  twSlot.textContent = '玩家回報 NT$ 9,100';
+  twSlot.classList.remove('vs-none');
+  twSlot.dataset.player = '1';
+
+  // 3. 鞋店價晚到：refreshVersionPricesOnShopReady 更新日版版本鈕，且不可把台版玩家回報蓋回「無價格」
+  await ctx.refreshVersionPricesOnShopReady(box, market, card, () => false);
+  assert.equal(jpSlot.textContent, 'NT$ 5,621');
+  assert.equal(jpSlot.classes.has('vs-none'), false);
+  assert.equal(twSlot.textContent, '玩家回報 NT$ 9,100');
+  assert.equal(twSlot.classes.has('vs-none'), false);
+});

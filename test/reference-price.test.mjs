@@ -254,6 +254,48 @@ const harness = () => {
   return context;
 };
 
+test('version price slots refresh after the shop main-price list arrives, for either arrival order', async () => {
+  const source = ui.slice(ui.indexOf('function fillVersionPrices'), ui.indexOf('// 收錄版本列'));
+  const makeCase = (game, regions, shopBefore = false) => {
+    let resolveShop;
+    const shopPromise = new Promise(resolve => { resolveShop = resolve; });
+    const context = vm.createContext({
+      t: (key, vars) => vars ? String(key).replace(/\{(\w+)\}/g, (m, name) => vars[name] ?? m) : key,
+      e: esc, localPrice: value => `NT$ ${value}`, REFERENCE_SOURCE_NAMES: { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer' },
+      cardGameId: card => card.game, shopMain: shopBefore ? { jp: 6234, tw: 7100 } : {},
+      shopEst: id => context.shopMain?.[id] || 0,
+      shopText: value => `NT$ ${value}`,
+      shopIsMain: (region, gid) => region === 'JP' || region === 'TW' && ['onepiece', 'dragonball-fw'].includes(gid),
+      loadShopMain: () => shopBefore ? Promise.resolve() : shopPromise
+    });
+    vm.runInContext(source, context);
+    const slots = regions.map(region => ({ dataset: { vsPrice: region.toLowerCase(), vsRegion: region }, textContent: '', classList: { remove(){}, toggle(){} } }));
+    const box = { querySelectorAll: () => slots };
+    const card = { game, printings: regions.map(region => ({ cardId: region.toLowerCase(), region, referencePrice: { amountTwd: 9041, source: 'TCGplayer', priceType: 'market' } })) };
+    const market = { versions: regions.map(region => ({ cardId: region.toLowerCase(), prices: [] })), meta: { priceTypes: {} } };
+    context.fillVersionPrices(box, market, card);
+    return { context, slots, box, card, market, finish: () => { context.shopMain = { jp: 6234, tw: 7100 }; resolveShop?.(); } };
+  };
+  for (const [game, regions, expected] of [
+    ['pokemon', ['JP', 'TW', 'US'], { JP: 'NT$ 6234', TW: 'NT$ 9041', US: 'NT$ 9041' }],
+    ['onepiece', ['JP', 'TW', 'US', 'ASIA'], { JP: 'NT$ 6234', TW: 'NT$ 7100', US: 'NT$ 9041', ASIA: 'NT$ 9041' }],
+    ['dragonball-fw', ['JP', 'TW', 'US', 'ASIA'], { JP: 'NT$ 6234', TW: 'NT$ 7100', US: 'NT$ 9041', ASIA: 'NT$ 9041' }]
+  ]) {
+    const testCase = makeCase(game, regions);
+    assert.equal(testCase.slots[0].textContent, 'NT$ 9041', `${game} starts with reference prices before SNKRDUNK is ready`);
+    const update = testCase.context.refreshVersionPricesOnShopReady(testCase.box, testCase.market, testCase.card, () => false);
+    testCase.finish();
+    await update;
+    assert.equal(testCase.context.shopEst('jp'), 6234);
+    assert.equal(testCase.context.shopIsMain('JP', game), true);
+    for (const slot of testCase.slots) assert.equal(slot.textContent, expected[slot.dataset.vsRegion], `${game} ${slot.dataset.vsRegion}`);
+  }
+  const shopFirst = makeCase('pokemon', ['JP', 'TW', 'US'], true);
+  shopFirst.context.fillVersionPrices(shopFirst.box, shopFirst.market, shopFirst.card);
+  await shopFirst.context.refreshVersionPricesOnShopReady(shopFirst.box, shopFirst.market, shopFirst.card, () => false);
+  assert.deepEqual(shopFirst.slots.map(slot => slot.textContent), ['NT$ 6234', 'NT$ 9041', 'NT$ 9041']);
+});
+
 test('card wall badge: source and price kind are spelled out, the observation date is in the tooltip, and no price shows nothing', () => {
   const context = harness();
   const card = { id: 'p1', game: 'pokemon', referencePrice: { amount: 12.3, currency: 'EUR', source: 'cardmarket', variant: 'holo', observedAt: '2026-10-22T22:00:00Z' } };

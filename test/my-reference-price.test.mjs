@@ -88,11 +88,12 @@ test('匯率：頁面沒有時只查一次，查不到就只顯示日圓', async
   assert.equal(failed, 1, '剛失敗過不會每次重畫都再查');
 });
 
-test('鞋店按鈕：日版、台版放第一顆且不重複列；台版註明是日版行情；其他版本維持小連結', () => {
+test('鞋店按鈕：日版、台版放第一顆且不重複列；台版註明是日版行情（航海王、七龍珠和主價格同一說法）；其他版本維持小連結', () => {
   const timeline = {};
   new Function('window', read('price-timeline.js'))(timeline);
   const box = vm.createContext({ window: timeline, t: tStub, e: esc });
-  vm.runInContext(between('function detailQuickShopsMarkup', '// ADR 0066'), box);
+  box.cardGameId = c => c.game;
+  vm.runInContext(between('const TW_IS_JP_CARD', '// 總值用的鞋店價') + between('function detailQuickShopsMarkup', '// ADR 0066'), box);
   const card = { game: 'pokemon', nameJa: 'リザードンex', nameZh: '噴火龍ex', officialCardNumber: '201/165' };
   for (const region of ['JP', 'TW']) {
     const html = box.detailQuickShopsMarkup(card, region, 'k"1');
@@ -100,6 +101,11 @@ test('鞋店按鈕：日版、台版放第一顆且不重複列；台版註明�
     assert.match(html, /<a class="dqs-main" href="https:\/\/snkrdunk\.com\/search\?keywords=[^"]+" target="_blank" rel="noopener noreferrer">看鞋店行情（SNKRDUNK）/);
     assert.ok(html.indexOf('dqs-main') < html.indexOf('data-my-price="k&quot;1"') && html.indexOf('data-my-price') < html.indexOf('dqs-row'));
     assert.equal(html.includes('不是台版價格'), region === 'TW');
+  }
+  for (const game of ['onepiece', 'dragonball-fw']) {
+    const html = box.detailQuickShopsMarkup({ ...card, game }, 'TW', 'k');
+    assert.match(html, /鞋店是日本行情，台灣成交價可能不同。/, game);
+    assert.doesNotMatch(html, /不是台版價格/, game);
   }
   const us = box.detailQuickShopsMarkup(card, 'US', 'k');
   assert.doesNotMatch(us, /dqs-main/);

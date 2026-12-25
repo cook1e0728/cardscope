@@ -276,7 +276,7 @@ async function fetchRunning(db, { now, staleMs }) {
 
 // A catalog sync holds tens of MB (HANDOFF 99); the archiver waits while one is running. Read from the shared run table, so it also covers admin-triggered syncs.
 export async function catalogSyncRunning(db, { now = Date.now, windowMs = 3 * 60 * 60 * 1000 } = {}) {
-  const params = new URLSearchParams({ select: 'id', status: 'eq.running', provider: 'not.in.(price-snapshot,price-archive)', started_at: `gte.${new Date(now() - windowMs).toISOString()}`, limit: '1' });
+  const params = new URLSearchParams({ select: 'id', status: 'eq.running', provider: 'not.in.(price-snapshot,price-archive,tcgcsv-pricing)', started_at: `gte.${new Date(now() - windowMs).toISOString()}`, limit: '1' });
   return ((await db(`/catalog_sync_runs?${params}`)) || []).length > 0;
 }
 

@@ -3720,7 +3720,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
           try {
-            const data = await db.fetchJson('/catalog_sync_runs?select=provider,scope,status,rowsSeen:rows_seen,rowsWritten:rows_written,startedAt:started_at,finishedAt:finished_at&provider=not.in.(price-snapshot,price-archive)&order=started_at.desc&limit=12', { db: 'main' });
+            const data = await db.fetchJson('/catalog_sync_runs?select=provider,scope,status,rowsSeen:rows_seen,rowsWritten:rows_written,startedAt:started_at,finishedAt:finished_at&provider=not.in.(price-snapshot,price-archive,tcgcsv-pricing)&order=started_at.desc&limit=12', { db: 'main' });
             const res = jsonRes(200, { data });
             writeEdgeCache(ctx, cacheReq, res, 'public, max-age=1800');
             return res;
