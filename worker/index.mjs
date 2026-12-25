@@ -64,6 +64,9 @@ export const DEFAULT_MIGRATED_APIS = Object.freeze([
   'sync-pull',
   'sync-push',
   'sync-delete',
+  'price-reports',
+  'price-reports-save',
+  'price-reports-delete',
   'pack-prizes',
   'series-hits',
   'catalog-coverage',
@@ -110,6 +113,8 @@ const MIGRATED_API_ALIASES = new Map([
   ['/api/sync/pull', 'sync-pull'],
   ['/api/sync/push', 'sync-push'],
   ['/api/sync/delete', 'sync-delete'],
+  ['/api/price-reports', 'price-reports'],
+  ['/api/price-reports/delete', 'price-reports-delete'],
   ['/api/pack-prizes', 'pack-prizes'],
   ['/api/series-hits', 'series-hits'],
   ['/api/catalog/coverage', 'catalog-coverage'],
@@ -137,6 +142,7 @@ const MIGRATED_API_GROUPS = new Map([
 
 const AUTH_POST_APIS = new Set(['auth-exchange', 'auth-refresh', 'auth-logout']);
 const SYNC_POST_APIS = new Set(['sync-pull', 'sync-push', 'sync-delete']);
+const REPORT_POST_APIS = new Set(['price-reports-save', 'price-reports-delete']);
 
 function normalizeApiTokens(token) {
   const key = String(token || '').trim().toLowerCase();
@@ -212,6 +218,7 @@ const EXACT_GET_API_MAP = new Map([
   ['/api/reports/meta', 'reports-meta'],
   ['/api/reports', 'reports'],
   ['/api/auth/config', 'auth-config'],
+  ['/api/price-reports', 'price-reports'],
   ['/api/pack-prizes', 'pack-prizes'],
   ['/api/series-hits', 'series-hits'],
   ['/api/catalog/coverage', 'catalog-coverage'],
@@ -228,7 +235,9 @@ const EXACT_POST_API_MAP = new Map([
   ['/api/auth/logout', 'auth-logout'],
   ['/api/sync/pull', 'sync-pull'],
   ['/api/sync/push', 'sync-push'],
-  ['/api/sync/delete', 'sync-delete']
+  ['/api/sync/delete', 'sync-delete'],
+  ['/api/price-reports', 'price-reports-save'],
+  ['/api/price-reports/delete', 'price-reports-delete']
 ]);
 
 /** 判斷請求是否對應已搬遷的端點 key；未搬遷（如 /api/admin/*）回 null。 */
@@ -409,11 +418,12 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
     const imageLimit = Math.max(1, Math.floor(Number(env?.IMAGE_RATE_LIMIT_PER_MINUTE) || 1200));
     const authLimit = Math.max(1, Math.floor(Number(env?.AUTH_RATE_LIMIT_PER_MINUTE) || 10));
     const syncLimit = Math.max(1, Math.floor(Number(env?.SYNC_RATE_LIMIT_PER_MINUTE) || 6));
+    const reportLimit = Math.max(1, Math.floor(Number(env?.REPORT_RATE_LIMIT_PER_MINUTE) || 10));
     const gradedLimit = Math.max(1, Math.floor(Number(env?.GRADED_RATE_LIMIT_PER_MINUTE) || 15));
     const ebayLimit = Math.max(1, Math.floor(Number(env?.EBAY_RATE_LIMIT_PER_MINUTE) || 15));
     const shopLimit = Math.max(1, Math.floor(Number(env?.SHOP_RATE_LIMIT_PER_MINUTE) || 15));
     const seoLimit = Math.max(1, Math.floor(Number(env?.SEO_RATE_LIMIT_PER_MINUTE) || 60));
-    const key = `${apiLimit}|${imageLimit}|${authLimit}|${syncLimit}|${gradedLimit}|${ebayLimit}|${shopLimit}|${seoLimit}`;
+    const key = `${apiLimit}|${imageLimit}|${authLimit}|${syncLimit}|${reportLimit}|${gradedLimit}|${ebayLimit}|${shopLimit}|${seoLimit}`;
     let group = rateLimiters.get(key);
     if (!group) {
       group = {
@@ -421,6 +431,7 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         imageLimiter: createRateLimiter({ limit: imageLimit, windowMs: 60000, maxKeys: 2000, now }),
         authLimiter: createRateLimiter({ limit: authLimit, windowMs: 60000, maxKeys: 2000, now }),
         syncLimiter: createRateLimiter({ limit: syncLimit, windowMs: 60000, maxKeys: 2000, now }),
+        reportLimiter: createRateLimiter({ limit: reportLimit, windowMs: 60000, maxKeys: 2000, now }),
         gradedLimiter: createRateLimiter({ limit: gradedLimit, windowMs: 60000, maxKeys: 2000, now }),
         ebayLimiter: createRateLimiter({ limit: ebayLimit, windowMs: 60000, maxKeys: 2000, now }),
         shopLimiter: createRateLimiter({ limit: shopLimit, windowMs: 60000, maxKeys: 2000, now }),
@@ -707,7 +718,7 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
       const apiKey = matchMigratedApi(url, request.method);
       if (apiKey && migrated.has(apiKey)) {
         const clientIp = String(request.headers.get('cf-connecting-ip') || '').trim() || 'unknown';
-        const { apiLimiter, imageLimiter, authLimiter, syncLimiter, gradedLimiter, ebayLimiter, shopLimiter } = getRateLimiters(env);
+        const { apiLimiter, imageLimiter, authLimiter, syncLimiter, reportLimiter, gradedLimiter, ebayLimiter, shopLimiter } = getRateLimiters(env);
         const hasAdminHeader = Boolean(env?.SCRAPE_SECRET && (request.headers.get('x-scrape-token') || request.headers.get('authorization')));
         const isAdmin = hasAdminHeader ? await adminAuthorized(request, env) : false;
         if (!isAdmin) {
@@ -733,6 +744,8 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
           if (!syncLimiter(clientIp)) {
             return respondJson(url.pathname, 429, { error: '同步太頻繁，請一分鐘後再試' }, API_CSP, { 'Retry-After': '60' });
           }
+        } else if (REPORT_POST_APIS.has(apiKey) && !reportLimiter(clientIp)) {
+          return respondJson(url.pathname, 429, { error: '回報太頻繁，請一分鐘後再試' }, API_CSP, { 'Retry-After': '60' });
         }
         const apiResponse = await getReadApi(env).handle(apiKey, request, url, ctx, env);
         const headers = new Headers(apiResponse.headers);

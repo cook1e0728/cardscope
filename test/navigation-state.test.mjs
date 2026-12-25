@@ -93,6 +93,12 @@ test('Back to a URL without a card closes detail and preserves browsing state',a
   assert.equal(params.has('card'),false);
 });
 
+test('開在卡片上面的對話框（回報成交價、雲端同步）按 Esc 只關它自己，不關卡片',async()=>{
+  const h=navigationHarness('');
+  h.run("document.getElementById('modal').classList.add('open')");
+  const event=h.dispatchEscape({closest:selector=>selector==='dialog[open]'?{}:null});
+  assert.equal(event.defaultPrevented,false);
+});
 test('Escape clears card history only when zoom is not active',async()=>{
   const h=navigationHarness('');
   await h.flush();

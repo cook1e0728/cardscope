@@ -3,6 +3,7 @@ import { marketEventsFor, catalogEventsFrom, mergeMarketEvents } from './market-
 import { normalizeMarketRecord, withTwd } from './normalize.mjs';
 import { REFERENCE_BODY_MAX_BYTES, buildReferencePrices, referenceQueryParams, validateReferenceRequest } from './collection-valuation.mjs';
 import { createAuthSyncController } from './auth-sync.mjs';
+import { createPriceReports } from './price-reports.mjs';
 import {
   EBAY_DAILY_LOOKUPS,
   EBAY_SEARCH_URL,
@@ -711,6 +712,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     supabaseFetch: (path, opts) => db.fetchJson(path, opts),
     now
   });
+  const priceReports = createPriceReports({ getEnv: () => currentEnv, supabaseFetch: (path, opts) => db.fetchJson(path, opts), accountKey: authSync.googleSyncKey, now });
   const jpyToTwdFallback = Number(env?.JPY_TO_TWD || 0.22);
   const usdToTwdFallback = Number(env?.USD_TO_TWD || 32);
   const resolvedEdgeCache = edgeCache === undefined ? (globalThis.caches?.default || null) : edgeCache;
@@ -4794,6 +4796,24 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             readBody: maxBytes => readJsonBodyBounded(request, maxBytes)
           });
           return jsonRes(result.status, result.body, result.headers || {});
+        }
+
+        case 'price-reports': {
+          const result = await priceReports.read({ cardId: url.searchParams.get('card'), authorizationHeader: request.headers.get('authorization') });
+          return jsonRes(result.status, result.body);
+        }
+
+        case 'price-reports-save':
+        case 'price-reports-delete': {
+          if (!isJsonContentType(request.headers.get('content-type'))) {
+            return jsonRes(415, { error: 'Content-Type 須為 application/json' });
+          }
+          const result = await priceReports.write({
+            action: apiKey.slice(14),
+            authorizationHeader: request.headers.get('authorization'),
+            readBody: maxBytes => readJsonBodyBounded(request, maxBytes)
+          });
+          return jsonRes(result.status, result.body);
         }
 
         case 'pack-prizes': {

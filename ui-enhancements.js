@@ -1598,7 +1598,7 @@ function bindPriceTrend(gameId,market,card,cardRegion,onHeadlineUpdate,trendOpti
 // 版本切換按鈕（寬側板顯示成直列）補上各版本的參考價：只用該版本自己的價格；可用日本行情的地區由 shopIsMain 判斷。
 function fillVersionPrices(box,market,card){
   const versions=Array.isArray(market?.versions)?market.versions:[],shared=new Set((market?.meta?.sharedPriceCardIds||[]).map(String)),gid=cardGameId(card);
-  box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{const v=versions.find(x=>String(x.cardId)===slot.dataset.vsPrice),own=(card?.printings||[]).find(x=>String(x.cardId)===slot.dataset.vsPrice)?.referencePrice,good=(v?.prices||[]).filter(p=>Number(p.amountTwd)>0&&!(p.source==='Cardmarket'&&shared.has(String(v.cardId)))),pick=Number(own?.amountTwd)>0?{amountTwd:own.amountTwd,source:REFERENCE_SOURCE_NAMES[own.source]||own.source,priceType:'market'}:good.find(p=>p.priceType==='market')||good[0],useShop=shopIsMain(slot.dataset.vsRegion,gid);if(useShop&&typeof shopBlocked==='function'&&shopBlocked(slot.dataset.vsPrice)){slot.textContent=t('暫不估價');slot.classList.add('vs-none');slot.title=t('暫不估價');return}const est=useShop?shopEst(slot.dataset.vsPrice):0;if(est){slot.textContent=shopText(est);slot.classList.remove('vs-none');slot.title=slot.dataset.vsRegion==='TW'?t('日本行情'):t('日本鞋店');return}slot.textContent=pick?localPrice(pick.amountTwd):t('無價格');slot.classList.toggle('vs-none',!pick);if(pick)slot.title=`${pick.source} · ${market?.meta?.priceTypes?.[pick.priceType]||pick.priceType}`});
+  box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{const v=versions.find(x=>String(x.cardId)===slot.dataset.vsPrice),own=(card?.printings||[]).find(x=>String(x.cardId)===slot.dataset.vsPrice)?.referencePrice,good=(v?.prices||[]).filter(p=>Number(p.amountTwd)>0&&!(p.source==='Cardmarket'&&shared.has(String(v.cardId)))),pick=Number(own?.amountTwd)>0?{amountTwd:own.amountTwd,source:REFERENCE_SOURCE_NAMES[own.source]||own.source,priceType:'market'}:good.find(p=>p.priceType==='market')||good[0],useShop=shopIsMain(slot.dataset.vsRegion,gid);if(useShop&&typeof shopBlocked==='function'&&shopBlocked(slot.dataset.vsPrice)){slot.textContent=t('暫不估價');slot.classList.add('vs-none');slot.title=t('暫不估價');return}const est=useShop?shopEst(slot.dataset.vsPrice):0;if(est){slot.textContent=shopText(est);slot.classList.remove('vs-none');slot.title=slot.dataset.vsRegion==='TW'?t('日本行情'):t('日本鞋店');return}if(slot.dataset.player==='1'&&!pick)return;slot.textContent=pick?localPrice(pick.amountTwd):t('無價格');slot.classList.toggle('vs-none',!pick);if(pick)slot.title=`${pick.source} · ${market?.meta?.priceTypes?.[pick.priceType]||pick.priceType}`});
 }
 function refreshVersionPricesOnShopReady(box,market,card,stale=()=>false){let needsShop=false;box.querySelectorAll?.('[data-vs-price]').forEach(slot=>{if(shopIsMain(slot.dataset.vsRegion,cardGameId(card)))needsShop=true});if(!needsShop)return Promise.resolve();return loadShopMain().then(()=>{if(!stale())fillVersionPrices(box,market,card)})}
 function versionPriceTable(market,gameId,selectedCardId){
@@ -2072,6 +2072,7 @@ openCard=async function(id,options={}){
     let shop=null,repaintHeadline=null,pricesFailed=false;const pricesFail=()=>{pricesFailed=true;repaintHeadline?.()};
     fillSnkrdunkPrice(box,selectedPrinting?.cardId||id,c,viewingRegion,stale).then(found=>{shop=found||null;if(shop)repaintHeadline?.()}).catch(pricesFail);
     let usPrice=null;loadUsPrice(selectedPrinting?.cardId||id,gid,viewingRegion).then(found=>{usPrice=found;if(usPrice)repaintHeadline?.()}).catch(pricesFail);
+    const playerPrice=viewingRegion==='TW'&&gid==='pokemon'?mountPlayerPrice(String(selectedPrinting?.cardId||id),[name(c),cardNumberLabel(c)].filter(Boolean).join(' · '),()=>repaintHeadline?.()):null;
     const copyBtn=box.querySelector('[data-detail-copy]');if(copyBtn)copyBtn.addEventListener('click',()=>copyCardText(copyBtn.dataset.detailCopy,copyBtn));
     const copyIdBtn=box.querySelector('[data-copy-id]');if(copyIdBtn)copyIdBtn.addEventListener('click',()=>copyCardText(copyIdBtn.dataset.copyId,copyIdBtn));
     box.querySelectorAll('[data-version-card]').forEach(button=>{button.onclick=()=>openCard(button.dataset.versionCard,{keepPosition:true,region:button.dataset.versionRegion,printingId:button.dataset.versionPrinting||''})});mountVersionThumb(box,thumbFrom);if(keepScroll){box.scrollTop=keepScroll.box;const v=box.querySelector('.detail-visual');if(v)v.scrollTop=keepScroll.visual}else{box.scrollTop=0;const dlg=$('modal')?.querySelector?.('.dialog');if(dlg)dlg.scrollTop=0}if(refocus){const more=box.querySelector('.dpanel-more');if(more)more.open=true}if(refocusTop)box.querySelector('.detail-ver-switch .on')?.focus();else if(refocus){const current=box.querySelector('.version-list [aria-current="true"]');if(current){current.tabIndex=-1;current.focus()}}
@@ -2108,6 +2109,7 @@ openCard=async function(id,options={}){
       const jpRef=viewingRegion==='TW'&&!shown&&!shopForHeadline?jpReferenceForTw(c,m,shop):null;
       const others=otherPlatformPrices(shown,hlState.platforms,m,gid,viewingRegion);
       hlSlot.innerHTML=detailHeadlineMarkup({primary:shown,others,confidence,shop:shopForHeadline,jpReference:jpRef,needsVersionPick,viewingRegion,viewingRegionName:viewingRegion?rn(viewingRegion,gid):'',retry:!shown&&!jpRef&&!needsVersionPick&&Boolean(pricesFailed||c?.referencePriceFailed&&gid==='pokemon')})+(usPrice&&!us?usPriceLine(usPrice):'');
+      if(!shown)playerPrice?.paint(hlSlot);
       hlSlot.removeAttribute('aria-busy');
       // 日版鞋店頭條下方的歐美走勢圖保留，標題寫明是歐美參考價、和上方鞋店價是不同市場。
       const trendTitle=box.querySelector('[data-trend-title]'),trendNote=box.querySelector('[data-trend-note]');
@@ -3635,7 +3637,7 @@ function syncDialogHtml(){
   const top=`<div class="sync-top"><h2 id="syncTitle" tabindex="-1">${t('雲端同步')}</h2><button type="button" class="sync-close" data-sync-close aria-label="${e(t('關閉'))}">×</button></div>`;
   if(!syncState)return `<div class="sync-box">${top}<div class="sync-hero"><p class="sync-lead"><span class="sync-line">${t('登入後，手機與電腦')}<b>${t('自動共用同一份收藏')}</b>，</span><span class="sync-line">${t('現有收藏會')}<b>${t('自動合併、不覆蓋')}</b>。</span></p>${inAppBrowser()?`<p class="sync-lead">${e(inAppLoginText())}</p>`:`<button type="button" class="sync-btn sync-google-btn" data-sync-google>${GOOGLE_G_ICON}<span>${t('用 Google 登入，自動同步')}</span></button>`}<ul class="sync-facts"><li><b>${t('不寄信、不公開')}</b>${t('，隨時可登出或刪除雲端資料')}</li><li><b>${t('超過 180 天')}</b>${t('未同步或更新，雲端資料會自動清除')}</li></ul></div><details class="sync-alt"${inAppBrowser()?' open':''}><summary><span>${t('不想登入？改用同步碼')}</span>${SYNC_CHEVRON}</summary><div class="sync-alt-body"><p class="meta">${t('免登入，')}<b>${t('同步碼就是密碼')}</b>${t('，遺失無法重設或找回，請自行妥善記下。')}</p><button type="button" class="sync-btn" data-sync-start>${t('開啟雲端同步（產生同步碼）')}</button><form class="sync-join" data-sync-join novalidate><label for="syncJoinCode">${t('已有同步碼？輸入後加入')}</label><div class="sync-row"><input id="syncJoinCode" class="sync-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="80" placeholder="${e(t('貼上 28 碼同步碼'))}" aria-describedby="syncNotice"><button type="submit" class="sync-btn">${t('加入')}</button></div></form></div></details><p class="sync-notice" id="syncNotice" role="status" aria-live="polite">${e(syncUi.notice)}</p></div>`;
   const isGoogle=Boolean(syncState.google),stop=syncUi.confirm==='stop';
-  const confirm=syncUi.confirm?`<section class="sync-confirm" aria-labelledby="syncConfirmTitle"><h3 id="syncConfirmTitle" tabindex="-1">${stop?(isGoogle?t('登出 Google 帳號？'):t('停止同步？')):t('刪除雲端資料？')}</h3><p>${stop?(isGoogle?t('這台裝置會停止同步，本機收藏不會刪；下次用同帳號登入即可接回。'):t('只會清掉這台裝置上的同步碼，雲端資料不會刪。重新加入需使用同一組同步碼。')):t('會永久刪除雲端上的收藏，這台裝置也會停止同步（本機收藏不受影響）。')}</p><div class="sync-actions"><button type="button" class="sync-btn sync-danger" data-sync-confirm="${stop?'stop':'delete'}">${stop?(isGoogle?t('登出'):t('停止同步')):t('刪除雲端資料')}</button><button type="button" class="sync-btn" data-sync-cancel>${t('取消')}</button></div></section>`:'';
+  const confirm=syncUi.confirm?`<section class="sync-confirm" aria-labelledby="syncConfirmTitle"><h3 id="syncConfirmTitle" tabindex="-1">${stop?(isGoogle?t('登出 Google 帳號？'):t('停止同步？')):t('刪除雲端資料？')}</h3><p>${stop?(isGoogle?t('這台裝置會停止同步，本機收藏不會刪；下次用同帳號登入即可接回。'):t('只會清掉這台裝置上的同步碼，雲端資料不會刪。重新加入需使用同一組同步碼。')):(isGoogle?t('會永久刪除雲端上的收藏與玩家回報成交價，這台裝置也會停止同步（本機收藏不受影響）。'):t('會永久刪除雲端上的收藏，這台裝置也會停止同步（本機收藏不受影響）。'))}</p><div class="sync-actions"><button type="button" class="sync-btn sync-danger" data-sync-confirm="${stop?'stop':'delete'}">${stop?(isGoogle?t('登出'):t('停止同步')):t('刪除雲端資料')}</button><button type="button" class="sync-btn" data-sync-cancel>${t('取消')}</button></div></section>`:'';
   if(isGoogle){
     return `<div class="sync-box">${top}<div class="sync-status-card"><p class="sync-state" id="syncState" role="status" aria-live="polite">${e(syncStatusText())}</p><p class="meta">${t('其他裝置登入同一帳號即可')}<b>${t('自動同步')}</b>。</p></div><p class="sync-notice" id="syncNotice" role="status" aria-live="polite">${e(syncUi.notice)}</p>${confirm||`<div class="sync-footer"><div class="sync-actions"><button type="button" class="sync-btn sync-primary" data-sync-now>${t('立即同步')}</button><button type="button" class="sync-btn" data-sync-stop>${t('登出')}</button></div><button type="button" class="sync-btn sync-danger" data-sync-delete>${t('刪除雲端資料')}</button></div>`}</div>`;
   }
@@ -3706,7 +3708,76 @@ function reloadCollectionFromStorage(event){
   refreshGrid();
 }
 window.addEventListener?.('storage',reloadCollectionFromStorage);
-if(typeof location!=='undefined'&&/[?&](?:code|error|login)=/.test(location.search||''))completeGoogleRedirect(); // login=failed 是 Worker 回呼驗證不過時帶的
+// ── 玩家回報成交價（ADR 0077）：只在寶可夢台版卡片頁、沒有台版價格時出現；和其他價格分開算，不進走勢、卡牆與收藏總值 ──
+const reportConditions=()=>CS.CONDITIONS.filter(([key])=>key&&key!=='SLAB');
+const REPORT_RETURN_KEY='cardscope-report-card';
+const reportDay=back=>new Date(Date.now()+8*3600000-back*86400000).toISOString().slice(0,10);
+const reportCondition=key=>reportConditions().find(([k])=>k===key)?.[1]||key;
+async function reportCall(cardId,body,remove){
+  for(let attempt=0;;attempt++){
+    const token=authState?await authToken(attempt>0):'';
+    if(body&&!token)return{status:authState?502:401};
+    try{
+      const response=await fetch(body?`/api/price-reports${remove?'/delete':''}`:`/api/price-reports?card=${encodeURIComponent(cardId)}`,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(15000),cache:'no-store'});
+      if(body&&response.status===401&&!attempt)continue;
+      return{status:response.status,data:(await response.json().catch(()=>null))?.data};
+    }catch{return{status:0}}
+  }
+}
+function playerPriceMarkup(data){
+  const priced=data.conditions.filter(row=>row.level==='main'||row.level==='range'),main=priced.find(row=>row.level==='main'),span=row=>`${localPrice(row.low)}～${localPrice(row.high)}`,ends=row=>`<span class="nowrap">${e(localPrice(row.low))}～</span><wbr><span class="nowrap">${e(localPrice(row.high))}</span>`;
+  const lead=main||priced[0],button=`<button type="button" class="report-open" data-report-open>${data.mine.length?t('我的回報'):t('回報我的成交價')}</button>`;
+  const line=row=>row===lead?'':`<div class="dhp-source">${row.level==='few'?t('{condition}：已有 {n} 筆回報，還不夠顯示價格',{condition:e(reportCondition(row.condition)),n:row.count}):row.level==='split'?t('{condition}：{n} 筆回報的價格差太多，先不顯示',{condition:e(reportCondition(row.condition)),n:row.count}):t('{condition}：{range}（{n} 筆）',{condition:e(reportCondition(row.condition)),range:ends(row),n:row.count})}</div>`;
+  const head=lead?`<div class="report-row"><div class="dhp-main"><span class="dhp-kicker">${t('台版玩家回報')}</span><b class="dhp-amount${main?'':' report-range'}">${main?e(localPrice(main.median)):ends(lead)}</b></div>${button}</div><div class="dhp-source">${priceItems([reportCondition(lead.condition),main?t('近 90 天 {n} 筆的中位數',{n:lead.count}):t('近 90 天 {n} 筆',{n:lead.count}),main?'':t('未經查證')].filter(Boolean).join(' · '))}</div>${main?`<div class="dhp-source">${priceItems([t('區間 {range}',{range:span(lead)}),t('未經查證')].join(' · '))}</div>`:''}`:`<div class="report-row"><p class="dhp-empty">${t('目前沒有台版價格')}</p>${button}</div>`;
+  const pendingNote=data.mine.some(row=>row.pending)?`<div class="dhp-source">${t('已收到你的回報，明天更新時計入')}</div>`:'';
+  return head+data.conditions.map(line).join('')+pendingNote;
+}
+// 讀到回報後請頭條重畫；paint 把「目前沒有台版價格」換成回報區。讀不到或功能未開放就維持原樣。
+function mountPlayerPrice(cardId,label,repaint){
+  const report={cardId,label,data:null,paint(slot){
+    const empty=this.data&&slot.querySelector('.dhp-empty');if(!empty)return;
+    empty.outerHTML=playerPriceMarkup(this.data);
+    slot.querySelector('[data-report-open]').onclick=()=>openReportDialog(this);
+    // 左欄版本鈕和頭條寫同一個數字；不到 5 筆就維持「無價格」
+    const main=this.data.conditions.find(row=>row.level==='main'),chip=document.querySelector('#detail .detail-ver-switch button.on [data-vs-region="TW"]');
+    if(chip&&(main||chip.dataset.player)){chip.textContent=main?t('玩家回報 {amount}',{amount:localPrice(main.median)}):t('無價格');chip.classList.toggle('vs-none',!main);if(main)chip.dataset.player='1';else delete chip.dataset.player}
+  },set(data){this.data=data;repaint()}};
+  reportCall(cardId).then(reply=>{if(reply.data)report.set(reply.data)});
+  return report;
+}
+function reportDialogHtml(report){
+  const top=`<div class="sync-top"><h2 id="reportTitle" tabindex="-1">${t('回報台版成交價')}</h2><button type="button" class="sync-close" data-report-close aria-label="${e(t('關閉'))}">×</button></div><p class="report-card">${e(report.label)}</p>`,notice='<p class="sync-notice" data-report-notice role="status"></p>';
+  if(!authState)return `<div class="sync-box">${top}<p class="sync-lead">${t('請先登入再回報，每個帳號只算一筆。')}</p>${inAppBrowser()?`<p class="sync-lead">${e(inAppLoginText())}</p>`:`<button type="button" class="sync-btn sync-google-btn" data-report-login>${GOOGLE_G_ICON}<span>${t('用 Google 登入')}</span></button><p class="meta">${t('登入後，這台裝置的收藏也會同步到雲端。')}</p>`}${notice}</div>`;
+  const mine=report.data.mine.map(row=>`<li><span><b>${e(reportCondition(row.condition))}</b><span class="nowrap">NT$ ${row.amount.toLocaleString('en-US')}</span> · <span class="nowrap">${e(row.tradedOn.replace(/-/g,'/'))}</span>${row.pending?`<small>${t('已收到，明天更新時計入')}</small>`:row.excluded?`<small>${t('和其他回報差太多，暫時不列入')}</small>`:''}</span><button type="button" class="sync-btn sync-danger" data-report-delete="${e(row.condition)}" aria-label="${e(t('刪除 {condition} 的回報',{condition:reportCondition(row.condition)}))}">${t('刪除')}</button></li>`).join('');
+  return `<div class="sync-box">${top}<form class="report-form" data-report-form><label>${t('成交價（新台幣）')}<input class="sync-input" name="amount" type="number" inputmode="numeric" min="1" max="${CS.LIMITS.costMax}" step="1" required></label><label>${t('品況')}<select class="sync-input" name="condition" required><option value="">${t('請選擇')}</option>${reportConditions().map(([key,name])=>`<option value="${key}">${e(name)}</option>`).join('')}</select></label><label>${t('成交日期')}<input class="sync-input" name="tradedOn" type="date" min="${reportDay(90)}" max="${reportDay(0)}" required></label><p class="meta">${t('只填自己買到的單張台版卡，不含運費。鑑定卡先不收。')}</p><button type="submit" class="sync-btn sync-primary">${t('送出回報')}</button></form>${notice}${mine?`<section class="report-mine"><h3>${t('我的回報')}</h3><ul>${mine}</ul><p class="meta">${t('同一種品況再回報一次，會取代舊的。')}</p></section>`:''}<p class="meta">${t('我們只存帳號代碼、卡片、金額、品況和日期，不會公開你的帳號。你可以隨時刪除。')}</p></div>`;
+}
+function openReportDialog(report){
+  const dialog=document.createElement('dialog');dialog.className='sync-dialog report-dialog';dialog.setAttribute('aria-labelledby','reportTitle');document.body.append(dialog);
+  const say=text=>{const node=dialog.querySelector('[data-report-notice]');if(node)node.textContent=text},draw=()=>{dialog.innerHTML=reportDialogHtml(report)};
+  const send=async(body,remove)=>{
+    if(dialog.dataset.busy)return;
+    dialog.dataset.busy='1';say(t('正在處理…'));
+    const reply=await reportCall(report.cardId,{cardId:report.cardId,...body},remove);delete dialog.dataset.busy;
+    if(reply.status===200&&reply.data){report.set(reply.data);draw();say(remove?t('已刪除這筆回報。'):t('已收到，明天更新時計入。'));dialog.querySelector('#reportTitle').focus();return}
+    if(!authState)draw();
+    say(reply.status===401?t('登入已失效，請重新用 Google 登入'):reply.status===429?t('回報太頻繁了。每個帳號 24 小時內最多 10 筆，請晚點再試。'):reply.status===400?t('金額、品況或日期不正確，請再檢查一次。'):t('暫時連不上，請稍後再試。'));
+  };
+  dialog.addEventListener('close',()=>{dialog.remove();document.querySelector('[data-report-open]')?.focus({preventScroll:true})});
+  dialog.addEventListener('keydown',event=>event.stopPropagation()); // 方向鍵、Esc 都不傳到後面的卡片
+  dialog.addEventListener('click',async event=>{
+    if(event.target===dialog||event.target.closest('[data-report-close]'))return dialog.close();
+    const remove=event.target.closest('[data-report-delete]');if(remove)return send({condition:remove.dataset.reportDelete},true);
+    if(event.target.closest('[data-report-login]')){try{sessionStorage.setItem(REPORT_RETURN_KEY,report.cardId)}catch{}await startGoogleLogin();say(syncUi.notice)}
+  });
+  dialog.addEventListener('submit',event=>{event.preventDefault();const form=event.target;send({amount:Number(form.elements.amount.value),condition:form.elements.condition.value,tradedOn:form.elements.tradedOn.value})});
+  draw();dialog.showModal();dialog.querySelector('#reportTitle').focus();
+}
+// 從回報表單去登入的人，登入完回到原本那張卡
+function returnToReportCard(done){
+  let id='';try{id=sessionStorage.getItem(REPORT_RETURN_KEY)||'';sessionStorage.removeItem(REPORT_RETURN_KEY)}catch{}
+  if(done&&id)location.replace(`/?card=${encodeURIComponent(id)}`);
+}
+if(typeof location!=='undefined'&&/[?&](?:code|error|login)=/.test(location.search||''))completeGoogleRedirect().then(returnToReportCard); // login=failed 是 Worker 回呼驗證不過時帶的
 else if(syncState?.dirty)syncSoon();
 // ── 雲端同步結束 ──
 
