@@ -378,7 +378,16 @@ function filterBrowseByRarity(baseMatching, rarity, printingByCard) {
   });
 }
 
-function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new Map(), priceByCard = null } = {}) {
+/** 遊戲王單一系列的卡牆顯示哪一個印刷：和 index.html 的 wallPrinting 同一套規則，排序才會和畫面上的卡號、稀有度一致。 */
+export function seriesWallPrinting(card, printings, { seriesId, region = null } = {}) {
+  const wanted = region ? String(region).toUpperCase() : null;
+  const best = list => list.find(p => p.localCardNumber) || list[0];
+  const inSeries = p => p.seriesId === seriesId;
+  const own = printings.filter(p => p.region === (wanted || printings[0]?.region || card?.region));
+  return best(own.filter(inSeries)) || (!wanted && best(printings.filter(inSeries))) || best(own) || (!wanted && best(printings)) || null;
+}
+
+function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new Map(), priceByCard = null, seriesId = null, region = null } = {}) {
   const isRaritySort = sort === 'rarity-asc' || sort === 'rarity-desc';
   const isReleaseSort = sort === 'release-asc' || sort === 'release-desc';
   const isNameSort = sort === 'name-asc' || sort === 'name-desc';
@@ -388,11 +397,15 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
   const keyed = filtered.map((card, idx) => {
     const printings = printingByCard.get(card.id) || [];
     const num = String(card?.officialCardNumber || printings.find(p => p.localCardNumber)?.localCardNumber || '');
-    const item = { card, idx, num, notPrinted: notPrinted(card), id: String(card.id) };
+    const item = { card, idx, num, unnumbered: 0, notPrinted: notPrinted(card), id: String(card.id) };
+    // 遊戲王的 officialCardNumber 是 8 位密碼；單一系列照卡牆顯示的印製卡號與稀有度排，沒有印製卡號的一律排最後
+    const shown = seriesId && card?.game === 'yugioh' ? seriesWallPrinting(card, printings, { seriesId, region }) : null;
+    if (shown?.localCardNumber) item.num = String(shown.localCardNumber);
+    else if (seriesId && card?.game === 'yugioh') item.unnumbered = 1;
     if (isPriceSort) item.price = priceByCard?.get(card.id);
     if (isReleaseSort) item.rel = String(printings.map(p => p.releaseDate).filter(Boolean).sort().at(-1) || card?.releaseDate || '');
     if (isRaritySort) {
-      const firstRarity = browseValues(card, printings, 'rarity')[0];
+      const firstRarity = shown?.rarity ? rarityCanonicalCode(card.game, shown.rarity) : browseValues(card, printings, 'rarity')[0];
       item.rarityRank = browseRarityRank(card?.game, firstRarity);
       item.rarityText = String(firstRarity || '');
       // 航海王、七龍珠的異圖（id 結尾 -p1、-p2…）沿用原卡稀有度代碼，但更難抽：同級時異圖排在原卡前面
@@ -402,13 +415,14 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
     return item;
   });
 
-  const cmpNumber = (a, b) =>
-    browseNumberCollator.compare(a.num, b.num)
-    || (a.notPrinted && b.notPrinted ? a.idx - b.idx : 0)
-    || browseIdCollator.compare(a.id, b.id);
+  const cmpNumber = (a, b, direction = 1) =>
+    (a.unnumbered - b.unnumbered)
+    || direction * (browseNumberCollator.compare(a.num, b.num)
+      || (a.notPrinted && b.notPrinted ? a.idx - b.idx : 0)
+      || browseIdCollator.compare(a.id, b.id));
 
   keyed.sort((a, b) => {
-    if (sort === 'number-desc') return -cmpNumber(a, b);
+    if (sort === 'number-desc') return cmpNumber(a, b, -1);
     if (isPriceSort) {
       const pa = a.price;
       const pb = b.price;
@@ -417,8 +431,8 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
       return cmpNumber(a, b);
     }
     if (isReleaseSort) {
-      const value = browseIdCollator.compare(a.rel, b.rel) || cmpNumber(a, b);
-      return sort === 'release-desc' ? -value : value;
+      const direction = sort === 'release-desc' ? -1 : 1;
+      return direction * browseIdCollator.compare(a.rel, b.rel) || cmpNumber(a, b, direction);
     }
     if (isRaritySort) {
       const ar = a.rarityRank;
@@ -454,7 +468,7 @@ export function prepareBrowseSeriesSorted(rows, {
 } = {}) {
   const baseMatching = filterBrowseCards(rows, { region, seriesId, printingByCard });
   const filtered = filterBrowseByRarity(baseMatching, rarity, printingByCard);
-  return sortBrowseCards(filtered, { sort, printingByCard, priceByCard });
+  return sortBrowseCards(filtered, { sort, printingByCard, priceByCard, seriesId, region });
 }
 
 /**
@@ -482,7 +496,7 @@ export function buildBrowsePage(rows, {
     : null;
   const sortedCards = hasSorted
     ? precomputedSorted
-    : sortBrowseCards(filterBrowseByRarity(baseMatching, rarity, printingByCard), { sort, printingByCard, priceByCard });
+    : sortBrowseCards(filterBrowseByRarity(baseMatching, rarity, printingByCard), { sort, printingByCard, priceByCard, seriesId, region });
 
   const take = Math.min(Math.max(Number(limit) || 60, 1), BROWSE_PAGE_MAX);
   const skip = Math.max(Number(offset) || 0, 0);
