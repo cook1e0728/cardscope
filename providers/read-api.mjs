@@ -1147,18 +1147,20 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (cache.data && cache.expiresAt > current) return Promise.resolve(cache.data);
     if (cache.promise) { const shared = cache.promise; return joinInFlight(shared, () => { if (cache.promise === shared) cache.promise = null; }, () => loadStorageReport(targetDb)); }
     if (current < cache.retryAt) return Promise.resolve(cache.data);
-    return cache.promise = db.fetchJson('/rpc/db_size_report', {
+    // 公開狀態只看總大小；db_size_report 還會算各表排名，每次約 219 ms，這支約 10 ms。
+    return cache.promise = db.fetchJson('/rpc/cardscope_db_size_bytes', {
       db: targetDb,
       method: 'POST',
       body: '{}',
       timeoutMs: 15000
-    }).then(report => {
-      if (!Number.isFinite(Number(report?.databaseBytes))) throw new Error('bad db_size_report');
+    }).then(bytes => {
+      if (!(Number(bytes) > 0)) throw new Error('bad cardscope_db_size_bytes');
+      const report = { databaseBytes: Number(bytes) };
       cache.data = report;
       cache.expiresAt = now() + 60 * 60 * 1000;
       return report;
     }).catch(error => {
-      console.warn('db size report failed', targetDb, error?.message);
+      console.warn('db size lookup failed', targetDb, error?.message);
       cache.retryAt = now() + 60 * 1000;
       return cache.data;
     }).finally(() => {
