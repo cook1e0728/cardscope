@@ -1,4 +1,4 @@
-﻿// 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
+// 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
 // 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?, refJpy?, refDate?, seriesId?, game?, region?, versionConfirmed?, versionUnconfirmed?}；平台價格不存（refJpy 是使用者自己填的日圓參考價），只在看總值時向 /api/prices/reference 查。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}

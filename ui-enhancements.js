@@ -1,4 +1,4 @@
-﻿function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
+function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
 function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
 const uiLocal={get(key,fallback){try{return localStorage.getItem(key)||fallback}catch{return fallback}},set(key,value){try{localStorage.setItem(key,value);return true}catch{return false}}};
 // ⓘ 說明按鈕的標記由 ui-actions.js 的 window.infoTip 產生；沒載入時（單元測試）就不顯示。
@@ -3785,7 +3785,7 @@ function onManageItem(item){
 function onCollectionClick(event){
   const target=event.target;if(!target?.closest)return;
   const regionChoice=target.closest('[data-coll-region]');
-  if(regionChoice){confirmCollectionRegion(regionChoice.dataset.collRegion,regionChoice.dataset.region);return}
+  if(regionChoice){event.stopPropagation();confirmCollectionRegion(regionChoice.dataset.collRegion,regionChoice.dataset.region);return}
   if(target.closest('#copyMissing'))return copyMissingCards();
   const shareLinkBtn=target.closest('[data-coll-share-link]');
   if(shareLinkBtn){shareCollectionLink(shareLinkBtn.dataset.collShareLink,shareLinkBtn);return}

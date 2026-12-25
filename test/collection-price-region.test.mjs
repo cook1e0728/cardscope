@@ -232,3 +232,9 @@ test('new guidance strings exist in all five locales', () => {
     assert.ok(locales[code]['加入日本行情後總值會變高，不是漲價。'], `${code}: trend explanation`);
   }
 });
+
+test('inline version prompt sits above the card open hit target', () => {
+  const css = readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8');
+  assert.match(css, /\.coll-region-prompt\{[^}]*position:relative;[^}]*z-index:2/);
+  assert.match(ui, /if\(regionChoice\)\{event\.stopPropagation\(\);confirmCollectionRegion/);
+});
