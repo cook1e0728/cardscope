@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { createReadApi } from '../providers/read-api.mjs';
-import { SNKRDUNK_MAIN_KEY, SNKRDUNK_RANK_KEY, snkrdunkKvKey, snkrdunkMain, snkrdunkPrice, snkrdunkRank } from '../providers/snkrdunk-prices.mjs';
+import { SNKRDUNK_MAIN_KEY, SNKRDUNK_RANK_KEY, isSingleSaleAskDrop, snkrdunkKvKey, snkrdunkMain, snkrdunkPrice, snkrdunkRank } from '../providers/snkrdunk-prices.mjs';
 
 const NOW = Date.parse('2026-12-23T00:00:00Z');
 const saved = { collectedAt: '2026-12-22', cards: { a: { item: 886017, a: 15222, psa10: 36000 }, b: { item: 1, a: null, psa10: null }, c: { item: 2, a: '<b>', psa10: 5 }, d: { item: 'x', a: 1 } } };
@@ -279,4 +279,155 @@ test('卡牆：日版有鞋店估值就用它並標明，美版／台版／亞�
   for (const id of ['us1', 'constructor']) assert.equal(context.cardReferenceMarkup({ region: 'JP' }, id), '', id);
   context.cardFilters.sort = 'price-desc';
   assert.equal(context.cardReferenceMarkup({ region: 'JP' }, 'jp1'), '');
+});
+
+test('單筆成交且目前最低開價低 20% 以上：共用規則、單卡與 main=1 名單一致', async () => {
+  assert.equal(isSingleSaleAskDrop({ last: 19000, n: 1 }, 9800), true, '低 48.4% → 暫不估價');
+  assert.equal(isSingleSaleAskDrop({ last: 10000, n: 1 }, 8000), true, '剛好低 20% → 暫不估價');
+  assert.equal(isSingleSaleAskDrop({ last: 10000, n: 1 }, 8001), false, '低 19.99% → 行為不變');
+  assert.equal(isSingleSaleAskDrop({ last: 19000, n: 1 }, null), false, '沒有最低開價 → 行為不變');
+  assert.equal(isSingleSaleAskDrop({ last: 19000, n: 2 }, 9800), false, '成交 2 筆以上 → 行為不變');
+  assert.equal(isSingleSaleAskDrop({ last: 19000, n: 1, tier: 'mid', est: 19000 }, 9800), false, '已有估值 → 行為不變');
+
+  const fb03 = { item: 333353, a: 9800, psa10: 19500, sold: { a: { last: 19000, date: '2026-10-16', n: 1, w: 30, m: 0 } } };
+  const twoSales = { item: 333354, a: 9800, sold: { a: { last: 19000, date: '2026-10-16', n: 2, w: 30, m: 0 } } };
+  const noAsk = { item: 333355, a: null, sold: { a: { last: 19000, date: '2026-10-16', n: 1, w: 30, m: 0 } } };
+  const smallDrop = { item: 333356, a: 16000, sold: { a: { last: 19000, date: '2026-10-16', n: 1, w: 30, m: 0 } } };
+  const bucketCards = { 'dragonball-fw-fb03-139-p1': fb03, 'jp-two': twoSales, 'jp-no-ask': noAsk, 'jp-small-drop': smallDrop };
+
+  assert.equal(snkrdunkPrice({ collectedAt: '2026-12-22', cards: bucketCards }, 'dragonball-fw-fb03-139-p1', NOW).sold.a.askDrop, true);
+  assert.equal(snkrdunkPrice({ collectedAt: '2026-12-22', cards: bucketCards }, 'jp-two', NOW).sold.a.askDrop, undefined);
+  assert.equal(snkrdunkPrice({ collectedAt: '2026-12-22', cards: bucketCards }, 'jp-no-ask', NOW).sold.a.askDrop, undefined);
+  assert.equal(snkrdunkPrice({ collectedAt: '2026-12-22', cards: bucketCards }, 'jp-small-drop', NOW).sold.a.askDrop, undefined);
+
+  const mainSaved = {
+    cards: {
+      'dragonball-fw-fb03-139-p1': [19000, 'last', '2026-12-22'],
+      'jp-two': [19000, 'last', '2026-12-22'],
+      'jp-no-ask': [19000, 'last', '2026-12-22'],
+      'jp-small-drop': [19000, 'last', '2026-12-22'],
+      'jp-high': [16200, 'high', '2026-12-22']
+    }
+  };
+  assert.deepEqual(snkrdunkMain(mainSaved, NOW, bucketCards), {
+    cards: { 'jp-two': 19000, 'jp-no-ask': 19000, 'jp-small-drop': 19000, 'jp-high': 16200 },
+    late: 0,
+    noEstimate: ['dragonball-fw-fb03-139-p1']
+  });
+
+  const kvMap = { [SNKRDUNK_MAIN_KEY]: JSON.stringify(mainSaved) };
+  for (const [id, row] of Object.entries(bucketCards)) {
+    const key = snkrdunkKvKey(id);
+    const prev = kvMap[key] ? JSON.parse(kvMap[key]) : { collectedAt: '2026-12-22', cards: {} };
+    prev.cards[id] = row;
+    kvMap[key] = JSON.stringify(prev);
+  }
+  const api = createReadApi({ env: {}, fetchFn: async () => { throw new Error('不該連外'); }, edgeCache: null, now: () => NOW });
+  const url = new URL('https://cardseektcg.com/api/snkrdunk-prices?main=1');
+  const res = await api.handle('snkrdunk-prices', new Request(url), url, { waitUntil() {} }, { SNAPSHOT_KV: { async get(k) { return kvMap[k] ?? null; } } });
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).data, {
+    cards: { 'jp-two': 19000, 'jp-no-ask': 19000, 'jp-small-drop': 19000, 'jp-high': 16200 },
+    late: 0,
+    noEstimate: ['dragonball-fw-fb03-139-p1']
+  });
+});
+
+test('卡片頁頭條：單筆成交且開價低 20% 以上改顯示暫不估價並列出最近成交與最低開價，不退回其他平台價格', async () => {
+  const west = { twd: 'NT$ 965', twdNum: 965, market: 'Cardmarket', region: 'JP', regionName: '日版' };
+  const fb03Data = snkrdunkPrice({ collectedAt: '2026-12-22', cards: { x: { item: 333353, a: 9800, psa10: 19500, sold: { a: { last: 19000, date: '2026-10-16', n: 1, w: 30, m: 0 } } } } }, 'x', NOW);
+  const res = await paint({ id: 'dragonball-fw-fb03-139-p1', card: { game: { id: 'dragonball-fw' }, printings: [] }, region: 'TW', data: fb03Data });
+  assert.equal(res.shop?.noEstimate, true);
+  const twHtml = res.headline({ primary: west, viewingRegion: 'TW', viewingRegionName: '台版' });
+  assert.match(twHtml, /dhp-kicker">日本行情<\/span><b class="dhp-amount dhp-none">暫不估價<\/b>/);
+  assert.match(twHtml, /最近成交 ¥19,000（2026\/10\/16） · 約 NT\$3800/);
+  assert.match(twHtml, /目前最低開價 ¥9,800 · 約 NT\$1960/);
+  assert.doesNotMatch(twHtml, /dhp-amount">NT\$ 965/, '不能退回去用歐美價當主價格');
+
+  const jpHtml = res.headline({ primary: west, viewingRegion: 'JP', viewingRegionName: '日版' });
+  assert.match(jpHtml, /dhp-kicker">日本成交行情<\/span><b class="dhp-amount dhp-none">暫不估價<\/b>/);
+
+  const noAskData = snkrdunkPrice({ collectedAt: '2026-12-22', cards: { x: { item: 333353, a: null, sold: { a: { last: 19000, date: '2026-10-16', n: 1, w: 30, m: 0 } } } } }, 'x', NOW);
+  const noAskRes = await paint({ id: 'dragonball-fw-fb03-139-p1', card: { game: { id: 'dragonball-fw' }, printings: [] }, region: 'TW', data: noAskData });
+  assert.equal(noAskRes.shop?.noEstimate, undefined);
+  assert.match(noAskRes.headline({ viewingRegion: 'TW' }), /dhp-amount">NT\$3800<\/b>/, '沒有最低開價時行為不變');
+
+  const twoSalesData = snkrdunkPrice({ collectedAt: '2026-12-22', cards: { x: { item: 333353, a: 9800, sold: { a: { last: 19000, date: '2026-10-16', n: 2, w: 30, m: 0 } } } } }, 'x', NOW);
+  const twoSalesRes = await paint({ id: 'dragonball-fw-fb03-139-p1', card: { game: { id: 'dragonball-fw' }, printings: [] }, region: 'TW', data: twoSalesData });
+  assert.equal(twoSalesRes.shop?.noEstimate, undefined);
+  assert.match(twoSalesRes.headline({ viewingRegion: 'TW' }), /dhp-amount">NT\$3800<\/b>/, '成交 2 筆以上時行為不變');
+});
+
+test('卡牆、版本列、首頁榜單、收藏總值：暫不估價不顯示價格、不計入總值、不退回其他平台價格，計數文字正確', async () => {
+  const storeSource = await readFile(new URL('../collection-store.js', import.meta.url), 'utf8');
+  const storeWindow = {};
+  new Function('window', storeSource)(storeWindow);
+  const CS = storeWindow.CollectionStore;
+
+  const start = source.indexOf('let shopMain=null');
+  const context = vm.createContext({
+    window: {}, t: (key, vars) => vars ? key.replace(/\{(\w+)\}/g, (m, n) => vars[n] ?? m) : key, e: String,
+    cardGameId: card => card?.game?.id || card?.game || '', yenText: value => `¥${value}`, jpyTwd: value => `NT$${value / 5}`,
+    localPrice: value => `NT$ ${Math.round(value)}`, loadJpyRate: async () => {}, jpyRate: 0.2,
+    watchlistMeta: {
+      'jp-drop': { id: 'jp-drop', game: 'pokemon', region: 'JP' },
+      'jp-ok': { id: 'jp-ok', game: 'pokemon', region: 'JP' }
+    },
+    collectionUi: { priceMeta: { exchangeRates: { rates: { JPY: 0.2 } } } },
+    cardFilters: { sort: 'number-asc', region: 'ALL' },
+    fetch: async () => ({ ok: true, json: async () => ({ data: { cards: { 'jp-ok': 10000 }, noEstimate: ['jp-drop'], late: 0 } }) })
+  });
+  vm.runInContext(source.slice(source.indexOf('function usableReference'), source.indexOf('// 詳細頁卡名下方的價格列')), context);
+  await context.window.ShopMain.load();
+
+  // 卡牆：即使有歐美參考價，暫不估價的日版卡不退回歐美價
+  const dropCard = { id: 'jp-drop', game: 'pokemon', region: 'JP', referencePrice: { source: 'cardmarket', currency: 'EUR', amount: 12, amountTwd: 420 } };
+  assert.equal(context.cardReferenceMarkup(dropCard, 'jp-drop'), '', '卡牆不顯示價格也不退回歐美價');
+  assert.match(context.cardReferenceMarkup({ id: 'jp-ok', game: 'pokemon', region: 'JP' }, 'jp-ok'), /NT\$2000/);
+
+  // 版本列：暫不估價不退回歐美價
+  const fillVerStart = source.indexOf('function fillVersionPrices');
+  vm.runInContext(source.slice(fillVerStart, source.indexOf('function versionPriceTable', fillVerStart)), context);
+  const classes = new Set();
+  const slot = { dataset: { vsPrice: 'jp-drop', vsRegion: 'JP' }, textContent: '', title: '', classList: { add: c => classes.add(c), remove: c => classes.delete(c), toggle: (c, on) => on ? classes.add(c) : classes.delete(c) } };
+  context.fillVersionPrices({ querySelectorAll: () => [slot] }, { versions: [{ cardId: 'jp-drop', prices: [{ source: 'Cardmarket', priceType: 'market', amountTwd: 420 }] }], meta: {} }, dropCard);
+  assert.equal(slot.textContent, '暫不估價');
+  assert.equal(classes.has('vs-none'), true);
+
+  // 首頁本彈大獎：暫不估價不顯示價格、不退回歐美價
+  const railsWindow = {
+    ShopMain: context.window.ShopMain,
+    priceMoversShared: { image: () => '<img/>', rgbLetter: () => '' },
+    CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'dragonball-fw', name: '七龍珠' }]
+  };
+  vm.runInNewContext(await readFile(new URL('../home-rails.js', import.meta.url), 'utf8'), { window: railsWindow });
+  const prizeHtml = railsWindow.homeRails.trendingPanel({
+    pinned: [],
+    games: [{ game: 'pokemon', region: 'JP', seriesName: 'S1', data: [{ cardId: 'jp-drop', game: 'pokemon', region: 'JP', name: '測試卡', referencePrice: { amountTwd: 420 } }] }],
+    meta: {}
+  });
+  assert.match(prizeHtml, /暫不估價/);
+  assert.doesNotMatch(prizeHtml, /420/, '首頁榜單不退回歐美價');
+
+  // 收藏總值：暫不估價不計入總值、不退回歐美價，計數正確
+  const entries = [{ id: 'jp-drop', quantity: 1, condition: '', finish: '' }, { id: 'jp-ok', quantity: 1, condition: '', finish: '' }];
+  const pricesById = { 'jp-drop': [{ provider: 'cardmarket', variant: 'normal', currency: 'EUR', amount: 12, amountTwd: 420, snapshotDate: '2026-12-22' }] };
+  const val = CS.valuate(entries, pricesById, context.shopPrices(entries));
+  assert.equal(val.counted, 1);
+  assert.equal(val.total, 2);
+  assert.equal(val.uncounted.length, 1);
+  assert.equal(val.perEntry['jp-drop'].reason, 'no-estimate');
+  assert.equal(val.byProvider.cardmarket, undefined, '不退回 Cardmarket 計入總值');
+  assert.equal(val.byProvider.snkrdunk.twd, 2000);
+});
+
+test('行情說明頁與五種語言都包含單筆成交低 20% 暫不估價規則', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(html, /近 90 天只有 1 筆成交，且目前最低開價比那筆成交低 20% 以上時，主價格改標「暫不估價」/);
+  for (const lang of ['zh-TW', 'zh-CN', 'en', 'ja', 'ko']) {
+    const loc = JSON.parse(await readFile(new URL(`../locales/${lang}.json`, import.meta.url), 'utf8'));
+    assert.ok(loc['最近成交 {price}（{date}）'], `${lang} 缺少 最近成交`);
+    assert.ok(loc['目前最低開價 {price}'], `${lang} 缺少 目前最低開價`);
+    assert.ok(Object.keys(loc).some(k => k.includes('低 20% 以上時，主價格改標「暫不估價」')), `${lang} 缺少說明頁新規則`);
+  }
 });

@@ -4361,7 +4361,24 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const cardId = (url.searchParams.get('card') || '').trim(), rank = url.searchParams.get('rank') === '1', main = url.searchParams.get('main') === '1';
           if (!rank && !main && (!cardId || cardId.length > 128)) return jsonRes(400, { error: '參數無效' });
           const saved = parseKvJson(await readKvRaw(currentEnv, main ? SNKRDUNK_MAIN_KEY : rank ? SNKRDUNK_RANK_KEY : snkrdunkKvKey(cardId)));
-          const data = main ? snkrdunkMain(saved, now()) : rank ? snkrdunkRank(saved, now()) : snkrdunkPrice(saved, cardId, now());
+          let data;
+          if (main) {
+            const keys = [...new Set(
+              Object.entries(saved?.cards && typeof saved.cards === 'object' ? saved.cards : {})
+                .filter(([, row]) => Array.isArray(row) && row[1] === 'last')
+                .map(([id]) => snkrdunkKvKey(id))
+            )];
+            const priceCards = {};
+            if (keys.length) {
+              const buckets = await Promise.all(keys.map(key => readKvRaw(currentEnv, key).then(parseKvJson)));
+              for (const bucket of buckets) {
+                if (bucket?.cards && typeof bucket.cards === 'object') Object.assign(priceCards, bucket.cards);
+              }
+            }
+            data = snkrdunkMain(saved, now(), priceCards);
+          } else {
+            data = rank ? snkrdunkRank(saved, now()) : snkrdunkPrice(saved, cardId, now());
+          }
           return jsonRes(200, { data }, { 'Cache-Control': 'public, max-age=300' });
         }
 
