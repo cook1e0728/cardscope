@@ -1,5 +1,5 @@
 ---
-status: deferred
+status: superseded by ADR-0077
 ---
 
 # 使用者回報成交價：只收自己的真實買賣，人數夠了才算參考價
