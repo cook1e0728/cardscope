@@ -498,14 +498,28 @@ test('the controller does not start a round while the archiver is running', asyn
 test('each priced card records its Cardmarket product id, and a failed write does not stop the snapshot', async () => {
   const clock = makeClock(), state = fakeDb({ printings: [printing(1)], clock }), tcgdex = fakeTcgdex(clock, { 'SV6a-001': { name: '名前1', trend: 10 } });
   const db = state.db;
-  state.db = async (path, options) => { if (path.startsWith('/price_product_links')) { state.calls.push({ path, body: options.body }); throw new Error('links down'); } return db(path, options); };
+  state.db = async (path, options) => { if (path.startsWith('/price_product_links')) { if (options?.method !== 'POST') return []; state.calls.push({ path, method: 'POST', body: options.body }); throw new Error('links down'); } return db(path, options); };
   const result = await runPriceSnapshot(baseOptions(clock, state, tcgdex));
   assert.equal(result.status, 'completed');
   assert.equal(result.written, 1);
-  const call = state.calls.find(c => c.path.startsWith('/price_product_links'));
+  const call = state.calls.find(c => c.path.startsWith('/price_product_links') && c.method === 'POST');
   const [link] = JSON.parse(call.body);
   assert.equal(link.product_id, 1);
   assert.ok(link.card_id);
+});
+
+test('product links: only cards whose Cardmarket product is new or different are written', async () => {
+  const clock = makeClock(), state = fakeDb({ printings: [printing(1), printing(2), printing(3)], clock }), db = state.db, posted = [];
+  const tcgdex = fakeTcgdex(clock, Object.fromEntries([1, 2, 3].map(n => [`SV6a-00${n}`, { name: `名前${n}`, trend: 10 }])));
+  const [same, moved, fresh] = [1, 2, 3].map(n => printing(n).card_id);
+  state.db = async (path, options) => {
+    if (!path.startsWith('/price_product_links')) return db(path, options);
+    if (options?.method !== 'POST') return [{ card_id: same, product_id: 1 }, { card_id: moved, product_id: 999 }];
+    posted.push(...JSON.parse(options.body).map(row => row.card_id));
+    return null;
+  };
+  assert.equal((await runPriceSnapshot(baseOptions(clock, state, tcgdex))).status, 'completed');
+  assert.deepEqual(posted, [moved, fresh]);
 });
 
 test('a database statement timeout (57014) waits and retries instead of failing the run; other errors and repeated timeouts still fail', async () => {

@@ -2131,19 +2131,31 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const pParams = { select: 'cardId:card_id,seriesId:series_id,region,rarity,rarityCode:rarity_code,localCardNumber:local_card_number', series_id: `in.(${seriesIn})`, order: 'series_id.asc,local_card_number.asc,card_id.asc', limit: '1000' };
         if (regionArg) pParams.region = `eq.${regionArg}`;
         const scopedPrintings = await timed('series-printings', dbFetch(`/tcg_printings?${new URLSearchParams(pParams)}`)) || [];
-        const matchingCardIds = [...new Set(scopedPrintings.filter(p => printingMatchesRarity(p, rarityValues)).map(p => p.cardId))];
-        if (matchingCardIds.length) {
+        const matchingCardIds = [...new Set(scopedPrintings.filter(p => printingMatchesRarity(p, rarityValues)).map(p => p.cardId))].slice(0, 400);
+        const hitsNeedle = values => values.some(v => { const nv = normalizeSearch(v); return nv && needles.some(n => nv.includes(n)); });
+        const searchable = c => [c.nameZh, c.nameJa, c.nameEn, c.nameKo, ...(c.aliases || []), c.officialCardNumber, c.searchText];
+        const idList = ids => `in.(${ids.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',')})`;
+        // 先只讀卡名、卡號等比對用的欄位，整張卡（含所有版本）只抓可能符合的。版本清單被 1,000 筆上限切斷時，有列到的卡號也算進來仍可能漏，所以不先篩。
+        const possible = scopedPrintings.length < 1000 ? new Set(scopedPrintings.filter(p => hitsNeedle([p.localCardNumber])).map(p => p.cardId)) : null;
+        if (possible) {
+          for (let i = 0; i < matchingCardIds.length && !budget?.exhausted(); i += 100) {
+            const rows = await timed('series-names', dbFetch(`/tcg_cards?${new URLSearchParams({ select: 'id,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,aliases,officialCardNumber:official_card_number,searchText:search_text', id: idList(matchingCardIds.slice(i, i + 100)), limit: '100' })}`)) || [];
+            for (const row of rows) if (hitsNeedle(searchable(row))) possible.add(row.id);
+          }
+        }
+        const wantedIds = possible ? matchingCardIds.filter(id => possible.has(id)) : matchingCardIds;
+        if (wantedIds.length) {
           const fetched = [];
-          for (let i = 0; i < matchingCardIds.length && fetched.length < 400 && !budget?.exhausted(); i += 100) {
-            const batch = matchingCardIds.slice(i, i + 100).map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',');
-            const rows = await timed('series-cards', cardsFetch({ id: `in.(${batch})`, limit: '100' })) || [];
+          for (let i = 0; i < wantedIds.length && !budget?.exhausted(); i += 100) {
+            const rows = await timed('series-cards', cardsFetch({ id: idList(wantedIds.slice(i, i + 100)), limit: '100' })) || [];
             fetched.push(...rows);
           }
+          // 同分的卡照抓回來的順序排，所以維持原本每 100 張一批的先後。
+          const batchOf = new Map(matchingCardIds.map((id, idx) => [id, Math.floor(idx / 100)]));
+          fetched.sort((a, b) => (batchOf.get(a.id) ?? 0) - (batchOf.get(b.id) ?? 0));
           const seriesOrder = new Map(scopedSeries.map((id, idx) => [id, idx]));
-          cards = fetched.filter(c => {
-            const vals = [c.nameZh, c.nameJa, c.nameEn, c.nameKo, ...(c.aliases || []), c.officialCardNumber, c.searchText, ...(c.printings || []).filter(p => seriesIdSet.has(p.seriesId) && (region === 'ALL' || p.region === region)).map(p => p.localCardNumber)];
-            return vals.some(v => { const nv = normalizeSearch(v); return nv && needles.some(n => nv.includes(n)); });
-          }).sort((a, b) => (seriesOrder.get(a.seriesId) ?? 999) - (seriesOrder.get(b.seriesId) ?? 999));
+          cards = fetched.filter(c => hitsNeedle([...searchable(c), ...(c.printings || []).filter(p => seriesIdSet.has(p.seriesId) && (region === 'ALL' || p.region === region)).map(p => p.localCardNumber)])
+          ).sort((a, b) => (seriesOrder.get(a.seriesId) ?? 999) - (seriesOrder.get(b.seriesId) ?? 999));
         }
       }
     } else if (rarityOnly) {
@@ -2619,14 +2631,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }));
   }
 
-  async function loadVersionSnapshots(card, fx) {
+  async function loadVersionSnapshots(card, fx, lookupShared) {
     const ids = priceHistoryCardIds(card, card?.id);
     if (card?.game !== 'pokemon' || ids.length < 2 || !db.supabaseConfigured()) return [];
     try {
       let sharedLookupFailed = false;
       const [rows, sharedIds] = await Promise.all([
         db.fetchJson(`/price_snapshots?${new URLSearchParams(referenceQueryParams(ids))}`, { db: 'main' }),
-        db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: ids }) }).catch(error => {
+        lookupShared().catch(error => {
           sharedLookupFailed = true;
           console.error('version price shared lookup failed', error?.message || error);
           return [];
@@ -2641,7 +2653,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
   async function unifiedMarket(card) {
     const { data: fx, cacheable: fxCacheable } = await getTwdRates();
-    const snapshotsPending = loadVersionSnapshots(card, fx);
+    // 同一個請求裡各版本價格與 Cardmarket 判斷問的是同一批卡，只查一次。
+    let sharedPending = null;
+    const lookupShared = () => (sharedPending ??= db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: priceHistoryCardIds(card, card.id) }) }));
+    const snapshotsPending = loadVersionSnapshots(card, fx, lookupShared);
     const tasks = sourceDisplayDenied('yuyutei') ? [] : [['yuyutei', () => yuyuteiMarket(card, fx)]];
     if (card.game === 'yugioh') {
       tasks.push(['ygoprodeck', async () => {
@@ -2755,7 +2770,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (card.game === 'pokemon' && db.supabaseConfigured() && records.some(r => r.market === 'Cardmarket')) {
       const cardIds = priceHistoryCardIds(card, card.id);
       try {
-        sharedPriceCardIds = await db.fetchJson('/rpc/price_products_shared', { db: 'main', method: 'POST', body: JSON.stringify({ p_ids: cardIds }) }) || [];
+        sharedPriceCardIds = await lookupShared() || [];
       } catch (error) {
         // 查共用商品失敗時不可當成沒有共用：將此卡相關 ID 全列為暫時排除 Cardmarket（fail-closed）
         sharedLookupFailed = true;

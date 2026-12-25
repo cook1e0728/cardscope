@@ -323,7 +323,14 @@ export async function runPriceSnapshot(options = {}) {
           }
         }
         // 共用商品的判斷資料（price_products_shared）；寫失敗不影響價格快照本身。
-        if (productLinks.size) { try { await db('/price_product_links?on_conflict=card_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([...productLinks.values()]) }); } catch (error) { log.warn?.('price product links failed', error.message); } }
+        // 先讀現有的對照，只寫新的或商品換了的（累計 46 萬次寫入幾乎都沒變）；updated_at 因此是「最後一次改變」的時間。
+        if (productLinks.size) {
+          try {
+            const stored = new Map(((await db(`/price_product_links?${new URLSearchParams({ select: 'card_id,product_id', card_id: quoteList([...productLinks.keys()]) })}`)) || []).map(row => [row.card_id, Number(row.product_id)]));
+            const changed = [...productLinks.values()].filter(row => stored.get(row.card_id) !== Number(row.product_id));
+            if (changed.length) await db('/price_product_links?on_conflict=card_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(changed) });
+          } catch (error) { log.warn?.('price product links failed', error.message); }
+        }
         if (done && chunk[done - 1].cursor) stats.cursor = chunk[done - 1].cursor;
         await heartbeat();
         if (++chunksDone % brakeCheckChunks === 0) await brakeCheck();
