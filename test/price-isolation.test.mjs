@@ -758,3 +758,16 @@ test('日本行情的標籤與說明五種語言都有', async () => {
     if (['en', 'ko'].includes(lang)) for (const key of keys) assert.doesNotMatch(dict[key], /[\u4e00-\u9fff]/, `${lang} 沒翻譯：${key}`);
   }
 });
+
+test('寶可夢台版頁：對應日版卡暫不估價時，日版對照行寫暫不估價，不換成歐美價', () => {
+  const card = { id: 'tw-1', game: 'pokemon', region: 'TW', printings: [{ cardId: 'jp-1', region: 'JP', referencePrice: { amount: 10, currency: 'EUR', source: 'cardmarket', amountTwd: 351 } }, { cardId: 'tw-1', region: 'TW' }] };
+  const lineFor = blocked => {
+    const ctx = loadUiHelpers();
+    vm.runInContext(`shopNoEstimate=new Set(${JSON.stringify(blocked)})`, ctx);
+    return ctx.detailHeadlineMarkup({ viewingRegion: 'TW', viewingRegionName: '台版', jpReference: ctx.jpReferenceForTw(card, { records: [] }, null) });
+  };
+  assert.match(lineFor(['jp-1']), /dhp-jp-ref">日版：暫不估價</);
+  assert.doesNotMatch(lineFor(['jp-1']), /351|Cardmarket/);
+  assert.match(lineFor([]), /351/);
+  assert.match(uiSource, /jpCheck\?loadShopMain\(\):null/, '畫日版對照行之前要先讀到總表');
+});

@@ -75,25 +75,19 @@ export function snkrdunkRank(saved, now) {
   return saved?.games && typeof saved.games === 'object' && fresh(saved.collectedAt, now) ? { collectedAt: saved.collectedAt, games: saved.games } : null;
 }
 
-// 日版卡的主價格（ADR 0070）{cards:{卡片 ID: A 品日圓}}：卡牆、版本列、首頁大獎用。存的是 {卡片 ID: [估值, 可信度, 收集日]}，沒有估值的是 [最近成交, 'last', 收集日]；過期和降級的規則和卡片頁一樣。late 是因此沒列出的張數：收集停擺時會逐天變多，收藏總值靠它知道名單不完整（ADR 0071）。近 90 天只有 1 筆成交且目前最低開價低 20% 以上時，不進 cards，另列在 noEstimate 防止退回其他平台價格。
-export function snkrdunkMain(saved, now, priceCards = null) {
+// 日版卡的主價格（ADR 0070）{cards:{卡片 ID: A 品日圓}}：卡牆、版本列、首頁大獎用。存的是 {卡片 ID: [估值, 可信度, 收集日]}，沒有估值的是 [最近成交, 'last', 收集日]；過期和降級的規則和卡片頁一樣。late 是因此沒列出的張數：收集停擺時會逐天變多，收藏總值靠它知道名單不完整（ADR 0071）。近 90 天只有 1 筆成交且目前最低開價低 20% 以上時，發布腳本在該列多放第 4 個元素 1；這裡不把它放進 cards，另列在 noEstimate 防止退回其他平台價格。
+export function snkrdunkMain(saved, now) {
   const cards = {}, noEstimate = [];
   let late = 0;
   for (const [id, row] of Object.entries(saved?.cards && typeof saved.cards === 'object' ? saved.cards : {})) {
-    const [price, tier, day] = Array.isArray(row) ? row : [];
+    const [price, tier, day, blocked] = Array.isArray(row) ? row : [];
     if (!yen(price) || !['high', 'mid', 'last'].includes(tier) || !isDay(day)) continue;
     if (!fresh(day, now) || (tier === 'mid' && now - Date.parse(day) > LATE_MS)) {
       late++;
       continue;
     }
-    if (tier === 'last' && priceCards && Object.hasOwn(priceCards, id)) {
-      const detail = priceCards[id];
-      if (detail && !Array.isArray(detail.versions) && isSingleSaleAskDrop(detail.sold?.a, detail.a)) {
-        noEstimate.push(id);
-        continue;
-      }
-    }
-    cards[id] = price;
+    if (blocked === 1) noEstimate.push(id);
+    else cards[id] = price;
   }
   return { cards, late, ...(noEstimate.length ? { noEstimate } : {}) };
 }

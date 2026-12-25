@@ -111,7 +111,7 @@ test('old v1 TW and regionless shared favorites are rechecked and held for one i
     const sandbox = vm.createContext({
       CS, watchlistMeta, watchlist: { [sharedId]: 1 }, collectionUi: { failed: new Set(), progress: '' },
       collectionEntries: () => [{ id: sharedId, quantity: 1 }], collectionItems: () => [{ id: sharedId, quantity: 1 }],
-      collectionStatus: () => {}, persistCollection: () => true, loadShopMain: async () => {}, shopEst: id => id === sharedId ? 16200 : 0,
+      collectionStatus: () => {}, persistCollection: () => true, loadShopMain: async () => {}, shopEst: id => id === sharedId ? 16200 : 0, shopBlocked: () => false,
       TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), fetch: async () => { fetches++; return { ok: true, json: async () => ({ data: sharedDetail }) }; },
       cardGameId: card => card?.game?.id || card?.game || '', image: () => '', activeDetailViewingRegion: '', activeDetailCardId: '',
       activeBrowseRegion: () => '', inCollectionView: () => true
@@ -176,7 +176,7 @@ test('the version choice is inline on the collection card, and one tap stores it
   const promptSource = between(ui, 'function collectionVersionPromptMarkup', 'function cardMarkup');
   const prompt = vm.createContext({
     t, e: esc, entryKey: () => sharedId, rn: region => ({ TW: '台版', US: '美版', ASIA: '亞洲英文版' }[region]),
-    TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), cardGameId: card => card?.game || '', shopEst: () => 16200,
+    TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), cardGameId: card => card?.game || '', shopEst: () => 16200, shopBlocked: () => false,
     watchlistMeta: { [sharedId]: { versionUnconfirmed: true, versionChoices: ['TW', 'US', 'ASIA'] } }
   });
   vm.runInContext(promptSource, prompt);
@@ -244,7 +244,7 @@ test('inline version prompt still renders after reload before shopMain arrives',
   const prompt = vm.createContext({
     t, e: esc, entryKey: () => sharedId, rn: region => ({ TW: '台版', US: '美版', ASIA: '亞洲英文版' }[region]),
     TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), cardGameId: card => card?.game || '',
-    shopMain: null, shopEst: () => 0,
+    shopMain: null, shopEst: () => 0, shopBlocked: () => false,
     watchlistMeta: { [sharedId]: { versionUnconfirmed: true, versionChecked: true, versionChoices: ['TW', 'US', 'ASIA'] } }
   });
   vm.runInContext(promptSource, prompt);
@@ -381,7 +381,7 @@ test('compact inline prompt uses clear short labels without 亞英 abbreviation 
   const prompt = vm.createContext({
     t, e: esc, entryKey: () => sharedId, rn: region => ({ TW: '亞洲日文版', US: '美版', ASIA: '亞洲英文版' }[region]),
     TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), cardGameId: card => card?.game || '',
-    shopMain: { [sharedId]: 4200 }, shopEst: () => 4200,
+    shopMain: { [sharedId]: 4200 }, shopEst: () => 4200, shopBlocked: () => false,
     watchlistMeta: { [sharedId]: { versionUnconfirmed: true, versionChoices: ['TW', 'US', 'ASIA'] } }
   });
   vm.runInContext(promptSource, prompt);
@@ -412,4 +412,46 @@ test('editing reference price or note on an unconfirmed collection card in detai
   vm.runInContext(`${snapshotSource}\n${touchSource}`, sandbox);
   sandbox.touchMeta(sharedId);
   assert.equal(sandbox.watchlistMeta[sharedId].region, '', 'unconfirmed card must stay regionless when edited from detail view');
+});
+
+test('暫不估價的多版本卡仍要問版本：沒有 v 的收藏、已要求選版本的、舊 v1 TW 三種都一樣', async () => {
+  const id = 'dragonball-fw-fb03-139-p1';
+  const card = { id, game: { id: 'dragonball-fw' }, printings: ['TW', 'US'].map(region => ({ id: region, cardId: id, region })) };
+  const run = async meta => {
+    let body = { cards: {}, noEstimate: [id], late: 0 };
+    const watchlistMeta = { [id]: { id, game: 'dragonball-fw', ...meta } };
+    const sandbox = vm.createContext({
+      CS, watchlistMeta, watchlist: { [id]: 1 }, window: {}, t, e: esc, rn: region => region, entryKey: () => id,
+      cardGameId: c => c?.game?.id || c?.game || '', cardFilters: { sort: 'number-asc' }, jpyRate: 0.2,
+      collectionUi: { failed: new Set(), progress: '', prices: {}, priceMeta: null, filter: { list: '' } },
+      usableReference: () => null, yenText: v => `¥${v}`, jpyTwd: v => `NT$${v / 5}`, loadJpyRate: async () => {},
+      image: () => '', activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true,
+      collectionItems: () => [{ id, quantity: 1, condition: '', finish: '' }], collectionEntries: () => [{ id, quantity: 1 }],
+      collectionStatus: () => {}, persistCollection: () => true,
+      fetch: async url => ({ ok: true, json: async () => ({ data: String(url).includes('snkrdunk') ? body : card }) })
+    });
+    const start = ui.indexOf('let shopMain=null');
+    vm.runInContext([
+      ui.slice(start, ui.indexOf('// 詳細頁卡名下方的價格列', start)),
+      between(ui, 'function cardSnapshot', 'function persistCollection'),
+      between(ui, 'async function resolveCollectionEntry', 'async function loadCollectionPrices'),
+      between(ui, 'function collectionVersionPromptMarkup', 'function cardMarkup'),
+      between(ui, 'function collectionValuation', 'function reasonText'),
+      'globalThis.reload=()=>{shopMainRequest=null}'
+    ].join('\n'), sandbox);
+    for (const phase of ['blocked', 'priced again']) {
+      await sandbox.window.ShopMain.load();
+      await sandbox.resolveCollection();
+      const saved = watchlistMeta[id];
+      assert.equal(saved.region, '', `${phase}: 版本未定`);
+      assert.equal(saved.versionUnconfirmed, true, `${phase}: 仍待選版本`);
+      assert.equal(sandbox.collectionValuation().total, 0, `${phase}: 未選版本前不計入`);
+      assert.match(sandbox.collectionVersionPromptMarkup({ id, game: 'dragonball-fw', __collection: true }), /data-coll-region=/, `${phase}: 要有選版本按鈕`);
+      body = { cards: { [id]: 12000 }, late: 0 };
+      sandbox.reload();
+    }
+  };
+  await run({});
+  await run({ v: 1, versionChecked: true, versionUnconfirmed: true, versionChoices: ['TW', 'US'], region: '' });
+  await run({ v: 1, region: 'TW' });
 });

@@ -302,30 +302,25 @@ test('單筆成交且目前最低開價低 20% 以上：共用規則、單卡與
 
   const mainSaved = {
     cards: {
-      'dragonball-fw-fb03-139-p1': [19000, 'last', '2026-12-22'],
+      'dragonball-fw-fb03-139-p1': [19000, 'last', '2026-12-22', 1],
       'jp-two': [19000, 'last', '2026-12-22'],
       'jp-no-ask': [19000, 'last', '2026-12-22'],
       'jp-small-drop': [19000, 'last', '2026-12-22'],
       'jp-high': [16200, 'high', '2026-12-22']
     }
   };
-  assert.deepEqual(snkrdunkMain(mainSaved, NOW, bucketCards), {
+  assert.deepEqual(snkrdunkMain(mainSaved, NOW), {
     cards: { 'jp-two': 19000, 'jp-no-ask': 19000, 'jp-small-drop': 19000, 'jp-high': 16200 },
     late: 0,
     noEstimate: ['dragonball-fw-fb03-139-p1']
   });
 
-  const kvMap = { [SNKRDUNK_MAIN_KEY]: JSON.stringify(mainSaved) };
-  for (const [id, row] of Object.entries(bucketCards)) {
-    const key = snkrdunkKvKey(id);
-    const prev = kvMap[key] ? JSON.parse(kvMap[key]) : { collectedAt: '2026-12-22', cards: {} };
-    prev.cards[id] = row;
-    kvMap[key] = JSON.stringify(prev);
-  }
+  const reads = [];
   const api = createReadApi({ env: {}, fetchFn: async () => { throw new Error('不該連外'); }, edgeCache: null, now: () => NOW });
   const url = new URL('https://cardseektcg.com/api/snkrdunk-prices?main=1');
-  const res = await api.handle('snkrdunk-prices', new Request(url), url, { waitUntil() {} }, { SNAPSHOT_KV: { async get(k) { return kvMap[k] ?? null; } } });
+  const res = await api.handle('snkrdunk-prices', new Request(url), url, { waitUntil() {} }, { SNAPSHOT_KV: { async get(k) { reads.push(k); return k === SNKRDUNK_MAIN_KEY ? JSON.stringify(mainSaved) : null; } } });
   assert.equal(res.status, 200);
+  assert.deepEqual(reads, [SNKRDUNK_MAIN_KEY], '總表只讀一次 KV');
   assert.deepEqual((await res.json()).data, {
     cards: { 'jp-two': 19000, 'jp-no-ask': 19000, 'jp-small-drop': 19000, 'jp-high': 16200 },
     late: 0,
