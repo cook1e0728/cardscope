@@ -107,19 +107,23 @@
     return Object.entries(games||{}).filter(([id])=>game==='all'||id===game).flatMap(([id,lists])=>(lists?.[kind]||[]).map(row=>({...row,game:id}))).filter(row=>!row.grade||(grade==='all'||row.grade===grade)&&row.to>=from&&row.to<to).sort((x,y)=>value(y)-value(x)).slice(0,limit);
   }
   let shopPending=null,shopPick={kind:'',game:'all',grade:'all',band:'all'};
+  const shopHead=note=>`<div class="title"><div><h2>${t('鞋店行情排行')}</h2><span class="meta">${note}</span></div></div>`;
   function drawShopRank(section,data){
+    const left=['kind','game'].map(key=>section.querySelector(`.shop-rank-${key}`)?.scrollLeft||0);
     const kinds=shopKinds(),names=shopGames(),games=data.games;
     if(!shopPick.kind)shopPick.kind=Object.keys(kinds).find(kind=>shopRows(games,'all',kind).length>=3)||'high';
     const rows=shopRows(games,shopPick.game,shopPick.kind,10,shopPick),kind=kinds[shopPick.kind];
     const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('依 SNKRDUNK 成交算出的行情估值，兩種等級都估得出來才列；{date} 收集。',{date}):shopPick.kind==='hot'?t('依 SNKRDUNK 每天平均成交筆數排序；來源最多只給 20 筆，標「+」的可能更多；{date} 收集。',{date}):t('SNKRDUNK 成交中位數，近 14 天和 28～59 天前比，兩段都要有 4 筆以上，只列差 10% 以上的。這是已經發生的變動，不是預測；{date} 收集。',{date});
-    const seg=(key,label,options)=>`<div class="seg-group" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
+    const seg=(key,label,options)=>`<div class="seg-group slide-row shop-rank-${key}" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
     const pick=(key,label,options)=>`<label>${esc(label)}<select data-shop-pick="${key}">${options.map(([id,text])=>`<option value="${id}"${shopPick[key]===id?' selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
     const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"${row.game==='yugioh'?` data-number="${esc(row.no)}"`:''}><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
       `<span class="shop-rank-name"><b>${esc(ln(row)||plainName(row.nameZh)||row.nameJa||row.no)}</b><small>${esc([shopPick.game==='all'?names[row.game]:'',row.no].filter(Boolean).join(' · '))}</small></span>`+
       `<span class="shop-rank-value"><b class="${kind.tone||''}">${esc(kind.big(row))}</b><small>${esc(kind.small(row))}</small></span></a></li>`;
-    section.innerHTML=`<div class="title"><div><h2>${t('鞋店行情排行')}</h2><span class="meta">${note}</span></div></div>`+
+    section.innerHTML=shopHead(note)+
       `<div class="shop-rank-tools">${seg('kind',t('排行方式'),Object.entries(kinds).map(([id,k])=>[id,k.label]))}${seg('game',t('遊戲'),[['all',t('全部')],...Object.keys(names).filter(id=>games[id]).map(id=>[id,names[id]])])}${kind===kinds.ratio||kind===kinds.high?'':`<div class="shop-rank-filters">${pick('grade',t('等級'),[['all',t('全部')],['a',t('A 品')],['psa10','PSA10']])}${pick('band',t('價位'),[['all',t('全部')],['low',t('¥10,000 以下')],['mid','¥10,000～50,000'],['top',t('¥50,000 以上')]])}</div>`}</div>`+
       (rows.length?`<ol class="shop-rank">${rows.map(item).join('')}</ol>`:`<div class="trend-empty" role="status"><b>${t('這個排行目前沒有卡')}</b>${shopPick.kind==='high'?'':`<p class="meta">${t('成交筆數不夠的卡不列入，資料會每天累積。')}</p>`}</div>`);
+    // 重畫後留在剛才滑到的位置
+    ['kind','game'].forEach((key,i)=>{const row=section.querySelector(`.shop-rank-${key}`);if(row)row.scrollLeft=left[i]});root.slideHints?.();
     section.querySelectorAll('[data-shop-kind],[data-shop-game]').forEach(button=>button.addEventListener('click',()=>{
       const key=button.dataset.shopKind?'kind':'game';shopPick[key]=button.dataset.shopKind||button.dataset.shopGame;
       drawShopRank(section,data);section.querySelector(`[data-shop-${key}][aria-pressed="true"]`)?.focus();
@@ -131,9 +135,26 @@
   root.renderShopRank=()=>{
     const section=root.document?.getElementById('shopRankSection');if(!section)return;
     if(root.document.body?.dataset?.view!=='market'){section.hidden=true;return}
-    shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>body.data||Promise.reject(new Error('no data'))).catch(()=>{shopPending=null;return null});
-    return shopPending.then(data=>{section.hidden=!data;if(data&&!section.innerHTML)drawShopRank(section,data)});
+    // 排在頁面最前面：讀取時先留好高度（.is-loading），下面的歐美參考價才不會被推走
+    section.hidden=false;
+    if(!section.innerHTML||!shopPending){section.classList.add('is-loading');section.innerHTML=shopHead(t('讀取中…'))}
+    shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>({data:body.data})).catch(()=>({failed:true}));
+    return shopPending.then(({data,failed})=>{
+      if(!section.classList.contains('is-loading'))return;
+      section.classList.remove('is-loading');
+      if(data)return drawShopRank(section,data);
+      shopPending=null;
+      section.innerHTML=shopHead('')+`<div class="trend-empty" role="status"><b>${failed?t('暫時讀不到日本鞋店行情'):t('目前沒有日本鞋店行情')}</b><p class="meta">${t('不影響其他資料，可稍後再試。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
+      section.querySelector('.rails-retry').addEventListener('click',()=>{section.innerHTML='';root.renderShopRank().then(()=>section.focus({preventScroll:true}))},{once:true});
+    });
   };
+  // 標題旁的切換：跳到對應區塊，亮起的是目前看到的那一區。兩種行情各自標來源，不混在一起。
+  const jumps=[...root.document?.querySelectorAll?.('[data-market-jump]')||[]],west=root.document?.getElementById?.('trendsSection');
+  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));root.scrollBelowHeader(target);target.focus({preventScroll:true})}));
+  if(jumps.length&&west&&typeof IntersectionObserver==='function')new IntersectionObserver(([entry])=>{
+    const on=entry.boundingClientRect.height>0&&entry.boundingClientRect.top<root.innerHeight/2;
+    jumps.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.marketJump===west.id)===on)));
+  },{rootMargin:'0px 0px -50% 0px'}).observe(west);
   root.ShopRank={shopRows};
   root.renderShopRank();
 })(window);

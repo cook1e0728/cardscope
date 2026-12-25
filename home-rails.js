@@ -78,8 +78,8 @@
   const collectState=(id,name,style='pill')=>{
     const q=quantity(id);
     const label=q?t('已收藏：{name}，按一下取消',{name}):t('加入我的收藏：{name}',{name});
-    // 站長 12-19：寶箱小圖示沒人會按，首頁一律用看得懂的文字鈕
-    const text=q?t('✓ 已收藏'):t('＋ 加入收藏');
+    // 封面用文字鈕；本彈大獎用和卡牆相同的寶箱（站長 12-25），名稱在 aria-label
+    const text=style==='pill'?'':q?t('✓ 已收藏'):t('＋ 加入收藏');
     return {pressed:String(q>0),collected:q>0,label,text,title:q?t('已收藏'):t('加入我的收藏')};
   };
   const rowsById=new Map();
@@ -238,7 +238,7 @@
     return `<article class="prize-card"><a class="prize-art trend-card" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${shared().image(row.imageUrl,'',{rgb:shared().rgbLetter?.(row.rarity,row.cardNumber)})}${altLabel?`<span class="tc-alt">${esc(altLabel)}</span>`:''}</div></a>`+
       `<div class="prize-caption"><a class="prize-title" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}">${esc(name)}</a>`+
       `<span class="prize-code mono-num" title="${esc(row.cardNumber||'')}">${esc(codeLine)}</span>${priceHtml}</div>`+
-      `<div class="prize-foot">${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:'<span></span>'}`+
+      `<div class="prize-foot">${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:''}`+
       `<button type="button" class="collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(row.cardId)}" data-rail-name="${esc(name)}" data-collect-style="pill" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}">${esc(cs.text)}</button></div></article>`;
   }
 

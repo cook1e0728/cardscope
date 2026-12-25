@@ -208,15 +208,15 @@ test('收藏按鈕：不巢狀包在連結內、狀態跟收藏數量、點擊�
   const out=dom.panels.trending.innerHTML;
   assert.equal(out.match(/class="collect-btn rail-collect/g).length,3);
   assert.doesNotMatch(out.replace(/<(?:button|a)\b[^>]*>/g,'\u0001').replace(/<\/(?:button|a)>/g,'\u0002'),/\u0001[^\u0002]*\u0001/,'沒有按鈕或連結互相包住');
-  assert.match(out,/data-rail-collect="onepiece-op17-1" data-rail-name="&lt;b&gt;壞&lt;\/b&gt;" data-collect-style="pill" aria-pressed="false" aria-label="加入我的收藏：&lt;b&gt;壞&lt;\/b&gt;"[^>]*>＋ 加入收藏</);
-  assert.match(out,/data-rail-collect="onepiece-op17-2"[^>]*aria-pressed="true" aria-label="已收藏：大獎卡 2，按一下取消"[^>]*>✓ 已收藏</);
+  assert.match(out,/data-rail-collect="onepiece-op17-1" data-rail-name="&lt;b&gt;壞&lt;\/b&gt;" data-collect-style="pill" aria-pressed="false" aria-label="加入我的收藏：&lt;b&gt;壞&lt;\/b&gt;"[^>]*><\/button>/);
+  assert.match(out,/data-rail-collect="onepiece-op17-2"[^>]*aria-pressed="true" aria-label="已收藏：大獎卡 2，按一下取消"[^>]*><\/button>/);
   const target={dataset:{railCollect:'onepiece-op17-3'}};
   dom.handlers.click({target:{closest:sel=>sel==='[data-rail-collect]'?target:null}});
   assert.equal(got.length,1);assert.equal(got[0].cardId,'onepiece-op17-3');assert.equal(got[0].game,'onepiece');
   dom.handlers.click({target:{closest:()=>null}});assert.equal(got.length,1,'點卡片本身不收藏（交給 data-do="openCard"）');
   const attrs={},button={dataset:{railCollect:'onepiece-op17-3',railName:'大獎卡 3',collectStyle:'pill'},classList:{toggle(){}},setAttribute(k,v){attrs[k]=v},title:'',textContent:'＋'};
   dom.buttons.push(button);owned['onepiece-op17-3']=1;rails.refreshCollect(dom.doc);
-  assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：大獎卡 3，按一下取消','✓ 已收藏','已收藏']);
+  assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：大獎卡 3，按一下取消','','已收藏']);
 });
 
 test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既有區塊，沒有分頁與裝飾報頭',()=>{
@@ -231,7 +231,7 @@ test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既
   assert.match(section,/id="browseRegion"/,'保留版本下拉選單');
   assert.doesNotMatch(html.slice(html.indexOf('<section class="hero'),html.indexOf('<section class="home-rails')),/id="homeLatest"/,'#homeLatest 只剩一份');
   assert.ok(html.indexOf('<section class="home-rails')>html.indexOf('id="hero"'));
-  assert.match(html,/const anchor=\$\('marketIntro'\)\|\|\$\('homeRails'\)\|\|hero;if\(anchor\.nextElementSibling!==trends\)anchor\.after\(trends\)/,'完整漲跌榜搬到行情頁，排在行情標題之後');
+  assert.match(html,/const anchor=\$\('marketIntro'\)\|\|\$\('homeRails'\)\|\|hero;const blocks=\[\$\('shopRankSection'\),trends\]/,'行情頁：標題之後先放日本鞋店行情，再放參考價漲跌榜');
   assert.match(html,/<section class="market-intro" id="marketIntro"[^>]*><h2 id="marketTitle" role="heading" aria-level="1" tabindex="-1" data-i18n>行情<\/h2>/,'行情頁的標題');
   assert.ok(html.indexOf('id="marketIntro"')<html.indexOf('id="homeRails"'));
   assert.doesNotMatch(railsSrc,/PICK_WAIT|role="tab|nextTab/,'不再等最熱決定預設分頁');
