@@ -244,7 +244,12 @@ async function main(argv){
   }
   async function runCheck(s,id){
     const op=id.startsWith('op-'),once=async()=>{const r=op?await checkOp(s,id):await checkPage(s,id);if(r.layout&&!opt['update-baseline']){const d=await layoutDiff(s,r.layout);r.noRef=!d;if(d?.ratio>.015)r.bad.push({check:'版面和標準圖不同',detail:`${(d.ratio*100).toFixed(1)}% 的畫面，位置 y ${d.top}～${d.bottom}`})}return r};
-    const guard=f=>Promise.race([f(),sleep(Math.max(1000,Math.min(100_000,HARD_STOP_MS-(Date.now()-t0))),null,{ref:false}).then(async()=>{for(const p of s.ctx.pages().slice(1))p.close().catch(()=>{});throw new Error('時間到還沒檢查完')})]).catch(e=>({bad:[{check:'開不起來',detail:e.message.split('\n')[0].slice(0,200)}]}));
+    const guard=async f=>{
+      let timer;const limit=Math.max(1000,Math.min(100_000,HARD_STOP_MS-(Date.now()-t0)));
+      const timeout=new Promise((_,fail)=>{timer=setTimeout(()=>{for(const p of s.ctx.pages().slice(1))p.close().catch(()=>{});fail(new Error('時間到還沒檢查完'))},limit)});
+      try{return await Promise.race([f(),timeout])}catch(e){return {bad:[{check:'開不起來',detail:e.message.split('\n')[0].slice(0,200)}]}}
+      finally{clearTimeout(timer)} // 不取消的話，時間一到會關掉後面正在檢查的分頁
+    };
     const t=Date.now();R.checked++;s.fresh=s.again=false;let r=await guard(once),verdict={problems:[],flaky:[]};
     if(r.bad.length&&late())R.toolErrors.push(`${s.name}/${id}：時間到，失敗後沒有重跑：${r.bad.map(x=>x.check+' '+x.detail).join('；').slice(0,300)}`);
     else if(r.bad.length&&!stopped){s.fresh=r.bad.some(x=>!/版面|溢出|蓋住/.test(x.check));s.again=true;const firstShot=r.file,again=await guard(once);verdict=classify(r.bad,again.bad);if(!verdict.problems.length&&firstShot)for(const x of verdict.flaky)if(r.bad.includes(x))x.shot=firstShot;r=again}
