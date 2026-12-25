@@ -113,6 +113,20 @@ test('ui-actions.js: data-do clicks reach the current window function; unknown a
   assert.doesNotThrow(() => { fail({ dataset: {} }); fail({}); fail(undefined); fail({ dataset: { imgError: 'toString' } }); document.dispatch('error', {}); });
 });
 
+test('卡圖備援文字：代理圖載入失敗說暫時讀不到，沒有圖的卡維持原句，五種語言都有翻譯', async () => {
+  const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8');
+  const sandbox = vm.createContext({ t: k => k, e: String, displayImageUrl: url => url });
+  vm.runInContext(ui.slice(ui.indexOf('function missingImageMarkup'), ui.indexOf('function cardGameId')) + ui.slice(ui.indexOf('function resilientImage'), ui.indexOf('function installViewToggle')), sandbox);
+  const none = '這張卡尚未收錄可公開顯示的圖片', later = '圖片暫時讀不到，請重新整理';
+  const note = (src, fallbacks = []) => sandbox.resilientImage(src, '測試卡', none, { fallbacks }).match(/<small>(.*?)<\/small>/)[1];
+  assert.equal(note('/api/images/onepiece?url=a'), later);
+  assert.equal(note('https://cardseektcg.com/api/images/yugioh/1.jpg'), later);
+  assert.equal(note('', ['/api/images/onepiece?url=a']), later, '借用其他版本的代理圖');
+  assert.equal(note(''), none);
+  assert.equal(note('https://x/a.png'), none);
+  for (const lang of ['zh-TW', 'zh-CN', 'en', 'ja', 'ko']) assert.ok(JSON.parse(await readFile(new URL(`locales/${lang}.json`, root), 'utf8'))[later], lang);
+});
+
 test('card images: the first failure waits 1.5 s and retries with retry=1, then the fallbacks, then 圖片待補; a load clears the hidden state', async () => {
   const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8'), start = ui.indexOf('function cardImageFailed'), end = ui.indexOf('function resilientImage');
   const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: (fn, ms) => timers.push([fn, ms]), JSON, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, e: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'), displayImageUrl: url => url, missingImageMarkup: () => '<span>none</span>' });

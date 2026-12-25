@@ -603,6 +603,8 @@ function resilientImage(src,alt,message,options={}){
   if(otherVersion)src=fallbacks.shift();
   if(!src)return missingImageMarkup(message,options.rgb);
   const sample=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark" aria-hidden="true">SAMPLE</span>`;
+  // 有代理圖卻載入失敗，多半是來源暫時逾時，不能說成沒有收錄
+  if([src,...fallbacks].some(url=>/^(?:https?:\/\/[^/]+)?\/api\/images\//.test(url)))message=t('圖片暫時讀不到，請重新整理');
   const fallbackTitle=String(alt||'').trim();
   return `<img src="${e(src)}" alt="${e(alt)}" loading="lazy" decoding="async"${fallbacks.length?` data-fallbacks="${e(JSON.stringify(fallbacks))}"`:''} data-img-error="card"><span class="image-fallback unified-image-fallback" hidden><b>${fallbackTitle?e(fallbackTitle):t('圖片待補')}</b><small>${e(message||t('圖片來源尚未收錄'))}</small></span>${sample}`;
 }
