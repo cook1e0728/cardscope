@@ -211,5 +211,11 @@ test('home-rails listForCard：回傳所屬橫列的卡片陣列供放大層左�
   assert.equal(prizeList.length, 6);
   assert.equal(prizeList[3].cardId, 'prize-4');
   assert.equal(ctx.homeRails.listForCard('not-found'), null);
+  // 詳細頁的上一張／下一張只認使用者點過的那一排（分享連結進來就沒有）
+  assert.equal(ctx.homeRails.listForCard('prize-4', true), null);
+  const link = { dataset: { arg: 'prize-4' }, closest: selector => selector === '#railsPanel-hot' || selector === '#railsPanel-movers' || selector === '#railsPanel-binder' ? null : link };
+  handlers.click({ target: { closest: selector => selector === '[data-do="openCard"][data-arg]' ? link : null } });
+  assert.deepEqual(Array.from(ctx.homeRails.listForCard('prize-4', true), row => row.cardId), prizeData.map(row => row.cardId));
+  assert.equal(ctx.homeRails.listForCard('hot-2', true), null, '不在點過的那一排');
 });
 

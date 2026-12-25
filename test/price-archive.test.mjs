@@ -64,12 +64,25 @@ function fakeDb({ rows = [], runs = [], deleteFails = false } = {}) {
       if (options.method === 'POST') { const created = { id: state.runs.length + 1, ...body[0], started_at: new Date(NOW + state.runs.length).toISOString(), metadata: {} }; state.runs.push(created); return [created]; }
       if (options.method === 'PATCH') { const target = state.runs.find(r => r.id === Number(q.get('id').replace('eq.', ''))); Object.assign(target, body); return null; }
       const provider = q.get('provider'), status = q.get('status');
-      return state.runs.filter(r => (!status || r.status === status.replace('eq.', '')) && (provider?.startsWith('eq.') ? r.provider === provider.slice(3) : !/price-(snapshot|archive)/.test(r.provider) || false));
+      const notIn = provider?.match(/^not\.in\.\(([^)]+)\)$/)?.[1]?.split(',').map(s => s.trim()) || null;
+      return state.runs.filter(r => (!status || r.status === status.replace('eq.', '')) && (
+        provider?.startsWith('eq.') ? r.provider === provider.slice(3)
+          : notIn ? !notIn.includes(r.provider)
+            : true
+      ));
     }
     throw new Error(`unexpected ${path}`);
   };
   return state;
 }
+
+test('catalogSyncRunning excludes tcgcsv-pricing so daily price archiving is not skipped when tcgcsv runs', async () => {
+  const state = fakeDb();
+  state.runs.push({ id: 10, provider: 'tcgcsv-pricing', scope: 'daily-2026-12-24', status: 'running', started_at: new Date(NOW - 60000).toISOString(), metadata: {} });
+  assert.equal(await catalogSyncRunning(state.db, { now: () => NOW }), false, 'tcgcsv-pricing running must not pause price-archive');
+  state.runs.push({ id: 11, provider: 'pokemontcg', scope: 'catalog', status: 'running', started_at: new Date(NOW - 60000).toISOString(), metadata: {} });
+  assert.equal(await catalogSyncRunning(state.db, { now: () => NOW }), true, 'real catalog sync still pauses price-archive');
+});
 
 test('shards are stable, in range, and spread cards out', () => {
   assert.equal(shardOf('pokemon-pokemontcg-base1-1'), shardOf('pokemon-pokemontcg-base1-1'));
