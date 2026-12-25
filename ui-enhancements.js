@@ -486,10 +486,10 @@ function cardForWatch(id){const card=allKnownCards().find(item=>String(item.id)=
 const CS=window.CollectionStore,COMMON_FINISHES=['normal','holo','reverse'],renderedCards=new Map();
 function physicalIdOf(card){const id=String(cardOpenId(card));return id===String(card.id)&&card.physicalCardIds?.length===1?String(card.physicalCardIds[0]):id}
 function entryKey(card){const key=physicalIdOf(card);return[key,String(card.id)].find(item=>watchQuantity(item)>0||isWish(item))||key}
-function cardSnapshot(card,key,preferredRegion=''){
+function cardSnapshot(card,key,preferredRegion='',allowDetail=true){
   const ps=Array.isArray(card?.printings)?card.printings:[];
   const own=ps.filter(p=>String(p.cardId)===String(key));
-  const detailReg=typeof activeDetailViewingRegion!=='undefined'&&activeDetailViewingRegion&&String(activeDetailCardId||'')===String(key)?String(activeDetailViewingRegion).toUpperCase():'';
+  const detailReg=allowDetail&&typeof activeDetailViewingRegion!=='undefined'&&activeDetailViewingRegion&&String(activeDetailCardId||'')===String(key)?String(activeDetailViewingRegion).toUpperCase():'';
   const inCollection=typeof inCollectionView==='function'&&inCollectionView(),wantedRegion=String(preferredRegion||detailReg||(!inCollection?activeBrowseRegion():'')||'').toUpperCase();
   const regions=[...new Set((own.length?own:ps).map(p=>String(p?.region||'').toUpperCase()).filter(Boolean))],regionAmbiguous=regions.length>1;
   const printing=(own.length===1?own[0]:null)||(wantedRegion&&own.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(wantedRegion&&ps.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(!regionAmbiguous?own[0]||ps[0]:null);
@@ -512,7 +512,7 @@ function touchMeta(key,selectedNow=false){
   if(meta&&!qty){delete meta.cost;delete meta.refJpy;delete meta.refDate}
   const card=renderedCards.get(key)||allKnownCards().find(item=>String(item.id)===key);
   if(card&&!card.__collection){
-    const old=watchlistMeta[key]||{},snapshot=cardSnapshot(card,key,old.region||''),next={...old,...snapshot,v:1};
+    const old=watchlistMeta[key]||{},allowDetail=selectedNow||Boolean(old.region)||(!old.versionUnconfirmed&&!old.v),snapshot=cardSnapshot(card,key,old.region||'',allowDetail),next={...old,...snapshot,v:1};
     if(selectedNow&&snapshot.region&&new Set(['onepiece','dragonball-fw']).has(snapshot.game)){next.versionConfirmed=true;delete next.versionUnconfirmed;delete next.versionChoices}
     watchlistMeta[key]=next;
   }
@@ -690,7 +690,8 @@ function collectionVersionPromptMarkup(card){
   const key=entryKey(card),meta=watchlistMeta[key];if(!meta?.versionUnconfirmed)return'';
   const regions=[...new Set((Array.isArray(meta.versionChoices)?meta.versionChoices:[]).map(value=>String(value||'').toUpperCase()).filter(Boolean))];
   if(!TW_IS_JP_CARD.has(cardGameId(card)||meta.game)||(typeof shopMain!=='undefined'&&shopMain&&!shopEst(key))||regions.length<2)return'';
-  return`<div class="coll-region-prompt" role="group" aria-label="${e(t('選擇你持有的版本'))}"><span>${t('版本不明')} · ${t('選擇你持有的版本')}</span>${regions.map(region=>`<button type="button" data-coll-region="${e(key)}" data-region="${e(region)}">${e(rn(region,card.game))}</button>`).join('')}</div>`;
+  const shortLabel=region=>({TW:t('日文'),US:t('美版'),ASIA:t('亞洲英文')}[region]||rn(region,card.game));
+  return`<div class="coll-region-prompt" role="group" aria-label="${e(t('選擇你持有的版本'))}"><span>${t('選版本')}</span>${regions.map(region=>{const full=rn(region,card.game);return`<button type="button" data-coll-region="${e(key)}" data-region="${e(region)}" aria-label="${e(t('選擇你持有的版本'))}：${e(full)}" title="${e(full)}">${e(shortLabel(region))}</button>`}).join('')}</div>`;
 }
 function cardMarkup(card){
   const source=image(card),price=priceFor(card),number=cardNumberLabel(card),rarity=cardRarityLabel(card),rarityHtml=cardRarityMarkup(card),mixed=wallMixed,versionMarkup=mixed?cardVersionBadges(card):'',seriesMarkup=mixed?cardSeriesLabel(card)||'<div class="card-series" aria-hidden="true"></div>':'',gameLabel=cardGameLabel(card),picture=resilientImage(source,name(card),t('這張卡尚未收錄可公開顯示的圖片'),{...cardWatermarkOptions(card,source),rgb:cardRgbLetter(card),fallbacks:[...cardImageSourceCandidates(card),...(card.fallbackImageUrls||[])]}),altBadge=cardParallelBadge(card),id=e(cardOpenId(card)),priceMarkup=cardPriceLabel(price),referenceMarkup=cardReferenceMarkup(card,cardOpenId(card));
@@ -2632,6 +2633,7 @@ function applyItems(items){
     const nextMeta={...old[item.id],id:item.id,canonicalId:item.canonicalId||old[item.id]?.canonicalId||'',condition:item.condition,finish:item.finish,note:item.note,...Object.fromEntries(['seriesId','game','region'].filter(key=>item[key]).map(key=>[key,item[key]]))};
     if(item.versionUnconfirmed===true){nextMeta.versionUnconfirmed=true;nextMeta.region='';delete nextMeta.versionConfirmed;delete nextMeta.versionChoices;delete nextMeta.versionChecked}
     else if(item.versionConfirmed===true){nextMeta.versionConfirmed=true;delete nextMeta.versionUnconfirmed;delete nextMeta.versionChoices;nextMeta.versionChecked=true}
+    else{delete nextMeta.versionConfirmed;delete nextMeta.versionUnconfirmed;delete nextMeta.versionChoices;if(typeof TW_IS_JP_CARD!=='undefined'&&TW_IS_JP_CARD.has(nextMeta.game)&&(!nextMeta.region||nextMeta.region==='TW'))delete nextMeta.versionChecked}
     const trade=Number.isInteger(Number(item.trade))&&Number(item.trade)>0?Math.min(Number(item.trade),quantity):0;
     const cost=quantity>0&&Number.isInteger(Number(item.cost))&&Number(item.cost)>0?Math.min(Number(item.cost),CS.LIMITS.costMax):0;
     if(item.wish)nextMeta.wish=true;else delete nextMeta.wish;
@@ -2785,7 +2787,7 @@ window.openCollection=openCollection;
 
 // 供語系鍵收集器收錄收藏頁／管理選單／面交計算機之介面文字（實際由 I18N.translateDom 於非繁中語系即時翻譯）。
 const COLL_I18N_KEYS=[t('管理'),t('管理我的收藏'),t('清單分類'),t('各系列集卡進度'),t('全部收藏'),t('願望單'),t('可換'),t('匯出備份'),t('把收藏存成 JSON 備份檔'),t('匯入備份'),t('匯入 CardSeek 備份，或 Collectr／PriceCharting 匯出的 CSV'),t('下載 CSV'),t('下載清單 CSV'),t('複製收藏清單'),t('複製成 PTT／LINE 可貼的文字'),t('複製收換清單'),t('複製徵卡與可換清單（PTT／LINE 可貼）'),t('面交計算機'),t('比較交換雙方卡片的參考總值'),t('雲端同步'),t('用同步碼在多台裝置同步收藏'),t('各系列進度'),t('參考總值與儲存方式'),t('收藏預設只存在這台裝置，不用登入；開啟「管理 → 雲端同步」才會上傳。清除瀏覽器資料或換裝置就會消失，建議定期用「管理 → 匯出備份」存檔。'),t('看卡牌行情'),t('關閉'),t('我給出'),t('我換到'),t('加入我的可換卡'),t('加入我的願望單'),t('搜尋卡名或卡號'),t('參考價是歐美平台行情換算，不是台灣成交價；TCGplayer 的價格大約是近全新品相，有磨損的卡通常便宜很多。面交請以雙方議定為準。'),t('「我的參考價」請填日圓；在這裡改只影響這次計算，不會存進收藏。')];
-const REGION_PRICE_I18N_KEYS=[t('版本不明'),t('加入日本行情後總值會變高，不是漲價。')];
+const REGION_PRICE_I18N_KEYS=[t('版本不明'),t('選版本'),t('日文'),t('美版'),t('亞洲英文'),t('加入日本行情後總值會變高，不是漲價。')];
 void COLL_I18N_KEYS;
 void REGION_PRICE_I18N_KEYS;
 // 工具列右邊的「管理」按鈕與卡牆上方的狀態／摘要／匯入預覽／系列進度，第一次進收藏頁才建立。
@@ -3499,11 +3501,15 @@ async function syncOnce(state){
     if(pulled.status!==200)throw pulled;
     const remote=pulled.data.items,revision=pulled.data.revision;
     if(state.revision>0&&revision===0)return stopSync('雲端資料已經被刪除（可能是另一台裝置刪的），這台裝置已停止同步，本機收藏沒有動。');
-    const local=syncEntries(),mark=syncUi.stamp,merged=CS.mergeSync(local,remote);
+    const local=syncEntries(),mark=syncUi.stamp,merged=CS.mergeSync(local,remote),remoteClean=CS.mergeSync([],remote);
     if(syncCanon(merged)!==syncCanon(local))applyMerged(state,merged,local);
-    if(syncCanon(merged)===syncCanon(CS.mergeSync([],remote)))return finish(revision,mark); // 雲端已經是這一份，不用寫
+    if(syncCanon(merged)===syncCanon(remoteClean))return finish(revision,mark); // 雲端已經是這一份，不用寫
+    const stripConfirmed=list=>list.map(({versionConfirmed,...rest})=>rest),repaired=state.repaired||(state.repaired=Object.create(null));
+    const onlyStripped=syncCanon(stripConfirmed(merged))===syncCanon(stripConfirmed(remoteClean));
+    const strippedEntries=onlyStripped?merged.filter(entry=>entry.versionConfirmed&&!remoteClean.find(row=>row.id===entry.id)?.versionConfirmed):[];
+    if(onlyStripped&&strippedEntries.length&&strippedEntries.every(entry=>repaired[entry.id]===entry.updatedAt))return finish(revision,mark);
     const pushed=await syncPost('push',{code,items:merged,revision});if(!alive())return;
-    if(pushed.status===200)return finish(pushed.data.revision,mark);
+    if(pushed.status===200){if(onlyStripped)strippedEntries.forEach(entry=>{repaired[entry.id]=entry.updatedAt});return finish(pushed.data.revision,mark)}
     if(pushed.status!==409)throw pushed;
   }
   throw{status:409};

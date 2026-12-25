@@ -181,7 +181,7 @@ test('the version choice is inline on the collection card, and one tap stores it
   });
   vm.runInContext(promptSource, prompt);
   const html = prompt.collectionVersionPromptMarkup({ id: sharedId, game: 'onepiece', __collection: true });
-  assert.match(html, /版本不明/);
+  assert.match(html, /選版本/);
   assert.equal((html.match(/data-coll-region=/g) || []).length, 3);
   assert.equal(prompt.collectionVersionPromptMarkup({ id: sharedId, game: 'pokemon', __collection: true }), '', 'other games do not show a confirmation prompt');
 
@@ -250,4 +250,166 @@ test('inline version prompt still renders after reload before shopMain arrives',
   vm.runInContext(promptSource, prompt);
   const html = prompt.collectionVersionPromptMarkup({ id: sharedId, game: 'onepiece', __collection: true });
   assert.match(html, /data-coll-region=/, 'reloading collection before shopMain loads must not hide the prompt');
+});
+
+test('mergeSync and applyItems protect a confirmed edition from newer legacy unconfirmed sync writes, while keeping newer deletes', () => {
+  const confirmedUs = {
+    id: sharedId, canonicalId: 'onepiece-op13-113', favorite: false, quantity: 1,
+    condition: '', finish: '', note: 'old note', game: 'onepiece', region: 'US',
+    versionConfirmed: true, updatedAt: '2026-12-25T00:00:01.000Z'
+  };
+  const legacyTw = {
+    id: sharedId, canonicalId: 'onepiece-op13-113', favorite: false, quantity: 1,
+    condition: '', finish: '', note: 'edited on legacy device', refJpy: 2000, refDate: '2026-12-25',
+    game: 'onepiece', region: 'TW', updatedAt: '2026-12-25T00:00:02.000Z'
+  };
+  const mergedAB = CS.mergeSync([confirmedUs], [legacyTw], Date.parse('2026-12-25T00:00:05.000Z'));
+  const mergedBA = CS.mergeSync([legacyTw], [confirmedUs], Date.parse('2026-12-25T00:00:05.000Z'));
+  assert.deepEqual(mergedAB, mergedBA, 'mergeSync stays commutative');
+  assert.equal(mergedAB[0].region, 'US', 'legacy TW guess cannot overwrite a confirmed US edition');
+  assert.equal(mergedAB[0].versionConfirmed, true);
+  assert.equal(mergedAB[0].note, 'edited on legacy device', 'newer note/refJpy from legacy device are still kept');
+  assert.equal(mergedAB[0].refJpy, 2000);
+
+  // Newer confirmed edition CAN change the edition; newer tombstone still deletes.
+  const confirmedTwNewer = { ...confirmedUs, region: 'TW', versionConfirmed: true, updatedAt: '2026-12-25T00:00:03.000Z' };
+  assert.equal(CS.mergeSync([confirmedUs], [confirmedTwNewer], Date.parse('2026-12-25T00:00:05.000Z'))[0].region, 'TW');
+  const tombstone = { id: sharedId, deleted: true, updatedAt: '2026-12-25T00:00:04.000Z' };
+  assert.equal(CS.mergeSync([confirmedUs], [tombstone], Date.parse('2026-12-25T00:00:05.000Z'))[0].deleted, true);
+
+  // applyItems must never inherit old versionConfirmed when incoming item has no versionConfirmed flag.
+  const sandbox = vm.createContext({
+    CS, TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']),
+    watchlist: { [sharedId]: 1 },
+    watchlistMeta: { [sharedId]: { id: sharedId, game: 'onepiece', region: 'US', versionConfirmed: true, versionChecked: true } },
+    persistCollection: () => true, collectionStatus: () => {}
+  });
+  vm.runInContext(between(ui, 'function applyItems', 'function commitItems'), sandbox);
+  sandbox.applyItems([{ ...legacyTw }]);
+  assert.equal(sandbox.watchlistMeta[sharedId].versionConfirmed, undefined, 'unconfirmed incoming item must not inherit old versionConfirmed');
+  assert.equal(sandbox.watchlistMeta[sharedId].versionChecked, undefined, 'TW without versionConfirmed must be rechecked');
+});
+
+test('three back-and-forth sync rounds with a legacy device restore confirmation and converge without ping-pong uploads', async () => {
+  const legacyStrip = item => {
+    const copy = { ...item };
+    delete copy.versionConfirmed;
+    delete copy.versionUnconfirmed;
+    return copy;
+  };
+  const legacyNewer = (a, b) => {
+    const ta = Date.parse(a.updatedAt) || 0, tb = Date.parse(b.updatedAt) || 0;
+    if (ta !== tb) return ta > tb ? a : b;
+    if (Boolean(a.deleted) !== Boolean(b.deleted)) return a.deleted ? a : b;
+    const sa = JSON.stringify(a, Object.keys(a).sort()), sb = JSON.stringify(b, Object.keys(b).sort());
+    return sa >= sb ? a : b;
+  };
+  const legacyMerge = (local, remote) => {
+    const map = new Map();
+    for (const item of [...local, ...remote]) {
+      const hit = map.get(item.id);
+      map.set(item.id, hit ? legacyNewer(hit, item) : item);
+    }
+    return [...map.values()].sort((a, b) => a.id.localeCompare(b.id));
+  };
+
+  // Cloud state and new device A sandbox running real syncOnce / applyMerged / applyItems
+  let cloud = { revision: 1, items: [] };
+  let newDevicePushes = 0;
+  const stateA = { code: 'A'.repeat(28), revision: 1, dirty: false, records: { [sharedId]: ['sig', Date.parse('2026-12-25T00:00:01.000Z'), 0] } };
+  const sandboxA = vm.createContext({
+    CS, TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), SYNC_TOMBSTONE_MS: 30 * 86400000,
+    watchlist: { [sharedId]: 1 },
+    watchlistMeta: { [sharedId]: { id: sharedId, canonicalId: 'onepiece-op13-113', game: 'onepiece', region: 'ASIA', versionConfirmed: true, versionChecked: true, note: 'A' } },
+    syncState: stateA, syncUi: { applying: false, stamp: 0 },
+    persistCollection: () => true, collectionStatus: () => {}, refreshGrid: () => {}, inCollectionView: () => false, saveSync: () => {},
+    syncPost: async (action, body) => {
+      if (action === 'pull') return { status: 200, data: { items: structuredClone(cloud.items), revision: cloud.revision } };
+      if (action === 'push') {
+        newDevicePushes++;
+        cloud = { revision: cloud.revision + 1, items: structuredClone(body.items) };
+        return { status: 200, data: { revision: cloud.revision } };
+      }
+      throw new Error(action);
+    }
+  });
+  vm.runInContext(
+    `${between(ui, 'function applyItems', 'async function resolveCollectionEntry')}\n${between(ui, 'const syncAllItems=', 'async function syncPost')}\n${between(ui, 'function applyMerged', 'async function syncNow')}`,
+    sandboxA
+  );
+
+  // Round 1: Legacy device B edits note and pushes TW guess (stripping versionConfirmed) at T2.
+  let legacyLocal = [{
+    id: sharedId, canonicalId: 'onepiece-op13-113', favorite: false, quantity: 1,
+    condition: '', finish: '', note: 'B-edit-1', game: 'onepiece', region: 'TW',
+    updatedAt: '2026-12-25T00:00:02.000Z'
+  }];
+  cloud = { revision: 2, items: structuredClone(legacyLocal) };
+  await sandboxA.syncOnce(stateA);
+  assert.equal(sandboxA.watchlistMeta[sharedId].region, 'ASIA', 'round 1: new device keeps confirmed ASIA');
+  assert.equal(sandboxA.watchlistMeta[sharedId].versionConfirmed, true);
+  assert.equal(cloud.items[0].region, 'ASIA', 'round 1: cloud restored to ASIA');
+  assert.equal(cloud.items[0].versionConfirmed, true, 'round 1: cloud confirmation restored');
+  assert.equal(newDevicePushes, 1);
+
+  // Round 2: Legacy device B syncs without editing -> receives ASIA (T2+1ms > T2) and does not overwrite.
+  const bMerged2 = legacyMerge(legacyLocal, cloud.items);
+  assert.equal(bMerged2[0].region, 'ASIA', 'round 2: legacy device accepts restored ASIA');
+  legacyLocal = bMerged2.map(legacyStrip);
+  await sandboxA.syncOnce(stateA);
+  assert.equal(newDevicePushes, 1, 'round 2: no redundant upload from new device');
+
+  // Round 3: Legacy device B syncs again with no edit (same timestamp strips versionConfirmed on cloud),
+  // new device repairs once, then if legacy strips the same timestamp again new device stops ping-ponging.
+  const bMerged3 = legacyMerge(legacyLocal, cloud.items);
+  cloud = { revision: cloud.revision + 1, items: structuredClone(bMerged3) };
+  assert.equal(cloud.items[0].versionConfirmed, undefined, 'legacy device stripped versionConfirmed on same-timestamp tie');
+  await sandboxA.syncOnce(stateA);
+  assert.equal(cloud.items[0].versionConfirmed, true, 'round 3: new device restores stripped confirmation once');
+  assert.equal(newDevicePushes, 2);
+
+  // Legacy strips the exact same timestamp a second time -> new device must not ping-pong upload forever.
+  cloud = { revision: cloud.revision + 1, items: structuredClone(legacyMerge(legacyLocal, cloud.items)) };
+  await sandboxA.syncOnce(stateA);
+  assert.equal(newDevicePushes, 2, 'ping-pong guard stops repeated uploads for the same already-repaired timestamp');
+  assert.equal(sandboxA.watchlistMeta[sharedId].region, 'ASIA');
+  assert.equal(sandboxA.watchlistMeta[sharedId].versionConfirmed, true);
+});
+
+test('compact inline prompt uses clear short labels without 亞英 abbreviation across all five locales', () => {
+  const promptSource = between(ui, 'function collectionVersionPromptMarkup', 'function cardMarkup');
+  const prompt = vm.createContext({
+    t, e: esc, entryKey: () => sharedId, rn: region => ({ TW: '亞洲日文版', US: '美版', ASIA: '亞洲英文版' }[region]),
+    TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), cardGameId: card => card?.game || '',
+    shopMain: { [sharedId]: 4200 }, shopEst: () => 4200,
+    watchlistMeta: { [sharedId]: { versionUnconfirmed: true, versionChoices: ['TW', 'US', 'ASIA'] } }
+  });
+  vm.runInContext(promptSource, prompt);
+  const html = prompt.collectionVersionPromptMarkup({ id: sharedId, game: 'onepiece', __collection: true });
+  assert.match(html, />選版本</);
+  assert.match(html, />日文</);
+  assert.match(html, />美版</);
+  assert.match(html, />亞洲英文</);
+  assert.doesNotMatch(html, /亞英</);
+  assert.match(html, /aria-label="[^"]*亞洲日文版"/);
+  for (const code of localeFiles) {
+    assert.ok(locales[code]['選版本'], `${code}: compact prompt heading`);
+    assert.ok(locales[code]['日文'], `${code}: short TW/JP label`);
+    assert.ok(locales[code]['亞洲英文'], `${code}: short ASIA label`);
+  }
+});
+
+test('editing reference price or note on an unconfirmed collection card in detail view does not backfill TW', () => {
+  const snapshotSource = between(ui, 'function cardSnapshot', 'function persistCollection');
+  const touchSource = between(ui, 'function touchMeta', 'const cardscopeBaseFilteredCards');
+  const sandbox = vm.createContext({
+    CS, watchlist: { [sharedId]: 1 },
+    watchlistMeta: { [sharedId]: { id: sharedId, game: 'onepiece', region: '', versionUnconfirmed: true, versionChecked: true, versionChoices: ['TW', 'US', 'ASIA'], v: 1 } },
+    renderedCards: new Map([[sharedId, sharedDetail]]), allKnownCards: () => [], watchQuantity: () => 1,
+    isWish: () => false, cardGameId: card => card?.game?.id || card?.game || '', image: () => '',
+    activeDetailViewingRegion: 'TW', activeDetailCardId: sharedId, activeBrowseRegion: () => '', inCollectionView: () => true
+  });
+  vm.runInContext(`${snapshotSource}\n${touchSource}`, sandbox);
+  sandbox.touchMeta(sharedId);
+  assert.equal(sandbox.watchlistMeta[sharedId].region, '', 'unconfirmed card must stay regionless when edited from detail view');
 });

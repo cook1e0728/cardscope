@@ -347,11 +347,20 @@
     if(Boolean(a.deleted)!==Boolean(b.deleted))return a.deleted?a:b;
     return stable(a)>=stable(b)?a:b;
   }
+  function mergeEntry(a,b,nowMs){
+    const win=newer(a,b),lose=win===a?b:a;
+    if(win.deleted||lose.deleted)return win;
+    if(Boolean(win.versionConfirmed)===Boolean(lose.versionConfirmed))return win;
+    const confirmed=win.versionConfirmed?win:lose,{versionUnconfirmed,...rest}=win;
+    const regionChanged=!win.versionConfirmed&&Boolean(confirmed.region)&&confirmed.region!==win.region;
+    const nextMs=regionChanged?Math.min(timeOf(win.updatedAt)+1,nowMs+SYNC_FUTURE_MS):timeOf(win.updatedAt);
+    return{...rest,...(confirmed.region?{region:confirmed.region}:{}),versionConfirmed:true,...(regionChanged?{updatedAt:new Date(nextMs).toISOString()}:{})};
+  }
   function mergeSync(local,remote,now=Date.now()){
     const nowMs=now instanceof Date?now.getTime():typeof now==='string'?Date.parse(now):Number(now),winners=new Map();
     for(const entry of [...(Array.isArray(local)?local:[]),...(Array.isArray(remote)?remote:[])]){
       if(!plain(entry)||!idOf(entry.id)||UNSAFE_ID.has(entry.id))continue;
-      const hit=winners.get(entry.id);winners.set(entry.id,hit?newer(hit,entry):entry);
+      const hit=winners.get(entry.id);winners.set(entry.id,hit?mergeEntry(hit,entry,nowMs):entry);
     }
     const limit=nowMs-SYNC_TOMBSTONE_DAYS*86400000;
     return[...winners.values()].filter(entry=>!(entry.deleted&&timeOf(entry.updatedAt)<limit)).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
