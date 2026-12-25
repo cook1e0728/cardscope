@@ -282,6 +282,7 @@ const CARD_NUMBER_SHORT_SUFFIX_RE = /^[a-z]{1,3}\d{1,4}[a-z]{0,4}$/i;
 const COMPACT_SERIES_ONLY_CODES = new Set(['YSD6', 'MP01']);
 
 export function isCardNumberQuery(term) {
+  if (Array.isArray(term)) return false;
   const text = String(term ?? '').normalize('NFKC').trim();
   if (/^\d{1,4}\/\d{1,4}$/.test(text)) return true;
   // Weiss numbers such as AOT/S35-E101 have a slash in their series portion.
@@ -312,6 +313,7 @@ export function isCardNumberQuery(term) {
 // PostgREST patterns for a card number stored on tcg_printings. Asterisks between validated
 // code parts cover hyphen/space/no-hyphen spellings without converting one region's code to another.
 export function cardNumberPrintingPatterns(term) {
+  if (Array.isArray(term)) return [];
   const text = String(term ?? '').normalize('NFKC').trim().toUpperCase();
   if (!isCardNumberQuery(text)) return [];
   const patterns = new Set();
@@ -321,33 +323,55 @@ export function cardNumberPrintingPatterns(term) {
     if (clean.length < 2 || !clean.every(safe)) return;
     patterns.add(`*${clean.join('*')}*`);
   };
-  const direct = text.replace(/[\s‐-―]+/g, '-');
-  if (safe(direct)) patterns.add(`*${direct}*`);
   const separated = text.split(/[\s\-‐-―]+/).filter(Boolean);
-  if (separated.length > 1) addParts(separated);
+  if (separated.length > 1) {
+    const direct = text.replace(/[\s‐-―]+/g, '-');
+    if (safe(direct)) patterns.add(`*${direct}*`);
+    addParts(separated);
+    return [...patterns];
+  }
   const compact = text.replace(/[\s\-‐-―]/g, '');
-  if (compact !== text) patterns.add(`*${compact}*`);
-  if (/^\d{6}$/.test(compact)) addParts([compact.slice(0, 3), compact.slice(3)]);
-  const compactLegacy = compact.match(/^([A-Z]{1,5})(\d{1,4})$/);
-  if (compactLegacy && !COMPACT_SERIES_ONLY_CODES.has(compact)) addParts([compactLegacy[1], compactLegacy[2]]);
-  for (let split = 1; split < compact.length; split++) {
-    const head = compact.slice(0, split), tail = compact.slice(split);
-    if (CARD_NUMBER_HEAD_RE.test(head) && (/^\d{1,4}$/.test(tail) || CARD_NUMBER_SHORT_SUFFIX_RE.test(tail))) addParts([head, tail]);
+  if (safe(compact)) patterns.add(`*${compact}*`);
+  if (/^\d{6}$/.test(compact)) {
+    addParts([compact.slice(0, 3), compact.slice(3)]);
+    return [...patterns];
   }
   const slashCode = compact.match(/^([A-Z0-9]{2,8}\/[A-Z0-9]{1,8})([A-Z]{1,3}\d{1,4}[A-Z]{0,4})$/);
-  if (slashCode) addParts([slashCode[1], slashCode[2]]);
+  if (slashCode) {
+    addParts([slashCode[1], slashCode[2]]);
+    return [...patterns];
+  }
+  let hasRegionSplit = false;
   for (let split = 2; split < compact.length - 2; split++) {
     const head = compact.slice(0, split), tail = compact.slice(split);
     if (CARD_NUMBER_HEAD_RE.test(head) && (CARD_NUMBER_REGION_RE.test(tail) || CARD_NUMBER_ALPHA_REGION_RE.test(tail))) {
       addParts([head, tail]);
+      hasRegionSplit = true;
+    }
+  }
+  if (!hasRegionSplit) {
+    const compactLegacy = compact.match(/^([A-Z]{1,5})(\d{1,4})$/);
+    if (compactLegacy && !COMPACT_SERIES_ONLY_CODES.has(compact)) addParts([compactLegacy[1], compactLegacy[2]]);
+    for (let split = 1; split < compact.length; split++) {
+      const head = compact.slice(0, split), tail = compact.slice(split);
+      if (CARD_NUMBER_HEAD_RE.test(head) && (/^\d{1,4}$/.test(tail) || CARD_NUMBER_SHORT_SUFFIX_RE.test(tail))) addParts([head, tail]);
     }
   }
   return [...patterns];
 }
 
 export function cardNumberPrintingMatches(localCardNumber, term) {
-  const storedNumber = String(localCardNumber ?? '').normalize('NFKC').trim().replace(/\s+(?:PSE|UR|SE)$/i, '');
-  return foldSearch(storedNumber).toUpperCase() === foldSearch(term).toUpperCase();
+  const stored = String(localCardNumber ?? '').normalize('NFKC').trim();
+  const queryFold = foldSearch(term).toUpperCase();
+  if (!stored || !queryFold) return false;
+  if (foldSearch(stored).toUpperCase() === queryFold) return true;
+  // ygoJpRows appends " <rarity>" or " <rarity> <ciid>" when two artworks share a printed number.
+  const spaceIdx = stored.search(/\s/);
+  if (spaceIdx > 0) {
+    const base = stored.slice(0, spaceIdx);
+    if (base.includes('-') && foldSearch(base).toUpperCase() === queryFold) return true;
+  }
+  return false;
 }
 
 // 拆出系列核心名（剝除常見商品包裝前綴與括號，供文字系列名比對）。

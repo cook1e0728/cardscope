@@ -83,8 +83,17 @@ test('版本卡號查詢接受舊編號、大小寫與無連字號，系列代�
   assert.ok(cardNumberPrintingPatterns('SR05ENTKN').includes('*SR05*ENTKN*'));
   assert.ok(cardNumberPrintingPatterns('BTR/W107E001SSP').includes('*BTR/W107*E001SSP*'));
   assert.deepEqual(cardNumberPrintingPatterns('IGAS'),[]);
+  assert.deepEqual(cardNumberPrintingPatterns(['IGAS-JP000']),[]);
+  assert.equal(cardNumberPrintingPatterns('IGAS-JP000').length,2);
   assert.equal(cardNumberPrintingMatches('IMPH-JP030 PSE','IMPH-JP030'),true);
+  assert.equal(cardNumberPrintingMatches('QCCU-JP001 QCSE','QCCU-JP001'),true);
+  assert.equal(cardNumberPrintingMatches('PAC1-JP001 SR','pac1jp001'),true);
+  assert.equal(cardNumberPrintingMatches('PAC1-JP001 UR 2','PAC1-JP001'),true);
+  assert.equal(cardNumberPrintingMatches('20TH-JPC00 20SE','20TH-JPC00'),true);
+  assert.equal(cardNumberPrintingMatches('PW 1','PW 1'),true);
+  assert.equal(cardNumberPrintingMatches('PW 1','PW'),false);
   assert.equal(cardNumberPrintingMatches('IGAS-JP000SP','IGAS-JP000'),false);
+  assert.equal(cardNumberPrintingMatches('IGAS-EN000','IGAS-JP000'),false);
   assert.equal(cardNumberPrintingMatches('AOT/S35-E002S','AOT/S35-E002'),false);
 });
 
@@ -94,50 +103,71 @@ const numberCards=[
 ];
 const weissCard={id:'weiss-aot-s35-001',canonicalId:'weiss-aot-s35-001',game:'weiss-schwarz',seriesId:'weiss-aot-s35',officialCardNumber:'JP-S35-001',rarity:'PR',nameZh:null,nameJa:null,nameEn:'Card Number Fixture',nameKo:null,aliases:[],metadata:{},printings:[{id:501,cardId:'weiss-aot-s35-001',seriesId:'weiss-aot-s35',region:'US',language:'en-US',localSetCode:'AOT/S35',localCardNumber:'AOT/S35-E001',rarity:'PR'}]};
 const emptyRanked=()=>({matchedBy:null,matchedSeries:0,matchCount:0,groupCount:0,cards:[]});
+const ilikeMatches=(value,pattern)=>new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g,'\\$&').replaceAll('*','.*')}$`,'i').test(value);
 function numberTableHandler(table,url,db,respond){
   const sourceCards=db==='ip2'?numberCards:[weissCard];
-  if(table==='tcg_series')return respond(db==='ip2'?[{id:'yugioh-ygoprodeck-igas'}]:[]);
+  if(table==='tcg_series')return respond(db==='ip2'?[{id:'yugioh-ygoprodeck-igas',gameId:'yugioh',officialCode:'IGAS',nameEn:'Ignition Assault'},{id:'yugioh-ygoprodeck-wpp1',gameId:'yugioh',officialCode:'WPP1',nameEn:'World Premiere Pack 2020'}]:[{id:'onepiece-op05',gameId:'onepiece',officialCode:'OP05',nameEn:'Awakening of the New Era'}]);
   if(table==='tcg_printings'){
     if(url.searchParams.has('series_id'))return respond(db==='ip2'?numberCards[1].printings:weissCard.printings);
-    const filter=(url.searchParams.get('or')||'').toUpperCase();
-    return respond(sourceCards.flatMap(card=>card.printings.filter(printing=>filter.includes(`*${printing.localCardNumber.toUpperCase()}*`)).map(({cardId,seriesId,region,localCardNumber})=>({cardId,seriesId,region,localCardNumber}))));
+    const orExpr=url.searchParams.get('or')||'';
+    const pats=[...orExpr.matchAll(/local_card_number\.ilike\.([^,)]+)/g)].map(m=>m[1]);
+    return respond(sourceCards.flatMap(card=>card.printings.filter(printing=>pats.some(pat=>ilikeMatches(printing.localCardNumber,pat))).map(({cardId,seriesId,region,localCardNumber})=>({cardId,seriesId,region,localCardNumber}))));
   }
   const ids=[...(url.searchParams.get('id')||'').matchAll(/"([^"]+)"/g)].map(match=>match[1]);
   return respond(sourceCards.filter(card=>ids.includes(card.id)));
 }
 
-test('server.mjs：版本表卡號精確回傳所屬卡，IGAS-JP000 與 IGAS-EN000 不會互換',async()=>{
+test('server.mjs：版本表卡號精確回傳所屬卡，IGAS-JP000 與 IGAS-EN000 不會互換，一般卡名與系列代碼不查版本表',async()=>{
   await withApp({secondDb:true,SEARCH_HEDGE_MS:'0'},(call,respond)=>respond(emptyRanked()),async({search,calls})=>{
-    const jp=await search('IGAS-JP000'),en=await search('IGAS-EN000');
-    assert.deepEqual(jp.body.data.map(card=>card.id),['yugioh-ygoprodeck-10000'],JSON.stringify(calls.all));
-    assert.equal(jp.body.data[0].nameEn,'Ten Thousand Dragon');
-    assert.ok(jp.body.data[0].printings.some(printing=>printing.localCardNumber==='IGAS-JP000'));
-    assert.deepEqual(en.body.data.map(card=>card.id),['yugioh-ygoprodeck-29603180']);
-    assert.equal(en.body.data[0].nameEn,'Annihilator Archfiend');
-    assert.ok(en.body.data[0].printings.some(printing=>printing.localCardNumber==='IGAS-EN000'));
+    const jp=await search('IGAS-JP000'),jpLower=await search('igas-jp000'),jpCompact=await search('IGASJP000');
+    const en=await search('IGAS-EN000'),enCompact=await search('igasen000');
+    for(const res of [jp,jpLower,jpCompact]){
+      assert.deepEqual(res.body.data.map(card=>card.id),['yugioh-ygoprodeck-10000'],JSON.stringify(calls.all));
+      assert.equal(res.body.data[0].nameEn,'Ten Thousand Dragon');
+      assert.ok(res.body.data[0].printings.some(printing=>printing.localCardNumber==='IGAS-JP000'));
+    }
+    for(const res of [en,enCompact]){
+      assert.deepEqual(res.body.data.map(card=>card.id),['yugioh-ygoprodeck-29603180']);
+      assert.equal(res.body.data[0].nameEn,'Annihilator Archfiend');
+      assert.ok(res.body.data[0].printings.some(printing=>printing.localCardNumber==='IGAS-EN000'));
+    }
     const weiss=await search('AOT/S35-E001');
     assert.deepEqual(weiss.body.data.map(card=>card.id),['weiss-aot-s35-001']);
     assert.ok(calls.all.some(call=>call.startsWith('ip2:tcg_printings:')));
     assert.ok(calls.all.some(call=>call.startsWith('main:tcg_printings:')));
+    const beforePlain=calls.all.length;
+    await search('Pikachu');
+    await search('OP05');
+    await search('WPP1');
+    const afterPlain=calls.all.slice(beforePlain);
+    assert.equal(afterPlain.some(call=>call.includes(':tcg_printings:')),false,afterPlain.join('\n'));
   },numberTableHandler);
 });
 
-test('Worker：版本表卡號精確回傳第二庫所屬卡，IGAS-JP000 與 IGAS-EN000 不會互換',async()=>{
+test('Worker：版本表卡號精確回傳第二庫所屬卡，IGAS-JP000 與 IGAS-EN000 不會互換，一般卡名與系列代碼不查版本表',async()=>{
   const env={SUPABASE_URL:'https://main.test',SUPABASE_SERVICE_KEY:'fixture',SUPABASE2_URL:'https://ip2.test',SUPABASE2_SERVICE_KEY:'fixture'};
+  const printingCalls=[];
   const fetchFn=async(input,options={})=>{
     const url=new URL(String(input?.url||input)),db=url.host==='ip2.test'?'ip2':'main',table=url.pathname.split('/').at(-1);
     const respond=value=>new Response(JSON.stringify(value),{status:200,headers:{'content-type':'application/json'}});
+    if(table==='tcg_printings')printingCalls.push(`${db}:${url.searchParams.get('or')||''}`);
     if(table==='search_cards_ranked')return respond(emptyRanked());
     if(table==='tcg_series'||table==='tcg_printings'||table==='tcg_cards')return await new Promise(resolve=>numberTableHandler(table,url,db,value=>resolve(respond(value))));
     return respond([]);
   };
   const api=createReadApi({env,fetchFn,edgeCache:null});
   const search=async query=>{const url=new URL(`https://x.test/api/search?q=${encodeURIComponent(query)}`),response=await api.handle('search',new Request(url),url,{waitUntil(){}},env);return response.json()};
-  const jp=await search('IGAS-JP000'),en=await search('IGAS-EN000');
+  const jp=await search('IGAS-JP000'),jpCompact=await search('igasjp000'),en=await search('IGAS-EN000');
   assert.deepEqual(jp.data.map(card=>card.id),['yugioh-ygoprodeck-10000']);
+  assert.deepEqual(jpCompact.data.map(card=>card.id),['yugioh-ygoprodeck-10000']);
   assert.equal(jp.data[0].nameEn,'Ten Thousand Dragon');
   assert.deepEqual(en.data.map(card=>card.id),['yugioh-ygoprodeck-29603180']);
   assert.equal(en.data[0].nameEn,'Annihilator Archfiend');
   const weiss=await search('AOT/S35-E001');
   assert.deepEqual(weiss.data.map(card=>card.id),['weiss-aot-s35-001']);
+  const beforePlain=printingCalls.length;
+  await search('Pikachu');
+  await search('OP05');
+  await search('WPP1');
+  assert.deepEqual(printingCalls.slice(beforePlain),[]);
 });

@@ -2032,7 +2032,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
-  async function searchCatalogDatabaseIn(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, budget = null } = {}, targetDb = 'main') {
+  async function searchCatalogDatabaseIn(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, skipPrintingNumber = false, budget = null } = {}, targetDb = 'main') {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
     const hasSeriesScope = scopedSeries.length > 0;
     const seriesIdSet = hasSeriesScope ? new Set(scopedSeries) : null;
@@ -2178,7 +2178,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               : await timed('names', query(['name_zh', 'name_ja', 'name_en', 'name_ko', 'official_card_number']));
       matchedSeries = rankedHits && ranked.matchedBy === 'series' ? Number(ranked.matchedSeries) || 1 : 0;
       const rankedMatched = viaRanked && Number(ranked.matchCount) > 0;
-      if (!cards?.length && !rarityOnly && !budget?.exhausted()) {
+      if (!cards?.length && !rarityOnly && !skipPrintingNumber && !budget?.exhausted()) {
         const numberPatterns = cardNumberPrintingPatterns(rawQuery);
         if (numberPatterns.length) {
           const numberFilters = numberPatterns.map(pattern => `local_card_number.ilike.${pattern}`);
@@ -2311,7 +2311,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     };
   }
 
-  async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, budget = null } = {}) {
+  async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, skipPrintingNumber = false, budget = null } = {}) {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
     // 主庫這頁剛好滿且已到底時，第二庫可能還有下一頁：仍要問第二庫（只取總數，不加卡片），hasMore 才不會被主庫的總數截斷。
     const mainHasMore = main => Number(main.total) > offset + main.cards.length || Boolean(main.mayHaveMore);
@@ -2368,13 +2368,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       return mergeSecond(main, second, mainTotal, secondOffset);
     }
 
-    const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, rarityOnly, budget }, 'main');
+    const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, rarityOnly, skipPrintingNumber, budget }, 'main');
     if (!db.secondDbConfigured() || secondPending(main)) return main;
     const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
     const secondOffset = Math.max(offset - mainTotal, 0);
     let second;
     try {
-      second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, Math.max(limit - main.cards.length, 1), { offset: secondOffset, rarities, rarityOnly, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
+      second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, Math.max(limit - main.cards.length, 1), { offset: secondOffset, rarities, rarityOnly, skipPrintingNumber, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
     } catch (error) {
       console.error('second database search failed; main results only', error?.message || error);
       return { ...main, secondFailed: true };
@@ -4145,11 +4145,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }
 
           const q = normalizeSearch(searchName);
+          const skipPrintingNumber = !/[\s\-‐-―/]/.test(searchName) && Boolean(seriesIndex?.byCode?.has(foldSearch(searchName)));
           const emptyScopedDb = { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {}, total: 0, paged: true };
           const databasePending = db.supabaseConfigured()
             ? (hasSeriesFeature && !seriesIds.length
                 ? Promise.resolve({ value: emptyScopedDb, doneAt: performance.now() })
-                : searchCatalogDatabase(searchName, region, limit, { offset, rarities, seriesIds, rarityOnly, budget }).then(value => ({ value, doneAt: performance.now() }), error => ({ error })))
+                : searchCatalogDatabase(searchName, region, limit, { offset, rarities, seriesIds, rarityOnly, skipPrintingNumber, budget }).then(value => ({ value, doneAt: performance.now() }), error => ({ error })))
             : null;
 
           const localNeedles = searchQueryTerms(searchName).map(normalizeSearch).filter(Boolean);
