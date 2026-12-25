@@ -154,10 +154,10 @@ test('F4: 隱私頁寫明每天只統計各類頁面開啟總次數，且前面�
   assert.ok(privacy.includes('<li>伺服器每天統計各類頁面（首頁、遊戲、系列、卡片、搜尋）被開啟的總次數，以及從我們的 Instagram、Threads、Facebook 連結點進來的次數，只留下每天的總數；不記 IP、不記搜尋字詞、不放 cookie，也無法分辨是誰開的。另外每天記錄被開啟最多次的前 50 張卡各被開了幾次，用來排「最熱」，同樣不記錄是誰開的。</li>'));
   assert.ok(privacy.includes('<li>除了下面說明的 Cloudflare Web Analytics 流量統計，不使用其他分析或廣告工具（沒有 Google Analytics、沒有像素、沒有指紋辨識）。</li>'));
   assert.doesNotMatch(privacy, /不使用任何分析/);
-  assert.match(privacy, /最後更新：2026-12-23/);
+  assert.match(privacy, /最後更新：2026-12-25/);
   for (const phrase of ['個人資料保護法告知事項', '個人經營的非官方網站', '個人資料保護法第 3 條', '不提供的影響', '航海王與 UNION ARENA', 'i.ebayimg.com', 'cardseek-lang', 'cardseek-fx', 'cardscope-value-history', 'cardscope-side-collapsed', 'https://myaccount.google.com/permissions', '未成年使用提醒']) assert.ok(privacy.includes(phrase), phrase);
-  assert.match(privacy, /預設只存在你的瀏覽器/); assert.match(privacy, /雲端同步（要自己開啟才會上傳）/);
-  for (const phrase of ['日本東京區', 'Google 帳號登入', 'Supabase Auth 保存你的 Google 信箱、帳號 ID、姓名與大頭照網址', '「刪除雲端資料」只刪收藏，不刪帳號紀錄', '處理完畢後保存 1 年', '同步碼等於密碼', '弄丟了我們找不回來', '按「登出」或「停止同步」', '按「刪除雲端資料」', '180 天', '不強制登入']) assert.ok(privacy.includes(phrase), phrase);
+  assert.match(privacy, /預設只存在你的瀏覽器/); assert.match(privacy, /雲端同步（要自己開啟才會上傳）/); assert.match(privacy, /玩家回報成交價（寶可夢台版）/);
+  for (const phrase of ['日本東京區', 'Google 帳號登入', 'Supabase Auth 保存你的 Google 信箱、帳號 ID、姓名與大頭照網址', '「刪除雲端資料」不刪帳號紀錄', '成交日期滿 180 天後', '處理完畢後保存 1 年', '同步碼等於密碼', '弄丟了我們找不回來', '按「登出」或「停止同步」', '按「刪除雲端資料」', '180 天', '不強制登入']) assert.ok(privacy.includes(phrase), phrase);
   assert.doesNotMatch(privacy, /這些資料不會上傳到 CardSeek 的伺服器/, 'the old blanket promise is gone');
   assert.doesNotMatch(privacy, /\son\w+=|javascript:|<script/i);
 });
