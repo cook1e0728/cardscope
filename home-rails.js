@@ -284,7 +284,7 @@
     observer=new root.MutationObserver(check);observer.observe(body,{attributes:true,attributeFilter:['data-view']});check();
   }
 
-  let latestState=null,lastClickedRail='';
+  let latestState=null,lastClickedRows=null;
   const railLists=st=>{
     const out=[];
     const hotCover=resolveHotCoverCards(st?.hot,st?.prizes,HOT_LIMIT);
@@ -297,15 +297,12 @@
     return out;
   };
 
-  // 供放大檢視左右滑換卡：優先回傳使用者剛點擊的那一排，否則找含該卡的第一排。
-  function listForCard(cardId){
+  // 供放大檢視與詳細頁換卡：優先回傳使用者剛點擊的那一排，否則找含該卡的第一排（clickedOnly 時不找）。
+  function listForCard(cardId,clickedOnly=false){
     const target=String(cardId||'');if(!target||!latestState)return null;
-    const lists=railLists(latestState);
-    if(lastClickedRail){
-      const hit=lists.find(l=>l.key===lastClickedRail&&l.rows.some(r=>String(r.cardId)===target));
-      if(hit)return hit.rows.slice();
-    }
-    const found=lists.find(l=>l.rows.some(r=>String(r.cardId)===target));
+    if(lastClickedRows?.some(r=>String(r.cardId)===target))return lastClickedRows.slice();
+    if(clickedOnly)return null;
+    const found=railLists(latestState).find(l=>l.rows.some(r=>String(r.cardId)===target));
     return found?found.rows.slice():null;
   }
 
@@ -479,7 +476,7 @@
       if(coverZoom){
         const cards=currentCoverCards(),idx=Number(coverZoom.dataset.coverZoom)||0,card=cards[idx];
         if(card){
-          lastClickedRail='hot';
+          lastClickedRows=cards;
           const opened=typeof root.openRailCardZoom==='function'&&root.openRailCardZoom(card,cards,idx,(nextIdx,_c,dir)=>stepCover(nextIdx,dir||1));
           if(!opened&&typeof root.openCard==='function')root.openCard(card.cardId);
         }
@@ -504,10 +501,14 @@
         panel('trending')?.querySelector?.(`[data-prize-region="${pick.dataset.prizeRegion}"][data-region="${pick.dataset.region}"]`)?.focus?.();
         return;
       }
-      const cardEl=event.target.closest?.('.trend-card[data-arg], .prize-title[data-arg]');
+      const cardEl=event.target.closest?.('[data-do="openCard"][data-arg]');
       if(cardEl){
-        const inHot=Boolean(cardEl.closest?.('#railsPanel-hot'));
-        lastClickedRail=inHot?'hot':(railLists(state).find(l=>l.key!=='hot'&&l.rows.some(r=>String(r.cardId)===String(cardEl.dataset.arg)))?.key||'');
+        const inside=id=>cardEl.closest?.('#railsPanel-'+id);
+        const tabs=prizeTabs(state.prizes,state.prizeRegion);
+        lastClickedRows=inside('hot')?currentCoverCards()
+          :inside('movers')?(state.movers?.[state.moversDir==='down'?'down':'up']||[]).slice(0,MOVERS_DESKTOP_N)
+          :inside('binder')?(readCollectionFallback().recent||[]).slice(0,BINDER_SLOTS)
+          :(tabs.find(tab=>tab.key===state.prizeGame)||tabs[0])?.rows||null;
       }
       const button=event.target.closest?.('[data-rail-collect]'),row=button&&rowsById.get(button.dataset.railCollect);
       if(row&&typeof root.collectRailCard==='function')root.collectRailCard(row);

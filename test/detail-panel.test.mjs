@@ -6,7 +6,7 @@ import vm from 'node:vm';
 // 重新設計階段 4（docs/REDESIGN_PLAN.md 第 6 節「側板要解的五件事」）：兩段顯示（卡牆資料先畫、價格後到）、過期答案丟棄、
 // 開關時卡牆上正在看的那張不跳位置、卡牆標記與「n / 共」、桌機／手機的模式切換。焦點、歷史、方向鍵各在 dialog-focus／navigation-state／detail-tabs 測試。
 const read = name => readFile(new URL(`../${name}`, import.meta.url), 'utf8');
-const [html, ui, css] = await Promise.all(['index.html', 'ui-enhancements.js', 'look-v2.css'].map(read));
+const [html, ui, css, archiveCss] = await Promise.all(['index.html', 'ui-enhancements.js', 'look-v2.css', 'look-archive.css'].map(read));
 const appSource = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join('\n').split('async function init()')[0];
 const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf(to, start); assert.ok(start >= 0 && end > start, `${from} … ${to}`); return ui.slice(start, end); };
 
@@ -38,7 +38,7 @@ function harness({ fetch, shop = null, mode = 'panel', tiles = () => [], scrollB
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
     document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(shop)) : /exchange-rates/.test(url) ? Promise.resolve(json({ rates: { USD: 32, JPY: .2 } })) : fetch(url)),
-    matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:600px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
+    matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:501px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
     setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
     localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
   });
@@ -203,76 +203,217 @@ test('卡牆標記：目前開著的那張有 aria-current，上一張／下一�
   assert.equal(attrs.size, 0, '關閉後標記全部拿掉');
 });
 
-test('詳細頁模式（桌機 panel／手機 page）：由視窗尺寸決定，切換時 role 與 aria-modal 跟著換；寬螢幕也是側板，不再置中蓋住卡牆', () => {
-  for (const [mode, expected] of [['wide', 'panel'], ['panel', 'panel'], ['page', 'page']]) {
+test('詳細頁模式（ADR 0076）：有卡牆且 ≥1200px 是側板；首頁或 1000–1199px 是置中視窗；其餘全螢幕。role 與 aria-modal 跟著換', () => {
+  for (const [mode, side, expected] of [['wide', 'game', 'panel'], ['wide', 'results', 'panel'], ['wide', 'collection', 'panel'], ['wide', undefined, 'dialog'], ['panel', 'game', 'dialog'], ['panel', undefined, 'dialog'], ['page', 'game', 'page'], ['page', undefined, 'page']]) {
     const h = harness({ fetch: () => deferred().promise, mode });
-    assert.equal(h.run('window.detailMode()'), expected);
+    if (side) h.document.body.dataset.side = side; else delete h.document.body.dataset.side;
+    h.run('syncDetailMode()');
+    assert.equal(h.run('window.detailMode()'), expected, `${mode}/${side}`);
     assert.equal(h.byId.get('modal').dataset.mode, expected);
     const dialog = h.byId.get('modal').querySelector('.dialog');
-    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊；只有手機全螢幕是 dialog');
+    assert.equal(dialog.getAttribute('role'), expected === 'panel' ? 'complementary' : 'dialog', '側板是補充區塊，另外兩種是 dialog');
     assert.equal(dialog.getAttribute('aria-modal'), expected === 'panel' ? null : 'true');
     assert.equal(h.byId.get('modal').getAttribute('role'), null, '外層 #modal 不再重複一層 dialog');
   }
-  // 視窗跨過斷點時即時切換 panel / page，並同步呼叫 syncDialogFocus
-  const dom = makeDom();
-  const mqState = { panel: false };
-  const mqListeners = [];
-  let focusSynced = 0;
-  dom.byId.get('modal').syncDialogFocus = () => { focusSynced++; };
-  const ctx = vm.createContext({
-    document: dom.document, console, fetch: () => deferred().promise,
-    matchMedia: query => ({
-      get matches() { return query === '(min-width:1000px) and (min-height:501px)' ? mqState.panel : false; },
-      addEventListener: (_ev, fn) => mqListeners.push(fn)
-    }),
-    setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
-    localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: 375, innerHeight: 800,
-    scrollBy() {}, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
-  });
-  ctx.window = ctx;
-  vm.runInContext(appSource, ctx);
-  vm.runInContext(ui, ctx);
-  const modal = dom.byId.get('modal'), dialog = modal.querySelector('.dialog');
-  assert.equal(ctx.detailMode(), 'page');
-  mqState.panel = true; mqListeners.forEach(fn => fn());
-  assert.equal(ctx.detailMode(), 'panel');
-  assert.equal(modal.dataset.mode, 'panel');
-  assert.equal(dialog.getAttribute('role'), 'complementary');
-  assert.equal(dialog.getAttribute('aria-modal'), null);
-  mqState.panel = false; mqListeners.forEach(fn => fn());
-  assert.equal(ctx.detailMode(), 'page');
-  assert.equal(dialog.getAttribute('role'), 'dialog');
-  assert.equal(dialog.getAttribute('aria-modal'), 'true');
-  assert.ok(focusSynced >= 2, '跨過斷點時同步呼叫 syncDialogFocus');
-
-  assert.match(css, /@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open\{display:block;position:fixed;/, '側板用 position:fixed 釘在頂欄下方右側（所有 ≥1000px 桌機）');
-  assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕，不讓側板蓋住卡牆（體檢 HCI-07）');
-  assert.match(css, /--panel-w:clamp\(360px,34vw,440px\)/);
-  assert.doesNotMatch(ui, /wideQuery/, '不再有置中大視窗模式');
-  assert.match(ui, /panelQuery\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000px 時即時切換模式');
+  assert.match(ui, /for\(const query of \[desktopQuery,panelQuery\]\)query\?\.addEventListener\?\.\('change',syncDetailMode\)/, '視窗跨過 1000 或 1200px 時即時切換');
+  assert.match(ui, /new MutationObserver\(syncDetailMode\)\.observe\(document\.body,\{attributes:true,attributeFilter:\['data-side'\]\}\)/, '分享連結先開卡、卡牆後到時切成側板');
+  assert.match(ui, /modal\.syncDialogFocus\?\.\(\)/, '切換時同步背景的 inert');
 });
 
-test('寬螢幕（≥1200×600px）：加寬側板、板內兩欄，卡牆留在左邊讓位、系列欄暫時收起', () => {
-  const panelBlock = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*html\.look-clean #modal\.open([\s\S]*?)\r?\n\}/);
-  assert.ok(panelBlock, '有側板媒體查詢區段');
-  assert.match(panelBlock[1], /body\[data-side\]:has\(#modal\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '卡牆只在側板範圍讓出寬度');
-  assert.match(panelBlock[1], /grid-template-columns:repeat\(auto-fill,minmax\(140px,1fr\)\)/, '側板範圍欄數自動變少');
-
-  const wideBlock = css.match(/@media \(min-width:1200px\) and \(min-height:600px\)\{([\s\S]*?)\r?\n\}/);
-  assert.ok(wideBlock, '有 ≥1200×600 加寬側板區段');
-  assert.match(wideBlock[1], /--panel-w:clamp\(700px,56vw,980px\)/, '側板加寬到約 56%');
-  assert.match(wideBlock[1], /html:has\(#modal\.open\)\{--side-w:0px\}/, '開板時系列欄讓出位置給卡牆');
-  assert.match(wideBlock[1], /#modal \.detail\{grid-template-columns:240px minmax\(0,1fr\);/, '板內兩欄');
-  assert.match(wideBlock[1], /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
-  assert.doesNotMatch(wideBlock[1], /rgba\(20,16,10,\.45\)/, '沒有暗幕');
-  assert.doesNotMatch(css, /width:min\(1360px,calc\(100vw - 48px\)\)/, '置中大視窗已移除');
+test('桌機樣式：側板讓位、置中視窗鎖住背景、兩者都是兩欄；矮視窗與窄螢幕全螢幕', () => {
+  const block = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*\/\* 側板([\s\S]*?)\r?\n\}/)?.[1];
+  assert.ok(block, '有桌機媒體查詢區段');
+  assert.match(css, /--panel-w:clamp\(700px,56vw,980px\)/);
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) #main\{max-width:calc\(var\(--shell-max\) - var\(--side-w\) - var\(--panel-w\)\);margin-right:var\(--panel-w\)\}/, '只有側板會讓卡牆縮窄');
+  assert.match(block, /html:has\(#modal\[data-mode="panel"\]\.open\)\{--side-w:0px\}/, '開側板時系列欄讓出位置給卡牆');
+  assert.match(block, /:has\(#modal\[data-mode="dialog"\]\.open\)\{overflow:hidden;scrollbar-gutter:stable/, '置中視窗打開時背景不能捲');
+  assert.match(block, /#modal\[data-mode="dialog"\]\.open \.dialog\{width:min\(880px,100%\)/);
+  assert.match(block, /#modal \.detail\{grid-template-columns:var\(--art-w,240px\) minmax\(0,1fr\);/, '兩欄');
+  assert.match(block, /#modal \.detail-flow-main \.detail-related\{order:60;/, '你可能有興趣排在主價格後面、走勢前面');
+  assert.match(css, /@media \(max-width:999px\),\(max-height:500px\)\{\s*html\.look-clean #modal\.open\{padding:0;place-items:stretch/, '矮視窗（≤500px 高，含 200% 縮放）和窄螢幕一樣用全螢幕（體檢 HCI-07）');
+  assert.match(css, /prefers-reduced-motion:no-preference\)\{\s*html:not\(\[data-cs-paused\]\) #modal\[data-mode="dialog"\]/, '減少動態、暫停動態時沒有轉場');
 
   const visual = ui.indexOf('class="detail-visual"', ui.indexOf('detail-flow" data-ip'));
   assert.ok(visual > 0 && visual < ui.indexOf('class="detail-flow-main"', visual), '卡圖欄先於資料欄：DOM 順序就是 Tab 順序，不用 order 重排');
 });
 
+test('首頁的上一張／下一張走使用者點的那一排；有卡牆時照卡牆；沒點過任何一排就不顯示', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  delete h.document.body.dataset.side;
+  h.context.rail = [{ cardId: 'r1' }, { cardId: 'r2' }, { cardId: 'r3' }];
+  h.run(`opened=[];openCard=id=>{opened.push(id);activeDetailCardId=id};
+    window.homeRails={listForCard:(id,clickedOnly)=>clickedOnly&&rail.some(row=>row.cardId===id)?rail:null};
+    currentCardRows=[{id:'w1',game:'pokemon'},{id:'r1',game:'pokemon'}];activeDetailCardId='r1';syncWall()`);
+  assert.equal(h.byId.get('detailPos').textContent, '1 / 3');
+  h.run('openAdjacentCard(1);openAdjacentCard(1);openAdjacentCard(1);openAdjacentCard(-1)');
+  assert.deepEqual([...h.run('opened')], ['r2', 'r3', 'r1', 'r3'], '到尾巴繞回開頭');
+  h.document.body.dataset.side = 'game';
+  h.run("activeDetailCardId='r1';syncWall()");
+  assert.equal(h.byId.get('detailPos').textContent, '2 / 2', '有卡牆的頁面照卡牆');
+  delete h.document.body.dataset.side;
+  h.run("activeDetailCardId='shared';syncWall()");
+  assert.equal(h.byId.get('detailPos').textContent, '');
+});
+
 test('動作偏好：reduced-motion／暫停動態時詳細頁不做動畫', () => {
   assert.match(ui, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\|\|document\.documentElement\.hasAttribute\('data-cs-paused'\)\?'auto':'smooth'/, '跳到價格區塊不平滑捲動');
+});
+
+test('置中視窗左欄光暈與紙紋：換卡時光暈換成新卡、無圖或關閉後清掉；手機與側邊面板不出現', async () => {
+  const cards = {
+    a: { ...cardOf('a', '噴火龍'), imageUrl: 'https://img.example/a.png' },
+    b: { ...cardOf('b', '水箭龜'), imageUrl: 'https://img.example/b.png' },
+    c: { ...cardOf('c', '無圖卡'), imageUrl: '' }
+  };
+  const h = harness({ fetch: url => (/\/market$/.test(url) ? Promise.resolve(emptyMarket) : Promise.resolve(json(cards[url.split('/api/cards/')[1].split('?')[0]]))), mode: 'wide' });
+  // 假 DOM 的 dialog 支援 insertBefore 與雙光暈 <img>
+  const imgs = [0, 1].map(() => {
+    const img = h.node();
+    img.complete = false;
+    img.naturalWidth = 0;
+    img.decode = () => Promise.resolve();
+    let srcVal = '';
+    Object.defineProperty(img, 'src', {
+      get: () => srcVal,
+      set: v => { srcVal = v; img.complete = true; img.naturalWidth = 110; img.onload?.(); }
+    });
+    return img;
+  });
+  const layer = h.node();
+  layer.querySelectorAll = sel => (sel === '.modal-bg-glow-img' ? imgs : []);
+  const dlg = h.byId.get('modal').querySelector('.dialog');
+  dlg.insertBefore = child => child;
+  dlg.querySelector = sel => (sel === '.modal-bg-layer' ? layer : h.node());
+
+  // 1. 開 A 卡：光暈換成 A 圖
+  await h.run('openCard("a")');
+  await tick();
+  assert.deepEqual(imgs.map(i => [i.src, i.classList.contains('is-active')]), [['', false], ['https://img.example/a.png', true]]);
+
+  // 2. 換 B 卡：切到另一張槽位並顯示 B 圖，舊槽淡出
+  await h.run('openCard("b")');
+  await tick();
+  assert.deepEqual(imgs.map(i => [i.src, i.classList.contains('is-active')]), [['https://img.example/b.png', true], ['https://img.example/a.png', false]]);
+
+  // 3. 換無圖卡：兩張都清掉
+  await h.run('openCard("c")');
+  await tick();
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false]);
+
+  // 4. 再開 A 卡後關閉：closeCardDetail 清掉光暈
+  await h.run('openCard("a")');
+  await tick();
+  assert.equal(imgs.some(i => i.classList.contains('is-active')), true);
+  h.run('closeCardDetail()');
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false]);
+
+  // 5. CSS 邊界：預設隱藏，僅桌機置中視窗（≥1000×501 且 data-mode="dialog"）顯示；手機與側板不出現、不用 backdrop-filter、reduced-motion 停動畫
+  const bgBlock = archiveCss.slice(archiveCss.indexOf('.modal-bg-layer{display:none}')).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(bgBlock, /^\.modal-bg-layer\{display:none\}/);
+  assert.match(bgBlock, /@media \(min-width:1000px\) and \(min-height:501px\)\{/);
+  assert.match(bgBlock, /#modal\[data-mode="dialog"\]\.open \.modal-bg-layer\{[^}]*display:block/);
+  assert.doesNotMatch(bgBlock, /data-mode="panel"|backdrop-filter|data-modal-bg/);
+  assert.match(bgBlock, /@media \(prefers-reduced-motion:reduce\)\{\s*\.modal-bg-glow-img\{transition:none!important\}/);
+  assert.match(bgBlock, /html\[data-cs-paused\] \.modal-bg-glow-img\{transition:none!important\}/);
+});
+
+test('置中視窗光暈例外處理：載入失敗立刻清舊光暈且同網址可重試、無預覽圖不等 API 立刻清掉、快速換卡晚到事件不影響目前這張', async () => {
+  const cards = {
+    a: { ...cardOf('a', '噴火龍'), imageUrl: 'https://img.example/a.png' },
+    b: { ...cardOf('b', '沙奈朵'), imageUrl: 'https://img.example/b.png' },
+    c: { ...cardOf('c', '水箭龜'), imageUrl: 'https://img.example/c.png' }
+  };
+  const pendingCards = {};
+  const h = harness({
+    fetch: url => {
+      if (/\/market$/.test(url)) return Promise.resolve(emptyMarket);
+      const id = url.split('/api/cards/')[1].split('?')[0];
+      if (pendingCards[id]) return pendingCards[id].promise;
+      return Promise.resolve(json(cards[id]));
+    },
+    mode: 'wide'
+  });
+  // 可控圖片載入（每次設 src 不自動觸發 onload，由測試手動決定成功或失敗與順序）
+  const loads = [];
+  const imgs = [0, 1].map(() => {
+    const img = h.node();
+    img.complete = false;
+    img.naturalWidth = 0;
+    img.decode = () => Promise.resolve();
+    let srcVal = '';
+    Object.defineProperty(img, 'src', {
+      get: () => srcVal,
+      set: v => {
+        srcVal = v;
+        img.complete = false;
+        img.naturalWidth = 0;
+        if (v) {
+          const onLoad = img.onload, onError = img.onerror;
+          loads.push({
+            img,
+            url: v,
+            ok: () => { img.complete = true; img.naturalWidth = 110; onLoad?.(); },
+            fail: () => { onError?.(); }
+          });
+        }
+      }
+    });
+    return img;
+  });
+  const layer = h.node();
+  layer.querySelectorAll = sel => (sel === '.modal-bg-glow-img' ? imgs : []);
+  const dlg = h.byId.get('modal').querySelector('.dialog');
+  dlg.insertBefore = child => child;
+  dlg.querySelector = sel => (sel === '.modal-bg-layer' ? layer : h.node());
+
+  // 1. 先開 A 卡成功亮起光暈
+  await h.run('openCard("a")');
+  loads.at(-1).ok();
+  await tick();
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, true], 'A 卡光暈亮起');
+
+  // 2. 切到 B 卡但 B 圖載入失敗：舊 A 卡光暈要立刻清掉，且同一個 B 網址之後可重試成功
+  await h.run('openCard("b")');
+  const bFail = loads.at(-1);
+  assert.equal(bFail.url, 'https://img.example/b.png');
+  bFail.fail();
+  await tick();
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false], '新卡圖失敗時舊卡光暈必須立刻清掉');
+
+  const countBeforeRetry = loads.length;
+  await h.run('openCard("b")');
+  assert.equal(loads.length, countBeforeRetry + 1, '同一個失敗網址之後可以重新載入重試');
+  loads.at(-1).ok();
+  await tick();
+  assert.equal(imgs.some(i => i.classList.contains('is-active') && i.src === 'https://img.example/b.png'), true, '重試成功後光暈亮起');
+
+  // 3. 換到沒有預覽圖的卡（API 還沒回來）：不等 API，立刻清掉舊光暈
+  pendingCards.noprev = deferred();
+  const pendingOpen = h.run('openCard("noprev")');
+  assert.deepEqual(imgs.map(i => i.classList.contains('is-active')), [false, false], '換到沒有預覽圖的卡時要立刻清掉舊光暈');
+  pendingCards.noprev.resolve(json({ ...cardOf('noprev', '無預覽卡'), imageUrl: '' }));
+  await pendingOpen;
+  delete pendingCards.noprev;
+
+  // 4. 快速連按換卡：A 開始載入 -> B 開始載入 -> C 載入成功；晚到的 B 成功與 A 失敗都不能影響目前這張 C
+  h.run('syncModalBgArt("https://img.example/a.png")');
+  const lateA = loads.at(-1);
+  h.run('syncModalBgArt("https://img.example/b.png")');
+  const lateB = loads.at(-1);
+  h.run('syncModalBgArt("https://img.example/c.png")');
+  const curC = loads.at(-1);
+  curC.ok();
+  await tick();
+  assert.equal(imgs.some(i => i.classList.contains('is-active') && i.src === 'https://img.example/c.png'), true, '目前顯示 C 光暈');
+
+  lateB.ok();
+  await tick();
+  assert.equal(imgs.filter(i => i.classList.contains('is-active')).length, 1, '晚到的 B 成功不能讓兩張同時亮起');
+  assert.equal(imgs.find(i => i.classList.contains('is-active'))?.src, 'https://img.example/c.png', '晚到的 B 成功不能覆蓋 C');
+
+  lateA.fail();
+  await tick();
+  assert.equal(imgs.find(i => i.classList.contains('is-active'))?.src, 'https://img.example/c.png', '晚到的 A 失敗不能清掉目前這張 C');
 });
 
 test('詳細頁 v3：單一頭條大參考價、無重複 .ptl-mini、三顆資訊膠囊與隱藏麵包屑', async () => {
