@@ -4,7 +4,7 @@ name: Background jobs
 # - catalog-sync：每日一次（原每 6 小時一次，多半只重建排序鍵、白吃兩庫 Egress 與 Disk IO），只有超過 72 小時沒同步的來源才真的同步，其餘只重建瀏覽排序鍵（約 1 分鐘）。
 # - price-snapshot：每 6 小時看一次；當天已完成就立刻結束，沒完成就最多跑 5 小時（上游退避最長 30 分鐘，仍在 Actions 350 分鐘上限內），時間到就自己再排一次，從 cursor 接著跑。
 # - price-archive：每日一次，把 30 天前的快照封存到 Storage（碰上快照時下一輪再試）。
-# - tcgcsv-pricing：每天一次，日版卡補 TCGplayer 市價，再更新英文卡其他版本的市價（ADR 0075；TCGCSV，免金鑰；2026-12-22 取代 tcgapi-pricing，tcgapi 仍可手動跑）。
+# - tcgcsv-pricing：每天一次，日版卡補 TCGplayer 市價，再更新英文卡其他版本的市價（ADR 0075；TCGCSV，免金鑰；2026-12-22 取代已停用的 tcgapi-pricing）。
 # - official-jp-images：每週三一次，寶可夢日版缺圖卡補日本官方外連卡圖（新彈由目錄同步先進來，圖在這裡補）。
 # - price-health：每天一次，寫當天匯率、列價格異常清單到 Actions 摘要；週一加抽查 20 張（ADR 0066）。
 # - union-arena-sync：每週日一次或手動觸發，增量抓取 UNION ARENA 官方新卡寫入第二庫（未設定 SUPABASE2_URL／SUPABASE2_SERVICE_KEY 時優雅略過不紅燈）。
@@ -26,7 +26,7 @@ on:
         description: '要跑的工作'
         required: true
         type: choice
-        options: [catalog-sync, price-snapshot, price-archive, tcgapi-pricing, tcgcsv-pricing, yugioh-images, official-jp-images, union-arena-sync, price-health]
+        options: [catalog-sync, price-snapshot, price-archive, tcgcsv-pricing, yugioh-images, official-jp-images, union-arena-sync, price-health]
 
 permissions:
   contents: read

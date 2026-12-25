@@ -120,8 +120,17 @@ export async function* listSnapshotCandidates(db, { enSetMap, officialJpSeries =
 
 const daysBetween = (from, to) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS;
 
+// 寫入前崩塌底價攔截：前筆為正常價（≥ 0.50）卻暴跌 10 倍以上到 ≤ 0.05（例如 Cardmarket 異常 €0.02），不寫入資料庫。
+export const COLLAPSED_FLOOR_MAX = 0.05;
+export const COLLAPSED_DROP_RATIO = 10;
+export function isCollapsedPrice(previous, amount) {
+  const next = Number(amount), prev = Number(previous?.amount);
+  return Number.isFinite(next) && next > 0 && next <= COLLAPSED_FLOOR_MAX && Number.isFinite(prev) && prev >= MIN_SNAPSHOT_AMOUNT && prev / next >= COLLAPSED_DROP_RATIO;
+}
+
 // previous = the card's latest stored row for the same provider and variant (or null). Amounts compare in whole cents.
 export function snapshotDecision(previous, amount, today) {
+  if (isCollapsedPrice(previous, amount)) return { store: false, reason: 'collapsed' };
   if (!previous) return { store: true, reason: 'first' };
   if (previous.snapshot_date === today) return { store: false, reason: 'sameDay' };
   if (daysBetween(previous.snapshot_date, today) >= SNAPSHOT_MAX_AGE_DAYS) return { store: true, reason: 'age' };
@@ -303,6 +312,7 @@ export async function runPriceSnapshot(options = {}) {
           const previousBelow = foundBelow.length ? await loadPrevious(db, [...new Set(foundBelow.map(row => row.card_id))], belowSince) : new Map();
           for (const row of foundBelow) {
             const last = previousBelow.get(`${row.card_id}|${row.provider}|${row.variant}`);
+            if (isCollapsedPrice(last, row.amount)) { stats.skipped.collapsed = (stats.skipped.collapsed || 0) + 1; continue; }
             if (last && last.snapshot_date !== today && Number(last.amount) >= MIN_SNAPSHOT_AMOUNT) { toWrite.set(`${row.card_id}|${row.provider}|${row.variant}|${row.snapshot_date}`, row); stats.droppedBelow++; }
           }
           const rows = [...toWrite.values()];
