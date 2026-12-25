@@ -14,6 +14,7 @@
     const el=event.target.closest?.('[data-do]');
     if(!el||!ACTIONS.includes(el.dataset.do)||typeof window[el.dataset.do]!=='function')return;
     if(el.tagName==='A'){if(!window.plainClick(event))return;event.preventDefault()}
+    if(el.dataset.do==='openCard')el.focus?.({preventScroll:true}); // Safari 點連結不會給焦點，關閉詳細頁時才回得來
     window[el.dataset.do](el.dataset.arg);
   });
   // ⓘ：解釋規則的句子收在這裡，點開才看。用 <details>，Enter／Space 開關；Esc、點外面或再按一次都能關。
