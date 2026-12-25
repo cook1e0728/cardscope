@@ -11,6 +11,8 @@
 
 **待審（2026-12-24，分支 `feat/jp-market-main-price`，還沒合併、沒部署）：航海王、七龍珠台版以日本行情為主價格。** 台版就是同一張日文卡，卡片頁、卡牆、收藏總值、首頁大獎都改用鞋店價，標「日本行情」；美版、亞洲英文版和其他遊戲的台版不變。判斷只有 `ui-enhancements.js` 的 `shopIsMain`，規則與核對在 ADR 0070「修訂」。沒有 migration，也不用跑 KV 快照。部署後有收藏這兩款的人，參考總值會一次變高，不是漲價。
 
+**進行中：遊戲王日文卡號搜尋（PR #283，分支 `fix/ygo-jp-card-number`，未合併、未部署、migration 未套用）：** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動。上線順序：先在 cardscope-ip2 的 SQL Editor 執行 `supabase/ip2/20261225030000_printing_number_search.sql`（回復 SQL 在檔頭，索引約 2 MB），再部署 Worker；順序反了，搜尋照舊但卡號仍查不到，且 0 筆最久快取 90 分鐘。上線後單筆驗收 `IGAS-JP000`、`LB-01`、`B1-38`、`PAC1-JP001`。複審的「`Budew M2a` 這類卡名在前查詢變 0 筆」已修，一併加了逾時暫停與 `Mew SV2a`。
+
 **剛上線：首頁點卡改置中大視窗（ADR 0076，PR #278，2026-12-24；Worker `a80ff861-3a60-4196-aa50-d65ad06ffa2e`，退回用 `ffe050e5-2905-4c23-84b2-e0bd5843a6b6`）：** 只改前端：`detailMode()` 決定 `panel`（有卡牆且 ≥1200px）／`dialog`（無卡牆 ≥1000px 或有卡牆 1000–1199px）／`page`（<1000px 或 ≤500px 高），樣式看 `#modal[data-mode]`；首頁左右換卡用 `homeRails.listForCard(id, true)`。站長選定左欄背景 C（紙紋加小圖靜止模糊光暈，`.modal-bg-layer` 雙圖 `decode()` crossfade，失敗或無預覽圖立刻清舊光暈且同網址可重試；手機與側板不顯示，不用 `backdrop-filter`），並順手拿掉無圖框頂部黑邊（`look-v2.css` `.unified-image-fallback` `box-shadow:none`）。瀏覽器驗收多一項 `runDialogCheck`。已知未修：原本沒有捲軸的短頁面，開視窗時背景會左移一個捲軸寬。沒有 migration，不用跑 KV。
 
 **剛上線：英文版寶可夢其他版本（ADR 0075，PR #271，main 7f418a0，Worker 77ed441b）：** 5,509 個蓋章、特殊閃、大尺寸、牌組重印版本，掛在 3,244 張既有的卡下面，只在卡片頁美版顯示，價格各自獨立不進主價格、走勢圖、卡牆、收藏總值與漲跌榜。資料、沒對到的清單與配對檢查在 `docs/evidence/curated/pokemon-us-other-versions-20261224/`（預覽截圖含官方卡圖，只留本機不進 repo）；撤回用 `scripts/import-other-versions.mjs rollback`。

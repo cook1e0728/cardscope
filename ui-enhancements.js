@@ -545,6 +545,9 @@ function touchMeta(key,selectedNow=false){
 const cardscopeBaseFilteredCards=typeof filteredCards==='function'?filteredCards:null;
 if(cardscopeBaseFilteredCards){
   filteredCards=function(rows){const result=cardscopeBaseFilteredCards(rows);const owned=favoritesOnly?result.filter(card=>isFavorite(entryKey(card))):result;return missingOnlyActive()?owned.filter(card=>!isFavorite(entryKey(card))):owned};
+  // 預設（依編號）排序時，搜尋到的完整卡號命中留在最上面：B1-38 不排在寶可夢 web1-038 後面。
+  const numberSortedCards=filteredCards;
+  filteredCards=function(rows){const shown=numberSortedCards(rows);return cardFilters.sort==='number-asc'?[...shown].sort((a,b)=>Boolean(b.exactNumber)-Boolean(a.exactNumber)):shown};
 }
 
 // 官方還沒公開卡圖的 RGB 稀有度（30th 赤／綠／藍夢幻，卡號 R／G／B）：不用任何卡圖，畫自家的配色佔位（與 price-movers.js 同一組樣式）。
