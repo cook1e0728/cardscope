@@ -219,6 +219,19 @@ test('收藏按鈕：不巢狀包在連結內、狀態跟收藏數量、點擊�
   assert.deepEqual([attrs['aria-pressed'],attrs['aria-label'],button.textContent,button.title],['true','已收藏：大獎卡 3，按一下取消','','已收藏']);
 });
 
+test('讀屏名稱：封面按鈕包含畫面上的字；本彈大獎同一張卡只唸一次，異圖標記留在卡名',async()=>{
+  const {ctx,rails}=load(),own={};ctx.railCollectQuantity=id=>own[id]||0;
+  const cover=()=>rails.hotPanel({rows:[hotRow(1)],meta:{}});
+  assert.match(cover(),/class="ms-cover-btn"[^>]*aria-label="點擊放大檢視 熱門卡 1"/);
+  assert.match(cover(),/class="ms-collect-btn[^>]*aria-label="＋ 加入收藏 熱門卡 1"[^>]*>＋ 加入收藏</);
+  own['pokemon-hot-1']=1;assert.match(cover(),/class="ms-collect-btn[^>]*aria-label="✓ 已收藏 熱門卡 1"[^>]*>✓ 已收藏</);
+  const dom=fakeDom();load({doc:dom.doc,responses:{'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1,{altArt:true}),prizeRow(2),prizeRow(3)]}]))}});
+  await tick();await tick();await tick();const out=dom.panels.trending.innerHTML;
+  assert.equal(out.match(/<a class="prize-art trend-card" aria-hidden="true" tabindex="-1" /g).length,3,'卡圖連結不進讀屏與 Tab');
+  assert.equal(out.match(/<a class="prize-title" href="[^"]+" data-do="openCard"/g).length,3,'卡名連結仍可到達');
+  assert.match(out,/>大獎卡 1<span class="sr-only"> 異圖<\/span><\/a>/);assert.match(out,/>大獎卡 2<\/a>/);
+});
+
 test('index.html：W28 Bento 四格＋價格說明三橫卡＋第二層保留既有區塊，沒有分頁與裝飾報頭',()=>{
   const section=html.slice(html.indexOf('<section class="home-rails bento"'),html.indexOf('<section class="about-intro"'));
   assert.doesNotMatch(section,/role="tab|data-rails-tab|rails-switch/);

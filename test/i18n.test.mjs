@@ -187,3 +187,11 @@ test('localName：卡名依介面語系（日 日→英、英 英→日、韓 �
   assert.equal(localName('ja', { nameZh: '爆獸', nameEn: 'Typhlosion δ' }), 'Typhlosion δ', '沒日文名退英文');
   assert.equal(localName('en', { nameZh: '巧鍛匠', nameJa: ' ' }), '', '都沒有就回空字串，呼叫端退回中文');
 });
+
+test('頁首讀屏名稱包含畫面上的字：五個語系的品牌、語言與跳至價格', async () => {
+  const visible = html.match(/<a class="brand"[^>]*>.*?<span><b>(.*?)<\/b> <i>(.*?)<\/i>/).slice(1).join(' ');
+  const label = html.match(/<a class="brand"[^>]*aria-label="([^"]+)"/)[1];
+  for (const lang of LOCALES) assert.ok((await readLocale(lang))[label].includes(visible), `${lang}: ${label}`);
+  // 名稱直接取自內容，畫面文字換語言時不會對不上
+  for (const tag of [html.match(/<summary id="langBtn"[^>]*>/)[0], html.match(/<button[^>]*data-detail-jump[^>]*>/)[0]]) assert.doesNotMatch(tag, /aria-label="/);
+});

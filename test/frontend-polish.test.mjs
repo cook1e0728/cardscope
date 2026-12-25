@@ -152,7 +152,7 @@ test('手機詳細頁：卡名區塊禁用選取並保留垂直捲動，touchend
 test('社群上線打磨：詳情頂列跳至價格＋分享、單色地球 SVG、零結果挽回、卡片 ID 與新來源名稱', () => {
   assert.match(html, /data-detail-jump[^>]*><span data-i18n>跳至價格<\/span><\/button><button type="button" class="detail-share detail-share-btn" data-detail-share/);
   assert.doesNotMatch(html, /class="lang-globe"[^>]*>🌐/);
-  assert.match(html, /id="langBtn"[^>]*><span class="lang-globe" aria-hidden="true"><svg /);
+  assert.match(html, /id="langBtn"[^>]*><span class="sr-only" data-i18n>語言與外觀 Language<\/span> <span class="lang-globe" aria-hidden="true"><svg /);
   assert.match(html, /class="empty-recovery"/);
   assert.match(band, /data-share-series/);
   assert.match(ui, /'dbs-fw-official':t\('七龍珠超 FW 官方卡表'\)/);
