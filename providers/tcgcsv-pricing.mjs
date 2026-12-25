@@ -7,7 +7,7 @@
 // 初代六個系列在 TCGCSV 沒有卡號，改用卡名換成英文後整名相同、兩邊都只有一張才配。
 // 寫入跟每日快照同規則：低於 0.5 不存；變動不到 2% 且未滿 7 天不存（snapshotDecision）。
 import { readFileSync } from 'node:fs';
-import { MIN_SNAPSHOT_AMOUNT, SNAPSHOT_DB_BRAKE_BYTES, readDatabaseSize, snapshotDecision } from './price-snapshot.mjs';
+import { MIN_SNAPSHOT_AMOUNT, SNAPSHOT_DB_BRAKE_BYTES, isCollapsedPrice, readDatabaseSize, snapshotDecision } from './price-snapshot.mjs';
 
 export const TCGCSV_BASE = 'https://tcgcsv.com/tcgplayer/85';
 // 我方系列代號（小寫）→ TCGCSV groupId。2026-12-22 逐一用卡名核對過；新系列代號若自動對不到再加進來。
@@ -145,6 +145,7 @@ export async function runTcgcsvPricing({ db, fetchFn = globalThis.fetch, now = (
     const rows = [];
     for (const m of matched) {
       const last = previous.get(`${m.cardId}|${m.variant}`);
+      if (isCollapsedPrice(last, m.amount)) { result.skipped.collapsed = (result.skipped.collapsed || 0) + 1; continue; }
       if (m.amount < MIN_SNAPSHOT_AMOUNT) {
         // 跌破門檻：上一筆還在門檻以上時寫一筆，走勢才會跟著跌下去（同每日快照）。
         if (last && last.snapshot_date !== today && Number(last.amount) >= MIN_SNAPSHOT_AMOUNT) rows.push(m); else result.skipped.below++;
