@@ -25,13 +25,27 @@ test('route: 我的收藏 and 行情 are SPA views — pushState then restore, p
 });
 
 test('market page entries: header/bottom nav, homepage movers & prizes links (a[data-spa]), the collection page text link, and the footer link', () => {
-  assert.match(rails, /href="\/\?view=market" data-spa>\$\{t\('看參考價漲跌'\)\} →<\/a>/);
-  assert.match(rails, /href="\/\?view=market" data-spa>\$\{t\('看完整行情'\)\} →<\/a>/);
+  assert.match(rails, /href="\/\?view=market#trendsSection" data-spa>\$\{t\('看參考價漲跌'\)\} →<\/a>/);
+  assert.match(rails, /href="\/\?view=market#trendsSection" data-spa>\$\{t\('看完整行情'\)\} →<\/a>/);
   assert.match(ui, /<a class="coll-market-link" href="\/\?view=market" data-spa>看卡牌行情<\/a>/);
   assert.match(html, /<a href="\/\?view=market" data-spa>行情<\/a>/);
   assert.equal((html.match(/<nav class="bottom"[\s\S]*?<\/nav>/)[0].match(/<button /g) || []).length, 4);
   assert.match(html, /<h2 id="marketTitle" role="heading" aria-level="1" tabindex="-1" data-i18n>行情<\/h2>/);
   assert.match(events, /if\(view\.view!=='market'\)\{section\.hidden=true;return\}/, 'events are fetched only on the market page');
+});
+
+test('manage menu: Esc closes it wherever focus is, and leaves other windows alone', () => {
+  const run = ({ hidden = false, dialog = null, defaultPrevented = false } = {}) => {
+    const log = [], button = { focus: () => log.push('focus') }, menu = { hidden };
+    const ctx = vm.createContext({ $: id => ({ collManageBtn: button, collMenu: menu })[id], document: { querySelector: () => dialog }, setManageMenu: open => log.push(open) });
+    vm.runInContext(between('function onCollectionKey', 'function onCollectionChange'), ctx);
+    ctx.onCollectionKey({ key: 'Escape', defaultPrevented, target: { closest: () => null }, preventDefault: () => log.push('prevent') });
+    return log;
+  };
+  assert.deepEqual(run(), ['prevent', false, 'focus']);
+  assert.deepEqual(run({ hidden: true }), []);
+  assert.deepEqual(run({ dialog: {} }), [], 'an open dialog keeps its own Esc');
+  assert.deepEqual(run({ defaultPrevented: true }), [], 'an Esc already used by another window');
 });
 
 test('manage menu: a real menu (aria, arrow keys, Esc closes only the menu and returns focus), every action says what happened', () => {

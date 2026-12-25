@@ -150,7 +150,7 @@
   };
   // 標題旁的切換：跳到對應區塊，亮起的是目前看到的那一區。兩種行情各自標來源，不混在一起。
   const jumps=[...root.document?.querySelectorAll?.('[data-market-jump]')||[]],west=root.document?.getElementById?.('trendsSection');
-  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));root.scrollBelowHeader(target);target.focus({preventScroll:true})}));
+  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));(root.scrollToTarget||root.scrollBelowHeader)(target);target.focus({preventScroll:true})}));
   if(jumps.length&&west&&typeof IntersectionObserver==='function')new IntersectionObserver(([entry])=>{
     const on=entry.boundingClientRect.height>0&&entry.boundingClientRect.top<root.innerHeight/2;
     jumps.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.marketJump===west.id)===on)));

@@ -64,3 +64,14 @@ test('可左右滑的一排：只在還有內容的那一側淡出', () => {
 test('「稀有度待補」那句只在排序是稀有度時出現', () => {
   assert.match(html, /rarityGap=unknownRarity&&String\(cardFilters\.sort\)\.startsWith\('rarity-'\)\?/);
 });
+
+test('本彈大獎的寶箱：新收藏記下目前分頁的版本與系列；已有的收藏不變', () => {
+  const cut = (from, to) => ui.slice(ui.indexOf(from), ui.indexOf(to, ui.indexOf(from)));
+  const collect = meta => {
+    const ctx = vm.createContext({ window: {}, watchlistMeta: meta, watchlist: {}, renderedCards: new Map(), watchQuantity: () => 1, allKnownCards: () => [], wallPrinting: () => null, cardGameId: c => c.game, activeBrowseRegion: () => '', image: c => c.imageUrl });
+    vm.runInContext(cut('function cardSnapshot', 'function persistCollection') + cut('function touchMeta', 'const cardscopeBaseFilteredCards') + 'function toggleFavorite(key){touchMeta(key,true)}' + cut('window.collectRailCard', '// 供頂欄徽章'), ctx);
+    vm.runInContext("window.collectRailCard({cardId:'op18-064',game:'onepiece',cardNumber:'OP18-064'},{region:'ASIA',seriesId:'op18-asia'})", ctx);
+    const { region, seriesId } = ctx.watchlistMeta['op18-064']; return [region, seriesId];
+  };
+  assert.deepEqual(collect({}), ['ASIA', 'op18-asia']);
+});

@@ -178,6 +178,16 @@ test('a region that has its own series for that game never shows another region\
   assert.equal(shared.nodes.get('browseRegion').value,'US','遊戲王版本選單只有美版：留著 JP 會被 ensureRegion 換掉，直接用系列的版本');
 });
 
+test('錨點：上方內容晚到時跟著目標對齊，使用者一動就放手',()=>{
+  const h=navigationHarness('?view=market');let moved=0,resize=null,off=0;
+  h.context.scrollBelowHeader=()=>{moved++};h.context.removeEventListener=()=>{};
+  h.context.document.getElementById=(get=>id=>id==='main'?{}:get(id))(h.context.document.getElementById);
+  h.context.ResizeObserver=class{constructor(fn){resize=fn}observe(){}disconnect(){off++}};
+  h.context.scrollToTarget({});assert.equal(moved,1);
+  resize();assert.equal(moved,1,'開始觀察時的第一次回報不算變動');resize();assert.equal(moved,2,'上方長高就再對齊');
+  h.context.dispatchEvent({type:'wheel'});assert.equal(off,1,'使用者捲動後不再拉回');
+});
+
 test('遊戲王：網址記下打開的印刷，分享、重新整理回到同一個；換卡就清掉',async()=>{
   const h=navigationHarness('?game=yugioh&region=US&series=glvi',[],[{id:'yugioh',nameZh:'遊戲王'}]);
   await h.flush();

@@ -2170,9 +2170,10 @@ openCard=async function(id,options={}){
 window.openCard=openCard;
 // 首頁大獎／最熱（home-rails.js）的 ☆：列上只有 cardId（實體卡 ID，ADR 0045 的收藏鍵）與少數欄位，組成最小的卡片物件給收藏快照用，其餘照搜尋結果的 ☆。
 window.railCollectQuantity=id=>watchQuantity(id);
-window.collectRailCard=row=>{
+// shown：本彈大獎目前分頁的版本與系列。幾個版本共用同一個卡片 ID，列上看不出來，要由分頁帶進來
+window.collectRailCard=(row,shown={})=>{
   const key=String(row.cardId);
-  renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||''});
+  renderedCards.set(key,{id:key,game:row.game||'',nameZh:row.name||'',nameJa:row.nameJa||'',officialCardNumber:row.cardNumber||'',rarity:row.rarity||'',imageUrl:row.imageUrl||'',...(shown.region?{region:shown.region}:{}),...(shown.seriesId?{seriesId:shown.seriesId}:{})});
   return toggleFavorite(key);
 };
 // 供頂欄徽章、底部導覽與首頁「我的收藏冊」小卡讀取真實收藏數與最近收藏的卡圖
@@ -4019,9 +4020,10 @@ function onCollectionClick(event){
 }
 function onCollectionKey(event){
   const button=$('collManageBtn'),menu=$('collMenu');if(!button||!menu)return;
+  // Esc 不限焦點位置（Safari 用滑鼠點按鈕不給焦點）；別的視窗開著，或已處理過這次 Esc，就留給它
+  if(event.key==='Escape'&&!menu.hidden&&!event.defaultPrevented&&!document.querySelector('dialog[open]')){event.preventDefault();setManageMenu(false);button.focus();return}
   const onButton=event.target===button,inMenu=Boolean(event.target.closest?.('#collMenu'));if(!onButton&&!inMenu)return;
   const open=!menu.hidden,key=event.key;
-  if(key==='Escape'&&open){event.preventDefault();setManageMenu(false);button.focus();return}
   if(key==='Tab'&&open){setManageMenu(false);return}
   if(!['ArrowDown','ArrowUp','Home','End'].includes(key))return;
   event.preventDefault();if(!open)setManageMenu(true);

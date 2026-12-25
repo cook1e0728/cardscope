@@ -11,11 +11,13 @@
 
 **剛上線（2026-12-25 18:51，PR #285，main b79fbb1）：手機、平板、電腦實測修正。** Worker `57bf614c-be2d-48e1-8d91-7bfd2125e57b`，內含 #288 的程式。**退回用** `npx wrangler rollback c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:07 部署，只退掉這次的前端），沒有 migration，KV 不用清。樣式集中在 `look-archive.css` 最後一段與 `look-v2.css` 的兩欄媒體查詢，測試是 `test/device-sweep.test.mjs`。正式站用未登入的 Chromium、WebKit、Firefox 模擬手機、平板、電腦寬度，13 項都通過。**沒測：** 真手機、真平板、真 Safari、登入後的畫面，請用真手機看卡片頁和橫向。已知小問題：320×568 這種很矮的手機，價格略低於第一屏；WebKit 卡圖外框比 Chromium 高 18px（改版前就有）。
 
-**待審（2026-12-25，分支 `cook1e0728/uiux-batch-2`，疊在 #292 上，還沒合併、沒部署）：整站美術第二批，站長選的三題。** 沒有 migration、沒有改資料、沒有新 API。測試 `test/uiux-batch-2.test.mjs`。
+**待審（2026-12-25，PR #295，分支 `cook1e0728/uiux-batch-2`，已接到 main 583e46d，還沒合併、沒部署）：整站美術第二批，站長選的三題。** 沒有 migration、沒有改資料、沒有新 API。測試 `test/uiux-batch-2.test.mjs`。
 - 手機系列頁、收藏頁：篩選收成一排可左右滑（`#cardToolRow.slide-row`，沒露出的一側淡出，`slideHints()`）；Google 同步、複製清單、分享都在原位。
 - 首頁本彈大獎：滿寬按鈕改成和卡牆相同的寶箱（44px），卡圖放大。
 - 行情頁：日本鞋店行情排最前，標題旁可切換；讀不到時顯示重試，歐美參考價照常。
-- 「稀有度待補」那句只在排序是稀有度時出現。#292 合併後把這個 PR 的 base 改成 main。
+- 「稀有度待補」那句只在排序是稀有度時出現。
+- 首頁寫參考價的連結改到 `/?view=market#trendsSection`，時事改到 `#eventsSection`；內容晚到時 `navigation-state.js` 的 `keepAligned()` 會重新對齊，使用者一動就放手。
+- 本彈大獎新收藏會記下目前分頁的版本與系列；收藏頁「管理」選單按 Esc 一律能關。
 
 **待審（2026-12-25，分支 `cook1e0728/uiux-fix-1`，還沒合併、沒部署）：整站美術第一批，10 項明確問題。** 沒有 migration、沒有改資料。樣式在 `look-archive.css` 最後一段，測試 `test/uiux-batch-1.test.mjs`。
 - 預設排序：寶可夢、遊戲王「全部卡片」改最新發布；單一系列依編號；沒鎖系列的搜尋照伺服器相關度（新選項「最相關」）。使用者選過或網址有 `sort` 才算選過（`cardFilters.sortChosen`），預設不寫進網址。其他遊戲的卡沒有發售日，維持依編號。`release-desc` 第一頁加進 KV 與 `scripts/warm-cache.mjs` 預熱。

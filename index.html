@@ -91,12 +91,12 @@ function setCardDisplayState(kind,message,retry){
   const button=retry&&host.querySelector?.('.notice-retry');if(button)button.onclick=retry;
 }
 // Scroll a target below the sticky header (phones and desktop) so a result title is never covered; reduced motion jumps instead of gliding.
-function scrollBelowHeader(target,gap=12){
+function scrollBelowHeader(target,gap=12,jump=false){
   if(!target||typeof target.getBoundingClientRect!=='function')return;
   const header=document.querySelector?.('.top'),pinned=header&&getComputedStyle(header).position==='sticky'?header.getBoundingClientRect().height:0,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const top=Math.max(0,target.getBoundingClientRect().top+scrollY-pinned-gap);
   // 超過一個畫面高就直接跳：從首頁搜尋時，平滑捲動會一路掃過最新系列與時事區
-  scrollTo({top,behavior:reduce||Math.abs(top-scrollY)>innerHeight?'auto':'smooth'});
+  scrollTo({top,behavior:jump||reduce||Math.abs(top-scrollY)>innerHeight?'auto':'smooth'});
 }
 window.scrollBelowHeader=scrollBelowHeader;
 // URL-state hook for navigation-state.js: push=true for a user's choice (new history entry), false when the page picked its default.
