@@ -351,3 +351,68 @@ test('畫面順序：寶可夢台版滿 5 筆玩家回報先顯示後，晚到�
   assert.equal(twSlot.textContent, '玩家回報 NT$ 9,100');
   assert.equal(twSlot.classes.has('vs-none'), false);
 });
+
+test('畫面共存：對應日版卡「暫不估價」時，寶可夢台版滿 5 筆玩家回報仍為主價格，日版行顯示「日版：暫不估價」且兩者互不蓋掉', async () => {
+  const ui = await readFile(new URL('../ui-enhancements.js', import.meta.url), 'utf8');
+  const makeSlot = (cardId, region) => ({
+    dataset: { vsPrice: cardId, vsRegion: region },
+    textContent: '',
+    title: '',
+    classes: new Set(),
+    classList: {
+      add(c) { this._s.classes.add(c); },
+      remove(c) { this._s.classes.delete(c); },
+      toggle(c, on) { if (on) this._s.classes.add(c); else this._s.classes.delete(c); },
+      _s: null
+    }
+  });
+  const jpSlot = makeSlot('pokemon-jp-m2a-240', 'JP'); jpSlot.classList._s = jpSlot;
+  const twSlot = makeSlot('pokemon-official-tw-m2a-240', 'TW'); twSlot.classList._s = twSlot;
+  const box = { querySelectorAll: () => [jpSlot, twSlot] };
+
+  const ctx = {
+    CS: globalThis.CollectionStore,
+    cardGameId: c => c.game,
+    REFERENCE_SOURCE_NAMES: {},
+    unsharedRecords: () => [],
+    rn: r => (r === 'JP' ? '日版' : r === 'TW' ? '台版' : r),
+    e: String,
+    reportCondition: key => key,
+    priceItems: String,
+    shopIsMain: (region, gid) => region === 'JP' || (region === 'TW' && (gid === 'onepiece' || gid === 'dragonball-fw')),
+    shopBlocked: id => id === 'pokemon-jp-m2a-240',
+    shopEst: () => 0,
+    shopText: n => `NT$ ${n.toLocaleString('en-US')}`,
+    localPrice: n => `NT$ ${n.toLocaleString('en-US')}`,
+    loadShopMain: () => Promise.resolve(),
+    t: (key, vars = {}) => key.replace(/\{(\w+)\}/g, (m, name) => vars[name] ?? m)
+  };
+  vm.runInNewContext(ui.slice(ui.indexOf('function jpReferenceForTw'), ui.indexOf('function detailHeadlineMarkup')), ctx);
+  vm.runInNewContext(ui.slice(ui.indexOf('function detailHeadlineMarkup'), ui.indexOf('function syncWallCardPrice')), ctx);
+  vm.runInNewContext(ui.slice(ui.indexOf('function fillVersionPrices'), ui.indexOf('function versionPriceTable')), ctx);
+  vm.runInNewContext(ui.slice(ui.indexOf('function playerPriceMarkup'), ui.indexOf('// 讀到回報後請頭條重畫')), ctx);
+
+  const card = { game: 'pokemon', printings: [{ cardId: 'pokemon-jp-m2a-240', region: 'JP' }, { cardId: 'pokemon-official-tw-m2a-240', region: 'TW' }] };
+  const market = { versions: [] };
+
+  // 1. 頭條：日版暫不估價 → detailHeadlineMarkup 產生 .dhp-empty + 「日版：暫不估價」，替換 .dhp-empty 後兩者同時存在
+  const jpRef = ctx.jpReferenceForTw(card, market, { noEstimate: true });
+  assert.equal(jpRef?.kind, 'blocked');
+  const baseHeadline = ctx.detailHeadlineMarkup({ primary: null, viewingRegion: 'TW', jpReference: jpRef });
+  assert.match(baseHeadline, /<p class="dhp-empty">目前沒有台版價格<\/p>/);
+  assert.match(baseHeadline, /日版：暫不估價/);
+  const fiveReports = summarizeReports(rowsOf([8000, 9000, 9500, 9100, 9200]), '', { nowMs: NOW });
+  const paintedHeadline = baseHeadline.replace(/<p class="dhp-empty">[^<]*<\/p>/, ctx.playerPriceMarkup(fiveReports));
+  assert.match(paintedHeadline, /台版玩家回報<\/span><b class="dhp-amount">NT\$ 9,100<[^]*近 90 天 5 筆的中位數/);
+  assert.match(paintedHeadline, /日版：暫不估價/);
+
+  // 2. 左欄版本鈕：台版已寫入玩家回報主價格後，晚到鞋店回報日版「暫不估價」時，日版標暫不估價、台版維持玩家回報
+  twSlot.textContent = '玩家回報 NT$ 9,100';
+  twSlot.classList.remove('vs-none');
+  twSlot.dataset.player = '1';
+  await ctx.refreshVersionPricesOnShopReady(box, market, card, () => false);
+  assert.equal(jpSlot.textContent, '暫不估價');
+  assert.equal(jpSlot.classes.has('vs-none'), true);
+  assert.equal(twSlot.textContent, '玩家回報 NT$ 9,100');
+  assert.equal(twSlot.classes.has('vs-none'), false);
+});
