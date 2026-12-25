@@ -63,7 +63,7 @@
       seen.add(key);fallback.push(row);
     };
     for(const row of prizes.pinned||[])push(row);
-    for(const g of prizes.games||[])for(const row of g.data||[])push(row);
+    for(const g of prizes.games||[])for(const row of g.data||[])push({...row,region:row?.region||g.region||'',seriesId:row?.seriesId||g.seriesId||''});
     return fallback.length?{mode:'prizes',cards:fallback}:{mode:'empty',cards:[]};
   }
 
@@ -78,8 +78,8 @@
   const collectState=(id,name,style='pill')=>{
     const q=quantity(id);
     const label=q?t('已收藏：{name}，按一下取消',{name}):t('加入我的收藏：{name}',{name});
-    // 站長 12-19：寶箱小圖示沒人會按，首頁一律用看得懂的文字鈕
-    const text=q?t('✓ 已收藏'):t('＋ 加入收藏');
+    // 封面用文字鈕；本彈大獎用和卡牆相同的寶箱（站長 12-25），名稱在 aria-label
+    const text=style==='pill'?'':q?t('✓ 已收藏'):t('＋ 加入收藏');
     return {pressed:String(q>0),collected:q>0,label,text,title:q?t('已收藏'):t('加入我的收藏')};
   };
   const rowsById=new Map();
@@ -127,7 +127,7 @@
       `<div class="ms-ed-col"><div class="ms-issue-row"><span class="ms-no" aria-hidden="true">No.${pad2(cur+1)}</span><div class="ms-issue-meta">${gLabel?`<span class="ms-rarity">${esc(gLabel)}</span>`:''}<span class="ms-issue-tag">${esc(issueTag)}</span></div></div>`+
       `<h3 class="ms-name">${esc(name)}</h3>`+
       `<div class="ms-meta-block">${subSeries?`<p class="ms-series-line">${esc(subSeries)}</p>`:''}${codeText?`<p class="ms-code-line mono-num">${esc(codeText)}</p>`:''}${altTitle?`<p class="ms-orig-line">${esc(altTitle)}</p>`:''}</div>`+
-      `<div class="ms-actions"><a class="ms-detail-link" href="${esc(cardLink(card.game,card.cardId))}" data-do="openCard" data-arg="${esc(card.cardId)}">${t('看卡片詳情')} →</a><button type="button" class="ms-collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(card.cardId)}" data-rail-name="${esc(name)}" data-collect-style="cover" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}">${esc(cs.text)}</button></div>`+
+      `<div class="ms-actions"><a class="ms-detail-link" href="${esc(cardLink(card.game,card.cardId))}" data-do="openCard" data-arg="${esc(card.cardId)}">${t('看卡片詳情')} →</a><button type="button" class="ms-collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(card.cardId)}" data-rail-name="${esc(name)}" data-collect-style="cover" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}" data-rail-region="${esc(card.region||'')}" data-rail-series="${esc(card.seriesId||'')}">${esc(cs.text)}</button></div>`+
       `${castHtml}</div></div>${tocHtml}</div>`;
   }
 
@@ -160,7 +160,7 @@
     else if(movers.failed)body=failed(t('暫時讀不到漲跌榜，請稍後再試。'),'movers');
     else if(!rows.length)body=quiet(t('目前沒有近期的參考價漲跌資料'));
     else body=`<div class="movers-list">${rows.map(row=>moverRow(row,isUp)).join('')}</div>`;
-    const foot=`<div class="movers-foot"><span class="movers-note">${t('歐洲平台參考價，不是成交價')}</span><a class="movers-more" href="/?view=market" data-spa>${t('看完整行情')} →</a></div>`;
+    const foot=`<div class="movers-foot"><span class="movers-note">${t('歐洲平台參考價，不是成交價')}</span><a class="movers-more" href="/?view=market#trendsSection" data-spa>${t('看完整行情')} →</a></div>`;
     return head+body+foot;
   }
 
@@ -214,7 +214,7 @@
     return tabs;
   }
 
-  function prizeCard(row,mixed,tier='top',regionText='',region=''){
+  function prizeCard(row,mixed,tier='top',regionText='',region='',seriesId=''){
     rowsById.set(String(row.cardId),row);
     const name=ln(row)||plain(row.name)||row.cardNumber||t('未命名卡片');
     const twd=row.game==='pokemon'?Number(row.referencePrice?.amountTwd):0;
@@ -238,8 +238,8 @@
     return `<article class="prize-card"><a class="prize-art trend-card" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${shared().image(row.imageUrl,'',{rgb:shared().rgbLetter?.(row.rarity,row.cardNumber)})}${altLabel?`<span class="tc-alt">${esc(altLabel)}</span>`:''}</div></a>`+
       `<div class="prize-caption"><a class="prize-title" href="${esc(href)}" data-do="openCard" data-arg="${esc(row.cardId)}">${esc(name)}</a>`+
       `<span class="prize-code mono-num" title="${esc(row.cardNumber||'')}">${esc(codeLine)}</span>${priceHtml}</div>`+
-      `<div class="prize-foot">${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:'<span></span>'}`+
-      `<button type="button" class="collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(row.cardId)}" data-rail-name="${esc(name)}" data-collect-style="pill" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}">${esc(cs.text)}</button></div></article>`;
+      `<div class="prize-foot">${row.rarity?`<span class="card-rarity" data-tier="${tier}">${esc(row.rarityLabel||row.rarity)}</span>`:''}`+
+      `<button type="button" class="collect-btn rail-collect${cs.collected?' is-collected':''}" data-rail-collect="${esc(row.cardId)}" data-rail-name="${esc(name)}" data-collect-style="pill" aria-pressed="${cs.pressed}" aria-label="${esc(cs.label)}" title="${esc(cs.title)}" data-rail-region="${esc(effectiveRegion)}" data-rail-series="${esc(seriesId||row.seriesId||'')}">${esc(cs.text)}</button></div></article>`;
   }
 
   function trendingPanel(prizes,picks={},activeGame=''){
@@ -255,23 +255,22 @@
 
     if(!prizes)return head+quiet(t('讀取中…'));
     if(prizes.failed)return head+failed(t('暫時讀不到本彈大獎，請稍後再試。'),'trending');
-    if(!active)return head+quiet(t('近期沒有新彈的大獎資料'))+`<div class="prizes-foot"><a class="text-action" href="/?view=market" data-spa>${t('看參考價漲跌')} →</a></div>`;
+    if(!active)return head+quiet(t('近期沒有新彈的大獎資料'))+`<div class="prizes-foot"><a class="text-action" href="/?view=market#trendsSection" data-spa>${t('看參考價漲跌')} →</a></div>`;
 
     const tabsHtml=tabs.length>1?`<div class="prizes-games" role="group" aria-label="${esc(t('選擇遊戲系列'))}">${tabs.map(item=>`<button type="button" class="${item.key===active.key?'is-on':''}" data-prize-game="${esc(item.key)}" aria-pressed="${item.key===active.key}">${esc(item.label)}</button>`).join('')}</div>`:'';
     const order=[...new Set(active.rows.map(row=>row?.rarity).filter(Boolean))];
     const regionCode=active.version?.region||active.game?.region||'';
-    const regionText=regionCode?regionLabel(regionCode):'';
-    const railHtml=`<div class="prizes-rail" aria-label="${esc(t('本彈大獎卡片橫向列'))}">${active.rows.map(row=>prizeCard(row,active.mixed,active.mixed?'top':['top','high','mid'][Math.min(order.indexOf(row.rarity),2)]||'top',regionText,regionCode)).join('')}</div>`;
-    const seriesId=active.version?.seriesId||active.game?.seriesId||'';
+    const regionText=regionCode?regionLabel(regionCode):'',seriesId=active.version?.seriesId||active.game?.seriesId||'';
+    const railHtml=`<div class="prizes-rail" aria-label="${esc(t('本彈大獎卡片橫向列'))}">${active.rows.map(row=>prizeCard(row,active.mixed,active.mixed?'top':['top','high','mid'][Math.min(order.indexOf(row.rarity),2)]||'top',regionText,regionCode,seriesId)).join('')}</div>`;
     const seriesMore=seriesId&&active.game?.game?`<a class="text-action" href="${esc(seriesLink(active.game.game,seriesId,active.version?.region||''))}" data-spa>${t('看本彈全部卡片')} →</a>`:'';
-    const foot=`<div class="prizes-foot">${seriesMore}<a class="text-action" href="/?view=market" data-spa>${t('看參考價漲跌')} →</a></div>`;
+    const foot=`<div class="prizes-foot">${seriesMore}<a class="text-action" href="/?view=market#trendsSection" data-spa>${t('看參考價漲跌')} →</a></div>`;
     return head+tabsHtml+railHtml+foot;
   }
 
   // ---- 第二層：卡牌時事 ----
   const cleanTitle=value=>String(value??'').replace(/\s*\u2014\s*/g,'：');
   function eventsPanel(rows,today){
-    return `<div class="rails-head"><h3>${t('卡牌時事')}</h3><div class="title-note"><span class="meta">${t('發售日與官方消息，不代表價格會漲跌')}</span><a class="panel-more-link" href="/?view=market" data-spa>${t('看完整行情與時事')} →</a></div></div>`+
+    return `<div class="rails-head"><h3>${t('卡牌時事')}</h3><div class="title-note"><span class="meta">${t('發售日與官方消息，不代表價格會漲跌')}</span><a class="panel-more-link" href="/?view=market#eventsSection" data-spa>${t('看完整行情與時事')} →</a></div></div>`+
       `<ul class="event-list">${rows.map(e=>`<li><time datetime="${esc(e.date)}">${esc(e.date.slice(5).replace('-','/'))}${e.date>today?`<span class="soon">${t('即將')}</span>`:''}</time><span>${esc(gameName(e.game)||e.game||'')}｜${esc(cleanTitle(e.title))}</span></li>`).join('')}</ul>`;
   }
 
@@ -513,7 +512,7 @@
           :(tabs.find(tab=>tab.key===state.prizeGame)||tabs[0])?.rows||null;
       }
       const button=event.target.closest?.('[data-rail-collect]'),row=button&&rowsById.get(button.dataset.railCollect);
-      if(row&&typeof root.collectRailCard==='function')root.collectRailCard(row);
+      if(row&&typeof root.collectRailCard==='function')root.collectRailCard(row,{region:button.dataset.railRegion,seriesId:button.dataset.railSeries});
     });
 
     const fetchHot=()=>load('/api/hot-cards').then(body=>{

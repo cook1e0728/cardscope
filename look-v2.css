@@ -485,12 +485,6 @@ html.look-clean body[data-view] .cards .card.card-list .card-list-facts strong{c
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference{min-height:0;width:100%;max-width:100%;flex-wrap:wrap;white-space:normal;overflow:hidden}
   html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference .cr-src{max-width:100%;white-space:normal;overflow-wrap:anywhere}
   html.look-clean body[data-view] .cards .card .favorite-toggle{margin:0 -4px 0 0}
-  /* 手機不再橫向捲動（使用者回報要滑才找得到排序、圖鑑／清單）：排序與稀有度同一行，依目前選項字寬（--fit 由 ui-enhancements.js 算）當基準寬，放得下就同一行、放不下第二個自動換行，不截斷，三組切換鈕縮小後往下折行，全部看得到 */
-  html.look-clean body[data-view] #cardControls{flex-wrap:wrap;overflow-x:visible;padding:2px 0;gap:8px}
-  html.look-clean body[data-view] #cardControls .filter-field{flex:1 1 calc(var(--fit,140) * 1px);min-width:0}
-  html.look-clean body[data-view] #cardControls .filter-field select{width:100%;min-width:0;max-width:none;padding-inline:10px 6px;text-overflow:ellipsis}
-  html.look-clean body[data-view] #cardControls>.view-switch{flex:1 1 auto;min-width:0}
-  html.look-clean body[data-view] #cardControls>.view-switch button{flex:1 1 auto;min-width:0;padding-inline:10px}
   html.look-clean body[data-view] #cardControls .filter-field{order:2}
   html.look-clean body[data-view] #cardControls .filter-field:has(#cardSort){order:1}
   html.look-clean body[data-view] #cardControls .filter-field:has(#rarityFilter){order:2}
@@ -704,13 +698,19 @@ body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
 @media (min-width:1200px){
   html.look-clean body[data-view="market"] #main{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:24px;align-items:start;max-width:var(--shell-max)}
   body[data-view="market"] #main>*{grid-column:1/-1}
-  body[data-view="market"] #main>#trendsSection{grid-column:1;grid-row:2}
-  body[data-view="market"] #main>#eventsSection{grid-column:2;grid-row:2;margin-top:48px;padding-top:10px}
+  body[data-view="market"] #main>#shopRankSection{grid-column:1;grid-row:2}
+  body[data-view="market"] #main>#trendsSection{grid-column:1;grid-row:3}
+  body[data-view="market"] #main>#eventsSection{grid-column:2;grid-row:2/span 2}
   body[data-view="market"] #eventsSection li{grid-template-columns:64px minmax(0,1fr)}
-  /* 只有其中一塊有內容時，那一塊佔滿整列 */
-  body[data-view="market"] #main>#trendsSection:has(~ #eventsSection[hidden]),body[data-view="market"] #main>#trendsSection[hidden]+#eventsSection{grid-column:1/-1}
+  /* 沒有時事時，左欄佔滿整列 */
+  body[data-view="market"] #main>:is(#shopRankSection,#trendsSection):has(~ #eventsSection[hidden]){grid-column:1/-1}
   body[data-view="market"] #eventsSection ul{grid-template-columns:minmax(0,1fr)}
 }
+body[data-view="market"] #marketIntro{display:flex;flex-wrap:wrap;margin-bottom:16px;align-items:center;justify-content:space-between;gap:12px 20px}
+.market-jump{display:flex;gap:8px}
+.shop-rank-tools+.shop-rank{min-height:380px}
+#shopRankSection.is-loading{min-height:600px}
+@media (max-width:760px){#shopRankSection.is-loading{min-height:1060px}}
 .market-intro h2{margin:0;font-size:var(--fs-title);line-height:1.15}
 .market-intro h2:focus-visible{outline:2px solid var(--v2-ink);outline-offset:4px}
 /* 「看完整行情」「看卡牌行情」：文字連結，高 44px */
@@ -1332,10 +1332,6 @@ html.look-clean #detail .dqs-link{color:var(--v2-ink)}
 @media (max-width:760px){
   /* 手機首頁底色改用 --v2-page，確保頁尾與吉祥物圖庫對比 ≥4.5:1 */
   html.look-clean body[data-view="landing"]{background:var(--v2-page)}
-  /* 收藏頁手機工具列：「管理」獨立排在上方靠右，不與橫向捲動的控制列擠壓；空收藏狀態仍維持靠右 */
-  html.look-clean body[data-view="collection"] #cardTools{flex-direction:column;align-items:stretch}
-  html.look-clean body[data-view="collection"] .coll-manage{order:0;align-self:flex-end}
-  html.look-clean body[data-view="collection"] #cardControls{flex:0 0 auto;width:100%}
   /* 放大檢視工具列換行置中，不裁切且每顆 ≥44px */
   html.look-clean body[data-view] .card-zoom-toolbar{flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100vw - 16px);overflow-x:visible}
   html.look-clean body[data-view] .card-zoom-divider{display:none}

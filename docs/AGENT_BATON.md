@@ -5,6 +5,14 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待審（2026-12-25，PR #295，分支 `cook1e0728/uiux-batch-2`，已接到 main 0c2ad95，還沒合併、沒部署）：整站美術第二批，站長選的三題。** 沒有 migration、沒有改資料、沒有新 API。測試 `test/uiux-batch-2.test.mjs`。
+- 手機系列頁、收藏頁：篩選收成一排可左右滑（`#cardToolRow.slide-row`，沒露出的一側淡出，`slideHints()`）；Google 同步、複製清單、分享都在原位。
+- 首頁本彈大獎：滿寬按鈕改成和卡牆相同的寶箱（44px），卡圖放大。
+- 行情頁：日本鞋店行情排最前，標題旁可切換；讀不到時顯示重試，歐美參考價照常。
+- 「稀有度待補」那句只在排序是稀有度時出現。
+- 首頁寫參考價的連結改到 `/?view=market#trendsSection`，時事改到 `#eventsSection`；內容晚到時 `navigation-state.js` 的 `keepAligned()` 會重新對齊，使用者一動就放手。
+- 本彈大獎新收藏會記下目前分頁的版本與系列；收藏頁「管理」選單按 Esc 一律能關。
+
 **剛上線（2026-12-25 21:15，PR #292，main 583e46d）：整站美術第一批，10 項明確問題。** Worker `bd1dd45c-6387-413a-a128-f4f07da82883`。**退回用** `npx wrangler rollback dfb337e8-2e05-4822-8e1d-79a2d128dff6`，沒有 migration、沒有改資料，KV 不用清。樣式在 `look-archive.css` 最後一段，測試 `test/uiux-batch-1.test.mjs`。
 - 預設排序：寶可夢、遊戲王「全部卡片」改最新發布；單一系列依編號；沒鎖系列的搜尋照伺服器相關度（新選項「最相關」）。使用者選過或網址有 `sort` 才算選過（`cardFilters.sortChosen`），預設不寫進網址。其他遊戲的卡沒有發售日，維持依編號。`release-desc` 第一頁加進 KV 與 `scripts/warm-cache.mjs` 預熱。
 - 遊戲王卡牆：`wallPrinting()` 挑目前系列、版本或搜尋命中的印製卡號與稀有度。已知限制：伺服器的稀有度篩選與排序仍用卡片層的稀有度；收藏冊仍顯示收藏當時存的 8 位密碼。
