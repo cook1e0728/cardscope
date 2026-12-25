@@ -16,7 +16,7 @@ import {
   verifyBackupBundle
 } from '../providers/price-cleanup.mjs';
 import { createArchiveReader, createArchiveStorage, rowKey, storeRowsInArchive } from '../providers/price-archive.mjs';
-import { assertNoConflictingJobsRunning, createLocalArchiveStorage } from './cleanup-price-dirty-data.mjs';
+import { assertNoConflictingJobsRunning, createLocalArchiveStorage, REFRESH_REFERENCE_SQL } from './cleanup-price-dirty-data.mjs';
 
 const DEFAULT_PROJECT_REF = 'ubiaftrvmywwmifqzmik';
 
@@ -162,15 +162,15 @@ export async function runRestore(opts) {
 
   // 2) 重整 price_reference_mat
   if (pg) {
-    const matExists = await pg.query(`SELECT 1 FROM pg_matviews WHERE schemaname = 'public' AND matviewname = 'price_reference_mat'`);
+    const matExists = await pg.query(`SELECT 1 WHERE to_regclass('public.price_reference_mat') IS NOT NULL`);
     if (matExists?.rows?.length) {
-      await pg.exec('REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;');
+      await pg.exec(REFRESH_REFERENCE_SQL);
       result.restored.matRefreshed = true;
     }
   } else if (dbRows.length > 0) {
     const token = process.env.SUPABASE_ACCESS_TOKEN || '';
     if (!token) throw new Error('遠端重整 price_reference_mat 需要 SUPABASE_ACCESS_TOKEN。');
-    await mgmtQuery(opts.projectRef, token, 'REFRESH MATERIALIZED VIEW CONCURRENTLY public.price_reference_mat;', { label: 'refresh-mat', maxBytes: maxRequestBytes });
+    await mgmtQuery(opts.projectRef, token, REFRESH_REFERENCE_SQL, { label: 'refresh-mat', maxBytes: maxRequestBytes });
     result.restored.matRefreshed = true;
   }
 

@@ -72,7 +72,7 @@ KV 要先停再刪資料庫：`us` 只補沒有參考價的卡，先刪資料庫
 
 1. 看筆數：`node scripts/run-sql.mjs --read-only -e "select provider, count(*) from public.price_snapshots where <條件> group by provider"`
 2. 刪除：`node scripts/run-sql.mjs -e "delete from public.price_snapshots where <條件>"`。逾時就加上 `snapshot_date = '<日期>'`，一天一天刪。
-3. 重整排序：`node scripts/run-sql.mjs -e "refresh materialized view concurrently public.price_reference_mat"`（不跑的話，每小時 40 分會自動重整）。
+3. 重整排序：`node scripts/run-sql.mjs -e "select public.price_reference_refresh()"`（不跑的話，每小時 40 分會自動重整）。
 
 ### 清快取
 
