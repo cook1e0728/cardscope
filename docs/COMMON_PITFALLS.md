@@ -223,3 +223,5 @@
     **避免**：顯示和連結用同一個來源（`wallPrinting` → `wallOpen`，帶印刷 ID）。改「卡牆顯示什麼」時，點開、收藏、懸停小視窗、上一張／下一張、分享網址、重新整理都要逐一比對卡號、稀有度、卡名。
 87. **`index.html` 混進一行 CRLF，整站內嵌腳本被 CSP 擋掉**（12-25）：雜湊用檔案原文算，瀏覽器先把 CRLF 換成 LF 再算，對不上就整段不執行。單純的檔案伺服器沒有 CSP，本機看不出來。
     **避免**：`index.html` 一律 LF（`test/csp-strict.test.mjs` 會擋）；推送前用 `node server.mjs` 開一次，不要只用自己寫的靜態伺服器。
+88. **在正式站模擬 API 失敗，WebKit 沒有失敗**（12-25）：service worker 接管了請求，Playwright 的 `page.route` 攔不到，看起來像錯誤畫面壞掉。
+    **避免**：模擬失敗時開瀏覽器加 `serviceWorkers: 'block'`；其他檢查照常開著，才像真實使用。
