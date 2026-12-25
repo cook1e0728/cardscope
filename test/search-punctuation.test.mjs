@@ -91,13 +91,13 @@ test('postgrestPattern 把語法與萬用字元換成單字元萬用字',()=>{
   assert.equal(postgrestPattern('Lines, Eren (A.B) 100%_*\\'),'*Lines_ Eren _A_B_ 100____*');
 });
 
-test('Worker：搜尋邊緣快取換用 search-v2，不讀部署前的舊 0 筆快取',async()=>{
+test('Worker：搜尋邊緣快取換用 search-v3，不讀部署前的舊 0 筆快取',async()=>{
   const keys=[],edgeCache={async match(req){keys.push(`match:${req.url}`);return null},async put(req){keys.push(`put:${req.url}`)}};
   const env={SUPABASE_URL:'https://db.test',SUPABASE_SERVICE_KEY:'fixture'};
   const fetchFn=async(url,options={})=>{const target=new URL(url),path=target.pathname.replace('/rest/v1',''),[payload,status=200]=answer(path,options.body?JSON.parse(options.body):null,true);return new Response(JSON.stringify(payload),{status,headers:{'content-type':'application/json'}})};
   const api=createReadApi({env,fetchFn,edgeCache});
   const url=new URL('https://x.test/api/search?q=Warring+Front+Lines%2C+Eren');
   await api.handle('search',new Request(url),url,{waitUntil(){}},env);
-  assert.ok(keys.some(key=>key.startsWith('match:')&&key.includes('/search-v2/api/search')),keys.join('\n'));
-  assert.ok(keys.some(key=>key.startsWith('put:')&&key.includes('/search-v2/api/search')),keys.join('\n'));
+  assert.ok(keys.some(key=>key.startsWith('match:')&&key.includes('/search-v3/api/search')),keys.join('\n'));
+  assert.ok(keys.some(key=>key.startsWith('put:')&&key.includes('/search-v3/api/search')),keys.join('\n'));
 });

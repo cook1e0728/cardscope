@@ -4799,11 +4799,17 @@ body:is([data-view="market"],[data-view="about"],[data-view="privacy"]) #mobileH
 @media (max-width:760px){
   html.look-clean body[data-view="collection"] #cardTools:not(#_#_){display:flex;flex-flow:row wrap;align-items:flex-start;justify-content:space-between}
   html.look-clean body[data-view="collection"] .coll-manage:not(#_#_){order:3;align-self:auto;margin-left:auto}
+  /* 面板展開後佔滿一行：「管理」先排，面板往上收 52px（按鈕 44＋列距 8），兩顆鈕維持同一行 */
+  html.look-clean body[data-view="collection"] #cardTools:has(.more-tools[open]) .coll-manage:not(#_#_){order:2;z-index:1}
+  html.look-clean body[data-view="collection"] #cardTools .more-tools[open]:not(#_#_){order:3;margin-top:-52px}
+  /* 日文、韓文的「重看導覽」較長，下拉被擠到看不見字：留寬度，放不下就換行 */
+  html.look-clean:is(:lang(ja),:lang(ko)) body[data-view="landing"] .home-secondary-tools .browse-regions:not(#_#_){flex-wrap:wrap}
+  html.look-clean:is(:lang(ja),:lang(ko)) body[data-view="landing"] .home-secondary-tools .browse-regions select:not(#_#_){min-width:92px}
 }
-/* 觸控：文字連結用 padding 加高到 40px 以上，負邊距抵掉，版面不變；position 讓加高的部分不被下一個元素蓋住 */
+/* 觸控：文字連結用 padding 加高到 40px 以上，負邊距抵掉，版面不變；position 讓加高的部分不被下一個元素蓋住。內文連結只往下加，往上加會蓋住上一行的連結 */
 @media (pointer:coarse){
   html.look-clean body[data-view="landing"] .prize-title{position:relative;padding-block:11px;margin-block:-11px}
-  html.look-clean body[data-view] :is(#detail :is(.snk-guide,.meta,.ptl-events-details li),.info-page :is(p,li,td),.info-tip) a[href]:not(#_#_){position:relative;padding-block:12px}
+  html.look-clean body[data-view] :is(#detail :is(.snk-guide,.meta,.ptl-events-details li),.info-page :is(p,li,td),.info-tip) a[href]:not(#_#_){position:relative;padding-block:0 24px}
 }
 /* 下拉選單：Safari 會畫系統灰底，改用自己的底色和箭頭，點開仍是原生選單。強制色彩模式會拿掉背景圖，所以那時保留系統外觀 */
 @media (forced-colors:none){
@@ -4829,4 +4835,11 @@ body:is([data-view="market"],[data-view="about"],[data-view="privacy"]) #mobileH
   html.look-clean body[data-view] nav.bottom{min-height:0;padding:2px 4px calc(2px + env(safe-area-inset-bottom))}
   html.look-clean body[data-view] nav.bottom button:not(#_#_){flex-direction:row;gap:6px;min-height:44px;padding:0 2px}
   html.look-clean body[data-view] nav.bottom .tab-badge{top:-8px;right:auto;left:-20px}
+}
+/* 系列篩選框的提示放不下時用刪節號收尾 */
+html.look-clean .series-band-filter:placeholder-shown{text-overflow:ellipsis}
+/* 直式平板寬度的英文、日文導覽字較長，搜尋框會窄到看不見輸入的字：先收掉導覽圖示，文字照留 */
+@media (min-width:761px) and (max-width:999px){
+  html.look-clean:is(:lang(en),:lang(ja)) body[data-view] header.top .nav .px-ic:not(#_#_){display:none}
+  html.look-clean:is(:lang(en),:lang(ja)) body[data-view] header.top .nav button:not(#_#_){padding-inline:6px}
 }

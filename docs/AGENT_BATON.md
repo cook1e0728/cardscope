@@ -9,7 +9,16 @@
 
 **待審（2026-12-25，分支 `fix/device-sweep`，還沒合併、沒部署）：手機、平板、電腦實測修正。** 只改前端：側邊面板開著時懸停小視窗不蓋面板、API 失敗顯示重試、平板直向與手機橫向卡片頁改左圖右文、搜尋結果頁導覽不亮，加上觸控範圍、下拉選單、頁尾等小修。樣式集中在 `look-archive.css` 最後一段與 `look-v2.css` 的兩欄媒體查詢，測試是 `test/device-sweep.test.mjs`。沒有 migration、不用跑 KV 快照。只用模擬器測過，部署後要用真手機看卡片頁和橫向。
 
+**待審：資料庫效率第一批（2026-12-25，分支 `perf/db-efficiency`，還沒合併、migration 還沒套用）：** 七支函式改寫、一個相關統計、來源沒變就跳過每小時重整、健康檢查改查輕量的容量函式。回傳內容不變（459 張卡、71 個系列的 API 逐欄相同）。數字、還沒做的清單與第二庫缺什麼在 `docs/evidence/db-efficiency-20261225/README.md`。
+- 上線：避開每小時 :25、:38～:43 跑 `node scripts/run-sql.mjs supabase/migrations/20261225150000_db_efficiency.sql`；和 Worker 部署互不相依，誰先都可以。
+- 復原：同樣方式跑 `supabase/rollback/20261225150000_db_efficiency.down.sql`（不在 migrations 裡，避免被當成新 migration 套用）。
+- 之後改挑價規則不用另外處理，重整會認出函式內容變了；但清空 `price_snapshots`、`price_product_links`、`tcg_cards` 之後要手動 refresh 一次。
+
+**待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
+
 **待審（2026-12-24，分支 `feat/jp-market-main-price`，還沒合併、沒部署）：航海王、七龍珠台版以日本行情為主價格。** 台版就是同一張日文卡，卡片頁、卡牆、收藏總值、首頁大獎都改用鞋店價，標「日本行情」；美版、亞洲英文版和其他遊戲的台版不變。判斷只有 `ui-enhancements.js` 的 `shopIsMain`，規則與核對在 ADR 0070「修訂」。沒有 migration，也不用跑 KV 快照。部署後有收藏這兩款的人，參考總值會一次變高，不是漲價。
+
+**進行中：遊戲王日文卡號搜尋（PR #283，分支 `fix/ygo-jp-card-number`，未合併、未部署、migration 未套用）：** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動。上線順序：先在 cardscope-ip2 的 SQL Editor 執行 `supabase/ip2/20261225030000_printing_number_search.sql`（回復 SQL 在檔頭，索引約 2 MB），再部署 Worker；順序反了，搜尋照舊但卡號仍查不到，且 0 筆最久快取 90 分鐘。上線後單筆驗收 `IGAS-JP000`、`LB-01`、`B1-38`、`PAC1-JP001`。複審的「`Budew M2a` 這類卡名在前查詢變 0 筆」已修，一併加了逾時暫停與 `Mew SV2a`。
 
 **剛上線：首頁點卡改置中大視窗（ADR 0076，PR #278，2026-12-24；Worker `a80ff861-3a60-4196-aa50-d65ad06ffa2e`，退回用 `ffe050e5-2905-4c23-84b2-e0bd5843a6b6`）：** 只改前端：`detailMode()` 決定 `panel`（有卡牆且 ≥1200px）／`dialog`（無卡牆 ≥1000px 或有卡牆 1000–1199px）／`page`（<1000px 或 ≤500px 高），樣式看 `#modal[data-mode]`；首頁左右換卡用 `homeRails.listForCard(id, true)`。站長選定左欄背景 C（紙紋加小圖靜止模糊光暈，`.modal-bg-layer` 雙圖 `decode()` crossfade，失敗或無預覽圖立刻清舊光暈且同網址可重試；手機與側板不顯示，不用 `backdrop-filter`），並順手拿掉無圖框頂部黑邊（`look-v2.css` `.unified-image-fallback` `box-shadow:none`）。瀏覽器驗收多一項 `runDialogCheck`。已知未修：原本沒有捲軸的短頁面，開視窗時背景會左移一個捲軸寬。沒有 migration，不用跑 KV。
 

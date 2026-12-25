@@ -35,10 +35,17 @@ function dealOf(deal, late) {
   };
 }
 
+// 近 90 天只有 1 筆成交，且目前最低開價比那筆成交低 20% 以上時，主價格暫不估價。
+export function isSingleSaleAskDrop(deal, ask) {
+  const last = yen(deal?.last), minAsk = yen(ask);
+  return Boolean(deal && !deal.tier && deal.n === 1 && last && minAsk && minAsk * 5 <= last * 4);
+}
+
 function priceOf(row, late) {
   const a = yen(row?.a), psa10 = yen(row?.psa10);
   const was = isDay(row?.was?.date) ? { a: yen(row.was.a), psa10: yen(row.was.psa10), date: row.was.date } : null;
-  const sold = { a: dealOf(row?.sold?.a, late), psa10: dealOf(row?.sold?.psa10, late) };
+  const soldA = dealOf(row?.sold?.a, late);
+  const sold = { a: soldA && isSingleSaleAskDrop(soldA, a) ? { ...soldA, askDrop: true } : soldA, psa10: dealOf(row?.sold?.psa10, late) };
   return yen(row?.item) && (a || psa10 || sold.a || sold.psa10) ? { item: row.item, a, psa10, ...(was && { was }), ...((sold.a || sold.psa10) && { sold }) } : null;
 }
 
@@ -68,15 +75,19 @@ export function snkrdunkRank(saved, now) {
   return saved?.games && typeof saved.games === 'object' && fresh(saved.collectedAt, now) ? { collectedAt: saved.collectedAt, games: saved.games } : null;
 }
 
-// 日版卡的主價格（ADR 0070）{cards:{卡片 ID: A 品日圓}}：卡牆、版本列、首頁大獎用。存的是 {卡片 ID: [估值, 可信度, 收集日]}，沒有估值的是 [最近成交, 'last', 收集日]；過期和降級的規則和卡片頁一樣。late 是因此沒列出的張數：收集停擺時會逐天變多，收藏總值靠它知道名單不完整（ADR 0071）。
+// 日版卡的主價格（ADR 0070）{cards:{卡片 ID: A 品日圓}}：卡牆、版本列、首頁大獎用。存的是 {卡片 ID: [估值, 可信度, 收集日]}，沒有估值的是 [最近成交, 'last', 收集日]；過期和降級的規則和卡片頁一樣。late 是因此沒列出的張數：收集停擺時會逐天變多，收藏總值靠它知道名單不完整（ADR 0071）。近 90 天只有 1 筆成交且目前最低開價低 20% 以上時，發布腳本在該列多放第 4 個元素 1；這裡不把它放進 cards，另列在 noEstimate 防止退回其他平台價格。
 export function snkrdunkMain(saved, now) {
-  const cards = {};
+  const cards = {}, noEstimate = [];
   let late = 0;
   for (const [id, row] of Object.entries(saved?.cards && typeof saved.cards === 'object' ? saved.cards : {})) {
-    const [price, tier, day] = Array.isArray(row) ? row : [];
+    const [price, tier, day, blocked] = Array.isArray(row) ? row : [];
     if (!yen(price) || !['high', 'mid', 'last'].includes(tier) || !isDay(day)) continue;
-    if (fresh(day, now) && (tier !== 'mid' || now - Date.parse(day) <= LATE_MS)) cards[id] = price;
-    else late++;
+    if (!fresh(day, now) || (tier === 'mid' && now - Date.parse(day) > LATE_MS)) {
+      late++;
+      continue;
+    }
+    if (blocked === 1) noEstimate.push(id);
+    else cards[id] = price;
   }
-  return { cards, late };
+  return { cards, late, ...(noEstimate.length ? { noEstimate } : {}) };
 }

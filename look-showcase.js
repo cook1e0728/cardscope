@@ -250,11 +250,13 @@
   /* ---------- 5. 頂欄 placeholder 縮短（我的收藏摘要已在階段 3 併進卡牆工具列，不再於手機折進「更多工具」） ---------- */
   function shortPlaceholder(){
     // 量實際寬度：頂欄搜尋框的寬度隨頁面與語言變，不能只看視窗寬
-    const ctx=doc.createElement('canvas').getContext('2d');
+    // 用頁面裡的 span 量，不用 canvas：canvas 不吃頁面語言，韓文會量到另一套字型
+    const ruler=doc.createElement('span');ruler.setAttribute('aria-hidden','true');ruler.style.cssText='position:fixed;visibility:hidden;white-space:pre';doc.body.append(ruler);
+    const width=text=>{ruler.textContent=text;return ruler.getBoundingClientRect().width};
     for(const q of [$('#q'),$('#heroQ')]){
-      if(!q||!ctx)continue;const full=q.placeholder;
-      const sync=()=>{if(!q.clientWidth)return;const s=getComputedStyle(q);ctx.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;q.placeholder=ctx.measureText(full).width>q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)?t('卡名或卡號'):full};
-      new ResizeObserver(sync).observe(q);doc.fonts?.ready.then(sync);
+      if(!q)continue;const full=q.placeholder;
+      const sync=()=>{if(!q.clientWidth)return;const s=getComputedStyle(q);ruler.style.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;const room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);q.placeholder=[full,t('卡名或卡號'),t('搜尋')].find(text=>width(text)<=room)||'';ruler.textContent=''};
+      new ResizeObserver(sync).observe(q);doc.fonts?.addEventListener?.('loadingdone',sync); // 日文、韓文字型較晚到，寬度會變
     }
   }
 
