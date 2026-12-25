@@ -4,6 +4,8 @@
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   function localPrice(v,tight){return typeof I18N!=='undefined'&&I18N.money?I18N.money(v,tight):`NT$${tight?'':' '}${Math.round(Number(v)).toLocaleString('en-US')}`}
   const ln=row=>typeof root.localName==='function'?root.localName(row):'';
+  // 台灣官方卡名把所有人寫成「<小霞的>拉普拉斯」：和卡牆的 zhParts 一樣只拿掉半形角括號，其他括號是卡名本身，照留。
+  const plainName=value=>String(value||'').replace(/<([^<>]+的)>/g,'$1');
   const BIG=200,esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
   const twd=value=>value==null?'':localPrice(value);
   const eur=value=>`€${Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
@@ -25,7 +27,7 @@
   function card(row,up){
     const from=row.from.amountTwd,to=row.to.amountTwd,diff=from==null||to==null?'':`${up?'+':'−'}${twd(Math.abs(to-from))}`;
     return `<a class="trend-card${up?'':' trend-fall'}" href="${esc(window.cardHref?.(row.game||'pokemon',row.cardId))}" data-do="openCard" data-arg="${esc(row.cardId)}"><div class="trend-image">${image(row.imageUrl,'')}</div>`+
-      `<div class="trend-card-head"><b>${esc(ln(row)||row.name)}</b></div>`+
+      `<div class="trend-card-head"><b>${esc(ln(row)||plainName(row.name))}</b></div>`+
       `<span class="trend-card-number">${esc([row.seriesCode,row.cardNumber].filter(Boolean).join(' · '))}</span>`+
       `<strong class="mv-price"><span>${esc(twd(from))} →</span> <span>${esc(twd(to))}</span></strong><small>${esc(md(row.from.date))} → ${esc(md(row.to.date))}</small>`+
       `<span class="mv-band"><b class="mv-pct">${esc(pctLabel(row,up))}</b>${diff?`<span class="mv-diff">${esc(diff)}</span>`:''}</span></a>`;
@@ -35,7 +37,7 @@
   function head(rows,up,title,days){
     const top=rows[0];
     return `<div class="movers-head${up?'':' trend-fall'}"><span class="mv-icon">${ARROW}</span><div><h3>${title}</h3><small>${t('近 {days} 天・{n} 張',{days:esc(days),n:rows.length})}</small></div>`+
-      `${top?`<div class="mv-top"><small>${esc(ln(top)||top.name)}</small><b class="mv-pct">${esc(pctLabel(top,up))}</b></div>`:''}</div>`;
+      `${top?`<div class="mv-top"><small>${esc(ln(top)||plainName(top.name))}</small><b class="mv-pct">${esc(pctLabel(top,up))}</b></div>`:''}</div>`;
   }
   const rail=(rows,up,title,days)=>`<div class="movers-col">${head(rows,up,title,days)}<div class="trend-rail">${rows.length?rows.map(row=>card(row,up)).join(''):`<div class="trend-empty"><b>${t('目前沒有符合條件的卡')}</b></div>`}</div></div>`;
   let pending=null;
@@ -54,7 +56,7 @@
       `<p><b>${t('適用範圍')}</b>${t('只含寶可夢；共 {total} 張上榜（漲 {up}、跌 {down}）；已排除 €{min} 以下的低價卡與單日異常跳動。',{total:rows.length,up:up.length,down:down.length,min:esc(meta.minAmount||5)})}${bigNote}</p>`+
       `<p>${esc(meta.note||'')}</p>`);
   }
-  root.priceMoversShared={request,card,image,info,rgbLetter,head};
+  root.priceMoversShared={plainName,request,card,image,info,rgbLetter,head};
   root.renderPriceMovers=section=>{
     const onMarket=typeof document!=='undefined'&&document.body?.dataset?.view==='market';
     if(onMarket&&!section.innerHTML){
@@ -112,8 +114,8 @@
     const date=esc(data.collectedAt),note=shopPick.kind==='high'?t('SNKRDUNK 賣家最低開價，不是成交價；{date} 收集。',{date}):shopPick.kind==='ratio'?t('依 SNKRDUNK 成交算出的行情估值，兩種等級都估得出來才列；{date} 收集。',{date}):shopPick.kind==='hot'?t('依 SNKRDUNK 每天平均成交筆數排序；來源最多只給 20 筆，標「+」的可能更多；{date} 收集。',{date}):t('SNKRDUNK 成交中位數，近 14 天和 28～59 天前比，兩段都要有 4 筆以上，只列差 10% 以上的。這是已經發生的變動，不是預測；{date} 收集。',{date});
     const seg=(key,label,options)=>`<div class="seg-group" role="group" aria-label="${esc(label)}">${options.map(([id,text])=>`<button type="button" data-shop-${key}="${esc(id)}" aria-pressed="${shopPick[key]===id}">${esc(text)}</button>`).join('')}</div>`;
     const pick=(key,label,options)=>`<label>${esc(label)}<select data-shop-pick="${key}">${options.map(([id,text])=>`<option value="${id}"${shopPick[key]===id?' selected':''}>${esc(text)}</option>`).join('')}</select></label>`;
-    const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
-      `<span class="shop-rank-name"><b>${esc(ln(row)||row.nameZh||row.nameJa||row.no)}</b><small>${esc([shopPick.game==='all'?names[row.game]:'',row.no].filter(Boolean).join(' · '))}</small></span>`+
+    const item=(row,i)=>`<li><a class="shop-rank-row" href="${esc(root.cardHref?.(row.game,row.id))}" data-do="openCard" data-arg="${esc(row.id)}"${row.game==='yugioh'?` data-number="${esc(row.no)}"`:''}><span class="shop-rank-no">${i+1}</span><span class="shop-rank-thumb">${image(row.image,'')}</span>`+
+      `<span class="shop-rank-name"><b>${esc(ln(row)||plainName(row.nameZh)||row.nameJa||row.no)}</b><small>${esc([shopPick.game==='all'?names[row.game]:'',row.no].filter(Boolean).join(' · '))}</small></span>`+
       `<span class="shop-rank-value"><b class="${kind.tone||''}">${esc(kind.big(row))}</b><small>${esc(kind.small(row))}</small></span></a></li>`;
     section.innerHTML=`<div class="title"><div><h2>${t('鞋店行情排行')}</h2><span class="meta">${note}</span></div></div>`+
       `<div class="shop-rank-tools">${seg('kind',t('排行方式'),Object.entries(kinds).map(([id,k])=>[id,k.label]))}${seg('game',t('遊戲'),[['all',t('全部')],...Object.keys(names).filter(id=>games[id]).map(id=>[id,names[id]])])}${kind===kinds.ratio||kind===kinds.high?'':`<div class="shop-rank-filters">${pick('grade',t('等級'),[['all',t('全部')],['a',t('A 品')],['psa10','PSA10']])}${pick('band',t('價位'),[['all',t('全部')],['low',t('¥10,000 以下')],['mid','¥10,000～50,000'],['top',t('¥50,000 以上')]])}</div>`}</div>`+

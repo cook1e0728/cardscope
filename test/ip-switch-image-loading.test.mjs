@@ -40,8 +40,8 @@ test('IP switching prioritizes only the first visible card images',()=>{
 test('stale IP and search responses cannot repaint the selected catalog',()=>{
   assert.match(html,/browseRequestIsCurrent\(state,requestVersion,selectedGame,selectedRegion,selectedRarity,selectedPrice,selectedSort\)/);
   assert.match(html,/if\(game!==id\)return/);
-  assert.match(html,/version===searchRequestVersion&&browse===searchState&&game===searchGame&&\$\('browseRegion'\)\.value===searchRegion/);
-  assert.match(html,/body\.data\|\|\[\]\)\.filter\(c=>c\.game===selectedGame\)/);
+  assert.match(html,/version===searchRequestVersion&&activeSearch&&browse===searchState&&game===searchGame&&\$\('browseRegion'\)\.value===searchRegion/);
+  assert.match(html,/body\.data\|\|\[\]\)\.filter\(c=>c\.game===selectedGame&&!known\.has\(c\.id\)\)/);
 });
 
 test('image priority is scoped to the currently selected IP',()=>{

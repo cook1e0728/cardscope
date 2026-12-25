@@ -4,7 +4,7 @@
   const PAGE_SIZE=typeof CARDS_PAGE_SIZE==='number'?CARDS_PAGE_SIZE:48;
   const allowedGames=new Set(['all','pokemon','onepiece','yugioh','haikyuu','weiss-schwarz','dragonball-fw','union-arena']);
   const allowedRegions=new Set(['all','JP','TW','US','CN','KR','ASIA']);
-  const allowedSorts=new Set(['number-asc','number-desc','rarity-desc','rarity-asc','price-asc','price-desc','release-desc']);
+  const allowedSorts=new Set(['number-asc','number-desc','rarity-desc','rarity-asc','price-asc','price-desc','release-desc','relevance']);
   const allowedPrices=new Set(['all','priced','unpriced']);
   const SITE_VIEWS=['about','privacy','collection','market','list'];
   let restoring=false,pendingSpaUrl=null,pendingSpaAfter=null;
@@ -72,10 +72,11 @@
       listIds:clean(params.get('ids')),
       rarity:clean(params.get('rarity'))||'all',
       price:allowedPrices.has(clean(params.get('price')))?clean(params.get('price')):'all',
-      sort:allowedSorts.has(clean(params.get('sort')))?clean(params.get('sort')):'number-asc',
+      sort:allowedSorts.has(clean(params.get('sort')))?clean(params.get('sort')):'',
       query:clean(params.get('q')),
       illustrator:clean(params.get('illustrator')),
       card:clean(params.get('card')),
+      printing:clean(params.get('printing')),
       pages:Math.min(20,Math.max(1,Math.floor(number(params.get('pages'),1)))),
       scrollY:number(history.state?.scrollY,number(params.get('scroll'),0))
     };
@@ -88,19 +89,20 @@
   const searchScope=q=>q&&game!=='all'?{game:'all',series:'',region:'all'}:{};
   function urlFor(overrides={}){
     const curSearch=typeof location!=='undefined'?new URLSearchParams(location.search):null;
-    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??cardFilters?.sort??'number-asc',activeIllustrator=typeof activeSearch!=='undefined'&&activeSearch?.illustrator?clean(activeSearch.illustrator):'',illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':clean(node('q')?.value)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
+    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??(cardFilters?.sortChosen?cardFilters.sort:''),activeIllustrator=typeof activeSearch!=='undefined'&&activeSearch?.illustrator?clean(activeSearch.illustrator):'',illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':clean(node('q')?.value)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
     const listType=overrides.listType!==undefined?clean(overrides.listType):clean(curSearch?.get('t')),listIds=overrides.listIds!==undefined?clean(overrides.listIds):clean(curSearch?.get('ids'));
     if(selectedGame&&selectedGame!=='all')params.set('game',selectedGame);
     if(region&&region!=='all')params.set('region',region);
     if(series)params.set('series',series);
     if(rarity&&rarity!=='all')params.set('rarity',rarity);
     if(price&&price!=='all')params.set('price',price);
-    if(sort&&sort!=='number-asc')params.set('sort',sort);
+    if(sort)params.set('sort',sort);
     if(illustrator)params.set('illustrator',illustrator);
     else if(query)params.set('q',query);
     if(view)params.set('view',view);
     if(view==='list'){if(listType)params.set('t',listType);if(listIds)params.set('ids',listIds)}
     if(card)params.set('card',card);
+    const printing=overrides.printing??(card&&card===clean(curSearch?.get('card'))?clean(curSearch.get('printing')):'');if(card&&printing)params.set('printing',printing);
     if(pages>1)params.set('pages',String(pages));
     const search=params.toString();return `${location.pathname}${search?`?${search}`:''}${location.hash||''}`;
   }
@@ -130,6 +132,7 @@
     const rows=typeof currentCardRows!=='undefined'&&Array.isArray(currentCardRows)?currentCardRows:[];
     const cardGame=rows.find(row=>row?.id===card)?.game||GAME_PREFIXES.find(([prefix])=>card.startsWith(prefix))?.[1]||(game&&game!=='all'?game:'');
     const params=new URLSearchParams();if(cardGame)params.set('game',cardGame);params.set('card',card);
+    const printing=clean(new URLSearchParams(location.search).get('printing'));if(printing)params.set('printing',printing);
     return `${location.origin}/?${params}`;
   }
   let toastTimer=0;
@@ -212,6 +215,8 @@
   };
   // openCard 每畫一次（先畫卡牆已有的資料、再畫完整內容）分享鈕都會被換掉，畫完就補回去
   document.addEventListener('cardscope:detail',installDetailShare);
+  // 遊戲王一個卡片 ID 有多個印刷：完整內容一畫好（不等價格）就在網址記下是哪一個，分享、重新整理、上一頁都回到同一個
+  document.addEventListener('cardscope:detail',event=>{if(restoring||event.detail?.phase!=='detail'||typeof activeDetailPrintingId==='undefined')return;const params=new URLSearchParams(location.search),card=clean(params.get('card'));if(card&&card===currentCardId()&&clean(params.get('printing'))!==activeDetailPrintingId)writeUrl('replace',{card,printing:activeDetailPrintingId})});
 
   // 從列表點開的卡，關閉時退回上一筆歷史（按返回鍵就離開列表，不會重開這張卡）；從分享連結直接進來、或開著側板又換過系列／搜尋的，只把 card 參數拿掉。
   let skipRestore=false;
@@ -231,7 +236,7 @@
     const landOnSeries=!state.query&&!state.illustrator&&!state.card&&state.game!=='all'&&Boolean(state.series||state.rarity!=='all')&&!state.scrollY&&history.state?.scrollY==null;
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
     // 網址帶 card 時 index.html 會先打開視窗放骨架，那不算已經開著卡片
-    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region}).then(installDetailShare).catch(()=>{}):null;
+    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region,printingId:state.printing}).then(installDetailShare).catch(()=>{}):null;
     try{
       // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）；從遊戲頁退回首頁也不等，否則會停在遊戲頁。
       if(state.view!=='collection'&&state.view!=='list'&&!(gameBefore!=='all'&&isLanding(state)))await waitFor(()=>Array.isArray(C?.games)&&C.games.length>0).catch(()=>{});
@@ -244,9 +249,9 @@
       const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
       if(ownSeries?.region&&state.region!=='all'&&state.region!==ownSeries.region)state.region=ownSeries.region;
       if(node('browseRegion'))node('browseRegion').value=state.region!=='all'?state.region:ownSeries?.region||'all';
-      cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort;
+      cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort||'number-asc';cardFilters.sortChosen=Boolean(state.sort);
       if(node('priceFilter'))node('priceFilter').value=state.price;
-      if(node('cardSort'))node('cardSort').value=state.sort;
+      if(node('cardSort'))node('cardSort').value=cardFilters.sort;
       if(node('q'))node('q').value=state.illustrator||state.query;
       if(node('heroQ'))node('heroQ').value=state.illustrator||state.query;
       if(typeof siteView!=='undefined')siteView=SITE_VIEWS.includes(state.view)?state.view:'';
@@ -262,10 +267,12 @@
       if(state.game!=='all'&&state.rarity&&state.rarity!=='all'&&cardFilters.rarity!==state.rarity){cardFilters.rarity=state.rarity;if(node('rarityFilter'))node('rarityFilter').value=state.rarity;if(typeof loadCardsPage==='function')await loadCardsPage(true);await waitFor(()=>!browse?.loading).catch(()=>{})}
       while(move===moves&&state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
       if(move!==moves)return;
+      // 首頁重畫時還沒在搜尋，「最相關」會被換掉；網址指定的排序在搜尋前再套一次
+      if(state.sort){cardFilters.sort=state.sort;cardFilters.sortChosen=true}
       if(state.illustrator&&typeof window.search==='function')await window.search('',false,{illustrator:state.illustrator});
       else if(state.query&&typeof window.search==='function')await window.search();
       if(move!==moves)return;
-      if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else{await originalOpenCard(state.card,{region:state.region});installDetailShare()}}
+      if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else{await originalOpenCard(state.card,{region:state.region,printingId:state.printing});installDetailShare()}}
       else closeDetail();
       if(move!==moves)return;
       const hashEl=!state.scrollY&&history.state?.scrollY==null&&!landOnSeries&&!landOnResults&&location.hash?findHashTarget(location.hash):null;

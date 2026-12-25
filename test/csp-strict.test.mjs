@@ -20,6 +20,10 @@ async function withServer(run) {
 const executableScripts = html => [...html.matchAll(/<script(?![^>]*\s(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 const hashOf = code => `'sha256-${createHash('sha256').update(code).digest('base64')}'`;
 
+test('index.html 只用 LF 換行：瀏覽器算內嵌腳本雜湊前會把 CRLF 換成 LF，混進一行就整段被 CSP 擋掉', async () => {
+  assert.equal((await readFile(new URL('index.html', root), 'utf8')).includes('\r'), false);
+});
+
 test('every served page: script-src has no unsafe-inline, script-src-attr is none, and each executable inline script is allowed by its hash', async () => {
   await withServer(async base => {
     for (const path of ['/', '/index.html', '/?game=pokemon', '/?game=dragonball-fw&view=about', '/?game=pokemon&card=no-such-card', '/?game=pokemon&series=no-such-series', '/no-such-page']) {

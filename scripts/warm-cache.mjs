@@ -6,9 +6,9 @@ const wall = (game, region, sort, limit = '48') => `/api/cards?${new URLSearchPa
 const PATHS = [
   '/api/hot-cards',
   '/api/price-movers',
-  ...['JP', 'TW', 'US'].flatMap(region => [wall('pokemon', region, 'number-asc'), wall('pokemon', region, 'rarity-desc')]),
+  ...['JP', 'TW', 'US'].flatMap(region => [wall('pokemon', region, 'release-desc'), wall('pokemon', region, 'rarity-desc')]),
   wall('pokemon', 'JP', 'price-desc'),
-  wall('yugioh', 'JP', 'number-asc'),
+  wall('yugioh', 'JP', 'release-desc'),
   wall('onepiece', 'TW', 'number-asc'),
   wall('pokemon', 'all', 'rarity-desc', '40'),
   wall('yugioh', 'all', 'rarity-desc', '40')

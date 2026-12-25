@@ -373,6 +373,8 @@
     else if(active==='recent')list=seen;
     else if(active.startsWith('product:')){kind='product';list=byDate(categories.find(item=>`product:${item.id}`===active)?.rows||[]).slice(0,60)}
     else list=byDate(buckets.find(bucket=>`group:${bucket.label}`===active)?.items||[]);
+    // 遊戲頁的搜尋橫跨全部版本：只有搜尋字指定了版本才標成選中，不能還亮著原本的日版
+    const search=typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.game!=='all'?activeSearch:null,regionOn=id=>search?search.parsed?.region===id:id===region;
     const key=`${game}|${region}|${active}|${list.length}`,keep=band.dataset.key===key?band.querySelector('.series-band-rail')?.scrollLeft||0:0;
     band.dataset.key=key;
     const tools=series.length>8;
@@ -398,7 +400,7 @@
     const filterExample={pokemon:'SV6a、151',onepiece:t('OP05、雙璧'),yugioh:'LOB、RA01','weiss-schwarz':t('芙莉蓮、S108'),haikyuu:t('烏野、音駒'),'dragonball-fw':t('FB01、悟空'),'union-arena':'UA、HUNTER'}[game]||t('系列名稱或代號');
     const gameFranchises=FRANCHISE_SYSTEMS.includes(game)?franchiseEntries(game):[];
     const franchiseBar=gameFranchises.length?`<div class="franchise-shortcuts is-band" role="group" aria-label="${esc(t('熱門動漫作品捷徑'))}">${franchiseChipsHtml(gameFranchises,bandFilter[game]||'')}</div>`:'';
-    band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="${esc(t('地區版本'))}">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${id===region}" class="${id===region?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}</div>`
+    band.innerHTML=`<div class="series-band-head"><div class="series-band-regions" role="group" aria-label="${esc(t('地區版本'))}">${regions.map(id=>`<button type="button" data-region="${id}" aria-pressed="${regionOn(id)}" class="${regionOn(id)?'on':''}">${esc(regionText(id)||id)}</button>`).join('')}${search&&!search.parsed?.region?`<span class="series-band-note">${t('搜尋結果含全部版本')}</span>`:''}</div>`
       +(tools?`<div class="series-band-tools"><input type="search" class="series-band-filter" placeholder="${esc(t('篩選系列：{example}…',{example:filterExample}))}" aria-label="${esc(t('篩選系列名稱或代號'))}" enterkeyhint="search" value="${esc(bandFilter[game]||'')}"><button type="button" class="series-band-expand" data-band-expand aria-expanded="false">${t('展開全部')}</button></div>`:'')+`</div>`
       +franchiseBar
       +(extraEras.length?'<div class="series-band-tabrow">':'')
@@ -420,6 +422,7 @@
     band.querySelector('.series-band-tabs').onkeydown=event=>{const tab=tabKey(event,'[data-band-tab]:not([hidden])');if(tab){tab.focus();pickBand(tab)}};
     band.onclick=event=>{
       const regionButton=event.target.closest('[data-region],[data-search-region]'),target=regionButton?.dataset.region||regionButton?.dataset.searchRegion;
+      if(regionButton&&search&&regionButton.dataset.region){if(search.parsed?.region!==target)window.searchInRegion?.(target);return}
       if(regionButton){const select=regionSelect();if(select&&select.value!==target){select.value=target;select.dispatchEvent(new Event('change',{bubbles:true}))}return}
       const tab=event.target.closest('[data-band-tab]');if(tab){pickBand(tab);return}
       if(event.target.closest('[data-band-eras]')){bandEras[game]=!bandEras[game];render();band.querySelector('[data-band-eras]')?.focus();return}

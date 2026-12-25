@@ -8,9 +8,10 @@
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   const COLLAPSE_KEY='cardscope-side-collapsed';
   const sideMode=(width,height)=>width<=760?'sheet':width>=1000&&height>=501?'inline':'drawer';
+  // 收藏是空的就不留側欄（裡面只有一句「還沒有收藏」）
   // 側欄在遊戲頁、全部遊戲的搜尋結果、我的收藏（收藏篩選）出現；首頁 landing、行情與 about／privacy 維持滿版
   // searching：在遊戲頁搜尋是跨遊戲（index.html search()），有結果時要當成搜尋結果，不能還顯示原本遊戲的「選系列」
-  const sideState=(view,hasResults,searching=false)=>searching&&hasResults&&(view==='game'||view==='landing')?'results':view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
+  const sideState=(view,hasResults,searching=false,collectionEmpty=false)=>view==='collection'&&collectionEmpty?'':searching&&hasResults&&(view==='game'||view==='landing')?'results':view==='game'?'game':view==='collection'?'collection':view==='landing'&&hasResults?'results':'';
   // 只有首頁搜尋（game==='all'）才顯示側欄版本選單；遊戲頁搜尋為跨遊戲且不分版本，隱藏無效選單。
   const showSearchRegion=(side,search)=>side==='results'&&!(search&&search.game!=='all');
   // localStorage 在無痕、封鎖網站資料時會丟例外：讀不到就當展開、寫不進去就只在這個分頁記
@@ -134,7 +135,7 @@
     side.classList.remove('open');dock();reflectOpen();
   }
   function syncSide(){
-    const results=Boolean($('cardsSection')?.classList.contains('has-results')),next=sideState(body.dataset.view,results,typeof activeSearch!=='undefined'&&Boolean(activeSearch?.q));
+    const results=Boolean($('cardsSection')?.classList.contains('has-results')),next=sideState(body.dataset.view,results,typeof activeSearch!=='undefined'&&Boolean(activeSearch?.q),Boolean($('cardsSection')?.classList.contains('coll-is-empty')));
     if(next)body.dataset.side=next;else delete body.dataset.side;
     dock();
     if(isOpen()&&(!usable()||mode()==='inline'))close();

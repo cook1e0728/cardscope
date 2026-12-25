@@ -9,7 +9,7 @@ const mobile=css.slice(css.indexOf('/* ---- L6 手機頁尾'));
 
 test('footer: the full disclaimer is on the page twice (desktop paragraph, phone expander) with identical text',()=>{
   const full=footer.match(/<p class="foot-legal-full">([^<]+)<\/p>/)?.[1];
-  const inner=footer.match(/<details class="foot-legal"><summary><span>([^<]+)<\/span><b>聲明<\/b><\/summary><p>([^<]+)<\/p><\/details>/);
+  const inner=footer.match(/<details class="foot-legal"><summary><span>([^<]+)<\/span><b>聲明<\/b><svg class="sync-chevron"[^>]*>.*?<\/svg><\/summary><p>([^<]+)<\/p><\/details>/);
   assert.ok(full&&inner,'both forms exist');
   assert.equal(inner[1],'非官方資料服務，卡圖與商標屬原權利人','one-line summary');
   assert.equal(inner[2],full,'the expander holds the whole text, not a shortened one');

@@ -38,6 +38,8 @@ test('側欄只在遊戲頁與全部遊戲的搜尋結果出現',()=>{
   assert.equal(s('landing',false),'');
   assert.equal(s('about',false),'');
   assert.equal(s('privacy',true),'');
+  assert.equal(s('collection',false,false,true),'','沒有收藏時不留一欄空的側欄');
+  assert.equal(s('collection',false),'collection');
 });
 
 test('收合狀態：localStorage 讀寫失敗不丟例外，讀不到就當展開',()=>{

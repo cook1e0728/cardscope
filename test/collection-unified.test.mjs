@@ -20,7 +20,7 @@ function collection({ stored = {}, legacy = [], watchlist = {}, confirmAnswer = 
   const sandbox = vm.createContext({
     CS, t: tStub, e: esc, watchlist, watchlistMeta: {}, legacyFavoriteIds: legacy, renderedCards: new Map(), currentCardRows: [], asked, repaints: [], repaintCollected: (...args) => { sandbox.repaints.push(args); sandbox.renderDetailCollect(); },
     uiLocal: { get: (key, fallback) => storage.get(key) || fallback, set: (key, value) => { if (failWrites) return false; storage.set(key, value); return true; } },
-    name: card => card.nameZh, cards() {}, renderDetailCollect() {}, showCollectionToast() {}, allKnownCards: () => [], cardSnapshot: (card, key) => ({ id: key, nameZh: card.nameZh }),
+    wallPrinting: () => null, name: card => card.nameZh, cards() {}, renderDetailCollect() {}, showCollectionToast() {}, allKnownCards: () => [], cardSnapshot: (card, key) => ({ id: key, nameZh: card.nameZh }),
     confirm: message => { asked.push(message); return confirmAnswer; }
   });
   const load = () => vm.runInContext([between('// 數量就是收藏', 'function allKnownCards'), between('function persistCollection', 'const cardscopeBaseFilteredCards'), between('// ☆ 與詳細頁的按鈕共用', 'function showCollectionToast'), between('function setWatchQuantity', 'function watchlistEntries'), between('// 「我的收藏」= 數量 > 0', 'function renderWatchlistSummary')].join('\n'), sandbox);
@@ -124,6 +124,7 @@ const detail = vm.createContext({
   ] },
   rn: (r, g) => r === 'TW' && (g?.id || g) === 'onepiece' ? '亞洲日文版' : ({ TW: '台版', JP: '日版', US: '美版' }[r] || r),
   cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game,
+  wallPrinting: () => null,
   DETAIL_SOURCE_NAMES: {}
 });
 vm.runInContext(`${lnSource};\n${between('function cardNumberLabel', 'function cardPriceLabel')}\n${between('// 系列名要跟隨', '// ADR 0042')}\n${between('// 收錄版本列', '// 詳細頁的收藏按鈕')}`, detail);
@@ -178,7 +179,7 @@ test('詳細頁收藏按鈕: 卡名右側寶箱一鍵切換（aria-pressed＋名
   const c = collection({ watchlist: {} });
   const slot = { dataset: { detailCollect: 'k1' }, innerHTML: '', contains: () => false, querySelector: () => null };
   const attrs = {}, head = { setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; }, title: '', innerHTML: '' };
-  Object.assign(c.sandbox, { document: { querySelector: sel => sel.includes('head-collect') ? head : slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {} });
+  Object.assign(c.sandbox, { document: { querySelector: sel => sel.includes('head-collect') ? head : slot, activeElement: null }, collectionEditorHtml: () => '', onCollectionField() {}, chooseCollectionVersion() {}, pinCard() {}, detailCard: null });
   vm.runInContext(between('function renderDetailCollect', '// ── 詳細資料（ADR 0076'), c.sandbox);
   c.run('renderDetailCollect()');
   assert.equal(attrs['aria-pressed'], 'false');
@@ -196,7 +197,7 @@ test('詳細頁收藏按鈕: 卡名右側寶箱一鍵切換（aria-pressed＋名
   head.onclick();
   assert.equal(c.run('watchQuantity("k1")'), 0);
   assert.equal(attrs['aria-pressed'], 'false');
-  assert.match(ui, /<div class="detail-head"><div class="detail-title-row"><h2>\$\{e\(name\(c\)\)\}<\/h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle"/, 'chest sits right of the card name');
+  assert.match(ui, /<div class="detail-head"><div class="detail-title-row"><h2>\$\{e\(wallName\(c\)\)\}<\/h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle"/, 'chest sits right of the card name');
   assert.match(ui, /<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'wish and editor stay in detail-actions');
   assert.match(readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8'), /#detail \.detail-head-collect\{flex:none;width:auto;height:44px;min-width:44px/);
 });

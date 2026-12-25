@@ -13,7 +13,7 @@ const between = (from, to) => { const start = ui.indexOf(from), end = ui.indexOf
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const canonicalCode = html.match(/const rarityRankingToken=.*\|\|raw\};/)[0];
 const tStub = (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k;
-const context = vm.createContext({ e: esc, t: tStub, rn: region => ({ JP: '日版', TW: '台版' }[region] || region), rarityRankings: rankings, cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game });
+const context = vm.createContext({ wallPrinting: () => null, e: esc, t: tStub, rn: region => ({ JP: '日版', TW: '台版' }[region] || region), rarityRankings: rankings, cardGameId: card => typeof card?.game === 'object' ? card.game.id : card?.game });
 vm.runInContext(`${canonicalCode}\n${between('function rarityInfo', '// DP-era')}\n${between('const DETAIL_SOURCE_NAMES', '// ADR 0042')}`, context);
 const run = code => vm.runInContext(code, context);
 

@@ -178,6 +178,23 @@ test('a region that has its own series for that game never shows another region\
   assert.equal(shared.nodes.get('browseRegion').value,'US','遊戲王版本選單只有美版：留著 JP 會被 ensureRegion 換掉，直接用系列的版本');
 });
 
+test('遊戲王：網址記下打開的印刷，分享、重新整理回到同一個；換卡就清掉',async()=>{
+  const h=navigationHarness('?game=yugioh&region=US&series=glvi',[],[{id:'yugioh',nameZh:'遊戲王'}]);
+  await h.flush();
+  const param=()=>new URL(h.context.location.href).searchParams.get('printing');
+  h.run("var activeDetailPrintingId=''");
+  await h.run("openCard('yugioh-1')");h.run("activeDetailPrintingId='3'");
+  h.dispatchDocument('cardscope:detail',{type:'cardscope:detail',detail:{phase:'preview'}});
+  assert.equal(param(),null,'預覽還不是最後的印刷');
+  h.dispatchDocument('cardscope:detail',{type:'cardscope:detail',detail:{phase:'detail'}});
+  assert.equal(param(),'3');
+  assert.equal(h.run('window.cardShareUrl()'),'http://localhost/?game=yugioh&card=yugioh-1&printing=3');
+  assert.equal(h.historyCalls.filter(call=>call.method==='push').length,1);
+  await h.run("openCard('yugioh-2')");
+  assert.equal(param(),null,'換一張卡不沿用上一張的印刷');
+  assert.equal(navigation.match(/originalOpenCard\(state\.card,\{region:state\.region,printingId:state\.printing\}\)/g).length,2,'兩條還原路徑都帶印刷');
+});
+
 test('opening a card from the list pushes one history entry; next/previous replace it, switching version replaces the card in the URL, and closing steps back once',async()=>{
   const h=navigationHarness('?game=pokemon&region=JP&series=s1');
   await h.flush();

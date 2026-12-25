@@ -624,7 +624,7 @@ test('審查必修 2：PR #275 前置 migration 排除 tcgapi-* 並重整 price_
 test('審查必修 4：台版頁面搜尋點日版超級耿鬼ex 必開日版；UNION ARENA 亞洲版共用 ID 必開亞洲版', async () => {
   const m = uiSource.match(/const selectedPrinting=([^;\n]+);/);
   assert.ok(m, 'extract selectedPrinting expression');
-  const pick = new Function('options', 'ps', 'reqRegion', 'id', 'c', 'ref', `return ${m[1]};`);
+  const pick = new Function('options', 'ps', 'reqRegion', 'id', 'c', 'ref', `const wantedPrinting = null; return ${m[1]};`);
 
   // 真實搜尋結果形狀：超級耿鬼ex（JP / TW / US 各有獨立 cardId）
   const gengarPs = [

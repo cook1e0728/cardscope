@@ -291,7 +291,6 @@ html:not(.cs-tools-ready):not(.cs-no-hold-tools) body[data-view="game"] #cardToo
 }
 @media(prefers-reduced-motion:reduce){.ptl-play,.ptl-chip,.ptl-seg-btn{transition:none}}
 /* 借用英文版卡圖時的角標：卡面文字跟這個版本不同 */
-.card-lang-note{position:absolute;z-index:4;left:6px;bottom:6px;padding:2px 6px;border-radius:4px;background:#000000b3;color:#fff;font-size:11px;font-weight:700;line-height:1.4}
 .ptl-err{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .ptl-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #857D6E;border-radius:999px;background:#fff;color:#1F1B16;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .ptl-retry:focus-visible{outline:2px solid #1F1B16;outline-offset:2px}
