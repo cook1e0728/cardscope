@@ -309,7 +309,8 @@ export function applyNoindexToHtml(html, content = 'noindex') {
 export function renderRobotsTxt(baseUrl) {
   const base = normalizeBaseUrl(baseUrl);
   // 只賣反向連結資料的爬蟲：對搜尋排名與訪客都沒有幫助，2026-12-23 取樣約佔爬蟲請求的兩成。
-  return ['User-agent: *', 'Allow: /', 'Allow: /api/images/', 'Disallow: /api/', '', 'User-agent: SemrushBot', 'User-agent: SERankingBacklinksBot', 'Disallow: /', '', `Sitemap: ${base}/sitemap.xml`, ''].join('\n');
+  // meta-webindexer（Meta 的 AI 搜尋）只擋單張卡片頁，首頁與系列頁照常；連結預覽是另一支 facebookexternalhit。有自己的一組就不看 *，所以 /api/ 要重寫。
+  return ['User-agent: *', 'Allow: /', 'Allow: /api/images/', 'Disallow: /api/', '', 'User-agent: meta-webindexer', 'Allow: /api/images/', 'Disallow: /api/', 'Disallow: /*?card=', 'Disallow: /*&card=', '', 'User-agent: SemrushBot', 'User-agent: SERankingBacklinksBot', 'Disallow: /', '', `Sitemap: ${base}/sitemap.xml`, ''].join('\n');
 }
 
 const XML_HEADER = '<?xml version="1.0" encoding="UTF-8"?>\n';
