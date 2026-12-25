@@ -401,10 +401,12 @@ function createMockUpstream(state) {
       }
 
       // RPCs
-      if (restPath === '/rpc/db_size_report') {
+      // Worker 只查總大小（cardscope_db_size_bytes）；server.mjs 仍用 db_size_report（管理端要看各表大小）
+      if (restPath === '/rpc/db_size_report' || restPath === '/rpc/cardscope_db_size_bytes') {
         if (!isIp2 && state.failMainStorage) return sendJson(500, { message: 'SECRET_INTERNAL_PG_TABLE_99_MAIN_STORAGE' });
         if (isIp2 && state.failIp2Storage) return sendJson(500, { message: 'SECRET_INTERNAL_PG_TABLE_99_IP2_STORAGE' });
-        return sendJson(200, { databaseBytes: isIp2 ? 50 * 1024 * 1024 : 120 * 1024 * 1024 });
+        const bytes = isIp2 ? 50 * 1024 * 1024 : 120 * 1024 * 1024;
+        return sendJson(200, restPath.endsWith('_bytes') ? bytes : { databaseBytes: bytes });
       }
       if (restPath === '/rpc/catalog_health_snapshot_v2') {
         if (state.healthMode === 'legacy' || state.healthMode === 'fail-both') return sendJson(500, { message: 'SECRET_INTERNAL_PG_TABLE_99_V2' });

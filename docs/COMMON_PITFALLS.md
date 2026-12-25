@@ -190,3 +190,7 @@
     **避免**：清空或改掉名稱前，先用舊名在正式站搜一次，改完再搜一次。
 72. **查詢詞先刪標點再比對，資料庫的名稱卻還留著標點**（12-24）：`postgrestLike` 為了 PostgREST 語法刪掉 `, . ( )` 等符號，兩庫有 2,618 個名稱因此用全名搜不到（Mr. Mime、Tony Tony.Chopper、逗號英文名）。英文卡號（`AOT/S35-E101`）則是只存在版本表，搜尋只看卡片表。
     **避免**：語法跳脫只在組字串的地方做（`escapeLike`、`postgrestPattern`），不要改查詢詞本身；改搜尋後把全部名稱丟進 `searchQueryTerms` 走一遍，看每個名稱對不對得上自己。
+73. **以為 SQL 函式會沿用執行計畫**（12-25）：`language sql` 又帶 `SET search_path` 的函式不能展開，PG 17 每次呼叫都重新規劃；`get_card_detail` 的規劃時間比查詢本身還久。
+    **避免**：常被呼叫的唯讀函式用 `plpgsql` 包起來（同一連線會沿用計畫），查詢內容不必改；`returns table` 要加 `#variable_conflict use_column`。量測用固定連線的 pgbench，單次 `EXPLAIN ANALYZE` 看不出差別。
+74. **「先 distinct 再過濾」寫成每列都呼叫函式**（12-25）：`browse_keys_stale` 的條件被推到最內層，5 個遊戲的檢查變成 7.8 萬次。
+    **避免**：清單從小表（`tcg_games`）出發；改完看 EXPLAIN 的讀取區塊數，不要只看時間。
