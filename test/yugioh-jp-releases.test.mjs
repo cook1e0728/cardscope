@@ -28,14 +28,14 @@ const detailRow = (ciid, date, number, pid, packName, ...rarities) => `<div clas
  </div><div class="pack_name flex_1" >
  ${packName}
  </div><input type="hidden" class="link_value" value="/yugiohdb/card_search.action?ope=1&sess=1&pid=${pid}&rp=99999"></div>
- <div class="icon rarity">${rarities.map(code => `<div class="lr_icon rid_1" style="color:#000"><p>${code}</p><span style="color:#000">${code}仕様</span></div>`).join('')}</div></div></div>`;
+ <div class="icon rarity">${rarities.map(code => `<div class="lr_icon rid_1" style="color:#000"><p>${code.split('（')[0]}</p><span style="color:#000">${code.replace('（', '仕様（')}</span></div>`).join('')}</div></div></div>`;
 const detailPage = (name, cid, ciids, ...rows) => `<title>${name} | カード詳細 | ${SITE}</title><script>${ciids.map(ciid => `x('/yugiohdb/get_image.action?type=2&cid=${cid}&ciid=${ciid}&enc=E${cid}')`).join('\n')}</script><p>很長的說明</p>
 <!-- ///CardDetail_packlist  --><div id="update_list" class="list">${rows.join('\n')}</div><!--#update_list--><div class="t_row c_normal">關聯卡</div>`;
 
 const PACKS = [packRow('9', '2026/12/28', '未公開', '書籍'), packRow('2', '2023/02/18', 'RARITY COLLECTION', 'その他ブースターパック'), packRow('1', '1999/02/04', 'Vol.1', '基本ブースターパック')];
 const DETAILS = {
   4007: detailPage('青眼の白龍', '4007', ['1', '2'], detailRow('2', '2023-02-18', 'RC04-JP001', '2', 'RARITY COLLECTION', 'UR'), detailRow('2', '2023-02-18', 'RC04-JP001', '2', 'RARITY COLLECTION', 'SE'), detailRow('1', '1999-02-04', '', '1', 'Vol.1', 'UR')),
-  5000: detailPage('デーモン', '5000', ['1'], detailRow('1', '2023-02-18', 'RC04-JP002', '2', 'RARITY COLLECTION', 'SR', 'N')),
+  5000: detailPage('デーモン', '5000', ['1'], detailRow('1', '2023-02-18', 'RC04-JP002', '2', 'RARITY COLLECTION', 'SR', 'N'), detailRow('1', '2023-02-18', 'RC04-JP002', '2', 'RARITY COLLECTION', 'SR（SPECIAL RED Ver.）')),
   6000: detailPage('日版だけ', '6000', ['1'], detailRow('1', '2023-02-18', 'RC04-JP003', '2', 'RARITY COLLECTION', 'N'))
 };
 const pages = { list: packList(...PACKS), packs: { 9: `<title>未公開 | ${SITE}</title>Coming Soon`, 2: packPage(['4007', '青眼の白龍'], ['5000', 'デーモン'], ['6000', '日版だけ']), 1: packPage(['4007', '青眼の白龍']) }, details: DETAILS };
@@ -93,7 +93,9 @@ test('整理：同系列多個稀有度分開；沒印卡號留空並列出；�
   const { packs, releases, issues, completeness } = buildReleases(input());
   assert.deepEqual(releases.map(row => [row.card_id, row.pid, row.ciid, row.card_number, row.rarity, row.enc]), [
     ['yugioh-ygoprodeck-89631139', '1', 1, null, 'UR', 'E4007'], ['yugioh-ygoprodeck-89631139', '2', 2, 'RC04-JP001', 'SE', 'E4007'], ['yugioh-ygoprodeck-89631139', '2', 2, 'RC04-JP001', 'UR', 'E4007'],
-    ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'N', 'E5000'], ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'SR', 'E5000']]);
+    ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'N', 'E5000'], ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'SR', 'E5000'], ['yugioh-ygoprodeck-5', '2', 1, 'RC04-JP002', 'SR', 'E5000']]);
+  assert.deepEqual(releases.filter(row => row.rarity === 'SR').map(row => row.rarity_version), [null, 'SPECIAL RED Ver.'], '同代碼的特別版是另一筆，不算重複');
+  assert.deepEqual(issues.duplicate, []);
   assert.deepEqual(issues.noCard, [{ cid: 6000, name: '日版だけ', releases: 1 }]);
   assert.equal(issues.noNumber.length, 1);
   assert.deepEqual(packs.map(pack => [pack.pid, pack.codes, pack.official_count]), [['9', [], null], ['2', ['RC04'], 3], ['1', [], 1]]);

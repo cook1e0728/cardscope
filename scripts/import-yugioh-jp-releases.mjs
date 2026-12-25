@@ -14,7 +14,7 @@ const BATCH = 500;
 // 一筆收錄連索引實測約 260 位元組（docs/evidence/yugioh-jp-releases-20261226），抓寬一點
 const BYTES_PER_RELEASE = 400;
 const prefixOf = number => String(number).split('-')[0];
-const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rarity ?? ''].join('|');
+const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rarity ?? '', row.rarity_version ?? ''].join('|');
 
 /**
  * 官方 cid → 站上卡片 id。先用 YGOPRODeck 現在的卡片代碼；它會改代碼（黑魔導由 46986414 改成 46986420），
@@ -46,7 +46,7 @@ export function buildReleases({ packs, packCards, details, cardIdByCid }) {
     nameByCid.set(cid, detail.name);
     if (!rows.length) issues.noRelease.push({ cid, name: detail.name });
     for (const row of rows) {
-      const release = { card_id: cardIdByCid.get(cid) ?? null, cid: Number(cid), pid: row.pid, ciid: Number(row.ciid), card_number: row.number, rarity: row.rarity, enc: detail.images.get(row.ciid) ?? null };
+      const release = { card_id: cardIdByCid.get(cid) ?? null, cid: Number(cid), pid: row.pid, ciid: Number(row.ciid), card_number: row.number, rarity: row.rarity, rarity_version: row.rarityLabel?.match(/（([^（）]+)）$/)?.[1] ?? null, enc: detail.images.get(row.ciid) ?? null };
       const key = keyOf(release);
       if (all.has(key)) { issues.duplicate.push({ cid, pid: row.pid, number: row.number, rarity: row.rarity, label: row.rarityLabel }); continue; }
       all.set(key, release);
@@ -90,7 +90,7 @@ export function buildReleases({ packs, packCards, details, cardIdByCid }) {
 
   return {
     packs: completeness.map(row => ({ pid: row.pid, name_ja: row.name, category: row.category, release_date: row.date, codes: row.codes, official_count: row.official })),
-    releases: releases.sort((a, b) => a.cid - b.cid || a.pid.localeCompare(b.pid) || a.ciid - b.ciid || String(a.card_number).localeCompare(String(b.card_number)) || String(a.rarity).localeCompare(String(b.rarity))),
+    releases: releases.sort((a, b) => a.cid - b.cid || a.pid.localeCompare(b.pid) || a.ciid - b.ciid || String(a.card_number).localeCompare(String(b.card_number)) || String(a.rarity).localeCompare(String(b.rarity)) || String(a.rarity_version).localeCompare(String(b.rarity_version))),
     completeness, issues, officialReleases: all.size, officialCards: nameByCid.size
   };
 }
@@ -99,7 +99,7 @@ export function buildReleases({ packs, packCards, details, cardIdByCid }) {
 export async function applyReleases(db, { packs, releases }, { log = console.log } = {}) {
   const size = Number(await db('/rpc/cardscope_db_size_bytes', { method: 'POST', body: '{}' }));
   if (!(size > 0) || size + releases.length * BYTES_PER_RELEASE >= DB_NEAR_LIMIT_BYTES) throw new Error(`DB_SIZE_BLOCKED:${size}`);
-  for (const [path, rows, conflict, onConflict] of [['/yugioh_jp_packs', packs, 'pid', 'merge'], ['/yugioh_jp_releases', releases, 'cid,pid,ciid,card_number,rarity', 'ignore']]) {
+  for (const [path, rows, conflict, onConflict] of [['/yugioh_jp_packs', packs, 'pid', 'merge'], ['/yugioh_jp_releases', releases, 'cid,pid,ciid,card_number,rarity,rarity_version', 'ignore']]) {
     for (let index = 0; index < rows.length; index += BATCH) {
       await db(`${path}?on_conflict=${conflict}`, { method: 'POST', headers: { Prefer: `resolution=${onConflict}-duplicates,return=minimal` }, body: JSON.stringify(rows.slice(index, index + BATCH)) });
       await pause(200); // 網站同時在讀第二庫，寫慢一點

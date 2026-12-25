@@ -34,14 +34,16 @@ create table if not exists public.yugioh_jp_releases (
   ciid smallint not null,
   card_number text,
   rarity text,
+  rarity_version text,
   enc text,
   printing_id bigint,
   constraint yugioh_jp_releases_pkey primary key (id),
   constraint yugioh_jp_releases_pid_fkey foreign key (pid) references public.yugioh_jp_packs(pid),
-  constraint yugioh_jp_releases_key unique nulls not distinct (cid, pid, ciid, card_number, rarity)
+  constraint yugioh_jp_releases_key unique nulls not distinct (cid, pid, ciid, card_number, rarity, rarity_version)
 );
 comment on table public.yugioh_jp_releases is '遊戲王日版每次收錄：一張卡在一個パック的一種稀有度、一種卡圖一列。來源網址是官方詳細頁（由 cid 組出）。網站還不讀。';
 comment on column public.yugioh_jp_releases.card_number is '官方沒寫卡號（1999 年的老卡、部分特典）就是 null，不用別版補。';
+comment on column public.yugioh_jp_releases.rarity_version is '同一個稀有度代碼的特別版，例如 SE 的 SPECIAL RED Ver.；一般版是 null。';
 comment on column public.yugioh_jp_releases.enc is '官方圖片網址要帶的代碼；沒有就不能組出這次收錄的卡圖。';
 comment on column public.yugioh_jp_releases.printing_id is '站上原本的 tcg_printings.id；null 是這次才補的收錄。';
 create index if not exists yugioh_jp_releases_pid_idx on public.yugioh_jp_releases (pid);
@@ -65,7 +67,7 @@ begin
     and split_part(p.local_card_number, ' ', 1) = r.card_number and p.rarity is not distinct from r.rarity
     and r.printing_id is null
     and not exists (select 1 from public.yugioh_jp_releases o where o.printing_id = p.id)
-    -- 同一天、同卡號、同稀有度出現在兩個パック時分不出是哪一個，留空讓人看
+    -- 同一天、同卡號、同稀有度有兩筆（一般版與特別版，或兩個パック）時分不出是哪一筆，留空讓人看
     and not exists (select 1 from public.yugioh_jp_releases o join public.yugioh_jp_packs ok on ok.pid = o.pid
       where o.cid = r.cid and o.ciid = r.ciid and o.id <> r.id and ok.release_date = k.release_date
         and o.card_number is not distinct from r.card_number and o.rarity is not distinct from r.rarity);
