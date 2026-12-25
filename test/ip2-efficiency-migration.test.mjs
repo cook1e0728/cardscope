@@ -40,5 +40,8 @@ test('第二庫效率 migration：真的第二庫結構上，三支函式改前�
       assert.deepEqual(await answers(), before);
       assert.equal(await language(), expected);
     }
+    await pg.exec('create table public.card_other_versions (id int)'); // 主庫才有這張表
+    for (const sql of [up, down]) { await assert.rejects(() => pg.exec(sql), /--db ip2/); await pg.exec('rollback'); }
+    assert.equal(await language(), 'sql');
   } finally { await pg.close(); }
 });

@@ -5,6 +5,9 @@
 
 begin;
 set local lock_timeout = '3s';
+do $$ begin
+  if to_regclass('public.card_other_versions') is not null then raise exception '這份只給第二庫 cardscope-ip2 用（要加 --db ip2）'; end if;
+end $$;
 
 -- 1. 每小時的檢查：每個遊戲只問一次要不要重建，不再每張卡各問一次。tcg_cards.game_id 有外鍵，所以遊戲清單相同。
 create or replace function public.browse_keys_stale() returns text[] language plpgsql stable set search_path to '' as $function$

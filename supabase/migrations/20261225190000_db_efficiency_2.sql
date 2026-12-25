@@ -299,9 +299,12 @@ create or replace function public.price_reference_refresh() returns boolean lang
 declare
   v_marker text := (select md5(string_agg(p.prosrc, '' order by p.proname, p.oid)) from pg_catalog.pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname in ('price_reference_best', 'price_products_shared'));
-  v_last date := (select s.refreshed_at::date from public.price_reference_state s where s.marker = v_marker);
+  v_last date;
   v_ids text[];
 begin
+  -- 一次只跑一個：排程和手動重整同時跑時，先開始的會用較舊的價格蓋掉後面的結果。TRUNCATE 的觸發器改的也是這一列，會等這次做完。
+  perform 1 from public.price_reference_state for update;
+  v_last := (select s.refreshed_at::date from public.price_reference_state s where s.marker = v_marker);
   -- 先取走記錄再讀價格（後面的快照比較新）：中間才寫入的價格最多多算一次，不會漏。
   with taken as (delete from public.price_reference_dirty returning card_id)
   select array_agg(distinct t.card_id) into v_ids from taken t;
@@ -340,7 +343,7 @@ $function$;
 revoke all on function public.price_reference_refresh() from public, anon, authenticated, service_role;
 
 -- 觸發器裝好之前的變動沒有記到，所以下一輪先整份重算一次。
-update public.price_reference_state set marker = '' where marker <> '';
+insert into public.price_reference_state (marker) values ('') on conflict (id) do update set marker = '';
 analyze public.price_reference_mat;
 
 notify pgrst, 'reload schema';

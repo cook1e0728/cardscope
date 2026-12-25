@@ -39,6 +39,9 @@ try {
   const sqlFlag = args.indexOf('-e');
   const query = sqlFlag !== -1 ? args[sqlFlag + 1] : args[0] && !args[0].startsWith('--') ? readFileSync(args[0], 'utf8') : null;
   if (!query) throw new Error('SQL_REQUIRED');
+  // 看不懂的參數（--database ip2、檔名後面多一個 ip2）也停：忽略它就會把第二庫的 SQL 打到主庫。
+  const extra = args.filter((arg, i) => arg !== '--read-only' && i !== sqlFlag && i !== (sqlFlag === -1 ? 0 : sqlFlag + 1));
+  if (extra.length) throw new Error('ARGS_INVALID');
   if (args.includes('--read-only') && !/^\s*(select|with)\b/i.test(query)) throw new Error('READ_ONLY_REFUSED');
   const { ref, tokenName } = PROJECTS[dbName];
   const token = loadToken(tokenName);

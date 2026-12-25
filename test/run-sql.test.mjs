@@ -32,6 +32,10 @@ test('run-sql stops instead of falling back to another project', () => {
     const result = run(['-e', 'delete from t', ...args]);
     assert.deepEqual([result.status, result.sent, result.error], [1, null, 'DB_INVALID'], args.join(' '));
   }
+  for (const args of [['--database', 'ip2'], ['--ip2'], ['ip2'], ['--readonly']]) {
+    const result = run(['-e', 'delete from t', ...args]);
+    assert.deepEqual([result.status, result.sent, result.error], [1, null, 'ARGS_INVALID'], args.join(' '));
+  }
   const write = run(['-e', 'delete from t', '--db', 'ip2', '--read-only']);
   assert.deepEqual([write.status, write.sent, write.error], [1, null, 'READ_ONLY_REFUSED']);
 });

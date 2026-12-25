@@ -1,6 +1,9 @@
 -- 復原 supabase/ip2/20261225200000_db_efficiency.sql，只用在第二庫（--db ip2）。內容是 2026-12-25 套用前線上的定義。
 begin;
 set local lock_timeout = '3s';
+do $$ begin
+  if to_regclass('public.card_other_versions') is not null then raise exception '這份只給第二庫 cardscope-ip2 用（要加 --db ip2）'; end if;
+end $$;
 
 CREATE OR REPLACE FUNCTION public.browse_keys_stale()
  RETURNS text[]

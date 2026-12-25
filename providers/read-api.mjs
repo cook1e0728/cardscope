@@ -2146,12 +2146,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const wantedIds = possible ? matchingCardIds.filter(id => possible.has(id)) : matchingCardIds;
         if (wantedIds.length) {
           const fetched = [];
-          for (let i = 0; i < wantedIds.length && !budget?.exhausted(); i += 100) {
-            const rows = await timed('series-cards', cardsFetch({ id: idList(wantedIds.slice(i, i + 100)), limit: '100' })) || [];
-            fetched.push(...rows);
-          }
-          // 同分的卡照抓回來的順序排，所以維持原本每 100 張一批的先後。
+          // 同分的卡照抓回來的順序排，所以維持原本每 100 張一批的先後；一次抓得完就一次抓，抓不完照原本的分批，不能重新切。
           const batchOf = new Map(matchingCardIds.map((id, idx) => [id, Math.floor(idx / 100)]));
+          const batches = wantedIds.length <= 100 ? [wantedIds] : [0, 1, 2, 3].map(n => wantedIds.filter(id => batchOf.get(id) === n)).filter(ids => ids.length);
+          for (const ids of batches) {
+            if (budget?.exhausted()) break;
+            fetched.push(...await timed('series-cards', cardsFetch({ id: idList(ids), limit: '100' })) || []);
+          }
           fetched.sort((a, b) => (batchOf.get(a.id) ?? 0) - (batchOf.get(b.id) ?? 0));
           const seriesOrder = new Map(scopedSeries.map((id, idx) => [id, idx]));
           cards = fetched.filter(c => hitsNeedle([...searchable(c), ...(c.printings || []).filter(p => seriesIdSet.has(p.seriesId) && (region === 'ALL' || p.region === region)).map(p => p.localCardNumber)])
