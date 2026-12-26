@@ -68,6 +68,54 @@ test('Worker answers crawlers with 503 Retry-After when series SEO cannot load, 
   assert.equal(await person.text(), shell);
 });
 
+test('系列頁 SEO：兩個查詢一起送；逾時的那次在背景跑完寫進快取，爬蟲再來就不必重查', async () => {
+  const { createWorkerHandler } = await import('../worker/index.mjs');
+  const shell = '<!doctype html><html><head><title>好卡在 CardSeek</title></head><body></body></html>';
+  const calls = [], waits = [], delays = {}, store = new Map();
+  const edgeCache = { match: async req => store.get(req.url || req)?.clone(), put: async (req, res) => { store.set(req.url || req, res.clone()); } };
+  const settle = async () => { for (let i = 0; i < waits.length; i++) await waits[i]; }; // 背景工作裡還會再登記背景工作（寫邊緣快取）
+  const fetchFn = async input => {
+    const table = new URL(input.url || input).pathname.split('/').at(-1);
+    calls.push(table);
+    await new Promise(resolve => setTimeout(resolve, delays[table] || 0));
+    if (delays[table] === null) throw new Error('db down');
+    const rows = table === 'tcg_series' ? [{ id: 'onepiece-x', game: 'onepiece', officialCode: 'OP-01', nameZh: '測試彈', region: 'JP' }]
+      : table === 'tcg_printings' ? [{ card_id: 'onepiece-x-1', local_card_number: 'OP01-001', card: { canonical_id: 'onepiece-x-1', name_zh: '魯夫' } }] : [];
+    return new Response(JSON.stringify(rows), { headers: { 'Content-Type': 'application/json', 'Content-Range': `0-${rows.length - 1}/${rows.length}` } });
+  };
+  const setup = times => {
+    Object.assign(delays, times); calls.length = 0; store.clear();
+    return request();
+  };
+  const request = () => {
+    const handler = createWorkerHandler({ fetchFn, edgeCache }), env = { SUPABASE_URL: 'https://db.example', SUPABASE_SERVICE_KEY: 'k', ASSETS: { fetch: async () => new Response(shell) } };
+    return () => handler.fetch(new Request('https://cardseektcg.com/?game=onepiece&series=onepiece-x', { headers: { 'user-agent': 'Googlebot/2.1' } }), env, { waitUntil: p => waits.push(p) });
+  };
+  const both = setup({ tcg_series: 900, tcg_printings: 900 });
+  const ok = await both(), okText = await ok.text();
+  assert.equal(ok.status, 200, '各 0.9 秒：一起送不會超過 1.5 秒');
+  assert.match(okText, /onepiece-x-1/);
+
+  const late = setup({ tcg_series: 1700, tcg_printings: 0 });
+  assert.equal((await late()).status, 503);
+  await settle();
+  const seen = calls.length, retry = await request()(); // 換一個全新的 Worker：靠邊緣快取，不是同一個行程的記憶體
+  assert.equal(retry.status, 200, '第一次逾時的結果已經寫進快取');
+  assert.match(await retry.text(), /onepiece-x-1/);
+  assert.equal(calls.length, seen, '沒有重查');
+
+  const partial = setup({ tcg_series: 0, tcg_printings: 1700 });
+  const first = await partial(), firstText = await first.text();
+  assert.equal(first.status, 200, '卡表太慢時先給系列資訊，不回 503');
+  assert.match(firstText, /測試彈/);
+  assert.doesNotMatch(firstText, /onepiece-x-1/);
+  await settle();
+  assert.match(await (await partial()).text(), /onepiece-x-1/, '沒有卡片連結的版本不會留在快取');
+
+  const broken = setup({ tcg_series: 0, tcg_printings: null });
+  assert.equal((await broken()).status, 200, '卡表查詢失敗時一樣先給系列資訊');
+});
+
 // 2026-12-20：開頁 99% 是爬蟲；只有 bot 計數時每 10 分鐘才寫一次，有人開頁就照 10 秒寫。
 test('Worker writes bot-only page counts at most every 10 minutes', async () => {
   const { createWorkerHandler } = await import('../worker/index.mjs');

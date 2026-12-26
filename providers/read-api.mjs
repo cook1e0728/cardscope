@@ -3442,13 +3442,19 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     return cardSeo({ card, series, game, baseUrl: publicBaseUrl, rarityLabel: rarityDisplayLabel, seriesById });
   }
 
-  async function loadSeoForSeries(seriesId, publicBaseUrl, ctx) {
+  // onPartial：先查到系列、卡表還沒回來時，交出沒有卡片連結的版本，逾時才用得上。
+  async function loadSeoForSeries(seriesId, publicBaseUrl, ctx, onPartial) {
     let series = null;
     let printingCount = null;
     let cards = [];
     const targetDb = dbForId(seriesId);
     if (targetDb === 'ip2' && !db.secondDbConfigured()) return null;
     if (db.supabaseConfigured()) {
+      // 兩個查詢一起送：各要 0.3～0.5 秒來回，一個接一個時常超過 1.5 秒上限。
+      // 卡表以 tcg_printings 的不重複 card_id 為準（航海王 tw- 系列、遊戲王再錄彈的 tcg_cards.series_id 在別的系列）；超過一次撈得完的量就不報張數。
+      // 同一次查詢帶出卡片頁連結（canonical id），給不執行 JavaScript 的爬蟲從系列頁走到每張卡。
+      const printingsTask = db.fetchPage(`/tcg_printings?${new URLSearchParams({ select: SERIES_SEO_SELECT, series_id: `eq.${seriesId}`, order: 'local_card_number.asc,id.asc', limit: '3000' })}`, { db: targetDb });
+      printingsTask.catch(() => {}); // 系列查詢先失敗時，這個結果沒有人等
       const rows = await db.fetchJson(
         `/tcg_series?${new URLSearchParams({
           select: 'id,game:game_id,officialCode:official_code,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,region,releaseDate:release_date',
@@ -3459,17 +3465,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       );
       series = rows?.[0] || null;
       if (series) {
-        // 卡表以 tcg_printings 的不重複 card_id 為準（航海王 tw- 系列、遊戲王再錄彈的 tcg_cards.series_id 在別的系列）；超過一次撈得完的量就不報張數。
-        // 同一次查詢帶出卡片頁連結（canonical id），給不執行 JavaScript 的爬蟲從系列頁走到每張卡。
-        const page = await withTimeout(
-          db.fetchPage(`/tcg_printings?${new URLSearchParams({ select: SERIES_SEO_SELECT, series_id: `eq.${seriesId}`, order: 'local_card_number.asc,id.asc', limit: '3000' })}`, { db: targetDb }),
-          1000,
-          'SEO_TIMEOUT'
-        ).catch(() => null);
-        if (page?.data) {
-          printingCount = page.data.length >= page.total ? new Set(page.data.map(row => row.card_id)).size : null;
-          cards = seriesSeoCards(page.data);
-        }
+        onPartial?.(seriesSeo({ series, baseUrl: publicBaseUrl, printingCount, cards }));
+        const page = await printingsTask;
+        printingCount = page.data.length >= page.total ? new Set(page.data.map(row => row.card_id)).size : null;
+        cards = seriesSeoCards(page.data);
       }
     } else {
       const catalog = await loadCatalogShared(ctx);
@@ -3495,21 +3494,25 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           }
         } catch {}
       }
-      try {
-        const seo = await withTimeout(
-          target.kind === 'card'
-            ? loadSeoForCard(target.id, baseUrl)
-            : loadSeoForSeries(target.id, baseUrl, ctx),
-          SEO_LOAD_TIMEOUT_MS,
-          'SEO_TIMEOUT'
-        );
-        entry = seo ? { seo } : { missing: true };
+      let partial = null;
+      const load = (async () => {
+        const seo = await (target.kind === 'card'
+          ? loadSeoForCard(target.id, baseUrl)
+          : loadSeoForSeries(target.id, baseUrl, ctx, value => { partial = value; }));
+        const loaded = seo ? { seo } : { missing: true };
         const ttlMs = seo ? SEO_CACHE_TTL_MS : SEO_NEGATIVE_TTL_MS;
-        seoCacheSet(key, entry, ttlMs);
-        writeEdgeCache(ctx, cacheReq, jsonRes(200, entry), `public, max-age=${Math.floor(ttlMs / 1000)}`);
+        seoCacheSet(key, loaded, ttlMs);
+        writeEdgeCache(ctx, cacheReq, jsonRes(200, loaded), `public, max-age=${Math.floor(ttlMs / 1000)}`);
+        return loaded;
+      })();
+      // 逾時後讓查詢跑完並寫進快取：爬蟲照 Retry-After 回來時直接命中，不必重查一次、再逾時一次。
+      ctx?.waitUntil?.(load.catch(() => {}));
+      try {
+        entry = await withTimeout(load, SEO_LOAD_TIMEOUT_MS, 'SEO_TIMEOUT');
       } catch (error) {
         console.error('seo lookup failed', error?.message || error);
-        return { fallback: true };
+        // 沒有卡片連結的版本只給這一次，不寫快取
+        return partial ? { seo: partial } : { fallback: true };
       }
     }
     return entry;

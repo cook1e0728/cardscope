@@ -2,6 +2,11 @@
 
 只供查歷史，不用在開工時讀。內容是當時的狀態。
 
+## 資料庫效率第二批（2026-12-25，PR #288，從 AGENT_BATON 搬出）
+**剛上線（2026-12-25 18:07，PR #288，main f6483c4）：資料庫效率第二批，回傳內容不變。** Worker `c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:51 被含 #285 的 57bf614c 蓋過，程式都還在）；主庫與第二庫的 migration 都已套用。實測、比對與沒量到的部分在 `docs/evidence/db-efficiency-2-20261225/README.md`「上線後實測」。**沒到 1/4**；剩下最大的是 Meta 爬蟲開卡片頁，要不要擋由站長決定，沒有動。
+- 退資料庫（避開每小時 :25、:38～:43，不必退 Worker）：主庫 `node scripts/run-sql.mjs supabase/rollback/20261225190000_db_efficiency_2.down.sql`；第二庫 `node scripts/run-sql.mjs supabase/rollback/20261225200000_ip2_db_efficiency.down.sql --db ip2`。退程式：`npx wrangler rollback be2754b7-db98-45f7-b810-cb2e2a6c276b`，會連 #285 一起拿掉。
+- `price_reference_mat` 現在是一般表，手動重整一律用 `select public.price_reference_refresh()`。每天台灣 08:40 整份重算；漏算紀錄看 `price_reference_state` 的 `drift_rows`、`drift_at`，空的就是沒發生。**第一次每日重算是 12-26 08:40，還沒發生，要看一次有沒有成功。**
+
 ## 整站美術第二批與遊戲王編號排序（2026-12-25，PR #295＋#297，從 AGENT_BATON 搬出）
 **剛上線（2026-12-25 22:44，PR #295＋#297，main d765b57）：整站美術第二批（站長選的三題）＋遊戲王單一系列照印製卡號排。** Worker `af61e076-6b57-4a73-a8b6-5fc588229565`。**退回用** `npx wrangler rollback bd1dd45c-6387-413a-a128-f4f07da82883`，沒有 migration、沒有改資料，KV 不用清。測試 `test/uiux-batch-2.test.mjs`、`test/yugioh-series-order.test.mjs`。
 - 手機系列頁、收藏頁：篩選一排可左右滑（`#cardToolRow.slide-row`、`slideHints()`）；首頁本彈大獎改寶箱鈕，記下目前分頁的版本與系列；行情頁日本行情排最前，讀不到時歐美參考價照常。首頁參考價連結到 `#trendsSection`，內容晚到由 `keepAligned()` 重新對齊。
