@@ -2,12 +2,13 @@
 -- 要先套用 20261227213000_db_efficiency_3.sql：browse_refresh_keys_build 以它為底，照主鍵順序寫入的 order by c.id 要留著。
 -- 復原：supabase/rollback/20261227220000_ip2_browse_printing_rarity_order.down.sql（退到 20261227213000 之後的狀態）
 -- 套用：node --env-file=.env.local scripts/run-sql.mjs supabase/ip2/20261227220000_browse_printing_rarity_order.sql --db ip2，避開每小時 :25 與 :38～:43。
--- 最後一行會重建遊戲王的瀏覽索引；成功後還要清 KV 與邊緣快取，步驟在 docs/evidence/small-fixes-20261227/README.md。
+-- 最後一行會重建遊戲王的瀏覽索引；成功後清 KV、再部署 Worker，步驟在 docs/evidence/small-fixes-20261227/README.md。
 
 begin;
 set local lock_timeout = '3s';
 do $$ begin
   if to_regclass('public.card_other_versions') is not null then raise exception '這份只給第二庫 cardscope-ip2 用（要加 --db ip2）'; end if;
+  if position('order by c.id' in pg_get_functiondef('public.browse_refresh_keys_build(text)'::regprocedure)) = 0 then raise exception '要先套用 20261227213000_db_efficiency_3.sql'; end if;
 end $$;
 
 -- 1. 每張卡、每個版本顯示的稀有度，重建時先算好。和 regions 同一個順序；只有一個版本的卡是 null，直接用 first_raw。

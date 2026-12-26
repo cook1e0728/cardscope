@@ -1631,7 +1631,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       // 只有真的要查資料庫時才需要對照表；頁面和篩選數字共用同一次。
       let rmapPending = null;
       const rmap = () => (rmapPending ??= loadBrowseRarityMap(safeGame, targetDb, { refresh: attempt > 0, ctx: options.ctx }));
-      const pageKey = `rpc:browse_cards_filtered:${targetDb}:${safeGame}|${region || ''}|${token}|${sort}|${take}|${skip}`;
+      const pageKey = `rpc:browse_cards_filtered:${targetDb}:${safeGame}|${region || ''}|${token}|${sort}|${take}|${skip}${safeGame === 'yugioh' && sort.startsWith('rarity-') ? '|shown' : ''}`;
       const facetKey = `rpc:browse_cards_facets:${targetDb}:${safeGame}|${region || ''}`;
       const loadPage = async () => priceSort
         ? rpcCall('browse_cards_priced', { p_game: safeGame, p_region: region || null, p_token: token || null, p_desc: sort === 'price-desc', p_limit: take, p_offset: skip, p_rmap: await rmap() })
@@ -3960,7 +3960,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             limit,
             offset,
             // 遊戲王單一系列改照印製卡號排：換一把鍵，舊順序的快取不會和新順序的下一頁接在一起
-            order: requestedGame === 'yugioh' && seriesId ? 'printed-2' : null
+            // 「全部卡片」的稀有度排序改照顯示的印刷排，同樣換一把鍵；資料庫要先套用 20261227220000 再部署
+            order: requestedGame !== 'yugioh' ? null : seriesId ? 'printed-2' : String(sort || '').startsWith('rarity-') ? 'shown' : null
           });
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;

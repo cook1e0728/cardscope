@@ -148,6 +148,7 @@ test('稀有度排序（第二庫）：照卡牆顯示的印刷排，重建照�
     await pg.exec(read('rollback/20261227213000_ip2_db_efficiency_3.down.sql'));
     await pg.query(`select public.browse_refresh_keys('yugioh')`);
     assert.deepEqual(await ids('mat', 'yugioh', 'US', 'rarity-desc'), beforeUs);
+    await assert.rejects(() => pg.exec(rarityUp), /要先套用 20261227213000/); await pg.exec('rollback');
 
     const undone = await state();
     await pg.exec('create table public.card_other_versions (id int)');

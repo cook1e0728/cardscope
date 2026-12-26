@@ -1,6 +1,6 @@
 -- 復原 supabase/ip2/20261227220000_browse_printing_rarity_order.sql：回到 20261227213000_db_efficiency_3.sql 之後的狀態（order by c.id 還在）。可重複執行。
--- 如果連 20261227213000 也要退，先跑這一份，再跑 20261227213000_ip2_db_efficiency_3.down.sql；順序反過來，重建會寫不出新排序要的欄位。
--- 套用：同一個指令加 --db ip2，避開每小時 :25 與 :38～:43。成功後一樣要清 KV 與邊緣快取。
+-- 如果連 20261227213000 也要退，先跑這一份，再跑 20261227213000_ip2_db_efficiency_3.down.sql；順序反過來，這一份會把第三批的重建函式又裝回去。
+-- 套用：同一個指令加 --db ip2，避開每小時 :25 與 :38～:43。成功後清 KV，步驟在 docs/evidence/small-fixes-20261227/README.md。
 
 begin;
 set local lock_timeout = '3s';
