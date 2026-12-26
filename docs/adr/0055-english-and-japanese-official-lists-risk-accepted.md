@@ -28,6 +28,14 @@ status: accepted
 - 資料放第二庫的 `yugioh_jp_packs`、`yugioh_jp_releases`，不寫 `tcg_series`、`tcg_printings`。網站不讀這兩張表，所以畫面不變；舊的日版印刷 ID 也不變。
 - 結果、容量、匯入與退回步驟在 `docs/evidence/yugioh-jp-releases-20261226/README.md`。
 
+## 修訂（2026-12-26）：先建只有日版的卡
+
+- 官方日文資料庫有、站上沒有的卡（目前 454 張）可以先建，不必等美版。只用官方資料；英文名只取官方英文頁，中文名留空，不用 YGOPRODeck 的玩家譯名。
+- 卡片 ID 用 `yugioh-neuron-官方編號`，以後不變。不用 YGOPRODeck 的代碼當 ID，因為代碼會改、會對調，官方編號不會。
+- 美版出現時，每日同步用官方編號合到同一張。來源沒給官方編號而分不清時先不建，記在同步紀錄。
+- 一旦有卡合到美版，就不能退回這段同步程式，否則會多出第二張。
+- 說明與上線步驟在 `docs/evidence/yugioh-jp-new-cards-20261226/README.md`。
+
 ## Consequences
 
 - 遊戲王繁中版沒有做：官方資料庫的語系有 ja、en、ae、cn、ko 等，沒有繁中，查不到官方來源。
