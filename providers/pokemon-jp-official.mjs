@@ -1,6 +1,8 @@
 // Text facts from the public pokemon-card.com card search (ADR 0007): set mark, card
 // number, Japanese name and rarity icon. Images are never read or stored.
 
+import { decodeHtmlEntities } from './normalize.mjs';
+
 export const OFFICIAL_JP_ORIGIN = 'https://www.pokemon-card.com';
 
 // Rarity codes the database already holds for pokemon; the official icon file is
@@ -22,7 +24,7 @@ export function parseOfficialJpList(body) {
   return { hitCount: Number(json.hitCnt), maxPage: Number(json.maxPage), cardIds: json.cardList.map(card => String(card.cardID)) };
 }
 
-const decodeText = text => String(text).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+const decodeText = text => decodeHtmlEntities(text).replace(/\s+/g, ' ').trim();
 
 /**
  * Parse one card detail page. The block looks like:

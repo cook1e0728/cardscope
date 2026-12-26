@@ -12,6 +12,8 @@
 // 沒處理完時 metadata.complete=false，排程下個小時續跑。待處理 = 對得到既有卡、且資料庫還沒有它日版版本的 cid；
 // 游標之後的先做，做完再回頭重試之前沒有日版收錄的卡，所以新增的卡（以及晚一點才有美版的卡）之後的每輪都會自動補上。
 
+import { decodeHtmlEntities } from './normalize.mjs';
+
 export const YGO_JP_SOURCE = 'yugioh-neuron';
 export const YGO_JP_BASE = 'https://www.db.yugioh-card.com/yugiohdb/';
 export const YGOPRODECK_MISC = 'https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes';
@@ -22,10 +24,7 @@ const CONSECUTIVE_EMPTY_LIMIT = 10;
 const YGOPRODECK_SOURCE = 'ygoprodeck';
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const decodeEntities = text => String(text).replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (_, name) => {
-  if (name[0] === '#') return String.fromCodePoint(name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
-  return ({ quot: '"', amp: '&', lt: '<', gt: '>', apos: "'", nbsp: ' ' })[name.toLowerCase()];
-}).trim();
+const decodeEntities = decodeHtmlEntities;
 
 async function officialGet(url, accept, read, { attempts = 3, timeout = 60000 } = {}) {
   for (let attempt = 1; attempt <= attempts; attempt++) {

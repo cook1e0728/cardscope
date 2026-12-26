@@ -21,18 +21,19 @@
     try{return node(decodeURIComponent(hash.slice(1)))}catch{return null}
   }
   // 內容晚到時會把錨點推走（Safari 不會自動修正），或頁面還不夠長、捲不到記下的位置：使用者還沒動之前，版面一變就再對齊一次
-  let releaseTarget=()=>{};
+  let releaseTarget=()=>{},aligning=false;
   function scrollToTarget(target){
     // 重新對齊時直接到位：平滑捲動會被下一次版面變動打斷，停在半路
     if(target)keepAligned(jump=>window.scrollBelowHeader?window.scrollBelowHeader(target,undefined,jump):target.scrollIntoView?.());
   }
   function keepAligned(align){
     releaseTarget();
-    align();
+    const runAlign=jump=>{aligning=true;try{align(jump)}finally{aligning=false}};
+    runAlign();
     const main=node('main');if(!main||typeof ResizeObserver!=='function')return;
-    let first=true;const observer=new ResizeObserver(()=>{if(first)first=false;else align(true)}),types=['wheel','touchstart','pointerdown','keydown','popstate'];
+    let first=true;const observer=new ResizeObserver(()=>{if(first)first=false;else runAlign(true)}),types=['wheel','touchstart','pointerdown','keydown','popstate'];
     const timer=setTimeout(()=>releaseTarget(),15000);
-    releaseTarget=()=>{clearTimeout(timer);observer.disconnect();types.forEach(type=>window.removeEventListener(type,releaseTarget,true));releaseTarget=()=>{}};
+    releaseTarget=()=>{clearTimeout(timer);aligning=false;observer.disconnect();types.forEach(type=>window.removeEventListener(type,releaseTarget,true));releaseTarget=()=>{}};
     types.forEach(type=>window.addEventListener(type,releaseTarget,{capture:true,passive:true}));
     observer.observe(main);
   }
@@ -123,8 +124,19 @@
   window.nextPageHref=()=>urlFor({card:'',pages:typeof activeSearch!=='undefined'&&activeSearch?1:Math.min(20,Math.ceil(number(browse?.offset,0)/PAGE_SIZE)+1)});
 
   function saveScroll(){
-    if(!history.replaceState||arriving===moves)return;
-    history.replaceState({...history.state,scrollY:Math.max(0,Math.round(window.scrollY||0))},'',location.href);
+    if(!history.replaceState||restoring||aligning||arriving===moves)return;
+    const y=Math.max(0,Math.round(window.scrollY||0));
+    if(history.state?.scrollY===y)return;
+    history.replaceState({...history.state,scrollY:y},'',location.href);
+  }
+  window.saveNavigationScroll=saveScroll;
+  let scrollSaveTimer=0,lastScrollSave=0;
+  function scheduleSaveScroll(){
+    if(restoring||aligning||arriving===moves)return;
+    const now=Date.now();
+    if(now-lastScrollSave>=100){lastScrollSave=now;saveScroll();return}
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer=setTimeout(()=>{lastScrollSave=Date.now();saveScroll()},100);
   }
 
   // history.state.cardEntry marks the one entry that was pushed when a card was opened from the list. Closing the detail steps back
@@ -132,7 +144,7 @@
   // and closing just drops card= from it, so Esc never walks back to the previous series.
   function writeUrl(mode='replace',overrides={}){
     if(restoring)return;
-    if(mode==='push')moves++;
+    if(mode==='push'){moves++;clearTimeout(scrollSaveTimer);scrollSaveTimer=0}
     const method=mode==='push'?'pushState':'replaceState',url=urlFor(overrides),cardEntry=(mode==='push'?overrides.cardEntry:history.state?.cardEntry)===true&&/[?&]card=/.test(url);
     history[method]({...history.state,scrollY:overrides.scrollY??Math.max(0,Math.round(window.scrollY||0)),cardEntry},'',url);
   }
@@ -295,7 +307,9 @@
       }
     }finally{
       if(move===moves){
-        window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */writeUrl(search&&search!==searchBefore?'push':'replace',{card:state.card||'',...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
+        window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */
+        const keepScrollY=search&&search!==searchBefore?undefined:state.scrollY;
+        writeUrl(search&&search!==searchBefore?'push':'replace',{card:state.card||'',...(keepScrollY!=null&&!landOnSeries&&!landOnResults?{scrollY:keepScrollY}:{}),...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
         const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
         if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
       }
@@ -310,8 +324,8 @@
     return turn(()=>move===moves?restore(state):undefined,landing&&game!=='all'?{kind:'close',id:game}:here==='landing'&&state.game!=='all'?{kind:'open',id:state.game}:{});
   }
 
-  for(const id of ['browseRegion','rarityFilter','priceFilter','cardSort'])node(id)?.addEventListener('change',()=>setTimeout(()=>writeUrl('push',{pages:1}),0));
-  const pushSearchUrl=()=>{const q=node('q')?.value?.trim()||'';if(!q){const cur=new URLSearchParams(location.search);if(cur.get('q')||cur.get('illustrator'))setTimeout(()=>writeUrl('replace',{query:'',illustrator:'',pages:1}),0);return}setTimeout(()=>writeUrl('push',{...searchScope(q),query:q,illustrator:'',pages:1}),0)};
+  for(const id of ['browseRegion','rarityFilter','priceFilter','cardSort'])node(id)?.addEventListener('change',()=>setTimeout(()=>{saveScroll();writeUrl('push',{pages:1})},0));
+  const pushSearchUrl=()=>{const q=node('q')?.value?.trim()||'';if(!q){const cur=new URLSearchParams(location.search);if(cur.get('q')||cur.get('illustrator'))setTimeout(()=>writeUrl('replace',{query:'',illustrator:'',pages:1}),0);return}setTimeout(()=>{saveScroll();writeUrl('push',{...searchScope(q),query:q,illustrator:'',pages:1})},0)};
   node('go')?.addEventListener('click',pushSearchUrl);
   node('q')?.addEventListener('keydown',event=>{if(event.key==='Enter')pushSearchUrl()});
   node('loadMore')?.addEventListener('click',()=>setTimeout(()=>writeUrl('replace'),0));
@@ -329,7 +343,7 @@
   },true);
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
   document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址 */if(!restoring&&(event.detail?.push||!liveSearch()))writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
-  document.addEventListener('cardscope:search',event=>{if(!restoring){const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})}});
+  document.addEventListener('cardscope:search',event=>{if(!restoring){saveScroll();const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})}});
   function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
     history.pushState({},'',url.pathname+url.search+url.hash);
@@ -377,6 +391,9 @@
     history.pushState({},'',view?`${location.pathname}?view=${view}`:location.pathname);
     return turnTo(readLocation()).then(()=>{window.scrollTo({top:0,behavior:'auto'});node(view==='market'?'marketTitle':view==='collection'?'cardsTitle':'main')?.focus?.({preventScroll:true})});
   };
+  window.addEventListener('scroll',scheduleSaveScroll,{passive:true});
+  window.addEventListener('scrollend',saveScroll,{passive:true});
+  window.addEventListener('pagehide',saveScroll);
   window.addEventListener('beforeunload',saveScroll);
   window.addEventListener('popstate',event=>{
     if(skipRestore){skipRestore=false;return}

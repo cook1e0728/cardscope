@@ -207,3 +207,22 @@ export function withTwd(record, fx){
   const shippingTwd = convert(record.shippingAmount, record.currency);
   return {...record, priceTwd, shippingTwd, landedPriceTwd: priceTwd == null ? null : priceTwd + (shippingTwd || 0)};
 }
+
+const HTML_NAMED_ENTITIES = { quot: '"', amp: '&', lt: '<', gt: '>', apos: "'", nbsp: ' ' };
+
+/** 解碼官方 HTML 屬性中的字元實體（含雙重編碼如 &amp;#039;、&amp;quot;），最多三輪直到穩定。 */
+export function decodeHtmlEntities(text){
+  let current = String(text ?? '');
+  for (let pass = 0; pass < 3; pass++) {
+    const next = current.replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (match, name) => {
+      if (name[0] === '#') {
+        const cp = name[1].toLowerCase() === 'x' ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+        return Number.isInteger(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+      }
+      return HTML_NAMED_ENTITIES[name.toLowerCase()] ?? match;
+    });
+    if (next === current) break;
+    current = next;
+  }
+  return current.trim();
+}
