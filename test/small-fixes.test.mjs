@@ -89,7 +89,7 @@ test('Item 1: Yu-Gi-Oh! collection card number uses real printing localCardNumbe
   assert.equal(ctx.cardNumberLabel({ ...unnumberedSnap, __collection: true }), '');
 });
 
-test('Item 2: navigation-state saves scroll on scroll/scrollend/pagehide, preserves state.scrollY through restore finally, and series-band saves before scrolling', async () => {
+test('Item 2: navigation-state saves scroll after scrolling stops and on pagehide, preserves state.scrollY through restore finally, and series-band saves before scrolling', async () => {
   const listeners = new Map();
   const docListeners = new Map();
   const rafQueue = [];
@@ -170,10 +170,15 @@ test('Item 2: navigation-state saves scroll on scroll/scrollend/pagehide, preser
     while (rafQueue.length) rafQueue.shift()();
     assert.equal(scrollCalls.at(-1), 640);
 
-    // Now simulate user scrolling to 920 -> scrollend saves 920 immediately into history.state.scrollY.
+    // Scrolling to 920 is written once the page has been still for 250 ms; leaving the page writes at once.
     currentY = 920;
-    for (const fn of listeners.get('scrollend') || []) fn({});
+    for (const fn of listeners.get('scroll') || []) fn({});
+    assert.equal(state.scrollY, 640);
+    await new Promise(resolve => setTimeout(resolve, 300));
     assert.equal(state.scrollY, 920);
+    currentY = 930;
+    for (const fn of listeners.get('pagehide') || []) fn({});
+    assert.equal(state.scrollY, 930);
   } finally {
     for (const id of timers) clearTimeout(id);
   }

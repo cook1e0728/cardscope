@@ -127,17 +127,13 @@
     if(!history.replaceState||restoring||aligning||arriving===moves)return;
     const y=Math.max(0,Math.round(window.scrollY||0));
     if(history.state?.scrollY===y)return;
-    history.replaceState({...history.state,scrollY:y},'',location.href);
+    // Safari 10 秒內寫超過 100 次歷史就會丟錯：記不到位置沒關係，不能讓後面的開卡、換頁跟著停掉
+    try{history.replaceState({...history.state,scrollY:y},'',location.href)}catch{}
   }
   window.saveNavigationScroll=saveScroll;
-  let scrollSaveTimer=0,lastScrollSave=0;
-  function scheduleSaveScroll(){
-    if(restoring||aligning||arriving===moves)return;
-    const now=Date.now();
-    if(now-lastScrollSave>=100){lastScrollSave=now;saveScroll();return}
-    clearTimeout(scrollSaveTimer);
-    scrollSaveTimer=setTimeout(()=>{lastScrollSave=Date.now();saveScroll()},100);
-  }
+  // 停下 250 毫秒才寫一次；離開這一頁的動作自己會先叫 saveScroll
+  let scrollSaveTimer=0;
+  function scheduleSaveScroll(){clearTimeout(scrollSaveTimer);scrollSaveTimer=setTimeout(saveScroll,250)}
 
   // history.state.cardEntry marks the one entry that was pushed when a card was opened from the list. Closing the detail steps back
   // only from that entry; after the list changed under an open side panel (new series, search, filter) the entry is a different one
@@ -146,7 +142,7 @@
     if(restoring)return;
     if(mode==='push'){moves++;clearTimeout(scrollSaveTimer);scrollSaveTimer=0}
     const method=mode==='push'?'pushState':'replaceState',url=urlFor(overrides),cardEntry=(mode==='push'?overrides.cardEntry:history.state?.cardEntry)===true&&/[?&]card=/.test(url);
-    history[method]({...history.state,scrollY:overrides.scrollY??Math.max(0,Math.round(window.scrollY||0)),cardEntry},'',url);
+    try{history[method]({...history.state,scrollY:overrides.scrollY??Math.max(0,Math.round(window.scrollY||0)),cardEntry},'',url)}catch{}
   }
 
   // 分享網址只放規範網址 /?game=<遊戲>&card=<卡>，不帶搜尋、排序、分頁；卡號讀網址（切換版本時只改網址的 card，activeDetailCardId 還是舊的）。
@@ -324,8 +320,13 @@
     return turn(()=>move===moves?restore(state):undefined,landing&&game!=='all'?{kind:'close',id:game}:here==='landing'&&state.game!=='all'?{kind:'open',id:state.game}:{});
   }
 
-  for(const id of ['browseRegion','rarityFilter','priceFilter','cardSort'])node(id)?.addEventListener('change',()=>setTimeout(()=>{saveScroll();writeUrl('push',{pages:1})},0));
-  const pushSearchUrl=()=>{const q=node('q')?.value?.trim()||'';if(!q){const cur=new URLSearchParams(location.search);if(cur.get('q')||cur.get('illustrator'))setTimeout(()=>writeUrl('replace',{query:'',illustrator:'',pages:1}),0);return}setTimeout(()=>{saveScroll();writeUrl('push',{...searchScope(q),query:q,illustrator:'',pages:1})},0)};
+  // 換篩選、排序、搜尋會先清空卡牆，瀏覽器把捲動拉回去之後再記就是錯的：在頁面自己的處理之前（capture）先記
+  const filterIds=['browseRegion','rarityFilter','priceFilter','cardSort'];
+  document.addEventListener('change',event=>{if(filterIds.includes(event.target?.id))saveScroll()},true);
+  document.addEventListener('click',event=>{if(event.target?.closest?.('#go'))saveScroll()},true);
+  document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target?.id==='q')saveScroll()},true);
+  for(const id of filterIds)node(id)?.addEventListener('change',()=>setTimeout(()=>writeUrl('push',{pages:1}),0));
+  const pushSearchUrl=()=>{const q=node('q')?.value?.trim()||'';if(!q){const cur=new URLSearchParams(location.search);if(cur.get('q')||cur.get('illustrator'))setTimeout(()=>writeUrl('replace',{query:'',illustrator:'',pages:1}),0);return}setTimeout(()=>writeUrl('push',{...searchScope(q),query:q,illustrator:'',pages:1}),0)};
   node('go')?.addEventListener('click',pushSearchUrl);
   node('q')?.addEventListener('keydown',event=>{if(event.key==='Enter')pushSearchUrl()});
   node('loadMore')?.addEventListener('click',()=>setTimeout(()=>writeUrl('replace'),0));
@@ -392,7 +393,6 @@
     return turnTo(readLocation()).then(()=>{window.scrollTo({top:0,behavior:'auto'});node(view==='market'?'marketTitle':view==='collection'?'cardsTitle':'main')?.focus?.({preventScroll:true})});
   };
   window.addEventListener('scroll',scheduleSaveScroll,{passive:true});
-  window.addEventListener('scrollend',saveScroll,{passive:true});
   window.addEventListener('pagehide',saveScroll);
   window.addEventListener('beforeunload',saveScroll);
   window.addEventListener('popstate',event=>{
