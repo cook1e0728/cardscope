@@ -53,7 +53,7 @@ test('Item 1: Yu-Gi-Oh! collection card number uses real printing localCardNumbe
     watchQuantity: () => 1,
     t: s => s
   };
-  vm.runInNewContext(`${fnLabel}\n${fnSnapshot}`, ctx);
+  vm.runInNewContext(`${sliceBlock(uiSource, 'function printedNumber(')}\n${fnLabel}\n${fnSnapshot}`, ctx);
 
   // Wall card in LOB displays LOB-000, not 8-digit passcode 39111158.
   const triHorned = {

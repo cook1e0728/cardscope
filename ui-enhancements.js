@@ -91,7 +91,7 @@ const RARITY_PENDING=t('稀有度待補');
 function cardRarityLabel(card){return rarityInfo(cardRarityRaw(card),cardGameId(card)).code||RARITY_PENDING}
 function cardRarityMarkup(card){return rarityMarkup(cardRarityRaw(card),cardGameId(card))||RARITY_PENDING}
 // DP-era Japanese cards print no number (metadata.numberStatus 'not-printed'); only a missing value is '卡號待補'.
-function cardNumberLabel(card){if((card?.__collection||card?.__watchlistSnapshot)&&(card?.game?.id||card?.game)==='yugioh'){const raw=wallPrinting(card)?.localCardNumber||card.officialCardNumber||'';return /^\d+$/.test(String(raw).trim())?'':raw}return wallPrinting(card)?.localCardNumber||card.officialCardNumber||card.printings?.find(printing=>printing.localCardNumber)?.localCardNumber||(card.notPrinted||card.metadata?.numberStatus==='not-printed'?t('未印卡號'):t('卡號待補'))}
+function cardNumberLabel(card){if((card?.__collection||card?.__watchlistSnapshot)&&(card?.game?.id||card?.game)==='yugioh')return printedNumber('yugioh',wallPrinting(card)?.localCardNumber||card.officialCardNumber);return wallPrinting(card)?.localCardNumber||card.officialCardNumber||card.printings?.find(printing=>printing.localCardNumber)?.localCardNumber||(card.notPrinted||card.metadata?.numberStatus==='not-printed'?t('未印卡號'):t('卡號待補'))}
 function cardPriceLabel(price){return price&&Number.isFinite(Number(price.price))&&price.currency?t('{currency} {price} 買取',{currency:e(price.currency),price:Number(price.price).toLocaleString()}):''}
 // 卡牆參考價（只有寶可夢）：browse 回應的 referencePrice＝該 printing 最新一筆 Cardmarket 每日快照（EUR，14 天內）；有 amountTwd 時以新台幣為主。格狀只留一行「NT$ 金額＋來源平台名（Cardmarket／TCGplayer；使用者回饋縮寫看不懂）＋極短版本」，原幣、觀測日、完整來源名放 title／aria-label／滑過或長按（:active）提示，清單模式保留原幣；沒有資料就不顯示，不放 0。
 // Cardmarket 沒有這張卡的價格時，改用 TCGplayer 美元市價（TCGdex 或 TCGCSV 轉供）。
@@ -518,10 +518,25 @@ function cardSnapshot(card,key,preferredRegion='',allowDetail=true,shown=null){
   const regions=[...new Set((own.length?own:ps).map(p=>String(p?.region||'').toUpperCase()).filter(Boolean))],regionAmbiguous=regions.length>1;
   const printing=shown||(own.length===1?own[0]:null)||(wantedRegion&&own.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(wantedRegion&&ps.find(p=>String(p?.region||'').toUpperCase()===wantedRegion))||(!regionAmbiguous?own[0]||ps[0]:null);
   const region=String(printing?.region||(wantedRegion&&(!regionAmbiguous||regions.includes(wantedRegion))?wantedRegion:'')||(!regionAmbiguous?card.region||ps[0]?.region:'')||'').toUpperCase();
-  const isYgo=cardGameId(card)==='yugioh',printedNum=printing?.localCardNumber||'',ygoNum=isYgo&&/^\d+$/.test(String(printedNum).trim())?'':printedNum,cardNum=isYgo?ygoNum:(card.officialCardNumber||printing?.localCardNumber||'');
-  return{id:String(key),canonicalId:String(card.canonicalId||card.id||''),game:cardGameId(card)||'',...(printing?.seriesId||card.seriesId?{seriesId:printing?.seriesId||card.seriesId}:{}),...(isYgo&&printing?.id!=null?{printingId:String(printing.id)}:{}),nameZh:card.nameZh||'',nameEn:card.nameEn||'',nameJa:card.nameJa||'',nameKo:card.nameKo||'',officialCardNumber:cardNum,...(cardNum?{}:card.notPrinted||card.metadata?.numberStatus==='not-printed'?{notPrinted:true}:isYgo||card.__collection||card.__watchlistSnapshot?{}:{notPrinted:false}),rarity:printing?.rarity||card.rarity||'',region,version:printing?.metadata?.variantName||card.metadata?.variantName||'',image:(printing?.imageUrl&&!printing.imageRehostRequired?printing.imageUrl:image(card))||''};
+  const isYgo=cardGameId(card)==='yugioh',cardNum=isYgo?printedNumber('yugioh',printing?.localCardNumber):(card.officialCardNumber||printing?.localCardNumber||''),fill=isYgo&&shown?{}:card;/* 遊戲王已指定印刷：缺的欄位留空，不借卡片層（別的印刷）的 */
+  return{id:String(key),canonicalId:String(card.canonicalId||card.id||''),game:cardGameId(card)||'',...(printing?.seriesId||fill.seriesId?{seriesId:printing?.seriesId||fill.seriesId}:{}),...(isYgo&&printing?.id!=null?{printingId:String(printing.id)}:{}),nameZh:card.nameZh||'',nameEn:card.nameEn||'',nameJa:card.nameJa||'',nameKo:card.nameKo||'',officialCardNumber:cardNum,...(cardNum?{}:card.notPrinted||card.metadata?.numberStatus==='not-printed'?{notPrinted:true}:isYgo||card.__collection||card.__watchlistSnapshot?{}:{notPrinted:false}),rarity:printing?.rarity||fill.rarity||'',region,version:printing?.metadata?.variantName||card.metadata?.variantName||'',image:(printing?.imageUrl&&!printing.imageRehostRequired?printing.imageUrl:image(card))||''};
 }
-function persistCollection(){if(typeof stampSync==='function')stampSync();return[uiLocal.set('cardscope-watchlist',JSON.stringify(watchlist)),uiLocal.set('cardscope-watchlist-meta',JSON.stringify(watchlistMeta))].every(Boolean)}
+// 遊戲王的 8 位數字是卡片密碼，不是印在卡上的卡號，收藏不顯示。
+function printedNumber(gameId,raw){return gameId==='yugioh'&&/^\d+$/.test(String(raw??'').trim())?'':raw||''}
+// 收藏記的是哪一個遊戲王印刷：有印刷 ID 就用它；只有一種版本就是它；否則已記的地區、系列、稀有度剛好只對上一個才算。其他都不猜。
+function savedYgoPrinting(card,meta){
+  const all=card.printings||[],known=meta.printingId!=null&&all.find(p=>String(p.id)===String(meta.printingId));if(known)return known;
+  const same=all.filter(p=>meta.region?p.region===meta.region&&(!meta.seriesId||p.seriesId===meta.seriesId)&&(!meta.rarity||(p.rarity||'')===meta.rarity):all.length===1);
+  return same.length===1?same[0]:null;
+}
+// 對不回印刷時，已記下的版本照舊，不換成別的印刷，也不看畫面上正在看哪個版本。
+function savedYgoSnapshot(card,key,meta){
+  const hit=savedYgoPrinting(card,meta),snapshot=cardSnapshot({...card,__shownRegion:''},key,meta.region||'',false,hit||{region:meta.region,seriesId:meta.seriesId,rarity:meta.rarity});
+  if(!hit){snapshot.officialCardNumber=printedNumber('yugioh',meta.officialCardNumber);if(meta.image)snapshot.image=meta.image}
+  return snapshot;
+}
+function persistCollection(){if(typeof stampSync==='function')stampSync();return writeCollection()}
+function writeCollection(){return[uiLocal.set('cardscope-watchlist',JSON.stringify(watchlist)),uiLocal.set('cardscope-watchlist-meta',JSON.stringify(watchlistMeta))].every(Boolean)}
 // 舊 ☆ 清單只在第一次載入時搬成數量 1（已有數量的不變）。舊鍵原封不動留作備份；數量寫入成功才記下已搬移，失敗下次載入再搬，不會遺失。
 function migrateLegacyFavorites(){
   if(!CS||uiLocal.get('cardscope-collection-unified','')==='1')return;
@@ -537,9 +552,7 @@ function touchMeta(key,selectedNow=false){
   if(meta&&!qty){delete meta.cost;delete meta.refJpy;delete meta.refDate}
   const card=renderedCards.get(key)||allKnownCards().find(item=>String(item.id)===key);
   if(card&&!card.__collection){
-    const old=watchlistMeta[key]||{},allowDetail=selectedNow||Boolean(old.region)||(!old.versionUnconfirmed&&!old.v),shown=!old.v?wallPrinting(card):cardGameId(card)==='yugioh'?(old.printingId!=null?(card.printings||[]).find(p=>String(p.id)===String(old.printingId)):null)||(card.printings||[]).find(p=>p.region===old.region&&p.seriesId===old.seriesId&&(p.rarity||'')===(old.rarity||'')):null,snapshot=cardSnapshot(card,key,old.region||'',allowDetail,(card.printings||[]).includes(shown)?shown:null),next={...old,...snapshot,v:1};
-    // 對不回原本的印刷時，已記下的版本照舊，不換成別的印刷
-    if(old.v&&old.region&&!shown&&snapshot.game==='yugioh')for(const field of ['seriesId','rarity','image','officialCardNumber'])if(old[field]!=null)next[field]=field==='officialCardNumber'&&/^\d+$/.test(String(old[field]).trim())?'':old[field];
+    const old=watchlistMeta[key]||{},allowDetail=selectedNow||Boolean(old.region)||(!old.versionUnconfirmed&&!old.v),shown=!old.v||selectedNow&&!old.region?wallPrinting(card):null,snapshot=old.v&&!shown&&cardGameId(card)==='yugioh'?savedYgoSnapshot(card,key,old):cardSnapshot(card,key,old.region||'',allowDetail,(card.printings||[]).includes(shown)?shown:null),next={...old,...snapshot,v:1};
     if(selectedNow&&snapshot.region&&new Set(['onepiece','dragonball-fw']).has(snapshot.game)){next.versionConfirmed=true;delete next.versionUnconfirmed;delete next.versionChoices}
     watchlistMeta[key]=next;
   }
@@ -1078,7 +1091,8 @@ function seriesProgressState(){
   if(cardFilters.rarity==='all'&&browse.rows.length&&browse.total>0)seriesTotals.set(sid,browse.total);
   const total=seriesTotals.get(sid);if(!total)return null;
   const keys=browse.rows.map(entryKey);let changed=false;
-  keys.forEach(key=>{if(watchQuantity(key)>0&&!watchlistMeta[key]?.seriesId){watchlistMeta[key]={...watchlistMeta[key],id:key,seriesId:sid};changed=true}});
+  // 遊戲王同一個卡片 ID 在很多系列都有，不能把正在看的系列當成使用者的版本；進度照樣用卡牆上的卡 ID 算
+  if(game!=='yugioh')keys.forEach(key=>{if(watchQuantity(key)>0&&!watchlistMeta[key]?.seriesId){watchlistMeta[key]={...watchlistMeta[key],id:key,seriesId:sid};changed=true}});
   if(changed)persistCollection();
   return{hasMore:browse.hasMore,...CS.seriesProgress(CS.ownedInSeries(collectionItems(),sid,keys),total)};
 }
@@ -2651,7 +2665,7 @@ function choiceLabels(choices,gameId){const labels=choices.map(choice=>[choice.c
 const collectionGameName=id=>t(G(id).nameZh||(window.CARD_GAMES||[]).find(item=>item.id===id)?.name||id);
 function collectionWallRow(item){
   const meta=watchlistMeta[item.id]||{},known=Boolean(meta.v),region=meta.region||item.region||'',seriesId=meta.seriesId||item.seriesId||'',variant={variantName:meta.version||''},
-    rawNum=(meta.game||item.game)==='yugioh'&&/^\d+$/.test(String(meta.officialCardNumber||'').trim())?'':(meta.officialCardNumber||''),
+    rawNum=printedNumber(meta.game||item.game,meta.officialCardNumber),
     pendingName=collectionUi.failed.has(item.id)?t('查無這張卡的資料（{id}）',{id:item.id}):t('卡片資料載入中（{id}）',{id:item.id});
   return{id:item.id,game:meta.game||item.game||'',region,seriesId,nameZh:known?meta.nameZh||'':pendingName,nameEn:known?meta.nameEn||'':'',nameJa:known?meta.nameJa||'':'',nameKo:known?meta.nameKo||'':'',officialCardNumber:rawNum,notPrinted:meta.notPrinted===true,rarity:meta.rarity||'',imageUrl:meta.image||'',physicalCardIds:[item.id],metadata:variant,
     printings:[{cardId:item.id,region,seriesId,rarity:meta.rarity||'',localCardNumber:rawNum,imageUrl:meta.image||'',metadata:variant}],__collection:true,__ambiguous:Boolean(meta.ambiguous||meta.versionUnconfirmed),__regionAmbiguous:Boolean(meta.versionUnconfirmed)};
@@ -2716,6 +2730,8 @@ function applyItems(items){
     if(item.versionUnconfirmed===true){nextMeta.versionUnconfirmed=true;nextMeta.region='';delete nextMeta.versionConfirmed;delete nextMeta.versionChoices;delete nextMeta.versionChecked}
     else if(item.versionConfirmed===true){nextMeta.versionConfirmed=true;delete nextMeta.versionUnconfirmed;delete nextMeta.versionChoices;nextMeta.versionChecked=true}
     else{delete nextMeta.versionConfirmed;delete nextMeta.versionUnconfirmed;delete nextMeta.versionChoices;if(typeof TW_IS_JP_CARD!=='undefined'&&TW_IS_JP_CARD.has(nextMeta.game)&&(!nextMeta.region||nextMeta.region==='TW'))delete nextMeta.versionChecked}
+    // 遊戲王換了版本（例如另一台改的）：舊版本的卡號、稀有度、印刷不能留著，下次開收藏頁再查
+    if(nextMeta.game==='yugioh'&&['region','seriesId'].some(key=>item[key]&&old[item.id]?.[key]&&item[key]!==old[item.id][key]))for(const field of ['printingId','officialCardNumber','rarity','numberChecked'])delete nextMeta[field];
     const trade=Number.isInteger(Number(item.trade))&&Number(item.trade)>0?Math.min(Number(item.trade),quantity):0;
     const cost=quantity>0&&Number.isInteger(Number(item.cost))&&Number(item.cost)>0?Math.min(Number(item.cost),CS.LIMITS.costMax):0;
     if(item.wish)nextMeta.wish=true;else delete nextMeta.wish;
@@ -2740,18 +2756,17 @@ function commitItems(items){
 // 只有一張實體卡才自動換，多版本不猜（留給使用者選）；查不到或失敗就原封不動保留。
 async function resolveCollectionEntry(key){
   const response=await fetch('/api/cards/'+encodeURIComponent(key));
-  if(response.status===404){collectionUi.failed.add(key);return}
+  if(response.status===404){collectionUi.failed.add(key);if(watchlistMeta[key]?.v)watchlistMeta[key].numberChecked=true;return}
   if(!response.ok)throw Error(`HTTP ${response.status}`);
   const card=(await response.json()).data,where=CS.locateCard(key,card),oldMeta=watchlistMeta[where.id]||watchlistMeta[key]||{},savedRegion=String(oldMeta.region||'').toUpperCase(),allPrintings=Array.isArray(card.printings)?card.printings:[],own=allPrintings.filter(printing=>String(printing.cardId)===String(where.id)),regionChoices=[...new Set((own.length?own:allPrintings).map(printing=>String(printing.region||'').toUpperCase()).filter(Boolean))],gid=cardGameId(card);
-  const ygoShown=gid==='yugioh'?(oldMeta.printingId!=null?allPrintings.find(p=>String(p.id)===String(oldMeta.printingId)):null)||(oldMeta.seriesId?allPrintings.find(p=>(!savedRegion||p.region===savedRegion)&&p.seriesId===oldMeta.seriesId&&(!oldMeta.rarity||(p.rarity||'')===oldMeta.rarity))||{region:savedRegion,seriesId:oldMeta.seriesId,rarity:oldMeta.rarity||''}:null)||(allPrintings.length===1?allPrintings[0]:null):null;
   const shopLoaded=typeof shopReady==='function'?shopReady():true,sharedMainPrice=TW_IS_JP_CARD.has(gid)&&(shopEst(where.id)>0||shopBlocked(where.id))&&regionChoices.length>1,keepUnconfirmed=Boolean(!shopLoaded&&oldMeta.versionUnconfirmed&&!oldMeta.versionConfirmed&&(!savedRegion||savedRegion==='TW')),versionUnconfirmed=(sharedMainPrice&&!oldMeta.versionConfirmed&&(oldMeta.versionUnconfirmed||!savedRegion||savedRegion==='TW'))||keepUnconfirmed;
-  const confirmed=Boolean(!versionUnconfirmed&&(oldMeta.versionConfirmed||(savedRegion&&savedRegion!=='TW')));
-  const checked=Boolean(versionUnconfirmed||confirmed||!TW_IS_JP_CARD.has(gid)||regionChoices.length<=1||shopLoaded);
-  const snapshot={...cardSnapshot(card,where.id,versionUnconfirmed?'':savedRegion,true,ygoShown),id:where.id,canonicalId:where.canonicalId||String(card.canonicalId||card.id),ambiguous:!!where.ambiguous,choices:where.choices||[],v:1,versionChecked:checked};
+  const known=Boolean(savedRegion&&savedRegion!=='TW'),confirmed=Boolean(!versionUnconfirmed&&(oldMeta.versionConfirmed||known&&TW_IS_JP_CARD.has(gid)));/* 其他遊戲沒有「確認版本」這一步，自動確認會在合併時蓋掉另一台後來選的版本 */
+  const checked=Boolean(versionUnconfirmed||confirmed||known||!TW_IS_JP_CARD.has(gid)||regionChoices.length<=1||shopLoaded);
+  const snapshot={...(gid==='yugioh'?{...savedYgoSnapshot(card,where.id,{...oldMeta,region:savedRegion}),numberChecked:true}:cardSnapshot({...card,__shownRegion:''},where.id,versionUnconfirmed?'':savedRegion,false)),id:where.id,canonicalId:where.canonicalId||String(card.canonicalId||card.id),ambiguous:!!where.ambiguous,choices:where.choices||[],v:1,versionChecked:checked};
   if(versionUnconfirmed){snapshot.region='';snapshot.versionUnconfirmed=true;snapshot.versionChoices=oldMeta.versionChoices?.length?oldMeta.versionChoices:regionChoices;delete snapshot.versionConfirmed}
   else{delete snapshot.versionUnconfirmed;delete snapshot.versionChoices;if(confirmed)snapshot.versionConfirmed=true}
-  if(where.id!==key){const items=typeof collectionEntries==='function'?collectionEntries():collectionItems(),from=items.find(item=>item.id===key);if(from)applyItems(CS.mergeItems(items.filter(item=>item.id!==key),[{...from,id:where.id,canonicalId:snapshot.canonicalId}]).items)}
-  watchlistMeta[where.id]={...watchlistMeta[where.id],...snapshot};
+  if(where.id!==key){const items=typeof collectionEntries==='function'?collectionEntries():collectionItems(),from=items.find(item=>item.id===key);if(from){const move=newer=>{const moved={...from,id:where.id,canonicalId:snapshot.canonicalId},rest=items.filter(item=>item.id!==key),same=rest.filter(item=>item.id===where.id);/* 舊 ID 那筆比較新（另一台還用舊 ID 改過）：內容和張數以它為準 */applyItems(newer?[...rest.filter(item=>item.id!==where.id),{...CS.mergeItems([moved],same).items[0],quantity:from.quantity}]:CS.mergeItems(rest,[moved]).items)};if(typeof moveSync==='function')moveSync(key,where.id,move);else move(false)}}
+  watchlistMeta[where.id]={...watchlistMeta[where.id],...snapshot};if(typeof resignSync==='function')resignSync(where.id);
 }
 async function resolveCollection(){
   // 每批 200 筆、補到完；tried 擋住暫時失敗（非 404）的卡，避免同一批無限重試。
@@ -2759,8 +2774,8 @@ async function resolveCollection(){
   const regionCheckCandidate=id=>{const meta=watchlistMeta[id]||{},gid=meta.game||(String(id).startsWith('onepiece-')?'onepiece':String(id).startsWith('dragonball-fw-')?'dragonball-fw':''),region=String(meta.region||'').toUpperCase();return Boolean(!meta.versionConfirmed&&!meta.versionChecked&&TW_IS_JP_CARD.has(gid)&&(meta.versionUnconfirmed||!region||region==='TW'))};
   if(allOf().some(item=>regionCheckCandidate(item.id)))await loadShopMain();
   const needsRegionCheck=id=>regionCheckCandidate(id)&&Boolean(shopEst(id)||shopBlocked(id));
-  // 舊快照沒有記「卡片上本來就沒印卡號」，沒有卡號的補查一次；遊戲王舊快照存成 8 位密碼的也重查一次
-  const needsData=id=>{const meta=watchlistMeta[id];return !meta?.v||needsRegionCheck(id)||!meta.officialCardNumber&&meta.notPrinted===undefined||(meta.game==='yugioh'&&/^\d+$/.test(String(meta.officialCardNumber||'')))};
+  // 舊快照沒有記「卡片上本來就沒印卡號」，沒有卡號的補查一次；遊戲王舊快照存成 8 位密碼的也重查一次（查過就記 numberChecked，對不到也不再查）
+  const needsData=id=>{const meta=watchlistMeta[id];return !meta?.v||needsRegionCheck(id)||!meta.numberChecked&&meta.notPrinted===undefined&&!printedNumber(meta.game,meta.officialCardNumber)};
   const tried=new Set(),next=()=>allOf().map(item=>item.id).filter(id=>needsData(id)&&!collectionUi.failed.has(id)&&!tried.has(id)).slice(0,200);
   let pending=next();if(!pending.length)return false;
   const kept=collectionUi.progress,total=allOf().filter(item=>needsData(item.id)&&!collectionUi.failed.has(item.id)).length;let done=0;
@@ -3254,7 +3269,7 @@ function enterCollectionPage(){
 // 開啟同步當下已有的卡：自己新開的記成現在；加入別人的雲端時，雲端已有的卡記成 0（最舊），所以兩邊不一樣時雲端版本優先，這台舊資料不會蓋掉它。
 // 合併規則全在 CollectionStore.mergeSync（新的贏、墓碑保留 30 天）；網路或伺服器出錯只在這裡顯示狀態，本機收藏照常使用。
 const SYNC_KEY='cardscope-sync',AUTH_KEY='cardscope-auth',PKCE_KEY='cardscope-pkce',OAUTH_STATE_KEY='cardscope-oauth-state',SYNC_DEBOUNCE_MS=3000,SYNC_GAP_MS=15000,SYNC_RETRY_MS=60000,SYNC_TOMBSTONE_MS=30*86400000;
-const syncUi={busy:false,again:false,joining:false,status:'idle',text:'',at:0,timer:0,retry:0,stamp:0,applying:false,confirm:'',notice:'',authBusy:false,authUrl:''};
+const syncUi={busy:false,again:false,joining:false,status:'idle',text:'',at:0,timer:0,retry:0,stamp:0,applying:false,unsaved:false,confirm:'',notice:'',authBusy:false,authUrl:''};
 // Google 頭像只收 Google 圖片主機的 https 網址（CSP img-src 也只開這台）。
 const safeAvatar=url=>typeof url==='string'&&/^https:\/\/lh3\.googleusercontent\.com\/[A-Za-z0-9/_=.%~-]{1,500}$/.test(url)?url:'';
 function readAuthState(){
@@ -3279,7 +3294,8 @@ function readSyncState(){
   }catch{return null}
 }
 syncState=readSyncState();
-const saveSync=()=>syncState?uiLocal.set(SYNC_KEY,JSON.stringify(syncState)):false;
+// 簽名和收藏要一起存：只存到其中一個，下次開頁會把補過資料的卡全部當成「剛改過」。
+const saveSync=()=>{if(!syncState)return false;if(syncUi.unsaved){syncUi.unsaved=false;writeCollection()}return uiLocal.set(SYNC_KEY,JSON.stringify(syncState))};
 // Google 登入的 access token：離過期不到 60 秒或強制換新時，打 /api/auth/refresh 換新；換不過就清掉登入（回 ''）。
 async function authToken(force=false){
   authToken.lastStatus=0;
@@ -3512,7 +3528,20 @@ function stampSync(){
   const live=new Map(syncAllItems().map(item=>[item.id,item])),records=syncState.records,now=Date.now();let changed=false;
   for(const [id,item] of live){const sig=syncSig(item),rec=records[id];if(!rec||rec[2]||rec[0]!==sig){records[id]=[sig,now,0];changed=true}}
   for(const [id,rec] of Object.entries(records))if(!live.has(id)&&!rec[2]){records[id]=[rec[0],now,1];changed=true}
-  if(changed){syncState.dirty=true;syncUi.stamp++;saveSync();syncSoon()}
+  if(changed){syncState.dirty=true;syncUi.stamp++;saveSync();syncSoon()}else if(syncUi.unsaved)saveSync();
+}
+// 自動補資料不是使用者改的：只換簽名、不換時間，補出來的內容才不會贏過另一台較新的版本。改完一筆就要馬上叫，否則使用者同時改別張時會一起被記成現在。
+function resignSync(id){
+  const rec=syncState?.records[id];if(!rec||rec[2])return;
+  const item=CS.itemsFromLegacy([],{[id]:watchlist[id]},{[id]:watchlistMeta[id]})[0];if(item){rec[0]=syncSig(item);syncUi.unsaved=true}
+}
+// 舊 ID 自動換成實體卡 ID：新舊兩筆都用原本的時間。只有兩筆合成一筆、或那張實體卡在別台刪過時多 1 毫秒，合併後的內容才留得住；使用者真的改過的仍然比較新。
+function moveSync(from,to,move){
+  const a=syncState?.records[from],b=syncState?.records[to];syncUi.applying=true;
+  try{move(Boolean(a&&b&&!a[2]&&!b[2]&&a[1]>b[1]))}finally{syncUi.applying=false}
+  if(!a||a[2])return;
+  syncState.records[to]=['',b?Math.max(a[1],b[1])+1:a[1],0];syncState.records[from]=[a[0],a[1],1];resignSync(to);
+  syncState.dirty=true;syncUi.stamp++;syncSoon();
 }
 // 目前收藏 → 要送出的項目（含墓碑，超過 30 天的墓碑順手清掉）；過不了同一套驗證的項目不送，免得整份被伺服器拒絕。
 function syncEntries(){
@@ -3930,7 +3959,7 @@ function collectionListRow(item,seriesMap,qty){
   const seriesName=sRow?(typeof titleName==='function'?titleName(sRow):sRow.nameZh||sRow.nameJa||sRow.nameEn||''):'';
   const regionCode=item.region||sRow?.region||card?.region||card?.printings?.find?.(p=>String(p.cardId)===String(item.id))?.region||'';
   const regionLabel=regionCode&&typeof rn==='function'?rn(regionCode,gameId):'';
-  const rawNum=known?(card.__watchlistSnapshot?(cardGameId(card)==='yugioh'&&/^\d+$/.test(String(card.officialCardNumber||'').trim())?'':card.officialCardNumber):cardNumberLabel(card)):'';
+  const rawNum=known?(card.__watchlistSnapshot?printedNumber(cardGameId(card),card.officialCardNumber):cardNumberLabel(card)):'';
   const rawRarity=known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'';
   return{gameName:gameId?collectionGameName(gameId):'',seriesName,...(regionLabel?{regionLabel}:{}),number:cleanListNumber(rawNum),name:known?name(card):item.id,rarity:[cleanListRarity(rawRarity),card?cardParallelLabel(card):''].filter(Boolean).join(' '),quantity:qty,condition:item.condition||''};
 }
