@@ -115,11 +115,22 @@ test('遊戲王日版官方圖一律指定日文：清單、卡片頁、放大�
   const row=JSON.stringify({game:'yugioh',region:'JP',imageUrl:old});
   assert.equal(h.run(`image(${row})`),ja);
   assert.match(h.run(`resilientImage(image(${row}),'x','')`),/request_locale=ja"/);
-  // 卡片頁：看日版先用日版自己的圖，載不到才退回英文快取圖並標明；看美版維持快取圖
-  const pick=printing=>h.run(`(()=>{const list=cardImageSourceCandidates({game:'yugioh',imageUrl:'${cached}',images:[{imageUrl:'${cached}',language:'en-US'}],printings:[]},${JSON.stringify(printing)});return [...list.slice(0,2),list.own]})()`);
-  assert.deepEqual([...pick({region:'JP',language:'ja-JP',imageUrl:old})],[ja,cached,1]);
+  // 看日版只用日版自己的圖，載不到也不換成英文快取圖；看美版維持快取圖
+  const pick=printing=>h.run(`(()=>{const list=cardImageSourceCandidates({game:'yugioh',imageUrl:'${cached}',images:[{imageUrl:'${cached}',language:'en-US'}],printings:[]},${JSON.stringify(printing)});return [...list,list.own]})()`);
+  assert.deepEqual([...pick({region:'JP',language:'ja-JP',imageUrl:old})],[ja,1]);
   assert.equal(pick({region:'US',language:'en-US',imageUrl:cached})[0],cached);
   assert.deepEqual([...pick({region:'JP',language:'ja-JP',imageUrl:null})],[cached,0]);
+  // 卡牆與放大左右換卡：顯示日版印刷就畫日版圖，顯示美版就畫快取圖
+  const jp={region:'JP',language:'ja-JP',localCardNumber:'B2-29',imageUrl:old},us={region:'US',language:'en-US',localCardNumber:'MP1-014',imageUrl:null};
+  const tile=(shown,imageUrl=cached)=>JSON.stringify({id:'yugioh-1',game:'yugioh',nameEn:'Turtle Bird',imageUrl,images:imageUrl===cached?[{imageUrl:cached,language:'en-US'}]:[],printings:[jp,us],__printing:shown});
+  assert.equal(h.run(`image(${tile(jp)})`),ja);
+  assert.equal(h.run(`image(${tile(us)})`),cached);
+  assert.deepEqual([...h.run(`zoomItemFromCard(${tile(jp)}).sources`)],[ja]);
+  assert.equal(h.run(`zoomItemFromCard(${tile(us)}).sources[0]`),cached);
+  assert.doesNotMatch(h.run(`cardMarkup(${tile(jp)})`),/img\.cardseektcg\.com|其他版本卡圖/);
+  // 美版沒有自己的圖時借日版圖，要標明
+  assert.match(h.run(`cardMarkup(${tile(us,old)})`),/其他版本卡圖/);
+  assert.doesNotMatch(h.run(`cardMarkup(${tile(us)})`),/其他版本卡圖/);
 });
 
 test('mobile layout constrains header, dialogs, filters, and long text to the viewport',async()=>{
