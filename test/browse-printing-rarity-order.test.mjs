@@ -213,32 +213,39 @@ test('七龍珠卡名的 HTML 字元（主庫）：只改有問題的卡，退�
         ('do-over', 'dragonball-fw', null, '3分間の&quot;やり直し&quot;', '3-Minute &quot;Do-Over&quot;', '{}', null),
         ('double', 'dragonball-fw', null, null, 'A &amp;#039;B&amp;quot; & C', '{}', 'x'),
         ('clean', 'dragonball-fw', '孫悟空', '孫悟空', 'Son Goku', array['Son''s "Goku"'], 'son goku'),
-        ('other-game', 'onepiece', null, null, 'A &#039;B', array['&quot;'], 'x');`);
-    const rows = async () => (await pg.query('select id, name_zh, name_ja, name_en, name_ko, aliases, search_text from public.tcg_cards order by id')).rows;
-    const touched = async () => (await pg.query(`select id from public.tcg_cards where updated_at > '2026-01-02' order by id`)).rows.map(row => row.id);
+        ('other-game', 'onepiece', null, null, 'A &#039;B', array['&quot;'], 'x');
+      update public.tcg_cards set updated_at = timestamptz '2026-01-01 03:04:05.123456+00' + length(id) * interval '1 day';`);
+    // 時間用文字比，微秒也要相同
+    const rows = async () => (await pg.query('select id, name_zh, name_ja, name_en, name_ko, aliases, search_text, updated_at::text from public.tcg_cards order by id')).rows;
+    const content = list => list.map(({ updated_at, ...row }) => row);
     const games = async () => (await pg.query('delete from public.refreshed returning game')).rows.map(row => row.game);
-    const reset = () => pg.exec(`update public.tcg_cards set updated_at = '2026-01-01'`);
     const original = await rows(), get = (list, id) => list.find(row => row.id === id);
 
     await pg.exec(namesUp);
     const fixed = await rows();
-    assert.deepEqual(await touched(), ['do-over', 'double', 'extra', 'lab']);
+    assert.deepEqual(fixed.filter((row, i) => row.updated_at !== original[i].updated_at).map(row => row.id), ['do-over', 'double', 'extra', 'lab']);
     assert.deepEqual(await games(), ['dragonball-fw'], '改完馬上重建七龍珠的索引');
-    assert.deepEqual(get(fixed, 'lab'), { ...get(original, 'lab'), name_en: "Dr. Gero's Lab", aliases: ["Dr. Gero's Lab", 'b', 'a'], search_text: "fb01-102 dr. gero's lab" });
+    assert.deepEqual(get(fixed, 'lab'), { ...get(original, 'lab'), updated_at: get(fixed, 'lab').updated_at, name_en: "Dr. Gero's Lab", aliases: ["Dr. Gero's Lab", 'b', 'a'], search_text: "fb01-102 dr. gero's lab" });
     assert.equal(get(fixed, 'do-over').name_ja, '3分間の"やり直し"');
     assert.equal(get(fixed, 'double').name_en, `A 'B" & C`);
     for (const id of ['clean', 'other-game']) assert.deepEqual(get(fixed, id), get(original, id));
-    await reset(); await pg.exec(namesUp);
-    assert.deepEqual(await touched(), [], '重跑不再動任何一列');
+    await pg.exec(namesUp);
+    assert.deepEqual(await rows(), fixed, '重跑不再動任何一列');
     assert.deepEqual((await pg.query(`select r, has_table_privilege(r, 'public.dragonball_html_entities_backup', 'select') ok from unnest(array['anon','authenticated']) r`)).rows.map(row => row.ok), [false, false]);
     assert.equal((await pg.query(`select relrowsecurity ok from pg_class where relname = 'dragonball_html_entities_backup'`)).rows[0].ok, true);
 
-    for (let run = 0; run < 2; run++) { await pg.exec(namesDown); assert.deepEqual(await rows(), original, '本來就有的引號也要原樣留著'); }
+    for (let run = 0; run < 2; run++) { await pg.exec(namesDown); assert.deepEqual(await rows(), original, '整列相同：本來就有的引號、原本的更新時間都要留著'); }
     await pg.exec(namesUp);
-    assert.deepEqual(await rows(), fixed, '退回後可以再套用');
-    await pg.exec(`update public.tcg_cards set name_zh = '後來補的中文名' where id = 'lab'`);
+    assert.deepEqual(content(await rows()), content(fixed), '退回後可以再套用');
+    // 上線後：lab 補了中文名；同步把 do-over 的英文名寫回沒解開的字元，再套用一次
+    await pg.exec(`update public.tcg_cards set name_zh = '後來補的中文名', updated_at = '2027-02-01' where id = 'lab';
+      update public.tcg_cards set name_en = '3-Minute &quot;Do-Over&quot;', updated_at = '2027-02-02' where id = 'do-over';`);
+    const later = await rows();
+    await pg.exec(namesUp);
+    assert.deepEqual(content(await rows()), content(fixed).map(row => row.id === 'lab' ? { ...row, name_zh: '後來補的中文名' } : row));
     await pg.exec(namesDown);
-    assert.deepEqual(await rows(), original.map(row => row.id === 'lab' ? { ...row, name_zh: '後來補的中文名' } : row), '上線後才改的欄位不能被退回蓋掉');
+    assert.deepEqual(await rows(), original.map(row => row.id === 'lab' ? { ...row, name_zh: '後來補的中文名', updated_at: get(later, 'lab').updated_at }
+      : row.id === 'do-over' ? { ...row, updated_at: get(later, 'do-over').updated_at } : row), '上線後才改的欄位和時間不能被退回蓋掉；重跑不能蓋掉第一次存的日文原文');
 
     await pg.exec('drop table public.card_other_versions');
     const last = await rows();

@@ -53,7 +53,7 @@
 | 要退什麼 | 順序 |
 |---|---|
 | 只退稀有度排序 | `run-sql.mjs supabase/rollback/20261227220000_ip2_browse_printing_rarity_order.down.sql --db ip2` → 馬上清 KV。不退 Worker 時，邊緣快取的新順序最多再留 1.5 小時，往下捲可能重複或少卡；要立刻一致，就接著 `npx wrangler rollback <部署前的版本>` |
-| 只退七龍珠卡名 | `run-sql.mjs supabase/rollback/20261227223000_fix_dragonball_html_entities.down.sql`（主庫）→ 清 KV。照備份逐欄還原，上線後才改的欄位不動 |
+| 只退七龍珠卡名 | `run-sql.mjs supabase/rollback/20261227223000_fix_dragonball_html_entities.down.sql`（主庫）→ 清 KV。照備份逐欄還原，更新時間也還原；上線後才改的欄位和時間不動 |
 | 只退網頁 | `npx wrangler rollback <部署前的版本>`。資料庫可以留著 |
 | 連第三批也要退 | **先退這批的第二庫那支，再退第三批的第二庫那支。** 反過來的話，這支會把第三批的重建函式又裝回去，要再退一次第三批 |
 | 只想退第三批、留著這批 | 不行。第三批的退回檔會換掉重建函式，新排序要的欄位就沒了，稀有度會變回舊順序（不會出錯） |

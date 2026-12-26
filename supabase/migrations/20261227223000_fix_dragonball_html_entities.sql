@@ -10,17 +10,19 @@ do $$ begin
   if to_regclass('public.card_other_versions') is null then raise exception '這份只給主庫用（不要加 --db ip2）'; end if;
 end $$;
 
--- 原文裡本來就有 ' 和 " 的卡，反向取代還原不回來，所以存改前、改後的值。只有伺服器讀得到。
+-- 原文裡本來就有 ' 和 " 的卡，反向取代還原不回來，所以存改前、改後的值，更新時間也存。只有伺服器讀得到。
 create table if not exists public.dragonball_html_entities_backup (id text primary key, before jsonb not null, after jsonb);
 alter table public.dragonball_html_entities_backup enable row level security;
 revoke all on public.dragonball_html_entities_backup from public, anon, authenticated;
 
--- after 是空的才代表這一列等著改；已經改好的列重跑不會動。改好後又被同步寫回沒解開的字元，就重新備份再改一次。
-insert into public.dragonball_html_entities_backup (id, before)
-select c.id, jsonb_build_object('name_zh', c.name_zh, 'name_ja', c.name_ja, 'name_en', c.name_en, 'name_ko', c.name_ko, 'aliases', c.aliases, 'search_text', c.search_text)
+-- after 是空的才代表這一列等著改；已經改好的列重跑不會動。改好後又被同步寫回沒解開的字元，就再改一次；
+-- 這時只重存套用後被改過的欄位，其他欄位留著第一次存的原文。
+insert into public.dragonball_html_entities_backup as b (id, before)
+select c.id, jsonb_build_object('name_zh', c.name_zh, 'name_ja', c.name_ja, 'name_en', c.name_en, 'name_ko', c.name_ko, 'aliases', c.aliases, 'search_text', c.search_text, 'updated_at', c.updated_at)
 from public.tcg_cards c
 where c.game_id = 'dragonball-fw' and concat_ws(' ', c.name_zh, c.name_ja, c.name_en, c.name_ko, c.search_text, array_to_string(c.aliases, ' ')) ~ '&(amp|quot|#039);'
-on conflict (id) do update set before = excluded.before, after = null;
+on conflict (id) do update set after = null, before = (
+  select jsonb_object_agg(v.key, case when b.after->v.key = v.value then b.before->v.key else v.value end) from jsonb_each(excluded.before) v);
 
 -- 先解 &amp;，重複編碼的（&amp;#039;）才會一次解完。
 create or replace function pg_temp.decoded(t text) returns text language sql immutable as $f$ select replace(replace(replace(t, '&amp;', '&'), '&quot;', '"'), '&#039;', '''') $f$;
@@ -33,7 +35,7 @@ from public.dragonball_html_entities_backup b
 where b.id = c.id and b.after is null;
 
 update public.dragonball_html_entities_backup b
-set after = jsonb_build_object('name_zh', c.name_zh, 'name_ja', c.name_ja, 'name_en', c.name_en, 'name_ko', c.name_ko, 'aliases', c.aliases, 'search_text', c.search_text)
+set after = jsonb_build_object('name_zh', c.name_zh, 'name_ja', c.name_ja, 'name_en', c.name_en, 'name_ko', c.name_ko, 'aliases', c.aliases, 'search_text', c.search_text, 'updated_at', c.updated_at)
 from public.tcg_cards c where c.id = b.id and b.after is null;
 
 commit;
