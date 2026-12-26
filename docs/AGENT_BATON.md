@@ -1,9 +1,13 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `BATON_HISTORY.md`（更早的看 `HANDOFF.md`）。每節上線並驗證後，整節搬到 `docs/BATON_HISTORY.md`。
-> 上次更新：2026-12-25（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-26（台灣）｜更新者：Claude Code
 
 ## 從這裡接手（2026-12-22）
+
+**待上線（2026-12-26，分支 `perf/db-efficiency-3`）：資料庫效率第三批，回傳內容不變。12-27 21:10 前不合併、不部署、不套用。** 主庫扣掉測試後估剩原本約 27%，還差一點到四分之一。步驟、退回、改前改後與沒確認到的都在 `docs/evidence/db-efficiency-3-20261226/README.md`。
+- 順序：主庫 migration 21:12～21:22 → 第二庫 21:27～21:36（避開 21:45 遊戲王日版寫入 #304、#305）→ 遊戲王寫完再合併、部署。四步互不相依，可分開退。
+- 第二批（PR #288）的紀錄與退回指令已搬到 `docs/BATON_HISTORY.md`。手動重整參考價仍一律用 `select public.price_reference_refresh()`。
 
 **剛上線（2026-12-25 23:53，PR #300＋#301，main b21e9ab）：收藏頁「管理」選單不再被切掉、日版遊戲王稀有度高低、讀屏名稱。** Worker `c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`。**退回用** `npx wrangler rollback af61e076-6b57-4a73-a8b6-5fc588229565`，沒有 migration、沒有改資料，KV 不用清。
 - 開著卡片側板時，「管理」選單改從按鈕左緣展開（`setManageMenu`、`.coll-menu.from-left`）。日版稀有度代碼照 `rarity-rankings.json` 的 `rankAs` 排，只影響排序。
@@ -20,10 +24,6 @@
 **現況：** 正式站 Worker 是 c912f1cf（見上）。前一版 af61e076（PR #295＋#297），再前一版 bd1dd45c（PR #292），再前一版 dfb337e8（PR #293），再前一版 57bf614c（見下方 PR #285）。更早的紀錄：2e30fa65（main b4d39e9，PR #279 航海王與七龍珠台版日本行情＋PR #276 程式已隨同上線，migration 與資料清理尚未執行，2026-12-25 部署，完整版本 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）。**退回用 a80ff861**（main de7fb38，PR #278 首頁點卡置中大視窗，2026-12-24 部署）：`npx wrangler rollback a80ff861-3a60-4196-aa50-d65ad06ffa2e`，沒有 migration，KV 不用清。再前一版 ffe050e5（main dccab54，PR #280 搜尋標點與黑白雙翼英文卡號，2026-12-24 19:07 部署）：`npx wrangler rollback ffe050e5-2905-4c23-84b2-e0bd5843a6b6`，沒有 migration，KV 不用清。再前一版 ac171ca6（main e01cd9c／4b049f5，PR #275 價格隔離修正＋PR #274＋PR #277，同日 17:52 部署，migration `20261224150000_price_reference_exclude_tcgapi.sql` 已套用）：`npx wrangler rollback ac171ca6-798d-4233-a8c0-c8b827421d02`，沒有新 migration，KV 不用清。再前一版 77ed441b（main 7f418a0，PR #271 英文版寶可夢其他版本 ADR 0075，同日 16:36 部署，完整版本 `77ed441b-9876-4393-adc7-c9418a0c316c`）。再前一版 85675984（main 987a11b，PR #267，2026-12-24 09:40 部署）。再前一版 33660b92（main d283870，價格 PR #262、#265，同日 08:26）：`npx wrangler rollback 33660b92-0ab4-4c4a-933f-6b5e559a34e9`，沒有 migration，KV 不用清。再前一版 caf99610（main 1f49b44，PR #250、#261、#230，同日 06:07），舊版會忽略 `others` 與 `us`。再前一版 c86e6d52（PR #259，2026-12-23）：migration 不用退；新版存的邊緣快取最久留 12 小時（ADR 0072）。更早的 4deb1d78（PR #255），看不懂 `cut`，被擋的卡會改把最近成交價當頭條，總值回到歐美價分開算。再前一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **剛上線（2026-12-25 18:51，PR #285，main b79fbb1）：手機、平板、電腦實測修正。** Worker `57bf614c-be2d-48e1-8d91-7bfd2125e57b`，內含 #288 的程式。**退回用** `npx wrangler rollback c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:07 部署，只退掉這次的前端），沒有 migration，KV 不用清。樣式集中在 `look-archive.css` 最後一段與 `look-v2.css` 的兩欄媒體查詢，測試是 `test/device-sweep.test.mjs`。正式站用未登入的 Chromium、WebKit、Firefox 模擬手機、平板、電腦寬度，13 項都通過。**沒測：** 真手機、真平板、真 Safari、登入後的畫面，請用真手機看卡片頁和橫向。已知小問題：320×568 這種很矮的手機，價格略低於第一屏；WebKit 卡圖外框比 Chromium 高 18px（改版前就有）。
-
-**剛上線（2026-12-25 18:07，PR #288，main f6483c4）：資料庫效率第二批，回傳內容不變。** Worker `c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:51 被含 #285 的 57bf614c 蓋過，程式都還在）；主庫與第二庫的 migration 都已套用。實測、比對與沒量到的部分在 `docs/evidence/db-efficiency-2-20261225/README.md`「上線後實測」。**沒到 1/4**；剩下最大的是 Meta 爬蟲開卡片頁，要不要擋由站長決定，沒有動。
-- 退資料庫（避開每小時 :25、:38～:43，不必退 Worker）：主庫 `node scripts/run-sql.mjs supabase/rollback/20261225190000_db_efficiency_2.down.sql`；第二庫 `node scripts/run-sql.mjs supabase/rollback/20261225200000_ip2_db_efficiency.down.sql --db ip2`。退程式：`npx wrangler rollback be2754b7-db98-45f7-b810-cb2e2a6c276b`，會連 #285 一起拿掉。
-- `price_reference_mat` 現在是一般表，手動重整一律用 `select public.price_reference_refresh()`。每天台灣 08:40 整份重算；漏算紀錄看 `price_reference_state` 的 `drift_rows`、`drift_at`，空的就是沒發生。**第一次每日重算是 12-26 08:40，還沒發生，要看一次有沒有成功。**
 
 **待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
 
