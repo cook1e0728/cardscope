@@ -217,7 +217,7 @@ export function decodeHtmlEntities(text){
     const next = current.replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (match, name) => {
       if (name[0] === '#') {
         const cp = name[1].toLowerCase() === 'x' ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
-        return Number.isInteger(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+        return Number.isInteger(cp) && cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : match;
       }
       return HTML_NAMED_ENTITIES[name.toLowerCase()] ?? match;
     });

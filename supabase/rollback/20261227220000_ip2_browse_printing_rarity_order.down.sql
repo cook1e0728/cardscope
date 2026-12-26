@@ -1,15 +1,19 @@
--- Fix Yu-Gi-Oh! all-cards ("全部卡片") rarity sorting to use the on-screen printing rarity
--- instead of card-level rarity (tcg_cards.rarity).
+-- 復原 supabase/ip2/20261227220000_browse_printing_rarity_order.sql：回到 20261227213000_db_efficiency_3.sql 之後的狀態（order by c.id 還在）。可重複執行。
+-- 如果連 20261227213000 也要退，先跑這一份，再跑 20261227213000_ip2_db_efficiency_3.down.sql；順序反過來，重建會寫不出新排序要的欄位。
+-- 套用：同一個指令加 --db ip2，避開每小時 :25 與 :38～:43。成功後一樣要清 KV 與邊緣快取。
 
-alter table public.browse_card_keys_mat
-  add column if not exists first_raws jsonb;
+begin;
+set local lock_timeout = '3s';
+do $$ begin
+  if to_regclass('public.card_other_versions') is not null then raise exception '這份只給第二庫 cardscope-ip2 用（要加 --db ip2）'; end if;
+end $$;
 
-create or replace function public.browse_card_keys(p_game text, p_region text, p_token text, p_rmap jsonb)
- returns table(id text, number_key text, name_key text, rel_key text, not_printed boolean, first_code text, first_rank integer, matched boolean, has_unmapped boolean)
- language sql
- stable
- set search_path to ''
-as $function$
+create or replace FUNCTION public.browse_card_keys(p_game text, p_region text, p_token text, p_rmap jsonb)
+ RETURNS TABLE(id text, number_key text, name_key text, rel_key text, not_printed boolean, first_code text, first_rank integer, matched boolean, has_unmapped boolean)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
   with rmap as (
     select m.raw, m.code, m.token, m.rank
     from jsonb_to_recordset(coalesce(p_rmap, '[]'::jsonb)) as m(raw text, code text, token text, rank integer)
@@ -18,7 +22,7 @@ as $function$
     select distinct on (m.code) m.code, m.rank from rmap m where m.code is not null order by m.code
   ),
   cards as (
-    select k.id, k.official_card_number, k.name_zh, k.name_en, k.name_ja, k.rarity as raw_rarity,
+    select k.id, k.official_card_number, k.name_zh, k.name_en, k.name_ja,
       coalesce((k.metadata->>'numberStatus') = 'not-printed', false) as np,
       case when k.rarity is null then null when mc.raw is not null then mc.code else nullif(btrim(k.rarity), '') end as cc,
       mc.token as ct,
@@ -29,7 +33,7 @@ as $function$
       and (p_region is null or exists (select 1 from public.tcg_printings r where r.card_id = k.id and r.region = p_region))
   ),
   pq as (
-    select p.card_id, p.id as pid, p.region, p.local_card_number, p.release_date, p.rarity as p_rarity,
+    select p.card_id, p.id as pid, p.local_card_number, p.release_date,
       case p.region when 'JP' then 0 when 'TW' then 1 when 'US' then 2 when 'KR' then 3 when 'ASIA' then 4 else 9 end as rp,
       (coalesce(p.image_url, '') <> '' and not coalesce(p.image_rehost_required, false)) as has_img,
       coalesce(to_char(p.release_date, 'YYYY-MM-DD'), '') as rel,
@@ -46,73 +50,40 @@ as $function$
     left join rmap m2 on m2.raw = p.rarity_code
     left join rmap m3 on m3.raw = p.rarity_label
   ),
-  ordered as (
-    select q.*,
-      row_number() over (partition by q.card_id order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid) as rn,
-      first_value(q.region) over (partition by q.card_id order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid) as top_region
-    from pq q
-  ),
   agg as (
-    select o.card_id,
-      (array_agg(o.local_card_number order by o.rn)
-         filter (where o.need_num and coalesce(o.local_card_number, '') <> ''))[1] as pnum,
-      max(o.release_date) as prel,
-      (array_agg(coalesce(o.c1, o.c2, o.c3) order by o.rn)
-         filter (where o.need_code and coalesce(o.c1, o.c2, o.c3) is not null))[1] as pcode,
-      bool_or(o.hit) as hit,
-      bool_or(o.um) as um,
-      count(distinct o.region) filter (where o.region is not null) > 1 as multi_region,
-      (array_agg(nullif(btrim(o.p_rarity), '') order by (coalesce(o.local_card_number, '') <> '') desc, o.rn)
-         filter (where o.region is not distinct from coalesce(p_region, o.top_region)))[1] as ygo_shown_raw
-    from ordered o
-    group by o.card_id
-  ),
-  ygo_mapped as (
-    select c.id,
-      case when rw.raw is null then null when fy.raw is not null then fy.code else rw.raw end as ygo_code
-    from cards c
-    left join agg a on a.card_id = c.id
-    left join lateral (
-      select case
-        when p_game <> 'yugioh' then null
-        when coalesce(a.multi_region, false) then a.ygo_shown_raw
-        else coalesce(a.ygo_shown_raw, nullif(btrim(c.raw_rarity), ''))
-      end as raw
-    ) rw on true
-    left join rmap fy on fy.raw = rw.raw
-    where p_game = 'yugioh'
-  ),
-  eff as (
-    select c.id,
-      coalesce(nullif(c.official_card_number, ''), a.pnum, '') as number_key,
-      coalesce(nullif(c.name_zh, ''), nullif(c.name_en, ''), nullif(c.name_ja, ''), c.id) as name_key,
-      coalesce(to_char(a.prel, 'YYYY-MM-DD'), '') as rel_key,
-      c.np,
-      case
-        when p_game = 'yugioh' then
-          case when coalesce(a.multi_region, false) then ym.ygo_code
-               else coalesce(ym.ygo_code, a.pcode) end
-        else coalesce(c.cc, a.pcode)
-      end as first_code,
-      (p_token is null or c.ct = p_token or coalesce(a.hit, false)) as matched,
-      (c.cum or coalesce(a.um, false)) as has_unmapped
-    from cards c
-    left join agg a on a.card_id = c.id
-    left join ygo_mapped ym on ym.id = c.id
+    select q.card_id,
+      (array_agg(q.local_card_number order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid)
+         filter (where q.need_num and coalesce(q.local_card_number, '') <> ''))[1] as pnum,
+      max(q.release_date) as prel,
+      (array_agg(coalesce(q.c1, q.c2, q.c3) order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid)
+         filter (where q.need_code and coalesce(q.c1, q.c2, q.c3) is not null))[1] as pcode,
+      bool_or(q.hit) as hit,
+      bool_or(q.um) as um
+    from pq q
+    group by q.card_id
   )
-  select e.id, e.number_key, e.name_key, e.rel_key, e.np, e.first_code, rb.rank, e.matched, e.has_unmapped
-  from eff e
-  left join rank_by_code rb on rb.code = e.first_code;
+  select c.id,
+    coalesce(nullif(c.official_card_number, ''), a.pnum, ''),
+    coalesce(nullif(c.name_zh, ''), nullif(c.name_en, ''), nullif(c.name_ja, ''), c.id),
+    coalesce(to_char(a.prel, 'YYYY-MM-DD'), ''),
+    c.np,
+    coalesce(c.cc, a.pcode),
+    rb.rank,
+    (p_token is null or c.ct = p_token or coalesce(a.hit, false)),
+    (c.cum or coalesce(a.um, false))
+  from cards c
+  left join agg a on a.card_id = c.id
+  left join rank_by_code rb on rb.code = coalesce(c.cc, a.pcode);
 $function$;
 
-create or replace function public.browse_refresh_keys_build(p_game text)
- returns jsonb
- language plpgsql
- security definer
- set search_path to ''
- set statement_timeout to '90s'
- set work_mem to '48MB'
-as $function$
+create or replace FUNCTION public.browse_refresh_keys_build(p_game text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+ SET statement_timeout TO '90s'
+ SET work_mem TO '48MB'
+AS $function$
 declare
   v_seen bigint[];
   v_gen bigint;
@@ -129,7 +100,7 @@ begin
   delete from public.browse_card_keys_mat m
   where m.game_id = p_game and m.gen is distinct from (select s.gen from public.browse_key_state s where s.game_id = p_game);
 
-  insert into public.browse_card_keys_mat (game_id, gen, id, gid, not_printed, o_num_a, o_num_d, o_name_a, o_name_d, o_rel_a, o_rel_d, regions, langs, first_raw, first_raws, raws)
+  insert into public.browse_card_keys_mat (game_id, gen, id, gid, not_printed, o_num_a, o_num_d, o_name_a, o_name_d, o_rel_a, o_rel_d, regions, langs, first_raw, raws)
     with cards as materialized (
       select k.id, coalesce(nullif(k.canonical_id, ''), k.id) as gid, k.official_card_number as onum, k.rarity,
         coalesce(nullif(k.name_zh, ''), nullif(k.name_en, ''), nullif(k.name_ja, ''), k.id) as name_key,
@@ -147,10 +118,7 @@ begin
     ),
     -- Printing order of 102 (comparePrintings): region JP, TW, US, KR, ASIA, then with image, then newest release, then id.
     ordered as materialized (
-      select q.*,
-        row_number() over (partition by q.card_id order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid) as rn,
-        first_value(q.region) over (partition by q.card_id order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid) as top_region
-      from pq q
+      select q.*, row_number() over (partition by q.card_id order by q.rp, q.has_img desc, q.rel collate "C" desc, q.pid) as rn from pq q
     ),
     a1 as (
       select q.card_id, max(q.release_date) as prel,
@@ -167,38 +135,6 @@ begin
       from ordered o cross join lateral (values (1, o.rarity), (2, o.rarity_code), (3, o.rarity_label)) as v(i, x)
       where v.x is not null and btrim(v.x) <> '' order by o.card_id, o.rn, v.i
     ),
-    ygo_reg as (
-      select distinct on (o.card_id, o.region)
-        o.card_id, o.region,
-        (o.region is not distinct from o.top_region) as is_top,
-        nullif(btrim(o.rarity), '') as shown_rarity
-      from ordered o
-      where p_game = 'yugioh'
-      order by o.card_id, o.region, (coalesce(o.local_card_number, '') <> '') desc, o.rn
-    ),
-    ygo_all as (
-      select y.card_id, y.shown_rarity,
-        coalesce(cardinality(a1.regions), 0) > 1 as multi_region
-      from ygo_reg y
-      left join a1 on a1.card_id = y.card_id
-      where y.is_top
-    ),
-    ygo_eff as (
-      select y.card_id, y.region,
-        case when ya.multi_region then ya.shown_rarity else coalesce(ya.shown_rarity, nullif(btrim(c.rarity), ''), a3.pfirst) end as eff_all,
-        case when ya.multi_region then y.shown_rarity else coalesce(y.shown_rarity, nullif(btrim(c.rarity), ''), a3.pfirst) end as eff_reg
-      from ygo_reg y
-      join ygo_all ya on ya.card_id = y.card_id
-      join cards c on c.id = y.card_id
-      left join a3 on a3.card_id = y.card_id
-    ),
-    ygo_map as (
-      select e.card_id,
-        min(e.eff_all) as first_raw,
-        nullif(jsonb_object_agg(e.region, coalesce(e.eff_reg, '')) filter (where e.region is not null and e.eff_reg is distinct from e.eff_all), '{}'::jsonb) as first_raws
-      from ygo_eff e
-      group by e.card_id
-    ),
     a4 as (
       select t.card_id, array_agg(distinct t.x) as praws
       from (select q.card_id, q.rarity as x from pq q union all select q.card_id, q.rarity_code from pq q union all select q.card_id, q.rarity_label from pq q) t
@@ -210,22 +146,16 @@ begin
         coalesce(to_char(a1.prel, 'YYYY-MM-DD'), '') as rel_key,
         coalesce(a1.regions, '{}') as regions,
         coalesce(a1.langs, '{}') as langs,
-        case
-          when p_game = 'yugioh' then
-            case when ym.card_id is not null then ym.first_raw
-                 else coalesce(nullif(btrim(c.rarity), ''), a3.pfirst) end
-          when nullif(btrim(c.rarity), '') is not null then c.rarity
-          else a3.pfirst
-        end as first_raw,
-        case when p_game = 'yugioh' then ym.first_raws else null::jsonb end as first_raws,
+        case when nullif(btrim(c.rarity), '') is not null then c.rarity else a3.pfirst end as first_raw,
         array(select distinct u.r from unnest(coalesce(a4.praws, '{}') || array[c.rarity]) as u(r) where u.r is not null order by u.r) as raws
       from cards c
       left join a1 on a1.card_id = c.id
       left join a2 on a2.card_id = c.id
       left join a3 on a3.card_id = c.id
-      left join ygo_map ym on ym.card_id = c.id
       left join a4 on a4.card_id = c.id
     ),
+    -- Each ICU key is ranked once (dense_rank keeps level-1 ties equal, as the comparison did); the six orders then sort on integers.
+    -- The not-printed tie-break compares ids in the database default collation, not the ICU root one.
     npr as (select n.id, dense_rank() over (order by n.id) as r from keys n where n.np),
     r1 as (
       select k.*, np2.r as npr,
@@ -242,11 +172,12 @@ begin
         row_number() over (order by r.nmr desc, r.nkr desc, r.npr desc nulls last, r.idr desc, r.id collate "C" desc)::integer as o_name_d,
         row_number() over (order by r.rel_key collate "C" asc, r.nkr asc, r.npr asc nulls last, r.idr asc, r.id collate "C" asc)::integer as o_rel_a,
         row_number() over (order by r.rel_key collate "C" desc, r.nkr desc, r.npr desc nulls last, r.idr desc, r.id collate "C" desc)::integer as o_rel_d,
-        r.regions, r.langs, r.first_raw, r.first_raws, r.raws
+        r.regions, r.langs, r.first_raw, r.raws
       from r1 r
     )
-  select p_game, v_gen, c.id, c.gid, c.not_printed, c.o_num_a, c.o_num_d, c.o_name_a, c.o_name_d, c.o_rel_a, c.o_rel_d, c.regions, c.langs, c.first_raw, c.first_raws, c.raws
-  from computed c;
+  select p_game, v_gen, c.id, c.gid, c.not_printed, c.o_num_a, c.o_num_d, c.o_name_a, c.o_name_d, c.o_rel_a, c.o_rel_d, c.regions, c.langs, c.first_raw, c.raws
+  from computed c
+  order by c.id;  -- 照主鍵順序寫入：之後查一整個遊戲時，相鄰的卡在同一頁，不必每張卡各讀一頁
   get diagnostics v_rows = row_count;
   v_ms := (extract(epoch from clock_timestamp() - v_t0) * 1000)::integer;
   insert into public.browse_key_pending as p (game_id, gen, seen, card_count, build_ms, built_at)
@@ -256,14 +187,14 @@ begin
 end;
 $function$;
 
-create or replace function public.browse_cards_filtered_mat(p_game text, p_region text, p_token text, p_sort text, p_limit integer, p_offset integer, p_rmap jsonb, p_gen bigint default null::bigint)
- returns jsonb
- language plpgsql
- stable
- set search_path to ''
- set statement_timeout to '20s'
- set work_mem to '32MB'
-as $function$
+create or replace FUNCTION public.browse_cards_filtered_mat(p_game text, p_region text, p_token text, p_sort text, p_limit integer, p_offset integer, p_rmap jsonb, p_gen bigint DEFAULT NULL::bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+ SET statement_timeout TO '20s'
+ SET work_mem TO '32MB'
+AS $function$
 declare
   v_sort text := coalesce(nullif(p_sort, ''), 'number-asc');
   v_take integer := least(greatest(coalesce(p_limit, 60), 1), 100);
@@ -286,18 +217,10 @@ begin
   if v_order is null then raise exception 'UNSUPPORTED_BROWSE_SORT %', v_sort; end if;
   if v_sort in ('rarity-desc', 'rarity-asc') then
     v_cols := ', fc.code as first_code, rb.rank as first_rank';
-    if p_game = 'yugioh' and p_region is not null then
-      v_join := $j$
-        left join lateral (select case when m.first_raws is null then m.first_raw else coalesce(m.first_raws->>$2, m.first_raw) end as raw) rw on true
-        left join rmap fr on fr.raw = rw.raw
-        left join lateral (select case when nullif(btrim(rw.raw), '') is null then null when fr.raw is not null then fr.code else btrim(rw.raw) end as code) fc on true
-        left join rank_by_code rb on rb.code = fc.code$j$;
-    else
-      v_join := $j$
-        left join rmap fr on fr.raw = m.first_raw
-        left join lateral (select case when m.first_raw is null then null when fr.raw is not null then fr.code else nullif(btrim(m.first_raw), '') end as code) fc on true
-        left join rank_by_code rb on rb.code = fc.code$j$;
-    end if;
+    v_join := $j$
+      left join rmap fr on fr.raw = m.first_raw
+      left join lateral (select case when m.first_raw is null then null when fr.raw is not null then fr.code else nullif(btrim(m.first_raw), '') end as code) fc on true
+      left join rank_by_code rb on rb.code = fc.code$j$;
   end if;
   execute format($q$
     with rmap as (
@@ -325,6 +248,7 @@ begin
         select 1 from public.browse_key_raws w
         where w.game_id = $1 and w.region = coalesce($2, '')
           and not exists (select 1 from rmap mm where mm.raw = w.raw))
+        -- an explicit generation (checking a build before it is published) reads the raw values from the keys themselves
         else exists (
         select 1 from public.browse_card_keys_mat m2 cross join lateral unnest(m2.raws) as r2(raw)
         where m2.game_id = $1 and m2.gen = $7 and ($2 is null or $2 = any(m2.regions))
@@ -358,4 +282,8 @@ begin
 end;
 $function$;
 
-insert into public.browse_key_changes (game_id) values ('yugioh');
+alter table public.browse_card_keys_mat drop column if exists first_raws;
+
+commit;
+
+select public.browse_refresh_keys('yugioh');

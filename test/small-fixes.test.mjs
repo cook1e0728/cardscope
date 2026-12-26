@@ -191,6 +191,8 @@ test('Item 4: decodeHtmlEntities & parseFwCards decode double-encoded entities a
   assert.equal(decodeHtmlEntities('Dr. Gero&#039;s Lab'), "Dr. Gero's Lab");
   assert.equal(decodeHtmlEntities('Dr. Gero&amp;#039;s Lab'), "Dr. Gero's Lab");
   assert.equal(decodeHtmlEntities('3-Minute &amp;quot;Do-Over&amp;quot;'), '3-Minute "Do-Over"');
+  for (const code of ['&#xD800;', '&#55296;', '&#xDFFF;']) assert.equal(decodeHtmlEntities(`A${code}B`), `A${code}B`, '不成對的字元代碼保留原文，資料庫存不進去');
+  assert.equal(decodeHtmlEntities('&#x1F430;'), '🐰');
 
   const html = `
     <li class="cardItem"><a href="/cardlist/?search=true&card_no=FB01-102"><img data-src="/images/cardlist/FB01/FB01-102.webp" alt="FB01-102 Dr. Gero&amp;#039;s Lab"></a></li>
