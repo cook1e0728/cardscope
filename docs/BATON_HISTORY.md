@@ -20,6 +20,23 @@
 - 上線時發現的兩個小問題，已在分支 `cook1e0728/yugioh-series-order` 修好並開 PR，**還沒合併、沒部署**：①遊戲王單一系列的編號、稀有度排序改照卡牆顯示的印刷（只改 JS，沒有 migration）。②首頁目次無圖格改回深灰。只回報沒改：「全部卡片」的稀有度排序在 SQL，仍用整張卡的稀有度；日版代碼 N／R／SR 不在稀有度排名表，高低順序不對。
 - 第二批 PR #295 以 `cook1e0728/uiux-fix-1` 為基底，那個分支先別刪；合併前要改以 main 為基底並解掉 squash 造成的衝突。
 
+## 社群進站三個漏洞與資料庫成長（2026-12-23，PR #246，從 AGENT_BATON 搬出）
+
+- **圖片**：官方卡圖是原檔，瀏覽器內建 lazy 會提早 1,250～2,500px 下載。大圖一律寫 `data-src`，插入頁面後呼叫 `window.loadWhenNear(容器)`（`ui-actions.js`）；漏呼叫圖就不會出現。正式站手機首次載入：卡片頁 11.7 → 4.0 MB，首頁 8.8 → 3.5 MB。剩下最大的是 Google 字型（1.3～1.7 MB）。
+- **App 內建瀏覽器**：`inAppBrowser()`（`ui-enhancements.js`）認 Instagram、Threads、Facebook、LINE 和 Android 內嵌網頁。同步對話框不放 Google 登入鈕，改放說明並展開同步碼；第 1 次收藏就提醒。只用模擬的瀏覽器識別字測過，還沒用真手機從 App 點進來試。
+- **來源統計**：`page_stats_daily.counts` 多了 `from-instagram`、`from-threads`、`from-facebook`（migration 20261223200000 已套用），和頁面種類重疊，不要加進總數。新增來源要同時改 `SOURCES` 和 `page_stats_add` 的鍵清單。12-23 的三個來源各有 1 次是上線測試。
+- 查成效：`select day, counts from page_stats_daily order by day desc limit 14`。
+- **資料庫 356 → 407 MB 的原因**（12-20 到 12-23；沒有當時的分表紀錄，以下是用現在的大小回推）：
+  - 約 21～24 MB 是真的新資料：日版老卡 5,105 張連索引約 13～16 MB、價格快照約 5 MB、`price_reference_mat` 3.5 MB。
+  - 其餘約 27～30 MB 是重建留下的空位：寶可夢排序鍵三天內整份重建 4 次。`browse_card_keys_mat` 佔 45.8 MB，實際只需要約 21 MB；`price_snapshots` 也有約 10 MB 空位。
+  - 不會照這個速度一直長：空位會被下次重建重複使用。會再往上推的是大量匯入。
+  - 站長已同意收回：pg_cron 排在台灣 12-24 04:00 對這兩張表做 `VACUUM FULL`（不刪資料，預估 407 → 375 MB；執行時卡牆會停幾十秒），04:10 一般 vacuum，04:35 自動取消這三個排程。之後要核對：`cron.job` 只剩 id 1 和 5、`cron.job_run_details` 成功、主庫大小。11-30 做過一次。
+
+## 日版老卡補卡、依價格排序加速（2026-12-23，從 AGENT_BATON 搬出）
+**日版老卡大量補卡（2026-12-23）：** 121 個系列、5,105 張寫進主庫（neo、VS、web、e、ADV、PCG 全世代，DP～SM 特典，牌組、販賣機卡、活動特典），含站長要的 `004/PLAY`、`005/PLAY`。計畫檔 `docs/evidence/curated/pokemon-jp-old-20261223/plan.json`，匯入 `scripts/import-pokemon-jp-tcgplayer.mjs`（可重跑，只新增）；沒印卡號的卡 id 用 `-tp商品編號` 結尾（`-p數字` 是異圖專用，別混用）；範圍、來源、沒收的項目在 `docs/research/pokemon-old-era-coverage.md` 第 5 章。照 ADR 0062 不和英文版合併。migration 20261223020000 已套用；TCGCSV 價格每天 02:50 用商品編號對價（跑在 GitHub Actions，合併即生效，不用部署 Worker）。沒圖 438 張、1,213 張沒有中文名，不自行翻譯。資料庫 392 → 401 MB，警戒線 430 MB。
+
+**依價格排序加速（2026-12-23）：** migration 20261223120000。`browse_cards_priced` 改讀 materialized view `price_reference_mat`（約 3.5 MB），pg_cron `price-reference-refresh` 每小時 :40 重整。只影響排序順序，最多晚一小時；卡片上的價格仍是即時查。改 `price_reference_best` 的規則後，下一次 :40 會自己整份重算。
+
 ## 整站完整度盤點（2026-12-19，見 `docs/AUDIT_20261219.md`）
 - 7 款遊戲卡表、詳細頁、搜尋、收藏、語言、法務頁實測正常；手機 375 無溢出。
 - 2026-12-20 已修並上線（PR #185、#186，wrangler 57f9a9ce）：航海王卡圖 R2 快取＋補抓、漲跌榜排除跳動、搜尋「魯夫」排序、字典 immutable、煙霧測試加 UA。結果與刻意不修清單見文件「修正結果」。

@@ -146,7 +146,7 @@
    node scripts/run-sql.mjs --db ip2 --read-only -e "select (select count(*) from public.yugioh_jp_packs) as packs, (select count(*) from public.yugioh_jp_releases) as releases, (select count(*) from public.yugioh_jp_releases where printing_id is not null) as linked"
    ```
 
-   `packs`、`releases` 要等於程式印出的「パック」「要寫的收錄」。步驟 3 再跑一次後重查，兩個數字都不可增加（正式的 PostgREST 沒有在本機測過這一點）。`linked` 至少 13,288；先上了站上錯誤的修正就會再多一些。
+   `packs`、`releases` 要等於程式印出的「パック」「要寫的收錄」。步驟 3 再跑一次後重查，兩個數字都不可增加（正式的 PostgREST 沒有在本機測過這一點）。`linked` 至少 13,288；照順序先上 #305、#306 再匯入，預期 13,824（算法在 `docs/evidence/yugioh-jp-new-cards-20261226/README.md`）。
 
 退回：`node scripts/run-sql.mjs supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql --db ip2`，只刪這兩張表和一支函式。
 
