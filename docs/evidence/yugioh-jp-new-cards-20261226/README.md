@@ -115,11 +115,17 @@ node scripts/run-sql.mjs --db ip2 --read-only -e "select count(*) as merged from
 - `merged` 是 0：先跑下面的退回檔刪掉新卡，**再**退同步程式。順序不能反。
 - `merged` 大於 0：**不要退回同步程式**，也刪不掉新卡（退回檔會整份不做）。要改就在新程式上往前修。
 
+**再查主庫有沒有人用到新卡。** 價格和玩家回報存在主庫，下面的退回檔在第二庫跑，查不到。每一列的 `rows` 都要是 0，不是 0 就先不要刪：
+
+```bash
+node scripts/run-sql.mjs --read-only -e "select c.table_name, c.column_name, substring(query_to_xml(format('select count(*) as n from public.%I where %I::text like %L', c.table_name, c.column_name, '%yugioh-neuron-%'), false, true, '')::text from '<n>([0-9]+)</n>')::int as rows from information_schema.columns c join information_schema.tables t on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE' where c.table_schema = 'public' and (c.column_name ~ 'card_ids?\$' or c.table_name = 'reports' and c.data_type in ('text', 'jsonb')) order by rows desc, 1, 2"
+```
+
 刪除新卡：
 
 `node scripts/run-sql.mjs supabase/rollback/20261226130000_ip2_yugioh_jp_new_cards.down.sql --db ip2`
 
-- 只刪這批新卡。只要有一張已經合到美版、被收藏、有價格或玩家回報，就整份不做。
+- 只刪這批新卡。只要有一張已經合到美版或被收藏，就整份不做。
 
 **退錯了會怎樣**（本機用 #305 的舊同步程式實測）：
 
