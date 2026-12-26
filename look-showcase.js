@@ -41,8 +41,7 @@
   const gameLabel=id=>({pokemon:t('寶可夢'),onepiece:t('航海王'),yugioh:t('遊戲王'),'weiss-schwarz':t('黑白雙翼'),haikyuu:t('排球少年'),'dragonball-fw':t('七龍珠超'),'union-arena':'UNION ARENA'})[id]||'';
   const imgOf=c=>{
     const u=c.imageUrl||c.printings?.find(p=>p.imageUrl&&!p.imageRehostRequired)?.imageUrl;if(!u)return'';
-    try{const x=new URL(u,location.origin);const prefix={'asia-tc.onepiece-cardgame.com':'/images/cardlist/card/','asia-en.onepiece-cardgame.com':'/images/cardlist/card/','en.onepiece-cardgame.com':'/images/cardlist/card/','www.unionarena-tcg.com':['/jp/images/cardlist/card/','/tc/images/cardlist/card/','/en/images/cardlist/card/']}[x.hostname];if(prefix&&[].concat(prefix).some(p=>x.pathname.startsWith(p)))return'/api/images/onepiece?url='+encodeURIComponent(x.href)}catch{}
-    return u;
+    return typeof displayImageUrl==='function'?displayImageUrl(u):u;
   };
   // 航海王、Weiß Schwarz 官方圖本身印著 SAMPLE 浮水印，放在展示位不好看 → 不選
   const sampled=u=>/onepiece-cardgame\.com|ws-tcg\.com|\/api\/images\/onepiece/.test(u);

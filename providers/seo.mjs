@@ -96,6 +96,8 @@ function absoluteImage(baseUrl, imageUrl) {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
     // One Piece art is only served through the same-origin proxy (the browser does the same).
     if (PROXIED_IMAGE_PATHS.has(url.hostname) && [].concat(PROXIED_IMAGE_PATHS.get(url.hostname)).some(prefix => url.pathname.startsWith(prefix))) return `${base}/api/images/onepiece?url=${encodeURIComponent(url.href)}`;
+    // 遊戲王官方圖照瀏覽器語言給圖；沒指定語言的都是日版（美版已帶 request_locale=en），同 index.html 的 displayImageUrl
+    if (url.hostname === 'www.db.yugioh-card.com' && url.pathname === '/yugiohdb/get_image.action' && !url.searchParams.has('request_locale')) return `${url.href}&request_locale=ja`;
     return url.href;
   } catch { return null; }
 }
