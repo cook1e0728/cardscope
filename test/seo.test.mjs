@@ -63,6 +63,9 @@ test('og:image is the card art when displayable, the One Piece proxy for officia
   assert.equal(seo(card({ imageUrl: '/assets/cards/a.webp' })).image, `${BASE}/assets/cards/a.webp`);
   const op = 'https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png';
   assert.equal(seo(card({ imageUrl: op })).image, `${BASE}/api/images/onepiece?url=${encodeURIComponent(op)}`);
+  const konami = 'https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=4031&ciid=1&enc=a-b_c';
+  assert.equal(seo(card({ imageUrl: konami })).image, `${konami}&request_locale=ja`, '遊戲王日版官方圖指定日文');
+  for (const url of [`${konami}&request_locale=ja`, `${konami}&request_locale=en`]) assert.equal(seo(card({ imageUrl: url })).image, url);
   assert.equal(seo(card({ imageUrl: 'javascript:alert(1)' })).image, `${BASE}/assets/brand/web/og-default-1200x630.png`);
 });
 

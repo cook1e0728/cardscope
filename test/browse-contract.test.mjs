@@ -103,6 +103,25 @@ test('card detail prefers provider high-resolution images before thumbnails',()=
   assert.equal(pkm[0],'https://assets.tcgdex.net/jp/sv2a/001/high.webp');
 });
 
+test('遊戲王日版官方圖一律指定日文：清單、卡片頁、放大、收藏裡的舊網址；美版與其他遊戲不變',()=>{
+  const h=createHarness(undefined,true);h.context.URL=URL;h.context.location??={origin:'https://cardseektcg.com',search:'',pathname:'/'};
+  const old='https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=4031&ciid=1&enc=a-b_c',ja=old+'&request_locale=ja',en=old+'&request_locale=en',cached='https://img.cardseektcg.com/yugioh/1.jpg';
+  const show=url=>h.run(`displayImageUrl(${JSON.stringify(url)})`);
+  assert.equal(show(old),ja);
+  assert.equal(show(ja),ja,'新網址不重複加');
+  for(const url of [en,cached,'','https://www.db.yugioh-card.com/yugiohdb/card_search.action?ope=2&cid=1','https://www.pokemon-card.com/assets/images/card_images/large/SF/1.jpg','https://ws-tcg.com/a.png','https://example.com/get_image.action?cid=1'])assert.equal(show(url),url);
+  assert.match(show('https://asia-tc.onepiece-cardgame.com/images/cardlist/card/OP01-001.png'),/^\/api\/images\/onepiece\?url=/);
+  // 收藏裡存的是舊網址，畫的時候才補
+  const row=JSON.stringify({game:'yugioh',region:'JP',imageUrl:old});
+  assert.equal(h.run(`image(${row})`),ja);
+  assert.match(h.run(`resilientImage(image(${row}),'x','')`),/request_locale=ja"/);
+  // 卡片頁：看日版先用日版自己的圖，載不到才退回英文快取圖並標明；看美版維持快取圖
+  const pick=printing=>h.run(`(()=>{const list=cardImageSourceCandidates({game:'yugioh',imageUrl:'${cached}',images:[{imageUrl:'${cached}',language:'en-US'}],printings:[]},${JSON.stringify(printing)});return [...list.slice(0,2),list.own]})()`);
+  assert.deepEqual([...pick({region:'JP',language:'ja-JP',imageUrl:old})],[ja,cached,1]);
+  assert.equal(pick({region:'US',language:'en-US',imageUrl:cached})[0],cached);
+  assert.deepEqual([...pick({region:'JP',language:'ja-JP',imageUrl:null})],[cached,0]);
+});
+
 test('mobile layout constrains header, dialogs, filters, and long text to the viewport',async()=>{
   const [layout,switcher]=await Promise.all([
     readFile(new URL('../catalog-layout.css',import.meta.url),'utf8'),
