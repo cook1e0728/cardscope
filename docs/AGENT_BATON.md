@@ -8,7 +8,7 @@
 **待站長決定（2026-12-26，分支 `cook1e0728/ygo-jp-data`，還沒合併、沒套用、沒寫正式庫）：遊戲王日版每次收錄。** 官方 1,545 個系列全部抓完且張數一致；可寫 13,997 張卡、41,198 筆。只寫第二庫兩張新表，網站不讀，畫面不變，約多 11～15 MB。數字、缺漏、匯入與退回步驟在 `docs/evidence/yugioh-jp-releases-20261226/README.md`。
 - 匯入前不要刪抓取快取（位置在同一份 README）；12-27 21:30 前不可寫正式庫。
 - 站上掛錯的卡，修正在分支 `cook1e0728/fix-ygo-jp-match`（PR #305，疊在上面那個分支上，還沒合併、沒套用、沒部署）：黑魔導等 14 張補日版；74733322 與 48739627 的日版、日文名、英文卡圖、舊美版印刷一次換回；刪掉掛錯的 13000、45395、63965（正確的卡已各有同一筆）。上線前兩個庫都要先跑 `references.sql`。全站清單、還沒修的、Audhumla 建議、上線與退回步驟在 `docs/evidence/yugioh-jp-fix-20261226/README.md`。
-- 站上沒有的 454 張建卡程式在 `cook1e0728/ygo-jp-new-cards`（疊在 #305 上），沒寫正式庫：`docs/evidence/yugioh-jp-new-cards-20261226/README.md`。**先合併才能寫入。** 待站長決定：舊日版卡圖對中文玩家顯示英文圖。
+- 站上沒有的 454 張建卡程式在 `cook1e0728/ygo-jp-new-cards`（疊在 #305 上），沒寫正式庫：`docs/evidence/yugioh-jp-new-cards-20261226/README.md`。**先合併才能寫入。** 收錄連結已改成沒印卡號也能對，照順序上線後 `linked` 預期 13,824。有卡合到美版後不能退回舊同步程式。舊日版卡圖改在 PR #308 處理。
 
 **剛上線（2026-12-25 23:53，PR #300＋#301，main b21e9ab）：收藏頁「管理」選單不再被切掉、日版遊戲王稀有度高低、讀屏名稱。** Worker `c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`。**退回用** `npx wrangler rollback af61e076-6b57-4a73-a8b6-5fc588229565`，沒有 migration、沒有改資料，KV 不用清。
 - 開著卡片側板時，「管理」選單改從按鈕左緣展開（`setManageMenu`、`.coll-menu.from-left`）。日版稀有度代碼照 `rarity-rankings.json` 的 `rankAs` 排，只影響排序。
