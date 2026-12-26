@@ -205,11 +205,7 @@ begin
 end;
 $function$;
 
--- 3. 每日同步要找「美版卡已連到日版卡」的那幾百張，原本照主鍵走過全站的卡。
-create index if not exists tcg_cards_pokemontcg_linked_idx on public.tcg_cards (id) include (canonical_id)
-  where source = 'pokemontcg' and canonical_id not like 'pokemon-pokemontcg-%';
-
--- 4. 漲跌榜：快照只讀一次。
+-- 3. 漲跌榜：快照只讀一次。
 create or replace FUNCTION public.price_movers(p_days integer DEFAULT 14, p_min numeric DEFAULT 5, p_limit integer DEFAULT 20)
  RETURNS TABLE(direction text, card_id text, variant text, currency text, from_date date, from_amount numeric, to_date date, to_amount numeric, change_percent numeric, name_zh text, name_ja text, card_number text, series_code text, series_name text, image_url text, name_en text)
  LANGUAGE sql
@@ -269,4 +265,12 @@ AS $function$
   order by k.direction desc, abs(k.pct) desc, k.card_id;
 $function$;
 
+commit;
+
+-- 自己一段、放最後：建索引時會擋住寫卡（不擋讀取），不要讓前面三支函式跟著等。
+begin;
+set local lock_timeout = '3s';
+-- 4. 每日同步要找「美版卡已連到日版卡」的那幾百張，原本照主鍵走過全站的卡。
+create index if not exists tcg_cards_pokemontcg_linked_idx on public.tcg_cards (id) include (canonical_id)
+  where source = 'pokemontcg' and canonical_id not like 'pokemon-pokemontcg-%';
 commit;

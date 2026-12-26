@@ -198,8 +198,6 @@ begin
 end;
 $function$;
 
-drop index if exists public.tcg_cards_pokemontcg_linked_idx;
-
 create or replace FUNCTION public.price_movers(p_days integer DEFAULT 14, p_min numeric DEFAULT 5, p_limit integer DEFAULT 20)
  RETURNS TABLE(direction text, card_id text, variant text, currency text, from_date date, from_amount numeric, to_date date, to_amount numeric, change_percent numeric, name_zh text, name_ja text, card_number text, series_code text, series_name text, image_url text, name_en text)
  LANGUAGE sql
@@ -254,4 +252,10 @@ AS $function$
   order by k.direction desc, abs(k.pct) desc, k.card_id;
 $function$;
 
+commit;
+
+-- 自己一段、放最後：刪索引會短暫擋住讀卡，最多等 1 秒。等不到會報錯，但前面三支函式已經退回；索引留著也不影響內容，稍後再跑一次即可。
+begin;
+set local lock_timeout = '1s';
+drop index if exists public.tcg_cards_pokemontcg_linked_idx;
 commit;
