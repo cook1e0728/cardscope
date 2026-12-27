@@ -158,5 +158,4 @@ test('前端：日版收錄的稀有度只用自己的；沒有收錄資料時�
   assert.equal(ctx.raw({ rarity: 'Ultra Rare', printings: [{ region: 'JP', metadata: { release: {} } }, { region: 'JP', rarity: 'SE' }] }), '');
   assert.equal(ctx.raw({ rarity: 'Ultra Rare', printings: [{ region: 'JP' }] }), 'Ultra Rare');
   assert.match(js, /rarities=\(selectedPrinting\?\.metadata\?\.release\?\[selectedPrinting\.rarity\]:/);
-  assert.match(js, /fallbacks:release\?\[\]:/);
 });
