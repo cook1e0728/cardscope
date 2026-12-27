@@ -24,7 +24,7 @@ import { relatedForCard, resolveCardForRelated } from './providers/card-related.
 import { expandSearchAliasVariants, loadSearchAliases } from './providers/search-aliases.mjs';
 import { didYouMean } from './providers/search-did-you-mean.mjs';
 import { SEARCH_SORTS, limitedScope, searchAcrossDatabases, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortSearchCards, widerScope } from './providers/search-sort.mjs';
-import { anniversaryTerms, buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestLike, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
+import { anniversaryTerms, buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, maySplitSeries, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestLike, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
 import { normalizeProduct } from './providers/products.mjs';
 import { PACK_PRIZE_GAMES, PACK_PRIZE_LIMIT, PACK_PRIZE_WINDOW_DAYS, SERIES_HIT_FETCH, SERIES_HIT_PER_GAME, buildSeriesHits, prizeCards, prizeGameEntry, prizeRow, prizeSeriesCandidates } from './providers/pack-prizes.mjs';
 import { catalogCollectionAllowed, filterAllowedCatalogProviders, imageCollectionAllowed, imageDisplayPolicies, imageRightsAllowDisplay, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './providers/source-policy.mjs';
@@ -1366,7 +1366,7 @@ const handleRequest=async(req,res)=>{
     const buildParsed=(seriesMeta=activeSeries)=>({q:rawQ,name:searchName,rarities,region:regionParam!=='ALL'?null:parsedQuery.region,...(parsedQuery.rarityOnly?{rarityOnly:true}:{}),...(seriesMeta?{series:seriesMeta}:{})});
     let parsed=buildParsed();
     const suggestOnly=url.searchParams.get('fields')==='suggest',slimBody=body=>suggestOnly?suggestBody(body,region):body;
-    const requestedSort=url.searchParams.get('sort')||'',sort=!suggestOnly&&SEARCH_SORTS.has(requestedSort)?requestedSort:'',paging={sort,catalogSeries:suggestOnly?null:catalog.series};
+    const requestedSort=url.searchParams.get('sort')||'',sort=!suggestOnly&&SEARCH_SORTS.has(requestedSort)?requestedSort:'',/* 整份目錄都讀不到時，備援檔的系列不是全部：給空名單，搜到系列就會標成沒查完整 */paging={sort,catalogSeries:suggestOnly?null:catalog.source==='catalog.json'?[]:catalog.series};
     const seriesCacheKey=hasSeriesFeature?`${rawSeries.label}:${seriesIds.join(',')}`:'';
     const searchCacheKey=[regionParam,gameParam||'',noAlias?'noAlias':'',rawQ,searchName,rarities.join(','),parsed.region||'',seriesCacheKey,offset,limit,suggestOnly?'suggest':'',sort].join('|'),cachedSearch=recallSearch(searchCacheKey);if(cachedSearch)return out(200,slimBody(cachedSearch),{...SHORT_CACHE,'Server-Timing':'cache;desc="hit", total;dur=0'});
     // 只有符號（. _ % 之類）或空查詢無從比對卡名：回空結果與提示，不拿備援樣本卡充數。
@@ -1410,6 +1410,8 @@ const handleRequest=async(req,res)=>{
       // 零結果第二層（防誤拆安全網）：若複合系列交集為 0，再以未拆系列的完整字串查一次，確保卡名本身含系列字詞時仍可命中。
       if(total===0&&hasSeriesFeature&&rawQ&&rawQ!==searchName){const retryStarted=performance.now();try{const rawAgain=await searchCatalogDatabase(rawQ,region,limit,{offset,rarities,skipPrintingNumber:suggestOnly,...paging});incomplete||=rawAgain.incomplete;if(rawAgain.total){database=rawAgain;hasDatabaseMatches=true;activeSeries=null;parsed=buildParsed(null);({data,total}=settle(rawAgain))}}catch(error){failed(error);console.error('search raw fallback failed',error.message)}retryMs+=performance.now()-retryStarted}
       const timing=Object.entries({catalog:catalogDoneAt-searchStarted,db:settled.doneAt-searchStarted,...database.timings,...(retryMs?{retry:retryMs}:{}),total:performance.now()-searchStarted}).map(([name,ms])=>`${name};dur=${Math.round(ms)}`).join(', ');
+      // 目錄少了系列：零筆不能當成真的沒有，拆得出系列的查詢也可能拆錯。
+      incomplete||=Boolean(catalog.fallbackReason&&(!database.total||maySplitSeries(parsedQuery)));
       // 零結果第三層：跨區提示（保留系列條件）與「改只搜卡名」建議。
       let suggestion=null,otherRegion=null;
       if(total===0&&regionParam!=='ALL'){try{const all=await searchCatalogDatabase(searchName,'ALL',1,{rarities,seriesIds:hasSeriesFeature?allSeriesIds:[],rarityOnly,skipPrintingNumber:true}),hit=all.cards[0],other=hit&&(hit.region!==region?hit.region:hit.printings?.find(p=>p.region&&p.region!==region)?.region);if(other)otherRegion={region:other}}catch(error){console.error('search region hint failed',error.message)}}

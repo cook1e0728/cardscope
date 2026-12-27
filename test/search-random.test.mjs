@@ -44,7 +44,7 @@ function makeCase(seed, index, { alias = true } = {}) {
   const main = side(rng, 'main', index, words), second = rng.chance(0.9) ? side(rng, 'second', index, words) : null;
   // 上千張的案例一頁 100 張，不然光翻頁就很久。
   const big = main.cards.length + (second?.cards.length || 0) > 1500;
-  return { index, words, rarity, region, q: rarity ? `${word} ${rarity}` : word, sort: rng.pick(SORTS), limit: big ? 100 : rng.pick([24, 48, 48, 48, 100]), fixed: rng.chance(0.4), main, second,
+  return { index, words, rarity, region, q: rarity ? `${word} ${rarity}` : word, sort: rng.pick(SORTS), limit: big ? 100 : rng.pick([24, 48, 48, 48, 100]), fixed: rng.chance(0.4), press: index % 2 ? 'more' : 'retry', main, second,
     fault: rng.chance(0.25) ? { db: rng.pick(['main', 'second']), from: rng.int(1, 12), count: rng.int(1, 3) } : null };
 }
 
@@ -64,9 +64,9 @@ const isSubsequence = (ids, all) => { let at = 0; for (const id of ids) { at = a
 // edge 只有 Worker 有。requests()：這個案例到目前為止對資料庫送了幾次。
 async function check(one, search, { edge = null, requests = null, faulty = false } = {}) {
   const label = `案例 ${one.index} ${JSON.stringify({ q: one.q, sort: one.sort, limit: one.limit, fixed: one.fixed, region: one.region, fault: faulty && one.fault, sizes: [one.main, one.second].map(db => db && [db.series.length, db.cards.length]) })}`;
-  let noticed = false, before = 0;
-  const all = await readAllPages(async params => { before = requests?.() || 0; return search(params); }, { q: one.q, sort: one.sort, limit: one.limit, fixed: one.fixed && !faulty, ...(one.region ? { region: one.region } : {}) }, (offset, body, params) => {
-    if (body.meta.limited || body.meta.partial) noticed = true;
+  let limited = false, before = 0;
+  const all = await readAllPages(async params => { before = requests?.() || 0; return search(params); }, { q: one.q, sort: one.sort, limit: one.limit, fixed: one.fixed && !faulty, press: one.press, ...(one.region ? { region: one.region } : {}) }, (offset, body, params) => {
+    if (body.meta.limited) limited = true;
     if (requests) assert.ok(requests() - before <= 30, `${label}：第 ${offset} 筆那頁查了 ${requests() - before} 次`);
     const sameRequest = url => { const at = new URL(url).searchParams; return ['q', 'offset', 'sort'].every(key => (at.get(key) || '') === (params[key] || '').toLowerCase() || (at.get(key) || '') === (params[key] || '')); };
     if (edge && body.meta.partial) assert.ok(!edge.some(sameRequest), `${label}：不完整的第 ${offset} 筆那頁進了快取`);
@@ -74,11 +74,11 @@ async function check(one, search, { edge = null, requests = null, faulty = false
   const wanted = answerOf(one, all.first.sort);
   assert.equal(new Set(all.ids).size, all.ids.length, `${label}：重複`);
   assert.ok(isSubsequence(all.ids, wanted), `${label}：順序或內容和標準答案不同`);
-  if (!noticed) {
+  // 只有名單超限（limited），或重試了還是沒查完整（partial），才可以少；重試成功後張數必須完整。
+  if (!limited && !all.partial) {
     assert.deepEqual([all.ids.length, all.meta.total], [wanted.length, wanted.length], `${label}：漏卡卻沒有提示`);
     if (!faulty && one.sort && wanted.length && wanted.length <= 100) assert.equal(all.first.sort, one.sort, `${label}：100 張以內一定排得了`);
   }
-  return noticed;
 }
 
 const only = process.env.SEARCH_RANDOM_CASE;

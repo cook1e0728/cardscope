@@ -293,6 +293,7 @@ function searchCountText(total){const shown=currentCardRows.length;return(shown<
     return `<div class="cards-state empty search-empty" role="status"><b>${meta?.limited?t('已列出的系列裡沒有「{q}」的結果',{q:e(q)}):t('找不到「{q}」的結果',{q:e(q)})}</b>${otherRegion}${gameLink}${suggestion&&!meta.suggestions?.length?`<p>${t('試試：')}<button type="button" class="suggest-chip" data-search="${e(suggestion.q)}">${e(suggestion.q)}</button>${suggestReason(suggestion.reason)?`<span class="meta"> ${e(suggestReason(suggestion.reason))}</span>`:''}</p>`:''}<ul><li>${t('只搜卡名，先不加稀有度或版本。')}</li><li>${t('改用日文或英文原名，或卡號寫法（例如 SV6a 090）。')}</li></ul>${recovery}</div>`;
   }
   async function search(again,more,searchOpts){
+    /* 第一頁沒查完整就不算完成的一頁：載入更多和重試都從頭查、整個換掉 */if(more&&activeSearch?.restart)return activeSearch.restart();
     const previous=more?activeSearch:null,illustrator=more?(previous?.illustrator||''):String(searchOpts?.illustrator||'').trim(),q=more?previous?.q:(illustrator?'':String(typeof again==='string'?again:$('q').value).trim()),button=$('loadMore');if(!q&&!illustrator)return;
     if(!more){siteView='';if(game==='all'&&document.body?.dataset)document.body.dataset.view='landing';clearProduct();$('q').value=q||illustrator;const hero=$('heroQ');if(hero&&hero.value!==(q||illustrator))hero.value=q||illustrator}
     const searchState=browse,searchGame=game,searchRegion=$('browseRegion').value,version=++searchRequestVersion,offset=more?previous.offset:0,fromBox=!more&&[document.querySelector?.('.search'),document.getElementById('homeSearch')].some(box=>box?.contains?.(document.activeElement));
@@ -315,7 +316,7 @@ function searchCountText(total){const shown=currentCardRows.length;return(shown<
       if(more){if(redo)setNoticeState('error',partialText,()=>search(null,true),'moreNotice');return}
       showApplied(activeSearch);showGuide(meta);
       const near=window.setBandSearch?.(q||illustrator,meta.seriesTerms?.length?meta.seriesTerms:meta.queryTerms)||{here:0,others:[]},related=near.here,empty=!rows.length;
-      const rerun=partialText&&(()=>search(q,false,searchOpts));
+      const rerun=partialText?()=>search(q,false,searchOpts):null;activeSearch.restart=rerun;
       if(empty&&rerun)setCardDisplayState('error',partialText,rerun);
       else if(empty)$('cards').innerHTML=emptySearchMarkup(q||illustrator,meta);
       const hint=empty?(near.others.length?t('{region}沒有符合的卡；{others}列在上方「搜尋」分頁。',{region:near.label||t('目前版本'),others:near.others.map(([id,count])=>t('{region} {count} 項',{region:rn(id),count})).join('、')}):related?t('卡片沒有符合的結果；相關系列與商品 {n} 項列在上方「搜尋」分頁。',{n:related}):''):related?t('相關系列與商品 {n} 項列在上方「搜尋」分頁。',{n:related}):'';

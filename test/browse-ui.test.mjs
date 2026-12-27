@@ -2,16 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {harness,html,source} from './helpers/page.mjs';
 
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
-const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]).join('\n').split('async function init()')[0];
-function harness(fetch=async()=>({ok:true,json:async()=>({data:[],meta:{hasMore:false}})})){
-  const nodes=new Map();
-  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'all',style:{},classList:{add(){},remove(){}},scrollIntoView(){}});return nodes.get(id)};
-  const context=vm.createContext({document:{getElementById:node},window:{},fetch,console,URLSearchParams});
-  vm.runInContext(source,context);
-  return {run:code=>vm.runInContext(code,context),node,context};
-}
 test('region filter includes matching printings and excludes other versions',()=>{
   const h=harness();h.node('browseRegion').value='TW';
   assert.equal(h.run("regionMatches({region:'JP',printings:[{region:'TW'}]})"),true);

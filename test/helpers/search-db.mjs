@@ -1,6 +1,8 @@
 // 假的 PostgREST：照正式版 search_cards_ranked 的規則回答（系列名命中時只取前 5 個系列、前 100 筆印刷），供搜尋測試與本機畫面實測。
 import { createServer } from 'node:http';
 import { createReadApi } from '../../providers/read-api.mjs';
+import { foldSearch } from '../../providers/search-query.mjs';
+import { openSearch } from './page.mjs';
 import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './test-server.mjs';
 
 const like = pattern => String(pattern).toLowerCase().replace(/^%|%$/g, '').replace(/\\(.)/g, '$1');
@@ -26,11 +28,11 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
   const cardById = new Map(cards.map(card => [card.id, card]));
   const namesOf = new Map(cards.map(card => [card, names(card)]));
   const nameHits = body => { const needles = body.p_patterns.map(like); return cards.filter(card => namesOf.get(card).some(name => needles.some(needle => name.includes(needle)))); };
-  const allowed = (printing, body) => (!body.p_region || printing.region === body.p_region) && (!body.p_rarities || body.p_rarities.includes(String(printing.rarityCode || '').toLowerCase()));
+  const allowed = (printing, body) => (!body.p_region || printing.region === body.p_region) && (!body.p_series_ids || body.p_series_ids.includes(printing.seriesId)) && (!body.p_rarities || body.p_rarities.includes(String(printing.rarityCode || '').toLowerCase()));
 
   function ranked(body) {
     let hits = nameHits(body), matchedBy = hits.length ? 'name' : null, matchedSeries = 0;
-    if (!hits.length) {
+    if (!hits.length && !body.p_series_ids) {
       const seriesHit = series.filter(row => (!body.p_region || row.region === body.p_region) && body.p_patterns.some(pattern => [row.nameZh, row.nameJa, row.nameEn, row.nameKo, row.officialCode].some(value => String(value || '').toLowerCase().includes(like(pattern)))))
         .sort((a, b) => byCode(b.releaseDate || '', a.releaseDate || '') || byCode(a.id, b.id)).slice(0, 5);
       matchedSeries = seriesHit.length;
@@ -39,7 +41,7 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
       hits = [...new Set(rows.map(p => p.cardId))].map(id => cardById.get(id));
       if (hits.length) matchedBy = 'series';
     }
-    const shown = hits.filter(card => (!body.p_region && !body.p_rarities) || card.printings.some(p => allowed(p, body)));
+    const shown = hits.filter(card => (!body.p_region && !body.p_rarities && !body.p_series_ids) || card.printings.some(p => allowed(p, body)));
     const page = shown.slice(body.p_offset || 0, (body.p_offset || 0) + Math.min(body.p_limit, 100));
     return { matchedBy, matchedSeries, matchCount: hits.length, groupCount: shown.length, cards: page.map(card => ({ ...card, hit: true, matchRank: matchedBy === 'series' ? 3 : 1 })) };
   }
@@ -70,6 +72,7 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
       const wanted = new Set(inValues([params.get('or'), params.get('id'), params.get('canonical_id')].join(',')));
       return [cards.filter(card => wanted.has(card.id) || wanted.has(card.canonicalId))];
     }
+    if (path === '/rpc/search_fold_names') return [cards.filter(card => namesOf.get(card).some(name => foldSearch(name).includes(body.p_fold))).slice(0, body.p_limit).map(card => ({ name: card.nameZh }))];
     if (path === '/rpc/search_name_suggestion') return [null];
     return [[]];
   }
@@ -78,14 +81,16 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
 
 // 第二庫逾時放寬到 30 秒：電腦忙的時候不能把慢當成失敗。
 // 同一組測試分別走 Worker（createReadApi）與 server.mjs。run(search, main, second, edge)；edge 是邊緣快取收到的網址（只有 Worker）。
-export async function viaWorker(run, { main, second }) {
+// cold：每個請求都換一個新的 Worker 執行個體（記憶體是空的），翻頁落在別台機器時就是這樣。
+export async function viaWorker(run, { main, second, cold = false }) {
   const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: 'https://second.test', SUPABASE2_SERVICE_KEY: 'x', SUPABASE2_TIMEOUT_MS: '30000' } : {}) }, edge = [];
   const fetchFn = async (url, init = {}) => {
     const target = new URL(url), [payload, status = 200] = (target.host === 'second.test' ? second : main).answer(target.pathname.replace('/rest/v1', ''), target.searchParams, init.body ? JSON.parse(init.body) : null);
     return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
   };
-  const api = createReadApi({ env, fetchFn, edgeCache: { match: async () => undefined, put: async request => { edge.push(request.url); } } });
-  await run(async params => { const url = new URL(`https://x.test/api/search?${new URLSearchParams(params)}`), pending = []; const body = await (await api.handle('search', new Request(url), url, { waitUntil: work => pending.push(work) }, env)).json(); await Promise.all(pending); return body; }, main, second, edge);
+  const start = () => createReadApi({ env, fetchFn, edgeCache: { match: async () => undefined, put: async request => { edge.push(request.url); } } });
+  let api = start();
+  await run(async params => { if (cold) api = start(); const url = new URL(`https://x.test/api/search?${new URLSearchParams(params)}`), pending = []; const body = await (await api.handle('search', new Request(url), url, { waitUntil: work => pending.push(work) }, env)).json(); await Promise.all(pending); return body; }, main, second, edge);
 }
 export async function viaServer(run, { main, second }) {
   const mocks = [main, second].filter(Boolean).map(db => createServer((req, res) => {
@@ -100,27 +105,40 @@ export async function viaServer(run, { main, second }) {
     await run(async params => (await fetch(`${started.baseUrl}/api/search?${new URLSearchParams(params)}`)).json(), main, second);
   } finally { await started?.stop(); await Promise.all(mocks.map(closeHttpServer)); }
 }
-// 照前端的規則翻完每一頁：sort 只在第一頁回報過才帶；帶了排序卻收到沒排的頁，改成不排序從第一頁重取；沒查完整的頁（meta.partial）從同一個位置重試，換掉那一頁，最多 5 次。
-// fixed：不管第一頁怎麼回，每一頁都帶同一個排序（直接呼叫 API 的人會這樣用）。onPage(offset, body, 送出的參數)。
+// 翻完每一頁。平常直接跑 index.html 的 search()，和真正的畫面一樣：press 是遇到「沒查完整」時按哪一個（'more' 載入更多，沒有按鈕就按重試；'retry' 重試），連按 5 次還不完整就停，回傳 partial。
+// fixed：不經過畫面，每一頁都帶同一個排序，沒查完整的那頁重取（直接呼叫 API 的人會這樣用）。onPage(offset, body, 送出的參數)。
 export async function readAllPages(search, params, onPage = () => {}) {
-  const limit = Number(params.limit) || 48;
-  let first = null, meta, rows = [];
-  for (let offset = 0, tries = 0; ;) {
-    const later = offset ? (first.sort ? { sort: first.sort } : {}) : params.sort ? { sort: params.sort } : {};
-    const sent = { q: params.q, ...(params.region ? { region: params.region } : {}), limit: String(limit), offset: String(offset), ...(params.fixed ? (params.sort ? { sort: params.sort } : {}) : later) };
-    const body = await search(sent);
-    meta = body.meta;
-    if (offset && (first.sort || '') !== (meta.sort || '')) {
-      if (params.fixed) throw new Error(`第 ${offset} 筆那頁的排序和第一頁不同`);
-      return { ...await readAllPages(search, { ...params, sort: '' }, onPage), restarted: true };
+  const limit = Number(params.limit) || 48, region = params.region ? { region: params.region } : {};
+  if (params.fixed) {
+    let first = null, rows = [];
+    for (let offset = 0, tries = 0; ;) {
+      const sent = { q: params.q, ...region, limit: String(limit), offset: String(offset), ...(params.sort ? { sort: params.sort } : {}) }, body = await search(sent), { meta } = body;
+      if (offset && (first.sort || '') !== (meta.sort || '')) throw new Error(`第 ${offset} 筆那頁的排序和第一頁不同`);
+      if (!offset) first = meta;
+      await onPage(offset, body, sent);
+      if (meta.partial && tries < 5) { tries += 1; continue; }
+      tries = 0;
+      rows = [...rows, ...body.data];
+      if (!meta.hasMore) return { ids: rows.map(card => card.id), cards: rows, first, meta, partial: Boolean(meta.partial) };
+      offset += limit;
     }
-    if (!offset || !first) first = meta;
-    const kept = rows;
-    rows = [...kept, ...body.data];
-    await onPage(offset, body, sent);
-    if (meta.partial && tries < 5) { tries += 1; rows = kept; continue; }
-    tries = 0;
-    if (!meta.hasMore) return { ids: rows.map(card => card.id), cards: rows, first, meta };
-    offset += limit;
   }
+  let first = null, meta, firstPages = 0, tries = 0;
+  const page = openSearch(async ({ q, sort, offset = '0' }) => {
+    const sent = { q, ...region, limit: String(limit), offset, ...(sort ? { sort } : {}) }, body = await search(sent);
+    ({ meta } = body);
+    if (offset === '0') { first = meta; if (!meta.partial) firstPages += 1; }
+    await onPage(Number(offset), body, sent);
+    return body;
+  });
+  await page.start(params.q, params.sort);
+  for (;;) {
+    if (page.noticed()) {
+      if (tries === 5) break;
+      tries += 1;
+      await (params.press !== 'retry' && page.canLoadMore() ? page.loadMore() : page.retry());
+    } else if (page.canLoadMore()) { tries = 0; await page.loadMore(); }
+    else break;
+  }
+  return { ids: page.ids(), cards: page.rows(), first, meta, partial: page.noticed(), restarted: firstPages > 1 };
 }

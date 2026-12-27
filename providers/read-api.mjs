@@ -57,7 +57,7 @@ import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
 import { didYouMean } from './search-did-you-mean.mjs';
 import { SEARCH_SORTS, limitedScope, searchAcrossDatabases, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortSearchCards, widerScope } from './search-sort.mjs';
-import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
+import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, maySplitSeries, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
@@ -4137,7 +4137,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             ...(seriesMeta ? { series: seriesMeta } : {})
           });
           let parsed = buildParsed();
-          const paging = { sort, catalogSeries: suggestOnly ? null : catalog.series };
+          // 整份目錄都讀不到時，備援檔的系列不是全部：給空名單，搜到系列就會標成沒查完整。
+          const paging = { sort, catalogSeries: suggestOnly ? null : catalog.source === 'catalog.json' ? [] : catalog.series };
           const slimBody = body => (suggestOnly ? suggestBody(body, region) : body);
           const seriesCacheKey = hasSeriesFeature ? `${rawSeries.label}:${seriesIds.join(',')}` : '';
           const searchCacheKey = [regionParam, gameParam || '', noAlias ? 'noAlias' : '', rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : '', sort].join('|');
@@ -4316,7 +4317,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
             const timing = Object.entries({ catalog: catalogDoneAt - searchStarted, db: settled.doneAt - searchStarted, ...database.timings, ...(retryMs ? { retry: retryMs } : {}), total: performance.now() - searchStarted })
               .map(([name, ms]) => `${name};dur=${Math.round(ms)}`).join(', ');
-            incomplete ||= budget.short;
+            // 目錄少了系列：零筆不能當成真的沒有，拆得出系列的查詢也可能拆錯。
+            incomplete ||= budget.short || Boolean(catalog.fallbackReason && (!database.total || maySplitSeries(parsedQuery)));
             let suggestion = null;
             let otherRegion = null;
             if (total === 0 && regionParam !== 'ALL' && !budget.exhausted()) {
