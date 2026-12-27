@@ -10,6 +10,7 @@ const cut = (source, start, end) => {
   return source.slice(from, to);
 };
 const ui = read('ui-enhancements.js');
+const lookV2 = read('look-v2.css');
 
 test('滑過卡片的小視窗：不超出範圍，左右都放不下就不顯示', () => {
   const context = vm.createContext({ GAP: 12 });
@@ -62,4 +63,12 @@ test('導覽：搜尋結果頁都不亮，其他頁照舊', () => {
   assert.deepEqual(lit({ view: 'landing' }), ['home']);
   assert.deepEqual(lit({ view: 'game', side: 'game' }), ['browse']);
   assert.deepEqual(lit({ view: 'collection', side: 'collection' }), ['collection']);
+});
+
+test('短手機收藏與願望單空狀態：縮小插畫與垂直留白，保留 44px CTA', () => {
+  const shortPhone = lookV2.match(/@media\s*\(max-width:400px\)\s*and\s*\(max-height:700px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(shortPhone, /\.coll-empty\{[^}]*gap:8px[^}]*margin:8px auto/);
+  assert.match(shortPhone, /\.coll-empty img\{[^}]*width:72px[^}]*height:72px/);
+  assert.match(lookV2, /\.coll-empty-cta\{[^}]*min-height:var\(--btn-h\)/);
+  assert.match(lookV2, /--btn-h:\s*44px/);
 });
