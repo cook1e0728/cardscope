@@ -280,8 +280,8 @@
       new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
     }
     buildFan();loadFan();
-    // catalog-layout.css 替遊戲頁預留系列列與系列面板的高度；8 秒後仍沒出現就收回，避免留白
-    setTimeout(()=>{root.classList.add('cs-tools-ready');if(!$('#seriesBand'))root.classList.add('cs-no-hold-band');if(!$('#selectedProduct')?.firstChild)root.classList.add('cs-no-hold-panel')},8000);
+    // catalog-layout.css 替遊戲頁預留系列列與系列面板的高度；8 秒後仍沒出現就收回，避免留白。目錄還沒回來時位置照留，卡牆先放骨架；目錄回來、逾時或失敗後由 index.html 放行
+    setTimeout(()=>{if(doc.body.dataset.view==='game'&&!$('#cards')?.firstChild){window.setCardDisplayState?.('loading',window.I18N?.t?.('讀取中…')||'讀取中…');return}root.classList.add('cs-tools-ready');if(!$('#seriesBand'))root.classList.add('cs-no-hold-band');if(!$('#selectedProduct')?.firstChild)root.classList.add('cs-no-hold-panel')},8000);
   }
   ready(()=>{try{init()}catch(e){}});
   window.csPreview1={startTour,closeTour};

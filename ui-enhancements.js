@@ -2321,7 +2321,7 @@ function betaTrendImage(row){const value=betaValue(row,['imageUrl','image_url','
 function betaTrendAmount(value,currency=''){const amount=betaNumber(value);return amount===null?'價格待補':`${currency?e(currency)+' ':''}${amount.toLocaleString()}`}
 function renderPublicTrends(){
   const section=document.getElementById('trendsSection');if(!section)return;
-  section.classList.remove('is-loading');
+  section.classList.remove('is-loading');if(section.late&&typeof trendMeta!=='undefined'&&trendMeta?.failed)return;
   // 讀取失敗不要畫成「沒有資料」
   if(typeof trendMeta!=='undefined'&&trendMeta?.failed){
     section.hidden=false;section.innerHTML=`<div class="trend-empty" role="status"><b>${t('暫時讀不到參考價漲跌資料')}</b><p class="meta">${t('可能是網路或伺服器暫時有問題。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;

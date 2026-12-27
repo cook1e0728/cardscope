@@ -12,13 +12,14 @@
     const section=root.document?.getElementById('eventsSection');if(!section)return;
     const view=root.document.body?.dataset||{},game=view.game&&view.game!=='all'?view.game:null;
     if(view.view!=='market'){section.hidden=true;return}
-    if(!pending&&!section.hidden&&section.querySelector('.rails-retry'))return;
-    if(!pending){section.classList.add('is-loading');section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${t('讀取中…')}</span></div></div>`}
+    if(!section.hidden&&section.querySelector('.rails-retry'))return;
+    if(!pending||section.late){root.marketHold?.hold(section,t('卡牌時事'),ready=>{if(!ready)pending=null;render()});section.classList.add('is-loading');section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${t('讀取中…')}</span></div></div>`}
     section.hidden=!section.innerHTML;
     pending=pending||root.fetch('/api/market-events').then(async r=>r.ok?{ok:true,body:await r.json()}:{ok:false,status:r.status}).catch(()=>({ok:false,status:0}));
-    pending.then(res=>{
-      if(!section.classList.contains('is-loading'))return;
-      section.classList.remove('is-loading');
+    const asked=section.asked=pending;
+    asked.then(res=>{
+      if(!section.late&&!section.classList.contains('is-loading')||root.marketHold&&!root.marketHold.due(section,asked,res?.ok))return;
+      root.marketHold?.settle(section);section.classList.remove('is-loading');
       if(!res?.ok){
         pending=null;
         const msg=res?.status===429?t('查詢太頻繁，請一分鐘後再試。'):t('暫時讀不到卡牌時事資料');

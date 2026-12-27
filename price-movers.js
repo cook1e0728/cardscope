@@ -58,19 +58,41 @@
   }
   root.priceMoversShared={plainName,request,card,image,info,rgbLetter,head};
   // 行情頁由上往下出現：上一塊還在讀，下面的先不顯示（look-v2.css），變長變短都不會把看得到的內容推走。
-  // 滿 8 秒就放行；頁面捲得動時等使用者往下捲才放（下面的本來就在畫面外），免得晚到的空結果又把它們拉上來。
-  const hold=section=>{section.classList.add('is-loading');section.classList.remove('no-hold');clearTimeout(section.holdTimer);const release=()=>section.classList.add('no-hold');section.holdTimer=setTimeout(()=>{if(!root.scrollY&&root.document?.documentElement?.scrollHeight>root.innerHeight)root.addEventListener('scroll',release,{once:true,passive:true});else release()},8000)};
-  const settle=section=>{clearTimeout(section.holdTimer);section.classList.remove('is-loading')};
+  // 滿 8 秒（頁面捲得動時再等使用者往下捲）或按了跳轉鈕就放行：同一刻把這塊換成精簡的重試訊息（section.late），之後高度不變，不會推動下面的。
+  const settle=section=>{clearTimeout(section.holdTimer);if(section.release)root.removeEventListener?.('scroll',section.release);section.release=null;section.late=false;section.classList.remove('is-loading')};
+  const hold=(section,title,retry)=>{
+    settle(section);section.classList.add('is-loading');
+    const release=section.release=()=>{
+      if(root.document?.body?.dataset?.view!=='market'||!section.classList.contains('is-loading'))return;
+      settle(section);section.late=true;
+      section.innerHTML=`${title?`<div class="title"><div><h2>${title}</h2></div></div>`:''}<div class="trend-empty" role="status"><b>${t('這一區讀得比較久')}</b><p class="meta">${t('不影響其他資料，可稍後再試。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
+      // 資料已經到了就直接用，還沒到就重新請求
+      section.querySelector('.rails-retry').addEventListener('click',()=>{const ready=section.late==='ready';section.innerHTML='';retry(ready)},{once:true});
+    };
+    section.holdTimer=setTimeout(()=>{if(!root.scrollY&&root.document?.documentElement?.scrollHeight>root.innerHeight)root.addEventListener('scroll',release,{passive:true});else release()},8000);
+  };
+  // 回應到了能不能畫：重試後舊請求的回應不算；已經放行的，只有還在畫面下方才換上；其他位置會推動看得到的內容（在上方也算，補捲動位置 CLS 照算），留著等使用者按重試或跳回來。
+  const due=(section,asked,ok)=>{
+    if(section.asked!==asked)return false;
+    if(!section.late)return true;
+    if(!ok)return false;
+    section.late='ready';
+    return section.getBoundingClientRect().top>=root.innerHeight;
+  };
+  root.marketHold={hold,settle,due};
   // 重試後把焦點帶回來；使用者已經移到別處就不搶
   const refocus=target=>{const at=root.document?.activeElement;if(!at||at===root.document.body)target?.focus?.({preventScroll:true})};
+  const retryMovers=section=>ready=>{if(!ready)pending=null;section.late=false;root.renderPriceMovers(section).then(()=>refocus(section))};
   root.renderPriceMovers=section=>{
     section.hidden=false;section.classList.add('price-movers');
     // 看有沒有真的榜單，不看是不是空的：遊々亭的舊榜會先寫進來
-    if(!section.innerHTML.includes('movers-cols')){
-      hold(section);
+    if(!section.late&&!section.innerHTML.includes('movers-cols')){
+      hold(section,'',retryMovers(section));
       section.innerHTML=`<div class="trend-empty" role="status"><b>${t('正在讀取參考價漲跌資料…')}</b></div>`;
     }
-    return request().then(body=>{
+    const asked=section.asked=request();
+    return asked.then(body=>{
+      if(!due(section,asked,!body?.failed))return;
       const up=body?.data?.up||[],down=body?.data?.down||[],meta=body?.meta||{};
       settle(section);
       if(body?.failed){
@@ -140,11 +162,12 @@
     if(root.document.body?.dataset?.view!=='market'){section.hidden=true;return}
     // 目錄回來會再畫一次頁面：失敗訊息留著等人按重試，不自己變回讀取中；離開行情頁再回來才重抓
     if(!section.hidden&&section.querySelector('.rails-retry'))return;
-    section.hidden=false;if(west?.classList?.contains('is-loading')&&!west.holdTimer)hold(west);
-    if(!section.innerHTML||!shopPending){hold(section);section.innerHTML=shopHead(t('讀取中…'))}
+    section.hidden=false;if(west?.classList?.contains('is-loading')&&!west.holdTimer)hold(west,'',retryMovers(west));
+    if(!section.innerHTML||!shopPending||section.late){hold(section,t('鞋店行情排行'),ready=>{if(!ready)shopPending=null;root.renderShopRank().then(()=>refocus(section))});section.innerHTML=shopHead(t('讀取中…'))}
     shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>({data:body.data})).catch(()=>({failed:true}));
-    return shopPending.then(({data,failed})=>{
-      if(!section.classList.contains('is-loading'))return;
+    const asked=section.asked=shopPending;
+    return asked.then(({data,failed})=>{
+      if(!section.late&&!section.classList.contains('is-loading')||!due(section,asked,data))return;
       settle(section);
       if(data)return drawShopRank(section,data);
       shopPending=null;
@@ -154,7 +177,7 @@
   };
   // 標題旁的切換：跳到對應區塊，亮起的是目前看到的那一區。兩種行情各自標來源，不混在一起。
   const jumps=[...root.document?.querySelectorAll?.('[data-market-jump]')||[]];
-  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));/* 還在等上一塊就先放行，才跳得到 */root.document.getElementById('shopRankSection')?.classList.add('no-hold');(root.scrollToTarget||root.scrollBelowHeader)(target);target.focus({preventScroll:true})}));
+  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));/* 還在等上一塊就先放行，才跳得到 */if(target===west)root.document.getElementById('shopRankSection')?.release?.();/* 晚到的資料已經在手上：按了就換上 */if(target.late==='ready')target.querySelector('.rails-retry')?.click();(root.scrollToTarget||root.scrollBelowHeader)(target);target.focus({preventScroll:true})}));
   if(jumps.length&&west&&typeof IntersectionObserver==='function')new IntersectionObserver(([entry])=>{
     const on=entry.boundingClientRect.height>0&&entry.boundingClientRect.top<root.innerHeight/2;
     jumps.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.marketJump===west.id)===on)));

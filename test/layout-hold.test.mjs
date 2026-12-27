@@ -4,21 +4,21 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
 // 行情頁與卡牆的版面位移（CLS）：由上往下出現、首繪預留、各種結果都要收乾淨。
-const [html, movers, events, layout, v2, archive, ui] = await Promise.all(['index.html', 'price-movers.js', 'market-events.js', 'catalog-layout.css', 'look-v2.css', 'look-archive.css', 'ui-enhancements.js'].map(path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')));
+const [html, movers, events, layout, v2, archive, ui, showcase] = await Promise.all(['index.html', 'price-movers.js', 'market-events.js', 'catalog-layout.css', 'look-v2.css', 'look-archive.css', 'ui-enhancements.js', 'look-showcase.js'].map(path => readFile(new URL(`../${path}`, import.meta.url), 'utf8')));
 const flush = async () => { for (let i = 0; i < 6; i++) await new Promise(setImmediate) };
 const ok = data => ({ ok: true, json: async () => data });
 
 function element(...names) {
   const set = new Set(names), retry = { addEventListener(_, fn) { this.click = fn } };
   return {
-    hidden: false, innerHTML: '', retry, focused: 0, focus() { this.focused++ }, querySelectorAll: () => [],
+    hidden: false, innerHTML: '', retry, box: { top: 100, bottom: 300 }, getBoundingClientRect() { return this.box }, focused: 0, focus() { this.focused++ }, querySelectorAll: () => [],
     classList: { add: x => set.add(x), remove: x => set.delete(x), contains: x => set.has(x), toggle: (x, on) => (on ? set.add(x) : set.delete(x)) },
     querySelector(sel) { return sel === '.rails-retry' && this.innerHTML.includes('rails-retry') ? retry : null },
   };
 }
 function page(source, reply) {
   const nodes = { shopRankSection: element('is-loading'), trendsSection: element('is-loading'), eventsSection: element('is-loading') }, timers = [], calls = [];
-  const body = { dataset: { view: 'market', game: 'all' } }, document = { body, activeElement: body, getElementById: id => nodes[id], querySelectorAll: () => [] };
+  const body = { dataset: { view: 'market', game: 'all' } }, document = { body, activeElement: body, getElementById: id => nodes[id], querySelector: () => null, querySelectorAll: () => [] };
   const fetch = async url => { calls.push(url); return reply(url, calls.length) }, window = { document, fetch, innerHeight: 800 };
   vm.runInNewContext(source, { window, document, fetch, setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length }, clearTimeout: id => { if (timers[id - 1]) timers[id - 1].fn = () => {} } });
   return { ...nodes, window, document, body, timers, calls };
@@ -65,24 +65,58 @@ test('漲跌榜：舊榜殘留照樣換成讀取中；有榜、沒榜、失敗�
   assert.match((await run(async () => ({ ok: false, status: 429 }), 'landing')).trendsSection.innerHTML, /rails-retry/);
 });
 
-test('上一塊超過 8 秒沒回來就放行下面的；重試時重新計時，使用者移到別處就不搶焦點', async () => {
+const fire = (p, ms = 8000) => p.timers.filter(x => x.ms === ms).forEach(x => x.fn());
+const RANK = { data: { collectedAt: '2026-12-25', games: { pokemon: { high: [{ id: 'x', no: '1', a: 100 }] } } } };
+
+test('上一塊超過 8 秒沒回來：同一刻換成精簡的重試訊息再放行；重試時重新計時，使用者移到別處就不搶焦點', async () => {
   let answer; const p = page(movers, () => new Promise((_, no) => { answer = no }));
-  const timers = p.timers.filter(x => x.ms === 8000); assert.equal(timers.length, 2, '排行與漲跌榜各自計時');
-  assert.ok(!p.shopRankSection.classList.contains('no-hold')); timers.forEach(x => x.fn());
-  assert.ok(isLoading(p.shopRankSection) && p.shopRankSection.classList.contains('no-hold'));
-  answer(new Error('down')); await flush();
-  assert.match(p.shopRankSection.innerHTML, /rails-retry/); assert.ok(!isLoading(p.shopRankSection));
+  assert.equal(p.timers.filter(x => x.ms === 8000).length, 2, '排行與漲跌榜各自計時');
+  assert.ok(isLoading(p.shopRankSection)); fire(p);
+  assert.match(p.shopRankSection.innerHTML, /讀得比較久[\s\S]*rails-retry/); assert.ok(!isLoading(p.shopRankSection), '放行時就定下高度，不再佔一整屏');
   p.window.renderShopRank(); assert.equal(p.calls.length, 1, '重畫頁面不會自己重抓');
-  p.shopRankSection.retry.click(); assert.ok(isLoading(p.shopRankSection) && !p.shopRankSection.classList.contains('no-hold'));
+  p.shopRankSection.retry.click(); assert.ok(isLoading(p.shopRankSection)); assert.equal(p.calls.length, 2);
   p.document.activeElement = {}; answer(new Error('down')); await flush(); assert.equal(p.shopRankSection.focused, 0);
+  assert.match(p.shopRankSection.innerHTML, /暫時讀不到/);
   p.document.activeElement = p.body; p.shopRankSection.retry.click(); answer(new Error('down')); await flush(); assert.equal(p.shopRankSection.focused, 1);
 });
 
-test('滿 8 秒但頁面捲得動：等使用者往下捲才放行', () => {
-  const p = page(movers, () => new Promise(() => {})), waiting = [];
-  p.document.documentElement = { scrollHeight: 1600 }; p.window.scrollY = 0; p.window.addEventListener = (type, fn) => { assert.equal(type, 'scroll'); waiting.push(fn) };
-  p.timers.filter(x => x.ms === 8000).forEach(x => x.fn());
-  assert.ok(!p.shopRankSection.classList.contains('no-hold')); waiting.forEach(fn => fn()); assert.ok(p.shopRankSection.classList.contains('no-hold'));
+test('放行後才到的排行：看得到就不換，按重試立刻用；還在畫面下方就直接換上', async () => {
+  for (const [box, shown] of [[{ top: 100, bottom: 300 }, false], [{ top: -400, bottom: -200 }, false], [{ top: 900, bottom: 1100 }, true]]) {
+    let answer; const p = page(movers, () => new Promise(yes => { answer = yes })); fire(p); p.shopRankSection.box = box;
+    answer(ok(RANK)); await flush();
+    assert.equal(p.shopRankSection.innerHTML.includes('class="shop-rank"'), shown);
+    if (!shown) { p.shopRankSection.retry.click(); await flush(); assert.equal(p.calls.length, 1, '資料已經到了，不用重抓'); assert.match(p.shopRankSection.innerHTML, /class="shop-rank"/) }
+  }
+});
+
+test('重試後，舊請求晚到的失敗或資料都不算', async () => {
+  const answers = [], p = page(movers, () => new Promise((yes, no) => answers.push({ yes, no }))); fire(p);
+  p.shopRankSection.retry.click(); answers[0].no(new Error('old')); await flush();
+  assert.ok(isLoading(p.shopRankSection)); answers[1].yes(ok(RANK)); await flush();
+  assert.match(p.shopRankSection.innerHTML, /class="shop-rank"/); fire(p); assert.match(p.shopRankSection.innerHTML, /class="shop-rank"/, '計時器已清掉');
+});
+
+test('漲跌榜放行後才輪到它請求或晚到，都不會自己變回讀取中', async () => {
+  let answer; const p = page(movers, url => (url.includes('price-movers') ? new Promise(yes => { answer = yes }) : new Promise(() => {}))); fire(p);
+  const done = p.window.renderPriceMovers(p.trendsSection); assert.ok(!isLoading(p.trendsSection));
+  answer(ok({ data: { up: [], down: [] } })); await done; assert.match(p.trendsSection.innerHTML, /讀得比較久/);
+  p.trendsSection.retry.click(); await flush(); assert.match(p.trendsSection.innerHTML, /目前沒有近期的參考價漲跌資料/);
+});
+
+test('滿 8 秒但頁面捲得動：等使用者往下捲才放行；離開行情頁時捲動不算，放行後不留監聽', () => {
+  const p = page(movers, () => new Promise(() => {})), waiting = new Set();
+  p.document.documentElement = { scrollHeight: 1600 }; p.window.scrollY = 0;
+  p.window.addEventListener = (type, fn) => { assert.equal(type, 'scroll'); waiting.add(fn) }; p.window.removeEventListener = (_, fn) => waiting.delete(fn);
+  const scroll = () => [...waiting].forEach(fn => fn());
+  fire(p); assert.ok(isLoading(p.shopRankSection)); assert.equal(waiting.size, 2);
+  p.body.dataset.view = 'landing'; scroll(); assert.ok(isLoading(p.shopRankSection));
+  p.body.dataset.view = 'market'; scroll(); assert.ok(!isLoading(p.shopRankSection)); assert.equal(waiting.size, 0);
+});
+
+test('時事也會放行：很久沒回來就給重試，頁尾不會一直藏著；重試後照常畫出', async () => {
+  let n = 0; const p = page(`${movers}\n${events}`, url => (url.includes('events') && ++n > 1 ? ok({ data: [{ date: '2026-12-01', game: 'pokemon', title: '新彈', source: 's' }] }) : new Promise(() => {})));
+  fire(p); assert.match(p.eventsSection.innerHTML, /讀得比較久/); assert.ok(!isLoading(p.eventsSection));
+  p.eventsSection.retry.click(); await flush(); assert.match(p.eventsSection.innerHTML, /新彈/);
 });
 
 test('首繪就有行情三塊與載入狀態，上一塊沒定案前下面的不排進版面', () => {
@@ -91,7 +125,7 @@ test('首繪就有行情三塊與載入狀態，上一塊沒定案前下面的�
     assert.match(tag, /is-loading/); assert.doesNotMatch(tag, / hidden/);
   }
   assert.match(v2, /:is\(#shopRankSection,#trendsSection\)\.is-loading\{min-height:100dvh\}/);
-  assert.match(v2, /#shopRankSection\.is-loading:not\(\.no-hold\)~#trendsSection,/);
+  assert.match(v2, /#shopRankSection\.is-loading~#trendsSection,/);
   assert.match(v2, /#main:has\(>:is\(#shopRankSection,#trendsSection,#eventsSection\)\.is-loading\) \.brand-footer\{display:none\}/);
   assert.match(v2, /320px;grid-template-rows:auto auto 1fr;/, '時事欄較高時左欄兩塊之間不留空白');
   assert.doesNotMatch(v2, /\.shop-rank\{min-height:380px\}/, '只有一兩張卡時不留空白');
@@ -102,6 +136,8 @@ test('卡牆：首繪照實際尺寸預留，沒有系列框的頁面一開始�
   const boot = html.match(/<script id="wallHold">([^]*?)<\/script>/)[1];
   const held = search => { let on = true; vm.runInNewContext(boot, { location: { search }, document: { documentElement: { classList: { add: x => { if (x === 'cs-no-hold-panel') on = false } } } } }); return on };
   assert.deepEqual(['?game=pokemon', '?game=pokemon&series=x', '?game=pokemon&view=all', '?game=pokemon&q=x'].map(held), [true, true, false, false]);
+  assert.match(showcase, /dataset\.view==='game'&&!\$\('#cards'\)\?\.firstChild\)\{window\.setCardDisplayState\?\.\('loading'[^\n]*return\}/, '目錄還沒回來時不撤預留，改放骨架');
+  assert.match(html, /get\('\/api\/catalog',fetchTimeoutOpts\(\)\)/, '目錄不會無限等');
   assert.match(html, /function clearProduct\(\)\{[^\n]*classList\?\.add\('cs-no-hold-panel'\)\}/);
   assert.match(layout, /#cardTools:not\(:has\(#cardToolRow\)\)\{box-sizing:border-box;height:44px/);
   assert.doesNotMatch(layout, /#cardTools\{min-height:(?:249|329)px|#cards\{min-height:/);
