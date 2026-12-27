@@ -157,12 +157,12 @@ function wall(catalogLoad) {
   return { context, root, log, nodes, run: code => vm.runInContext(code, context) };
 }
 
-test('目錄還在路上就點遊戲：先放骨架並重新預留，不載全部卡片；失敗後才點就退回全部卡片', async () => {
+test('目錄還在路上就點遊戲：先放骨架並重新預留，不載全部卡片；失敗過就重新載入，不退回全部卡片', async () => {
   const w = wall('loading'); await w.run("loadGameCards('pokemon')");
   assert.deepEqual(w.log, ['loading']); assert.ok(!w.root.has('cs-no-hold-panel')); assert.equal(w.nodes.selectedProduct.innerHTML, '');
   w.context.window.catalogLoad = 'ready'; w.context.C.series.push({ id: 'a', game: 'pokemon' }); await w.run("loadGameCards('pokemon')");
   assert.deepEqual(w.log, ['loading', 'latest']);
-  const down = wall('error'); await down.run("loadGameCards('pokemon')"); assert.deepEqual(down.log, ['all']);
+  const down = wall('error'); down.context.window.reloadCatalog = () => { down.log.push('reload'); down.context.window.catalogLoad = 'loading' }; await down.run("loadGameCards('pokemon')"); assert.deepEqual(down.log, ['reload', 'loading']);
   const all = wall('loading'); await all.run("loadGameCards('pokemon',{all:true})"); assert.deepEqual(all.log, ['all'], '使用者要的全部卡片不用等目錄');
 });
 
@@ -170,6 +170,7 @@ test('目錄晚到：使用者已經選了系列、商品或全部卡片就只�
   for (const [browse, expected] of [[{}, 'render'], [{ all: true }, 'channels'], [{ seriesId: 'b' }, 'channels'], [{ product: {} }, 'channels']]) {
     const w = wall('loading'); w.context.browse = browse; w.run('catalogArrived()'); assert.deepEqual(w.log, [expected]);
   }
+  const held = wall('loading'); held.context.window.catalogHeld = () => true; held.run('catalogArrived()'); assert.deepEqual(held.log, [], '還原中的頁面由 navigation-state.js 開系列，不先開預設的再換掉');
 });
 
 test('手機的選系列抽屜在遊戲頁固定高度：開著時目錄晚到不會長高', () => {
@@ -178,4 +179,10 @@ test('手機的選系列抽屜在遊戲頁固定高度：開著時目錄晚到�
 
 test('目錄失敗比頁面腳本先到：等腳本就緒才顯示錯誤，頁尾不會露出來又被推走', () => {
   assert.match(html, /\.catch\(async error=>\{[^\n]*?readyState==='loading'\)await new Promise\([^\n]*?'DOMContentLoaded'[^\n]*?catalogLoad='error'/);
+});
+
+test('目錄失敗的提示浮在頁面下方，不插進版面把整頁往下推；下一個提示恢復原本位置', () => {
+  assert.match(html, /setNoticeState\(kind,text,retry\);[^\n]*?\$\('notice'\)\.dataset\.float=''/);
+  assert.match(html, /notice\.dataset\.state=kind;delete notice\.dataset\.float;/);
+  assert.match(layout, /\.notice:is\(\[data-state="loading"\],\[data-float\]\)\{position:fixed/);
 });

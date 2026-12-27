@@ -577,3 +577,65 @@ test('等目錄時關掉分享連結開的卡：網址拿掉 card，目錄到了
   h.run(GAMES); await ticks();
   assert.equal(h.nodes.get('modal').classList.contains('open'), false); assert.equal(new URLSearchParams(h.context.location.search).has('card'), false);
 });
+
+test('全部卡片、搜尋、首頁等目錄時，點行情也立刻換頁', async () => {
+  for (const search of ['?game=pokemon&view=all', '?game=pokemon&q=luffy', '']) {
+    const h = navigationHarness(search, [], []); h.context.search = async () => {};
+    await h.flush(); await h.context.openView('market');
+    assert.deepEqual([h.context.chooseCalls, h.context.siteView], [['all'], 'market'], search);
+    h.run(GAMES); await ticks(); assert.deepEqual(h.context.chooseCalls, ['all'], '目錄晚到不拉回來');
+  }
+});
+
+test('目錄沒到或失敗時按上一頁回遊戲頁：立刻換過去，目錄到了才開系列，網址不丟系列', async () => {
+  for (const catalogLoad of ['loading', 'error']) {
+    const h = navigationHarness('?view=market', [], []); h.context.catalogLoad = catalogLoad;
+    await h.flush(); h.setSearch('?game=pokemon&region=JP&series=sv4a'); h.dispatchPopstate(); await h.flush();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon'], '先換過去'); assert.equal(h.context.catalogHeld(), true, '預設系列先不要開');
+    h.run(GAMES); await ticks();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon', 'pokemon']); assert.equal(h.context.catalogHeld(), false);
+    assert.equal(h.context.cardscopeEntry.series, 'sv4a');
+  }
+});
+
+test('等目錄時使用者開全部卡片：寫進網址，還原作廢，目錄晚到不蓋掉', async () => {
+  const h = navigationHarness('?view=market', [], []); h.context.catalogLoad = 'loading';
+  await h.flush(); h.setSearch('?game=pokemon&region=JP'); h.dispatchPopstate(); await h.flush();
+  h.run('browse.all=true'); h.dispatchDocument('cardscope:browse', { type: 'cardscope:browse', detail: { push: true } });
+  const url = h.context.location.search; assert.match(url, /view=all/); assert.equal(h.context.catalogHeld(), false);
+  h.run(GAMES); await ticks();
+  assert.deepEqual(h.context.chooseCalls, ['pokemon']); assert.equal(h.context.location.search, url);
+});
+
+test('等目錄時換版本或排序：立刻寫進網址，目錄到了照使用者選的開，原本的網址不蓋回來', async () => {
+  const change = async (h, id, value) => { h.nodes.get(id).value = value; h.nodes.get(id).dispatchEvent({ type: 'change' }); await h.flush(); };
+  for (const search of ['?game=pokemon&region=JP&series=sv4a', '?game=pokemon&region=JP&view=all']) {
+    const h = navigationHarness(search, [], []); h.context.catalogLoad = 'loading'; h.context.game = 'all'; // 第一次載入：index.html 還沒設遊戲
+    await h.flush(); await change(h, 'browseRegion', 'US');
+    const params = new URLSearchParams(h.context.location.search);
+    assert.deepEqual([params.get('game'), params.get('region'), params.has('series')], ['pokemon', 'US', false]);
+    assert.deepEqual(h.context.chooseCalls, ['pokemon'], '卡牆放回骨架'); assert.equal(h.context.catalogHeld(), true);
+    h.run(GAMES); await ticks();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon', 'pokemon']); assert.equal(h.nodes.get('browseRegion').value, 'US');
+  }
+  const sorted = navigationHarness('?game=pokemon&region=JP&series=sv4a', [], []); sorted.context.catalogLoad = 'loading';
+  await sorted.flush(); await change(sorted, 'cardSort', 'price-desc'); sorted.run(GAMES); await ticks();
+  assert.equal(sorted.context.cardFilters.sort, 'price-desc'); assert.equal(sorted.context.cardscopeEntry.series, 'sv4a');
+  const searching = navigationHarness('?q=luffy', [], []); let searches = 0; searching.context.search = async () => { searches++ };
+  await searching.flush(); await change(searching, 'priceFilter', 'priced'); searching.run(GAMES); await ticks();
+  assert.equal(searches, 1, '網址上的搜尋照常執行'); assert.equal(searching.context.cardFilters.price, 'priced');
+});
+
+test('等目錄時開卡：網址記下這張卡，目錄到了不關掉也不重開；關掉就退回上一步', async () => {
+  const h = navigationHarness('', [], []);
+  await h.flush(); await h.context.openCard('pk-9', {});
+  assert.equal(h.context.location.search, '?card=pk-9'); assert.equal(h.context.history.state.cardEntry, true);
+  h.run(GAMES); await ticks();
+  assert.deepEqual(h.context.openCalls, ['pk-9']); assert.equal(h.nodes.get('modal').classList.contains('open'), true); assert.equal(h.context.location.search, '?card=pk-9');
+
+  const closed = navigationHarness('', [], []);
+  await closed.flush(); await closed.context.openCard('pk-9', {}); closed.nodes.get('close').dispatchEvent({ type: 'click' });
+  assert.equal(closed.historyCalls.at(-1).method, 'back');
+  closed.setSearch(''); closed.run(GAMES); await ticks();
+  assert.equal(closed.nodes.get('modal').classList.contains('open'), false); assert.equal(closed.context.location.search, '');
+});

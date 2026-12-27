@@ -4456,7 +4456,7 @@ html.look-clean[data-theme="dark"] body[data-view] :is(.fab-bar .nav-badge,heade
   html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_){padding:0 18px;font-size:15px}
   html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:24px;height:24px}
   html.look-clean body[data-view="landing"]{padding-bottom:80px}
-  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:76px}
+  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice:is([data-state="loading"],[data-float])):not(#_#_){bottom:76px}
 }
 /* 窄桌機與平板的頂欄放不下大圖示和張數：圖示用原尺寸 16px，把寬度留給搜尋框 */
 @media (min-width:761px) and (max-width:1099px){html.look-clean body[data-view] header.top .nav .px-ic{width:16px;height:16px}html.look-clean body[data-view] header.top .nav .nav-badge:not(#_#_):not(#_#_):not(#_#_){display:none}}
