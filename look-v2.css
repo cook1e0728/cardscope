@@ -326,6 +326,8 @@ html.look-clean :is(body[data-view="game"],body[data-side="results"]) :is(#hero,
 /* ---- sheet：≤760px，從底部拉起 ---- */
 @media (max-width:760px){
   #sideNav{display:flex;left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(86dvh,680px);border-radius:18px 18px 0 0;transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom)}
+  /* 遊戲頁的系列很多，本來就會撐到上限；先固定，開著時目錄晚到才不會長高 */
+  body[data-view="game"] #sideNav{height:min(86dvh,680px)}
   #sideNav.open{transform:none}
   #sideNav .side-head{position:relative;padding-top:12px}
   #sideNav .side-head:before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--v2-line)}

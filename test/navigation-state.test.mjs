@@ -410,7 +410,7 @@ test('慢網下還原還在等目錄時使用者先搜尋：不重畫首頁、�
   assert.equal(h.context.chooseCalls.length,0,'restore must not re-render the landing over the results');
   assert.equal(h.nodes.get('q').value,'皮卡丘');
   assert.equal(new URLSearchParams(h.context.location.search).get('q'),'皮卡丘');
-  assert.match(html,/if\(activeSearch\?\.state===browse&&activeSearch\.game===game\)\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
+  assert.match(html,/function catalogArrived\(\)\{if\(activeSearch\?\.state===browse&&activeSearch\.game===game\|\|[^\n]*\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
 });
 
 // ---- 返回鍵：先寫歷史再載入 ----
@@ -521,4 +521,59 @@ test('換頁途中又搜尋：之後的捲動位置照樣記得住', async () =>
   h.context.scrollY = 512; h.historyCalls.length = 0;
   await h.run("window.choose('pokemon')");
   assert.equal(h.historyCalls[0].state.scrollY, 512);
+});
+
+// ---- 目錄很慢：預設系列要等目錄，不能靠固定秒數先切成全部卡片 ----
+const later = (h, ms) => h.run(`{const now=Date.now;Date.now=()=>now()+${ms}}`);
+const ticks = () => new Promise(resolve => setTimeout(resolve, 120));
+const GAMES = "C.games.push({id:'pokemon',nameZh:'寶可夢'})";
+
+test('遊戲頁等目錄：超過 10 秒、甚至失敗後很久才重試成功，都不先切成全部卡片，目錄到了只載一次', async () => {
+  for (const search of ['?game=pokemon&region=JP', '?game=pokemon&series=sv4a']) {
+    const h = navigationHarness(search, [], []);
+    await h.flush(); later(h, 60000); await ticks();
+    assert.deepEqual(h.context.chooseCalls, [], search);
+    assert.equal(h.context.location.search, search, '網址不能自己加上 view=all');
+    h.run(GAMES); await ticks();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon']);
+  }
+});
+
+test('不需要系列的網址（全部卡片、搜尋、首頁）照舊最多等 10 秒', async () => {
+  for (const search of ['?game=pokemon&view=all', '?game=pokemon&q=luffy', '?view=market']) {
+    const h = navigationHarness(search, [], []); h.context.search = async () => {};
+    await h.flush(); later(h, 11000); await ticks();
+    assert.equal(h.context.chooseCalls.length, 1, search);
+  }
+});
+
+test('遊戲頁等目錄時導覽不鎖住：換頁、搜尋、換遊戲都以使用者為準，目錄晚到也不拉回來', async () => {
+  const away = navigationHarness('?game=pokemon', [], []);
+  await away.flush(); const opened = away.context.openView('collection'); await opened;
+  assert.deepEqual(away.context.chooseCalls, ['all']); assert.equal(away.context.siteView, 'collection');
+  away.run(GAMES); await ticks(); assert.deepEqual(away.context.chooseCalls, ['all']);
+  for (const view of ['market', '']) {
+    const h = navigationHarness('?game=pokemon', [], []);
+    await h.flush(); h.context.openView(view); await h.flush(); await h.flush();
+    assert.deepEqual(h.context.chooseCalls, ['all'], `「${view || '首頁'}」不需要目錄，點了就換`); assert.equal(h.context.siteView, view);
+  }
+
+  const searched = navigationHarness('?game=pokemon', [], []);
+  await searched.flush(); searched.run("var activeSearch={q:'皮卡丘',illustrator:'',game,state:browse}"); searched.nodes.get('q').value = '皮卡丘';
+  await ticks(); assert.equal(new URLSearchParams(searched.context.location.search).get('q'), '皮卡丘', '不用等目錄就寫進網址');
+  searched.run(GAMES); await ticks(); assert.deepEqual(searched.context.chooseCalls, []);
+
+  const tapped = navigationHarness('?game=pokemon', [], []);
+  await tapped.flush(); await tapped.run("window.choose('onepiece')"); tapped.run(GAMES); await ticks();
+  assert.deepEqual(tapped.context.chooseCalls, ['onepiece']);
+});
+
+test('等目錄時關掉分享連結開的卡：網址拿掉 card，目錄到了不再打開', async () => {
+  const h = navigationHarness('?game=pokemon&series=sv4a&card=pk-1', [], []);
+  await h.flush(); assert.deepEqual(h.context.openCalls, ['pk-1']);
+  h.nodes.get('close').dispatchEvent({ type: 'click' });
+  assert.equal(h.nodes.get('modal').classList.contains('open'), false);
+  assert.equal(h.context.location.search, '?game=pokemon&series=sv4a');
+  h.run(GAMES); await ticks();
+  assert.equal(h.nodes.get('modal').classList.contains('open'), false); assert.equal(new URLSearchParams(h.context.location.search).has('card'), false);
 });

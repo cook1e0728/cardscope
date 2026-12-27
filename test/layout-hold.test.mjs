@@ -136,7 +136,7 @@ test('卡牆：首繪照實際尺寸預留，沒有系列框的頁面一開始�
   const boot = html.match(/<script id="wallHold">([^]*?)<\/script>/)[1];
   const held = search => { let on = true; vm.runInNewContext(boot, { location: { search }, document: { documentElement: { classList: { add: x => { if (x === 'cs-no-hold-panel') on = false } } } } }); return on };
   assert.deepEqual(['?game=pokemon', '?game=pokemon&series=x', '?game=pokemon&view=all', '?game=pokemon&q=x'].map(held), [true, true, false, false]);
-  assert.match(showcase, /dataset\.view==='game'&&!\$\('#cards'\)\?\.firstChild\)\{window\.setCardDisplayState\?\.\('loading'[^\n]*return\}/, '目錄還沒回來時不撤預留，改放骨架');
+  assert.match(showcase, /dataset\.view==='game'&&window\.catalogLoad!=='ready'\)\{if\(!\$\('#cards'\)\?\.firstChild\)window\.setCardDisplayState\?\.\('loading'[^\n]*return\}/, '目錄還沒回來時不撤預留，改放骨架');
   assert.match(html, /get\('\/api\/catalog',fetchTimeoutOpts\(\)\)/, '目錄不會無限等');
   assert.match(html, /function clearProduct\(\)\{[^\n]*classList\?\.add\('cs-no-hold-panel'\)\}/);
   assert.match(layout, /#cardTools:not\(:has\(#cardToolRow\)\)\{box-sizing:border-box;height:44px/);
@@ -145,4 +145,37 @@ test('卡牆：首繪照實際尺寸預留，沒有系列框的頁面一開始�
   assert.doesNotMatch(archive, /#cardsSection>\.title\{min-height:0/, '別再蓋掉預留高度');
   assert.doesNotMatch(layout, /:has\([^{]*:has\(/, ':has 不能包 :has，整條規則會失效');
   assert.match(layout, /#main:has\(#cards:empty,#cards>\.sk-card\) :is\(\.feature-tour,\.brand-footer\)\{display:none\}/);
+});
+
+function wall(catalogLoad) {
+  const root = new Set(['cs-no-hold-panel']), log = [], nodes = { loadMore: { style: {} }, selectedProduct: { innerHTML: '舊系列' } };
+  const cut = (from, to) => { const at = html.indexOf(from); return html.slice(at, html.indexOf(to, at)) };
+  const context = vm.createContext({ window: { catalogLoad, openLatestSeries: async () => { log.push('latest'); return true } }, document: { documentElement: { classList: { add: x => root.add(x), remove: x => root.delete(x) } } }, $: id => nodes[id], t: x => x,
+    C: { series: [] }, game: 'pokemon', browse: {}, clearProduct() { context.browse = {}; root.add('cs-no-hold-panel') }, setCardDisplayState: kind => log.push(kind), loadCardsPage: async () => log.push(context.browse.all ? 'all' : `series ${context.browse.seriesId}`), announceBrowse() {},
+    render: () => log.push('render'), channels: () => log.push('channels'), productCategories() {}, series() {}, activeSearch: null });
+  vm.runInContext(cut('const hasCatalogSeries=', '// Heading and mode button') + cut('function catalogArrived(', '\n'), context);
+  return { context, root, log, nodes, run: code => vm.runInContext(code, context) };
+}
+
+test('目錄還在路上就點遊戲：先放骨架並重新預留，不載全部卡片；失敗後才點就退回全部卡片', async () => {
+  const w = wall('loading'); await w.run("loadGameCards('pokemon')");
+  assert.deepEqual(w.log, ['loading']); assert.ok(!w.root.has('cs-no-hold-panel')); assert.equal(w.nodes.selectedProduct.innerHTML, '');
+  w.context.window.catalogLoad = 'ready'; w.context.C.series.push({ id: 'a', game: 'pokemon' }); await w.run("loadGameCards('pokemon')");
+  assert.deepEqual(w.log, ['loading', 'latest']);
+  const down = wall('error'); await down.run("loadGameCards('pokemon')"); assert.deepEqual(down.log, ['all']);
+  const all = wall('loading'); await all.run("loadGameCards('pokemon',{all:true})"); assert.deepEqual(all.log, ['all'], '使用者要的全部卡片不用等目錄');
+});
+
+test('目錄晚到：使用者已經選了系列、商品或全部卡片就只補選單，不重載卡牆', () => {
+  for (const [browse, expected] of [[{}, 'render'], [{ all: true }, 'channels'], [{ seriesId: 'b' }, 'channels'], [{ product: {} }, 'channels']]) {
+    const w = wall('loading'); w.context.browse = browse; w.run('catalogArrived()'); assert.deepEqual(w.log, [expected]);
+  }
+});
+
+test('手機的選系列抽屜在遊戲頁固定高度：開著時目錄晚到不會長高', () => {
+  assert.match(v2, /@media \(max-width:760px\)\{\n  #sideNav\{[^}]*max-height:min\(86dvh,680px\)[^}]*\}\n[^\n]*\n  body\[data-view="game"\] #sideNav\{height:min\(86dvh,680px\)\}/);
+});
+
+test('目錄失敗比頁面腳本先到：等腳本就緒才顯示錯誤，頁尾不會露出來又被推走', () => {
+  assert.match(html, /\.catch\(async error=>\{[^\n]*?readyState==='loading'\)await new Promise\([^\n]*?'DOMContentLoaded'[^\n]*?catalogLoad='error'/);
 });
