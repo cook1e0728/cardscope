@@ -208,7 +208,7 @@
     // 先寫歷史再載入：等載完才寫，載入中的 cardscope:browse 會把首頁那一筆改成遊戲頁，這時按返回也會直接離開網站。
     // 還原途中（慢網路等目錄）使用者就點了遊戲：以使用者為準，還原作廢。
     const entry=window.cardscopeEntry,fresh={game:id,rarity:'all',query:'',illustrator:'',pages:1};
-    restoring=false;pendingSpaUrl=pendingSpaAfter=null;window.cardscopeKeepScroll=false;
+    restoring=false;pendingSpaUrl=pendingSpaAfter=null;window.cardscopeKeepScroll=false;window.cardscopeBootSearch=false;
     // 換遊戲一律從頁面最上面開始；離開前的捲動位置已由 saveScroll 記在上一筆。
     const changed=id!==game;
     writeUrl('push',{...fresh,series:entry?.series||'',...(id==='all'?{region:'all'}:{view:entry?.all?'all':''}),...(changed?{scrollY:0}:{})});
@@ -247,9 +247,14 @@
   }
   // 使用者在還原等目錄的空檔自己搜尋或換了遊戲：以使用者的動作為準，還原不能再蓋過去。
   const liveSearch=()=>typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.state===browse&&activeSearch.game===game?activeSearch:null;
+  // 沒有真的搜尋到（還原失敗、按了返回）就把外框收掉、畫回首頁，不能留一頁載入中
+  function endBootSearch(){if(!window.cardscopeBootSearch)return;window.cardscopeBootSearch=false;if(game==='all')renderGameLanding()}
   async function restore(state=readLocation()){
     const move=++moves;let landed=false;restoring=true;
-    const searchBefore=liveSearch(),gameBefore=game;let search=searchBefore;
+    // 搜尋網址的結果頁外框還在、使用者就按了返回：回首頁
+    if(!state.query&&!state.illustrator)endBootSearch();
+    else{if(SITE_VIEWS.includes(state.view))state.view='';/* 網址同時帶搜尋與獨立頁：以搜尋結果為準，不先畫那一頁 */if(state.game==='all')window.showBootSearch?.()}
+    const boot=window.cardscopeBootSearch,searchBefore=liveSearch(),gameBefore=game;let search=searchBefore;
     // 貼網址／重新整理帶搜尋、又沒有存過捲動位置：讓 search() 把畫面捲到結果；有存過位置（返回、重新整理）就以它為準，search() 不要再捲。
     const landOnResults=Boolean(state.query||state.illustrator)&&!state.scrollY&&history.state?.scrollY==null;window.cardscopeKeepScroll=!landOnResults;
     // 系列／稀有度網址同理：沒有存過位置時，載入完成後捲到卡牆（固定頂欄下方），不要停在首屏頂端。
@@ -263,7 +268,7 @@
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
       if(state.card&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
       search=liveSearch();
-      if((search&&search!==searchBefore)||game!==gameBefore||move!==moves)return;
+      if((search&&search!==searchBefore)||game!==gameBefore||move!==moves||(boot&&!window.cardscopeBootSearch)/* 等目錄時按了清除搜尋 */)return;
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
       // 網址的 region 與系列不符（舊連結、手打）一律改用系列自己的版本：版本選單只列有系列的版本，留著別的版本會被 series-band 的 ensureRegion 換成第一個版本而顯示 0 張
       const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
@@ -302,6 +307,7 @@
         else if(!landOnResults&&!landed)requestAnimationFrame(()=>keepAligned(()=>{window.scrollTo({top:state.scrollY,behavior:'auto'});if(Math.abs((window.scrollY||0)-state.scrollY)<2)setTimeout(()=>releaseTarget(),0)}));
       }
     }finally{
+      if(move===moves)endBootSearch();
       if(move===moves){
         window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */
         const keepScrollY=search&&search!==searchBefore?undefined:state.scrollY;
