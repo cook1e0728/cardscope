@@ -251,13 +251,21 @@
   /* ---------- 5. 頂欄 placeholder 縮短（我的收藏摘要已在階段 3 併進卡牆工具列，不再於手機折進「更多工具」） ---------- */
   function shortPlaceholder(){
     // 量實際寬度：頂欄搜尋框的寬度隨頁面與語言變，不能只看視窗寬
-    // 用頁面裡的 span 量，不用 canvas：canvas 不吃頁面語言，韓文會量到另一套字型
-    const ruler=doc.createElement('span');ruler.setAttribute('aria-hidden','true');ruler.style.cssText='position:fixed;visibility:hidden;white-space:pre';doc.body.append(ruler);
-    const width=text=>{ruler.textContent=text;return ruler.getBoundingClientRect().width};
+    // 用頁面裡的 span 量，不用 canvas：canvas 不吃頁面語言，韓文會量到另一套字型。
+    // 每個候選文字各放一個 span：字型晚到、寬度真的變了，ResizeObserver 才會通知，不必每批字型到貨都重量整頁
     for(const q of [$('#q'),$('#heroQ')]){
-      if(!q)continue;const full=q.placeholder;
-      const sync=()=>{if(!q.clientWidth)return;const s=getComputedStyle(q);ruler.style.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;const room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);q.placeholder=[full,t('卡名或卡號'),t('搜尋')].find(text=>width(text)<=room)||'';ruler.textContent=''};
-      new ResizeObserver(sync).observe(q);doc.fonts?.addEventListener?.('loadingdone',sync); // 日文、韓文字型較晚到，寬度會變
+      if(!q)continue;
+      const rulers=[q.placeholder,t('卡名或卡號'),t('搜尋')].map(text=>{const s=el('span','',text);s.setAttribute('aria-hidden','true');s.style.cssText='position:fixed;top:0;left:0;visibility:hidden;white-space:pre';doc.body.append(s);return s});
+      // 每幀最多一次：先換字型，下一幀才量寬度，不在通知裡寫完馬上量（會觸發 ResizeObserver loop 錯誤）
+      let frame=0;
+      const queue=()=>{frame||=requestAnimationFrame(()=>{frame=0;sync()})};
+      const sync=()=>{
+        if(!q.clientWidth)return;
+        const s=getComputedStyle(q),font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`,room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+        if(rulers[0].dataset.font!==font){for(const r of rulers)r.style.font=r.dataset.font=font;return queue()}
+        const text=rulers.find(r=>r.getBoundingClientRect().width<=room)?.textContent||'';if(q.placeholder!==text)q.placeholder=text;
+      };
+      const watch=new ResizeObserver(queue);for(const node of [q,...rulers])watch.observe(node);
     }
   }
 
