@@ -327,7 +327,7 @@ function searchCountText(total){const shown=currentCardRows.length;return(shown<
       if(rerun&&!empty)setNoticeState('info',[partialText,noticeText].filter(Boolean).join(' '),rerun);
       else if(noticeText)setNoticeState('info',noticeText);
       // Land on the result title (or the band when only series matched), below the sticky header; keyboard users land on the title too.
-      if(!window.cardscopeKeepScroll)scrollBelowHeader(empty&&(related||near.others.length)&&$('seriesBand')?$('seriesBand'):$('cardsTitle'));
+      /* 沒查完整的提示在標題上方，停在標題會被頂端列蓋住 */if(!window.cardscopeKeepScroll)scrollBelowHeader(rerun&&!empty?$('notice'):empty&&(related||near.others.length)&&$('seriesBand')?$('seriesBand'):$('cardsTitle'));
       if(fromBox)$('cardsTitle').focus?.({preventScroll:true});
     }catch(error){
       if(!current())return;

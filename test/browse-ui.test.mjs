@@ -210,6 +210,12 @@ test('沒查完整：零筆不說找不到；載入更多那一頁留在原位�
   h.run("$('q').value='零'");await h.run('search()');
   assert.match(h.node('cards').innerHTML,/結果可能不完整[\s\S]*重試/);assert.doesNotMatch(h.node('cards').innerHTML,/找不到/);
 });
+test('第一頁沒查完整：畫面停在提示，不停在會把提示蓋住的標題；查完整才停在標題',async()=>{
+  let partial=true;const h=harness(async()=>({ok:true,json:async()=>({data:[{id:'a',game:'pokemon'}],meta:{total:1,...(partial?{partial:true}:{})}})}));
+  h.run("game='all';cardFilters.price='all';var landed;scrollBelowHeader=target=>{landed=target};$('q').value='甲'");
+  await h.run('search()');assert.equal(h.run("landed===$('notice')"),true);
+  partial=false;await h.node('notice').retry();assert.equal(h.run("landed===$('cardsTitle')"),true);
+});
 test('目錄恢復時正在看搜尋結果：只補系列列，不把結果清掉；沒在搜尋才重畫',async()=>{
   const h=harness(async url=>({ok:true,json:async()=>/catalog/.test(String(url))?{data:{games:[],series:[],cards:[]},meta:{}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}}}));
   let wait;h.context.setTimeout=run=>{wait=run};
