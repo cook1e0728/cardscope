@@ -142,7 +142,8 @@
       restoring=false;waiting=null;window.cardscopeKeepScroll=false;
     }
     if(mode==='push')moves++;
-    const method=mode==='push'?'pushState':'replaceState',url=urlFor(overrides),cardEntry=(mode==='push'?overrides.cardEntry:history.state?.cardEntry)===true&&/[?&]card=/.test(url);
+    // 等目錄時搜尋，還原與搜尋鈕會各寫一次同樣的網址（WebKit、Firefox）：網址沒變就不多一筆歷史，否則要按兩次上一頁
+    const url=urlFor(overrides),push=mode==='push'&&new URL(url,location.href).href!==location.href,method=push?'pushState':'replaceState',cardEntry=(push?overrides.cardEntry:history.state?.cardEntry)===true&&/[?&]card=/.test(url);
     history[method]({...history.state,scrollY:overrides.scrollY??Math.max(0,Math.round(window.scrollY||0)),cardEntry},'',url);
   }
 

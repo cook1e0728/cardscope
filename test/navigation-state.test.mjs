@@ -9,7 +9,7 @@ const [navigation,ui,html]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8')
 ]);
 
-function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}]){
+function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}],startGame=null){
   const location={origin:'http://localhost',pathname:'/',search:initialSearch,hash:'',get href(){return this.origin+this.pathname+this.search+this.hash}},historyCalls=[],documentListeners=new Map(),windowListeners=new Map(),nodes=new Map();
   const initialParams=new URLSearchParams(initialSearch);
   const classList=()=>{
@@ -38,7 +38,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
   const applyUrl=url=>{const parsed=new URL(url,location.origin);location.pathname=parsed.pathname;location.search=parsed.search;location.hash=parsed.hash};
   const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url,state});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url,state});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
-    C:{games,series:catalogSeries},game:initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
+    C:{games,series:catalogSeries},game:startGame||initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
     openCalls:[],chooseCalls:[]});
   context.window=context;
@@ -617,7 +617,7 @@ test('等目錄時使用者開全部卡片：寫進網址，還原作廢，目�
 test('等目錄時換版本或排序：立刻寫進網址，目錄到了照使用者選的開，原本的網址不蓋回來', async () => {
   const change = async (h, id, value) => { h.nodes.get(id).value = value; h.nodes.get(id).dispatchEvent({ type: 'change' }); await h.flush(); };
   for (const search of ['?game=pokemon&region=JP&series=sv4a', '?game=pokemon&region=JP&view=all']) {
-    const h = navigationHarness(search, [], []); h.context.catalogLoad = 'loading'; h.context.game = 'all'; // 第一次載入：index.html 還沒設遊戲
+    const h = navigationHarness(search, [], [], 'all'); h.context.catalogLoad = 'loading'; // 第一次載入：index.html 還沒設遊戲
     await h.flush(); await change(h, 'browseRegion', 'US');
     const params = new URLSearchParams(h.context.location.search);
     assert.deepEqual([params.get('game'), params.get('region'), params.has('series')], ['pokemon', 'US', false]);
@@ -645,4 +645,17 @@ test('等目錄時開卡：網址記下這張卡，目錄到了不關掉也不�
   assert.equal(closed.historyCalls.at(-1).method, 'back');
   closed.setSearch(''); closed.run(GAMES); await ticks();
   assert.equal(closed.nodes.get('modal').classList.contains('open'), false); assert.equal(closed.context.location.search, '');
+});
+
+test('等目錄或目錄失敗時搜尋：還原先寫好網址，搜尋鈕再寫一次也只有一筆歷史，按一次上一頁就回去', async () => {
+  for (const [catalogLoad, search] of [['loading', ''], ['loading', '?game=pokemon&region=JP'], ['error', '?game=pokemon&region=JP']]) for (const [id, event] of [['go', { type: 'click' }], ['q', { type: 'keydown', key: 'Enter' }]]) {
+    const h = navigationHarness(search, [], []); h.context.catalogLoad = catalogLoad;
+    await h.flush(); h.nodes.get('q').value = 'mew';
+    h.run("var activeSearch={q:'mew',illustrator:'',game,state:browse}"); await ticks();
+    assert.equal(pushes(h), 1, '還原寫的那一筆');
+    h.nodes.get(id).dispatchEvent(event); await ticks();
+    assert.equal(pushes(h), 1, `${search} ${id}`); assert.equal(urlOf(h).searchParams.get('q'), 'mew');
+    h.nodes.get('q').value = 'eevee'; h.nodes.get(id).dispatchEvent(event); await ticks();
+    assert.equal(pushes(h), 2, '換關鍵字照樣是新的一步');
+  }
 });
