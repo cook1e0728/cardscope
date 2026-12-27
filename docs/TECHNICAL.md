@@ -55,6 +55,8 @@ Supabase Catalog 使用 `tcg_games`、`tcg_series`、`tcg_canonical_cards`、`tc
 
 `GET /api/catalog/health` 提供五個 IP 的卡片、中文名、稀有度、圖片網址與可顯示圖片數；`GET /api/catalog/sources` 公開來源政策摘要。管理端可用 `GET /api/admin/catalog/health` 搭配 `Authorization: Bearer ...` 或 `x-scrape-token` 查看缺失樣本。管理密鑰不接受 query string，避免被瀏覽器歷史與伺服器紀錄保存。
 
+Worker 的完整 health（GET、不帶 `storage=1`）先回 KV `snapshot:catalog-health:v1`。資料滿 72 小時（`CATALOG_HEALTH_REFRESH_MS` 可覆寫）就先回舊的，再由搶到 `…:claim` 的實例在背景重算；失敗後 15 分鐘內不重試。再過 24 小時仍沒更新，數字照回，但 `data.cache` 標 `status: "stale"` 與真實時間。`generatedAt` 是開始查詢的時間，較舊的結果不會蓋掉較新的。KV 沒有原子寫入，無值的冷啟動與跨機房仍可能重複計算。
+
 `GET /api/catalog/image-status` 可查看遊戲王唯一卡面已保存／待補數量；受 `SCRAPE_SECRET` 保護的 `POST /api/admin/catalog/cache-images` 可手動續跑。
 
 ## 統一市場輸出

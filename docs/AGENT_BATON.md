@@ -5,6 +5,8 @@
 
 ## 從這裡接手（2026-12-22）
 
+**草稿，不要合併（2026-12-27，分支 `cook1e0728/db-perf-4a-health-kv`）：完整 health 的 KV 改成 72 小時才重算。** 等 #307 上線且主庫有兩天穩定數字，再決定要不要 rebase。沒有 migration；退回 24 小時設 `CATALOG_HEALTH_REFRESH_MS=86400000`。規則在 `docs/TECHNICAL.md`「圖片」一節。
+
 **剛上線（2026-12-25 23:53，PR #300＋#301，main b21e9ab）：收藏頁「管理」選單不再被切掉、日版遊戲王稀有度高低、讀屏名稱。** Worker `c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`。**退回用** `npx wrangler rollback af61e076-6b57-4a73-a8b6-5fc588229565`，沒有 migration、沒有改資料，KV 不用清。
 - 開著卡片側板時，「管理」選單改從按鈕左緣展開（`setManageMenu`、`.coll-menu.from-left`）。日版稀有度代碼照 `rarity-rankings.json` 的 `rankAs` 排，只影響排序。
 - 首頁大獎的卡圖連結不進讀屏與 Tab，只留卡名（異圖標記補進卡名）；品牌、語言選單、跳至價格、封面兩顆鈕的讀屏名稱都包含畫面文字，五種語言一致。

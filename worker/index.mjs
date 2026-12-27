@@ -395,6 +395,7 @@ function readApiSignature(env) {
     env?.PRODUCT_CACHE_TTL_MS || '',
     env?.CATALOG_SNAPSHOT_CACHE_MS || '',
     env?.CATALOG_SNAPSHOT_MAX_STALE_MS || '',
+    env?.CATALOG_HEALTH_REFRESH_MS || '',
     env?.POKEMONPRICETRACKER_API_KEY || '',
     env?.EBAY_CLIENT_ID || '',
     env?.EBAY_CLIENT_SECRET || '',

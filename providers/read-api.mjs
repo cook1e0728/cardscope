@@ -743,9 +743,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   let fxPending = null;
   const catalogHealthCache = createBoundedSnapshotCache({ ttlMs: SNAPSHOT_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const CATALOG_HEALTH_KV_KEY = 'snapshot:catalog-health:v1';
-  const CATALOG_HEALTH_KV_TTL_MS = 24 * 60 * 60 * 1000;
+  // 滿這麼久就在背景重算；CATALOG_HEALTH_REFRESH_MS 可覆寫（退回舊行為設 86400000）。
+  const CATALOG_HEALTH_REFRESH_MS = Math.max(1000, Number(env?.CATALOG_HEALTH_REFRESH_MS) || 72 * 60 * 60 * 1000);
+  // 過了門檻再 24 小時還沒更新成功：舊數字照回，但標示 stale。
+  const CATALOG_HEALTH_EXPIRED_MS = CATALOG_HEALTH_REFRESH_MS + 24 * 60 * 60 * 1000;
   const CATALOG_HEALTH_REFRESH_CLAIM_MS = 15 * 60 * 1000;
-  let catalogHealthKvRefreshPending = null;
+  let catalogHealthRetryAt = 0;
   const catalogCoverageFallbackCache = createBoundedSnapshotCache({ ttlMs: COVERAGE_TTL_MS, maxStaleMs: SNAPSHOT_MAX_STALE_MS, now, serveStaleWhileRevalidate: true });
   const trendCache = { data: null, expiresAt: 0, promise: null };
   const TREND_CACHE_MS = 5 * 60 * 1000;
@@ -1178,6 +1181,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
     try {
       const cached = await readSnapshotAllowPartial(catalogHealthCache, async () => {
+        const startedAt = now();
         const policies = imageDisplayPolicies();
         const mainSnapshot = async () => {
           try {
@@ -1201,7 +1205,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const merged = mergeHealthSnapshots(main, second);
         // 第二庫設了卻沒讀到：這份只有主庫的結果不進快取。
         if (db.secondDbConfigured() && !second) throwPartial('HEALTH', merged);
-        return merged;
+        return { ...merged, _startedAt: startedAt };
       }, cacheOpts);
       return { ...cached.data, policy: sourcePolicySummary(), cache: cached.cache, _fallback: false };
     } catch (error) {
@@ -3671,7 +3675,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
   async function computeCatalogHealth(ctx) {
     const [healthRaw, storage, secondStorage] = await Promise.all([loadCatalogHealth(ctx), loadStorageReport('main'), loadStorageReport('ip2')]);
-    const { _fallback, ...health } = healthRaw;
+    const { _fallback, _startedAt, ...health } = healthRaw;
     const body = JSON.stringify({
       data: {
         ...health,
@@ -3687,7 +3691,47 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       storage !== null &&
       (!db.secondDbConfigured() || secondStorage !== null)
     );
-    return { body, cacheable };
+    return { body, cacheable, generatedAt: _startedAt };
+  }
+
+  async function readCatalogHealthKv(activeEnv) {
+    const stored = parseKvJson(await readKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY));
+    const data = parseKvJson(stored?.body)?.data;
+    // 沒有 generatedAt 的是舊版寫的，savedAt 可能被認領改過，先信 body 裡的時間。
+    const generatedAt = Date.parse(stored?.generatedAt || data?.cache?.lastSuccessAt || stored?.savedAt || '');
+    return data && Number.isFinite(generatedAt) ? { body: stored.body, data, generatedAt } : null;
+  }
+
+  // generatedAt 是開始查詢的時間，晚回的舊任務因此比不過後來才開始的。
+  // shortcut: KV 沒有條件寫入，先讀再寫仍有極小空窗；要保證全域單寫得改用 Durable Object。
+  async function writeCatalogHealthKv(activeEnv, { body, generatedAt }) {
+    if ((await readCatalogHealthKv(activeEnv))?.generatedAt >= generatedAt) return;
+    const at = new Date(generatedAt).toISOString();
+    await writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, { generatedAt: at, savedAt: at, body }); // savedAt 給退版後的舊 Worker 讀
+  }
+
+  // 占位寫在另一個 key，不碰快照。占位期間（含算失敗後）15 分鐘內別的實例不再重算；寫不進去也不算，反正結果存不了。
+  async function claimCatalogHealthRefresh(activeEnv) {
+    const claimKey = `${CATALOG_HEALTH_KV_KEY}:claim`;
+    const active = claim => now() - (parseFloat(claim) || 0) < CATALOG_HEALTH_REFRESH_CLAIM_MS;
+    if (active(await readKvRaw(activeEnv, claimKey))) return false;
+    const mine = `${now()}:${crypto.randomUUID()}`;
+    if (!(await writeKvRaw(activeEnv, claimKey, mine, CATALOG_HEALTH_REFRESH_CLAIM_MS / 1000))) return false;
+    // 同時搶占時後寫的贏；讀不到自己的（KV 還沒同步）不算輸。
+    const seen = await readKvRaw(activeEnv, claimKey);
+    return seen === mine || !active(seen);
+  }
+
+  async function refreshCatalogHealthKv(activeEnv, ctx) {
+    try {
+      if (!(await claimCatalogHealthRefresh(activeEnv))) return;
+      // 記憶體裡過期的那份會先回舊值，結果永遠不能存；清掉才會真的重算。
+      if (catalogHealthCache.peek()?.expiresAt <= now()) catalogHealthCache.clear();
+      const result = await computeCatalogHealth(ctx);
+      if (result.cacheable) await writeCatalogHealthKv(activeEnv, result);
+    } catch (error) {
+      console.error('catalog health kv refresh failed', error?.message || error);
+    }
   }
 
   async function handleRoute(apiKey, request, url, ctx, runtimeEnv = env, reqState = null) {
@@ -3710,55 +3754,34 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const cached = await matchEdgeCache(cacheReq, 'no-store');
           if (cached) return cached;
           const activeEnv = runtimeEnv || env;
-          const kvStored = parseKvJson(await readKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY));
-          const kvSavedAtMs = Date.parse(kvStored?.savedAt || '');
-          if (typeof kvStored?.body === 'string' && kvStored.body.length > 0 && Number.isFinite(kvSavedAtMs)) {
-            const res = new Response(kvStored.body, {
+          const stored = await readCatalogHealthKv(activeEnv);
+          if (stored) {
+            const ageMs = now() - stored.generatedAt;
+            const body = ageMs < CATALOG_HEALTH_EXPIRED_MS ? stored.body : JSON.stringify({
+              data: { ...stored.data, cache: { ...stored.data.cache, status: 'stale', stale: true, lastSuccessAt: new Date(stored.generatedAt).toISOString(), ageMs } }
+            });
+            const res = new Response(body, {
               status: 200,
               headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
             });
-            if (now() - kvSavedAtMs < CATALOG_HEALTH_KV_TTL_MS) {
+            if (ageMs < CATALOG_HEALTH_REFRESH_MS) {
               writeEdgeCache(ctx, cacheReq, res, 'public, max-age=600');
-              return res;
-            }
-            if (!catalogHealthKvRefreshPending) {
-              const refreshTask = (async () => {
-                try {
-                  // 先把舊快照的時間往後推 15 分鐘當作「有人在算了」：別的 isolate 讀到就直接回舊的，
-                  // 不會同時各跑一次 19 秒的 catalog_health_snapshot_v2（主庫最耗 Disk IO 的查詢之一）。算失敗 15 分鐘後再有人重試。
-                  await writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
-                    savedAt: new Date(now() - CATALOG_HEALTH_KV_TTL_MS + CATALOG_HEALTH_REFRESH_CLAIM_MS).toISOString(),
-                    body: kvStored.body
-                  }).catch(() => {});
-                  const { body, cacheable } = await computeCatalogHealth(ctx);
-                  if (cacheable) {
-                    await writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
-                      savedAt: new Date(now()).toISOString(),
-                      body
-                    });
-                  }
-                } catch (error) {
-                  console.error('catalog health kv refresh failed', error?.message || error);
-                } finally {
-                  catalogHealthKvRefreshPending = null;
-                }
-              })();
-              catalogHealthKvRefreshPending = refreshTask;
+            } else if (now() >= catalogHealthRetryAt) {
+              // 用時間而不是 promise 擋同實例重複：背景工作被平台中斷時 promise 不會結束，會永遠卡住。
+              catalogHealthRetryAt = now() + CATALOG_HEALTH_REFRESH_CLAIM_MS;
+              const refreshTask = refreshCatalogHealthKv(activeEnv, ctx);
               if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(refreshTask);
             }
             return res;
           }
-          const { body, cacheable } = await computeCatalogHealth(ctx);
+          const { body, cacheable, generatedAt } = await computeCatalogHealth(ctx);
           const res = new Response(body, {
             status: 200,
             headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
           });
           if (cacheable) {
             writeEdgeCache(ctx, cacheReq, res, 'public, max-age=600');
-            const kvWrite = writeKvRaw(activeEnv, CATALOG_HEALTH_KV_KEY, {
-              savedAt: new Date(now()).toISOString(),
-              body
-            });
+            const kvWrite = writeCatalogHealthKv(activeEnv, { body, generatedAt });
             if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(kvWrite);
             else await kvWrite;
           }
