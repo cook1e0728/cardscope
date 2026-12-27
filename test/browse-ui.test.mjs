@@ -141,6 +141,55 @@ test('search shows the real total, applied conditions, load more, and a suggesti
   assert.match(h.node('cards').innerHTML,/data-search="桃歹郎"/,'the suggestion is clickable');
   assert.equal(h.node('appliedFilters').hidden,true);
 });
+test('搜尋換稀有度排序由伺服器排全部結果：畫面照伺服器順序，後續頁帶同一個排序與系列提示；沒排成就說明只排已載入的',async()=>{
+  const calls=[],card=(id,rarity,game='pokemon')=>({id,game,nameZh:id,rarity,printings:[]});let served=true;
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),sort=params.get('sort')||'';calls.push(params);
+    const data=!sort?[card('n1','C'),card('n2','RR')]:offset?[card('s3','AR'),card('s4','RR')]:[card('s1','MUR'),card('s2','SAR')];
+    return{ok:true,json:async()=>({data,meta:{total:4,offset,limit:2,hasMore:!offset,match:'database-series',...(sort&&served?{sort}:{})}})};
+  });
+  h.run("game='all';window.searchFor=q=>search(q);cardFilters.rarity='all';cardFilters.price='all';$('q').value='烈獄狂火'");
+  await h.run('search()');
+  assert.equal(calls[0].get('sort'),null);
+  h.run("cardFilters.sort='rarity-desc';cardFilters.sortChosen=true");
+  await h.run('resortSearch()');
+  assert.equal(calls[1].get('sort'),'rarity-desc','還有沒載入的結果：請伺服器重排，不是只排畫面上的');
+  await h.run('search(null,true)');
+  assert.deepEqual([calls[2].get('offset'),calls[2].get('sort'),calls[2].get('match')],['2','rarity-desc','series']);
+  assert.equal(h.run('filteredCards(currentCardRows).map(c=>c.id).join()'),'s1,s2,s3,s4');
+  assert.doesNotMatch(h.node('cardsMeta').textContent,/只套用/);
+  h.run("cardFilters.sort='relevance'");
+  await h.run('resortSearch()');
+  assert.equal(calls[3].get('sort'),null,'換回最相關要重抓，不能留著稀有度的順序');
+  served=false;h.run("cardFilters.sort='rarity-desc'");
+  await h.run('resortSearch()');
+  assert.match(h.node('cardsMeta').textContent,/排序只套用在已載入的卡片/);
+  await h.run('search(null,true)');
+  assert.equal(calls.at(-1).get('sort'),null,'第一頁沒排成，後面不能突然換順序');
+});
+test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡都有一致的先後',async()=>{
+  const h=harness();h.context.rankings=JSON.parse(await readFile(new URL('../data/rarity-rankings.json',import.meta.url),'utf8'));
+  h.run("game='all';rarityRankings=rankings;cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='rarity-desc'");
+  h.context.rows=['RR','AR','C','SAR','SR','MUR'].map((rarity,i)=>({id:`p${i}`,game:'pokemon',rarity,printings:[]}));
+  assert.equal(h.run("filteredCards(rows).map(c=>c.rarity).join()"),'MUR,SAR,SR,AR,RR,C');
+  h.context.rows.push(...['Common','Ultra Rare'].map((rarity,i)=>({id:`y${i}`,game:'yugioh',rarity,printings:[]})),...['C','SEC'].map((rarity,i)=>({id:`o${i}`,game:'onepiece',rarity,printings:[]})));
+  const order=h.run("filteredCards(rows).map(c=>c.id).join()");
+  assert.equal(h.run("filteredCards([...rows].reverse()).map(c=>c.id).join()"),order,'換個輸入順序結果要一樣');
+  assert.equal(h.run("filteredCards(rows).filter(c=>c.game==='pokemon').map(c=>c.rarity).join()"),'MUR,SAR,SR,AR,RR,C');
+});
+test('搜尋結果頂部的「你可能要找」與「看完整系列」；新的搜尋開始就收起',async()=>{
+  const h=harness(async url=>({ok:true,json:async()=>(/%E7%85%89/.test(String(url))?{data:[],meta:{total:0,suggestion:{q:'烈獄狂火X'},suggestions:[{q:'烈獄狂火X',reason:'相近的系列名稱',series:{id:'m2',game:'pokemon',region:'TW',officialCode:'M2'}}]}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}})}));
+  h.run("game='all';C={games:[],series:[{id:'m2',game:'pokemon',region:'TW',officialCode:'M2',nameZh:'烈獄狂火X'}],cards:[]};window.seriesHref=(g,s,r)=>`/?game=${g}&region=${r}&series=${s}`;$('q').value='煉獄狂火'");
+  await h.run('search()');
+  const guide=h.node('searchGuide');
+  assert.equal(guide.hidden,false);
+  assert.match(guide.innerHTML,/你可能要找：[\s\S]*data-search="烈獄狂火X"/);
+  assert.match(guide.innerHTML,/data-guide-series="m2"[^>]*href="\/\?game=pokemon&amp;region=TW&amp;series=m2"/);
+  assert.doesNotMatch(h.node('cards').innerHTML,/試試：/,'同一個建議不說兩次');
+  h.run("$('q').value='皮卡丘'");const next=h.run('search()');
+  assert.equal(guide.hidden,true);
+  await next;assert.equal(guide.hidden,true);
+});
 test('an older search response without the new meta still shows its row count',async()=>{
   const h=harness(async()=>({ok:true,json:async()=>({data:[{id:'a',game:'pokemon',nameZh:'噴火龍'},{id:'b',game:'pokemon',nameZh:'噴火龍'}],meta:{}})}));
   h.run("game='all';$('q').value='噴火龍'");

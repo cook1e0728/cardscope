@@ -653,7 +653,7 @@ function installViewToggle(){
   }
   controls.onchange=fitCardFilters;if(globalThis.MutationObserver){const refit=new MutationObserver(fitCardFilters);refit.observe(controls,{childList:true,subtree:true});const grid=document.getElementById('cards');if(grid)refit.observe(grid,{childList:true})}fitCardFilters();document.fonts?.ready.then(fitCardFilters);
   display.onclick=event=>{const button=event.target.closest('[data-view]');if(!button||button.dataset.view===cardViewMode)return;cardViewMode=button.dataset.view;drawViewButtons();cards(currentCardRows,true)};
-  group.onclick=event=>{const button=event.target.closest('[data-group]');if(!button||button.dataset.group===cardGroupMode)return;cardGroupMode=button.dataset.group;if(cardGroupMode==='rarity'&&!String(cardFilters.sort).startsWith('rarity-')){cardFilters.sort='rarity-desc';cardFilters.sortChosen=true;const sortControl=$('cardSort');if(sortControl)sortControl.value='rarity-desc'}drawViewButtons();if(game!=='all'&&!activeSearch&&cardGroupMode==='rarity')loadCardsPage(true);else cards(currentCardRows,true)};
+  group.onclick=event=>{const button=event.target.closest('[data-group]');if(!button||button.dataset.group===cardGroupMode)return;cardGroupMode=button.dataset.group;if(cardGroupMode==='rarity'&&!String(cardFilters.sort).startsWith('rarity-')){cardFilters.sort='rarity-desc';cardFilters.sortChosen=true;const sortControl=$('cardSort');if(sortControl)sortControl.value='rarity-desc'}drawViewButtons();if(game!=='all'&&!activeSearch&&cardGroupMode==='rarity')loadCardsPage(true);else if(activeSearch&&cardGroupMode==='rarity'&&typeof resortSearch==='function')resortSearch();else cards(currentCardRows,true)};
   drawViewButtons();
 }
 // 手機排序與稀有度同一行：依「目前選項」的實際字寬分配寬度（各語系字長不同），只寫 --fit，套不套用由 CSS 媒體查詢決定
@@ -4127,7 +4127,7 @@ if(typeof render==='function'){
         add(`${img?`<img src="${e(img)}" alt="" loading="lazy" data-img-error="swap-hidden"><span class="ss-noimg" aria-hidden="true" hidden></span>`:'<span class="ss-noimg" aria-hidden="true"></span>'}<span class="ss-text"><span class="ss-name">${e(name(c))}</span><span class="ss-sub">${e(sub)}</span></span>`,()=>{input.value='';openCard(cardOpenId(c))})}
       const reasonText=typeof suggestReason==='function'?suggestReason(meta.suggestion?.reason):(/^[ -~]*$/.test(String(meta.suggestion?.reason||'').trim())?'':String(meta.suggestion?.reason||'').trim());
       if(!cards.length&&meta.suggestion?.q)add(`<span>${t('試試「{q}」',{q:`<b>${e(meta.suggestion.q)}</b>`})}</span>${reasonText?`<span class="ss-sub">${e(reasonText)}</span>`:''}`,()=>runSearch(meta.suggestion.q),'ss-action');
-      if(cards.length&&total>cards.length)add(`<span>${t('查看全部 {n} 筆結果',{n:`<b>${total.toLocaleString('en-US')}</b>`})}</span><span aria-hidden="true">›</span>`,()=>runSearch(q),'ss-action');
+      if(cards.length&&total>cards.length)add(`<span>${/* 打系列名時提示用的總數最多只到 100，不寫數字 */meta.match==='database-series'?t('查看全部結果'):t('查看全部 {n} 筆結果',{n:`<b>${total.toLocaleString('en-US')}</b>`})}</span><span aria-hidden="true">›</span>`,()=>runSearch(q),'ss-action');
       if(!rows.length)rows.push(`<li class="ss-state" role="option" aria-disabled="true">${e(meta.hint?.message||t('找不到「{q}」，按 Enter 用完整搜尋',{q}))}</li>`);
       list.innerHTML=rows.join('');list.classList.remove('ss-stale');list.hidden=false;place();input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');active=-1;
       live.textContent=items.length?t('{n} 筆建議',{n:items.length}):t('找不到符合的卡');

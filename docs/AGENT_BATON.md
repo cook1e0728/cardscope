@@ -5,6 +5,11 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待審（2026-12-27，草稿分支 `cook1e0728/search-chase-and-typo`，沒開 PR、沒合併、沒部署）：搜尋三項修正。** 搜系列名列出整個系列（原本停在 100 張）、稀有度等排序由伺服器排全部結果、打錯字顯示「你可能要找」與「看完整系列」。
+- 等 #307～#309 合併後先 rebase 再開 PR；重疊檔案：`providers/read-api.mjs`、`index.html`、`ui-enhancements.js`、本檔、`COMMON_PITFALLS.md`。
+- 上線前兩庫各套一支函式 `20261227150000_search_card_sort_keys.sql`（主庫 `supabase/migrations`、第二庫 `supabase/ip2`，還沒套）。沒套也能上線，只是搜卡名超過 100 張時稀有度排序只排已載入的卡，畫面會寫明。
+- 邊緣快取鍵換成 `search-v4`。正式庫的查詢時間還沒量。
+
 **剛上線（2026-12-25 23:53，PR #300＋#301，main b21e9ab）：收藏頁「管理」選單不再被切掉、日版遊戲王稀有度高低、讀屏名稱。** Worker `c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`。**退回用** `npx wrangler rollback af61e076-6b57-4a73-a8b6-5fc588229565`，沒有 migration、沒有改資料，KV 不用清。
 - 開著卡片側板時，「管理」選單改從按鈕左緣展開（`setManageMenu`、`.coll-menu.from-left`）。日版稀有度代碼照 `rarity-rankings.json` 的 `rankAs` 排，只影響排序。
 - 首頁大獎的卡圖連結不進讀屏與 Tab，只留卡名（異圖標記補進卡名）；品牌、語言選單、跳至價格、封面兩顆鈕的讀屏名稱都包含畫面文字，五種語言一致。
