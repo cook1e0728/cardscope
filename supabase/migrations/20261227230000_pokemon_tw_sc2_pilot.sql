@@ -63,7 +63,7 @@ insert into sc2_pilot values
   ('SC2b', '171', 'UR', '堅韌斗篷', 'タフネスマント', 'Cape of Toughness', 'SC2b-136', 'S3a-094/076'),
   ('SC2b', '172', 'UR', '捕獲能量', 'キャプチャーエネルギー', 'Capture Energy', 'S4a-188', 'S3-119/100');
 
--- 放錯庫、系列狀態和盤點時不同、中文名和站上官方卡不同：一律停，不寫入。
+-- 放錯庫、系列狀態和盤點時不同、中文名和站上官方卡不同、卡號或 id 已被別的資料占用：一律停，不寫入。
 do $$
 declare bad text;
 begin
@@ -85,6 +85,23 @@ begin
     where s.game_id = 'pokemon' and s.region = 'TW' and s.official_code = split_part(p.zh_card, '-', 1)
       and c.official_card_number = split_part(p.zh_card, '-', 2) and replace(c.name_zh, ' ', '') = replace(p.name_zh, ' ', ''));
   if bad is not null then raise exception '中文名和站上的台灣官方卡不同：%', bad; end if;
+  -- 總張數對不代表卡號沒被占用。卡號只比數字，146、0146、146/145 都算同號；卡片和版本各查一次。
+  select string_agg(distinct p.code || '-' || p.num, ', ') into bad from sc2_pilot p
+  join (select lower(s.official_code) code, c.official_card_number num, c.metadata from public.tcg_cards c join public.tcg_series s on s.id = c.series_id
+      where s.id in ('pokemon-tcgdex-tw-sc2a', 'pokemon-tcgdex-tw-sc2b')
+    union all select lower(t.local_set_code), t.local_card_number, t.metadata from public.tcg_printings t
+      where t.region = 'TW' and lower(t.local_set_code) in ('sc2a', 'sc2b')
+    union all select lower(s.official_code), t.local_card_number, t.metadata from public.tcg_printings t join public.tcg_series s on s.id = t.series_id
+      where s.id in ('pokemon-tcgdex-tw-sc2a', 'pokemon-tcgdex-tw-sc2b')) x
+    on x.code = lower(p.code) and ltrim(substring(x.num from '^[0-9]+'), '0') = p.num
+  where x.metadata->>'curatedBatch' is distinct from 'pokemon-tw-sc2-pilot-20261227';
+  if bad is not null then raise exception '已有同號的卡或版本：%', bad; end if;
+  select string_agg(c.id, ', ') into bad from sc2_pilot p join public.tcg_cards c on c.id = 'pokemon-curated-tw-' || lower(p.code || '-' || p.num)
+  where c.metadata->>'curatedBatch' is distinct from 'pokemon-tw-sc2-pilot-20261227' or c.source is distinct from 'bulbapedia';
+  if bad is not null then raise exception '已有同 id 的別張卡：%', bad; end if;
+  select string_agg(k.id, ', ') into bad from sc2_pilot p join public.tcg_canonical_cards k on k.id = 'pokemon-curated-tw-' || lower(p.code || '-' || p.num)
+  where not exists (select 1 from public.tcg_cards c where c.id = k.id);
+  if bad is not null then raise exception '已有同 id 的作品列，但沒有這一批的卡：%', bad; end if;
 end $$;
 
 with c as (
@@ -100,7 +117,9 @@ with c as (
   -- source_url 留空：卡片頁會把這個網址寫成「官方卡表」，這批不是官方來源。
   insert into public.tcg_printings (card_id, series_id, provider_id, region, language, source_locale, local_set_code, local_card_number, rarity, rarity_code, rarity_label, source, data_status, image_rights_status, image_rehost_required, metadata)
   select 'pokemon-curated-tw-' || lower(code || '-' || num), 'pokemon-tcgdex-tw-' || lower(code), code || '-' || num, 'TW', 'zh-Hant-TW', 'zh-Hant-TW', code, num,
-    p.rarity, p.rarity, r.rarity_label, 'bulbapedia', 'pending', 'not-provided', false, jsonb_build_object('curatedBatch', 'pokemon-tw-sc2-pilot-20261227')
+    p.rarity, p.rarity, r.rarity_label, 'bulbapedia', 'pending', 'not-provided', false,
+    -- 卡片頁與卡牆看 officialListing 顯示「非官方卡號，待確認」；看到實卡後拿掉這個鍵，並把 data_status 改成 verified。
+    jsonb_build_object('curatedBatch', 'pokemon-tw-sc2-pilot-20261227', 'officialListing', 'tw-not-listed')
   from sc2_pilot p join public.tcg_rarities r on r.game_id = 'pokemon' and r.rarity_code = p.rarity
   on conflict do nothing returning card_id
 )
