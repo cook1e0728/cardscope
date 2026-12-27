@@ -112,3 +112,20 @@ test('深色模式：目次無圖格的深灰壓過全站無圖底色', () => {
   assert.ok(dark >= 0 && thumb > dark, '寫在後面');
   assert.ok(weight(selectors[thumb]) >= weight(selectors[dark]), '權重不低於深色規則');
 });
+
+test('快取：遊戲王「全部卡片」的稀有度排序換新的鍵（邊緣與 KV），舊順序的第一頁不會接上新順序的第二頁', async () => {
+  const edge = [], kv = [], edgeCache = { match: async request => { edge.push(new URL(request.url)); return undefined; }, put: async () => {} };
+  const SNAPSHOT_KV = { get: async key => { kv.push(key); return null; }, put: async () => {} };
+  const fetchFn = async url => new Response(String(url).includes('browse_rarity_values') ? '[]' : '{"cards":[],"printings":[],"images":[],"total":0}', { headers: { 'content-type': 'application/json' } });
+  const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'k', SUPABASE2_URL: 'https://two.test', SUPABASE2_SERVICE_KEY: 'k', SNAPSHOT_KV };
+  const order = async query => {
+    edge.length = kv.length = 0;
+    const url = new URL(`https://cardseektcg.com/api/cards?limit=48&${query}`);
+    await createReadApi({ env, fetchFn, edgeCache }).handle('cards', new Request(url), url, { waitUntil() {} }, env);
+    return [edge.find(u => u.pathname.endsWith('/api/cards')).searchParams.get('order'), kv.find(key => key.includes('browse_cards_filtered'))?.split('|').slice(3).join('|')];
+  };
+  for (const sort of ['rarity-desc', 'rarity-asc']) assert.equal((await order(`game=yugioh&region=US&sort=${sort}`))[0], 'shown');
+  assert.equal((await order('game=yugioh&region=US&sort=rarity-desc'))[1], 'rarity-desc|48|0|shown');
+  assert.deepEqual(await order('game=pokemon&region=JP&sort=rarity-desc'), [null, 'rarity-desc|48|0'], '別的遊戲順序沒變，鍵也不變');
+  assert.equal((await order('game=yugioh&region=US&sort=name-asc'))[0], null);
+});

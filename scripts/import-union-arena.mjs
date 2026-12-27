@@ -9,6 +9,7 @@
 // 寫入只新增（ignore-duplicates），既有列不改；重跑安全。抓取中斷時進度存在 <plan.json>.partial，重跑會接著做。
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { decodeHtmlEntities } from '../providers/normalize.mjs';
 
 export const UA_SOURCE = 'union-arena-official';
 export const UA_ORIGIN = 'https://www.unionarena-tcg.com';
@@ -17,7 +18,7 @@ export const UA_RARITIES = ['SR', 'R', 'U', 'C', 'PcSR', 'PcR', 'PcC', 'UR', 'SP
 const DELAY_MS = 1100, UA = 'CardScope/1.0 (catalog import; low rate)';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const lower = value => String(value || '').toLowerCase();
-const decode = text => String(text).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+const decode = decodeHtmlEntities;
 
 /** 卡表首頁的商品下拉選單 → [{ value, label, code }]；code 是【】內的商品代號（NEW CARD SELECTION 等沒有代號的為 null）。 */
 export function parseUaSeries(html) {

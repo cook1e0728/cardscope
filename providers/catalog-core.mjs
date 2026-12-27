@@ -382,7 +382,7 @@ function filterBrowseByRarity(baseMatching, rarity, printingByCard) {
 export function seriesWallPrinting(card, printings, { seriesId, region = null } = {}) {
   const wanted = region ? String(region).toUpperCase() : null;
   const best = list => list.find(p => p.localCardNumber) || list[0];
-  const inSeries = p => p.seriesId === seriesId;
+  const inSeries = p => seriesId && p.seriesId === seriesId;
   const own = printings.filter(p => p.region === (wanted || printings[0]?.region || card?.region));
   return best(own.filter(inSeries)) || (!wanted && best(printings.filter(inSeries))) || best(own) || (!wanted && best(printings)) || null;
 }
@@ -399,13 +399,16 @@ function sortBrowseCards(filtered, { sort = 'number-asc', printingByCard = new M
     const num = String(card?.officialCardNumber || printings.find(p => p.localCardNumber)?.localCardNumber || '');
     const item = { card, idx, num, unnumbered: 0, notPrinted: notPrinted(card), id: String(card.id) };
     // 遊戲王的 officialCardNumber 是 8 位密碼；單一系列照卡牆顯示的印製卡號與稀有度排，沒有印製卡號的一律排最後
-    const shown = seriesId && card?.game === 'yugioh' ? seriesWallPrinting(card, printings, { seriesId, region }) : null;
+    const wallShown = card?.game === 'yugioh' ? seriesWallPrinting(card, printings, { seriesId, region }) : null;
+    const shown = seriesId && card?.game === 'yugioh' ? wallShown : null;
     if (shown?.localCardNumber) item.num = String(shown.localCardNumber);
     else if (seriesId && card?.game === 'yugioh') item.unnumbered = 1;
     if (isPriceSort) item.price = priceByCard?.get(card.id);
     if (isReleaseSort) item.rel = String(printings.map(p => p.releaseDate).filter(Boolean).sort().at(-1) || card?.releaseDate || '');
     if (isRaritySort) {
-      const firstRarity = shown?.rarity ? rarityCanonicalCode(card.game, shown.rarity) : browseValues(card, printings, 'rarity')[0];
+      const multiRegion = Boolean(wallShown && printings.some(p => p.region !== wallShown.region));
+      const rawRarity = multiRegion ? (wallShown.rarity || '') : (wallShown?.rarity || browseValues(card, printings, 'rarity')[0] || '');
+      const firstRarity = rawRarity ? rarityCanonicalCode(card.game, rawRarity) : '';
       item.rarityRank = browseRarityRank(card?.game, firstRarity);
       item.rarityText = String(firstRarity || '');
       // 航海王、七龍珠的異圖（id 結尾 -p1、-p2…）沿用原卡稀有度代碼，但更難抽：同級時異圖排在原卡前面
