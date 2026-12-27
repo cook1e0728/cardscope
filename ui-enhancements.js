@@ -707,8 +707,15 @@ const hasListing=(card,value)=>card?.metadata?.officialListing===value||(card?.p
 const notOfficiallyListed=card=>hasListing(card,'jp-not-listed');
 const officialPageConfirmed=card=>hasListing(card,'jp-search-omitted');
 const searchOmittedTitle=t('日本官方商品頁證實這張卡存在，但官方卡片搜尋沒有收錄');
-function listingBadge(card){return notOfficiallyListed(card)?`<span class="badge listing-badge" title="${e(t('日本官方卡片搜尋目前沒有列出這張卡；資料來自 TCGdex 或台灣官方'))}">${t('待日本官方確認')}</span>`:officialPageConfirmed(card)?`<span class="badge listing-badge listing-badge-confirmed" title="${e(searchOmittedTitle)}">${t('官方商品頁已證實')}</span>`:''}
-function listingNote(card){return notOfficiallyListed(card)?` <small class="meta listing-note" title="${e(t('日本官方卡片搜尋目前沒有列出這張卡；資料來自 TCGdex 或台灣官方'))}">${t('待日本官方確認')}</small>`:officialPageConfirmed(card)?` <small class="meta listing-note listing-note-confirmed" title="${e(searchOmittedTitle)}">${t('官方商品頁已證實')}</small>`:''}
+// 台灣官方卡片搜尋沒列、依非官方卡表補的台版卡（ADR 0078）。
+const twNumberUnconfirmed=card=>hasListing(card,'tw-not-listed');
+function listingState(card){
+  if(notOfficiallyListed(card))return{text:t('待日本官方確認'),title:t('日本官方卡片搜尋目前沒有列出這張卡；資料來自 TCGdex 或台灣官方')};
+  if(twNumberUnconfirmed(card))return{text:t('非官方卡號，待確認'),title:t('台灣官方卡片搜尋沒有列出這張卡；卡號取自非官方卡表，還沒看過實卡')};
+  return officialPageConfirmed(card)?{text:t('官方商品頁已證實'),title:searchOmittedTitle,confirmed:true}:null;
+}
+function listingBadge(card){const s=listingState(card);return s?`<span class="badge listing-badge${s.confirmed?' listing-badge-confirmed':''}" title="${e(s.title)}">${s.text}</span>`:''}
+function listingNote(card){const s=listingState(card);return s?` <small class="meta listing-note${s.confirmed?' listing-note-confirmed':''}" title="${e(s.title)}">${s.text}</small>`:''}
 // Search merges a canonical group into one row whose id is the canonical card while its label follows referencePrintingId; open the labelled version.
 const cardOpenId=card=>{const ref=card?.referencePrintingId!=null&&(card.printings||[]).find(p=>String(p.id??p.cardId)===String(card.referencePrintingId));return ref?.cardId||card?.id};
 // Same region and number: list 版本 1, 2, 3… in order (an original card can be 版本 2 when its TCGdex image is that version, ADR 0043).
@@ -1601,7 +1608,7 @@ function stepToCard(id,card){if(window.detailMode()!=='dialog')detailTile(id)?.s
 function openAdjacentCard(step){const rows=detailStepRows(),index=rows.findIndex(card=>stepCardId(card)===String(activeDetailCardId));if(index<0||rows.length<2)return;{const next=rows[(index+step+rows.length)%rows.length];stepToCard(stepCardId(next),next)}}
 
 // ADR 0044 Q10：資料來源 id 轉成人看得懂的名稱（名稱對照 data/source-registry.json；未知 id 照原樣顯示）。
-const DETAIL_SOURCE_NAMES={'pokemon-card-official-jp':t('日本官方卡片搜尋'),'pokemon-jp':t('日本官方卡片搜尋'),'pokemon-tw-official':t('台灣官方卡片搜尋'),'pokemon-tw':t('台灣官方卡片搜尋'),'asia-pokemon-card-official-tw':t('台灣官方卡片搜尋'),tcgdex:'TCGdex','tcgdex-ja':'TCGdex','tcgdex-zh-tw':'TCGdex','tcgdex-zh-hant-tw':'TCGdex',pokemontcg:'PokemonTCG',tcgplayer:'TCGplayer',tcgapi:'TCG API',ygoprodeck:'YGOPRODeck','cardscope-yugioh-cache':'YGOPRODeck','yugioh-official-us':t('遊戲王美國官方卡片資料庫'),'yugioh-neuron':t('遊戲王官方 Neuron 資料庫'),'onepiece-official':t('ONE PIECE 官方卡表'),'onepiece-official-p':t('ONE PIECE 官方卡表'),'onepiece-official-runtime':t('ONE PIECE 官方卡表'),'onepiece-official-tw':t('ONE PIECE 台灣官方卡表'),'onepiece-official-tw-p':t('ONE PIECE 台灣官方卡表'),'onepiece-tw':t('ONE PIECE 台灣官方卡表'),'optcg-api':'OPTCG API','weiss-schwarz-official':t('Weiß Schwarz 官方卡表'),'haikyu-official':t('排球少年卡牌官方卡表'),'dbs-fw-official':t('七龍珠超 FW 官方卡表'),'union-arena-official':t('UNION ARENA 官方卡表')};
+const DETAIL_SOURCE_NAMES={'pokemon-card-official-jp':t('日本官方卡片搜尋'),'pokemon-jp':t('日本官方卡片搜尋'),'pokemon-tw-official':t('台灣官方卡片搜尋'),'pokemon-tw':t('台灣官方卡片搜尋'),'asia-pokemon-card-official-tw':t('台灣官方卡片搜尋'),tcgdex:'TCGdex','tcgdex-ja':'TCGdex','tcgdex-zh-tw':'TCGdex','tcgdex-zh-hant-tw':'TCGdex',pokemontcg:'PokemonTCG',tcgplayer:'TCGplayer',bulbapedia:'Bulbapedia',tcgapi:'TCG API',ygoprodeck:'YGOPRODeck','cardscope-yugioh-cache':'YGOPRODeck','yugioh-official-us':t('遊戲王美國官方卡片資料庫'),'yugioh-neuron':t('遊戲王官方 Neuron 資料庫'),'onepiece-official':t('ONE PIECE 官方卡表'),'onepiece-official-p':t('ONE PIECE 官方卡表'),'onepiece-official-runtime':t('ONE PIECE 官方卡表'),'onepiece-official-tw':t('ONE PIECE 台灣官方卡表'),'onepiece-official-tw-p':t('ONE PIECE 台灣官方卡表'),'onepiece-tw':t('ONE PIECE 台灣官方卡表'),'optcg-api':'OPTCG API','weiss-schwarz-official':t('Weiß Schwarz 官方卡表'),'haikyu-official':t('排球少年卡牌官方卡表'),'dbs-fw-official':t('七龍珠超 FW 官方卡表'),'union-arena-official':t('UNION ARENA 官方卡表')};
 // 系列名要跟隨「目前顯示」那個版本：日版卡不顯示台版系列名（目錄查不到該版本的系列時寧可顯示「系列待補」）。
 function printingSeries(c,selected){
   const base=c.series&&typeof c.series==='object'?c.series:null;
@@ -1676,7 +1683,7 @@ function detailKeyFacts(c,selected){
   const numHtml=detailNumber(c,selected),numChip=numHtml?`<span class="dkf-chip dkf-number">${numHtml}</span>`:'';
   const rawRarity=gid==='yugioh'?cardRarityRaw(c):selected?.rarity||c.rarity||'',rarityHtml=rawRarity?rarityMarkup(typeof rarityText==='function'?rarityText(rawRarity):rawRarity,gid):'';
   const rarityChip=rarityHtml?`<span class="dkf-chip dkf-rarity">${rarityHtml}</span>`:'';
-  const items=[seriesChip,numChip,rarityChip].filter(Boolean);
+  const items=[seriesChip,numChip,rarityChip,twNumberUnconfirmed(c)?listingBadge(c):''].filter(Boolean); // 下方「版本與資料來源」預設收合，這個提醒要直接看得到
   return items.length?`<div class="detail-key-facts">${items.join('')}</div>`:'';
 }
 // 詳細頁的收藏按鈕：開關是卡名右側的寶箱鈕（和卡牆同一個開關），下方留願望單與收藏後的張數、品況、備註。
