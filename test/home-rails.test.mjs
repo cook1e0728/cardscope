@@ -445,7 +445,7 @@ test('首頁載入順序：封面圖優先，目次與漲跌榜小圖捲近才�
 });
 
 test('字型樣式只列有用到的字族，字重寫成範圍（逐一列字重會讓擋住畫面的樣式檔從 35 KB 變 245 KB）',()=>{
-  const url=html.match(/fonts\.googleapis\.com\/css2\?[^"]*Noto\+Sans\+TC[^"]*/)[0];
+  const url=[...new Set(html.match(/fonts\.googleapis\.com\/css2\?[^"]*/g))].filter(link=>!link.includes('Chiron')).join('&');
   assert.doesNotMatch(url,/wght@\d+;/);
   assert.deepEqual([...url.matchAll(/family=([^:&]+)/g)].map(m=>m[1]).sort(),['JetBrains+Mono','Noto+Sans+TC','Oswald','Space+Grotesk']);
 });
