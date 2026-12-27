@@ -17,8 +17,8 @@ const prefixOf = number => String(number).split('-')[0];
 const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rarity ?? '', row.rarity_version ?? ''].join('|');
 
 /**
- * 官方 cid → 站上卡片 id。先用 YGOPRODeck 現在的卡片代碼；它會改代碼（黑魔導由 46986414 改成 46986420），
- * 站上還是舊代碼的卡，改用完全相同的英文卡名對，而且兩邊都只能有一張。對不到就不收，不猜。
+ * 官方 cid → 站上卡片 id。先用 YGOPRODeck 的卡片代碼；有 15 張卡給的是卡圖編號（黑魔導給 46986420，站上是 46986414），
+ * 改用完全相同的英文卡名對，而且兩邊都只能有一張。對不到就不收，不猜。
  */
 export function matchCards(source, siteCards) {
   const site = new Set(siteCards.map(card => card.id)), known = new Set(source.map(card => `yugioh-ygoprodeck-${card.id}`)), group = (rows, key) => rows.reduce((map, row) => map.set(key(row), [...(map.get(key(row)) || []), row]), new Map());

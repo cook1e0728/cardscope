@@ -213,6 +213,7 @@ test('容量到安全線就不寫', async () => {
 });
 
 test('網站、API、同步、預熱都沒有讀這兩張表；只有匯入程式會碰', () => {
+  // yugioh_swapped_cards.sql 只是把這張表列在「不用檢查引用」的名單，不讀寫它（它照官方編號對卡，本來就掛對）
   const files = execFileSync('git', ['grep', '-l', '--untracked', 'yugioh_jp_'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }).trim().split('\n').filter(file => !file.startsWith('docs/')).sort();
-  assert.deepEqual(files, ['scripts/import-yugioh-jp-releases.mjs', 'supabase/ip2/20261226120000_yugioh_jp_releases.sql', 'supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql', 'test/yugioh-jp-releases.test.mjs']);
+  assert.deepEqual(files, ['scripts/import-yugioh-jp-releases.mjs', 'supabase/ip2/20261226120000_yugioh_jp_releases.sql', 'supabase/ip2/20261227120000_yugioh_swapped_cards.sql', 'supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql', 'test/yugioh-jp-releases.test.mjs']);
 });

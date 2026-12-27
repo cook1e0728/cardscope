@@ -81,8 +81,10 @@
 
 ### 順帶發現的站上錯誤（這次沒有改）
 
-- **14 張卡沒有日版印刷與日文名：** 黑魔導、真紅眼黑龍、青眼究極龍、電子龍・無限、異色眼靈擺龍、召喚師阿萊斯特等。YGOPRODeck 改過它們的卡片代碼（黑魔導 46986414 → 46986420），每天的同步因此對不到。這次用「完全相同而且唯一的英文卡名」補對。
+- **15 張卡的代碼對不到，其中 14 張沒有日版印刷與日文名：** 黑魔導、真紅眼黑龍、青眼究極龍、電子龍・無限、異色眼靈擺龍、召喚師阿萊斯特等。第 15 張是 Taunt（cid 6140），原本就有日版印刷。原因是 YGOPRODeck 帶 `misc=yes` 的回應把其中一張卡圖的編號當成卡片代碼（黑魔導給 46986420，站上是 46986414），不是改了代碼。匯入程式用「完全相同而且唯一的英文卡名」補對這 15 張。
 - **2 張卡的日版印刷互相掛錯：** Theorealize（74733322）掛著 DUAD-JP054，Artmage Academic Arcane Arts Acropolis（48739627）掛著 DUAD-JP055，應該對調。
+
+兩項的修正、全站檢查與上線步驟在 `docs/evidence/yugioh-jp-fix-20261226/README.md`。
 
 ## 放在哪裡，為什麼畫面不會變
 
@@ -126,10 +128,25 @@
 
 站長同意後才做；避開每小時 :25，12-27 21:30 前不可寫。
 
-1. `node scripts/crawl-yugioh-jp-releases.mjs --cache <快取>`：補抓最近的新系列，約 2 分鐘。
+1. `node scripts/crawl-yugioh-jp-releases.mjs --cache <快取>`：補抓最近的新系列，約 2 分鐘。**最後一行一定要是「完成：請求 N 次」才能往下做**；沒有就是中途停了，再跑同一個指令會接著抓。
 2. `node scripts/run-sql.mjs supabase/ip2/20261226120000_yugioh_jp_releases.sql --db ip2`
 3. `node --env-file=.env.local scripts/import-yugioh-jp-releases.mjs --cache <快取> --cards <站上卡片 JSON> --apply`：先看容量，快取沒抓完會拒絕寫。約 85 批。
-4. 核對：兩張表的筆數要等於程式印出的「パック」「要寫的收錄」；同一個指令再跑一次，筆數不可增加（正式的 PostgREST 沒有在本機測過這一點）；回報的 `linked` 應約 13,288。
+   - `--cards` 用快取上一層的 `site-cards.json`（`chat-scratch/41cb90a890cc8eb77282fc5500ae62f0/ygo-jp/site-cards.json`，12-26 從公開 API 匯出，14,179 張）。
+   - 站上之後有新增卡片就先重新匯出。下面的指令（Git Bash）讓資料庫把全部卡片合成一列再回傳，不會被 PostgREST 一次 1,000 筆的上限截斷；張數和資料庫的 `count(*)` 不同就停，不寫檔：
+
+     ```bash
+     node scripts/run-sql.mjs --db ip2 --read-only -e "select count(*) as n, jsonb_agg(jsonb_build_object('id', id, 'nameEn', name_en) order by id) as cards from public.tcg_cards where game_id = 'yugioh'" \
+       | node -e "const fs=require('fs'),r=JSON.parse(fs.readFileSync(0,'utf8'))[0];if(Number(r.n)!==r.cards.length)throw Error('張數不符');fs.writeFileSync(process.argv[1],JSON.stringify(r.cards));console.log('匯出',r.cards.length,'張')" <站上卡片 JSON>
+     ```
+
+     匯出的張數不可少於 14,179。
+4. 核對筆數（唯讀）：
+
+   ```bash
+   node scripts/run-sql.mjs --db ip2 --read-only -e "select (select count(*) from public.yugioh_jp_packs) as packs, (select count(*) from public.yugioh_jp_releases) as releases, (select count(*) from public.yugioh_jp_releases where printing_id is not null) as linked"
+   ```
+
+   `packs`、`releases` 要等於程式印出的「パック」「要寫的收錄」。步驟 3 再跑一次後重查，兩個數字都不可增加（正式的 PostgREST 沒有在本機測過這一點）。`linked` 至少 13,288；先上了站上錯誤的修正就會再多一些。
 
 退回：`node scripts/run-sql.mjs supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql --db ip2`，只刪這兩張表和一支函式。
 
@@ -147,7 +164,8 @@
 - 正式庫沒有連過：第二庫目前的實際大小用 12-25 的紀錄；PostgREST 的重跑不重複只用本機資料庫驗過。
 - 官方系列頁和卡片頁都來自同一個官方資料庫，官方自己漏收的卡看不出來。
 - 官方卡圖沒有逐張開圖確認。
-- 14 張改過代碼的卡是用英文卡名對的，沒有逐張看圖。
+- 15 張代碼對不到的卡是用英文卡名對的，沒有逐張看圖。
+- 重新匯出站上卡片、核對筆數的兩個指令只在本機資料庫試過，沒有連正式庫。
 
 ## 第二意見
 

@@ -37,6 +37,21 @@ test('YGOPRODeck 的 konami_id 對到既有卡 id；沒有 konami_id 或只有 T
   assert.deepEqual([...map], [['4007', { cardId: 'yugioh-ygoprodeck-89631139', name: 'Blue-Eyes' }], ['66', { cardId: 'yugioh-ygoprodeck-4', name: 'No formats' }]]);
 });
 
+// YGOPRODeck 帶 misc=yes 時，卡片代碼可能是其中一張卡圖的編號（2026-12-26 實際有 15 張，黑魔導是 46986420）；不帶時是 46986414，站上存的是後者
+const art = (id, name, cid, ...images) => ({ id, name, card_images: [id, ...images].map(image => ({ id: image })), misc_info: [{ konami_id: cid, formats: ['TCG', 'OCG'] }] });
+const site = (id, name) => ({ id: `yugioh-ygoprodeck-${id}`, series_id: null, name_ja: null, name_en: name, aliases: [], search_text: name });
+
+test('konami_id 對卡：來源給的是卡圖編號時，用同一張卡的其他卡圖編號加完全相同的卡名找回站上的卡；分不出來就留空', () => {
+  const mapped = (cards, stored) => [...konamiIdMap(cards, stored)].map(([cid, { cardId }]) => [cid, cardId.split('-').at(-1)]);
+  const magician = art(46986420, 'Dark Magician', 4041, 46986414, 46986415);
+  assert.deepEqual(mapped([magician], [site(46986414, 'Dark Magician')]), [['4041', '46986414']]);
+  assert.deepEqual(mapped([magician], [site(46986420, 'Dark Magician'), site(46986414, 'Dark Magician')]), [['4041', '46986420']], '代碼直接對得到就用它');
+  assert.deepEqual(mapped([magician], [site(46986414, 'Magician of Black')]), [['4041', '46986420']], '卡名不同不收');
+  assert.deepEqual(mapped([magician], [site(46986414, 'Dark Magician'), site(46986415, 'Dark Magician')]), [['4041', '46986420']], '對到兩張不收');
+  assert.deepEqual(mapped([magician, art(5, 'Other', 9, 46986414)], [site(46986414, 'Dark Magician')]), [['4041', '46986420'], ['9', '5']], '卡圖編號同時屬於兩張卡不收');
+  assert.equal(konamiIdMap([magician], [site(46986420, 'Someone Else'), site(46986414, 'Dark Magician')]).get('4041').cardId, null, '代碼對得到但卡名不同：來源可能剛把代碼換給別張卡，先留空');
+});
+
 test('版本列：每種卡圖一筆，卡號與稀有度取最早發售的收錄（同日取頁面第一筆），包代碼清單只放代碼', () => {
   const detail = parseYgoJpDetail(detailPage('青眼の白龍', '4007', 'T', ['1', '2', '3'],
     detailRow('1', '2024-09-07', 'SD47-JP001', '9', 'SD47', N),
@@ -188,4 +203,29 @@ test('collectYugiohJp copies parsed strings so a page of HTML is not kept alive 
   const source = readFileSync(new URL('../providers/yugioh-official-jp.mjs', import.meta.url), 'utf8');
   assert.match(source, /nameByCardId\.set\(cardId, JSON\.parse\(JSON\.stringify\(detail\.name\)\)\)/);
   assert.match(source, /printings\.push\(\.\.\.JSON\.parse\(JSON\.stringify\(rows\.printings\)\)\)/);
+});
+
+test('同步：來源給卡圖編號的卡也會補上日版印刷與日文名', async () => {
+  const { db, posts, patches } = mockDb({ '/tcg_cards': [site(46986414, 'Dark Magician')], '/tcg_printings': [] });
+  const stats = await syncYugiohJp(db, { delay: 0, fetchJson: async () => ({ data: [art(46986420, 'Dark Magician', 4041, 46986414)] }),
+    fetchText: async () => detailPage('ブラック・マジシャン', '4041', 'E', ['1'], detailRow('1', '2000-05-18', 'LB-05', '1', 'LB', UR)) });
+  assert.deepEqual(posts[0]?.rows.map(row => [row.provider_id, row.card_id, row.local_card_number]), [['jp:4041:1', 'yugioh-ygoprodeck-46986414', 'LB-05']]);
+  assert.deepEqual(patches.map(p => [decodeURIComponent(p.path), p.body.name_ja]), [['/tcg_cards?id=eq.yugioh-ygoprodeck-46986414&name_ja=is.null', 'ブラック・マジシャン']]);
+  assert.equal(stats.metadata.missingCardCids, 0);
+});
+
+test('同步：來源後來把代碼換給別張卡時，掛錯的日版印刷要列出來，不自動搬', async () => {
+  const { db, posts, patches } = mockDb({ '/tcg_cards': [site(74733322, 'Theorealize'), site(48739627, 'Acropolis'), site(1, 'Same')],
+    '/tcg_printings': [{ provider_id: 'jp:21465:1', card_id: 'yugioh-ygoprodeck-74733322' }, { provider_id: 'jp:21466:1', card_id: 'yugioh-ygoprodeck-48739627' }, { provider_id: 'jp:7:1', card_id: 'yugioh-ygoprodeck-1' }] });
+  const stats = await syncYugiohJp(db, { delay: 0, fetchText: async () => assert.fail('都已有日版版本，不用開頁'),
+    fetchJson: async () => ({ data: [art(74733322, 'Theorealize', 21466), art(48739627, 'Acropolis', 21465), art(1, 'Same', 7)] }) });
+  assert.equal(stats.metadata.misattachedCount, 2);
+  assert.deepEqual(stats.metadata.misattachedSample, [
+    { providerId: 'jp:21465:1', cardId: 'yugioh-ygoprodeck-74733322', expected: 'yugioh-ygoprodeck-48739627' },
+    { providerId: 'jp:21466:1', cardId: 'yugioh-ygoprodeck-48739627', expected: 'yugioh-ygoprodeck-74733322' }]);
+  assert.deepEqual([posts, patches], [[], []]);
+  // 應該在的那張卡站上還沒有，也要列出來
+  const { db: other } = mockDb({ '/tcg_cards': [site(1, 'Old')], '/tcg_printings': [{ provider_id: 'jp:7:1', card_id: 'yugioh-ygoprodeck-1' }] });
+  const moved = await syncYugiohJp(other, { delay: 0, fetchText: async () => assert.fail('不用開頁'), fetchJson: async () => ({ data: [art(2, 'New', 7)] }) });
+  assert.deepEqual(moved.metadata.misattachedSample, [{ providerId: 'jp:7:1', cardId: 'yugioh-ygoprodeck-1', expected: 'yugioh-ygoprodeck-2' }]);
 });
