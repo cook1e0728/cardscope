@@ -274,9 +274,9 @@
     }
     // 換版本走原本的版本切換（change 事件），由 pendingSame 開同代號的系列
     box.querySelectorAll('[data-other-region]').forEach(button=>button.onclick=()=>{const select=regionSelect();if(select&&select.value!==button.dataset.otherRegion){focusTitleUntil=Date.now()+10000;select.value=button.dataset.otherRegion;select.dispatchEvent(new Event('change',{bubbles:true}))}});
-    if(!auto)scrollBelowHeader(box);
-    // 先寫歷史再等載入：載到一半按返回才會回到前一個系列
-    const loading=loadCardsPage(true);if(!auto)window.announceBrowse?.(true);
+    if(!auto)window.saveNavigationScroll?.();
+    // 先寫歷史再捲到新系列標題並等載入：載到一半按返回才會回到前一個系列，smooth scroll 也不會污染前一頁捲動值
+    const loading=loadCardsPage(true);if(!auto){window.announceBrowse?.(true);scrollBelowHeader(box)}
     await loading;render();if(!auto&&browse.seriesId===item.id)window.announceBrowse?.(false);
     // 從「其他版本」鈕切過來：舊的鈕已被換掉，焦點放到新系列標題，不要掉回 body
     if(Date.now()<focusTitleUntil){focusTitleUntil=0;document.querySelector('#selectedProduct h2')?.focus({preventScroll:true})}

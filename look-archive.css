@@ -3264,7 +3264,17 @@ html.look-clean body[data-view] .brand-collection-toast{
   border-radius:14px;
   background:var(--bv-paper);
   color:var(--bv-ink);
+  transition:transform .22s ease-out;
 }
+
+html.look-clean body[data-view] .brand-collection-toast span{
+  color:var(--bv-muted);
+}
+
+@media (prefers-reduced-motion:reduce){
+  html.look-clean body[data-view] .brand-collection-toast{transition:none}
+}
+html[data-cs-paused] body[data-view] .brand-collection-toast{transition:none}
 
 html.look-clean body[data-view] .brand-collection-toast img{
   border:1px solid var(--bv-line);

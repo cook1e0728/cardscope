@@ -24,7 +24,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
       setAttribute(){},removeAttribute(){},focus(){this.focused=true}};
     nodes.set(id,node);return node;
   };
-  for(const id of ['browseRegion','priceFilter','cardSort','q','go','modal','close','detail','cardZoom'])makeNode(id);
+  for(const id of ['browseRegion','rarityFilter','priceFilter','cardSort','q','go','modal','close','detail','cardZoom'])makeNode(id);
   nodes.get('browseRegion').value=initialParams.get('region')||'all';
   nodes.get('priceFilter').value=initialParams.get('price')||'all';
   nodes.get('cardSort').value=initialParams.get('sort')||'number-asc';
@@ -521,4 +521,51 @@ test('換頁途中又搜尋：之後的捲動位置照樣記得住', async () =>
   h.context.scrollY = 512; h.historyCalls.length = 0;
   await h.run("window.choose('pokemon')");
   assert.equal(h.historyCalls[0].state.scrollY, 512);
+});
+
+// Safari 10 秒內最多寫 100 次歷史，超過就丟 SecurityError。假時鐘：每 16 毫秒一次捲動事件。
+async function safariHarness(t,search){
+  t.mock.timers.enable({apis:['setTimeout']});
+  const h=navigationHarness(search);let now=0;const writes=[];
+  const tick=async ms=>{for(let at=0;at<ms;at++){now++;t.mock.timers.tick(1);if(at%16===0)await Promise.resolve()}};
+  await tick(400);
+  for(const method of ['replaceState','pushState']){const write=h.context.history[method].bind(h.context.history);h.context.history[method]=(...args)=>{writes.push(now);if(writes.filter(at=>now-at<10000).length>100)throw Object.assign(new Error('Attempt to use history more than 100 times per 10 seconds'),{name:'SecurityError'});return write(...args)}}
+  return {h,tick,writes,scroll:async(y,type='scroll')=>{h.context.scrollY=y;await h.context.dispatchEvent({type})}};
+}
+
+test('快速連續滑動 20 秒：不會用完 Safari 的歷史寫入次數，之後點卡片照樣打開',async t=>{
+  for(const [on,off] of [[500,50],[400,40],[200,120]]){
+    const {h,tick,writes,scroll}=await safariHarness(t,'?game=pokemon&series=s1');let y=0;
+    for(let spent=0;spent<20000;spent+=on+off){for(let at=0;at<on;at+=16){await scroll(y+=7);await tick(16)}await scroll(y,'scrollend');await tick(off)}
+    assert.ok(writes.length<=5,`滑動 ${on}/${off}：寫了 ${writes.length} 次`);
+    const opened=h.run("openCard('pk-9')");await tick(50);await opened;
+    assert.equal(h.run('activeDetailCardId'),'pk-9');
+    assert.deepEqual([h.historyCalls.at(-1).method,h.historyCalls.at(-1).state.cardEntry],['push',true]);
+    assert.equal(h.historyCalls.findLast(call=>call.method==='replace').state.scrollY,y,'離開前記下停的位置');
+    t.mock.timers.reset();
+  }
+});
+
+test('歷史寫入次數已經用完：點卡片、換排序都不會跟著停掉',async t=>{
+  const {h,tick}=await safariHarness(t,'?game=pokemon&series=s1');
+  h.context.history.replaceState=h.context.history.pushState=()=>{throw Object.assign(new Error('limit'),{name:'SecurityError'})};
+  h.context.scrollY=900;
+  const opened=h.run("openCard('pk-9')");await tick(50);await opened;
+  assert.equal(h.run('activeDetailCardId'),'pk-9');
+});
+
+test('換排序、篩選、搜尋後按上一頁：記的是卡牆清空之前的位置',async t=>{
+  for(const [id,type,event] of [['cardSort','change',{}],['rarityFilter','change',{}],['go','click',{}],['q','keydown',{key:'Enter'}]]){
+    const {h,tick}=await safariHarness(t,'?game=pokemon&series=s1');
+
+    h.nodes.get('q').value='pikachu';h.context.scrollY=800;
+    const target=h.nodes.get(id);target.closest=selector=>selector===`#${id}`?target:null;
+    h.dispatchDocument(type,{type,target,...event});
+    h.context.scrollY=547;// 頁面自己的處理清空卡牆，瀏覽器把捲動拉回來
+    target.dispatchEvent({type,target,...event});await tick(5);
+    const push=h.historyCalls.findLastIndex(call=>call.method==='push');
+    assert.ok(push>0,id);
+    assert.equal(h.historyCalls[push-1].state.scrollY,800,`${id}：上一頁的位置`);
+    t.mock.timers.reset();
+  }
 });

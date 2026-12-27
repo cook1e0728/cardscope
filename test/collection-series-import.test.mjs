@@ -190,7 +190,7 @@ test('只看缺的卡: applies only to the series it was switched on in, hides c
   assert.match(ui, /return missingOnlyActive\(\)\?owned\.filter\(card=>!isFavorite\(entryKey\(card\)\)\):owned/);
   assert.match(ui, /activateCardActions\(host\);renderFavoritesControl\(\);renderWatchlistSummary\(\);renderSeriesProgress\(\);/);
   assert.match(ui, /function setCollectionState\(state\)\{\s*favoritesOnly=state==='owned';missingOnly=state==='missing';if\(missingOnly\)missingOnlySeries=browse\.seriesId;/, 'the segmented 全部／已收藏／還缺 group drives the same switches');
-  assert.match(ui, /seriesId:printing\?\.seriesId\|\|card\.seriesId\}/, 'a new collection entry stores its series when it is added');
+  assert.match(ui, /seriesId:printing\?\.seriesId\|\|fill\.seriesId\}/, 'a new collection entry stores its series when it is added');
 });
 
 function writer({ failWrites = false, watchlist = { a: 2 }, watchlistMeta = { a: { id: 'a', v: 1, seriesId: 's1', game: 'pokemon' } } } = {}) {

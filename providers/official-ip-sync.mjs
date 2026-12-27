@@ -3,7 +3,7 @@
 // 使用者接受未確認條款的風險；只收文字事實與官方圖片網址（外連，不轉存）。
 // 只新增官方有而資料庫沒有的系列、卡片與版本；既有列（含手動整理的中文別名、系列中文名）一律不改，
 // 官方與既有資料不一致處只記在執行紀錄的 metadata。單一連線、每個請求間隔至少 1 秒、非 200 重試兩次後停止。
-import { weissEnToJpNumber } from './normalize.mjs';
+import { decodeHtmlEntities, weissEnToJpNumber } from './normalize.mjs';
 export { weissEnToJpNumber };
 
 export const HAIKYUU_SOURCE = 'haikyu-official';
@@ -208,7 +208,7 @@ export async function collectWeissFrierenEn({ fetchText = officialText, delay = 
 // ---- 七龍珠超 Fusion World（繁中官方卡表，圖片為日版印刷）----
 // 卡表頁把一個收錄彈的全部卡一次列出（分頁只在瀏覽器端），稀有度要用 rarity[] 篩選頁取得（詳細頁要逐張請求），所以整個遊戲約 43 個請求。
 
-const decodeEntities = text => String(text).replace(/&(quot|amp|lt|gt|#\d+);/g, (_, name) => name[0] === '#' ? String.fromCharCode(Number(name.slice(1))) : ({ quot: '"', amp: '&', lt: '<', gt: '>' })[name]).trim();
+const decodeEntities = decodeHtmlEntities;
 
 /** 「用收錄彈縮小範圍」的選項 → [{ id, code, name }]；括號內 `[FB11]` 是系列代碼，推廣卡沒有代碼，用 PR。 */
 export function parseFwCategories(html) {
@@ -327,10 +327,16 @@ async function insertOnly(db, path, rows, onConflict) {
   return rows.length;
 }
 
+// 排序要對得上現有索引。order=id 會讓資料庫照主鍵逐列走過全站的卡，只為了挑出這個來源（2026-12-26 實測每次 1～3.4 秒）。
+// 卡片走 (game_id, official_card_number, id)，版本走唯一的 (source, provider_id)；系列表很小，照舊。
+const SOURCE_GAME = { [HAIKYUU_SOURCE]: 'haikyuu', [WEISS_SOURCE]: 'weiss-schwarz', [FW_SOURCE]: 'dragonball-fw' };
+const storedOrder = (path, source) => path === '/tcg_cards' ? `&game_id=eq.${SOURCE_GAME[source]}&order=official_card_number,id`
+  : path === '/tcg_printings' ? '&order=provider_id,id' : '&order=id';
+
 async function storedRows(db, path, source, select, filter = '') {
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await db(`${path}?select=${select}&source=eq.${source}${filter}&order=id&limit=1000&offset=${offset}`);
+    const page = await db(`${path}?select=${select}&source=eq.${source}${filter}${storedOrder(path, source)}&limit=1000&offset=${offset}`);
     if (!Array.isArray(page)) throw new Error(`STORED_ROWS_UNAVAILABLE:${path}`);
     rows.push(...page);
     if (page.length < 1000) return rows;
