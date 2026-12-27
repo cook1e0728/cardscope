@@ -256,6 +256,8 @@ test('stripShowcaseMarkup 與 openStripShowcase：依序輸出卡片、跳脫惡
   assert.match(markup, /id="stripShowcaseTitle" class="sr-only">整組展示：miki &lt;script&gt;/);
   assert.equal((markup.match(/class="strip-screw /g) || []).length, 4, 'acrylic frame has 4 corner screws');
   assert.equal((markup.match(/class="strip-bg-layer"/g) || []).length, 3, 'one extended-art backdrop layer per card');
+  assert.doesNotMatch(markup, /class="strip-card[^>]*aria-label/, 'the name comes from the content, so it matches 圖片待補 when the image fails');
+  assert.match(markup, /圖片待補<\/span><span class="sr-only"> 開啟火恐龍 AR 169的卡片詳細資料<\/span><\/button>/);
   const pos1 = markup.indexOf('data-showcase-card="c-1"');
   const pos2 = markup.indexOf('data-showcase-card="c-2"');
   const pos3 = markup.indexOf('data-showcase-card="c-3"');

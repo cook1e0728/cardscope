@@ -121,9 +121,10 @@
       return `<button type="button" class="ms-toc-item${on?' is-active':''}" role="listitem" data-cover-pick="${idx}"${on?' aria-current="true"':''} aria-label="${esc(t('切換到 No.{num} {name}',{num:pad2(idx+1),name:itemName}))}"><span class="ms-toc-thumb">${near(shared().image(item.imageUrl,''))}</span><span class="ms-toc-num mono-num">${pad2(idx+1)}</span></button>`;
     }).join('')}</div></div>`;
 
+    // 卡圖按鈕不寫 aria-label：名稱由內容組成，圖載不到換成「圖片待補」時讀屏也讀得到
     return `<div class="ms" tabindex="0" role="region" aria-roledescription="${esc(t('雜誌封面跨頁'))}" aria-label="${esc(t('熱門卡片封面跨頁，可用左右方向鍵或下方目次切換'))}">${head}`+
       (total>1?'<div class="ms-progress-track" aria-hidden="true"><div class="ms-progress-fill"></div></div>':'')+
-      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}" aria-label="${esc(`${t('點擊放大檢視')} ${name}`)}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'').replace('loading="lazy"','fetchpriority="high"')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span></button></div>`+
+      `<div class="ms-spread"><div class="ms-cover-col"><button type="button" class="ms-cover-btn" data-cover-zoom="${cur}"><span class="ms-tape" aria-hidden="true"></span><span class="ms-cover-art">${shared().image(card.imageUrl,'').replace('loading="lazy"','fetchpriority="high"')}</span><span class="ms-cover-hint">${t('點擊放大檢視')}</span><span class="sr-only"> ${esc(name)}</span></button></div>`+
       `<div class="ms-ed-col"><div class="ms-issue-row"><span class="ms-no" aria-hidden="true">No.${pad2(cur+1)}</span><div class="ms-issue-meta">${gLabel?`<span class="ms-rarity">${esc(gLabel)}</span>`:''}<span class="ms-issue-tag">${esc(issueTag)}</span></div></div>`+
       `<h3 class="ms-name">${esc(name)}</h3>`+
       `<div class="ms-meta-block">${subSeries?`<p class="ms-series-line">${esc(subSeries)}</p>`:''}${codeText?`<p class="ms-code-line mono-num">${esc(codeText)}</p>`:''}${altTitle?`<p class="ms-orig-line">${esc(altTitle)}</p>`:''}</div>`+

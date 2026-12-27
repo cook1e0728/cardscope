@@ -222,7 +222,9 @@ test('收藏按鈕：不巢狀包在連結內、狀態跟收藏數量、點擊�
 test('讀屏名稱：封面按鈕包含畫面上的字；本彈大獎同一張卡只唸一次，異圖標記留在卡名',async()=>{
   const {ctx,rails}=load(),own={};ctx.railCollectQuantity=id=>own[id]||0;
   const cover=()=>rails.hotPanel({rows:[hotRow(1)],meta:{}});
-  assert.match(cover(),/class="ms-cover-btn"[^>]*aria-label="點擊放大檢視 熱門卡 1"/);
+  const button=/<button type="button" class="ms-cover-btn"([^>]*)>(.*?)<\/button>/.exec(cover());
+  assert.doesNotMatch(button[1],/aria-label/,'名稱由內容組成，卡圖載不到換成「圖片待補」時才不會對不上');
+  assert.match(button[2],/圖片待補.*>點擊放大檢視<\/span><span class="sr-only"> 熱門卡 1<\/span>$/);
   assert.match(cover(),/class="ms-collect-btn[^>]*aria-label="＋ 加入收藏 熱門卡 1"[^>]*>＋ 加入收藏</);
   own['pokemon-hot-1']=1;assert.match(cover(),/class="ms-collect-btn[^>]*aria-label="✓ 已收藏 熱門卡 1"[^>]*>✓ 已收藏</);
   const dom=fakeDom();load({doc:dom.doc,responses:{'/api/pack-prizes':ok(prizes([{game:'onepiece',seriesName:'OP-17',data:[prizeRow(1,{altArt:true}),prizeRow(2),prizeRow(3)]}]))}});

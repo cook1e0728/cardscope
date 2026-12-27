@@ -36,6 +36,28 @@ const VOLATILE_TIMESTAMP_KEYS = new Set([
   'observedAt'
 ]);
 
+// 熱分頁有沒有真的用到快取：算陣列走訪的元素數與查上游的次數，不看時鐘，電腦忙不忙結果都一樣。
+async function measureWork(state, run) {
+  const names = ['map', 'filter', 'forEach', 'reduce', 'some', 'every', 'find', 'flatMap', 'sort', 'slice', Symbol.iterator];
+  const original = names.map(name => Array.prototype[name]);
+  const upstreamBefore = state.requests.length;
+  let visited = 0;
+  names.forEach((name, i) => { Array.prototype[name] = function (...args) { visited += this.length; return original[i].apply(this, args); }; });
+  try {
+    const result = await run();
+    return { result, visited, upstream: state.requests.length - upstreamBefore };
+  } finally {
+    names.forEach((name, i) => { Array.prototype[name] = original[i]; });
+  }
+}
+
+function assertWarmPage(cold, warm) {
+  assert.ok(cold.upstream > 0, '第一次要真的查上游，才比得出快取有沒有用');
+  assert.equal(warm.upstream, 0, '熱分頁不可再查上游');
+  // 正常約十分之一；整理好的系列、排序或篩選統計任何一層沒用到快取，都會超過三分之一
+  assert.ok(warm.visited * 4 < cold.visited, `熱分頁重算太多：走訪 ${warm.visited} 個元素，第一次是 ${cold.visited}`);
+}
+
 function normalizeDynamicFields(value, key = '') {
   if (Array.isArray(value)) return value.map(item => normalizeDynamicFields(item, key));
   if (value && typeof value === 'object') {
@@ -906,12 +928,11 @@ globalThis.fetch = async (input, init) => {
   assert.equal(bigParity.workerJson.meta.total, 600);
   assert.equal(bigParity.workerJson.data.length, 48);
   const isolatedNoEdgeHandler = createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache: null });
-  await isolatedNoEdgeHandler.fetch(new Request(`https://cardseektcg.com${bigQuery}`), env);
-  const t0 = performance.now();
-  const warmBigRes = await isolatedNoEdgeHandler.fetch(new Request(`https://cardseektcg.com${bigQuery}`), env);
-  const warmBigMs = performance.now() - t0;
-  assert.equal(warmBigRes.status, 200);
-  assert.ok(warmBigMs < 25, `預期 600 張系列熱快取分頁 < 25ms，實測 ${warmBigMs.toFixed(2)}ms`);
+  const fetchBig = () => isolatedNoEdgeHandler.fetch(new Request(`https://cardseektcg.com${bigQuery}`), env);
+  const coldBig = await measureWork(state, fetchBig);
+  const warmBig = await measureWork(state, fetchBig);
+  assert.equal(warmBig.result.status, 200);
+  assertWarmPage(coldBig, warmBig);
 
   // 11. search (一般、suggest、複合、rarity-only、symbols-only、ip2 補位、折疊重試與錯字建議)
   await callBoth('/api/search?q=Pikachu&region=JP&limit=10');
@@ -1683,12 +1704,12 @@ test('CPU 與 Subrequest 風險補測：大型系列冷熱分頁、備援熔斷�
     const p2Cold = await assertNodeWorkerParity(nodeServer.baseUrl, bigWorker, env, bigPage2);
     assert.equal(p2Cold.workerJson.data.length, 48);
 
-    const t0 = performance.now();
-    const p2WarmRes = await bigWorker.fetch(new Request(`https://cardseektcg.com${bigPage2}`), env);
-    const warmMs = performance.now() - t0;
+    const warm = await measureWork(state, () => bigWorker.fetch(new Request(`https://cardseektcg.com${bigPage2}`), env));
+    const p2WarmRes = warm.result;
     assert.equal(p2WarmRes.status, 200);
     assert.deepEqual(normalizeDynamicFields(await p2WarmRes.json()), p2Cold.workerJson);
-    assert.ok(warmMs < 40, `600 張系列 region=JP 第 2 頁熱分頁應 < 40ms，實測 ${warmMs.toFixed(2)}ms`);
+    const cold = await measureWork(state, () => createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache: null }).fetch(new Request(`https://cardseektcg.com${bigPage2}`), env));
+    assertWarmPage(cold, warm);
 
     // 2. browse_series_cards RPC 失敗且系列 > 500 張卡時回 502 且 subrequests 遠低於 50
     const refuseWorker = createWorkerHandler({ fetchFn: createWorkerFetch(mockPort), edgeCache: null });
