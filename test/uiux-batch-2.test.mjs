@@ -15,7 +15,7 @@ function market(responses) {
   const buttons = ['shopRankSection', 'trendsSection'].map(id => ({ dataset: { marketJump: id }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v }, addEventListener(_, fn) { this.click = fn } }));
   const root = { innerHeight: 800, scrollBelowHeader: target => jumped.push(target), document: { body: { dataset: { view: 'market' } }, getElementById: id => ({ shopRankSection: section, trendsSection: west })[id], querySelectorAll: () => buttons } };
   let observe;
-  vm.runInNewContext(movers, { window: root, document: root.document, setTimeout, IntersectionObserver: class { constructor(fn) { observe = fn } observe() {} }, fetch: async () => { const next = responses.shift(); if (next instanceof Error) throw next; return { ok: true, json: async () => next } } });
+  vm.runInNewContext(movers, { window: root, document: root.document, setTimeout, clearTimeout, IntersectionObserver: class { constructor(fn) { observe = fn } observe() {} }, fetch: async () => { const next = responses.shift(); if (next instanceof Error) throw next; return { ok: true, json: async () => next } } });
   return { root, section, west, buttons, retry, jumped, seen: top => observe([{ boundingClientRect: { top, height: 900 } }]) };
 }
 

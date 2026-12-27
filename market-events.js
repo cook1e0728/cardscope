@@ -12,21 +12,26 @@
     const section=root.document?.getElementById('eventsSection');if(!section)return;
     const view=root.document.body?.dataset||{},game=view.game&&view.game!=='all'?view.game:null;
     if(view.view!=='market'){section.hidden=true;return}
-    if(!section.innerHTML){section.hidden=false;section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${t('讀取中…')}</span></div></div>`}
+    if(!pending&&!section.hidden&&section.querySelector('.rails-retry'))return;
+    if(!pending){section.classList.add('is-loading');section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${t('讀取中…')}</span></div></div>`}
+    section.hidden=!section.innerHTML;
     pending=pending||root.fetch('/api/market-events').then(async r=>r.ok?{ok:true,body:await r.json()}:{ok:false,status:r.status}).catch(()=>({ok:false,status:0}));
     pending.then(res=>{
+      if(!section.classList.contains('is-loading'))return;
+      section.classList.remove('is-loading');
       if(!res?.ok){
         pending=null;
         const msg=res?.status===429?t('查詢太頻繁，請一分鐘後再試。'):t('暫時讀不到卡牌時事資料');
-        section.hidden=false;
         section.innerHTML=`<div class="title"><div><h2>${t('卡牌時事')}</h2></div></div><div class="trend-empty" role="status"><b>${esc(msg)}</b><p class="meta">${t('不影響其他資料，可稍後再試。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
-        section.querySelector('.rails-retry')?.addEventListener('click',()=>{pending=null;render()},{once:true});
+        section.querySelector('.rails-retry')?.addEventListener('click',()=>{section.innerHTML='';render()},{once:true});
         return;
       }
       const body=res.body;
       const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10),rows=arrange((body?.data||[]).filter(e=>!game||e.game===game),today);
-      section.hidden=!rows.length;
-      section.innerHTML=rows.length?`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${esc(body.meta?.note||'')}</span></div></div><ul>${rows.map(e=>item(e,today,!game)).join('')}</ul>`:'';
+      // 沒有時事就收起整欄；左欄已經畫好才知道的話改留一句話，不讓榜單整個變寬（窄版這句不顯示，見 look-v2.css）
+      const late=!rows.length&&!root.document.getElementById('shopRankSection')?.classList.contains('is-loading');
+      section.hidden=!rows.length&&!late;section.classList.toggle('is-empty',late);
+      section.innerHTML=late?`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${t('近期沒有卡牌時事')}</span></div></div>`:rows.length?`<div class="title"><div><h2>${t('卡牌時事')}</h2><span class="meta">${esc(body.meta?.note||'')}</span></div></div><ul>${rows.map(e=>item(e,today,!game)).join('')}</ul>`:'';
     });
   }
   root.renderMarketEvents=render;root.MarketEvents={arrange};

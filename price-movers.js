@@ -1,4 +1,4 @@
-// 參考價漲跌榜：把 /api/price-movers 畫進首頁（以及寶可夢遊戲頁）原本的 #trendsSection（遊々亭買取漲幅已停用，空出這個位置）。
+// 參考價漲跌榜：把 /api/price-movers 畫進行情頁的 #trendsSection（遊々亭買取漲幅已停用，空出這個位置）。
 // 只是 Cardmarket 平台參考價的變動，不是成交價、買取價或價差；文字標示 ▲／▼ 與正負號，不只靠顏色。點卡片開本站詳細頁看完整走勢。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
@@ -57,31 +57,33 @@
       `<p>${esc(meta.note||'')}</p>`);
   }
   root.priceMoversShared={plainName,request,card,image,info,rgbLetter,head};
+  // 行情頁由上往下出現：上一塊還在讀，下面的先不顯示（look-v2.css），變長變短都不會把看得到的內容推走。
+  // 滿 8 秒就放行；頁面捲得動時等使用者往下捲才放（下面的本來就在畫面外），免得晚到的空結果又把它們拉上來。
+  const hold=section=>{section.classList.add('is-loading');section.classList.remove('no-hold');clearTimeout(section.holdTimer);const release=()=>section.classList.add('no-hold');section.holdTimer=setTimeout(()=>{if(!root.scrollY&&root.document?.documentElement?.scrollHeight>root.innerHeight)root.addEventListener('scroll',release,{once:true,passive:true});else release()},8000)};
+  const settle=section=>{clearTimeout(section.holdTimer);section.classList.remove('is-loading')};
+  // 重試後把焦點帶回來；使用者已經移到別處就不搶
+  const refocus=target=>{const at=root.document?.activeElement;if(!at||at===root.document.body)target?.focus?.({preventScroll:true})};
   root.renderPriceMovers=section=>{
-    const onMarket=typeof document!=='undefined'&&document.body?.dataset?.view==='market';
-    if(onMarket&&!section.innerHTML){
-      section.hidden=false;section.classList.add('price-movers');
+    section.hidden=false;section.classList.add('price-movers');
+    // 看有沒有真的榜單，不看是不是空的：遊々亭的舊榜會先寫進來
+    if(!section.innerHTML.includes('movers-cols')){
+      hold(section);
       section.innerHTML=`<div class="trend-empty" role="status"><b>${t('正在讀取參考價漲跌資料…')}</b></div>`;
     }
     return request().then(body=>{
       const up=body?.data?.up||[],down=body?.data?.down||[],meta=body?.meta||{};
-      if(body?.failed&&onMarket){
+      settle(section);
+      if(body?.failed){
         // 讀取失敗不要畫成「沒有資料」（體檢 HCI-05）
-        section.hidden=false;section.classList.add('price-movers');
         section.innerHTML=`<div class="trend-empty" role="status"><b>${t('暫時讀不到參考價漲跌資料')}</b><p class="meta">${t('可能是網路或伺服器暫時有問題。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
-        section.querySelector('.rails-retry').addEventListener('click',()=>{section.innerHTML='';root.renderPriceMovers(section).then(()=>section.querySelector('button,h2')?.focus?.())},{once:true});
+        section.querySelector('.rails-retry').addEventListener('click',()=>{section.innerHTML='';root.renderPriceMovers(section).then(()=>refocus(section))},{once:true});
         return;
       }
       if(!up.length&&!down.length){
         pending=null;
-        if(onMarket){
-          section.hidden=false;section.classList.add('price-movers');
-          section.innerHTML=`<div class="trend-empty"><b>${t('目前沒有近期的參考價漲跌資料')}</b><p class="meta">${t('待累積前後兩次 Cardmarket 價格快照後會自動列出。')}</p></div>`;
-          return;
-        }
-        section.hidden=true;section.innerHTML='';return;
+        section.innerHTML=`<div class="trend-empty"><b>${t('目前沒有近期的參考價漲跌資料')}</b><p class="meta">${t('待累積前後兩次 Cardmarket 價格快照後會自動列出。')}</p></div>`;
+        return;
       }
-      section.hidden=false;section.classList.add('price-movers');
       // 標題下只留一句「不是成交價」；其餘都收進 ⓘ。
       const info=root.priceMoversShared.info(up,down,meta);
       section.innerHTML=`<div class="title"><div><h2>${t('近 {days} 天參考價漲跌（寶可夢）',{days:esc(meta.windowDays||14)})}</h2><div class="title-note"><span class="meta">${t('歐洲平台參考價，不是成交價')}</span>${info}</div></div></div>`+
@@ -132,25 +134,27 @@
       shopPick[select.dataset.shopPick]=select.value;drawShopRank(section,data);section.querySelector(`[data-shop-pick="${select.dataset.shopPick}"]`)?.focus();
     }));
   }
+  const west=root.document?.getElementById?.('trendsSection');
   root.renderShopRank=()=>{
     const section=root.document?.getElementById('shopRankSection');if(!section)return;
     if(root.document.body?.dataset?.view!=='market'){section.hidden=true;return}
-    // 排在頁面最前面：讀取時先留好高度（.is-loading），下面的歐美參考價才不會被推走
-    section.hidden=false;
-    if(!section.innerHTML||!shopPending){section.classList.add('is-loading');section.innerHTML=shopHead(t('讀取中…'))}
+    // 目錄回來會再畫一次頁面：失敗訊息留著等人按重試，不自己變回讀取中；離開行情頁再回來才重抓
+    if(!section.hidden&&section.querySelector('.rails-retry'))return;
+    section.hidden=false;if(west?.classList?.contains('is-loading')&&!west.holdTimer)hold(west);
+    if(!section.innerHTML||!shopPending){hold(section);section.innerHTML=shopHead(t('讀取中…'))}
     shopPending=shopPending||fetch('/api/snkrdunk-prices?rank=1').then(r=>r.ok?r.json():Promise.reject(new Error(String(r.status)))).then(body=>({data:body.data})).catch(()=>({failed:true}));
     return shopPending.then(({data,failed})=>{
       if(!section.classList.contains('is-loading'))return;
-      section.classList.remove('is-loading');
+      settle(section);
       if(data)return drawShopRank(section,data);
       shopPending=null;
       section.innerHTML=shopHead('')+`<div class="trend-empty" role="status"><b>${failed?t('暫時讀不到日本鞋店行情'):t('目前沒有日本鞋店行情')}</b><p class="meta">${t('不影響其他資料，可稍後再試。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;
-      section.querySelector('.rails-retry').addEventListener('click',()=>{section.innerHTML='';root.renderShopRank().then(()=>section.focus({preventScroll:true}))},{once:true});
+      section.querySelector('.rails-retry').addEventListener('click',()=>{section.innerHTML='';root.renderShopRank().then(()=>refocus(section))},{once:true});
     });
   };
   // 標題旁的切換：跳到對應區塊，亮起的是目前看到的那一區。兩種行情各自標來源，不混在一起。
-  const jumps=[...root.document?.querySelectorAll?.('[data-market-jump]')||[]],west=root.document?.getElementById?.('trendsSection');
-  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));(root.scrollToTarget||root.scrollBelowHeader)(target);target.focus({preventScroll:true})}));
+  const jumps=[...root.document?.querySelectorAll?.('[data-market-jump]')||[]];
+  jumps.forEach(button=>button.addEventListener('click',()=>{const target=root.document.getElementById(button.dataset.marketJump);jumps.forEach(other=>other.setAttribute('aria-pressed',String(other===button)));/* 還在等上一塊就先放行，才跳得到 */root.document.getElementById('shopRankSection')?.classList.add('no-hold');(root.scrollToTarget||root.scrollBelowHeader)(target);target.focus({preventScroll:true})}));
   if(jumps.length&&west&&typeof IntersectionObserver==='function')new IntersectionObserver(([entry])=>{
     const on=entry.boundingClientRect.height>0&&entry.boundingClientRect.top<root.innerHeight/2;
     jumps.forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.marketJump===west.id)===on)));

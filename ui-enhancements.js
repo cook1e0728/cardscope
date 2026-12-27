@@ -786,7 +786,7 @@ function activateCardActions(root=$('cards')){
   root.querySelectorAll('[data-clear-filters]').forEach(button=>{button.onclick=()=>clearLocalFilters()});
 }
 
-function renderCardEmpty(){return `<div class="cards-empty mascot-empty"><img src="/assets/brand/web/rabbit-offline.webp" alt="${e(t('奔跑中的 CardSeek 兔子'))}" loading="lazy"><div><b>${t('兔子還在尋找卡片')}</b><p>${t('若是尚未發售商品，代表官方尚未公開卡表；圖片待補時也會保留卡片資料。')}</p></div></div>`}
+function renderCardEmpty(){return `<div class="cards-empty mascot-empty" role="status"><img src="/assets/brand/web/rabbit-offline.webp" alt="${e(t('奔跑中的 CardSeek 兔子'))}" loading="lazy"><div><b>${t('兔子還在尋找卡片')}</b><p>${t('若是尚未發售商品，代表官方尚未公開卡表；圖片待補時也會保留卡片資料。')}</p></div></div>`}
 function renderFilteredEmpty(){
   const labels=activeLocalFilterLabels();
   return `<div class="cards-empty cards-filtered-empty" role="status"><div><b>${t('目前篩選沒有符合的卡')}</b><p>${labels.length?e(t('已套用條件：{labels}。',{labels:labels.join('、')})):t('請調整或清除篩選條件後再試。')}</p><button type="button" class="notice-retry" data-clear-filters>${t('清除篩選')}</button></div></div>`;
@@ -2321,6 +2321,7 @@ function betaTrendImage(row){const value=betaValue(row,['imageUrl','image_url','
 function betaTrendAmount(value,currency=''){const amount=betaNumber(value);return amount===null?'價格待補':`${currency?e(currency)+' ':''}${amount.toLocaleString()}`}
 function renderPublicTrends(){
   const section=document.getElementById('trendsSection');if(!section)return;
+  section.classList.remove('is-loading');
   // 讀取失敗不要畫成「沒有資料」
   if(typeof trendMeta!=='undefined'&&trendMeta?.failed){
     section.hidden=false;section.innerHTML=`<div class="trend-empty" role="status"><b>${t('暫時讀不到參考價漲跌資料')}</b><p class="meta">${t('可能是網路或伺服器暫時有問題。')}</p><button type="button" class="rails-retry">${t('重試')}</button></div>`;

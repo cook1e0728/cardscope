@@ -4483,8 +4483,7 @@ html.look-clean body[data-view] .selected-product-actions,html.look-clean body[d
 html.look-clean body[data-view] .selected-product-actions .series-share-btn:not(#_#_){margin:0}
 html.look-clean body[data-view="game"] #cardsSection{margin-top:12px}
 html.look-clean body[data-view="game"] #seriesCrumbs ol{margin-bottom:0}
-html.look-clean body[data-view="game"] #cardsSection>.title{min-height:0;margin-bottom:8px}
-html.look-clean body[data-view="game"] #cardsSection>.title>div:first-child:not(#_#_){min-height:0}
+html.look-clean body[data-view="game"] #cardsSection>.title{margin-bottom:8px}
 html.look-clean body[data-view] #cardTools{margin-block:8px 12px}
 html.look-clean body[data-view] #filterSummary[hidden]{display:none}
 @media (min-width:761px){
