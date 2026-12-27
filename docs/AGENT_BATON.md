@@ -5,6 +5,8 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待上線（2026-12-28，分支 `fix/detail-versions-overflow`，還沒合併、沒部署）：卡片頁展開「版本與資料來源」不再撐寬頁面。** 只改 `look-v2.css`（該面板的格線欄寬與換行，另加韓文的系列小標籤），沒有 migration。瀏覽器測試加在 `scripts/beta-browser-smoke.mjs` 的 `runMorePanelCheck`。
+
 **剛上線（2026-12-27 22:02，PR #304＋#305＋#306＋#308，main 251ed5f）：遊戲王日版每次收錄、掛錯的卡、站上沒有的 454 張、日版卡圖固定日文。** Worker `6abe19fc-34b6-4b32-b946-a98e75696ce5`。**退回用** `npx wrangler rollback c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`（只退畫面，資料不用動）。
 - 第二庫 189 → 205 MB：遊戲王 14,633 張、日版印刷 14,594 筆；`yugioh_jp_packs` 1,546、`yugioh_jp_releases` 42,061，連到既有印刷 13,824（其餘 770 筆印刷分不出是哪次收錄，留空）。網站還沒讀這兩張新表。
 - **要退資料：先退資料再退程式。** 有卡合到美版後不能退同步程式。唯讀檢查與順序在 `docs/evidence/yugioh-jp-new-cards-20261226/README.md`「退回」。

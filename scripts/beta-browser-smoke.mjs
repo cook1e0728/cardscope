@@ -851,6 +851,51 @@ async function runZoomCheck(browser){
   }finally{await zoomed.close()}
 }
 
+// 展開「版本與資料來源」：長系列名、長版本名都要在面板裡換行，不能把頁面撐寬。面板會自己裁掉或捲動，所以逐一量元素，不只量整頁。
+async function runMorePanelCheck(browser){
+  const longJa='ポケモンカードゲームスカーレット＆バイオレット強化拡張パックポケモンカード１５１プレミアムトレーナーボックス';
+  const longEn='Scarlet & Violet Black Star Promos Pokémon Center Exclusive Elite Trainer Box Special Collection';
+  const games=['pokemon','onepiece','yugioh','weiss-schwarz','union-arena'],catalog=fixtureCatalog();
+  for(const game of games){
+    const card=catalog.cards.find(row=>row.game===game),[own]=card.printings,series=catalog.series.find(row=>row.id===card.seriesId);
+    Object.assign(series,{nameZh:longJa,nameJa:longJa,nameEn:longEn});
+    if(game==='yugioh')series.officialCode='';// 系列沒有代碼時，「系列與來源」改用版本的長代碼
+    Object.assign(own,{localSetCode:longJa,metadata:{variantName:longEn}});
+    card.printings.push(
+      {...own,id:`${card.id}-us`,cardId:`${card.id}-us`,region:'US',language:'en-US',localSetCode:longEn,localCardNumber:'LONG-EN001',metadata:{variantName:longJa}},
+      {...own,id:`${card.id}-tw`,cardId:`${card.id}-tw`,region:'TW',language:'zh-TW',localSetCode:'SCARLETVIOLETBLACKSTARPROMOSPOKEMONCENTEREXCLUSIVE',metadata:{}}
+    );
+  }
+  const bad=[];
+  for(const lang of ['zh-TW','zh-CN','en','ja','ko']){
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    try{
+      await installFixtures(page,makeFixtureState(catalog));
+      await page.addInitScript(value=>localStorage.setItem('cardseek-lang',value),lang);
+      for(const game of games){
+        await page.goto(`${baseUrl}/?game=${game}&card=${game}-fixture-1`,{waitUntil:'domcontentloaded'});
+        const panel=page.locator('#modal.open .dpanel-more:has(.version-list)');
+        await waitForVisible(panel.locator('summary').first(),`more panel: ${game} detail did not open (${lang})`);
+        for(const width of [320,375,390,768,1440]){
+          await page.setViewportSize({width,height:844});
+          await panel.evaluate(node=>{node.open=true});
+          const found=await panel.evaluate(async node=>{
+            await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+            const box=node.getBoundingClientRect(),root=document.documentElement,dialog=node.closest('.dialog'),detail=document.getElementById('detail');
+            const wide=[...node.querySelectorAll('.dpanel-more-body *:not(.sr-only,.info-body,.info-body *)')].filter(item=>{const rect=item.getBoundingClientRect();return rect.width&&(rect.right>box.right+1||rect.left<box.left-1)});
+            return{lang:root.lang,rows:node.querySelectorAll('.version-list>*').length,over:Math.max(root.scrollWidth-innerWidth,...[dialog,detail].map(item=>item.scrollWidth-item.clientWidth)),fits:box.width>0&&box.right<=innerWidth+1,wide:wide.slice(0,3).map(item=>`${item.className||item.tagName} ${Math.round(item.getBoundingClientRect().right)}`)};
+          });
+          assert.equal(found.rows,3,`more panel: ${game} should list three versions`);
+          assert.ok(lang.startsWith('zh')?found.lang.startsWith('zh'):found.lang===lang,`more panel: ${lang} did not apply (${found.lang})`);
+          if(found.over>0||!found.fits||found.wide.length)bad.push(`${lang}/${game}/${width}: +${found.over}px ${found.wide.join(', ')}`);
+        }
+      }
+    }finally{await page.close()}
+  }
+  assert.deepEqual(bad,[],'more panel: 版本與資料來源 overflows sideways');
+  return {viewport:'more-panel',checks:['5 widths','5 languages','5 games']};
+}
+
 const launchOptions={headless:true};
 if(requestedChannel)launchOptions.channel=requestedChannel;
 let browser;
@@ -866,7 +911,7 @@ try{
   const results=[];
   // CI 用 SMOKE_SHARD=1/3 把這些互不相干的檢查分給三台機器同時跑；不設就全部跑。
   const [shard,shards]=(process.env.SMOKE_SHARD||'1/1').split('/').map(Number);
-  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser),()=>runBackCheck(browser),()=>runDialogCheck(browser)];
+  const checks=[...viewports.map(viewport=>()=>runViewport(browser,viewport)),()=>runPhaseTwoChecks(browser),()=>runSidebarChecks(browser),...[viewports[0],viewports[2]].map(viewport=>()=>runCollectionChecks(browser,viewport)),()=>runZoomCheck(browser),()=>runBackCheck(browser),()=>runDialogCheck(browser),()=>runMorePanelCheck(browser)];
   const mine=checks.filter((_,index)=>index%shards===shard-1);
   assert.ok(mine.length,`SMOKE_SHARD=${process.env.SMOKE_SHARD} selects no checks`);
   for(const check of mine){const started=Date.now(),result=await check();results.push({...result,seconds:Math.round((Date.now()-started)/1000)})}
