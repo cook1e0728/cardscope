@@ -349,17 +349,32 @@ function missingRecordCount(expected, observed) {
   return Math.max(0, expected - observed);
 }
 
-// ADR 0078：寶可夢擴充包都有超過印刷總數的高稀有度卡，一張都沒有就是來源漏列。null＝不是擴充包、還沒收錄或不知道印刷總數。
-function secretCardCheck(series, rows) {
-  const name = clean(series?.nameZh ?? series?.name_zh) || '';
-  const printedTotal = Number(series?.metadata?.printedTotal ?? series?.metadata?.total ?? series?.baseline?.printedTotal);
-  if (normalizeGameId(series) !== 'pokemon' || !name.includes('擴充包') || !rows.length || !(printedTotal > 0)) return null;
+const codeKey = value => String(value ?? '').toLocaleLowerCase();
+
+/** 台灣官方存檔 → 系列代碼（小寫）對原標籤與印刷總數。站內系列名會去掉「擴充包」，metadata.total 可能是收錄總數，兩者都不能拿來判斷。 */
+export function officialSeriesFromEvidence(expansions = {}, details = {}) {
+  const series = new Map(Object.entries(expansions).map(([code, label]) => [codeKey(code), { label, printedTotal: null }]));
+  for (const card of Object.values(details)) {
+    const row = series.get(codeKey(card.list)), total = Number(card.total);
+    if (row && total > 0) row.printedTotal = Math.max(row.printedTotal ?? 0, total);
+  }
+  return series;
+}
+
+// ADR 0078：寶可夢擴充包都有超過印刷總數的高稀有度卡，一張都沒有就是來源漏列。null＝不適用；skipped＝資料不夠，判斷不了。
+function secretCardCheck(series, rows, officialSeries) {
+  if (normalizeGameId(series) !== 'pokemon' || normalizeRegion(series) !== 'TW' || !rows.length) return null;
+  const official = officialSeries?.get(codeKey(normalizeOfficialCode(series)));
+  const isExpansion = (official?.label ?? clean(series?.nameZh ?? series?.name_zh) ?? '').includes('擴充包');
+  if (!isExpansion) return official ? null : { skipped: 'type-unknown' };
+  const printedTotal = Number(series?.metadata?.printedTotal ?? official?.printedTotal);
+  if (!(printedTotal > 0)) return { skipped: 'printed-total-unknown' };
   const numberOf = row => Number.parseInt(clean(row?.officialCardNumber ?? row?.official_card_number ?? row?.localCardNumber ?? row?.local_card_number), 10);
   const aboveTotal = rows.filter(row => numberOf(row) > printedTotal).length;
   return { printedTotal, aboveTotal, suspicious: aboveTotal === 0 };
 }
 
-function rowManifest(series, { cards, printings, requiredFields, baseline, update, asOf }) {
+function rowManifest(series, { cards, printings, requiredFields, baseline, update, asOf, officialSeries }) {
   const cardRows = uniqueRows(cards.filter(row => belongsToSeries(row, series)), normalizeCardId);
   const printingRows = uniqueRows(printings.filter(row => belongsToSeries(row, series)), normalizePrintingId);
   const printingByCardId = new Map();
@@ -442,7 +457,7 @@ function rowManifest(series, { cards, printings, requiredFields, baseline, updat
       missingRecords,
       denominatorUnknown: !baseline.denominatorKnown
     },
-    secretCards: secretCardCheck(series, observedRows),
+    secretCards: secretCardCheck(series, observedRows, officialSeries),
     update: updateStatus,
     evidence: {
       sourceUrl: clean(series?.sourceUrl ?? series?.source_url),
@@ -465,6 +480,7 @@ export function buildSeriesGapManifest({
   baselines = null,
   updates = [],
   requiredFields = DEFAULT_REQUIRED_FIELDS,
+  officialSeries = null,
   asOf = new Date().toISOString()
 } = {}) {
   if (!Array.isArray(series) || !Array.isArray(cards) || !Array.isArray(printings)) throw new Error('INVALID_SERIES_GAP_INPUT');
@@ -478,7 +494,8 @@ export function buildSeriesGapManifest({
     requiredFields: fields,
     baseline: baselineFor(row, baselineRegistry),
     update: updateFor(row, updates),
-    asOf: observedAt
+    asOf: observedAt,
+    officialSeries
   }));
   const byStatus = Object.fromEntries(Object.values(GAP_STATUSES).map(status => [status, 0]));
   for (const row of rows) byStatus[row.status] += 1;
@@ -503,7 +520,8 @@ export function buildSeriesGapManifest({
       missingFieldValues: rows.reduce((sum, row) => sum + row.gaps.missingFieldCount, 0),
       missingRecords: rows.reduce((sum, row) => sum + (row.gaps.missingRecords || 0), 0),
       unknownMissingRecords: rows.filter(row => row.gaps.missingRecords === null).length,
-      expansionsWithoutSecretCards: rows.filter(row => row.secretCards?.suspicious).map(row => row.officialCode)
+      expansionsWithoutSecretCards: rows.filter(row => row.secretCards?.suspicious).map(row => row.officialCode),
+      secretCheckSkipped: rows.filter(row => row.secretCards?.skipped).map(row => ({ officialCode: row.officialCode, reason: row.secretCards.skipped }))
     },
     rows
   };
