@@ -303,10 +303,10 @@
         else if(!landOnResults&&!landed)requestAnimationFrame(()=>keepAligned(()=>{window.scrollTo({top:state.scrollY,behavior:'auto'});if(Math.abs((window.scrollY||0)-state.scrollY)<2)setTimeout(()=>releaseTarget(),0)}));
       }
     }finally{
+      if(cleared===move){search=liveSearch();state.illustrator='';state.card=currentCardId()||state.card}
       if(move===moves)endBootSearch();
       if(move===moves){
-        const wiped=cleared===move;if(wiped)search=liveSearch();
-        window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */writeUrl(search&&search!==searchBefore?'push':'replace',{card:(wiped&&currentCardId())||state.card||'',...(wiped?(search?{}:{query:'',illustrator:'',pages:1}):state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
+        window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */writeUrl(search&&search!==searchBefore?'push':'replace',{card:state.card||'',...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
         const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
         if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
       }
