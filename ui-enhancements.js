@@ -91,9 +91,8 @@ const RARITY_PENDING=t('稀有度待補');
 function cardRarityLabel(card){return rarityInfo(cardRarityRaw(card),cardGameId(card)).code||RARITY_PENDING}
 function cardRarityMarkup(card){return rarityMarkup(cardRarityRaw(card),cardGameId(card))||RARITY_PENDING}
 // DP-era Japanese cards print no number (metadata.numberStatus 'not-printed'); only a missing value is '卡號待補'.
-// 遊戲王日版卡牆（測試版）的收錄資料；開關關著時伺服器不會給，以下用到它的地方都不會出現。
-const ygoRelease=printing=>printing?.metadata?.release||null;
-function cardNumberLabel(card){if((card?.__collection||card?.__watchlistSnapshot)&&(card?.game?.id||card?.game)==='yugioh')return printedNumber('yugioh',wallPrinting(card)?.localCardNumber||card.officialCardNumber);const shown=wallPrinting(card);if(ygoRelease(shown)&&!shown.localCardNumber)return t('未印卡號');return shown?.localCardNumber||card.officialCardNumber||card.printings?.find(printing=>printing.localCardNumber)?.localCardNumber||(card.notPrinted||card.metadata?.numberStatus==='not-printed'?t('未印卡號'):t('卡號待補'))}
+// metadata.release 是遊戲王日版卡牆（測試版）的收錄資料；開關關著時伺服器不會給，用到它的地方都不會出現。
+function cardNumberLabel(card){if((card?.__collection||card?.__watchlistSnapshot)&&(card?.game?.id||card?.game)==='yugioh')return printedNumber('yugioh',wallPrinting(card)?.localCardNumber||card.officialCardNumber);const shown=wallPrinting(card);if(shown?.metadata?.release&&!shown.localCardNumber)return t('未印卡號');return shown?.localCardNumber||card.officialCardNumber||card.printings?.find(printing=>printing.localCardNumber)?.localCardNumber||(card.notPrinted||card.metadata?.numberStatus==='not-printed'?t('未印卡號'):t('卡號待補'))}
 function cardPriceLabel(price){return price&&Number.isFinite(Number(price.price))&&price.currency?t('{currency} {price} 買取',{currency:e(price.currency),price:Number(price.price).toLocaleString()}):''}
 // 卡牆參考價（只有寶可夢）：browse 回應的 referencePrice＝該 printing 最新一筆 Cardmarket 每日快照（EUR，14 天內）；有 amountTwd 時以新台幣為主。格狀只留一行「NT$ 金額＋來源平台名（Cardmarket／TCGplayer；使用者回饋縮寫看不懂）＋極短版本」，原幣、觀測日、完整來源名放 title／aria-label／滑過或長按（:active）提示，清單模式保留原幣；沒有資料就不顯示，不放 0。
 // Cardmarket 沒有這張卡的價格時，改用 TCGplayer 美元市價（TCGdex 或 TCGCSV 轉供）。
@@ -765,7 +764,7 @@ function ygoBorrowsJpArt(card,src){const p=wallPrinting(card);return Boolean(p&&
 function cardMarkup(card){
   const title=wallName(card),art=image(card),source=ygoBorrowsJpArt(card,art)?'':art,price=priceFor(card),number=cardNumberLabel(card),rarity=cardRarityLabel(card),rarityHtml=cardRarityMarkup(card),mixed=wallMixed,versionMarkup=mixed?cardVersionBadges(card):'',seriesMarkup=mixed?cardSeriesLabel(card)||'<div class="card-series" aria-hidden="true"></div>':'',gameLabel=cardGameLabel(card),imageOptions={...cardWatermarkOptions(card,art),rgb:cardRgbLetter(card),fallbacks:[...cardImageSourceCandidates(card,wallPrinting(card)),...(card.fallbackImageUrls||[])]},picture=resilientImage(source,title,t('這張卡尚未收錄可公開顯示的圖片'),imageOptions),altBadge=cardParallelBadge(card),id=e(cardOpenId(card)),priceMarkup=cardPriceLabel(price),referenceMarkup=cardReferenceMarkup(card,cardOpenId(card));
   const variant=card.metadata?.variantName||card.printings?.find(p=>p.metadata?.variantName)?.metadata?.variantName,unknownVersion=card.__regionAmbiguous?t('版本不明'):card.__ambiguous?t('版本待確認'):'',flags=`${altBadge}${variant?`<span class="badge variant-badge">${e(variant)}</span>`:''}${unknownVersion?`<span class="badge">${unknownVersion}</span>`:''}${listingBadge(card)}${cardImageNote(source,imageOptions)}`,owned=watchQuantity(entryKey(card))>0?' is-owned':'',regionPrompt=collectionVersionPromptMarkup(card);
-  const release=ygoRelease(wallPrinting(card)),releaseEn=release&&card.nameEn&&card.nameEn!==title?`<div class="meta card-name-en" lang="en">${e(card.nameEn)}</div>`:'',releaseBadges=(release?.version?`<span class="badge">${e(release.version)}</span>`:'')+(card.releaseCount>1?`<span class="badge" title="${e(t('這張卡在這個系列有 {n} 種卡圖或稀有度，點開可以看全部',{n:card.releaseCount}))}">${t('共 {n} 種',{n:card.releaseCount})}</span>`:'');
+  const release=wallPrinting(card)?.metadata?.release,releaseEn=release&&card.nameEn&&card.nameEn!==title?`<div class="meta card-name-en" lang="en">${e(card.nameEn)}</div>`:'',releaseBadges=(release?.version?`<span class="badge">${e(release.version)}</span>`:'')+(card.releaseCount>1?`<span class="badge" title="${e(t('這張卡在這個系列有 {n} 種卡圖或稀有度，點開可以看全部',{n:card.releaseCount}))}">${t('共 {n} 種',{n:card.releaseCount})}</span>`:'');
   const openLabel=t('開啟{name}的卡片詳細資料',{name:title}),open=wallOpen(card);
   const openControl=`<a class="card-open-hit" href="${e(window.cardHref?.(cardGameId(card),cardOpenId(card),open?.printingId))}" data-card-open="${id}" data-card-region="${e(open?open.region:card.region||'')}"${open?` data-card-print="${e(JSON.stringify(open))}"`:''} aria-label="${e(openLabel)}"><span class="sr-only">${e([title,number].filter(Boolean).join(' '))}</span></a>`; // 錨點文字給搜尋引擎；畫面上卡名已在 h3
   const collTags=card.__collection?(()=>{const key=entryKey(card),qty=watchQuantity(key),tr=tradeQuantity(key),list=[];if(isWish(key)&&qty===0)list.push(`<span class="coll-wish-tag">${t('徵')}</span>`);if(tr>0)list.push(`<span class="coll-trade-tag">${t('可換 ×{n}',{n:tr})}</span>`);return list.length?`<div class="coll-card-tags">${list.join('')}</div>`:''})():'';
@@ -1670,7 +1669,7 @@ function versionPriceTable(market,gameId,selectedCardId){
 // 收錄版本列：平行卡（圖片網址或卡 ID 帶 _p1／_r2）標「異圖 N」；航海王台灣版是日文印刷，語言顯示日文（只改顯示）；遊戲王卡號顯示印刷編號，密碼放次要資訊。
 function parallelLabel(p,gameId){const m=String(p?.imageUrl||'').match(/_([pr])(\d+)\.\w+(?:\?|$)/i)||(gameId==='onepiece'?String(p?.cardId||'').match(/-([pr])(\d+)$/i):null);return m?t('異圖 {n}',{n:Number(m[2])}):''}
 // 收錄版本列：日版再版多半同語言、同稀有度，要靠系列名稱、日期才分得出來；對不準是哪次收錄的照實寫。
-function ygoReleaseText(p){const release=ygoRelease(p);if(!release)return'';const parts=[release.version,release.pack,release.pack&&p.releaseDate,release.unconfirmed&&t('對不準是哪一次收錄')].filter(Boolean);return parts.map(text=>`<span class="ver-seg ver-pack"> · ${e(text)}</span>`).join('')}
+function ygoReleaseText(p){const release=p?.metadata?.release;if(!release)return'';const parts=[release.version,release.pack,release.pack&&p.releaseDate,release.unconfirmed&&t('對不準是哪一次收錄')].filter(Boolean);return parts.map(text=>`<span class="ver-seg ver-pack"> · ${e(text)}</span>`).join('')}
 function printingLanguage(p,gameId){return gameId==='onepiece'&&p?.region==='TW'?t('日文'):ln(p?.language)}
 function detailNumber(c,selected){const passcode=String(c.officialCardNumber||''),printed=selected?.localCardNumber;if(cardGameId(c)==='yugioh'&&printed&&/^\d+$/.test(passcode)&&printed!==passcode)return `${e(printed)} <small class="meta" title="${e(t('遊戲王卡片密碼（Passcode）'))}">${t('密碼 {passcode}',{passcode:e(passcode)})}</small>`;const label=cardNumberLabel(c);return e(printed&&!String(label).startsWith(printed)?printed:label)}
 function detailKeyFacts(c,selected){
@@ -1766,7 +1765,7 @@ function formatCardCopyText(card,selectedPrinting,seriesRow){
   const orig=typeof original==='function'?original(card):String(card.nameJa||card.nameEn||card.nameKo||'').trim();
   const cardName=zh||printedEnglish(card)||orig||'';
   const rawSet=setCodeText(selectedPrinting?.localSetCode||seriesRow?.officialCode||card.series?.officialCode||'').trim();
-  const number=String(selectedPrinting?.localCardNumber||(ygoRelease(selectedPrinting)?'':card.officialCardNumber)||'').trim();
+  const number=String(selectedPrinting?.localCardNumber||(selectedPrinting?.metadata?.release?'':card.officialCardNumber)||'').trim();
   const setInNumber=rawSet&&number&&number.toUpperCase().startsWith(rawSet.toUpperCase());
   const code=setInNumber?'':rawSet;
   const rawRarity=selectedPrinting?.rarity||cardRarityRaw(card);
@@ -1778,7 +1777,7 @@ window.formatCardCopyText=formatCardCopyText;
 // 純函式：詳細頁副標（原名）；若與主標完全相同就回傳空字串，避免印出兩行一樣的卡名。
 function detailSubname(card){
   if(!card)return '';
-  if(ygoRelease(card.__printing)&&card.nameEn)return card.nameEn===wallName(card)?'':card.nameEn;
+  if(card.__printing?.metadata?.release&&card.nameEn)return card.nameEn===wallName(card)?'':card.nameEn;
   const zh=typeof zhParts==='function'?zhParts(card.nameZh).name:String(card.nameZh||'').trim();
   const orig=String((typeof original==='function'?original(card):card.nameJa||card.nameEn||card.nameKo)||'').trim();
   const main=String((typeof name==='function'?name(card):zh||orig)||'').trim();

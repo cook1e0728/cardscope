@@ -141,7 +141,7 @@ test('分享頁標題：開才有日版系列，關著查不到', async () => {
 test('前端：沒有卡號寫「未印卡號」，不拿密碼頂替；對不準的版本照實寫；沒有收錄資料時和以前一樣', () => {
   const js = read('ui-enhancements.js'), line = start => js.slice(js.indexOf(start), js.indexOf('\n', js.indexOf(start)));
   const ctx = vm.createContext({ wallPrinting: card => card.printings[0], t: text => text, e: text => text, printedNumber: (_, n) => n });
-  vm.runInContext([line('const ygoRelease='), line('function cardNumberLabel('), line('function ygoReleaseText(')].join('\n') + ';this.label=cardNumberLabel;this.text=ygoReleaseText', ctx);
+  vm.runInContext([line('function cardNumberLabel('), line('function ygoReleaseText(')].join('\n') + ';this.label=cardNumberLabel;this.text=ygoReleaseText', ctx);
   const card = (release, localCardNumber) => ({ game: 'yugioh', officialCardNumber: '46986414', printings: [{ localCardNumber, releaseDate: '2025-01-25', metadata: release ? { release } : {} }] });
   assert.equal(ctx.label(card({ pack: 'A' }, null)), '未印卡號');
   assert.equal(ctx.label(card({ pack: 'A' }, 'ALIN-JP001')), 'ALIN-JP001');
