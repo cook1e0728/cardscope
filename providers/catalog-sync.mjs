@@ -1,7 +1,7 @@
 import { normalizeCardNameRecord, normalizeRarityRecord, normalizeRarityValue } from './normalize.mjs';
 import { auditCatalogLinks } from './backend-reliability.mjs';
 import { syncDragonballFw, syncHaikyuu, syncWeissFrieren } from './official-ip-sync.mjs';
-import { syncYugiohJp, YGO_JP_SOURCE } from './yugioh-official-jp.mjs';
+import { jpFirstCardIds, syncYugiohJp, YGO_JP_CARD_PREFIX, YGO_JP_SOURCE, YGOPRODECK_MISC } from './yugioh-official-jp.mjs';
 import { ip2Db } from './supabase-client.mjs';
 import { readFileSync } from 'node:fs';
 // 遊戲王熱門卡的台灣常用叫法（非官方中文名，只作搜尋別名；ADR 0052 Q8）。每日同步會重寫 search_text，所以在這裡一併帶入，不必同步後重跑腳本。
@@ -272,9 +272,19 @@ const yugiohVariantToken=descriptor=>slug([descriptor.setCode,descriptor.rarity|
 async function syncYugioh(db){
   const provider='ygoprodeck',runId=await startRun(db,provider,'catalog'),stats={seen:0,written:0,cursor:null,metadata:{}};
   try{
+    // 先建的日版卡：美版出現時合到同一張，id 不變。沒有這種卡就不用多抓一次。
+    const jpFirst=[];for(let offset=0;;offset+=1000){const page=await db(`/tcg_cards?select=id,provider_id,metadata&id=like.${YGO_JP_CARD_PREFIX}*&order=id&limit=1000&offset=${offset}`);if(!Array.isArray(page))throw new Error('YGO_JP_CARDS_UNAVAILABLE');jpFirst.push(...page);if(page.length<1000)break}
+    const jpCardFor=jpFirst.length?jpFirstCardIds(jpFirst,(await providerJson(YGOPRODECK_MISC,{timeout:120000}))?.data||[]):()=>undefined;
     const [sets,cardsBody]=await Promise.all([providerJson('https://db.ygoprodeck.com/api/v7/cardsets.php'),providerJson('https://db.ygoprodeck.com/api/v7/cardinfo.php',{timeout:120000})]);
     // 只收有 TCG 印刷的卡：沒有 card_sets 的是 OCG 限定、遊戲用卡、衍生物或尚未發售的卡，收進來只會變成「unspecified」版本；正式收錄進系列後下次同步會帶著系列加回來。
-    const cards=(cardsBody?.data||[]).filter(c=>c.card_sets?.length),setKey=name=>decodeHtml(name).toLowerCase();
+    const withSets=(cardsBody?.data||[]).filter(c=>c.card_sets?.length),setKey=name=>decodeHtml(name).toLowerCase(),ownId=c=>`yugioh-ygoprodeck-${c.id}`;
+    // 站上已經有自己那張的一律照舊更新；和先建的日版卡重複時只回報（conflicts），由人處理。held：可能是先建的卡，但來源還沒給官方編號，先不建。
+    const candidates=withSets.filter(c=>jpCardFor(c)!==undefined),onSite=new Set(),jpCards=new Map(),held=new Set(),conflicts=[];
+    for(const batch of chunks(candidates,100))for(const row of await db(`/tcg_cards?select=id&id=in.(${batch.map(ownId)})`)||[])onSite.add(row.id);
+    for(const c of candidates){const jpCard=jpCardFor(c),own=onSite.has(ownId(c)),taken=[...jpCards.values()].includes(jpCard);if(jpCard&&!own&&!taken){jpCards.set(c.id,jpCard);continue}if(jpCard)conflicts.push({id:c.id,cardId:jpCard.id});if(!own)held.add(c.id)}
+    const cards=withSets.filter(c=>!held.has(c.id)),byCode=new Map(cards.map(c=>[String(c.id),c]));
+    // 來源把代碼換給別張卡時，先放掉舊代碼，不然 (source, provider_id) 會撞在一起，整輪同步失敗
+    for(const jpCard of jpFirst){const taker=byCode.get(String(jpCard.provider_id));if(taker&&jpCards.get(taker.id)!==jpCard)await db(`/tcg_cards?id=eq.${jpCard.id}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({provider_id:null})})}
     // 只建立有卡用到的系列：YGOPRODeck 系列清單裡有些系列沒有任何卡的 card_sets 用到這個名稱，建了只會是 0 張的空系列。名稱不分大小寫比對（例如 Tag Force 5 促銷卡兩邊大小寫不同）。
     const usedSetNames=new Set(cards.flatMap(c=>c.card_sets.map(set=>setKey(set.set_name))));
     const series=(sets||[]).filter(s=>usedSetNames.has(setKey(s.set_name))).map(s=>({id:`yugioh-ygoprodeck-${slug(s.set_code||s.set_name)}`,game_id:'yugioh',official_code:s.set_code||slug(s.set_name),name_zh:null,name_ja:null,name_en:decodeHtml(s.set_name),name_ko:null,region:'US',language:'en-US',release_date:ymd(s.tcg_date),aliases:[s.set_code].filter(Boolean),source_url:SOURCE_URLS.ygoprodeck,image_url:s.set_image||null,image_kind:'series-logo',source:provider,provider_id:s.set_code||s.set_name,metadata:{cardsCount:Number(s.num_of_cards)||null},updated_at:new Date().toISOString()}));
@@ -284,7 +294,7 @@ async function syncYugioh(db){
       const descriptorsByCard=batch.map(c=>({c,descriptors:yugiohPrintingDescriptors(c)}));
       const cardRows=[],printings=[],batchNames=[];
       for(const {c,descriptors} of descriptorsByCard){
-        const baseId=`yugioh-ygoprodeck-${c.id}`,baseRarity=c.card_sets?.[0]?.set_rarity,baseCard={id:baseId,canonical_id:`yugioh-ygoprodeck-${c.id}`,game_id:'yugioh',series_id:seriesByName.get(setKey(c.card_sets[0].set_name))||null,official_card_number:String(c.id),...cardRarityFields('yugioh',baseRarity),name_zh:null,name_ja:null,name_en:c.name,name_ko:null,aliases:[c.archetype].filter(Boolean),source:provider,provider_id:String(c.id),search_text:searchText(c.name,c.id,c.archetype,(c.card_sets||[]).flatMap(s=>[s.set_name,s.set_code,s.set_rarity]),yugiohZhAliasTerms(c.name)),metadata:rarityMetadata('yugioh',baseRarity,{type:c.type||null,race:c.race||null,attribute:c.attribute||null}),updated_at:new Date().toISOString()};
+        const jpCard=jpCards.get(c.id),baseId=jpCard?.id||ownId(c),baseRarity=c.card_sets?.[0]?.set_rarity,{numberStatus:_numberStatus,passcode:_passcode,...jpMetadata}=jpCard?.metadata||{},baseCard={id:baseId,canonical_id:baseId,game_id:'yugioh',series_id:seriesByName.get(setKey(c.card_sets[0].set_name))||null,official_card_number:String(c.id),...cardRarityFields('yugioh',baseRarity),name_zh:null,name_ja:null,name_en:c.name,name_ko:null,aliases:[c.archetype].filter(Boolean),source:provider,provider_id:String(c.id),search_text:searchText(c.name,c.id,c.archetype,(c.card_sets||[]).flatMap(s=>[s.set_name,s.set_code,s.set_rarity]),yugiohZhAliasTerms(c.name)),metadata:{...jpMetadata,...rarityMetadata('yugioh',baseRarity,{type:c.type||null,race:c.race||null,attribute:c.attribute||null})},updated_at:new Date().toISOString()};
         cardRows.push(baseCard);batchNames.push(...cardNameRows(baseCard,{source:provider,sourceUrl:`https://db.ygoprodeck.com/card/?search=${encodeURIComponent(c.name)}`}));
         for(const descriptor of descriptors){
           const variantToken=yugiohVariantToken(descriptor),providerId=`${c.id}:${descriptor.setCode}:${descriptor.rarity||'unknown'}:${descriptor.imageId||descriptor.imageUrl||descriptor.imageIndex}`;
@@ -295,7 +305,7 @@ async function syncYugioh(db){
       stats.written+=await upsert(db,'/tcg_cards',cardRows);stats.written+=await upsert(db,'/tcg_printings',printings,'card_id,region,language,local_set_code,local_card_number');
       stats.written+=await upsertCardEnrichment(db,{names:batchNames});nameCount+=batchNames.length;
     }
-    stats.written+=await upsertCardEnrichment(db,{rarities:[...rarityByKey.values()]});stats.metadata={sets:series.length,cards:cards.length,skippedWithoutSets:stats.seen-cards.length,imagePolicy:'rehost-required',enrichment:{names:nameCount,rarities:rarityCount}};await finishRun(db,runId,'completed',stats);return stats;
+    stats.written+=await upsertCardEnrichment(db,{rarities:[...rarityByKey.values()]});stats.metadata={sets:series.length,cards:cards.length,skippedWithoutSets:stats.seen-cards.length,imagePolicy:'rehost-required',jpFirst:{cards:jpFirst.length,merged:jpCards.size,held:[...held],conflicts},enrichment:{names:nameCount,rarities:rarityCount}};await finishRun(db,runId,'completed',stats);return stats;
   }catch(error){await finishRun(db,runId,'failed',stats,error);throw error}
 }
 

@@ -14,15 +14,16 @@
 
 export const YGO_JP_SOURCE = 'yugioh-neuron';
 export const YGO_JP_BASE = 'https://www.db.yugioh-card.com/yugiohdb/';
+export const YGO_JP_PACK_LIST = `${YGO_JP_BASE}card_list.action?request_locale=ja`;
 export const YGOPRODECK_MISC = 'https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes';
-const PAGE_DELAY_MS = 1100;
+export const PAGE_DELAY_MS = 1100;
 const MAX_REQUESTS = 1200;
 const MAX_PACK_CODES = 30;
 const CONSECUTIVE_EMPTY_LIMIT = 10;
 const YGOPRODECK_SOURCE = 'ygoprodeck';
 
-const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const decodeEntities = text => String(text).replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (_, name) => {
+export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+export const decodeEntities = text => String(text).replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (_, name) => {
   if (name[0] === '#') return String.fromCodePoint(name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
   return ({ quot: '"', amp: '&', lt: '<', gt: '>', apos: "'", nbsp: ' ' })[name.toLowerCase()];
 }).trim();
@@ -35,43 +36,97 @@ async function officialGet(url, accept, read, { attempts = 3, timeout = 60000 } 
     await pause(attempt * 1500);
   }
 }
-const officialText = url => officialGet(url, 'text/html', response => response.text());
-const ygoprodeckJson = url => officialGet(url, 'application/json', response => response.json(), { timeout: 120000 });
+export const officialText = (url, options) => officialGet(url, 'text/html', response => response.text(), options);
+export const ygoprodeckJson = url => officialGet(url, 'application/json', response => response.json(), { timeout: 120000 });
 
 // ---- 解析 ----
 
 /**
- * 卡片詳細頁 → { name, images: Map(ciid → enc), printings: [{ pid, date, number, rarity, rarityLabel, ciid, packName }], skippedNoNumber }。
- * printings 依頁面順序（新到舊）；一列收錄可有多個稀有度圖示（各算一筆，同一列的依序相鄰）；沒有卡號的列（單賣組合、同梱特典）略過。
+ * 卡片詳細頁 → { name, images: Map(ciid → enc), printings: [{ pid, date, number, rarity, rarityLabel, ciid, packName }], unnumbered, skippedNoNumber }。
+ * printings 依頁面順序（新到舊）；一列收錄可有多個稀有度圖示（各算一筆，同一列的依序相鄰）；沒有卡號的列（1999 年的老卡、單賣組合、同梱特典）不進 printings，另放 unnumbered（number 為 null）。
  */
 export function parseYgoJpDetail(html) {
   const images = new Map();
   for (const [, ciid, enc] of String(html).matchAll(/get_image\.action\?type=2&cid=\d+&ciid=(\d+)&enc=([\w-]+)/g)) images.set(ciid, enc);
   // 官方沒有這張卡時（衍生物、只有英文版的 cid）仍回 200，標題是頁面名「カード詳細」，不是卡名
   const title = decodeEntities(String(html).match(/<title>\s*([^<|]*?)\s*\|/)?.[1] || '') || null, missing = title === 'カード詳細', name = missing ? null : title;
-  const parts = String(html).split(/<div class="t_row\s+pack_iid_(\d+)">/), printings = [];
+  const parts = String(html).split(/<div class="t_row\s+pack_iid_(\d+)">/), printings = [], unnumbered = [];
   let skippedNoNumber = 0;
   for (let index = 1; index < parts.length; index += 2) {
     const ciid = parts[index], body = parts[index + 1], pid = body.match(/pid=(\d+)/)?.[1], date = body.match(/class="time">\s*(\d{4}-\d{2}-\d{2})/)?.[1];
     const number = decodeEntities(body.match(/class="card_number">\s*([^<]*?)\s*</)?.[1] || ''), packName = decodeEntities(body.match(/class="pack_name[^"]*"\s*>\s*([^<]*?)\s*</)?.[1] || '');
     const rarities = [...body.matchAll(/<div class="lr_icon[^"]*"[^>]*>\s*<p>([^<]*)<\/p>\s*<span[^>]*>\s*([^<]*?)\s*<\/span>/g)].map(([, code, label]) => ({ code: decodeEntities(code), label: decodeEntities(label) })).filter(r => r.code);
     if (!pid || !date) continue;
-    if (!number) { skippedNoNumber++; continue; }
-    for (const rarity of rarities.length ? rarities : [{ code: null, label: null }]) printings.push({ pid, date, number, rarity: rarity.code, rarityLabel: rarity.label, ciid, packName });
+    if (!number) skippedNoNumber++;
+    for (const rarity of rarities.length ? rarities : [{ code: null, label: null }]) (number ? printings : unnumbered).push({ pid, date, number: number || null, rarity: rarity.code, rarityLabel: rarity.label, ciid, packName });
   }
-  return { name, missing, images, printings, skippedNoNumber };
+  return { name, missing, images, printings, unnumbered, skippedNoNumber };
 }
 
-/** 官方圖片網址（外連）；enc 取自詳細頁，沒帶 enc 官方會回另一張替代圖，所以沒有 enc 就不給網址。 */
-export const ygoJpImageUrl = (cid, ciid, enc) => enc ? `${YGO_JP_BASE}get_image.action?type=1&osplang=1&cid=${cid}&ciid=${ciid}&enc=${enc}` : null;
+/** 收錄パック一覧 → [{ pid, date: YYYY-MM-DD, name, category }]（以 pid 去重；頁面順序，新到舊）。 */
+export function parseYgoJpPacks(html) {
+  const packs = new Map();
+  for (const [, body, link] of String(html).matchAll(/<div class="t_row[^"]*"[^>]*>([\s\S]*?)<input type="hidden" class="link_value" value="([^"]+)"/g)) {
+    const pid = link.match(/[?&]pid=(\d+)/)?.[1], date = body.match(/class="time">\s*(\d{4})\/(\d{1,2})\/(\d{1,2})/), name = body.match(/<p>([^<]+)<\/p>/)?.[1];
+    if (!pid || !date || !name || packs.has(pid)) continue;
+    packs.set(pid, { pid, date: `${date[1]}-${date[2].padStart(2, '0')}-${date[3].padStart(2, '0')}`, name: decodeEntities(name), category: decodeEntities(body.match(/class="catergory">\s*<span[^>]*>([^<]*)</)?.[1] || '').replace(/^【|】$/g, '') || null });
+  }
+  return [...packs.values()];
+}
+
+/** パック頁 → { count: 頁面標示的全 N 枚, cards: [{ cid, name }] }；頁面沒有卡號。 */
+export function parseYgoJpPackCards(html) {
+  const cards = [...String(html).matchAll(/<div class="t_row c_normal[^"]*">[\s\S]*?<span class="card_name">\s*([^<]*?)\s*<\/span>[\s\S]*?<input type="hidden" class="cid" value="(\d+)">/g)]
+    .map(([, name, cid]) => ({ cid, name: decodeEntities(name) }));
+  return { count: Number(String(html).match(/全(\d+)枚/)?.[1] ?? NaN), cards };
+}
+
+/** 官方圖片網址（外連）；enc 取自詳細頁，沒帶 enc 官方會回另一張替代圖，所以沒有 enc 就不給網址。
+ * 沒帶 request_locale 時官方照看的人的瀏覽器語言給圖：中文瀏覽器會拿到英文版卡圖，沒有英文版的卡則是「Coming Soon」（2026-12-26 實測），所以固定要日文版。 */
+export const ygoJpImageUrl = (cid, ciid, enc) => enc ? `${YGO_JP_BASE}get_image.action?type=1&osplang=1&cid=${cid}&ciid=${ciid}&enc=${enc}&request_locale=ja` : null;
+export const ygoJpPackUrl = pid => `${YGO_JP_BASE}card_search.action?ope=1&sess=1&pid=${pid}&rp=99999&request_locale=ja`;
 export const ygoJpDetailUrl = cid => `${YGO_JP_BASE}card_search.action?ope=2&cid=${cid}&request_locale=ja`;
 
-/** YGOPRODeck（misc=yes）的卡 → Map(官方 cid → { cardId, name })；只收有 konami_id 且（有標示賽制時）有 OCG 的卡，TCG 限定卡官方日文庫沒有。 */
-export function konamiIdMap(cards) {
-  const map = new Map();
+const siteCardId = id => `yugioh-ygoprodeck-${id}`;
+/** 還沒有美版的日版卡由我們先建，id 用官方編號（cid），以後不變。美版出現時由 jpFirstCardIds 合到同一張。 */
+export const YGO_JP_CARD_PREFIX = 'yugioh-neuron-';
+
+/**
+ * 美版同步用：YGOPRODeck 的卡 → 先建的日版卡（沒有就 undefined；null 是「可能是同一張，但來源還沒給官方編號」，這輪先不建，避免變成兩張）。
+ * owned: 先建的卡 [{ id, provider_id, metadata }]；misc: cardinfo.php?misc=yes 的卡（官方編號只在這裡有）。
+ * 先看官方編號；來源沒給官方編號時，看建卡當時或上次合併時記下的卡片密碼。
+ */
+export function jpFirstCardIds(owned, misc) {
+  const byCid = new Map(owned.map(card => [card.id.slice(YGO_JP_CARD_PREFIX.length), card])), byPasscode = new Map(), infoById = new Map();
+  for (const card of owned) for (const code of [card.metadata?.passcode, card.provider_id]) if (/^\d+$/.test(code || '')) byPasscode.set(String(code), card);
+  const info = card => ({ cid: Number(card.misc_info?.[0]?.konami_id) > 0 ? String(card.misc_info[0].konami_id) : null, ocg: card.frameType !== 'token' && Boolean(card.misc_info?.[0]?.formats?.includes('OCG')) });
+  // 這個網址給的卡片代碼可能是卡圖編號，所以卡圖編號也要認；代碼本身優先
+  for (const card of misc) for (const image of card.card_images || []) infoById.set(String(image.id), info(card));
+  for (const card of misc) infoById.set(String(card.id), info(card));
+  return card => {
+    const found = infoById.get(String(card.id));
+    if (found?.cid) return byCid.get(found.cid);
+    return byPasscode.get(String(card.id)) || (found?.ocg ? null : undefined);
+  };
+}
+
+/**
+ * YGOPRODeck（misc=yes）的卡 → Map(官方 cid → { cardId, name })；只收有 konami_id 且（有標示賽制時）有 OCG 的卡，TCG 限定卡官方日文庫沒有。
+ * 有多種卡圖的卡，misc=yes 給的代碼可能是其中一張卡圖的編號（黑魔導給 46986420），站上存的是不帶 misc 的代碼（46986414）。
+ * 代碼在站上找不到時，改找同一張卡的其他卡圖編號：只屬於這張卡、站上只對到一張、英文卡名完全相同才算，否則照原代碼回報成站上沒有。
+ * 代碼對得到但英文卡名不同，是來源剛改名或把代碼換給別張卡：cardId 給 null，等目錄同步更新卡名後再收。
+ */
+export function konamiIdMap(cards, storedCards = []) {
+  const map = new Map(), stored = new Map(storedCards.map(card => [card.id, card])), owners = new Map();
+  const artIds = card => [...new Set([card.id, ...(card.card_images || []).map(image => image.id)])].map(siteCardId);
+  for (const card of cards || []) for (const id of artIds(card)) owners.set(id, (owners.get(id) || 0) + 1);
   for (const card of cards || []) {
     const info = card?.misc_info?.[0], cid = Number(info?.konami_id);
-    if (cid > 0 && card.id != null && card.frameType !== 'token' && (!Array.isArray(info.formats) || info.formats.includes('OCG'))) map.set(String(cid), { cardId: `yugioh-ygoprodeck-${card.id}`, name: card.name || null });
+    if (!(cid > 0 && card.id != null && card.frameType !== 'token' && (!Array.isArray(info.formats) || info.formats.includes('OCG')))) continue;
+    if (stored.has(YGO_JP_CARD_PREFIX + cid)) { map.set(String(cid), { cardId: YGO_JP_CARD_PREFIX + cid, name: card.name || null }); continue; }
+    const id = siteCardId(card.id), direct = stored.get(id);
+    const found = direct ? [] : artIds(card).filter(artId => owners.get(artId) === 1 && card.name && stored.get(artId)?.name_en === card.name);
+    map.set(String(cid), { cardId: found.length === 1 ? found[0] : direct?.name_en && direct.name_en !== card.name ? null : id, name: card.name || null });
   }
   return map;
 }
@@ -145,7 +200,7 @@ async function insertOnly(db, path, rows, onConflict) {
 async function storedRows(db, path, source, select) {
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await db(`${path}?select=${select}&source=eq.${source}&order=id&limit=1000&offset=${offset}`);
+    const page = await db(`${path}?select=${select}&source=in.(${source})&order=id&limit=1000&offset=${offset}`);
     if (!Array.isArray(page)) throw new Error(`STORED_ROWS_UNAVAILABLE:${path}`);
     rows.push(...page);
     if (page.length < 1000) return rows;
@@ -161,14 +216,19 @@ async function patchRows(db, path, patches, concurrency = 6) {
 
 /**
  * 讀官方資料並組成列（不寫資料庫）；`syncYugiohJp` 與乾跑共用。
- * stored: { cards: [{ id, series_id, name_ja, aliases, search_text }], printings: [{ provider_id }] }；only: 只處理這些 cid（乾跑用）。
+ * stored: { cards: [{ id, series_id, name_ja, name_en, aliases, search_text }], printings: [{ provider_id, card_id }] }；only: 只處理這些 cid（乾跑用）。
  */
 export async function collectYugiohJp({ fetchText = officialText, fetchJson = ygoprodeckJson, delay = PAGE_DELAY_MS, maxRequests = MAX_REQUESTS, cursor = null, only = null, stored }) {
-  const cidToCard = konamiIdMap((await fetchJson(YGOPRODECK_MISC))?.data);
+  const cidToCard = konamiIdMap((await fetchJson(YGOPRODECK_MISC))?.data, stored.cards);
   if (!cidToCard.size) throw new Error('YGO_JP_KONAMI_ID_MISSING');
   const cardsById = new Map(stored.cards.map(card => [card.id, card])), fetched = new Set(stored.printings.map(row => String(row.provider_id).split(':')[1]));
   // YGOPRODeck 有 konami_id、資料庫沒有這張卡（多為 OCG 獨有）：只回報，不建卡
   const missingCard = [...cidToCard].filter(([, info]) => !cardsById.has(info.cardId)).map(([cid, info]) => ({ cid, cardId: info.cardId, name: info.name })).sort((a, b) => Number(a.cid) - Number(b.cid));
+  // YGOPRODeck 後來把代碼換給別張卡時，舊的日版印刷會留在原本的代碼上（2026-12 兩張卡互換）：只列出來，搬動由人確認後用資料修正檔做
+  const misattached = stored.printings.flatMap(({ provider_id: providerId, card_id: cardId }) => {
+    const expected = cidToCard.get(String(providerId).split(':')[1])?.cardId;
+    return cardId && expected && expected !== cardId ? [{ providerId, cardId, expected }] : [];
+  });
   const pending = orderYgoJpTargets([...cidToCard].filter(([cid, info]) => cardsById.has(info.cardId) && !fetched.has(cid) && (!only || only.includes(cid))).map(([cid]) => cid), cursor);
   const printings = [], nameByCardId = new Map(), noJpRows = [], processed = [];
   let requests = 0, skippedNoNumber = 0, skippedKeyConflict = 0, consecutiveEmpty = 0;
@@ -188,7 +248,7 @@ export async function collectYugiohJp({ fetchText = officialText, fetchJson = yg
     if (!rows.printings.length) noJpRows.push(cid);
     printings.push(...JSON.parse(JSON.stringify(rows.printings)));
   }
-  return { requests, pending: pending.length, processed: processed.length, printings, nameByCardId, missingCard, noJpRows, skippedNoNumber, skippedKeyConflict,
+  return { requests, pending: pending.length, processed: processed.length, printings, nameByCardId, missingCard, misattached, noJpRows, skippedNoNumber, skippedKeyConflict,
     complete: processed.length === pending.length, cursor: processed.length ? processed.at(-1) : cursor };
 }
 
@@ -197,8 +257,8 @@ export async function syncYugiohJp(db, { fetchText = officialText, fetchJson = y
   try {
     const [previous, cards, printingsStored] = await Promise.all([
       db(`/catalog_sync_runs?select=cursor&provider=eq.${YGO_JP_SOURCE}&status=eq.completed&cursor=not.is.null&order=started_at.desc&limit=1`),
-      storedRows(db, '/tcg_cards', YGOPRODECK_SOURCE, 'id,series_id,name_ja,aliases,search_text'),
-      storedRows(db, '/tcg_printings', YGO_JP_SOURCE, 'provider_id')
+      storedRows(db, '/tcg_cards', `${YGOPRODECK_SOURCE},${YGO_JP_SOURCE}`, 'id,series_id,name_ja,name_en,aliases,search_text'),
+      storedRows(db, '/tcg_printings', YGO_JP_SOURCE, 'provider_id,card_id')
     ]);
     const cursor = Array.isArray(previous) ? previous[0]?.cursor || null : null;
     const rows = await collectYugiohJp({ fetchText, fetchJson, delay, maxRequests, cursor, stored: { cards, printings: printingsStored } });
@@ -209,6 +269,7 @@ export async function syncYugiohJp(db, { fetchText = officialText, fetchJson = y
     stats.cursor = rows.cursor;
     stats.metadata = { complete: rows.complete, cardsPending: rows.pending, cardsProcessed: rows.processed, requests: rows.requests, newPrintings: rows.printings.length, filledNames,
       noJpRowsCount: rows.noJpRows.length, noJpRowsSample: rows.noJpRows.slice(0, 50), missingCardCids: rows.missingCard.length, missingCardSample: rows.missingCard.slice(0, 50),
+      misattachedCount: rows.misattached.length, misattachedSample: rows.misattached.slice(0, 50),
       skippedNoNumber: rows.skippedNoNumber, skippedKeyConflict: rows.skippedKeyConflict, basis: '使用者 2026-11-05 同意（接受條款未確認風險）' };
     await finishRun(db, runId, 'completed', stats);
     return stats;
