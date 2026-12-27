@@ -56,7 +56,7 @@ import {
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
 import { didYouMean } from './search-did-you-mean.mjs';
-import { SEARCH_SORTS, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortAcrossDatabases, sortSearchCards } from './search-sort.mjs';
+import { SEARCH_SORTS, addScopes, limitedScope, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortAcrossDatabases, sortSearchCards, widerScope } from './search-sort.mjs';
 import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
@@ -2274,6 +2274,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         searched: true,
         matchedSeries,
         sorted,
+        scope: ranked?.scope || null,
         timings,
         ...(numberFailed ? { secondFailed: true } : {}),
         ...(paged && offset && Number(ranked.groupCount) > 0 ? { total: Number(ranked.groupCount), paged } : {})
@@ -2360,7 +2361,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       searched: true,
       matchedSeries,
       sorted,
-      ...(ranked?.limited ? { limited: ranked.limited } : {}),
+      scope: ranked?.scope || null,
       timings,
       total,
       // 精確卡號的這一頁已經切好，total 是真的總數：不再和本地目錄合併。
@@ -2377,7 +2378,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const secondPending = main => !main.searched || budget?.exhausted() || (main.cards.length >= limit && mainHasMore(main));
     const mergeSecond = (main, second, mainTotal, secondOffset) => {
       if (second.secondFailed) main = { ...main, secondFailed: true };
-      if (!second.cards.length && !second.total) return main;
+      const scope = addScopes(main.scope, second.scope);
+      if (!second.cards.length && !second.total) return { ...main, scope };
       const probeOnly = main.cards.length >= limit;
       // 觀察期兩庫都有遊戲王：第二庫的遊戲以第二庫為準，主庫那份丟掉並從總數扣掉，不重複。
       const own = probeOnly ? main.cards : main.cards.filter(card => dbForId(card.id) === 'main');
@@ -2394,7 +2396,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         mayHaveMore: second.mayHaveMore,
         // 主庫有卡名命中時就不算「搜系列」：後面幾頁帶 match=series 會跳過卡名比對。
         matchedSeries: main.total ? main.matchedSeries : second.matchedSeries,
-        ...(main.limited || second.limited ? { limited: main.limited || second.limited } : {}),
+        scope,
         timings,
         total: mainTotal - (main.cards.length - own.length) + secondTotal,
         paged: Boolean(main.cards.length ? main.paged : second.paged)
@@ -2434,7 +2436,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
 
     // 指定排序：兩庫的名單都完整才合起來排；不行就整段改走不排序的分頁。精確卡號只會有幾張，照原本的流程。
-    let failed = false, seeds = {};
+    let failed = false, seeds = {}, scope = null;
     if (sort && !rarityOnly && !budget?.exhausted() && !(skipPrintingNumber ? [] : cardNumberKeys(rawQuery)).length) {
       const ask = (targetDb, options) => { const work = searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, match, catalogSeries, budget, ...options }, targetDb); return targetDb === 'ip2' ? withTimeout(work, db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT') : work; };
       const result = await sortAcrossDatabases({
@@ -2443,9 +2445,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         cards: (targetDb, keyed) => ask(targetDb, { keyed })
       });
       if (result.sorted) return result;
-      ({ failed, seeds } = result);
+      ({ failed, seeds, scope } = result);
     }
-    const unsorted = answer => (failed ? { ...answer, secondFailed: true } : answer);
+    const unsorted = answer => ({ ...answer, scope: widerScope(answer.scope, scope), ...(failed ? { secondFailed: true } : {}) });
     const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, rarityOnly, match, catalogSeries, seed: seeds.main, budget }, 'main');
     if (!db.secondDbConfigured() || secondPending(main)) return unsorted(main);
     const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
@@ -4323,6 +4325,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               if (spans.length && !budget.exhausted()) {
                 try {
                   const again = await searchCatalogDatabase(spans, region, limit, { offset, rarities, seriesIds, skipPrintingNumber: suggestOnly, ...paging, budget });
+                  database = { ...database, scope: widerScope(database.scope, again.scope) };
                   if (again.cards.length) { database = again; hasDatabaseMatches = true; ({ data, total } = settle(again)); matchedAs = spans; }
                 } catch (error) {
                   console.error('search fold retry failed', error?.message || error);
@@ -4340,6 +4343,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                 const aliasChanged = nameVariants.length > 1 || (nameVariants.length === 1 && nameVariants[0] !== searchName);
                 if (aliasChanged && !budget.exhausted()) {
                   const aliasDb = await searchCatalogDatabase(nameVariants, region, limit, { offset, rarities, seriesIds, rarityOnly, ...paging, budget });
+                  database = { ...database, scope: widerScope(database.scope, aliasDb.scope) };
                   if (aliasDb.cards.length) {
                     database = aliasDb;
                     hasDatabaseMatches = true;
@@ -4425,7 +4429,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               ...(suggestions.length ? { suggestions } : {}),
               ...(sort && total > 0 && database.sorted ? { sort } : {}),
               ...(seriesLinks.length ? { seriesLinks } : {}),
-              ...(database.limited && total > 0 ? { limited: database.limited } : {}),
+              ...limitedScope(database.scope),
               source: hasDatabaseMatches ? 'supabase-search' : catalog.source,
               architecture: 'canonical-card-with-printings',
               match: hasDatabaseMatches

@@ -180,10 +180,24 @@ test('第一頁排過、下一頁排不了：改成不排序從頭取，不把�
   assert.equal(h.run('currentCardRows.map(c=>c.id).join()'),'a,b');
   await h.run('search(null,true)');
   assert.deepEqual([calls.at(-1).get('offset'),calls.at(-1).get('sort'),h.run('currentCardRows.map(c=>c.id).join()')],['2',null,'a,b,c,d']);
-  assert.doesNotMatch(h.node('cardsMeta').textContent,/只列前/);
+  assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
   limited={shown:12,matched:13};
   await h.run('search()');
-  assert.match(h.node('cardsMeta').textContent,/只列前/);
+  assert.match(h.node('cardsMeta').textContent,/只列出/);
+});
+test('後面幾頁才知道只列部分系列：提示留到最後一頁，新的搜尋才清掉；零筆時說的是已列出的系列裡沒有',async()=>{
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),q=params.get('q');
+    if(q==='零')return{ok:true,json:async()=>({data:[],meta:{total:0,limit:2,limited:{shown:12,matched:13}}})};
+    return{ok:true,json:async()=>({data:[{id:`c${offset}`,game:'pokemon',nameZh:'x',printings:[]}],meta:{total:9,offset,limit:2,hasMore:offset<4,...(q==='星河'&&offset===2?{limited:{shown:13,matched:14}}:{})}})};
+  });
+  h.run("game='all';cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='relevance';$('q').value='星河'");
+  await h.run('search()');assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
+  await h.run('search(null,true)');assert.match(h.node('cardsMeta').textContent,/只列出/);
+  await h.run('search(null,true)');assert.match(h.node('cardsMeta').textContent,/只列出/,'最後一頁沒帶也要留著');
+  h.run("$('q').value='別的'");await h.run('search()');assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
+  h.run("$('q').value='零'");await h.run('search()');
+  assert.match(h.node('cards').innerHTML,/已列出的系列裡沒有/);assert.match(h.node('cardsMeta').textContent,/只列出/);
 });
 test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡都有一致的先後',async()=>{
   const h=harness();h.context.rankings=JSON.parse(await readFile(new URL('../data/rarity-rankings.json',import.meta.url),'utf8'));

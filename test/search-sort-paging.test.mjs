@@ -113,6 +113,65 @@ for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
     }, { main: createSearchDb(many(1, 6501)) });
   });
 
+  // sizes[i]：第 i 新的系列有幾張，top 是大獎落在第幾個系列的最後一張（其他都是 C）。idUp：id 由小到大是不是由新到舊。
+  const setsOf = (game, high, sizes, { top = -1, idUp = true } = {}) => {
+    const series = sizes.map((_, i) => row(`${game}-t${String(idUp ? i : 99 - i).padStart(2, '0')}`, game, `星河故事第${i}章完`, { releaseDate: `2026-01-${String(28 - i).padStart(2, '0')}` }));
+    return { series, cards: series.flatMap((item, i) => makeSeriesCards(item, [...Array(sizes[i] - 1).fill('C'), i === top ? high : 'C'], { name: '測試卡' })) };
+  };
+
+  test(`${label}：大獎在沒列到的系列，零筆也要說明範圍；主庫、第二庫、合計都一樣`, async () => {
+    for (const [sizes, limited] of [[Array(13).fill(1), { shown: 12, matched: 13 }], [Array(12).fill(501), { shown: 11, matched: 12 }]]) for (const second of [false, true]) {
+      const data = second ? setsOf('union-arena', 'SR', sizes, { top: sizes.length - 1 }) : setsOf('onepiece', 'SEC', sizes, { top: sizes.length - 1 }), high = second ? 'SR' : 'SEC';
+      await via(async search => {
+        for (const extra of [{}, { sort }]) {
+          const none = await search({ q: `${q} ${high}`, limit: '48', offset: '0', ...extra });
+          assert.deepEqual([none.meta.total, none.meta.limited], [0, limited], `${high} ${sizes.length} 個系列 ${JSON.stringify(extra)}`);
+        }
+        const exact = await search({ q: `星河故事第${sizes.length - 1}章完 ${high}`, limit: '48', offset: '0' });
+        assert.deepEqual([exact.meta.total, exact.meta.limited], [1, undefined], '輸入完整系列名就找得到');
+      }, second ? { main: createSearchDb({}), second: createSearchDb(data) } : { main: createSearchDb(data), second: createSearchDb({}) });
+    }
+  });
+
+  test(`${label}：俗稱展開後才搜到系列（芙莉蓮→フリーレン），零筆一樣說明範圍`, async () => {
+    const data = setsOf('weiss-schwarz', 'SEC', Array(13).fill(1), { top: 12 });
+    data.series.forEach((item, i) => { item.nameZh = null; item.nameJa = `フリーレン ${i}`; });
+    await via(async search => {
+      const none = await search({ q: '芙莉蓮 SEC', limit: '48', offset: '0' });
+      assert.deepEqual([none.meta.total, none.meta.limited], [0, { shown: 12, matched: 13 }]);
+    }, { main: createSearchDb(data) });
+  });
+
+  test(`${label}：第二庫超過上限，指定排序時第一頁就說明；不排序時翻到第二庫那頁說明，數量是兩庫合計`, async () => {
+    await via(async search => {
+      const scopes = [];
+      const sorted = await readAllPages(search, { q, sort }, (offset, body) => { scopes.push(body.meta.limited); });
+      assert.deepEqual([scopes[0], scopes.at(-1)], [{ shown: 13, matched: 14 }, { shown: 13, matched: 14 }]);
+      assert.deepEqual([sorted.first.sort, sorted.ids.length, new Set(sorted.ids).size], [undefined, 217, 217]);
+      const plain = await readAllPages(search, { q });
+      assert.deepEqual([plain.first.limited, plain.meta.limited], [undefined, { shown: 13, matched: 14 }]);
+    }, { main: createSearchDb(setsOf('onepiece', 'SEC', [97])), second: createSearchDb(setsOf('union-arena', 'SR', Array(13).fill(10))) });
+  });
+
+  test(`${label}：第 6,001 筆剛好換系列，讀完的系列都留著，留下的是最新的幾個`, async () => {
+    for (const [sizes, idUp, shown, total] of [[[3000, 3000, 1], true, 2, 6000], [[1, 3000, 3000], false, 2, 3001], [[1000, 1000, 1000, 1000, 1000, 1000, 5], true, 6, 6000], [[6001, 5], true, 1, 6001], [[5, 6001], true, 1, 5]]) await via(async search => {
+      const body = await search({ q, sort, limit: '48', offset: '0' }), name = `${sizes} ${idUp}`;
+      assert.deepEqual([body.meta.total, body.meta.limited, body.meta.sort], [total, { shown, matched: sizes.length }, undefined], name);
+      assert.equal(body.data[0].seriesId, `onepiece-t${idUp ? '00' : '99'}`, `${name}：最新的系列在最前面`);
+    }, { main: createSearchDb(setsOf('onepiece', 'SEC', sizes, { idUp })) });
+  });
+
+  test(`${label}：直接帶排序查深頁，單字只問一次排名`, async () => {
+    await via(async (search, main) => {
+      const body = await search({ q: '星', sort, limit: '48', offset: '96' });
+      assert.deepEqual([body.meta.sort, body.data.length, main.count('/rpc/search_cards_ranked'), main.count('/rpc/search_card_sort_keys')], [undefined, 48, 1, 0]);
+    }, { main: createSearchDb(hits(MAIN_GAME, 'name', 3100)) });
+    await via(async search => {
+      const body = await search({ q: '星', sort, limit: '48', offset: '96' });
+      assert.deepEqual([body.meta.sort, body.data.length, body.meta.total], [sort, 3, 99], '100 張以內仍照排序');
+    }, { main: createSearchDb(hits(MAIN_GAME, 'name', 99)) });
+  });
+
   test(`${label}：顯示的印刷就是排序用的那一筆（同區多系列、跨區、同卡不同稀有度）`, async () => {
     const light = row('yugioh-light', 'yugioh', '光明之世', { region: 'US', releaseDate: '2010-01-01' }), newer = row('yugioh-newer', 'yugioh', '後來的系列', { region: 'US', releaseDate: '2024-01-01' });
     const cards = makeSeriesCards(light, ['Ultra Rare', 'Super Rare', 'Common'], { name: '決鬥' });
