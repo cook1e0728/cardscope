@@ -254,13 +254,16 @@
     for(const q of [$('#q'),$('#heroQ')]){
       if(!q)continue;
       const rulers=[q.placeholder,t('卡名或卡號'),t('搜尋')].map(text=>{const s=el('span','',text);s.setAttribute('aria-hidden','true');s.style.cssText='position:fixed;top:0;left:0;visibility:hidden;white-space:pre';doc.body.append(s);return s});
+      // 每幀最多一次：先換字型，下一幀才量寬度，不在通知裡寫完馬上量（會觸發 ResizeObserver loop 錯誤）
+      let frame=0;
+      const queue=()=>{frame||=requestAnimationFrame(()=>{frame=0;sync()})};
       const sync=()=>{
         if(!q.clientWidth)return;
         const s=getComputedStyle(q),font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`,room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
-        for(const r of rulers)if(r.dataset.font!==font)r.style.font=r.dataset.font=font;
+        if(rulers[0].dataset.font!==font){for(const r of rulers)r.style.font=r.dataset.font=font;return queue()}
         const text=rulers.find(r=>r.getBoundingClientRect().width<=room)?.textContent||'';if(q.placeholder!==text)q.placeholder=text;
       };
-      const watch=new ResizeObserver(sync);for(const node of [q,...rulers])watch.observe(node);
+      const watch=new ResizeObserver(queue);for(const node of [q,...rulers])watch.observe(node);
     }
   }
 
