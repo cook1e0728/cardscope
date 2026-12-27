@@ -229,7 +229,7 @@ async function loadGameCards(id,entry=window.cardscopeEntry,quiet=false){if(game
   // 目錄先前載入失敗：進遊戲頁就再試一次，還是失敗會留下原因和重試鈕
   if(window.catalogLoad==='error')window.reloadCatalog?.();
   // 目錄還在路上，不知道最新系列是哪個：先放骨架、留好系列框的位置，目錄到了由 catalogArrived 畫；不先載全部卡片再換掉
-  if(window.catalogLoad==='loading'&&!entry?.all&&!entry?.series&&!hasCatalogSeries()){$('selectedProduct').innerHTML='';document.documentElement?.classList.remove('cs-no-hold-panel');$('loadMore').style.display='none';setCardDisplayState('loading',t('讀取中…'));return}
+  if(window.catalogLoad==='loading'&&!entry?.all&&!entry?.series&&!hasCatalogSeries()){/* 上一頁的卡、標題和提示一起清掉，不然換了遊戲還看得到舊卡 */activeSearch=null;globalThis.syncSearchClear?.();showApplied(null);setNoticeState('ready','');cards([]);$('cardsTitle').textContent=cardsHeading(browse);$('cardsMeta').textContent='';syncCardsMode();$('selectedProduct').innerHTML='';document.documentElement?.classList.remove('cs-no-hold-panel');$('loadMore').style.display='none';setCardDisplayState('loading',t('讀取中…'));return}
   const done=()=>{if(!quiet&&game===id)announceBrowse(false)},item=entry?.series?(C.series||[]).find(row=>row.id===entry.series):null;
   if(entry?.series&&!item){browse.seriesId=entry.series;await loadCardsPage(true);return done()}
   if(item&&window.openBandSeries){await window.openBandSeries(item,{auto:true});return done()}
