@@ -109,7 +109,7 @@ test('卡牆：翻頁不重複不漏，稀有度篩選顯示符合的那一種',
   const pages = []; for (const offset of [0, 1, 2]) pages.push(...(await ask(wall(`&sort=number-desc&offset=${offset}`).replace('limit=48', 'limit=1'))).body.data.map(card => card.id));
   assert.equal(new Set(pages).size, 3);
   const { body } = await ask(wall('&rarity=QCSE'));
-  assert.deepEqual(body.data.map(card => [card.id, card.printings[0].rarity]), [['yugioh-2', 'QCSE']]);
+  assert.deepEqual(body.data.map(card => [card.id, card.printings[0].rarity, card.imageUrl === card.printings[0].imageUrl && /ciid=2/.test(card.imageUrl)]), [['yugioh-2', 'QCSE', true]], '圖也換成那一種的');
 });
 
 test('卡片頁：補上每次收錄；對不準的舊印刷留著並標明，密碼不當卡號', async () => {
@@ -149,4 +149,14 @@ test('前端：沒有卡號寫「未印卡號」，不拿密碼頂替；對不�
   assert.match(ctx.text(card({ unconfirmed: true }, 'X').printings[0]), /對不準是哪一次收錄/);
   assert.match(ctx.text(card({ pack: 'A' }, 'X').printings[0]), /A.*2025-01-25/);
   assert.equal(ctx.text(card(null, 'X').printings[0]), '');
+});
+
+test('前端：日版收錄的稀有度只用自己的；沒有收錄資料時照舊', () => {
+  const js = read('ui-enhancements.js'), from = js.indexOf('function cardRarityRaw(');
+  const ctx = vm.createContext({ wallPrinting: card => card.printings[0] });
+  vm.runInContext(js.slice(from, js.indexOf('\n', from)) + ';this.raw=cardRarityRaw', ctx);
+  assert.equal(ctx.raw({ rarity: 'Ultra Rare', printings: [{ region: 'JP', metadata: { release: {} } }, { region: 'JP', rarity: 'SE' }] }), '');
+  assert.equal(ctx.raw({ rarity: 'Ultra Rare', printings: [{ region: 'JP' }] }), 'Ultra Rare');
+  assert.match(js, /rarities=\(selectedPrinting\?\.metadata\?\.release\?\[selectedPrinting\.rarity\]:/);
+  assert.match(js, /fallbacks:release\?\[\]:/);
 });

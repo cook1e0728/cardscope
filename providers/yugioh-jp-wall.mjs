@@ -75,7 +75,10 @@ export function jpWallBundle(seriesId, releases, cards) {
 /** 篩了稀有度時，格子上要顯示符合的那次收錄（卡牆取 printings 的第一筆）。 */
 export function jpRarityFirst(rows, rarity) {
   const wanted = rarityCanonicalToken('yugioh', rarity), hit = printing => Number(rarityCanonicalToken('yugioh', printing.rarity) === wanted);
-  return rows.map(row => ({ ...row, printings: [...row.printings].sort((a, b) => hit(b) - hit(a)) }));
+  return rows.map(row => {
+    const printings = [...row.printings].sort((a, b) => hit(b) - hit(a));
+    return { ...row, printings, imageUrl: printings[0]?.imageUrl || null };
+  });
 }
 
 /**
