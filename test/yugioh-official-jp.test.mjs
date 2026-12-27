@@ -27,7 +27,7 @@ test('詳細頁：卡名、卡號、稀有度、發售日、圖片編號與 enc�
     ['3312002', '2011-05-14', 'BE01-JP089', 'UR', '3', "BEGINNER'S EDITION 1 [ 2011 ]"],
     ['3304012', '2020-12-19', 'PGB1-JP012', 'UL', '1', 'PRISMATIC GOD BOX SPECIAL PACK'],
     ['3304012', '2020-12-19', 'PGB1-JP012', 'M+UR', '1', 'PRISMATIC GOD BOX SPECIAL PACK']]);
-  assert.equal(ygoJpImageUrl('4007', '3', detail.images.get('3')), 'https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=4007&ciid=3&enc=TOKEN-a_b');
+  assert.equal(ygoJpImageUrl('4007', '3', detail.images.get('3')), 'https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=4007&ciid=3&enc=TOKEN-a_b&request_locale=ja');
   assert.equal(ygoJpImageUrl('4007', '9', undefined), null, '沒有 enc 官方會回替代圖，所以不給網址');
 });
 

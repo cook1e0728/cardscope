@@ -57,6 +57,7 @@ grant select, insert, update, delete on public.yugioh_jp_packs, public.yugioh_jp
 
 -- 把原本的日版印刷對到它自己的那一次收錄：同官方編號、同卡圖、同卡號、同稀有度、同發售日。只寫 yugioh_jp_releases，可重跑。
 -- 原本的卡號撞到唯一鍵時後面多了「 稀有度」，所以只比第一個詞。
+-- 沒印卡號的（1999～2000 年的老卡）兩邊都是空的也算相同；同樣條件有兩筆以上時照樣留空。
 create or replace function public.yugioh_jp_link_printings() returns jsonb language plpgsql set search_path to '' as $function$
 declare v_total integer; v_linked integer; v_unlinked jsonb;
 begin
@@ -64,7 +65,7 @@ begin
   from public.tcg_printings p, public.yugioh_jp_packs k
   where p.source = 'yugioh-neuron' and p.provider_id = 'jp:' || r.cid || ':' || r.ciid
     and k.pid = r.pid and k.release_date = p.release_date and p.card_id = r.card_id
-    and split_part(p.local_card_number, ' ', 1) = r.card_number and p.rarity is not distinct from r.rarity
+    and nullif(split_part(p.local_card_number, ' ', 1), '') is not distinct from r.card_number and p.rarity is not distinct from r.rarity
     and r.printing_id is null
     and not exists (select 1 from public.yugioh_jp_releases o where o.printing_id = p.id)
     -- 同一天、同卡號、同稀有度有兩筆（一般版與特別版，或兩個パック）時分不出是哪一筆，留空讓人看

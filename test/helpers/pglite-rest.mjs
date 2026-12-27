@@ -5,7 +5,7 @@ const inList = text => [...text.matchAll(/"((?:[^"\\]|\\.)*)"|([^,()]+)/g)].map(
 
 function where(column, filter) {
   const [, not, op, value] = filter.match(/^(not\.)?(\w+)\.([\s\S]*)$/) || [], compare = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' }[op];
-  const sql = compare ? `${name(column)} ${compare} ${literal(value)}` : op === 'is' && value === 'null' ? `${name(column)} is null` : op === 'in' ? `${name(column)}::text in (${inList(value).join(',') || 'null'})` : null;
+  const sql = compare ? `${name(column)} ${compare} ${literal(value)}` : op === 'is' && value === 'null' ? `${name(column)} is null` : op === 'like' ? `${name(column)} like ${literal(value.replaceAll('*', '%'))}` : op === 'in' ? `${name(column)}::text in (${inList(value).join(',') || 'null'})` : null;
   if (!sql) throw new Error(`REST_FILTER:${column}=${filter}`);
   return not ? `not (${sql})` : sql;
 }

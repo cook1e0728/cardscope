@@ -206,6 +206,24 @@ test('寫進第二庫：網站的每條讀取路徑和目錄資料表，匯入�
   } finally { await pg.close(); }
 });
 
+test('沒印卡號的印刷：唯一一筆同樣沒印卡號的收錄才連；有兩筆、或一邊有卡號就留空', async () => {
+  const pg = await ip2();
+  try {
+    await pg.exec(UP);
+    await pg.exec(`insert into yugioh_jp_packs (pid, name_ja, release_date) values ('1','Vol.1','1999-02-04'), ('2','同日的另一個','1999-02-04'), ('3','Vol.2','1999-05-25')`);
+    const release = (pid, ciid, number, rarity = 'N', version = null) => pg.query(`insert into yugioh_jp_releases (card_id, cid, pid, ciid, card_number, rarity, rarity_version) values ('yugioh-ygoprodeck-5', 5000, $1, $2, $3, $4, $5)`, [pid, ciid, number, rarity, version]);
+    const printing = (ciid, number, date = '1999-02-04') => pg.query(`insert into tcg_printings (card_id, series_id, region, language, local_set_code, local_card_number, rarity, release_date, source, provider_id) values ('yugioh-ygoprodeck-5','yugioh-ygoprodeck-lob','JP','ja-JP',$1,$2,'N',$3,'yugioh-neuron','jp:5000:' || $1)`, [String(ciid), number, date]);
+    await release('1', 1, null); await release('3', 1, null); await printing(1, null); // 另一天的那次不算
+    await release('1', 2, null); await release('2', 2, null); await printing(2, null); // 同一天兩個系列
+    await release('1', 3, null); await release('1', 3, null, 'N', 'SPECIAL RED Ver.'); await printing(3, null); // 一般版與特別版
+    await release('1', 4, 'AB-01'); await printing(4, null); // 收錄有卡號
+    await release('1', 5, null); await printing(5, 'AB-02'); // 印刷有卡號
+    await release('1', 6, null); await printing(6, ''); // 空字串也是沒卡號
+    for (let round = 0; round < 2; round++) await pg.query('select yugioh_jp_link_printings()');
+    assert.deepEqual((await pg.query(`select r.pid, r.ciid, p.provider_id from yugioh_jp_releases r join tcg_printings p on p.id = r.printing_id order by r.ciid`)).rows, [{ pid: '1', ciid: 1, provider_id: 'jp:5000:1' }, { pid: '1', ciid: 6, provider_id: 'jp:5000:6' }]);
+  } finally { await pg.close(); }
+});
+
 test('容量到安全線就不寫', async () => {
   const calls = [];
   await assert.rejects(applyReleases(async path => { calls.push(path); return 431 * 1024 * 1024; }, { packs: [{ pid: '1' }], releases: [] }), /DB_SIZE_BLOCKED/);
@@ -215,5 +233,5 @@ test('容量到安全線就不寫', async () => {
 test('網站、API、同步、預熱都沒有讀這兩張表；只有匯入程式會碰', () => {
   // yugioh_swapped_cards.sql 只是把這張表列在「不用檢查引用」的名單，不讀寫它（它照官方編號對卡，本來就掛對）
   const files = execFileSync('git', ['grep', '-l', '--untracked', 'yugioh_jp_'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }).trim().split('\n').filter(file => !file.startsWith('docs/')).sort();
-  assert.deepEqual(files, ['scripts/import-yugioh-jp-releases.mjs', 'supabase/ip2/20261226120000_yugioh_jp_releases.sql', 'supabase/ip2/20261227120000_yugioh_swapped_cards.sql', 'supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql', 'test/yugioh-jp-releases.test.mjs']);
+  assert.deepEqual(files, ['scripts/import-yugioh-jp-releases.mjs', 'supabase/ip2/20261226120000_yugioh_jp_releases.sql', 'supabase/ip2/20261227120000_yugioh_swapped_cards.sql', 'supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql', 'supabase/rollback/20261226130000_ip2_yugioh_jp_new_cards.down.sql', 'test/yugioh-jp-new-cards.test.mjs', 'test/yugioh-jp-releases.test.mjs']);
 });

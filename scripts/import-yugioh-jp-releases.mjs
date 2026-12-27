@@ -6,7 +6,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { parseYgoJpDetail, pause, ygoJpDetailUrl } from '../providers/yugioh-official-jp.mjs';
+import { YGO_JP_CARD_PREFIX, parseYgoJpDetail, pause, ygoJpDetailUrl } from '../providers/yugioh-official-jp.mjs';
 import { DB_NEAR_LIMIT_BYTES } from '../providers/catalog-core.mjs';
 import { readNdjson } from './crawl-yugioh-jp-releases.mjs';
 
@@ -22,13 +22,16 @@ const keyOf = row => [row.cid, row.pid, row.ciid, row.card_number ?? '', row.rar
  */
 export function matchCards(source, siteCards) {
   const site = new Set(siteCards.map(card => card.id)), known = new Set(source.map(card => `yugioh-ygoprodeck-${card.id}`)), group = (rows, key) => rows.reduce((map, row) => map.set(key(row), [...(map.get(key(row)) || []), row]), new Map());
-  const orphans = group(siteCards.filter(card => card.nameEn && !known.has(card.id)), card => card.nameEn), byName = group(source, card => card.name), cardIdByCid = new Map();
+  const orphans = group(siteCards.filter(card => card.nameEn && !known.has(card.id) && !card.id.startsWith(YGO_JP_CARD_PREFIX)), card => card.nameEn), byName = group(source, card => card.name), cardIdByCid = new Map();
   for (const card of source) {
     if (!card.cid) continue;
     const id = `yugioh-ygoprodeck-${card.id}`, renamed = orphans.get(card.name);
+    if (site.has(YGO_JP_CARD_PREFIX + card.cid)) continue; // 下面用官方編號對
     if (site.has(id)) cardIdByCid.set(String(card.cid), id);
     else if (renamed?.length === 1 && byName.get(card.name).length === 1) cardIdByCid.set(String(card.cid), renamed[0].id);
   }
+  // 先建的日版卡，id 就是官方編號
+  for (const { id } of siteCards) if (id.startsWith(YGO_JP_CARD_PREFIX)) cardIdByCid.set(id.slice(YGO_JP_CARD_PREFIX.length), id);
   return cardIdByCid;
 }
 

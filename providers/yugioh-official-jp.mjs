@@ -23,7 +23,7 @@ const CONSECUTIVE_EMPTY_LIMIT = 10;
 const YGOPRODECK_SOURCE = 'ygoprodeck';
 
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-const decodeEntities = text => String(text).replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (_, name) => {
+export const decodeEntities = text => String(text).replace(/&(quot|amp|lt|gt|apos|nbsp|#\d+|#x[0-9a-f]+);/gi, (_, name) => {
   if (name[0] === '#') return String.fromCodePoint(name[1].toLowerCase() === 'x' ? parseInt(name.slice(2), 16) : Number(name.slice(1)));
   return ({ quot: '"', amp: '&', lt: '<', gt: '>', apos: "'", nbsp: ' ' })[name.toLowerCase()];
 }).trim();
@@ -81,12 +81,34 @@ export function parseYgoJpPackCards(html) {
   return { count: Number(String(html).match(/全(\d+)枚/)?.[1] ?? NaN), cards };
 }
 
-/** 官方圖片網址（外連）；enc 取自詳細頁，沒帶 enc 官方會回另一張替代圖，所以沒有 enc 就不給網址。 */
-export const ygoJpImageUrl = (cid, ciid, enc) => enc ? `${YGO_JP_BASE}get_image.action?type=1&osplang=1&cid=${cid}&ciid=${ciid}&enc=${enc}` : null;
+/** 官方圖片網址（外連）；enc 取自詳細頁，沒帶 enc 官方會回另一張替代圖，所以沒有 enc 就不給網址。
+ * 沒帶 request_locale 時官方照看的人的瀏覽器語言給圖：中文瀏覽器會拿到英文版卡圖，沒有英文版的卡則是「Coming Soon」（2026-12-26 實測），所以固定要日文版。 */
+export const ygoJpImageUrl = (cid, ciid, enc) => enc ? `${YGO_JP_BASE}get_image.action?type=1&osplang=1&cid=${cid}&ciid=${ciid}&enc=${enc}&request_locale=ja` : null;
 export const ygoJpPackUrl = pid => `${YGO_JP_BASE}card_search.action?ope=1&sess=1&pid=${pid}&rp=99999&request_locale=ja`;
 export const ygoJpDetailUrl = cid => `${YGO_JP_BASE}card_search.action?ope=2&cid=${cid}&request_locale=ja`;
 
 const siteCardId = id => `yugioh-ygoprodeck-${id}`;
+/** 還沒有美版的日版卡由我們先建，id 用官方編號（cid），以後不變。美版出現時由 jpFirstCardIds 合到同一張。 */
+export const YGO_JP_CARD_PREFIX = 'yugioh-neuron-';
+
+/**
+ * 美版同步用：YGOPRODeck 的卡 → 先建的日版卡（沒有就 undefined；null 是「可能是同一張，但來源還沒給官方編號」，這輪先不建，避免變成兩張）。
+ * owned: 先建的卡 [{ id, provider_id, metadata }]；misc: cardinfo.php?misc=yes 的卡（官方編號只在這裡有）。
+ * 先看官方編號；來源沒給官方編號時，看建卡當時或上次合併時記下的卡片密碼。
+ */
+export function jpFirstCardIds(owned, misc) {
+  const byCid = new Map(owned.map(card => [card.id.slice(YGO_JP_CARD_PREFIX.length), card])), byPasscode = new Map(), infoById = new Map();
+  for (const card of owned) for (const code of [card.metadata?.passcode, card.provider_id]) if (/^\d+$/.test(code || '')) byPasscode.set(String(code), card);
+  const info = card => ({ cid: Number(card.misc_info?.[0]?.konami_id) > 0 ? String(card.misc_info[0].konami_id) : null, ocg: card.frameType !== 'token' && Boolean(card.misc_info?.[0]?.formats?.includes('OCG')) });
+  // 這個網址給的卡片代碼可能是卡圖編號，所以卡圖編號也要認；代碼本身優先
+  for (const card of misc) for (const image of card.card_images || []) infoById.set(String(image.id), info(card));
+  for (const card of misc) infoById.set(String(card.id), info(card));
+  return card => {
+    const found = infoById.get(String(card.id));
+    if (found?.cid) return byCid.get(found.cid);
+    return byPasscode.get(String(card.id)) || (found?.ocg ? null : undefined);
+  };
+}
 
 /**
  * YGOPRODeck（misc=yes）的卡 → Map(官方 cid → { cardId, name })；只收有 konami_id 且（有標示賽制時）有 OCG 的卡，TCG 限定卡官方日文庫沒有。
@@ -101,6 +123,7 @@ export function konamiIdMap(cards, storedCards = []) {
   for (const card of cards || []) {
     const info = card?.misc_info?.[0], cid = Number(info?.konami_id);
     if (!(cid > 0 && card.id != null && card.frameType !== 'token' && (!Array.isArray(info.formats) || info.formats.includes('OCG')))) continue;
+    if (stored.has(YGO_JP_CARD_PREFIX + cid)) { map.set(String(cid), { cardId: YGO_JP_CARD_PREFIX + cid, name: card.name || null }); continue; }
     const id = siteCardId(card.id), direct = stored.get(id);
     const found = direct ? [] : artIds(card).filter(artId => owners.get(artId) === 1 && card.name && stored.get(artId)?.name_en === card.name);
     map.set(String(cid), { cardId: found.length === 1 ? found[0] : direct?.name_en && direct.name_en !== card.name ? null : id, name: card.name || null });
@@ -177,7 +200,7 @@ async function insertOnly(db, path, rows, onConflict) {
 async function storedRows(db, path, source, select) {
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await db(`${path}?select=${select}&source=eq.${source}&order=id&limit=1000&offset=${offset}`);
+    const page = await db(`${path}?select=${select}&source=in.(${source})&order=id&limit=1000&offset=${offset}`);
     if (!Array.isArray(page)) throw new Error(`STORED_ROWS_UNAVAILABLE:${path}`);
     rows.push(...page);
     if (page.length < 1000) return rows;
@@ -234,7 +257,7 @@ export async function syncYugiohJp(db, { fetchText = officialText, fetchJson = y
   try {
     const [previous, cards, printingsStored] = await Promise.all([
       db(`/catalog_sync_runs?select=cursor&provider=eq.${YGO_JP_SOURCE}&status=eq.completed&cursor=not.is.null&order=started_at.desc&limit=1`),
-      storedRows(db, '/tcg_cards', YGOPRODECK_SOURCE, 'id,series_id,name_ja,name_en,aliases,search_text'),
+      storedRows(db, '/tcg_cards', `${YGOPRODECK_SOURCE},${YGO_JP_SOURCE}`, 'id,series_id,name_ja,name_en,aliases,search_text'),
       storedRows(db, '/tcg_printings', YGO_JP_SOURCE, 'provider_id,card_id')
     ]);
     const cursor = Array.isArray(previous) ? previous[0]?.cursor || null : null;
