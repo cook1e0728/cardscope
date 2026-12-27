@@ -44,8 +44,8 @@ html.look-clean .hero-intro::after{background-image:
 @keyframes cs1-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes cs1-spark{0%{opacity:0;scale:.2}45%{opacity:1;scale:1.5}100%{opacity:.75;scale:1}}
 @media (prefers-reduced-motion:no-preference){
-  /* JS 還沒包好字以前先藏起來，避免閃一下原文；1.5 秒後無論如何都顯示（保底） */
-  html.look-clean:not([data-cs-paused]):not(.cs1-play) body[data-view="landing"] .hero-intro{opacity:0;animation:cs1-show 0s linear 1.5s forwards}
+  /* JS 還沒包好字以前先藏起來，避免閃一下原文；1.5 秒後無論如何都顯示（保底）。煤炭圖不藏：它是首頁最大的圖，藏了會晚好幾秒才出現 */
+  html.look-clean:not([data-cs-paused]):not(.cs1-play) body[data-view="landing"] .hero-intro>:not(.hero-coal){opacity:0;animation:cs1-show 0s linear 1.5s forwards}
   html.look-clean.cs1-play:not([data-cs-paused]) .hero-intro .cs1-ch{display:inline-block;animation:cs1-rise .56s var(--cs1-ease) both;animation-delay:calc(var(--i)*40ms)}
   html.look-clean.cs1-play:not([data-cs-paused]) .hero-intro p{animation:cs1-fade .6s ease-out .52s both}
   html.look-clean.cs1-play:not([data-cs-paused]) .hero-intro::before{animation:cs1-twinkle 1.1s ease-out .3s both}

@@ -225,6 +225,10 @@ body[data-view="game"] #trendsSection:empty{display:none}
 /* Layout shift: blocks that arrive after first paint get their height up front, and what sits below them is kept past the fold,
    so the catalog / cards arriving later never pushes visible content. Heights were measured (desktop / phone) from the real blocks.
    Phone landing: the hero grows from ~100px to ~1300px as the strip, quick grid and latest rail arrive. */
+/* 搜尋結果頁：卡片還沒來就先撐滿一屏，頁尾不會露出來再被推走；篩選列還沒被 ui-enhancements.js 收成一排以前，先用收好後的高度 */
+body[data-side="results"] #cards:empty{min-height:100vh}
+body[data-side="results"] #cardTools:not(:has(#cardToolRow)){box-sizing:border-box;height:44px;overflow:hidden;visibility:hidden}
+@media (max-width:760px){body[data-side="results"] #cardTools:not(:has(#cardToolRow)){height:52px}}
 /* Game page (look-showcase.js adds cs-no-hold-* when a block is not coming: view=all URL, or still absent after 8s): series band (inserted by series-band.js once the catalog loads), the auto-opened series panel, and the cards section. */
 html:not(.cs-no-hold-band) body[data-view="game"] .hero:not(:has(#seriesBand))::after{content:"";display:block;height:327px}
 html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty{display:block;min-height:120px}
