@@ -1,0 +1,54 @@
+set,number,rarity,name_zh,name_ja,name_en,name_zh_official_card,jp_counterpart,jp_tcgplayer_product
+SC2a,146,SR,巴大蝶V,バタフリーV,Butterfree V,SC2a-002,S2a-071/070,570345
+SC2a,147,SR,薩戮德V,ザルードV,Zarude V,SC2a-033,S3a-077/076,571993
+SC2a,148,SR,暴噬龜V,カジリガメV,Drednaw V,SC2a-054,S3-102/100,568808
+SC2a,149,SR,沙奈朵V,サーナイトV,Gardevoir V,SC2a-064,S2a-074/070,570348
+SC2a,150,SR,伽勒爾 魔靈珊瑚V,ガラル サニゴーンV,Galarian Cursola V,SC2a-086,S3-103/100,568809
+SC2a,151,SR,霜奶仙V,マホイップV,Alcremie V,SC2a-087,S3a-079/076,571904
+SC2a,152,SR,叉字蝠V,クロバットV,Crobat V,SC2a-098,S3-105/100,568811
+SC2a,153,SR,無極汰那V,ムゲンダイナV,Eternatus V,SC2a-119,S3-106/100,568812
+SC2a,154,SR,大姐姐,おとなのおねえさん,Beauty,SC2a-138,S3a-083/076,571915
+SC2a,155,SR,卡蕪,カブ,Kabu,SC2a-139,S2a-077/070,570351
+SC2a,156,SR,聶梓,ネズ,Piers,SC2a-140,S3-109/100,568815
+SC2a,157,SR,波普菈,ポプラ,Opal,SC2a-141,S3a-085/076,571956
+SC2a,158,HR,巴大蝶VMAX,バタフリーVMAX,Butterfree VMAX,SC2a-003,S2a-079/070,570353
+SC2a,159,HR,暴噬龜VMAX,カジリガメVMAX,Drednaw VMAX,SC2a-055,S3-111/100,568817
+SC2a,160,HR,沙奈朵VMAX,サーナイトVMAX,Gardevoir VMAX,SC2a-065,S2a-081/070,570355
+SC2a,161,HR,霜奶仙VMAX,マホイップVMAX,Alcremie VMAX,SC2a-088,S3a-086/076,571906
+SC2a,162,HR,無極汰那VMAX,ムゲンダイナVMAX,Eternatus VMAX,SC2a-120,S3-112/100,568818
+SC2a,163,HR,大姐姐,おとなのおねえさん,Beauty,SC2a-138,S3a-089/076,571916
+SC2a,164,HR,卡蕪,カブ,Kabu,SC2a-139,S2a-082/070,570356
+SC2a,165,HR,聶梓,ネズ,Piers,SC2a-140,S3-115/100,568821
+SC2a,166,HR,波普菈,ポプラ,Opal,SC2a-141,S3a-091/076,571957
+SC2a,167,UR,轟擂金剛猩,ゴリランダー,Rillaboom,S4a-008,S2a-084/070,570358
+SC2a,168,UR,智揮猩,ヤレユータン,Oranguru,S4a-147,S3a-092/076,571958
+SC2a,169,UR,奇異罐頭,妖しいカンヅメ,Suspicious Food Tin,SC2a-132,S2a-085/070,570359
+SC2a,170,UR,大陽傘,ビッグパラソル,Big Parasol,SC2a-136,S2a-086/070,570360
+SC2b,145,SR,黑魯加V,ヘルガーV,Houndoom V,SC2b-006,S3-101/100,568807
+SC2b,146,SR,焚焰蚣V,マルヤクデV,Centiskorch V,SC2b-020,S2a-072/070,570346
+SC2b,147,SR,電龍V,デンリュウV,Ampharos V,SC2b-029,S3a-078/076,571911
+SC2b,148,SR,鍬農炮蟲V,クワガノンV,Vikavolt V,SC2b-038,S2a-073/070,570347
+SC2b,149,SR,超甲狂犀V,ドサイドンV,Rhyperior V,SC2b-064,S3-104/100,568810
+SC2b,150,SR,巨炭山V,セキタンザンV,Coalossal V,SC2b-073,S3a-080/076,571925
+SC2b,151,SR,八爪武師V,オトスパスV,Grapploct V,SC2b-075,S2a-075/070,570349
+SC2b,152,SR,大鋼蛇V,ハガネールV,Steelix V,SC2b-078,S3a-081/076,571974
+SC2b,153,SR,巨鉗螳螂V,ハッサムV,Scizor V,SC2b-079,S3-107/100,568813
+SC2b,154,SR,伽勒爾 泥巴魚V,ガラル マッギョV,Galarian Stunfisk V,SC2b-096,S2a-076/070,570350
+SC2b,155,SR,暴飛龍V,ボーマンダV,Salamence V,SC2b-113,S3-108/100,568814
+SC2b,156,SR,波克基斯V,トゲキッスV,Togekiss V,SC2b-119,S3a-082/076,571978
+SC2b,157,SR,歐尼奧,オニオン,Allister,SC2b-137,S3a-084/076,571908
+SC2b,158,SR,寶可夢培育家的育成,ポケモンブリーダーの育成,Pokémon Breeder's Nurturing,SC2b-139,S2a-078/070,570352
+SC2b,159,SR,洛茲,ローズ,Rose,SC2b-140,S3-110/100,568816
+SC2b,160,HR,焚焰蚣VMAX,マルヤクデVMAX,Centiskorch VMAX,SC2b-021,S2a-080/070,570354
+SC2b,161,HR,巨炭山VMAX,セキタンザンVMAX,Coalossal VMAX,SC2b-074,S3a-087/076,571927
+SC2b,162,HR,巨鉗螳螂VMAX,ハッサムVMAX,Scizor VMAX,SC2b-080,S3-113/100,568819
+SC2b,163,HR,暴飛龍VMAX,ボーマンダVMAX,Salamence VMAX,SC2b-114,S3-114/100,568820
+SC2b,164,HR,波克基斯VMAX,トゲキッスVMAX,Togekiss VMAX,SC2b-120,S3a-088/076,571980
+SC2b,165,HR,歐尼奧,オニオン,Allister,SC2b-137,S3a-090/076,571909
+SC2b,166,HR,寶可夢培育家的育成,ポケモンブリーダーの育成,Pokémon Breeder's Nurturing,SC2b-139,S2a-083/070,570357
+SC2b,167,HR,洛茲,ローズ,Rose,SC2b-140,S3-116/100,568822
+SC2b,168,UR,巨炭山,セキタンザン,Coalossal,S4a-096,S3-117/100,568823
+SC2b,169,UR,渦輪修正檔,ターボパッチ,Turbo Patch,SC2b-132,S3-118/100,568824
+SC2b,170,UR,英雄獎牌,英雄のメダル,Hero's Medal,SC2b-135,S3a-093/076,571942
+SC2b,171,UR,堅韌斗篷,タフネスマント,Cape of Toughness,SC2b-136,S3a-094/076,571919
+SC2b,172,UR,捕獲能量,キャプチャーエネルギー,Capture Energy,S4a-188,S3-119/100,568825
