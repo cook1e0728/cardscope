@@ -233,7 +233,8 @@ html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty~#cards
 html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty~#cardsSection>.title h2{display:none}
 body[data-view="game"] #selectedProduct:not(.open,:empty)~#cardsSection>.title,html.cs-no-hold-panel body[data-view="game"] #selectedProduct:not(.open)~#cardsSection>.title{min-height:55px}
 body[data-view="game"] #cardTools:not(:has(#cardToolRow)){box-sizing:border-box;height:44px;overflow:hidden}
-/* 第一批卡（或說明）出來前，下面的使用說明與頁尾先不排進版面 */
+/* 第一批卡（或說明）出來前撐滿一屏，下面的使用說明與頁尾先不排進版面 */
+body[data-view="game"] #cards:empty{min-height:100dvh}
 body[data-view="game"] #main:has(#cards:empty,#cards>.sk-card) :is(.feature-tour,.brand-footer){display:none}
 /* 收藏頁：內容還沒到時先不顯示頁尾，免得閃一下又被推走 */
 body[data-view="collection"] #main:not(:has(#cards>*)) .brand-footer{visibility:hidden}

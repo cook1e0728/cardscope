@@ -90,6 +90,7 @@ test('首繪就有行情三塊與載入狀態，上一塊沒定案前下面的�
     const tag = html.match(new RegExp(`<section[^>]*id="${id}"[^>]*>`))[0];
     assert.match(tag, /is-loading/); assert.doesNotMatch(tag, / hidden/);
   }
+  assert.match(v2, /:is\(#shopRankSection,#trendsSection\)\.is-loading\{min-height:100dvh\}/);
   assert.match(v2, /#shopRankSection\.is-loading:not\(\.no-hold\)~#trendsSection,/);
   assert.match(v2, /#main:has\(>:is\(#shopRankSection,#trendsSection,#eventsSection\)\.is-loading\) \.brand-footer\{display:none\}/);
   assert.doesNotMatch(v2, /\.shop-rank\{min-height:380px\}/, '只有一兩張卡時不留空白');
@@ -102,7 +103,8 @@ test('卡牆：首繪照實際尺寸預留，沒有系列框的頁面一開始�
   assert.deepEqual(['?game=pokemon', '?game=pokemon&series=x', '?game=pokemon&view=all', '?game=pokemon&q=x'].map(held), [true, true, false, false]);
   assert.match(html, /function clearProduct\(\)\{[^\n]*classList\?\.add\('cs-no-hold-panel'\)\}/);
   assert.match(layout, /#cardTools:not\(:has\(#cardToolRow\)\)\{box-sizing:border-box;height:44px/);
-  assert.doesNotMatch(layout, /#cardTools\{min-height:(?:249|329)px|#cards\{min-height:calc/);
+  assert.doesNotMatch(layout, /#cardTools\{min-height:(?:249|329)px|#cards\{min-height:/);
+  assert.match(layout, /#cards:empty\{min-height:100dvh\}/, '等目錄時「載入更多」不會跑到最上面');
   assert.doesNotMatch(archive, /#cardsSection>\.title\{min-height:0/, '別再蓋掉預留高度');
   assert.doesNotMatch(layout, /:has\([^{]*:has\(/, ':has 不能包 :has，整條規則會失效');
   assert.match(layout, /#main:has\(#cards:empty,#cards>\.sk-card\) :is\(\.feature-tour,\.brand-footer\)\{display:none\}/);

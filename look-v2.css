@@ -708,10 +708,8 @@ body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
 }
 body[data-view="market"] #marketIntro{display:flex;flex-wrap:wrap;margin-bottom:16px;align-items:center;justify-content:space-between;gap:12px 20px}
 .market-jump{display:flex;gap:8px}
-#shopRankSection.is-loading{min-height:600px}
-@media (max-width:760px){#shopRankSection.is-loading{min-height:1060px}}
 /* 由上往下出現：上一塊還沒定案，下面的先不排進版面，不會被推走或拉上來。.no-hold 由 price-movers.js 加（滿 8 秒，或按了跳轉鈕） */
-#trendsSection.is-loading{min-height:100dvh}
+:is(#shopRankSection,#trendsSection).is-loading{min-height:100dvh}
 body[data-view="market"] #shopRankSection.is-loading:not(.no-hold)~#trendsSection,
 body[data-view="market"] #main:has(>:is(#shopRankSection,#trendsSection,#eventsSection).is-loading) .brand-footer{display:none}
 @media (max-width:1199px){
