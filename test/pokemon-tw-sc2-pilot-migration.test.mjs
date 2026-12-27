@@ -12,6 +12,7 @@ import { parseCsvRows } from '../scripts/build-pokemon-ja-en.mjs';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const NAME = '20261227230000_pokemon_tw_sc2_pilot';
 const up = read(`supabase/migrations/${NAME}.sql`), down = read(`supabase/rollback/${NAME}.down.sql`);
+const preflight = read('docs/evidence/curated/pokemon-tw-sc2-20261227/preflight.sql');
 const official = JSON.parse(read('docs/evidence/pokemon-tw/official-rarity-20261002.json')).details;
 const officialNames = JSON.parse(read('docs/evidence/pokemon-tw/official-expansion-names-20261003.json')).expansions;
 const [header, ...body] = parseCsvRows(read('docs/evidence/curated/pokemon-tw-sc2-20261227/cards.csv')).filter(row => row.length > 1);
@@ -114,6 +115,8 @@ test('已有同號的卡、版本或作品列：整批拒絕，既有列逐欄�
   const move = (id, to) => `update tcg_cards set official_card_number = '${to}' where id = '${id}'; update tcg_printings set local_card_number = '${to}' where card_id = '${id}';`;
   const first = 'pokemon-tcgdex-tw-sc2a-001';
   for (const [name, change, undo, message] of [
+    ['來源缺 localId，存成完整代碼', move(first, 'SC2a-146'), move(first, '001'), /已有同號.*SC2a-146/],
+    ['前導空白', move(first, ' 146'), move(first, '001'), /已有同號.*SC2a-146/],
     ['總張數不變、卡號被占用', move(first, '146'), move(first, '001'), /已有同號.*SC2a-146/],
     ['卡號帶分母', move(first, '146/145'), move(first, '001'), /已有同號.*SC2a-146/],
     ['只有版本同號', `update tcg_printings set local_card_number = '0170' where card_id = '${first}'`, `update tcg_printings set local_card_number = '001' where card_id = '${first}'`, /已有同號.*SC2a-170/],
@@ -130,6 +133,59 @@ test('已有同號的卡、版本或作品列：整批拒絕，既有列逐欄�
     await pg.exec(undo);
     assert.deepEqual(await snapshot(), clean, name);
   }
+});
+
+test('同號的各種寫法：卡片、版本各自都擋得住，上線前檢查列得出來；不同號不誤擋', async () => {
+  const clean = await snapshot();
+  const cross = (...lists) => lists.reduce((all, list) => all.flatMap(head => list.map(item => [...head, item])), [[]]);
+  const prefixes = code => ['', `${code}-`, `${code.toLowerCase()}-`, `${code.toUpperCase()}-`, `${code} `, `${code}_`, code, `${code}–`, `pokemon-tcgdex-tw-${code.toLowerCase()}-`];
+  const fullWidth = text => text.replace(/[!-~]/g, char => String.fromCharCode(char.charCodeAt(0) + 0xfee0));
+  const used = new Set(plan.map(card => card.name_zh_official_card));
+  const sets = ['SC2a', 'SC2b'].map(code => ({
+    code, targets: plan.filter(card => card.set === code).map(card => card.number),
+    // 中文名佐證用到的卡不能改號，否則會先被另一道檢查擋下。
+    victims: Object.values(official).filter(card => card.list === code && !used.has(`${code}-${card.number}`)).map(card => `pokemon-tcgdex-tw-${code}-${card.number}`.toLowerCase()),
+    forms: cross(['', ' ', '\t', '\u3000', '\u00a0'], prefixes(code), ['', '0', '000'], ['', ' ', '/145', ' / 145', '-2']).map(([space, prefix, zeros, tail]) => n => `${space}${prefix}${zeros}${n}${tail}`)
+      .concat(n => fullWidth(`${code}-${n}/145`), n => `${code} - ${n}`, n => `#${n}`)
+  }));
+  const occupy = async (column, moves) => {
+    const [table, key] = column === 'official_card_number' ? ['tcg_cards', 'id'] : ['tcg_printings', 'card_id'];
+    await pg.query(`update ${table} t set ${column} = x.num, provider_id = coalesce(x.provider, t.provider_id) from jsonb_to_recordset($1::jsonb) x(id text, num text, provider text) where t.${key} = x.id`, [JSON.stringify(moves)]);
+  };
+  // 一次放進一批寫法，每種各占一個號碼；up 失敗後整筆交易退回，連同這裡的改動。
+  const check = async (column, moves) => {
+    await pg.exec('begin');
+    await occupy(column, moves);
+    const expected = moves.map(row => row.target).sort();
+    const listed = await rows(preflight);
+    const missed = moves.filter(row => !listed.some(hit => hit.card_id === row.id && hit.target === row.target)).map(row => JSON.stringify(row.num));
+    assert.deepEqual(missed, [], `${column}：上線前檢查漏掉`);
+    assert.equal(listed.length, moves.length);
+    const error = await pg.exec(up).then(() => assert.fail(`${column}：沒有擋下`), e => e);
+    await pg.exec('rollback');
+    assert.match(error.message, /已有同號的卡或版本/);
+    assert.deepEqual(error.message.split('：')[1].split(', ').sort(), expected, column);
+  };
+  assert.match(preflight, /^(select|with)\b/, 'run-sql.mjs --read-only 只收 SELECT／WITH 開頭');
+  assert.deepEqual(await rows(preflight), []);
+  for (const column of ['official_card_number', 'local_card_number']) {
+    const batch = Math.min(...sets.map(set => set.targets.length));
+    for (let from = 0; from < sets[0].forms.length; from += batch) {
+      await check(column, sets.flatMap(({ code, targets, victims, forms }) => forms.slice(from, from + batch)
+        .map((form, i) => ({ id: victims[i], num: form(targets[i]), target: `${code}-${targets[i]}` }))));
+    }
+    // 號碼欄是空的，只剩來源編號認得出來。
+    await check(column, sets.flatMap(({ code, targets, victims }) => ['', ' '].map((num, i) => ({ id: victims[i], num, provider: `${code}-${targets[i]}`, target: `${code}-${targets[i]}` }))));
+  }
+  const others = sets.flatMap(({ code, victims }) => [`${code}-14`, `${code}-1460`, '1/146', ` ${code}-001/146`, 'SC2D-146'].map((num, i) => ({ id: victims[i], num })));
+  for (const column of ['official_card_number', 'local_card_number']) await occupy(column, others);
+  assert.deepEqual(await rows(preflight), []);
+  assert.deepEqual(await apply(), { inserted_cards: 53, inserted_printings: 53 });
+  assert.deepEqual(await rows(preflight), [], '這一批自己的卡不算衝突');
+  await pg.exec(down);
+  const original = others.map(({ id }) => ({ id, num: id.split('-').at(-1) }));
+  for (const column of ['official_card_number', 'local_card_number']) await occupy(column, original);
+  assert.deepEqual(await snapshot(), clean);
 });
 
 test('退回時遇到不是這一批建立的列就停下', async () => {

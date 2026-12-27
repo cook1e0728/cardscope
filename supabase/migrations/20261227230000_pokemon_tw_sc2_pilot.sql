@@ -85,15 +85,21 @@ begin
     where s.game_id = 'pokemon' and s.region = 'TW' and s.official_code = split_part(p.zh_card, '-', 1)
       and c.official_card_number = split_part(p.zh_card, '-', 2) and replace(c.name_zh, ' ', '') = replace(p.name_zh, ' ', ''));
   if bad is not null then raise exception '中文名和站上的台灣官方卡不同：%', bad; end if;
-  -- 總張數對不代表卡號沒被占用。卡號只比數字，146、0146、146/145 都算同號；卡片和版本各查一次。
+  -- 總張數對不代表卡號沒被占用。卡號先比照 normalizeExactPart（NFKC、小寫、去空白），再去掉本系列代碼前綴、分母與前導零；
+  -- 號碼欄沒有數字就看 provider_id。卡片和版本各查一次。上線前檢查 docs/evidence/curated/pokemon-tw-sc2-20261227/preflight.sql 用同一段條件，要一起改。
   select string_agg(distinct p.code || '-' || p.num, ', ') into bad from sc2_pilot p
-  join (select lower(s.official_code) code, c.official_card_number num, c.metadata from public.tcg_cards c join public.tcg_series s on s.id = c.series_id
-      where s.id in ('pokemon-tcgdex-tw-sc2a', 'pokemon-tcgdex-tw-sc2b')
-    union all select lower(t.local_set_code), t.local_card_number, t.metadata from public.tcg_printings t
-      where t.region = 'TW' and lower(t.local_set_code) in ('sc2a', 'sc2b')
-    union all select lower(s.official_code), t.local_card_number, t.metadata from public.tcg_printings t join public.tcg_series s on s.id = t.series_id
-      where s.id in ('pokemon-tcgdex-tw-sc2a', 'pokemon-tcgdex-tw-sc2b')) x
-    on x.code = lower(p.code) and ltrim(substring(x.num from '^[0-9]+'), '0') = p.num
+  join (
+    select r.*, v.code, ltrim(substring(regexp_replace(
+        lower(regexp_replace(normalize(case when normalize(r.num, NFKC) ~ '[0-9]' then r.num else r.provider_id end, NFKC), '[[:space:]]+', '', 'g')),
+        '^.*' || v.code || '(?=[^0-9a-z]*[0-9])', '') from '[0-9]+'), '0') bare
+    from (
+      select 'tcg_cards' source_table, c.id card_id, c.series_id, null::text card_series_id, null::text set_code, c.official_card_number num, c.provider_id, c.source, c.metadata
+        from public.tcg_cards c where c.series_id in ('pokemon-tcgdex-tw-sc2a', 'pokemon-tcgdex-tw-sc2b')
+      union all select 'tcg_printings', t.card_id, t.series_id, c.series_id, case when t.region = 'TW' then lower(regexp_replace(normalize(t.local_set_code, NFKC), '[[:space:]]+', '', 'g')) end,
+        t.local_card_number, t.provider_id, t.source, t.metadata from public.tcg_printings t left join public.tcg_cards c on c.id = t.card_id
+    ) r cross join (values ('sc2a'), ('sc2b')) v(code)
+    where v.code = r.set_code or 'pokemon-tcgdex-tw-' || v.code in (r.series_id, r.card_series_id)
+  ) x on x.code = lower(p.code) and x.bare = p.num
   where x.metadata->>'curatedBatch' is distinct from 'pokemon-tw-sc2-pilot-20261227';
   if bad is not null then raise exception '已有同號的卡或版本：%', bad; end if;
   select string_agg(c.id, ', ') into bad from sc2_pilot p join public.tcg_cards c on c.id = 'pokemon-curated-tw-' || lower(p.code || '-' || p.num)
