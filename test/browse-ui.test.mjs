@@ -210,6 +210,15 @@ test('沒查完整：零筆不說找不到；載入更多那一頁留在原位�
   h.run("$('q').value='零'");await h.run('search()');
   assert.match(h.node('cards').innerHTML,/結果可能不完整[\s\S]*重試/);assert.doesNotMatch(h.node('cards').innerHTML,/找不到/);
 });
+test('目錄恢復時正在看搜尋結果：只補系列列，不把結果清掉；沒在搜尋才重畫',async()=>{
+  const h=harness(async url=>({ok:true,json:async()=>/catalog/.test(String(url))?{data:{games:[],series:[],cards:[]},meta:{}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}}}));
+  let wait;h.context.setTimeout=run=>{wait=run};
+  h.run("game='all';var drawn=[];render=()=>drawn.push('render');channels=productCategories=()=>{};series=()=>drawn.push('series');cardFilters.price='all';$('q').value='甲'");
+  await h.run('search()');h.run('retryCatalog(1)');wait();await new Promise(setImmediate);
+  assert.deepEqual([h.run('drawn.join()'),h.run('currentCardRows.length'),h.run('window.catalogPartial')],['series',1,false]);
+  h.run('activeSearch=null;retryCatalog(1)');wait();await new Promise(setImmediate);
+  assert.equal(h.run('drawn.join()'),'series,render');
+});
 test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡都有一致的先後',async()=>{
   const h=harness();h.context.rankings=JSON.parse(await readFile(new URL('../data/rarity-rankings.json',import.meta.url),'utf8'));
   h.run("game='all';rarityRankings=rankings;cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='rarity-desc'");
