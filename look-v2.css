@@ -1707,6 +1707,9 @@ html.look-clean #detail .detail-head>h2{margin:0;padding-left:0;font-size:26px;f
 html.look-clean #detail .detail-head>.detail-subname{margin:4px 0 0;padding-left:0;font-size:14px;color:var(--v2-ink-2)}
 html.look-clean .detail-key-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 var(--s4);color:var(--v2-ink)}
 html.look-clean .detail-key-facts .dkf-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:16px;font-weight:600;line-height:1.35;text-decoration:none;box-shadow:var(--v2-shadow)}
+/* 韓文整詞不拆（keep-all），日文長系列名沒有空白，放不下時要能斷，否則 320px 會撐寬 */
+html.look-clean .detail-key-facts .dkf-series:lang(ko){overflow-wrap:anywhere}
+html.look-clean .detail-key-facts .dkf-code:lang(ko){word-break:normal;overflow-wrap:normal}
 html.look-clean .detail-key-facts a.dkf-series{transition:border-color .14s var(--ease),box-shadow .14s var(--ease),transform .14s var(--ease)}
 html.look-clean .detail-key-facts a.dkf-series::after{content:"›";font-size:16px;line-height:1;color:var(--v2-ink-2)}
 html.look-clean .detail-key-facts a.dkf-series:active{transform:scale(.97)}
@@ -1774,17 +1777,18 @@ html.look-clean #detail .ptl-rec-details[open]>summary::after{transform:rotate(1
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-flow-main>.dpanel-more{order:90}
   html.look-clean #modal #detail[aria-busy="true"]:has(.vs-thumb) :is(.detail-visual>:not(.detail-ver-switch),.detail-head,.detail-key-facts,.detail-headline-box,[data-price-body],.detail-related,.dpanel-text,.detail-flow-main>.dpanel-more){opacity:.55;transition:opacity .15s}
 }
-html.look-clean .dpanel-more-body{display:grid;gap:var(--s4);padding:14px 16px 16px;border-top:1px solid var(--v2-line)}
+html.look-clean .dpanel-more-body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);padding:14px 16px 16px;border-top:1px solid var(--v2-line)}
 html.look-clean .dpanel-more-body .card-identity{margin:0}
 html.look-clean .dpanel-more-body .card-text-official{margin:0}
 html.look-clean .dpanel-sub-title{margin:0 0 8px;font-size:var(--fs-14);font-weight:700;color:var(--v2-ink)}
 html.look-clean .dpanel-more-versions{position:relative}
 html.look-clean .dpanel-more-versions>.info-tip{position:absolute;top:-8px;right:-6px}
 html.look-clean .dpanel-more-versions>.info-tip .info-body{left:auto;right:0}
-html.look-clean .dpanel-more-versions .version-list{display:grid;gap:8px}
+html.look-clean .dpanel-more-versions .version-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch){text-wrap:pretty}
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch) b{white-space:nowrap}
-html.look-clean #detail .dpanel-more-versions .ver-seg{display:inline-block;white-space:nowrap}
+html.look-clean #detail .dpanel-more-versions .ver-seg,
+html.look-clean #detail .dpanel-more-source .nowrap{display:inline-block;white-space:normal;max-width:100%;overflow-wrap:anywhere}
 html.look-clean #detail .dpanel-more-versions .state{padding:var(--s3) var(--s4);border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-page);color:var(--v2-ink);font-size:var(--fs-14);line-height:1.45}
 html.look-clean #detail .dpanel-more-versions .state.is-current{border-color:var(--v2-ink);background:var(--v2-surface);box-shadow:inset 3px 0 0 var(--v2-ink)}
 html.look-clean body[data-view] #detail .dpanel-more-versions .version-switch{position:relative;display:block;width:100%;min-height:var(--btn-h);padding:var(--s3) var(--s6) var(--s3) var(--s4);border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-surface);color:var(--v2-ink);font:inherit;font-size:var(--fs-14);line-height:1.45;text-align:left;box-shadow:var(--v2-shadow);cursor:pointer;transition:transform .14s var(--ease),box-shadow .14s var(--ease)}

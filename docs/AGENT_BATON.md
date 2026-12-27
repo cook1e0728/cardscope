@@ -5,6 +5,8 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待上線（2026-12-28，分支 `fix/detail-versions-overflow`，還沒合併、沒部署）：卡片頁展開「版本與資料來源」不再撐寬頁面。** 只改 `look-v2.css`（該面板的格線欄寬與換行，另加韓文的系列小標籤），沒有 migration。瀏覽器測試加在 `scripts/beta-browser-smoke.mjs` 的 `runMorePanelCheck`。
+
 **剛上線（2026-12-28 04:44，PR #316，main d134e86）：台版無極力量 SC2a／SC2b 補 53 張高稀有度卡（試點），標示「非官方卡號，待確認」。** Worker `915626e3-8e53-4555-9f26-d4d2a51cf2e6`，資料 04:45 套用。規則在 ADR 0078。
 - **退回：先退資料再退網站。** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261227230000_pokemon_tw_sc2_pilot.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才 `npx wrangler rollback e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。後來加上的價格會一起刪掉，先盤點。
 - 主庫 SC2a 145 → 170 張、SC2b 144 → 172 張，重跑新增 0。容量 412.19 → 412.26 MiB。
@@ -14,7 +16,6 @@
 **待上線（分支 `cook1e0728/opt-v2-f2-cls`）：目錄慢或失敗時，畫面不跳、選擇不被蓋掉。** 只有前端，沒有 migration，KV 不用清；退回就是退 Worker。
 - 要靠目錄決定系列的遊戲頁會一直等目錄，不再 10 秒後先切成全部卡片。等待的狀態在 `navigation-state.js` 的 `waiting`；等待中導覽、搜尋、開卡、換版本都以使用者為準。之後加新的導覽入口要用 `busy()` 判斷，不要直接看 `restoring`。
 - 目錄失敗時：全部卡片、搜尋、首頁立刻載入；遊戲頁留重試鈕，按上一頁回來會自動重新載入。
-- 沒處理，原本就有：直接開搜尋網址（`/?q=mew`）遇到目錄慢，先顯示首頁，約 10 秒後才換成結果，1440 寬位移 0.86。
 - 沒測：真手機、真 Safari、登入後的畫面。
 
 **剛上線（2026-12-27 22:02，PR #304＋#305＋#306＋#308，main 251ed5f）：遊戲王日版每次收錄、掛錯的卡、站上沒有的 454 張、日版卡圖固定日文。** Worker `6abe19fc-34b6-4b32-b946-a98e75696ce5`。**退回用** `npx wrangler rollback c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`（只退畫面，資料不用動）。
