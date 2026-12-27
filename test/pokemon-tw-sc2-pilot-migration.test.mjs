@@ -1,0 +1,260 @@
+// ADR 0078：53 張補卡的 SQL 在 PGlite 上跑，資料表由 supabase/migrations 建出來，既有卡用台灣官方搜尋的存檔。
+import test, { after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import vm from 'node:vm';
+import { buildSeriesGapManifest, officialSeriesFromEvidence } from '../providers/series-gap-manifest.mjs';
+import { seriesNameFromLabel } from '../scripts/sync-pokemon-tw-new-series.mjs';
+import { parseCsvRows } from '../scripts/build-pokemon-ja-en.mjs';
+
+const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const NAME = '20261227230000_pokemon_tw_sc2_pilot';
+const up = read(`supabase/migrations/${NAME}.sql`), down = read(`supabase/rollback/${NAME}.down.sql`);
+const preflight = read('docs/evidence/curated/pokemon-tw-sc2-20261227/preflight.sql');
+const official = JSON.parse(read('docs/evidence/pokemon-tw/official-rarity-20261002.json')).details;
+const officialNames = JSON.parse(read('docs/evidence/pokemon-tw/official-expansion-names-20261003.json')).expansions;
+const [header, ...body] = parseCsvRows(read('docs/evidence/curated/pokemon-tw-sc2-20261227/cards.csv')).filter(row => row.length > 1);
+const plan = body.map(row => Object.fromEntries(header.map((key, i) => [key, row[i]])));
+const TABLES = ['tcg_games', 'tcg_series', 'tcg_canonical_cards', 'tcg_cards', 'tcg_printings', 'card_images', 'tcg_rarities'];
+const BATCH = "metadata->>'curatedBatch' = 'pokemon-tw-sc2-pilot-20261227'";
+
+let pg;
+const rows = async (sql, params) => (await pg.query(sql, params)).rows;
+const snapshot = async () => Object.fromEntries(await Promise.all(TABLES.map(async table => [table, (await rows(`select to_jsonb(t)::text v from public.${table} t order by 1`)).map(row => row.v)])));
+const apply = async () => (await pg.exec(up)).flatMap(result => result.rows).find(row => 'inserted_cards' in row);
+const refuses = async (sql, message) => { await assert.rejects(pg.exec(sql), message); await pg.exec('rollback'); };
+
+before(async () => {
+  pg = new PGlite({ extensions: { pg_trgm } });
+  await pg.exec(`create role anon; create role authenticated; create role service_role;
+    create schema extensions; create extension pg_trgm schema extensions; set search_path = public, extensions;
+    create schema cron; create table cron.job (jobid bigint, jobname text, schedule text, command text, active boolean);
+    create function cron.schedule(n text, s text, c text) returns bigint language sql as 'select 1::bigint';
+    create function cron.unschedule(n text) returns boolean language sql as 'select true';`);
+  // 同一天的早期檔案檔名順序不是套用順序。
+  const order = name => name.replace('20260831_catalog_sync', '20260831_a').replace('20260831_canonical', '20260831_b')
+    .replace('20260908_catalog_source_rights', '20260908_a').replace('20260908_catalog_source_policy', '20260908_b').replace('20260910_incremental', '20260910_a');
+  for (const file of readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(name => name < NAME).sort((a, b) => order(a) < order(b) ? -1 : 1)) {
+    if (file.startsWith('20260831_catalog_sync')) await pg.exec("insert into tcg_games (id, name_en) values ('pokemon','a'),('onepiece','b'),('yugioh','c'),('weiss-schwarz','d'),('haikyuu','e')");
+    const sql = read(`supabase/migrations/${file}`).replace(/create extension[^;]*;/gi, '').replace(/\bconcurrently\b/gi, '');
+    // 有幾份要正式資料才跑得過；下面會檢查這批用到的結構都在。
+    try { await pg.exec(/^\s*begin\s*;/im.test(sql) ? sql : `begin;${sql}\n;commit;`); } catch { await pg.exec('rollback'); }
+  }
+  const have = new Set((await rows(`select conname n from pg_constraint union select tgname from pg_trigger union select attname from pg_attribute where attrelid = 'tcg_cards'::regclass`)).map(row => row.n));
+  for (const name of ['tcg_cards_canonical_id_fkey', 'tcg_cards_number_or_not_printed', 'tcg_printings_source_provider_key', 'sync_tcg_canonical_from_card_trigger', 'browse_note_cards_insert', 'price_reference_note_insert', 'search_names']) assert.ok(have.has(name), name);
+
+  const cards = Object.values(official).filter(card => ['SC2a', 'SC2b', 'SC2D', 'S4a'].includes(card.list) && card.number)
+    .map(card => ({ id: `pokemon-tcgdex-tw-${card.list}-${card.number}`.toLowerCase(), code: card.list, number: card.number, zh: card.nameZh }));
+  await pg.query(`insert into tcg_rarities (game_id, rarity_code, rarity_label, rarity_tier) values ('pokemon','SR','SR',8), ('pokemon','HR','HR',5), ('pokemon','UR','UR',3) on conflict do nothing`);
+  await pg.query(`insert into tcg_series (id, game_id, official_code, provider_id, name_zh, region, source) select 'pokemon-tcgdex-tw-' || lower(c), 'pokemon', c, c, c, 'TW', 'tcgdex-zh-tw' from unnest(array['SC2a','SC2b','SC2D','S4a']) c`);
+  await pg.query(`insert into tcg_cards (id, canonical_id, game_id, series_id, provider_id, official_card_number, name_zh, source)
+    select distinct on (id) id, id, 'pokemon', 'pokemon-tcgdex-tw-' || lower(code), code || '-' || number, number, zh, 'tcgdex-zh-tw' from jsonb_to_recordset($1::jsonb) x(id text, code text, number text, zh text)`, [JSON.stringify(cards)]);
+  await pg.query(`insert into tcg_printings (card_id, series_id, provider_id, region, language, local_set_code, local_card_number, source)
+    select c.id, c.series_id, c.provider_id, 'TW', 'zh-Hant-TW', s.official_code, c.official_card_number, 'tcgdex-zh-tw' from tcg_cards c join tcg_series s on s.id = c.series_id`);
+});
+after(() => pg?.close());
+
+test('新增正好 53 張，重跑 0 筆，既有資料逐列不變，退回後完全還原', async () => {
+  const original = await snapshot();
+  assert.deepEqual(await rows(`select series_id, count(*)::int n from tcg_cards where series_id like '%sc2%' group by 1 order by 1`),
+    [['a', 145], ['b', 144], ['d', 157]].map(([set, n]) => ({ series_id: `pokemon-tcgdex-tw-sc2${set}`, n })));
+
+  assert.deepEqual(await apply(), { inserted_cards: 53, inserted_printings: 53 });
+  const applied = await snapshot();
+  for (const table of TABLES) {
+    const now = new Set(applied[table]);
+    assert.ok(original[table].every(row => now.has(row)), `${table} 既有列不變`);
+    assert.equal(applied[table].length - original[table].length, ['tcg_cards', 'tcg_printings', 'tcg_canonical_cards'].includes(table) ? 53 : 0, table);
+  }
+
+  assert.deepEqual(await rows(`select p.local_set_code "set", p.local_card_number number, p.rarity_code rarity, c.name_zh, c.name_ja, c.name_en, c.metadata->>'nameZhOfficialCard' name_zh_official_card, c.metadata->>'jpCounterpart' jp_counterpart
+    from tcg_cards c join tcg_printings p on p.card_id = c.id where c.${BATCH} and c.rarity = p.rarity_code and c.official_card_number = p.local_card_number and c.rarity_tier is not null order by 1, 2`),
+  plan.map(({ jp_tcgplayer_product, ...card }) => card));
+  assert.deepEqual(await rows(`select distinct c.source, c.data_status, p.source ps, p.data_status pd, p.source_url, p.image_url from tcg_cards c join tcg_printings p on p.card_id = c.id where c.${BATCH}`),
+    [{ source: 'bulbapedia', data_status: 'pending', ps: 'bulbapedia', pd: 'pending', source_url: null, image_url: null }]);
+
+  assert.deepEqual(await apply(), { inserted_cards: 0, inserted_printings: 0 });
+  assert.deepEqual(await snapshot(), applied);
+
+  await pg.exec(down);
+  assert.deepEqual(await snapshot(), original);
+  await pg.exec(down);
+  assert.deepEqual(await snapshot(), original);
+});
+
+test('狀態和盤點不同就整批停下，不留半套', async () => {
+  const original = await snapshot();
+  for (const [change, undo, message] of [
+    ["update tcg_series set region = 'X' where id = 'pokemon-tcgdex-tw-sc2a'", "update tcg_series set region = 'TW' where id = 'pokemon-tcgdex-tw-sc2a'", /放錯庫.*SC2a=0/],
+    ["update tcg_cards set name_zh = '別的名字' where id = 'pokemon-tcgdex-tw-s4a-147'", "update tcg_cards set name_zh = '智揮猩' where id = 'pokemon-tcgdex-tw-s4a-147'", /中文名.*SC2a-168/],
+    ["update tcg_rarities set rarity_tier = null where rarity_code = 'HR'", "update tcg_rarities set rarity_tier = 5 where rarity_code = 'HR'", /稀有度表/]
+  ]) {
+    await pg.exec(change);
+    await refuses(up, message);
+    assert.equal((await rows(`select count(*)::int n from tcg_cards where ${BATCH}`))[0].n, 0);
+    await pg.exec(undo);
+  }
+  await apply();
+  await pg.exec("delete from tcg_cards where id = 'pokemon-curated-tw-sc2a-146'");
+  await refuses(down, /實際 52 張/);
+  await refuses(up, /作品列.*sc2a-146/);
+  await pg.exec("delete from tcg_canonical_cards where id = 'pokemon-curated-tw-sc2a-146'");
+  await apply();
+  await pg.exec("update tcg_cards set canonical_id = 'pokemon-curated-tw-sc2a-146' where id = 'pokemon-tcgdex-tw-sc2a-002'");
+  await refuses(down, /先解除連結/);
+  await pg.exec("update tcg_cards set canonical_id = id where id = 'pokemon-tcgdex-tw-sc2a-002'");
+  await pg.exec(down);
+  assert.equal((await rows(`select count(*)::int n from tcg_canonical_cards where id like 'pokemon-curated-tw-%'`))[0].n, 0);
+  assert.equal((await snapshot()).tcg_cards.length, original.tcg_cards.length);
+});
+
+test('已有同號的卡、版本或作品列：整批拒絕，既有列逐欄不變', async () => {
+  const clean = await snapshot();
+  const move = (id, to) => `update tcg_cards set official_card_number = '${to}' where id = '${id}'; update tcg_printings set local_card_number = '${to}' where card_id = '${id}';`;
+  const first = 'pokemon-tcgdex-tw-sc2a-001';
+  for (const [name, change, undo, message] of [
+    ['來源缺 localId，存成完整代碼', move(first, 'SC2a-146'), move(first, '001'), /已有同號.*SC2a-146/],
+    ['前導空白', move(first, ' 146'), move(first, '001'), /已有同號.*SC2a-146/],
+    ['總張數不變、卡號被占用', move(first, '146'), move(first, '001'), /已有同號.*SC2a-146/],
+    ['卡號帶分母', move(first, '146/145'), move(first, '001'), /已有同號.*SC2a-146/],
+    ['只有版本同號', `update tcg_printings set local_card_number = '0170' where card_id = '${first}'`, `update tcg_printings set local_card_number = '001' where card_id = '${first}'`, /已有同號.*SC2a-170/],
+    ['版本掛在別的系列', "update tcg_printings set local_set_code = 'sc2b', local_card_number = '172' where card_id = 'pokemon-tcgdex-tw-s4a-001'", "update tcg_printings set local_set_code = 'S4a', local_card_number = '001' where card_id = 'pokemon-tcgdex-tw-s4a-001'", /已有同號.*SC2b-172/],
+    ['孤立的作品列', "insert into tcg_canonical_cards (id, game_id, name_zh) values ('pokemon-curated-tw-sc2a-146', 'pokemon', 'orphan')", "delete from tcg_canonical_cards where id = 'pokemon-curated-tw-sc2a-146'", /作品列.*sc2a-146/],
+    ['同 id 的別張卡', "insert into tcg_cards (id, canonical_id, game_id, official_card_number, name_zh, source) values ('pokemon-curated-tw-sc2b-145', 'pokemon-curated-tw-sc2b-145', 'pokemon', '9', '別張', 'x')", "delete from tcg_cards where id = 'pokemon-curated-tw-sc2b-145'; delete from tcg_canonical_cards where id = 'pokemon-curated-tw-sc2b-145'", /同 id.*sc2b-145/]
+  ]) {
+    await pg.exec(change);
+    const occupied = await snapshot();
+    await refuses(up, message);
+    assert.deepEqual(await snapshot(), occupied, name);
+    await pg.exec(down);
+    assert.deepEqual(await snapshot(), occupied, `${name}：沒套用成功就退回，也不動既有列`);
+    await pg.exec(undo);
+    assert.deepEqual(await snapshot(), clean, name);
+  }
+});
+
+test('同號的各種寫法：卡片、版本各自都擋得住，上線前檢查列得出來；不同號不誤擋', async () => {
+  const clean = await snapshot();
+  const cross = (...lists) => lists.reduce((all, list) => all.flatMap(head => list.map(item => [...head, item])), [[]]);
+  const prefixes = code => ['', `${code}-`, `${code.toLowerCase()}-`, `${code.toUpperCase()}-`, `${code} `, `${code}_`, code, `${code}–`, `pokemon-tcgdex-tw-${code.toLowerCase()}-`];
+  const fullWidth = text => text.replace(/[!-~]/g, char => String.fromCharCode(char.charCodeAt(0) + 0xfee0));
+  const used = new Set(plan.map(card => card.name_zh_official_card));
+  const sets = ['SC2a', 'SC2b'].map(code => ({
+    code, targets: plan.filter(card => card.set === code).map(card => card.number),
+    // 中文名佐證用到的卡不能改號，否則會先被另一道檢查擋下。
+    victims: Object.values(official).filter(card => card.list === code && !used.has(`${code}-${card.number}`)).map(card => `pokemon-tcgdex-tw-${code}-${card.number}`.toLowerCase()),
+    forms: cross(['', ' ', '\t', '\u3000', '\u00a0'], prefixes(code), ['', '0', '000'], ['', ' ', '/145', ' / 145', '-2']).map(([space, prefix, zeros, tail]) => n => `${space}${prefix}${zeros}${n}${tail}`)
+      .concat(n => fullWidth(`${code}-${n}/145`), n => `${code} - ${n}`, n => `#${n}`)
+  }));
+  const occupy = async (column, moves) => {
+    const [table, key] = column === 'official_card_number' ? ['tcg_cards', 'id'] : ['tcg_printings', 'card_id'];
+    await pg.query(`update ${table} t set ${column} = x.num, provider_id = coalesce(x.provider, t.provider_id) from jsonb_to_recordset($1::jsonb) x(id text, num text, provider text) where t.${key} = x.id`, [JSON.stringify(moves)]);
+  };
+  // 一次放進一批寫法，每種各占一個號碼；up 失敗後整筆交易退回，連同這裡的改動。
+  const check = async (column, moves) => {
+    await pg.exec('begin');
+    await occupy(column, moves);
+    const expected = moves.map(row => row.target).sort();
+    const listed = await rows(preflight);
+    const missed = moves.filter(row => !listed.some(hit => hit.card_id === row.id && hit.target === row.target)).map(row => JSON.stringify(row.num));
+    assert.deepEqual(missed, [], `${column}：上線前檢查漏掉`);
+    assert.equal(listed.length, moves.length);
+    const error = await pg.exec(up).then(() => assert.fail(`${column}：沒有擋下`), e => e);
+    await pg.exec('rollback');
+    assert.match(error.message, /已有同號的卡或版本/);
+    assert.deepEqual(error.message.split('：')[1].split(', ').sort(), expected, column);
+  };
+  assert.match(preflight, /^(select|with)\b/, 'run-sql.mjs --read-only 只收 SELECT／WITH 開頭');
+  assert.deepEqual(await rows(preflight), []);
+  for (const column of ['official_card_number', 'local_card_number']) {
+    const batch = Math.min(...sets.map(set => set.targets.length));
+    for (let from = 0; from < sets[0].forms.length; from += batch) {
+      await check(column, sets.flatMap(({ code, targets, victims, forms }) => forms.slice(from, from + batch)
+        .map((form, i) => ({ id: victims[i], num: form(targets[i]), target: `${code}-${targets[i]}` }))));
+    }
+    // 號碼欄是空的，只剩來源編號認得出來。
+    await check(column, sets.flatMap(({ code, targets, victims }) => ['', ' '].map((num, i) => ({ id: victims[i], num, provider: `${code}-${targets[i]}`, target: `${code}-${targets[i]}` }))));
+  }
+  const others = sets.flatMap(({ code, victims }) => [`${code}-14`, `${code}-1460`, '1/146', ` ${code}-001/146`, 'SC2D-146'].map((num, i) => ({ id: victims[i], num })));
+  for (const column of ['official_card_number', 'local_card_number']) await occupy(column, others);
+  assert.deepEqual(await rows(preflight), []);
+  assert.deepEqual(await apply(), { inserted_cards: 53, inserted_printings: 53 });
+  assert.deepEqual(await rows(preflight), [], '這一批自己的卡不算衝突');
+  await pg.exec(down);
+  const original = others.map(({ id }) => ({ id, num: id.split('-').at(-1) }));
+  for (const column of ['official_card_number', 'local_card_number']) await occupy(column, original);
+  assert.deepEqual(await snapshot(), clean);
+});
+
+test('退回時遇到不是這一批建立的列就停下', async () => {
+  await apply();
+  const card = 'pokemon-curated-tw-sc2a-146';
+  for (const [change, undo, message] of [
+    [`update tcg_canonical_cards set created_at = created_at - interval '1 day' where id = '${card}'`, `update tcg_canonical_cards set created_at = created_at + interval '1 day' where id = '${card}'`, /作品列不是這一批建立/],
+    [`update tcg_printings set card_id = '${card}' where card_id = 'pokemon-tcgdex-tw-sc2a-001'`, `update tcg_printings set card_id = 'pokemon-tcgdex-tw-sc2a-001' where card_id = '${card}' and source = 'tcgdex-zh-tw'`, /別的版本或卡圖/],
+    [`insert into card_images (card_id, source, image_url) values ('${card}', 'x', 'https://example.test/a.png')`, `delete from card_images where card_id = '${card}'`, /別的版本或卡圖/]
+  ]) {
+    await pg.exec(change);
+    const before = await snapshot();
+    await refuses(down, message);
+    assert.deepEqual(await snapshot(), before);
+    await pg.exec(undo);
+  }
+  await pg.exec(down);
+  assert.equal((await rows(`select count(*)::int n from tcg_cards where ${BATCH}`))[0].n, 0);
+});
+
+test('玩家看得到「非官方卡號，待確認」：系列、搜尋、詳細頁各 53 張，別的卡沒有，清掉標記就消失', async () => {
+  const ui = read('ui-enhancements.js');
+  const { badge, note } = vm.runInNewContext(`${ui.slice(ui.indexOf('const hasListing='), ui.indexOf('// Search merges a canonical group'))};({ badge: listingBadge, note: listingNote })`, { t: key => key, e: value => value });
+  const shows = card => badge(card).includes('>非官方卡號，待確認<') && note(card).includes('>非官方卡號，待確認<');
+  const value = async (sql, params) => (await rows(`select ${sql} v`, params))[0].v;
+  const seriesCards = async set => {
+    const page = await value('browse_series_cards($1, $2)', ['pokemon', `pokemon-tcgdex-tw-${set}`]);
+    return page.cards.map(card => ({ ...card, printings: page.printings.filter(printing => printing.cardId === card.id) }));
+  };
+  await apply();
+  const listed = [...await seriesCards('sc2a'), ...await seriesCards('sc2b'), ...await seriesCards('sc2d')];
+  assert.deepEqual(listed.filter(shows).map(card => card.id).sort(), plan.map(card => `pokemon-curated-tw-${card.set}-${card.number}`.toLowerCase()).sort());
+  for (const { set, number } of plan) {
+    const id = `pokemon-curated-tw-${set}-${number}`.toLowerCase();
+    assert.ok(shows((await value('get_card_detail($1)', [id])).cards.find(card => card.id === id)), `${id} 詳細頁`);
+    const found = await value(`search_cards_ranked(array[$1], array[$2], 40, 'TW', 0, null)`, [`%${set}-${number}%`.toLowerCase(), `${set}-${number}`]);
+    assert.ok(shows(found.cards.find(card => card.id === id)), `${id} 搜尋`);
+  }
+  await pg.exec("update tcg_printings set metadata = metadata - 'officialListing' where source = 'bulbapedia'");
+  assert.equal((await seriesCards('sc2a')).filter(shows).length, 0);
+  await pg.exec(down);
+});
+
+test('核對表：卡號連續、中文名都在台灣官方存檔、日版 53 張剛好各對一張', () => {
+  const span = (set, from, to) => Array.from({ length: to - from + 1 }, (_, i) => `${set}-${from + i}`);
+  assert.deepEqual(plan.map(card => `${card.set}-${card.number}`), [...span('SC2a', 146, 170), ...span('SC2b', 145, 172)]);
+  const names = new Map(Object.values(official).map(card => [`${card.list}-${card.number}`, card.nameZh]));
+  for (const card of plan) assert.equal(card.name_zh, names.get(card.name_zh_official_card), `${card.set}-${card.number}`);
+  assert.equal(new Set(plan.map(card => card.jp_counterpart)).size, 53);
+  const count = {};
+  for (const card of plan) count[card.set + card.rarity] = (count[card.set + card.rarity] || 0) + 1;
+  assert.deepEqual(count, { SC2aSR: 12, SC2aHR: 9, SC2aUR: 4, SC2bSR: 15, SC2bHR: 8, SC2bUR: 5 });
+});
+
+test('稽核：官方原標籤和整理過的系列名結果相同；補完這 53 張後不再標記；判斷不了的會列出來', () => {
+  const all = Object.values(official).filter(card => card.number && Number(card.total));
+  const officialSeries = officialSeriesFromEvidence(officialNames, official);
+  const cards = all.map(card => ({ id: `${card.list}-${card.number}`, seriesId: card.list, official_card_number: card.number }));
+  const pilot = plan.map(card => ({ id: `new-${card.set}-${card.number}`, seriesId: card.set, official_card_number: card.number }));
+  // metadata.total 是收錄總數（含高稀有度），故意給錯的值，確認沒有拿它當印刷總數。
+  const audit = (rename, list) => buildSeriesGapManifest({ asOf: '2026-12-27T00:00:00Z', officialSeries, cards: list,
+    series: [...new Set(all.map(card => card.list))].map(code => ({ id: code, game: 'pokemon', region: 'TW', officialCode: code, nameZh: rename(officialNames[code] ?? code), metadata: { total: 999 } })) }).summary;
+  const flagged = audit(label => label, cards).expansionsWithoutSecretCards;
+  for (const code of ['SC2a', 'SC2b', 'S4a']) assert.ok(flagged.includes(code), code);
+  for (const code of ['SC2D', 'SV8a', 'SC1a']) assert.ok(!flagged.includes(code), code);
+  assert.deepEqual(audit(seriesNameFromLabel, cards).expansionsWithoutSecretCards, flagged);
+  const fixed = audit(seriesNameFromLabel, [...cards, ...pilot]).expansionsWithoutSecretCards;
+  assert.deepEqual(flagged.filter(code => !fixed.includes(code)).sort(), ['SC2a', 'SC2b']);
+
+  const { summary } = buildSeriesGapManifest({ officialSeries, cards: [{ id: 'x', seriesId: 'M9', official_card_number: '001' }], series: [{ id: 'M9', game: 'pokemon', region: 'TW', officialCode: 'M9', nameZh: '新的一彈' }] });
+  assert.deepEqual(summary.secretCheckSkipped, [{ officialCode: 'M9', reason: 'type-unknown' }], '存檔之後才出的系列不能默默略過');
+});

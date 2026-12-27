@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { buildSeriesGapManifest } from '../providers/series-gap-manifest.mjs';
+import { buildSeriesGapManifest, officialSeriesFromEvidence } from '../providers/series-gap-manifest.mjs';
 
 function usage() {
   return [
@@ -57,6 +57,8 @@ try {
     const registry = input?.baselines || input?.baselineRegistry || (parsed.options.baselinesPath
       ? await readJson(parsed.options.baselinesPath)
       : await readJson(new URL('../data/catalog-baselines.json', import.meta.url)));
+    const evidence = name => readJson(new URL(`../docs/evidence/pokemon-tw/${name}`, import.meta.url));
+    const officialSeries = officialSeriesFromEvidence((await evidence('official-expansion-names-20261003.json')).expansions, (await evidence('official-rarity-20261002.json')).details);
     const manifest = buildSeriesGapManifest({
       series: Array.isArray(source?.series) ? source.series : [],
       cards: Array.isArray(source?.cards) ? source.cards : [],
@@ -65,6 +67,7 @@ try {
       baselines: registry,
       updates: input?.updates || input?.updateResults || input?.updateFailures || [],
       requiredFields: parsed.options.requiredFields,
+      officialSeries,
       asOf: parsed.options.asOf
     });
     const output = `${JSON.stringify(manifest, null, 2)}\n`;
