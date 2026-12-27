@@ -1,5 +1,6 @@
 select distinct
   -- 上線前唯讀檢查：主庫 SC2a、SC2b 裡，卡號正規化後落在這 53 個號碼的既有卡與版本。預期 0 筆；有任何一筆就不要套用試點 SQL。
+  -- 0 筆不代表一定能套用：這裡只查同號。同 id 的別張卡、孤立的作品列、系列張數、稀有度表、中文名由正式 SQL 自己檢查，不合就整批停下，以正式 SQL 為準。
   -- 執行：node scripts/run-sql.mjs docs/evidence/curated/pokemon-tw-sc2-20261227/preflight.sql --read-only
   -- 比對條件和 supabase/migrations/20261227230000_pokemon_tw_sc2_pilot.sql 的「已有同號的卡或版本」相同，要一起改。
   p.code || '-' || p.num target, x.source_table, x.card_id, x.num stored_number, x.provider_id, x.source, (select name_zh from public.tcg_cards where id = x.card_id) name_zh
