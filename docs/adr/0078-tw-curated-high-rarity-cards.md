@@ -16,8 +16,10 @@ status: accepted
 - **網站上要看得出來。** 版本帶 `metadata.officialListing = 'tw-not-listed'`，卡片牆和卡片頁會顯示「非官方卡號，待確認」，沿用日版「官方未列」的標示。確認實卡後，拿掉這個欄位並把 `data_status` 改成 `verified`，標示就會消失。
 - **卡圖留空。** 台版與日版卡號不同，日版對應只記在 `metadata.jpCounterpart`，不連結、不借圖。
 - 只新增，帶批次標記 `metadata.curatedBatch`，並附退回 SQL。
-- **已有資料就停下，不重複建卡。** 同系列已有同號的卡或版本（146、0146、146/145 視為同號）、同 id 的別張卡，或同 id 的作品列而沒有這一批的卡，整批都不寫入。
+- **已有資料就停下，不重複建卡。** 同系列已有同號的卡或版本（先去掉空白、本系列代碼前綴、分母、前導零並忽略大小寫，所以 `SC2a-146`、`0146`、`146/145` 都算 146；號碼欄沒有數字就看 `provider_id`）、同 id 的別張卡，或同 id 的作品列而沒有這一批的卡，整批都不寫入。
 - **退回只刪這一批建立的。** 作品列的 `created_at` 和卡片不同（表示原本就有）、已有別的卡連到這一批，或後來多了別的版本、卡圖，就停下不刪。
+
+**套用前先跑唯讀檢查** `docs/evidence/curated/pokemon-tw-sc2-20261227/preflight.sql`，預期 0 筆；有任何一筆就不套用。
 
 逐張核對表在 `docs/evidence/curated/pokemon-tw-sc2-20261227/cards.csv`。SQL 是 `supabase/migrations/20261227230000_pokemon_tw_sc2_pilot.sql`，測試是 `test/pokemon-tw-sc2-pilot-migration.test.mjs`。
 
