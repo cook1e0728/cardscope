@@ -5,6 +5,8 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待上線（2026-12-28，分支 `fix/detail-versions-overflow`，還沒合併、沒部署）：卡片頁展開「版本與資料來源」不再撐寬頁面。** 只改 `look-v2.css`（該面板的格線欄寬與換行，另加韓文的系列小標籤），沒有 migration。瀏覽器測試加在 `scripts/beta-browser-smoke.mjs` 的 `runMorePanelCheck`。
+
 **剛上線（2026-12-28 04:44，PR #316，main d134e86）：台版無極力量 SC2a／SC2b 補 53 張高稀有度卡（試點），標示「非官方卡號，待確認」。** Worker `915626e3-8e53-4555-9f26-d4d2a51cf2e6`，資料 04:45 套用。規則在 ADR 0078。
 - **退回：先退資料再退網站。** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261227230000_pokemon_tw_sc2_pilot.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才 `npx wrangler rollback e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。後來加上的價格會一起刪掉，先盤點。
 - 主庫 SC2a 145 → 170 張、SC2b 144 → 172 張，重跑新增 0。容量 412.19 → 412.26 MiB。
