@@ -228,8 +228,8 @@
   function sameSeries(item,region){
     let code=String(item?.officialCode||'').toUpperCase();
     if(code&&item.game==='pokemon'&&(item.region==='US')!==(region==='US'))code=item.region==='US'?String(POKEMON_US_JP[code.toLowerCase()]||'').toUpperCase():POKEMON_JP_US[code]||'';
-    if(!code||item.game==='yugioh')return null;// 遊戲王美日版代號相同不代表同一個商品（例：DL1、JMP）
-    return (C.series||[]).find(row=>row.game===item.game&&row.region===region&&String(row.officialCode||'').toUpperCase()===code)||null;
+    if(!code||/^yugioh-jp-/.test(item.id))return null;// 遊戲王日版新系列：代號和美版相同不代表同一個商品（例：DL1、JMP）
+    return (C.series||[]).find(row=>row.game===item.game&&row.region===region&&!/^yugioh-jp-/.test(row.id)&&String(row.officialCode||'').toUpperCase()===code)||null;
   }
   // 切換版本時留在同一系列：change 事件在 capture 階段先記下對應系列（此時 browse.seriesId 還是舊的），
   // 接著 index.html 的 onchange 呼叫 loadGameCards 時，沒有指定入口就改開這個系列。

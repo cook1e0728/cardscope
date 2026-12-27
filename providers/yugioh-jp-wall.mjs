@@ -1,6 +1,6 @@
 // 遊戲王日版卡牆（測試版）：把 yugioh_jp_packs／yugioh_jp_releases 轉成站上系列與印刷的格式，
 // 之後的排序、篩選、分頁、快取都走原本那一套。開關 YUGIOH_JP_WALL 不是 on 時，這裡沒有任何函式會被用到。
-import { REGION_PRIORITY, comparePrintings, rarityCanonicalToken, browseRarityRank } from './catalog-core.mjs';
+import { REGION_PRIORITY, comparePrintings, seriesWallPrinting, rarityCanonicalToken, browseRarityRank } from './catalog-core.mjs';
 import { ygoJpImageUrl } from './yugioh-official-jp.mjs';
 
 export const yugiohJpWallOn = env => String(env?.YUGIOH_JP_WALL || '').trim().toLowerCase() === 'on';
@@ -31,11 +31,15 @@ export function jpPackSeries(pack) {
   };
 }
 
+/** 收錄的固定編號：用官方資料的唯一組合，不用資料表的流水號，重建表之後收藏與網址還認得同一次收錄。 */
+export const jpReleaseKey = r => `jp-${[r.cid, r.pid, r.ciid, r.cardNumber || '', r.rarity || '', ...(r.rarityVersion ? [r.rarityVersion] : [])].join('.')}`;
+
 /** 一次收錄 → 站上的印刷格式。卡號、稀有度、卡圖都只取這一次收錄自己的，官方沒有就留空。 */
 export function jpReleasePrinting(release) {
+  const key = jpReleaseKey(release);
   return {
-    // 已經對到站上原本的印刷就沿用它的編號：收藏與 ?printing= 網址存的是那個編號
-    id: release.printingId ?? `jp-${release.id}`,
+    // 已經對到站上原本的印刷就沿用它的編號：收藏與 ?printing= 網址存的是那個編號；固定編號另放 release.key，之後才對到的也認得
+    id: release.printingId ?? key,
     cardId: release.cardId,
     seriesId: jpSeriesId(release.pid),
     region: 'JP',
@@ -49,7 +53,7 @@ export function jpReleasePrinting(release) {
     releaseDate: release.pack?.releaseDate || null,
     imageRehostRequired: false,
     imageRightsStatus: 'not-provided',
-    metadata: { release: { pack: release.pack?.nameJa || null, ...(release.rarityVersion ? { version: release.rarityVersion } : {}) } }
+    metadata: { release: { pack: release.pack?.nameJa || null, ...(release.printingId == null ? {} : { key }), ...(release.rarityVersion ? { version: release.rarityVersion } : {}) } }
   };
 }
 
@@ -72,14 +76,14 @@ export function jpWallBundle(seriesId, releases, cards) {
   };
 }
 
-/** 篩了稀有度時，格子上要顯示符合的那次收錄（卡牆取 printings 的第一筆）。 */
-export function jpRarityFirst(rows, rarity) {
-  const wanted = rarityCanonicalToken('yugioh', rarity), hit = printing => Number(rarityCanonicalToken('yugioh', printing.rarity) === wanted);
-  return rows.map(row => {
-    const printings = [...row.printings].sort((a, b) => hit(b) - hit(a));
-    return { ...row, printings, imageUrl: printings[0]?.imageUrl || null };
-  });
+/** 篩了稀有度時，排序、分頁、格子都只看符合的那幾次收錄；篩選選單與「共 N 種」另外照全部算。 */
+export function jpRarityOnly(printingByCard, rarity) {
+  const wanted = rarityCanonicalToken('yugioh', rarity);
+  return new Map([...printingByCard].map(([id, printings]) => [id, printings.filter(p => rarityCanonicalToken('yugioh', p.rarity) === wanted)]));
 }
+
+/** 格子的圖只能是顯示的那次收錄自己的；官方沒給就留空，不借同一張卡的另一種。 */
+export const jpOwnImages = (rows, options) => rows.map(row => ({ ...row, imageUrl: seriesWallPrinting(row, row.printings, options)?.imageUrl || null }));
 
 /**
  * 卡片頁：原本的日版印刷換成同編號的收錄，再補上其他次收錄。

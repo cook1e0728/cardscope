@@ -92,7 +92,7 @@ test('one count everywhere: 款數 and 張數 come from quantity only, so the fi
 
 test('collection page: wall rows keep the saved snapshot, the side list counts only games that are known, and version labels follow the game', () => {
   assert.match(ui, /choiceLabels\(meta\.choices\|\|\[\],meta\.game\)/);
-  assert.match(ui, /bindPriceTrend\(c\.game,m,c/);
+  assert.match(ui, /bindPriceTrend\(c\.game,m,shopCard/);
   assert.doesNotMatch(ui, /最近瀏覽系列|collStatRecent|recentSeriesCount|collectionGameCount/);
   const meta = { a: { v: 1, game: 'pokemon', region: 'JP', seriesId: 's1', nameZh: '皮卡丘', officialCardNumber: '025', rarity: 'RR', image: 'https://x.test/a.png', version: '版本 2' }, b: { v: 1, game: 'onepiece' }, c: {} };
   const sandbox = vm.createContext({ t: tStub, printedNumber: (game, raw) => raw || '', collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });

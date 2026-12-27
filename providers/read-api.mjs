@@ -60,7 +60,7 @@ import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, s
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, joinInFlight } from './backend-reliability.mjs';
-import { JP_PACKS_PATH, jpCardReleasesPath, jpPackId, jpPackReleasesPath, jpPackSeries, jpRarityFirst, jpReleaseSeries, jpWallBundle, withJpReleases, yugiohJpWallOn } from './yugioh-jp-wall.mjs';
+import { JP_PACKS_PATH, jpCardReleasesPath, jpPackId, jpPackReleasesPath, jpPackSeries, jpOwnImages, jpRarityOnly, jpReleaseSeries, jpWallBundle, withJpReleases, yugiohJpWallOn } from './yugioh-jp-wall.mjs';
 import { CARD_ID_PATTERN, isBot, openCounts, taipeiDay } from './page-stats.mjs';
 import { CATALOG_REGION_IDS, createSupabaseClient, dbForGame, dbForId, getResponseByteSize } from './supabase-client.mjs';
 import {
@@ -1764,11 +1764,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
   // ---- 遊戲王日版卡牆（測試版，YUGIOH_JP_WALL=on 才開） ----
   const jpWallCatalogs = new WeakMap();
+  // 新表一律這樣讀：每一頁都要是陣列，讀壞了就丟錯，不會被當成「沒有資料」存進快取
+  const jpRows = path => db.fetchAll(path, 1000, { db: 'ip2', maxPages: 5, strict: true });
   // 日版系列只接在 /api/catalog 的回應上，不進共用目錄與 KV：搜尋、sitemap 用的目錄不變。
   async function withYugiohJpPacks(catalog) {
     if (!yugiohJpWallOn(currentEnv) || !db.secondDbConfigured()) return { data: catalog, complete: true };
     try {
-      const packs = await cachedBrowseRows('yugioh-jp-packs', () => db.fetchAll(JP_PACKS_PATH, 1000, { db: 'ip2', maxPages: 5 }));
+      const packs = await cachedBrowseRows('yugioh-jp-packs', () => jpRows(JP_PACKS_PATH));
       const last = jpWallCatalogs.get(catalog);
       if (last?.packs === packs) return { data: last.data, complete: true };
       const data = { ...catalog, series: [...(catalog.series || []), ...packs.map(jpPackSeries)] };
@@ -1780,18 +1782,21 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     }
   }
 
+  const jpWallCard = id => String(id).startsWith('yugioh-') && yugiohJpWallOn(currentEnv) && db.secondDbConfigured();
   const jpWallPack = (game, seriesId) => (game === 'yugioh' && yugiohJpWallOn(currentEnv) ? jpPackId(seriesId) : null);
 
   async function loadYugiohJpWall(pid, seriesId) {
-    const releases = await db.fetchAll(jpPackReleasesPath(pid), 1000, { db: 'ip2', maxPages: 5 });
+    const releases = await jpRows(jpPackReleasesPath(pid));
     const batches = chunkCardIds([...new Set(releases.map(row => row.cardId))], RELATION_BATCH_SIZE);
-    const cards = await Promise.all(batches.map(ids => db.fetchJson(`/tcg_cards?${new URLSearchParams({ select: 'id,canonicalId:canonical_id,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko', id: postgrestInList(ids) })}`, { db: 'ip2' })));
+    const cards = await Promise.all(batches.map(ids => jpRows(`/tcg_cards?${new URLSearchParams({ select: 'id,canonicalId:canonical_id,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko', id: postgrestInList(ids) })}`)));
     return jpWallBundle(seriesId, releases, cards.flat());
   }
 
+  const safeSeriesId = value => String(value || '').replace(/[^a-z0-9:_-]/gi, '');
+
   async function browseDatabaseSeriesCards(game, options = {}, targetDb = 'main') {
     const safeGame = String(game).replace(/[^a-z0-9-]/gi, '');
-    const safeSeries = String(options.seriesId || '').replace(/[^a-z0-9:_-]/gi, '');
+    const safeSeries = safeSeriesId(options.seriesId);
     if (!safeSeries) return browseDatabasePageFast(game, options, targetDb);
     const jpPack = jpWallPack(safeGame, safeSeries);
     const timings = {};
@@ -1821,6 +1826,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       console.error('series browse rpc failed; using PostgREST queries', error?.message || error);
     }
     if (bundle) {
+      const printingByCard = jpPack && normalizeBrowseRarity(options.rarity) ? jpRarityOnly(bundle.printingByCard, options.rarity) : bundle.printingByCard;
       const [priceByCard, referencePriced] = await Promise.all([
         seriesPriceMap(bundle.cards, options.sort),
         seriesReferencePricedCount(safeGame, bundle.cards)
@@ -1856,7 +1862,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               rarity,
               seriesId: safeSeries,
               sort,
-              printingByCard: bundle.printingByCard
+              printingByCard
             });
             bundle.sortedByKey.set(sortKey, precomputedSorted);
             while (bundle.sortedByKey.size > 16) bundle.sortedByKey.delete(bundle.sortedByKey.keys().next().value);
@@ -1865,7 +1871,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }
       const page = buildBrowsePage(bundle.cards, {
         ...options,
-        printingByCard: bundle.printingByCard,
+        printingByCard,
         imageByCard: bundle.imageByCard,
         facetStatus: 'complete',
         priceByCard,
@@ -1873,7 +1879,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         precomputedSorted,
         siblingUrls: bundle.siblingUrls
       });
-      if (jpPack && normalizeBrowseRarity(options.rarity)) page.data = jpRarityFirst(page.data, options.rarity);
+      if (jpPack) page.data = jpOwnImages(page.data, { seriesId: safeSeries, region: normalizeBrowseRegion(options.region) });
       mark('page', started);
       return { ...page, referencePriced, errors: { printings: null, images: null }, timings };
     }
@@ -3472,7 +3478,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const series = (catalog.series || []).find(s => s.id === seriesId) || null;
     const game = (catalog.games || []).find(g => g.id === card.game) || null;
     const seriesById = new Map([...(catalog.series || []), ...(card.printingSeries || [])].filter(s => s?.id).map(s => [s.id, s]));
-    return cardSeo({ card, series, game, baseUrl: publicBaseUrl, rarityLabel: rarityDisplayLabel, seriesById });
+    const neutral = jpWallCard(cardId);
+    return cardSeo({ card, series: neutral ? null : series, game, baseUrl: publicBaseUrl, rarityLabel: rarityDisplayLabel, seriesById, neutral });
   }
 
   // onPartial：先查到系列、卡表還沒回來時，交出沒有卡片連結的版本，逾時才用得上。
@@ -3484,7 +3491,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     if (targetDb === 'ip2' && !db.secondDbConfigured()) return null;
     const jpPack = targetDb === 'ip2' ? jpWallPack('yugioh', seriesId) : null;
     if (jpPack) {
-      const [pack] = await db.fetchJson(`${JP_PACKS_PATH}&pid=eq.${jpPack}`, { db: 'ip2' }) || [];
+      const [pack] = await jpRows(`${JP_PACKS_PATH}&pid=eq.${jpPack}`);
       return pack ? seriesSeo({ series: jpPackSeries(pack), baseUrl: publicBaseUrl, printingCount: pack.officialCount, cards }) : null;
     }
     if (db.supabaseConfigured()) {
@@ -3521,7 +3528,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const key = `${target.kind}:${target.id}:${baseUrl}`;
     let entry = seoCacheGet(key);
     if (entry === undefined) {
-      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl, jpwall: target.kind === 'series' && jpWallPack('yugioh', target.id) ? 1 : null });
+      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl, jpwall: (target.kind === 'series' ? jpWallPack('yugioh', target.id) : jpWallCard(target.id)) ? 1 : null });
       const edgeHit = await matchEdgeCache(cacheReq);
       if (edgeHit) {
         try {
@@ -3988,6 +3995,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (region && !CATALOG_REGION_IDS.has(region)) return jsonRes(400, { error: '不支援的版本地區' });
           if (seriesId && seriesId.length > 128) return jsonRes(400, { error: '系列代碼過長' });
           if (rarity && !BROWSE_RARITY_FORMAT.test(rarity)) return jsonRes(400, { error: '稀有度格式不正確' });
+          // 查詢會先去掉系列代碼裡的怪字元：去掉後才變成日版系列的先擋，不讓它用別的快取鍵讀真的系列
+          if (seriesId && !jpPackId(seriesId) && jpWallPack(requestedGame, safeSeriesId(seriesId))) return jsonRes(400, { error: '系列代碼格式不正確' });
 
           const cacheReq = canonicalEdgeKeyRequest('cards', '/api/cards', {
             game: requestedGame,
@@ -4669,13 +4678,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             return jsonRes(400, { error: '網址格式錯誤' });
           }
           if (!validCardId(tail)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
-          const jpWall = tail.startsWith('yugioh-') && yugiohJpWallOn(currentEnv) && db.secondDbConfigured();
+          const jpWall = jpWallCard(tail);
           const cacheReq = canonicalEdgeKeyRequest('card-detail', `/api/cards/${encodeURIComponent(tail)}`, jpWall ? { jpwall: 1 } : null);
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) { recordCardOpen(request, url, tail, ctx); return cached; } // 快取裡有就代表這張卡存在
           const [{ catalog, card: stored }, jpReleases] = await Promise.all([
             getCard(tail),
-            jpWall ? db.fetchJson(jpCardReleasesPath(tail), { db: 'ip2' }).catch(error => { console.error('yugioh jp releases failed', error?.message || error); return null; }) : null
+            jpWall ? jpRows(jpCardReleasesPath(tail)).catch(error => { console.error('yugioh jp releases failed', error?.message || error); return null; }) : null
           ]);
           if (!stored) return jsonRes(404, { error: '找不到這張卡' });
           const card = jpReleases ? withJpReleases(stored, jpReleases) : stored;
