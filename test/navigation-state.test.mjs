@@ -547,6 +547,13 @@ test('不需要系列的網址（全部卡片、搜尋、首頁）照舊最多�
   }
 });
 
+test('目錄失敗時，不需要系列的網址立刻載入，不等滿 10 秒；遊戲頁繼續等重試', async () => {
+  for (const [search, expected] of [['?game=pokemon&view=all', ['pokemon']], ['?game=pokemon', []]]) {
+    const h = navigationHarness(search, [], []); await h.flush(); h.context.catalogLoad = 'error'; await ticks();
+    assert.deepEqual(h.context.chooseCalls, expected, search); if (!expected.length) h.run(GAMES);
+  }
+});
+
 test('遊戲頁等目錄時導覽不鎖住：換頁、搜尋、換遊戲都以使用者為準，目錄晚到也不拉回來', async () => {
   const away = navigationHarness('?game=pokemon', [], []);
   await away.flush(); const opened = away.context.openView('collection'); await opened;

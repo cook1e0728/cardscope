@@ -183,6 +183,7 @@ test('目錄失敗比頁面腳本先到：等腳本就緒才顯示錯誤，頁�
 
 test('目錄失敗的提示浮在頁面下方，不插進版面把整頁往下推；下一個提示恢復原本位置', () => {
   assert.match(html, /setNoticeState\(kind,text,retry\);[^\n]*?\$\('notice'\)\.dataset\.float=''/);
+  assert.match(html, /if\(!all\)document\.documentElement\?\.classList\.add\('cs-tools-ready'\);[^\n]*?const wall=!all&&/, '全部卡片失敗時不提早露出工具列，也不佔卡牆');
   assert.match(html, /notice\.dataset\.state=kind;delete notice\.dataset\.float;/);
   assert.match(layout, /\.notice:is\(\[data-state="loading"\],\[data-float\]\)\{position:fixed/);
 });

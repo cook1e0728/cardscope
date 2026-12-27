@@ -283,7 +283,7 @@
     // 網址帶 card 時 index.html 會先打開視窗放骨架，那不算已經開著卡片
     const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region,printingId:state.printing}).then(installDetailShare).catch(()=>{}):null;
     try{
-      // 遊戲頁要靠目錄決定開哪個系列：等到目錄真的回來（失敗就等使用者按重試），不用秒數猜，否則會先切成全部卡片再切回系列。其他網址不需要系列，最多等 10 秒。
+      // 遊戲頁要靠目錄決定開哪個系列：等到目錄真的回來（失敗就等使用者按重試），不用秒數猜，否則會先切成全部卡片再切回系列。其他網址不需要系列，最多等 10 秒，失敗就不等。
       const inSite=move>1,needsSeries=state.game!=='all'&&state.view!=='all'&&!state.query&&!state.illustrator;
       // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）；站內換到不需要系列的頁也不等，否則點了還停在原頁。
       if(state.view!=='collection'&&state.view!=='list'&&(needsSeries||!inSite)){
@@ -291,7 +291,7 @@
         waiting=state;
         // 站內回到遊戲頁（上一頁、連結）而目錄還沒到：先換過去放骨架（失敗過就重新載入），不停在上一頁等
         if(inSite&&window.catalogLoad&&window.catalogLoad!=='ready'){if(!state.card)closeDetail();paintWaiting(state);window.scrollTo({top:0,behavior:'auto'})}
-        await waitFor(()=>userMoved()||Array.isArray(C?.games)&&C.games.length>0,needsSeries?Infinity:10000).catch(()=>{});
+        await waitFor(()=>userMoved()||Array.isArray(C?.games)&&C.games.length>0||!needsSeries&&window.catalogLoad==='error',needsSeries?Infinity:10000).catch(()=>{});
         if(move===moves)waiting=null;
       }
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
