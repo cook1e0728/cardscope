@@ -2,6 +2,18 @@
 
 只供查歷史，不用在開工時讀。內容是當時的狀態。
 
+## 速度第二輪、假的大漲大跌、名稱帶標點的搜尋（2026-12-24，從 AGENT_BATON 搬出）
+**速度第二輪（PR #261，2026-12-24 已上線）：** 邊緣快取過期先回舊的再背景更新、卡牆第一頁與最熱卡先讀 KV（價格仍即時查）、走勢圖同時查。最久會舊多久與還原在 ADR 0072，數字在 `docs/evidence/speed-20261224/`。migration `20261224030000_browse_page_late_rows.sql` 已套用在主庫（前後 10 組參數輸出相同），第二庫的同名函式還沒改。正式站實測：快取滿 32 分鐘仍約 30 ms 先回舊的，5 秒後已是新的；但高雄（KHH）與台北（TPE）機房的快取各自獨立，同一條網路會換機房，換過去就要重查（有 KV 的頁面約 0.4 秒，沒有的 0.3～3.7 秒）。首頁首次載入（手機、一般 4G、CPU 降 4 倍，各 3 次中位）：最大內容 9.2 → 3.1 秒、版面跳動 0.286 → 0.003、開始有畫面 1.08 → 1.10 秒（沒變）。走勢圖沒有快取時仍要 1.2～2.4 秒，沒有變快。大量匯入卡片後跑 `node scripts/clear-browse-cache.mjs --delete`，第一頁才會馬上有新卡。
+
+**剛上線：假的大漲大跌修正（PR #267，2026-12-24）：** 走勢中間有單筆 3 倍以上的跳動時，頭條與走勢面板改寫「價格紀錄有異常，暫不顯示漲跌」；走勢不再畫 12-22 前抄自別的版本的反閃價，漲跌榜也不收跨過 12-22 的反閃版。正式站實測噴火龍 base1-4（1440 與 375）不再寫 541%，正常的卡照常顯示百分比。舊快取：走勢最久留 12 小時；漲跌榜約 9 小時，部署當下線上清單仍有 bw6-90、bw11-48、bw11-36，用新程式對正式資料試算已沒有。**還沒修：** 手機要捲到走勢附近才載入走勢，在那之前頭條用伺服器的近 7 天漲跌（`changePct`），base1-4 會先寫 ↑110.1%（€177.36 → €372.57，紀錄上是對的），捲下去才換成異常說明；部署前就是這樣。
+
+**剛上線：搜尋名稱帶標點與英文卡號（2026-12-24，PR #280，main dccab54，Worker ffe050e5）：** 用全名（含逗號、句點、括號、雙引號）和黑白雙翼英文卡號（`AOT/S35-E101`、`S35-E101`）都找得到卡，搜尋邊緣快取鍵換用 `search-v2`，沒有 migration。正式站實測 18 組查詢全部正常（Warring Front Lines, Eren 0→1、全形逗號 0→1、AOT/S35-E101 0→1、Mr. Mime 0→56、C.C. 197→21、Tony Tony.Chopper 1→31、Farfetch’d 6→33、皮卡丘 667 等既有查詢無變差），首頁／卡牆／卡片頁／收藏冊皆正常。還沒做：遊戲王日文卡號（例如 `IGAS-JP000`，約 1.4 萬個）只在版本表，仍搜不到；約 30 個名稱裡的 Us、SP 等字會被當成版本或稀有度拆掉；七龍珠有 32 個英文名帶 `&#039;`。
+
+## 資料庫效率第二批（2026-12-25，PR #288，從 AGENT_BATON 搬出）
+**剛上線（2026-12-25 18:07，PR #288，main f6483c4）：資料庫效率第二批，回傳內容不變。** Worker `c528a1bd-e6b3-4cae-8beb-f9521ee9e750`（18:51 被含 #285 的 57bf614c 蓋過，程式都還在）；主庫與第二庫的 migration 都已套用。實測、比對與沒量到的部分在 `docs/evidence/db-efficiency-2-20261225/README.md`「上線後實測」。**沒到 1/4**；剩下最大的是 Meta 爬蟲開卡片頁，要不要擋由站長決定，沒有動。
+- 退資料庫（避開每小時 :25、:38～:43，不必退 Worker）：主庫 `node scripts/run-sql.mjs supabase/rollback/20261225190000_db_efficiency_2.down.sql`；第二庫 `node scripts/run-sql.mjs supabase/rollback/20261225200000_ip2_db_efficiency.down.sql --db ip2`。退程式：`npx wrangler rollback be2754b7-db98-45f7-b810-cb2e2a6c276b`，會連 #285 一起拿掉。
+- `price_reference_mat` 現在是一般表，手動重整一律用 `select public.price_reference_refresh()`。每天台灣 08:40 整份重算；漏算紀錄看 `price_reference_state` 的 `drift_rows`、`drift_at`，空的就是沒發生。**第一次每日重算是 12-26 08:40，還沒發生，要看一次有沒有成功。**
+
 ## 整站美術第二批與遊戲王編號排序（2026-12-25，PR #295＋#297，從 AGENT_BATON 搬出）
 **剛上線（2026-12-25 22:44，PR #295＋#297，main d765b57）：整站美術第二批（站長選的三題）＋遊戲王單一系列照印製卡號排。** Worker `af61e076-6b57-4a73-a8b6-5fc588229565`。**退回用** `npx wrangler rollback bd1dd45c-6387-413a-a128-f4f07da82883`，沒有 migration、沒有改資料，KV 不用清。測試 `test/uiux-batch-2.test.mjs`、`test/yugioh-series-order.test.mjs`。
 - 手機系列頁、收藏頁：篩選一排可左右滑（`#cardToolRow.slide-row`、`slideHints()`）；首頁本彈大獎改寶箱鈕，記下目前分頁的版本與系列；行情頁日本行情排最前，讀不到時歐美參考價照常。首頁參考價連結到 `#trendsSection`，內容晚到由 `keepAligned()` 重新對齊。
@@ -19,6 +31,23 @@
 - 耗時：直接查資料庫的中位數，部署前編號 374、最新發布 219 ms；部署後兩輪 662／411、240／229 ms，最新發布沒有比較慢。最慢一次仍要 4.1 秒，所以第一頁靠 KV 與預熱。遊戲王「最新發布」第一頁回應 507 KB（編號 214 KB，壓縮前）。
 - 上線時發現的兩個小問題，已在分支 `cook1e0728/yugioh-series-order` 修好並開 PR，**還沒合併、沒部署**：①遊戲王單一系列的編號、稀有度排序改照卡牆顯示的印刷（只改 JS，沒有 migration）。②首頁目次無圖格改回深灰。只回報沒改：「全部卡片」的稀有度排序在 SQL，仍用整張卡的稀有度；日版代碼 N／R／SR 不在稀有度排名表，高低順序不對。
 - 第二批 PR #295 以 `cook1e0728/uiux-fix-1` 為基底，那個分支先別刪；合併前要改以 main 為基底並解掉 squash 造成的衝突。
+
+## 社群進站三個漏洞與資料庫成長（2026-12-23，PR #246，從 AGENT_BATON 搬出）
+
+- **圖片**：官方卡圖是原檔，瀏覽器內建 lazy 會提早 1,250～2,500px 下載。大圖一律寫 `data-src`，插入頁面後呼叫 `window.loadWhenNear(容器)`（`ui-actions.js`）；漏呼叫圖就不會出現。正式站手機首次載入：卡片頁 11.7 → 4.0 MB，首頁 8.8 → 3.5 MB。剩下最大的是 Google 字型（1.3～1.7 MB）。
+- **App 內建瀏覽器**：`inAppBrowser()`（`ui-enhancements.js`）認 Instagram、Threads、Facebook、LINE 和 Android 內嵌網頁。同步對話框不放 Google 登入鈕，改放說明並展開同步碼；第 1 次收藏就提醒。只用模擬的瀏覽器識別字測過，還沒用真手機從 App 點進來試。
+- **來源統計**：`page_stats_daily.counts` 多了 `from-instagram`、`from-threads`、`from-facebook`（migration 20261223200000 已套用），和頁面種類重疊，不要加進總數。新增來源要同時改 `SOURCES` 和 `page_stats_add` 的鍵清單。12-23 的三個來源各有 1 次是上線測試。
+- 查成效：`select day, counts from page_stats_daily order by day desc limit 14`。
+- **資料庫 356 → 407 MB 的原因**（12-20 到 12-23；沒有當時的分表紀錄，以下是用現在的大小回推）：
+  - 約 21～24 MB 是真的新資料：日版老卡 5,105 張連索引約 13～16 MB、價格快照約 5 MB、`price_reference_mat` 3.5 MB。
+  - 其餘約 27～30 MB 是重建留下的空位：寶可夢排序鍵三天內整份重建 4 次。`browse_card_keys_mat` 佔 45.8 MB，實際只需要約 21 MB；`price_snapshots` 也有約 10 MB 空位。
+  - 不會照這個速度一直長：空位會被下次重建重複使用。會再往上推的是大量匯入。
+  - 站長已同意收回：pg_cron 排在台灣 12-24 04:00 對這兩張表做 `VACUUM FULL`（不刪資料，預估 407 → 375 MB；執行時卡牆會停幾十秒），04:10 一般 vacuum，04:35 自動取消這三個排程。之後要核對：`cron.job` 只剩 id 1 和 5、`cron.job_run_details` 成功、主庫大小。11-30 做過一次。
+
+## 日版老卡補卡、依價格排序加速（2026-12-23，從 AGENT_BATON 搬出）
+**日版老卡大量補卡（2026-12-23）：** 121 個系列、5,105 張寫進主庫（neo、VS、web、e、ADV、PCG 全世代，DP～SM 特典，牌組、販賣機卡、活動特典），含站長要的 `004/PLAY`、`005/PLAY`。計畫檔 `docs/evidence/curated/pokemon-jp-old-20261223/plan.json`，匯入 `scripts/import-pokemon-jp-tcgplayer.mjs`（可重跑，只新增）；沒印卡號的卡 id 用 `-tp商品編號` 結尾（`-p數字` 是異圖專用，別混用）；範圍、來源、沒收的項目在 `docs/research/pokemon-old-era-coverage.md` 第 5 章。照 ADR 0062 不和英文版合併。migration 20261223020000 已套用；TCGCSV 價格每天 02:50 用商品編號對價（跑在 GitHub Actions，合併即生效，不用部署 Worker）。沒圖 438 張、1,213 張沒有中文名，不自行翻譯。資料庫 392 → 401 MB，警戒線 430 MB。
+
+**依價格排序加速（2026-12-23）：** migration 20261223120000。`browse_cards_priced` 改讀 materialized view `price_reference_mat`（約 3.5 MB），pg_cron `price-reference-refresh` 每小時 :40 重整。只影響排序順序，最多晚一小時；卡片上的價格仍是即時查。改 `price_reference_best` 的規則後，下一次 :40 會自己整份重算。
 
 ## 整站完整度盤點（2026-12-19，見 `docs/AUDIT_20261219.md`）
 - 7 款遊戲卡表、詳細頁、搜尋、收藏、語言、法務頁實測正常；手機 375 無溢出。

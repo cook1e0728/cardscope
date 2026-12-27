@@ -135,7 +135,7 @@ test('old v1 TW and regionless shared favorites are rechecked and held for one i
       collectionStatus: () => {}, persistCollection: () => true, loadShopMain: async () => {}, shopEst: () => 16200,
       TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), fetch: async () => { throw new Error('non-target favorite must not fetch'); }
     });
-    vm.runInContext(resolveSource, sandbox);
+    vm.runInContext(`${snapshotSource}\n${resolveSource}`, sandbox);
     await sandbox.resolveCollection();
     return sandbox.watchlistMeta['pokemon-official-tw-m2a-240'];
   })();

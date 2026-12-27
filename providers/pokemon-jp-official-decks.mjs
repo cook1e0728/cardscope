@@ -1,7 +1,8 @@
 // ADR 0032：同一系列代碼由多個商品（牌組）各自從 001 編號時，以官方詳細頁的「収録商品」分盒。
 
-const decodeEntities = text => text
-  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'");
+import { decodeHtmlEntities } from './normalize.mjs';
+
+const decodeEntities = decodeHtmlEntities;
 
 /**
  * 從官方卡片詳細頁取出「収録商品」：頁面的 SubSection 裡每個 `Link-arrow` 連結是一個商品。
