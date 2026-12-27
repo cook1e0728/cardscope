@@ -48,10 +48,13 @@ test('行情頁：讀取失敗顯示重試，真的沒資料才顯示原本那�
   assert.ok(heading.focused, '重試成功後按鈕消失，焦點移到頁面標題');
 });
 
-test('窄手機首頁的版本下拉：每種語言都留得住字的寬度，放不下就換行', () => {
+test('窄手機首頁的版本下拉：380px 以下每種語言都留得住字的寬度，日韓到 760px', () => {
   const css = read('look-archive.css'), row = 'body[data-view="landing"] .home-secondary-tools .browse-regions';
-  assert.ok(css.includes(`\n  html.look-clean ${row}:not(#_#_){flex-wrap:wrap}`));
-  assert.ok(css.includes(`\n  html.look-clean ${row} select:not(#_#_){min-width:92px}`));
+  const narrow = cut(css, '\n@media (max-width:380px){', '\n}');
+  assert.ok(narrow.includes(`html.look-clean ${row}:not(#_#_){flex-wrap:wrap}`));
+  assert.ok(narrow.includes(`html.look-clean ${row} select:not(#_#_){min-width:92px}`));
+  assert.ok(narrow.includes(`html.look-clean:lang(en) ${row} select:not(#_#_){min-width:200px}`));
+  assert.ok(css.includes(`html.look-clean:is(:lang(ja),:lang(ko)) ${row}:not(#_#_){flex-wrap:wrap}`));
 });
 
 test('卡片網址：視窗裡只有骨架時仍會去讀卡片', () => {
