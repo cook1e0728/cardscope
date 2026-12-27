@@ -131,17 +131,19 @@
     const intro=$('.hero-intro');
     if(intro){
       const strip=el('div','cs1-strip'),bunny=el('span','cs1-card cs1-strip-rabbit'),bf=el('span','cs1-float'),bi=el('img');
-      bunny.setAttribute('aria-hidden','true');bunny.style.setProperty('--i',1);bi.src='/assets/brand/web/rabbit-explore.webp';bi.alt='';bf.append(bi);bunny.append(bf);
+      bunny.setAttribute('aria-hidden','true');bunny.style.setProperty('--i',1);bi.alt='';bf.append(bi);bunny.append(bf);
       strip.append(bunny);intro.append(strip,$('.cs1-replay-m')||'');
     }
     if(root.classList.contains('cs1-play'))setTimeout(()=>runComet(comet),1700);
     return fan;
   }
   // 手牌的卡只在首頁、視窗 ≥1600px 才看得到（1200–1599px 只留兔子卡，look-showcase.css 把卡片 display:none）：其他情況不挑卡、不預載候選圖（省約 4 MB）；之後進到首頁或把視窗拉寬才補挑，只挑一次
+  // 樣式表把整個手牌或手機卡帶藏起來時（look-archive.css），不挑卡也不下載兔子圖；之後看得到了，init 的 ResizeObserver 會再呼叫一次
   // 延後 300ms 再確認：開遊戲頁網址時 render() 會短暫閃過 landing，不能因此就挑卡
   const FAN_CARDS_QUERY='(min-width:1600px)';
   let fanLoaded=false,fanTimer=0;
-  function loadFan(){clearTimeout(fanTimer);if(!fanLoaded)fanTimer=setTimeout(()=>{if(fanLoaded||!landing()||!matchMedia(FAN_CARDS_QUERY).matches)return;fanLoaded=true;pickCards().then(addCards).catch(()=>{})},300)}
+  function loadBunny(){const im=$('.cs1-strip-rabbit img');if(im&&!im.getAttribute('src')&&vis($('.cs1-strip')))im.src='/assets/brand/web/rabbit-explore.webp'}
+  function loadFan(){loadBunny();clearTimeout(fanTimer);if(!fanLoaded)fanTimer=setTimeout(()=>{if(fanLoaded||!landing()||!matchMedia(FAN_CARDS_QUERY).matches||!vis($('.cs1-fan')))return;fanLoaded=true;pickCards().then(addCards).catch(()=>{})},300)}
   function addCards(cards){
     const hero=$('#hero'),intro=$('.hero-intro'),fan=$('.cs1-fan');
     if(!hero||!intro||!fan||cards.length<2||fan.querySelector('.cs1-card'))return;
@@ -249,13 +251,21 @@
   /* ---------- 5. 頂欄 placeholder 縮短（我的收藏摘要已在階段 3 併進卡牆工具列，不再於手機折進「更多工具」） ---------- */
   function shortPlaceholder(){
     // 量實際寬度：頂欄搜尋框的寬度隨頁面與語言變，不能只看視窗寬
-    // 用頁面裡的 span 量，不用 canvas：canvas 不吃頁面語言，韓文會量到另一套字型
-    const ruler=doc.createElement('span');ruler.setAttribute('aria-hidden','true');ruler.style.cssText='position:fixed;visibility:hidden;white-space:pre';doc.body.append(ruler);
-    const width=text=>{ruler.textContent=text;return ruler.getBoundingClientRect().width};
+    // 用頁面裡的 span 量，不用 canvas：canvas 不吃頁面語言，韓文會量到另一套字型。
+    // 每個候選文字各放一個 span：字型晚到、寬度真的變了，ResizeObserver 才會通知，不必每批字型到貨都重量整頁
     for(const q of [$('#q'),$('#heroQ')]){
-      if(!q)continue;const full=q.placeholder;
-      const sync=()=>{if(!q.clientWidth)return;const s=getComputedStyle(q);ruler.style.font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;const room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);q.placeholder=[full,t('卡名或卡號'),t('搜尋')].find(text=>width(text)<=room)||'';ruler.textContent=''};
-      new ResizeObserver(sync).observe(q);doc.fonts?.addEventListener?.('loadingdone',sync); // 日文、韓文字型較晚到，寬度會變
+      if(!q)continue;
+      const rulers=[q.placeholder,t('卡名或卡號'),t('搜尋')].map(text=>{const s=el('span','',text);s.setAttribute('aria-hidden','true');s.style.cssText='position:fixed;top:0;left:0;visibility:hidden;white-space:pre';doc.body.append(s);return s});
+      // 每幀最多一次：先換字型，下一幀才量寬度，不在通知裡寫完馬上量（會觸發 ResizeObserver loop 錯誤）
+      let frame=0;
+      const queue=()=>{frame||=requestAnimationFrame(()=>{frame=0;sync()})};
+      const sync=()=>{
+        if(!q.clientWidth)return;
+        const s=getComputedStyle(q),font=`${s.fontWeight} ${s.fontSize} ${s.fontFamily}`,room=q.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+        if(rulers[0].dataset.font!==font){for(const r of rulers)r.style.font=r.dataset.font=font;return queue()}
+        const text=rulers.find(r=>r.getBoundingClientRect().width<=room)?.textContent||'';if(q.placeholder!==text)q.placeholder=text;
+      };
+      const watch=new ResizeObserver(queue);for(const node of [q,...rulers])watch.observe(node);
     }
   }
 
@@ -278,7 +288,7 @@
       window.addEventListener('scroll',onScroll,{passive:true});onScroll();
       new MutationObserver(syncFab).observe(doc.body,{attributes:true,attributeFilter:['data-view','data-side']});
     }
-    buildFan();loadFan();
+    buildFan();const seen=new ResizeObserver(loadFan);doc.querySelectorAll('.cs1-fan,.cs1-strip').forEach(n=>seen.observe(n));loadFan();
     // catalog-layout.css 替遊戲頁預留系列列與系列面板的高度；不會出現時（全部卡片網址、或 8 秒後仍沒出現）收回，避免留白
     if(/[?&]view=all\b/.test(location.search))root.classList.add('cs-no-hold-panel');
     setTimeout(()=>{root.classList.add('cs-tools-ready');if(!$('#seriesBand'))root.classList.add('cs-no-hold-band');if(!$('#selectedProduct')?.firstChild)root.classList.add('cs-no-hold-panel')},8000);
