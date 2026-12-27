@@ -93,6 +93,7 @@ test('首繪就有行情三塊與載入狀態，上一塊沒定案前下面的�
   assert.match(v2, /:is\(#shopRankSection,#trendsSection\)\.is-loading\{min-height:100dvh\}/);
   assert.match(v2, /#shopRankSection\.is-loading:not\(\.no-hold\)~#trendsSection,/);
   assert.match(v2, /#main:has\(>:is\(#shopRankSection,#trendsSection,#eventsSection\)\.is-loading\) \.brand-footer\{display:none\}/);
+  assert.match(v2, /320px;grid-template-rows:auto auto 1fr;/, '時事欄較高時左欄兩塊之間不留空白');
   assert.doesNotMatch(v2, /\.shop-rank\{min-height:380px\}/, '只有一兩張卡時不留空白');
   assert.match(ui, /function renderPublicTrends\(\)\{\n[^\n]*\n  section\.classList\.remove\('is-loading'\)/);
 });
