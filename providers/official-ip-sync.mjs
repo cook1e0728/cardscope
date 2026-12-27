@@ -327,10 +327,16 @@ async function insertOnly(db, path, rows, onConflict) {
   return rows.length;
 }
 
+// 排序要對得上現有索引。order=id 會讓資料庫照主鍵逐列走過全站的卡，只為了挑出這個來源（2026-12-26 實測每次 1～3.4 秒）。
+// 卡片走 (game_id, official_card_number, id)，版本走唯一的 (source, provider_id)；系列表很小，照舊。
+const SOURCE_GAME = { [HAIKYUU_SOURCE]: 'haikyuu', [WEISS_SOURCE]: 'weiss-schwarz', [FW_SOURCE]: 'dragonball-fw' };
+const storedOrder = (path, source) => path === '/tcg_cards' ? `&game_id=eq.${SOURCE_GAME[source]}&order=official_card_number,id`
+  : path === '/tcg_printings' ? '&order=provider_id,id' : '&order=id';
+
 async function storedRows(db, path, source, select, filter = '') {
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const page = await db(`${path}?select=${select}&source=eq.${source}${filter}&order=id&limit=1000&offset=${offset}`);
+    const page = await db(`${path}?select=${select}&source=eq.${source}${filter}${storedOrder(path, source)}&limit=1000&offset=${offset}`);
     if (!Array.isArray(page)) throw new Error(`STORED_ROWS_UNAVAILABLE:${path}`);
     rows.push(...page);
     if (page.length < 1000) return rows;

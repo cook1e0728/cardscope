@@ -29,15 +29,16 @@ test('芙莉蓮：卡號決定系列代碼，試玩牌組為 -TD', () => {
 });
 
 function mockDb(stored) {
-  const posts = [], runs = [], patches = [];
+  const posts = [], runs = [], patches = [], reads = [];
   const db = async (path, options = {}) => {
     if (path.startsWith('/catalog_sync_runs')) { runs.push({ path, method: options.method, body: options.body && JSON.parse(options.body) }); return options.method === 'POST' ? [{ id: 1 }] : null; }
     if (options.method === 'PATCH') { patches.push({ path, body: JSON.parse(options.body) }); return null; }
     if (options.method === 'POST') { posts.push({ path, prefer: options.headers?.Prefer, rows: JSON.parse(options.body) }); return null; }
+    reads.push(path);
     const table = path.split('?')[0], offset = Number(new URL(`http://x${path}`).searchParams.get('offset') || 0);
     return offset ? [] : (stored[table] || []);
   };
-  return { db, posts, runs, patches };
+  return { db, posts, runs, patches, reads };
 }
 
 test('排球少年同步只新增資料庫沒有的卡，既有卡不寫入，官方值不同只回報', async () => {
@@ -53,6 +54,15 @@ test('排球少年同步只新增資料庫沒有的卡，既有卡不寫入，�
   assert.ok(posts.every(p => p.prefer.includes('resolution=ignore-duplicates')));
   assert.deepEqual(stats.metadata.differences, [{ id: 'haikyuu-1', field: 'rarity', stored: '頂', official: '秘' }]);
   assert.equal(runs.at(-1).body.status, 'completed');
+});
+
+test('讀站內既有列時照現有索引排序，卡片與版本不照主鍵走過全站', async () => {
+  const { db, reads } = mockDb({ '/tcg_cards': [{ id: 'haikyuu-1', official_card_number: 'HV-P01-001', name_ja: '日向 翔陽', rarity: '頂' }] });
+  const fetchJson = async url => url.includes('master.php') ? { series: [{ id: '1', product_type: 'HV-P01', product_name: 'ブースターパック' }] } : { items: [haikyuuItem(1, 'HV-P01-001', '日向 翔陽')], count: 1, max_page: 1 };
+  await syncHaikyuu(db, { fetchJson, delay: 0 });
+  const query = table => new URL(`http://x${reads.find(path => path.startsWith(`${table}?`))}`).searchParams;
+  assert.deepEqual([query('/tcg_cards').get('source'), query('/tcg_cards').get('game_id'), query('/tcg_cards').get('order')], ['eq.haikyu-official', 'eq.haikyuu', 'official_card_number,id']);
+  assert.deepEqual([query('/tcg_printings').get('source'), query('/tcg_printings').get('order')], ['eq.haikyu-official', 'provider_id,id']);
 });
 
 test('排球少年：官方重編 ID（新 ID 的卡號＋稀有度已在庫裡）不當新卡寫入，只回報', async () => {
