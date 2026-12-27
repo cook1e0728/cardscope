@@ -1,12 +1,17 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `BATON_HISTORY.md`（更早的看 `HANDOFF.md`）。每節上線並驗證後，整節搬到 `docs/BATON_HISTORY.md`。
-> 上次更新：2026-12-27（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-28（台灣）｜更新者：Claude Code
 
 ## 從這裡接手（2026-12-22）
 
+**測試版，沒開放、沒合併（2026-12-28，分支 `cook1e0728/ygo-jp-wall`）：遊戲王日版卡牆。** 站長看過速度和畫面再決定要不要開。
+- 伺服器開關 `YUGIOH_JP_WALL=on`，預設沒設＝關；關著時不查新表、快取鍵不變，API 和 main 逐字相同（目錄只差產生時間）。程式在 `providers/yugioh-jp-wall.mjs`，測試 `test/yugioh-jp-wall.test.mjs`。沒有 migration。
+- **還沒做（站長在玩遊戲，重的步驟先停）：** 官方卡圖變慢或擋圖的實測、深色與美版對照截圖、本機完整 `npm test` 與 `npm run check`、另一個模型審查。
+- 打開後遊戲王預設會變成日版，要站長同意。手機卡片頁稀有度那行超出畫面，關著開關也一樣，是本來就有的問題，這個分支沒修。
+
 **剛上線（2026-12-27 22:02，PR #304＋#305＋#306＋#308，main 251ed5f）：遊戲王日版每次收錄、掛錯的卡、站上沒有的 454 張、日版卡圖固定日文。** Worker `6abe19fc-34b6-4b32-b946-a98e75696ce5`。**退回用** `npx wrangler rollback c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`（只退畫面，資料不用動）。
-- 第二庫 189 → 205 MB：遊戲王 14,633 張、日版印刷 14,594 筆；`yugioh_jp_packs` 1,546、`yugioh_jp_releases` 42,061，連到既有印刷 13,824（其餘 770 筆印刷分不出是哪次收錄，留空）。網站還沒讀這兩張新表。
+- 第二庫 189 → 205 MB：遊戲王 14,633 張、日版印刷 14,594 筆；`yugioh_jp_packs` 1,546、`yugioh_jp_releases` 42,061，連到既有印刷 13,824（其餘 770 筆印刷分不出是哪次收錄，留空）。正式站還沒讀這兩張新表。
 - **要退資料：先退資料再退程式。** 有卡合到美版後不能退同步程式。唯讀檢查與順序在 `docs/evidence/yugioh-jp-new-cards-20261226/README.md`「退回」。
 - 接著要看：遊戲王美版第一次用新程式自動同步約 12-29～12-30，紀錄的 `jpFirst` 要是 454 張、沒有 `conflicts`。備份表 `yugioh_swap_fix_backup` 確定不退才刪。
 - 還缺：官方 12-27 新公布的 2 張（cid 24190 反撃の手札、24191 召雷弾）還沒建卡；要不要開放日版卡牆待站長決定。抓取快取先不要刪（位置在 `docs/evidence/yugioh-jp-releases-20261226/README.md`）。

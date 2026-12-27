@@ -386,6 +386,7 @@ function readApiSignature(env) {
     env?.SUPABASE2_ANON_KEY || '',
     env?.SUPABASE2_TIMEOUT_MS || '',
     env?.SECOND_DB_ENABLED || '',
+    env?.YUGIOH_JP_WALL || '',
     env?.AUTH_CACHE_MS || '',
     env?.AUTH_CACHE_MAX || '',
     env?.SCRAPE_SECRET || '',

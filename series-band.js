@@ -228,7 +228,7 @@
   function sameSeries(item,region){
     let code=String(item?.officialCode||'').toUpperCase();
     if(code&&item.game==='pokemon'&&(item.region==='US')!==(region==='US'))code=item.region==='US'?String(POKEMON_US_JP[code.toLowerCase()]||'').toUpperCase():POKEMON_JP_US[code]||'';
-    if(!code)return null;
+    if(!code||item.game==='yugioh')return null;// 遊戲王美日版代號相同不代表同一個商品（例：DL1、JMP）
     return (C.series||[]).find(row=>row.game===item.game&&row.region===region&&String(row.officialCode||'').toUpperCase()===code)||null;
   }
   // 切換版本時留在同一系列：change 事件在 capture 階段先記下對應系列（此時 browse.seriesId 還是舊的），
@@ -283,7 +283,7 @@
   }
   // Default view of a game page: the newest released series of the browsing region; one with no cards yet falls through to the next (three at most).
   async function openLatestSeries(){
-    ensureRegion();const startGame=game,region=regionSelect()?.value||'all',list=byDate((C.series||[]).filter(item=>item.game===game&&(region==='all'||item.region===region)&&!(item.releaseDate&&item.releaseDate>today()))).slice(0,3);
+    ensureRegion();const startGame=game,region=regionSelect()?.value||'all',list=byDate((C.series||[]).filter(item=>item.game===game&&(region==='all'||item.region===region)&&!(item.releaseDate&&item.releaseDate>today())&&!item.metadata?.sideRelease)).slice(0,3);
     for(const item of list){
       await openSeries(item,{auto:true});
       // A failed load keeps its retry button; only an empty series falls through to the next one.
@@ -299,7 +299,7 @@
     if(game!=='all'){host.hidden=true;return}
     const ids=(window.CARD_GAMES||C.games||[]).map(choice=>choice.id).filter(id=>id&&id!=='all'),picks=[];
     for(const id of ids){
-      const rows=(C.series||[]).filter(item=>item.game===id&&item.releaseDate&&item.releaseDate<=today()).sort((a,b)=>compare(a,b)||regionOrder.indexOf(a.region)-regionOrder.indexOf(b.region));
+      const rows=(C.series||[]).filter(item=>item.game===id&&item.releaseDate&&item.releaseDate<=today()&&!item.metadata?.sideRelease).sort((a,b)=>compare(a,b)||regionOrder.indexOf(a.region)-regionOrder.indexOf(b.region));
       const grouped=[],used=new Set();
       for(const row of rows){
         if(used.has(row.id))continue;

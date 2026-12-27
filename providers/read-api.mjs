@@ -60,6 +60,7 @@ import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, s
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, joinInFlight } from './backend-reliability.mjs';
+import { JP_PACKS_PATH, jpCardReleasesPath, jpPackId, jpPackReleasesPath, jpPackSeries, jpRarityFirst, jpReleaseSeries, jpWallBundle, withJpReleases, yugiohJpWallOn } from './yugioh-jp-wall.mjs';
 import { CARD_ID_PATTERN, isBot, openCounts, taipeiDay } from './page-stats.mjs';
 import { CATALOG_REGION_IDS, createSupabaseClient, dbForGame, dbForId, getResponseByteSize } from './supabase-client.mjs';
 import {
@@ -157,7 +158,8 @@ import {
   trendRecordKey,
   uniqueValues,
   validCardId,
-  withTimeout
+  withTimeout,
+  postgrestInList
 } from './catalog-core.mjs';
 
 const WORKER_SERIES_FALLBACK_MAX = 500;
@@ -1760,17 +1762,46 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     };
   }
 
+  // ---- 遊戲王日版卡牆（測試版，YUGIOH_JP_WALL=on 才開） ----
+  const jpWallCatalogs = new WeakMap();
+  // 日版系列只接在 /api/catalog 的回應上，不進共用目錄與 KV：搜尋、sitemap 用的目錄不變。
+  async function withYugiohJpPacks(catalog) {
+    if (!yugiohJpWallOn(currentEnv) || !db.secondDbConfigured()) return { data: catalog, complete: true };
+    try {
+      const packs = await cachedBrowseRows('yugioh-jp-packs', () => db.fetchAll(JP_PACKS_PATH, 1000, { db: 'ip2', maxPages: 5 }));
+      const last = jpWallCatalogs.get(catalog);
+      if (last?.packs === packs) return { data: last.data, complete: true };
+      const data = { ...catalog, series: [...(catalog.series || []), ...packs.map(jpPackSeries)] };
+      jpWallCatalogs.set(catalog, { packs, data });
+      return { data, complete: true };
+    } catch (error) {
+      console.error('yugioh jp packs failed; catalog sent without them', error?.message || error);
+      return { data: catalog, complete: false };
+    }
+  }
+
+  const jpWallPack = (game, seriesId) => (game === 'yugioh' && yugiohJpWallOn(currentEnv) ? jpPackId(seriesId) : null);
+
+  async function loadYugiohJpWall(pid, seriesId) {
+    const releases = await db.fetchAll(jpPackReleasesPath(pid), 1000, { db: 'ip2', maxPages: 5 });
+    const batches = chunkCardIds([...new Set(releases.map(row => row.cardId))], RELATION_BATCH_SIZE);
+    const cards = await Promise.all(batches.map(ids => db.fetchJson(`/tcg_cards?${new URLSearchParams({ select: 'id,canonicalId:canonical_id,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko', id: postgrestInList(ids) })}`, { db: 'ip2' })));
+    return jpWallBundle(seriesId, releases, cards.flat());
+  }
+
   async function browseDatabaseSeriesCards(game, options = {}, targetDb = 'main') {
     const safeGame = String(game).replace(/[^a-z0-9-]/gi, '');
     const safeSeries = String(options.seriesId || '').replace(/[^a-z0-9:_-]/gi, '');
     if (!safeSeries) return browseDatabasePageFast(game, options, targetDb);
+    const jpPack = jpWallPack(safeGame, safeSeries);
     const timings = {};
     const mark = (name, started) => { timings[name] = Math.round(performance.now() - started); };
     let bundle = null;
     let started = performance.now();
     try {
-      const cached = await cachedBrowseRows(`rpc:browse_series_cards:${targetDb}:${safeGame}|${safeSeries}`, () =>
-        db.fetchJson('/rpc/browse_series_cards', { db: targetDb, method: 'POST', body: JSON.stringify({ p_game: safeGame, p_series: safeSeries }) })
+      const cached = await cachedBrowseRows(`rpc:browse_series_cards:${targetDb}:${safeGame}|${safeSeries}`, () => jpPack
+        ? loadYugiohJpWall(jpPack, safeSeries)
+        : db.fetchJson('/rpc/browse_series_cards', { db: targetDb, method: 'POST', body: JSON.stringify({ p_game: safeGame, p_series: safeSeries }) })
       );
       mark('rpc', started);
       if (cached && Array.isArray(cached.printings) && Array.isArray(cached.cards) && Array.isArray(cached.images)) {
@@ -1786,6 +1817,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         mark('prep', started);
       }
     } catch (error) {
+      if (jpPack) throw error; // 備援查的是 tcg_printings，那裡沒有日版系列，會把「讀取失敗」存成「沒有卡」
       console.error('series browse rpc failed; using PostgREST queries', error?.message || error);
     }
     if (bundle) {
@@ -1841,6 +1873,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         precomputedSorted,
         siblingUrls: bundle.siblingUrls
       });
+      if (jpPack && normalizeBrowseRarity(options.rarity)) page.data = jpRarityFirst(page.data, options.rarity);
       mark('page', started);
       return { ...page, referencePriced, errors: { printings: null, images: null }, timings };
     }
@@ -3449,6 +3482,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     let cards = [];
     const targetDb = dbForId(seriesId);
     if (targetDb === 'ip2' && !db.secondDbConfigured()) return null;
+    const jpPack = targetDb === 'ip2' ? jpWallPack('yugioh', seriesId) : null;
+    if (jpPack) {
+      const [pack] = await db.fetchJson(`${JP_PACKS_PATH}&pid=eq.${jpPack}`, { db: 'ip2' }) || [];
+      return pack ? seriesSeo({ series: jpPackSeries(pack), baseUrl: publicBaseUrl, printingCount: pack.officialCount, cards }) : null;
+    }
     if (db.supabaseConfigured()) {
       // 兩個查詢一起送：各要 0.3～0.5 秒來回，一個接一個時常超過 1.5 秒上限。
       // 卡表以 tcg_printings 的不重複 card_id 為準（航海王 tw- 系列、遊戲王再錄彈的 tcg_cards.series_id 在別的系列）；超過一次撈得完的量就不報張數。
@@ -3483,7 +3521,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const key = `${target.kind}:${target.id}:${baseUrl}`;
     let entry = seoCacheGet(key);
     if (entry === undefined) {
-      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl });
+      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl, jpwall: target.kind === 'series' && jpWallPack('yugioh', target.id) ? 1 : null });
       const edgeHit = await matchEdgeCache(cacheReq);
       if (edgeHit) {
         try {
@@ -3880,12 +3918,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'catalog': {
-          const cacheReq = canonicalEdgeKeyRequest('catalog', '/api/catalog');
+          const cacheReq = canonicalEdgeKeyRequest('catalog', '/api/catalog', yugiohJpWallOn(currentEnv) ? { jpwall: 1 } : null);
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
-          const data = await loadCatalogShared(ctx);
+          const { data, complete } = await withYugiohJpPacks(await loadCatalogShared(ctx));
           let res;
-          if (!data.fallbackReason) {
+          if (!data.fallbackReason && complete) {
             let jsonStr = catalogJsonCache.get(data);
             if (jsonStr === undefined) {
               jsonStr = JSON.stringify({ data, meta: { source: data.source, fallbackReason: null } });
@@ -3959,6 +3997,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             series: seriesId,
             limit,
             offset,
+            // 開關打開前，這種系列編號會查到 0 張並存進快取：換一把鍵才不會讀到
+            jpwall: jpWallPack(requestedGame, seriesId) ? 1 : null,
             // 遊戲王單一系列改照印製卡號排：換一把鍵，舊順序的快取不會和新順序的下一頁接在一起
             // 「全部卡片」的稀有度排序改照顯示的印刷排，同樣換一把鍵；資料庫要先套用 20261227220000 再部署
             order: requestedGame !== 'yugioh' ? null : seriesId ? 'printed-2' : String(sort || '').startsWith('rarity-') ? 'shown' : null
@@ -4629,17 +4669,22 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             return jsonRes(400, { error: '網址格式錯誤' });
           }
           if (!validCardId(tail)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
-          const cacheReq = canonicalEdgeKeyRequest('card-detail', `/api/cards/${encodeURIComponent(tail)}`);
+          const jpWall = tail.startsWith('yugioh-') && yugiohJpWallOn(currentEnv) && db.secondDbConfigured();
+          const cacheReq = canonicalEdgeKeyRequest('card-detail', `/api/cards/${encodeURIComponent(tail)}`, jpWall ? { jpwall: 1 } : null);
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) { recordCardOpen(request, url, tail, ctx); return cached; } // 快取裡有就代表這張卡存在
-          const { catalog, card } = await getCard(tail);
-          if (!card) return jsonRes(404, { error: '找不到這張卡' });
+          const [{ catalog, card: stored }, jpReleases] = await Promise.all([
+            getCard(tail),
+            jpWall ? db.fetchJson(jpCardReleasesPath(tail), { db: 'ip2' }).catch(error => { console.error('yugioh jp releases failed', error?.message || error); return null; }) : null
+          ]);
+          if (!stored) return jsonRes(404, { error: '找不到這張卡' });
+          const card = jpReleases ? withJpReleases(stored, jpReleases) : stored;
           recordCardOpen(request, url, card.id, ctx);
           const series = catalog.series.find(s => s.id === card.seriesId) || null;
           const game = catalog.games.find(g => g.id === card.game) || null;
           // 各版本的系列一起附上：深連結開詳細頁時前端系列清單可能還沒載入（ADR 0062 美版連結後必然遇到）。
           const seriesIds = new Set([card.seriesId, ...(card.printings || []).map(p => p.seriesId)].filter(Boolean));
-          const data = { ...card, series, game, printingSeries: catalog.series.filter(s => seriesIds.has(s.id)) };
+          const data = { ...card, series, game, printingSeries: catalog.series.filter(s => seriesIds.has(s.id)).concat(jpReleases ? jpReleaseSeries(jpReleases) : []) };
           // 無英文名的日版寶可夢卡僅動態附加 eBay 查詢名，不覆蓋 nameEn 也不寫回資料庫
           if (card.game === 'pokemon' && !card.nameEn && card.nameJa) {
             const ebayQueryName = resolvePokemonJaToEn(card.nameJa, pokemonJaEnDict);
@@ -4648,7 +4693,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const priced = card.game === 'pokemon' ? await attachReferencePrices(detailPriceIds(data, tail).map(id => ({ id }))) : null;
           if (priced?.referenceFailed) data.referencePriceFailed = true;
           if (priced) applyVersionReferencePrices(data, tail, priced);
-          const cacheable = !catalog.fallbackReason && !priced?.referenceFailed;
+          const cacheable = !catalog.fallbackReason && !priced?.referenceFailed && !(jpWall && !jpReleases);
           const res = jsonRes(
             200,
             { data, meta: { source: catalog.source, imagePolicy: '優先使用已保存或來源允許的圖片；不長期 hotlink YGOPRODeck 圖片。' } },
