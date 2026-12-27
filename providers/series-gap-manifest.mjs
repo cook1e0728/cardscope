@@ -349,6 +349,16 @@ function missingRecordCount(expected, observed) {
   return Math.max(0, expected - observed);
 }
 
+// ADR 0078：寶可夢擴充包都有超過印刷總數的高稀有度卡，一張都沒有就是來源漏列。null＝不是擴充包、還沒收錄或不知道印刷總數。
+function secretCardCheck(series, rows) {
+  const name = clean(series?.nameZh ?? series?.name_zh) || '';
+  const printedTotal = Number(series?.metadata?.printedTotal ?? series?.metadata?.total ?? series?.baseline?.printedTotal);
+  if (normalizeGameId(series) !== 'pokemon' || !name.includes('擴充包') || !rows.length || !(printedTotal > 0)) return null;
+  const numberOf = row => Number.parseInt(clean(row?.officialCardNumber ?? row?.official_card_number ?? row?.localCardNumber ?? row?.local_card_number), 10);
+  const aboveTotal = rows.filter(row => numberOf(row) > printedTotal).length;
+  return { printedTotal, aboveTotal, suspicious: aboveTotal === 0 };
+}
+
 function rowManifest(series, { cards, printings, requiredFields, baseline, update, asOf }) {
   const cardRows = uniqueRows(cards.filter(row => belongsToSeries(row, series)), normalizeCardId);
   const printingRows = uniqueRows(printings.filter(row => belongsToSeries(row, series)), normalizePrintingId);
@@ -432,6 +442,7 @@ function rowManifest(series, { cards, printings, requiredFields, baseline, updat
       missingRecords,
       denominatorUnknown: !baseline.denominatorKnown
     },
+    secretCards: secretCardCheck(series, observedRows),
     update: updateStatus,
     evidence: {
       sourceUrl: clean(series?.sourceUrl ?? series?.source_url),
@@ -491,7 +502,8 @@ export function buildSeriesGapManifest({
       observedRecords: rows.reduce((sum, row) => sum + row.observed.records, 0),
       missingFieldValues: rows.reduce((sum, row) => sum + row.gaps.missingFieldCount, 0),
       missingRecords: rows.reduce((sum, row) => sum + (row.gaps.missingRecords || 0), 0),
-      unknownMissingRecords: rows.filter(row => row.gaps.missingRecords === null).length
+      unknownMissingRecords: rows.filter(row => row.gaps.missingRecords === null).length,
+      expansionsWithoutSecretCards: rows.filter(row => row.secretCards?.suspicious).map(row => row.officialCode)
     },
     rows
   };
