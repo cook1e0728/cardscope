@@ -62,7 +62,7 @@ test('empty search: symbols-only hint is shown; suggestion reason codes are Chin
   const markup = meta => vm.runInContext(`emptySearchMarkup('x',${JSON.stringify(meta)})`, context);
   assert.match(markup({ hint: { kind: 'symbols-only', message: '請輸入卡名、卡號或系列名稱。' } }), /請輸入卡名、卡號或系列名稱。/);
   assert.match(markup({ suggestion: { q: 'OP05-001', reason: 'name-only' } }), /只搜卡名，不加稀有度或版本/);
-  assert.match(markup({ suggestion: { q: 'a', reason: '去掉結尾的單一字母' } }), /去掉結尾的單一字母/);
+  for (const [reason, text] of [['trim-letter', '去掉結尾的單一字母'], ['similar-name', '相近的卡名'], ['similar-series', '相近的系列名稱']]) assert.ok(markup({ suggestion: { q: 'a', reason } }).includes(text), reason);
   assert.doesNotMatch(markup({ suggestion: { q: 'a', reason: 'some-new-code' } }), /some-new-code/);
   assert.match(markup({ otherRegion: { region: 'TW' } }), /日版沒有符合的卡；<button type="button" class="suggest-chip" data-search-region="TW">改看台版的結果 ›<\/button>/, '其他版本有結果時給切換鈕');
 });

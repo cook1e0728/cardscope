@@ -7,6 +7,7 @@
 
 **待審（2026-12-27，草稿分支 `cook1e0728/search-chase-and-typo`，沒開 PR、沒合併、沒部署）：搜尋三項修正。** 搜系列名列出整個系列（原本停在 100 張）、稀有度等排序由伺服器排全部結果、打錯字顯示「你可能要找」與「看完整系列」。
 - 等 #307～#309 合併後先 rebase 再開 PR；重疊檔案：`providers/read-api.mjs`、`index.html`、`ui-enhancements.js`、本檔、`COMMON_PITFALLS.md`。
+- 12-27 盲審的 5 個阻擋項已修：兩庫名單都完整才排序，否則整段照原順序分頁；暫時失敗不進快取；卡牆與點開的是同一筆印刷；同名系列超過 12 個或 6,000 筆時寫明範圍；單字與 3,000 組以上不多問名單。測試在 `test/search-sort-paging.test.mjs`。
 - 上線前兩庫各套一支函式 `20261227150000_search_card_sort_keys.sql`（主庫 `supabase/migrations`、第二庫 `supabase/ip2`，還沒套）。沒套也能上線，只是搜卡名超過 100 張時稀有度排序只排已載入的卡，畫面會寫明。
 - 邊緣快取鍵換成 `search-v4`。正式庫的查詢時間還沒量。
 

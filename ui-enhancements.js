@@ -742,8 +742,9 @@ function collectionVersionPromptMarkup(card){
 // 遊戲王美版印刷沒有中文名：顯示印在卡上的英文名，不用日文名。
 const printedEnglish=card=>wallPrinting(card)?.region==='US'&&!zhParts(card.nameZh).name&&!(typeof localName==='function'&&localName(card))&&card.nameEn||'';
 function wallName(card){return printedEnglish(card)||name(card)}
-// 遊戲王一個卡片 ID 有多個地區、多個印刷：點開時帶著卡牆顯示的那一個。其他遊戲回傳 null，照原本的地區開。
-function wallOpen(card){const p=wallPrinting(card);return p?{region:p.region||'',printingId:p.id==null?'':String(p.id),seriesId:p.seriesId||'',rarity:p.rarity||''}:null}
+// 遊戲王一個卡片 ID 有多個地區、多個印刷：點開時帶著卡牆顯示的那一個。其他遊戲只有搜尋結果、且同一張卡有多個印刷時才帶；其餘回傳 null，照原本的地區開。
+const searchPrinting=card=>{if(typeof activeSearch==='undefined'||!activeSearch||card?.referencePrintingId==null)return null;const ps=card.printings||[],p=ps.find(p=>String(p.id)===String(card.referencePrintingId));return p&&ps.some(other=>other!==p&&other.cardId===p.cardId)?p:null};
+function wallOpen(card){const p=wallPrinting(card)||searchPrinting(card);return p?{region:p.region||'',printingId:p.id==null?'':String(p.id),seriesId:p.seriesId||'',rarity:p.rarity||''}:null}
 function cardMarkup(card){
   const title=wallName(card),source=image(card),price=priceFor(card),number=cardNumberLabel(card),rarity=cardRarityLabel(card),rarityHtml=cardRarityMarkup(card),mixed=wallMixed,versionMarkup=mixed?cardVersionBadges(card):'',seriesMarkup=mixed?cardSeriesLabel(card)||'<div class="card-series" aria-hidden="true"></div>':'',gameLabel=cardGameLabel(card),imageOptions={...cardWatermarkOptions(card,source),rgb:cardRgbLetter(card),fallbacks:[...cardImageSourceCandidates(card),...(card.fallbackImageUrls||[])]},picture=resilientImage(source,title,t('這張卡尚未收錄可公開顯示的圖片'),imageOptions),altBadge=cardParallelBadge(card),id=e(cardOpenId(card)),priceMarkup=cardPriceLabel(price),referenceMarkup=cardReferenceMarkup(card,cardOpenId(card));
   const variant=card.metadata?.variantName||card.printings?.find(p=>p.metadata?.variantName)?.metadata?.variantName,unknownVersion=card.__regionAmbiguous?t('版本不明'):card.__ambiguous?t('版本待確認'):'',flags=`${altBadge}${variant?`<span class="badge variant-badge">${e(variant)}</span>`:''}${unknownVersion?`<span class="badge">${unknownVersion}</span>`:''}${listingBadge(card)}${cardImageNote(source,imageOptions)}`,owned=watchQuantity(entryKey(card))>0?' is-owned':'',regionPrompt=collectionVersionPromptMarkup(card);

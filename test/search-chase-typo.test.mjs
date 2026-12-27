@@ -1,10 +1,7 @@
 // 搜系列名要列得完整、稀有度排序要排全部結果、打錯字要有建議（2026-12-27 站長手機實測回報）。Worker 與 server.mjs 都跑同一組。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { createReadApi } from '../providers/read-api.mjs';
-import { createSearchDb, makeSeriesCards } from './helpers/search-db.mjs';
-import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './helpers/test-server.mjs';
+import { createSearchDb, makeSeriesCards, viaServer, viaWorker } from './helpers/search-db.mjs';
 
 const repeat = counts => Object.entries(counts).flatMap(([rarity, count]) => Array(count).fill(rarity));
 const row = (id, game, officialCode, nameZh, over = {}) => ({ id, game, officialCode, nameZh, nameJa: null, nameEn: null, nameKo: null, region: 'TW', language: 'zh-TW', releaseDate: null, aliases: [], metadata: {}, ...over });
@@ -24,28 +21,6 @@ const MIX = row('union-arena-mix', 'union-arena', 'UAMIX', '混合測試', { reg
 const SECOND = { series: [YGO, UA, MIX], cards: [...makeSeriesCards(MIX, ['SR', 'C'], { name: '同名獸' }), ...makeSeriesCards(YGO, repeat({ Common: 101, 'Super Rare': 10, 'Ultra Rare': 8 }), { name: '決鬥' }), ...makeSeriesCards(UA, repeat({ C: 105, SR: 6 }), { name: '機體' })] };
 
 const databases = options => ({ main: createSearchDb({ ...MAIN, ...options }), second: createSearchDb({ ...SECOND, ...options }) });
-async function viaWorker(run, options) {
-  const { main, second } = databases(options), env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'x', SUPABASE2_URL: 'https://second.test', SUPABASE2_SERVICE_KEY: 'x' };
-  const fetchFn = async (url, init = {}) => {
-    const target = new URL(url), [payload, status = 200] = (target.host === 'second.test' ? second : main).answer(target.pathname.replace('/rest/v1', ''), target.searchParams, init.body ? JSON.parse(init.body) : null);
-    return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
-  };
-  const api = createReadApi({ env, fetchFn, edgeCache: null });
-  await run(async params => { const url = new URL(`https://x.test/api/search?${new URLSearchParams(params)}`); return (await api.handle('search', new Request(url), url, { waitUntil() {} }, env)).json(); }, main, second);
-}
-async function viaServer(run, options) {
-  const { main, second } = databases(options), mocks = [main, second].map(db => createServer((req, res) => {
-    const url = new URL(req.url, 'http://mock'), chunks = [];
-    req.on('data', chunk => chunks.push(chunk));
-    req.on('end', () => { const text = Buffer.concat(chunks).toString('utf8'), [payload, status = 200] = db.answer(url.pathname.replace('/rest/v1', ''), url.searchParams, text ? JSON.parse(text) : null); res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(payload)); });
-  }));
-  let started;
-  try {
-    const ports = await Promise.all(mocks.map(mock => listenOnUsablePort(mock)));
-    started = await spawnTestServer({ label: 'search-chase server', env: { SUPABASE_URL: `http://127.0.0.1:${ports[0]}`, SUPABASE_SERVICE_KEY: 'x', SUPABASE2_URL: `http://127.0.0.1:${ports[1]}`, SUPABASE2_SERVICE_KEY: 'x' } });
-    await run(async params => (await fetch(`${started.baseUrl}/api/search?${new URLSearchParams(params)}`)).json(), main, second);
-  } finally { await started?.stop(); await Promise.all(mocks.map(closeHttpServer)); }
-}
 const tally = cards => { const out = {}; for (const card of cards) out[card.printings[0].rarity] = (out[card.printings[0].rarity] || 0) + 1; return out; };
 async function everyPage(search, params) {
   const cards = []; let meta;
@@ -56,7 +31,8 @@ async function everyPage(search, params) {
   }
 }
 
-for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
+for (const [label, through] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
+  const via = (run, options) => through(run, databases(options));
   test(`${label}：搜系列名列得出整個系列，每個遊戲都不停在 100 張`, () => via(async search => {
     for (const [q, total, prize] of [['烈獄狂火', 116, { SR: 17, SAR: 6, MUR: 1 }], ['無極力量', 435, { HR: 15 }], ['新時代的主角', 120, { SR: 8, SEC: 2 }], ['The Duelist Genesis', 119, { 'Ultra Rare': 8 }], ['叛逆的魯路修反叛篇', 111, { SR: 6 }]]) {
       const { cards, meta } = await everyPage(search, { q });
@@ -82,12 +58,12 @@ for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
     assert.equal(cards.at(-1).printings[0].rarity, 'MUR');
   }));
 
-  test(`${label}：搜卡名（超過 100 張）也照稀有度排全部，不多跑排名查詢`, () => via(async (search, main) => {
+  test(`${label}：搜卡名（超過 100 張）也照稀有度排全部，排名與名單各問一次`, () => via(async (search, main) => {
     const body = await search({ q: '皮卡丘', sort: 'rarity-desc', limit: '48' });
     assert.deepEqual(body.data.slice(0, 4).map(card => card.printings[0].rarity), ['SAR', 'SR', 'AR', 'C']);
     assert.equal(body.meta.total, 133);
     assert.equal(body.meta.sort, 'rarity-desc');
-    assert.equal(main.count('/rpc/search_cards_ranked'), 0, '排序查詢取代排名查詢');
+    assert.deepEqual([main.count('/rpc/search_cards_ranked'), main.count('/rpc/search_card_sort_keys')], [1, 1], '排名、名單各問一次');
   }));
 
   test(`${label}：兩個資料庫都有命中時合在一起排，第二庫的大獎不會排在主庫普卡後面`, () => via(async (search, main, second) => {

@@ -113,6 +113,6 @@ export function didYouMean(name, { rawQ = name, seriesIndex, aliasIndex, strict 
   return hits.slice(0, 3).map(({ word }) => {
     const q = String(rawQ).includes(part) ? String(rawQ).replace(part, () => word.label) : word.label, [first] = word.isName ? [] : [...word.series].sort((a, b) => (REGION_ORDER.indexOf(a.region) + 5) % 5 - (REGION_ORDER.indexOf(b.region) + 5) % 5);
     const direct = first && part === whole && !conditions && word.series.every(entry => entry.game === first.game && entry.codeFold === first.codeFold);
-    return { q, reason: first ? '相近的系列名稱' : '相近的卡名', ...(direct ? { series: { id: first.id, game: first.game, region: first.region, officialCode: first.officialCode } } : {}) };
+    return { q, reason: first ? 'similar-series' : 'similar-name', ...(direct ? { series: { id: first.id, game: first.game, region: first.region, officialCode: first.officialCode } } : {}) };
   });
 }

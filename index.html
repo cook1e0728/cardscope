@@ -243,7 +243,7 @@ function partialSort(){return Boolean(activeSearch?.hasMore&&cardFilters.sort!==
 // 搜尋中換排序：還有沒載入的結果就請伺服器重排全部；從伺服器排過的順序換回「最相關」也要重抓。
 function resortSearch(){const search=activeSearch,sort=cardFilters.sort;if(search&&!search.illustrator&&(SERVER_SORTS.has(sort)?search.hasMore&&search.sort!==sort:sort==='relevance'&&search.sort))return window.searchFor(search.q);cards(currentCardRows,true);if(search)$('cardsMeta').textContent=searchCountText(search.total)}
 // 標題下的筆數；手機的篩選摘要收在「更多篩選」裡，所以排序範圍的提醒寫在這裡。
-function searchCountText(total){const shown=currentCardRows.length;return(shown<total?t('共 {total} 筆，已顯示 {shown} 筆',{total:total.toLocaleString(),shown:shown.toLocaleString()}):t('共 {total} 筆',{total:total.toLocaleString()}))+(partialSort()?t('；排序只套用在已載入的卡片'):'')}
+function searchCountText(total){const shown=currentCardRows.length;return(shown<total?t('共 {total} 筆，已顯示 {shown} 筆',{total:total.toLocaleString(),shown:shown.toLocaleString()}):t('共 {total} 筆',{total:total.toLocaleString()}))+(activeSearch?.limited?t('；符合的系列有 {matched} 個，只列前 {shown} 個，請輸入更完整的系列名或代號',activeSearch.limited):'')+(partialSort()?t('；排序只套用在已載入的卡片'):'')}
   // "已套用：30th、SAR、日版" chips from meta.parsed. A chip's × searches again without that one condition: the name stays, the other conditions are written back as words the server parses again.
   // 搜尋結果最上面：打錯字的「你可能要找」（點了重搜），以及搜到系列時直接進完整系列。沒有內容就不佔位。
   function showGuide(meta){
@@ -282,7 +282,7 @@ function searchCountText(total){const shown=currentCardRows.length;return(shown<
   function searchByIllustrator(artist){artist=String(artist||'').trim();if(!artist)return;$('q').value=artist;const hero=$('heroQ');if(hero)hero.value=artist;announceSearch('',artist);return search('',false,{illustrator:artist})}
   window.searchByIllustrator=searchByIllustrator;
   // 伺服器的 suggestion.reason 可能是英文代碼：已知的轉中文，未知的純英文代碼不顯示；中文說明照原樣。
-  const SUGGEST_REASONS={'name-only':t('只搜卡名，不加稀有度或版本'),'name-only-series':t('只搜卡名，不加系列、稀有度或版本')},suggestReason=value=>{const text=String(value||'').trim();return SUGGEST_REASONS[text]||(/^[ -~]*$/.test(text)?'':text)};
+  const SUGGEST_REASONS={'name-only':t('只搜卡名，不加稀有度或版本'),'name-only-series':t('只搜卡名，不加系列、稀有度或版本'),'similar-name':t('相近的卡名'),'similar-series':t('相近的系列名稱'),'trim-letter':t('去掉結尾的單一字母')},suggestReason=value=>{const text=String(value||'').trim();return SUGGEST_REASONS[text]||(/^[ -~]*$/.test(text)?'':text)};
   function emptySearchMarkup(q,meta){
     const suggestion=meta?.suggestion&&meta.suggestion.q?meta.suggestion:null,hintGame=meta?.gameHint&&G(meta.gameHint).id?G(meta.gameHint):null;
     // 搜的是 IP 名稱（例：排球少年）：直接帶去該遊戲圖鑑
@@ -302,12 +302,13 @@ function searchCountText(total){const shown=currentCardRows.length;return(shown<
     try{
       const requestQ=more&&previous?.aliasExpanded?.to?previous.aliasExpanded.to:q;
       /* 搜尋一律跨遊戲：在遊戲頁時地區是 series-band 依該遊戲自動設的（七龍珠 TW、寶可夢 JP），不能拿來限制別的遊戲，所以只有首頁的「版本」選擇才帶進搜尋 */const params=illustrator?new URLSearchParams({illustrator,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)}):new URLSearchParams({q:requestQ,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)});if(offset)params.set('offset',String(offset));if(!illustrator&&more&&previous?.aliasExpanded?.to)params.set('noAlias','1');
-      /* 排序由伺服器排全部結果再分頁；後續頁只在第一頁確實排過時才帶，順序才接得上 */const sort=illustrator?'':more?previous.sort:cardFilters.sortChosen&&SERVER_SORTS.has(cardFilters.sort)?cardFilters.sort:'';if(sort)params.set('sort',sort);if(more&&previous.series)params.set('match','series');
+      /* 排序由伺服器排全部結果再分頁；後續頁只在第一頁確實排過時才帶，順序才接得上 */const sort=illustrator||searchOpts?.unsorted?'':more?previous.sort:cardFilters.sortChosen&&SERVER_SORTS.has(cardFilters.sort)?cardFilters.sort:'';if(sort)params.set('sort',sort);if(more&&previous.series)params.set('match','series');
       const opts=fetchTimeoutOpts(),r=await (opts?fetch('/api/search?'+params,opts):fetch('/api/search?'+params)),x=await r.json();
       if(!current())return;
       if(!r.ok)throw Error(x.error||t('搜尋失敗'));
+      /* 第一頁排過、這一頁卻排不了（資料庫暫時失敗）：兩種順序接在一起會重複又漏卡，改成不排序從頭取 */if(more&&sort&&(x.meta?.sort||'')!==sort)return search(q,false,{unsorted:true});
       const meta=x.meta||{},fresh=x.data||[],known=new Set(more?currentCardRows.map(row=>row.id):[]),rows=more?[...currentCardRows,...fresh.filter(row=>!known.has(row.id))]:fresh,total=Number.isFinite(Number(meta.total))&&meta.total!==null&&meta.total!==''?Number(meta.total):rows.length,hasMore=Boolean(meta.hasMore)&&fresh.length>0,step=Number(meta.limit)||fresh.length;
-      Object.assign(activeSearch,{offset:(Number.isFinite(Number(meta.offset))?Number(meta.offset):offset)+step,total,hasMore});if(!more){activeSearch.sort=meta.sort||'';activeSearch.series=meta.match==='database-series';activeSearch.parsed=meta.parsed||null;activeSearch.aliasExpanded=meta.aliasExpanded?.to?meta.aliasExpanded:null;syncSort()}
+      Object.assign(activeSearch,{offset:(Number.isFinite(Number(meta.offset))?Number(meta.offset):offset)+step,total,hasMore});if(!more){activeSearch.sort=meta.sort||'';activeSearch.series=meta.match==='database-series';activeSearch.limited=meta.limited||null;activeSearch.parsed=meta.parsed||null;activeSearch.aliasExpanded=meta.aliasExpanded?.to?meta.aliasExpanded:null;syncSort()}
       cardDisplayState='ready';cards(rows);markCardImageScope('search',searchState);
       $('cardsTitle').textContent=illustrator?t('繪師「{name}」的卡片（{total}）',{name:illustrator,total:total.toLocaleString()}):t('「{q}」的搜尋結果（{total}）',{q,total:total.toLocaleString()});$('cardsMeta').textContent=searchCountText(total);
       button.disabled=false;button.removeAttribute?.('aria-disabled');button.textContent=t('載入更多結果');button.href=window.nextPageHref?.()||'/';button.style.display=hasMore?'block':'none';

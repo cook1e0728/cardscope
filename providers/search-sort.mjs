@@ -1,15 +1,16 @@
 // 搜尋結果的「整個系列」與「照稀有度／編號／發售日排全部結果」。server.mjs 與 Worker（read-api.mjs）共用。
 // search_cards_ranked 遇到系列名時只取前 100 筆印刷，後面的大獎進不了結果。這裡改成先讀輕量名單（只有 id、卡號、稀有度），
 // 在記憶體排好順序，再用主鍵抓這一頁的卡。兩個查詢都走現有索引（tcg_printings.series_id、tcg_cards 的 id／canonical_id）。
-import { BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, browseRarityRank, rarityDefinition } from './catalog-core.mjs';
+import { BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, browseHasUsableImage, browseRarityRank, comparePrintings, rarityDefinition } from './catalog-core.mjs';
 import { foldSearch, printingMatchesRarity } from './search-query.mjs';
 
 export const SEARCH_SORTS = new Set(['rarity-desc', 'rarity-asc', 'number-asc', 'number-desc', 'release-desc']);
-const SERIES_MAX = 12;
-// shortcut: 名單最多讀 6,000 筆印刷；同名系列加起來超過時只列得到前面的，真的遇到再改成資料庫端分頁。
-const KEY_PAGE_ROWS = 1000, KEY_PAGES_MAX = 6, NAME_KEYS_MAX = 3000;
+// 一次最多列 12 個同名系列、6,000 筆印刷；超過時只列完整的系列，並在 meta.limited 說明範圍。
+const SERIES_MAX = 12, KEY_PAGE_ROWS = 1000, KEY_PAGES_MAX = 6;
+// 卡名命中超過這個數就不排序（函式最多回 3,001 筆，多的那筆用來判斷超過）。
+const NAME_KEYS_MAX = 3000;
 const CARD_SELECT = `id,canonicalId:canonical_id,game:game_id,seriesId:series_id,officialCardNumber:official_card_number,rarity,nameZh:name_zh,nameJa:name_ja,nameEn:name_en,nameKo:name_ko,aliases,metadata,printings:tcg_printings!tcg_printings_card_id_fkey(${BROWSE_PRINTING_SELECT}),images:card_images(${BROWSE_IMAGE_SELECT})`;
-const SERIES_KEY_SELECT = 'cardId:card_id,seriesId:series_id,rarity,rarityCode:rarity_code,localCardNumber:local_card_number,releaseDate:release_date,card:tcg_cards!tcg_printings_card_id_fkey(canonicalId:canonical_id,game:game_id)';
+const SERIES_KEY_SELECT = 'printingId:id,cardId:card_id,seriesId:series_id,rarity,rarityCode:rarity_code,localCardNumber:local_card_number,releaseDate:release_date,card:tcg_cards!tcg_printings_card_id_fkey(canonicalId:canonical_id,game:game_id)';
 const collator = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
 const quoted = ids => ids.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',');
 
@@ -19,8 +20,7 @@ export function matchSeriesRows(seriesList, terms, { region = 'ALL', accept = ()
   return (seriesList || [])
     .filter(row => row?.id && accept(row.id) && (region === 'ALL' || row.region === region)
       && [row.nameZh, row.nameJa, row.nameEn, row.nameKo, row.officialCode].some(value => value && needles.some(needle => String(value).toLowerCase().includes(needle))))
-    .sort((a, b) => (a.releaseDate || '') === (b.releaseDate || '') ? (a.id < b.id ? -1 : 1) : (a.releaseDate || '') > (b.releaseDate || '') ? -1 : 1)
-    .slice(0, SERIES_MAX);
+    .sort((a, b) => (a.releaseDate || '') === (b.releaseDate || '') ? (a.id < b.id ? -1 : 1) : (a.releaseDate || '') > (b.releaseDate || '') ? -1 : 1);
 }
 
 // 同一張卡（canonical）只留第一筆印刷，順序就是傳入的順序。
@@ -37,14 +37,14 @@ function groupKeys(rows) {
 export function sortSearchGroups(groups, sort) {
   if (!SEARCH_SORTS.has(sort)) return groups;
   const direction = sort.endsWith('desc') ? -1 : 1;
-  const keyed = groups.map((group, index) => {
+  const keyed = groups.map(group => {
     const rank = sort.startsWith('rarity') ? browseRarityRank(group.game, group.rarity) : 0;
-    return { group, index, level: rank === Number.MAX_SAFE_INTEGER ? null : rank / ((rarityDefinition(group.game).highToLow || []).length || 1) };
+    return { group, level: rank === Number.MAX_SAFE_INTEGER ? null : rank / ((rarityDefinition(group.game).highToLow || []).length || 1) };
   });
-  const byNumber = (a, b) => collator.compare(String(a.group.number || ''), String(b.group.number || '')) || a.index - b.index;
+  const byNumber = (a, b) => collator.compare(String(a.group.number || ''), String(b.group.number || '')) || (a.group.id < b.group.id ? -1 : 1);
   keyed.sort((a, b) => {
     if (sort.startsWith('number')) return direction * byNumber(a, b);
-    if (sort === 'release-desc') return String(b.group.releaseDate || '').localeCompare(String(a.group.releaseDate || '')) || a.index - b.index;
+    if (sort === 'release-desc') return String(b.group.releaseDate || '').localeCompare(String(a.group.releaseDate || '')) || byNumber(a, b);
     if ((a.level === null) !== (b.level === null)) return a.level === null ? 1 : -1;
     return -direction * (a.level - b.level) || String(a.group.game).localeCompare(String(b.group.game)) || collator.compare(String(a.group.rarity || ''), String(b.group.rarity || ''))
       || direction * (a.group.parallel - b.group.parallel) || byNumber(a, b);
@@ -62,95 +62,143 @@ async function fetchGroupCards(groups, fetchJson) {
   return rows.filter(card => position.has(card.canonicalId || card.id)).sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id));
 }
 
-// 回傳形狀同 search_cards_ranked，後面的組卡流程不用分兩種。
-const asRanked = (cards, groups, matchedBy, matchedSeries = 0) => ({ matchedBy, matchedSeries, matchCount: groups.length, groupCount: groups.length, cards });
+// 回傳形狀同 search_cards_ranked，後面的組卡流程不用分兩種。shown：每張卡要顯示哪一筆印刷（排序用的就是那一筆）。
+const asRanked = (cards, groups, page, matchedBy, matchedSeries = 0) => ({ matchedBy, matchedSeries, matchCount: groups.length, groupCount: groups.length, cards, shown: new Map(page.map(group => [group.id, group.printingId])) });
 
-async function seriesSearchPage({ fetchJson, remember, seriesRows, region, rarityValues, sort = '', limit, offset, ranked = null }) {
-  const ids = seriesRows.map(row => row.id), order = new Map(ids.map((id, index) => [id, index]));
-  const rows = await remember(`search-series:${region}|${ids.join(',')}`, async () => {
-    const out = [];
-    for (let page = 0; page < KEY_PAGES_MAX; page++) {
-      const batch = await fetchJson(`/tcg_printings?${new URLSearchParams({ select: SERIES_KEY_SELECT, series_id: `in.(${quoted(ids)})`, ...(region === 'ALL' ? {} : { region: `eq.${region}` }), order: 'local_card_number.asc,card_id.asc,id.asc', limit: String(KEY_PAGE_ROWS), offset: String(page * KEY_PAGE_ROWS) })}`) || [];
-      out.push(...batch.map(({ card, localCardNumber, ...row }) => ({ ...row, number: localCardNumber, canonicalId: card?.canonicalId || null, game: card?.game || null })));
-      if (batch.length < KEY_PAGE_ROWS) break;
+// 卡牆的卡號、稀有度、系列、版本與點開的印刷都指向 printingId，其他印刷留在後面給版本切換。
+export function showPrinting(card, printingId) {
+  const shown = printingId == null ? null : card.printings.find(p => String(p.id) === String(printingId));
+  if (!shown) return;
+  Object.assign(card, { printings: [shown, ...card.printings.filter(p => p !== shown)], referencePrintingId: shown.id, referenceRegion: shown.region, region: shown.region, language: shown.language, seriesId: shown.seriesId || card.seriesId, rarity: shown.rarity || shown.rarityCode || card.rarity });
+  // 遊戲王的 officialCardNumber 是卡片密碼，圖用快取卡圖，都不隨印刷改。
+  if (card.game === 'yugioh') return;
+  card.officialCardNumber = shown.localCardNumber || card.officialCardNumber;
+  if (browseHasUsableImage(shown)) card.imageUrl = shown.imageUrl;
+}
+
+// 系列的印刷名單。照系列排，超過上限時去掉最後那個沒讀完的系列；只有一個系列就讀到完，尾端的大獎才不會被切掉。
+async function seriesKeys({ fetchJson, remember, seriesRows, region }) {
+  const listed = seriesRows.slice(0, SERIES_MAX), ids = listed.map(row => row.id), order = new Map(ids.map((id, index) => [id, index]));
+  const { rows, shown } = await remember(`search-series:${region}|${ids.join(',')}`, async () => {
+    const read = (limit, offset) => fetchJson(`/tcg_printings?${new URLSearchParams({ select: SERIES_KEY_SELECT, series_id: `in.(${quoted(ids)})`, ...(region === 'ALL' ? {} : { region: `eq.${region}` }), order: 'series_id.asc,local_card_number.asc,card_id.asc,id.asc', limit: String(limit), offset: String(offset) })}`);
+    let rows = [], more = true;
+    while (more && (rows.length < KEY_PAGES_MAX * KEY_PAGE_ROWS || rows[0].seriesId === rows.at(-1).seriesId)) {
+      const batch = await read(KEY_PAGE_ROWS, rows.length) || [];
+      rows.push(...batch.map(({ card, localCardNumber, rarityCode, ...row }) => ({ ...row, rarity: row.rarity || rarityCode, rarityCode, number: localCardNumber, canonicalId: card?.canonicalId || null, game: card?.game || null })));
+      more = batch.length === KEY_PAGE_ROWS;
     }
-    return out.sort((a, b) => order.get(a.seriesId) - order.get(b.seriesId));
+    const cut = more && (await read(1, rows.length) || []).length > 0;
+    if (cut) { const last = rows.at(-1).seriesId; rows = rows.filter(row => row.seriesId !== last); }
+    rows.sort((a, b) => order.get(a.seriesId) - order.get(b.seriesId));
+    return { rows, shown: cut ? new Set(rows.map(row => row.seriesId)).size : listed.length };
   });
-  const groups = sortSearchGroups(groupKeys(rows.filter(row => printingMatchesRarity(row, rarityValues))), sort), page = groups.slice(offset, offset + limit);
-  // 沒指定排序的第一頁，排名查詢回的就是同一批卡：直接用，只補正確的總數，不再抓一次。
-  const known = [...new Set((ranked?.cards || []).map(card => card.canonicalId || card.id))];
-  const cards = known.length && known.length === page.length && known.every((id, index) => id === page[index].id) ? ranked.cards.map(({ hit, ...card }) => card) : await fetchGroupCards(page, fetchJson);
-  return asRanked(cards.map(card => ({ ...card, matchRank: 3 })), groups, 'series', seriesRows.length);
+  return { rows, limited: shown < seriesRows.length ? { shown, matched: seriesRows.length } : null };
 }
 
-// 搜卡名又指定排序：search_card_sort_keys 用和排名查詢相同的名稱條件，只回排序要的欄位。名單太長（被截斷）時回 null，照原本流程走。
-async function nameKeys({ fetchJson, remember, patterns, region, rarityValues }) {
-  const rows = await remember(`search-keys:${region}|${rarityValues.join(',')}|${patterns.join('|')}`, async () => {
-    const list = await fetchJson('/rpc/search_card_sort_keys', { method: 'POST', body: JSON.stringify({ p_patterns: patterns, p_region: region === 'ALL' ? null : region, p_rarities: rarityValues.length ? rarityValues : null }) });
-    return Array.isArray(list) ? list : [];
-  });
-  return rows.length < NAME_KEYS_MAX ? rows : null;
-}
-
-// 兩個資料庫都有卡名命中時，把兩份名單合起來排，再各自抓這一頁的卡；只有一邊有、或任一邊拿不到名單時回 null，照原本「主庫排完接第二庫」走。
-// keys(db) 回名單；cards(db, groups) 回 searchCatalogDatabaseIn 的結果。
-export async function sortAcrossDatabases({ databases, keys, cards, sort, limit, offset }) {
-  let lists;
-  try { lists = await Promise.all(databases.map(keys)); } catch (error) { console.error('search sort keys across databases failed', error?.message || error); return null; }
-  if (lists.some(list => !list?.length)) return null;
-  const groups = sortSearchGroups(groupKeys(lists.flatMap((list, index) => list.map(row => ({ ...row, db: databases[index] })))), sort), page = groups.slice(offset, offset + limit);
-  const position = new Map(page.map((group, index) => [group.id, index]));
-  const answers = await Promise.all(databases.map(db => { const own = page.filter(group => group.db === db); return own.length ? cards(db, own) : null; }));
-  const found = answers.filter(Boolean), out = found.flatMap(answer => answer.cards);
-  return { ...(found[0] || { cards: [], searched: true, timings: {}, matchedSeries: 0, candidateLimit: 0, resultLimit: limit }), cards: out.sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id)), candidateCount: groups.length, mayHaveMore: offset + page.length < groups.length, total: groups.length, paged: true, sorted: true };
-}
-
-// 已經抓回來的卡：照畫面會顯示的那個版本排序。
+// 已經抓回來的卡：每張卡挑一筆符合條件的印刷，挑法和 search_card_sort_keys、canonicalizeCatalog 相同（版本順序、有圖、日期新、id 小）。
 function cardGroups(cards, { region, rarityValues }) {
-  const shown = card => (card.printings || []).find(p => (region === 'ALL' || p.region === region) && printingMatchesRarity(p, rarityValues));
-  return groupKeys(cards.map(card => { const p = shown(card); return { cardId: card.id, canonicalId: card.canonicalId, game: card.game, rarity: p?.rarity || card.rarity, number: card.officialCardNumber || p?.localCardNumber, releaseDate: p?.releaseDate }; }));
+  const byGroup = new Map();
+  for (const card of cards) { const id = card.canonicalId || card.id; byGroup.set(id, [...(byGroup.get(id) || []), card]); }
+  return groupKeys([...byGroup.values()].map(([card, ...rest]) => {
+    const p = [card, ...rest].flatMap(item => (item.printings || []).map(printing => ({ ...printing, cardId: printing.cardId || item.id })))
+      .filter(printing => (region === 'ALL' || printing.region === region) && printingMatchesRarity(printing, rarityValues))
+      .sort((a, b) => comparePrintings(a, b) || (a.id < b.id ? -1 : 1))[0];
+    return { cardId: card.canonicalId && p ? p.cardId : card.id, canonicalId: card.canonicalId, printingId: p?.id, game: card.game, rarity: p?.rarity || p?.rarityCode || card.rarity, number: p?.localCardNumber || card.officialCardNumber, releaseDate: p?.releaseDate };
+  }));
 }
 export function sortSearchCards(cards, sort, filters) {
   const position = new Map(sortSearchGroups(cardGroups(cards, filters), sort).map((group, index) => [group.id, index]));
   return [...cards].sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id));
 }
 
-// 排名查詢的前後各一步。before：不必跑排名查詢就答得出來（後續頁的系列、有排序的卡名）；after：把系列命中補成完整系列，或把 100 組以內的結果排好。
-// 兩步都回 null 就照原本流程。keysMissing：排序函式還沒套用（或失敗）時，五分鐘內不再試。
-export function searchPager({ fetchJson, remember, catalogSeries, accept, terms, patterns, region, rarityValues, sort = '', match = '', limit, offset, keysMissing, db, keyed = null, now = Date.now }) {
-  const seriesRows = matchSeriesRows(catalogSeries, terms, { region, accept }), page = { fetchJson, remember, region, rarityValues, sort, limit, offset };
+// 指定排序的搜尋。先確認每個資料庫的名單都完整，才合起來排、切頁；任一邊不完整就回 sorted:false，由呼叫端整段改走不排序的分頁，
+// 不能把排過的一頁當成沒排的送出去（下一頁會接不上）。failed：暫時失敗，這次的結果不能進快取。seeds：已經問到的排名結果，退路直接用，不再問一次。
+// list(db) 回 searchPager.list 的結果；cards(db, groups) 回 searchCatalogDatabaseIn 的結果。
+export async function sortAcrossDatabases({ databases, list, cards, sort, limit, offset }) {
+  const lists = [], seeds = {};
+  const stop = () => ({ sorted: false, failed: lists.some(found => found.state === 'failed'), seeds });
+  for (const db of databases) {
+    const found = await list(db);
+    lists.push(found);
+    if (found.ranked) seeds[db] = found.ranked;
+    if (found.state !== 'whole') return stop();
+  }
+  const groups = sortSearchGroups(groupKeys(lists.flatMap((found, index) => found.rows.map(row => ({ ...row, db: databases[index] })))), sort), page = groups.slice(offset, offset + limit);
+  const position = new Map(page.map((group, index) => [group.id, index]));
+  let answers;
+  try { answers = await Promise.all(databases.map(db => { const own = page.filter(group => group.db === db); return own.length ? cards(db, own) : null; })); }
+  catch (error) { console.error('search sorted page failed; showing the unsorted page', error?.message || error); return { sorted: false, failed: true, seeds }; }
+  const found = answers.filter(Boolean), out = found.flatMap(answer => answer.cards);
+  // 主庫有命中時，「搜系列」照主庫算（與不排序的分頁相同）。
+  const matchedSeries = (lists.find(item => item.rows.length) || {}).matchedSeries || 0;
+  return { ...(found[0] || { timings: {}, candidateLimit: 0, resultLimit: limit }), searched: true, matchedSeries, cards: out.sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id)), candidateCount: groups.length, mayHaveMore: offset + page.length < groups.length, total: groups.length, paged: true, sorted: true };
+}
+
+// 從前 100 組的排名結果切出這一頁；不夠切就回 null。
+export function sliceRanked(ranked, offset, limit) {
+  const ids = [...new Set((ranked?.cards || []).map(card => card.canonicalId || card.id))];
+  if (!ranked || (offset + limit > ids.length && ids.length < Number(ranked.groupCount))) return null;
+  const wanted = new Set(ids.slice(offset, offset + limit));
+  return { ...ranked, cards: ranked.cards.filter(card => wanted.has(card.canonicalId || card.id)) };
+}
+
+// before：不必跑排名查詢就答得出來的（後續頁的系列、已排好的一頁）；after：把系列命中補成完整系列。兩步都回 null 就照原本流程。
+// list：排序要用的完整名單。keysDown：排序函式還沒套用（missing）或暫時失敗（failed）時先不再試。
+export function searchPager({ fetchJson, remember, catalogSeries, accept, terms, patterns, region, rarityValues, match = '', limit, offset, keysDown, db, keyed = null, now = Date.now }) {
+  const seriesRows = matchSeriesRows(catalogSeries, terms, { region, accept }), filters = { region, rarityValues };
+  const seriesList = async () => { const { rows, limited } = await seriesKeys({ fetchJson, remember, seriesRows, region }); return { rows: rows.filter(row => printingMatchesRarity(row, rarityValues)), limited }; };
   const series = async ranked => {
-    try { return { ...await seriesSearchPage({ ...page, seriesRows, ranked: sort ? null : ranked }), sorted: Boolean(sort) }; }
-    catch (error) { pager.failed = true; console.error('search full series failed; using the ranked page', error?.message || error); return null; }
+    try {
+      const { rows, limited } = await seriesList(), groups = groupKeys(rows), page = groups.slice(offset, offset + limit);
+      // 第一頁排名查詢回的常常就是同一批卡：直接用，不再抓一次。
+      const known = [...new Set((ranked?.cards || []).map(card => card.canonicalId || card.id))];
+      const cards = known.length && known.length === page.length && known.every((id, index) => id === page[index].id) ? ranked.cards.map(({ hit, ...card }) => card) : await fetchGroupCards(page, fetchJson);
+      return { ...asRanked(cards.map(card => ({ ...card, matchRank: 3 })), groups, page, 'series', seriesRows.length), limited };
+    } catch (error) { pager.failed = true; console.error('search full series failed; using the ranked page', error?.message || error); return null; }
+  };
+  // search_card_sort_keys 用和排名查詢相同的名稱條件，只回排序要的欄位。
+  const nameList = async () => {
+    if (now() < (keysDown[db]?.until || 0)) return { state: keysDown[db].state };
+    try {
+      const rows = await remember(`search-keys:${region}|${rarityValues.join(',')}|${patterns.join('|')}`, async () => {
+        const list = await fetchJson('/rpc/search_card_sort_keys', { method: 'POST', body: JSON.stringify({ p_patterns: patterns, p_region: region === 'ALL' ? null : region, p_rarities: rarityValues.length ? rarityValues : null }) });
+        if (!Array.isArray(list)) throw new Error('SORT_KEYS_SHAPE');
+        return list;
+      });
+      return rows.length > NAME_KEYS_MAX ? { state: 'over' } : { state: 'whole', rows };
+    } catch (error) {
+      const missing = /PGRST202|SUPABASE_404/.test(error?.message || '');
+      if (error?.code !== 'SEARCH_BUDGET_EXCEEDED') keysDown[db] = { until: now() + (missing ? 300000 : 60000), state: missing ? 'missing' : 'failed' };
+      console.error('search sort keys failed; keeping the relevance order', error?.message || error);
+      return { state: missing ? 'missing' : 'failed' };
+    }
+  };
+  const bySeries = async ranked => {
+    try { const { rows, limited } = await seriesList(); return { state: limited ? 'over' : 'whole', rows, matchedSeries: seriesRows.length, ranked }; }
+    catch (error) { console.error('search full series failed; not sorting', error?.message || error); return { state: 'failed', ranked }; }
   };
   const pager = {
     failed: false,
-    // 要自己排序時得先拿到全部（最多 100 組）；ask 是排名查詢該要的範圍。
-    ask: sort ? { limit: 100, offset: 0 } : { limit, offset },
     async before() {
-      if (match === 'series' && seriesRows.length) { const full = await series(null); if (full) return full; }
-      if (keyed) return { ...asRanked(await fetchGroupCards(keyed, fetchJson), keyed, 'name'), sorted: true };
-      const rows = await pager.keys();
-      if (!rows?.length) return null;
-      const groups = sortSearchGroups(groupKeys(rows), sort);
-      return { ...asRanked(await fetchGroupCards(groups.slice(offset, offset + limit), fetchJson), groups, 'name'), sorted: true };
+      if (keyed) return asRanked(await fetchGroupCards(keyed, fetchJson), keyed, keyed, 'name');
+      return match === 'series' && seriesRows.length ? series(null) : null;
     },
-    // 沒指定排序、函式還沒套用、失敗或名單太長：null。
-    async keys() {
-      if (!sort || now() < keysMissing[db]) return null;
-      try { return await nameKeys({ ...page, patterns }); }
-      catch (error) { keysMissing[db] = now() + 300000; console.error('search sort keys failed; sorting only small results', error?.message || error); return null; }
-    },
-    // filtered：ranked 已照版本、稀有度篩過（四參數的舊函式沒有，不能拿來切頁）。
-    async after(ranked, filtered) {
-      if (ranked.matchedBy === 'series' && seriesRows.length) { const full = await series(ranked); if (full) return full; }
-      if (!sort || !filtered) return null;
-      const groups = cardGroups(ranked.cards, page);
-      // 系列命中走到這裡代表拿不到完整名單，手上的可能被截斷過，不能當成全部。
-      const whole = Number(ranked.groupCount) <= groups.length && ranked.matchedBy !== 'series', wanted = new Map((whole ? sortSearchGroups(groups, sort) : groups).slice(offset, offset + limit).map((group, index) => [group.id, index]));
-      // 超過 100 組又沒有排序函式：前 100 組內照原順序切頁，之後的頁由呼叫端重問。
-      if (!whole && offset + limit > groups.length) return null;
-      return { ...ranked, sorted: whole, cards: ranked.cards.filter(card => wanted.has(card.canonicalId || card.id)).sort((a, b) => wanted.get(a.canonicalId || a.id) - wanted.get(b.canonicalId || b.id)) };
+    after: ranked => (ranked.matchedBy === 'series' && seriesRows.length ? series(ranked) : null),
+    // 先問排名查詢（和不排序時同一次查詢）：100 組以內手上就是全部；超過 3,000 組或單字不再問名單。後續頁已知排得了，直接拿名單。
+    async list(askRanked) {
+      const own = found => (found.rows ? { ...found, rows: found.rows.filter(row => accept(row.cardId)) } : found);
+      if (match === 'series' && db === 'main' && seriesRows.length) return own(await bySeries());
+      const single = patterns.some(pattern => /^%[^%_\\]%$/u.test(pattern));
+      const early = offset && !single ? await nameList() : null;
+      if (early?.state === 'over' || early?.rows?.length) return own(early);
+      const ranked = await askRanked({ limit: 100, offset: 0 });
+      if (!ranked) return { state: 'failed' };
+      if (ranked.matchedBy === 'series') return seriesRows.length ? own(await bySeries(ranked)) : { state: 'over', ranked };
+      const rows = cardGroups(ranked.cards, filters), count = Number(ranked.groupCount), byText = ranked.matchedBy === 'text';
+      // 全文比對在資料庫裡每個詞只取 100 張，滿了就可能不完整。
+      if (count <= rows.length && !(byText && Number(ranked.matchCount) >= 100)) return own({ state: 'whole', rows, ranked });
+      if (single || byText || count > NAME_KEYS_MAX) return { state: 'over', ranked };
+      return { ...own(early || await nameList()), ranked };
     }
   };
   return pager;

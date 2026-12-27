@@ -146,7 +146,7 @@ test('只輸入稀有度但資料庫沒有這支 RPC（還沒套用 migration）
 test('零結果的錯字建議：meta.suggestion 帶最相似的卡名，只在零結果時才問，並帶版本條件',async()=>{
   await withApp({ranked:body=>answer(body.p_patterns.includes('%莉莉艾的決心%')?[card('c1','莉莉艾的決心')]:[]),suggest:body=>body.p_q==='莉莉艾的決必'?'莉莉艾的決心':null},async({search,calls})=>{
     const typo=await search('莉莉艾的決必');
-    assert.deepEqual(typo.body.meta.suggestion,{q:'莉莉艾的決心',reason:'相近的卡名'});
+    assert.deepEqual(typo.body.meta.suggestion,{q:'莉莉艾的決心',reason:'similar-name'});
     assert.deepEqual([typo.body.meta.total,calls.search_name_suggestion[0].p_q,calls.search_name_suggestion[0].p_region],[0,'莉莉艾的決必',null]);
     await search('莉莉艾的決必 台版');
     assert.equal(calls.search_name_suggestion.at(-1).p_region,'TW');

@@ -167,6 +167,24 @@ test('搜尋換稀有度排序由伺服器排全部結果：畫面照伺服器�
   await h.run('search(null,true)');
   assert.equal(calls.at(-1).get('sort'),null,'第一頁沒排成，後面不能突然換順序');
 });
+test('第一頁排過、下一頁排不了：改成不排序從頭取，不把兩種順序接在一起；只列部分系列時寫明範圍',async()=>{
+  const calls=[],card=id=>({id,game:'pokemon',nameZh:id,rarity:'C',printings:[]});let limited=null;
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),sort=params.get('sort')||'';calls.push(params);
+    return{ok:true,json:async()=>({data:(sort&&!offset?['d','c']:offset?['c','d']:['a','b']).map(card),meta:{total:4,offset,limit:2,hasMore:!offset,...(sort&&!offset?{sort}:{}),...(limited?{limited}:{})}})};
+  });
+  h.run("game='all';cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='rarity-desc';cardFilters.sortChosen=true;$('q').value='星河'");
+  await h.run('search()');
+  await h.run('search(null,true)');
+  assert.deepEqual(calls.map(p=>[p.get('offset'),p.get('sort')]),[[null,'rarity-desc'],['2','rarity-desc'],[null,null]]);
+  assert.equal(h.run('currentCardRows.map(c=>c.id).join()'),'a,b');
+  await h.run('search(null,true)');
+  assert.deepEqual([calls.at(-1).get('offset'),calls.at(-1).get('sort'),h.run('currentCardRows.map(c=>c.id).join()')],['2',null,'a,b,c,d']);
+  assert.doesNotMatch(h.node('cardsMeta').textContent,/只列前/);
+  limited={shown:12,matched:13};
+  await h.run('search()');
+  assert.match(h.node('cardsMeta').textContent,/只列前/);
+});
 test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡都有一致的先後',async()=>{
   const h=harness();h.context.rankings=JSON.parse(await readFile(new URL('../data/rarity-rankings.json',import.meta.url),'utf8'));
   h.run("game='all';rarityRankings=rankings;cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='rarity-desc'");
@@ -178,7 +196,7 @@ test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡�
   assert.equal(h.run("filteredCards(rows).filter(c=>c.game==='pokemon').map(c=>c.rarity).join()"),'MUR,SAR,SR,AR,RR,C');
 });
 test('搜尋結果頂部的「你可能要找」與「看完整系列」；新的搜尋開始就收起',async()=>{
-  const h=harness(async url=>({ok:true,json:async()=>(/%E7%85%89/.test(String(url))?{data:[],meta:{total:0,suggestion:{q:'烈獄狂火X'},suggestions:[{q:'烈獄狂火X',reason:'相近的系列名稱',series:{id:'m2',game:'pokemon',region:'TW',officialCode:'M2'}}]}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}})}));
+  const h=harness(async url=>({ok:true,json:async()=>(/%E7%85%89/.test(String(url))?{data:[],meta:{total:0,suggestion:{q:'烈獄狂火X'},suggestions:[{q:'烈獄狂火X',reason:'similar-series',series:{id:'m2',game:'pokemon',region:'TW',officialCode:'M2'}}]}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}})}));
   h.run("game='all';C={games:[],series:[{id:'m2',game:'pokemon',region:'TW',officialCode:'M2',nameZh:'烈獄狂火X'}],cards:[]};window.seriesHref=(g,s,r)=>`/?game=${g}&region=${r}&series=${s}`;$('q').value='煉獄狂火'");
   await h.run('search()');
   const guide=h.node('searchGuide');

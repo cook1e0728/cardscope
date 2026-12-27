@@ -1,7 +1,12 @@
 // 假的 PostgREST：照正式版 search_cards_ranked 的規則回答（系列名命中時只取前 5 個系列、前 100 筆印刷），供搜尋測試與本機畫面實測。
+import { createServer } from 'node:http';
+import { createReadApi } from '../../providers/read-api.mjs';
+import { closeHttpServer, listenOnUsablePort, spawnTestServer } from './test-server.mjs';
+
 const like = pattern => String(pattern).toLowerCase().replace(/^%|%$/g, '').replace(/\\(.)/g, '$1');
 const inValues = text => [...String(text || '').matchAll(/"([^"]*)"/g)].map(match => match[1]);
 const names = card => [card.nameZh, card.nameJa, card.nameEn, card.nameKo, card.officialCardNumber].filter(Boolean).map(value => String(value).toLowerCase());
+const REGIONS = ['JP', 'TW', 'US', 'KR', 'ASIA'];
 const byCode = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 export function makeSeriesCards(series, rarities, { name = '測試卡', prefix = series.id } = {}) {
@@ -14,8 +19,9 @@ export function makeSeriesCards(series, rarities, { name = '測試卡', prefix =
   });
 }
 
+// sortKeys：true 有排序函式、false 還沒套用、'fail' 暫時失敗；seriesKeys：false 讀不到系列名單。測試中途可改 db.mode。
 export function createSearchDb({ series = [], cards = [], sortKeys = true, seriesKeys = true } = {}) {
-  const calls = [];
+  const calls = [], mode = { sortKeys, seriesKeys };
   const printings = cards.flatMap(card => card.printings);
   const cardById = new Map(cards.map(card => [card.id, card]));
   const nameHits = body => cards.filter(card => body.p_patterns.some(pattern => names(card).some(name => name.includes(like(pattern)))));
@@ -41,15 +47,23 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
     calls.push({ path, query: Object.fromEntries(params), body });
     if (path === '/rpc/search_cards_ranked') return [ranked(body)];
     if (path === '/rpc/search_card_sort_keys') {
-      if (!sortKeys) return [{ code: 'PGRST202', message: 'not found' }, 404];
-      return [nameHits(body).flatMap(card => { const p = card.printings.find(row => allowed(row, body)); return p ? [{ cardId: card.id, canonicalId: card.canonicalId, game: card.game, rarity: p.rarity, number: p.localCardNumber, releaseDate: p.releaseDate }] : []; })];
+      if (mode.sortKeys === 'fail') return [{ message: 'boom' }, 500];
+      if (!mode.sortKeys) return [{ code: 'PGRST202', message: 'not found' }, 404];
+      const groups = new Map();
+      for (const card of nameHits(body)) if (!groups.has(card.canonicalId || card.id)) groups.set(card.canonicalId || card.id, card);
+      return [[...groups].flatMap(([id, card]) => {
+        const p = printings.filter(row => (cardById.get(row.cardId).canonicalId || row.cardId) === id && allowed(row, body))
+          .sort((a, b) => REGIONS.indexOf(a.region) - REGIONS.indexOf(b.region) || Boolean(b.imageUrl) - Boolean(a.imageUrl) || byCode(b.releaseDate || '', a.releaseDate || '') || byCode(a.id, b.id))[0];
+        return p ? [{ cardId: p.cardId, canonicalId: card.canonicalId, printingId: p.id, game: card.game, rarity: p.rarity, number: p.localCardNumber, releaseDate: p.releaseDate }] : [];
+      }).slice(0, 3001)];
     }
     if (path === '/tcg_series') return [String(params.get('offset') || '0') === '0' && !params.get('or') ? series : []];
-    if (path === '/tcg_printings' && !seriesKeys) return [{ message: 'boom' }, 500];
+    if (path === '/tcg_printings' && !mode.seriesKeys) return [{ message: 'boom' }, 500];
     if (path === '/tcg_printings' && params.get('series_id')) {
       const ids = new Set(inValues(params.get('series_id'))), offset = Number(params.get('offset')) || 0, region = String(params.get('region') || '').replace('eq.', '');
-      const rows = printings.filter(p => ids.has(p.seriesId) && (!region || p.region === region)).sort((a, b) => byCode(a.localCardNumber, b.localCardNumber) || byCode(a.cardId, b.cardId));
-      return [rows.slice(offset, offset + (Number(params.get('limit')) || 1000)).map(p => ({ ...p, card: { canonicalId: cardById.get(p.cardId).canonicalId, game: cardById.get(p.cardId).game } }))];
+      const columns = String(params.get('order') || '').split(',').map(part => ({ 'series_id.asc': 'seriesId', 'local_card_number.asc': 'localCardNumber', 'card_id.asc': 'cardId', 'id.asc': 'id' })[part]).filter(Boolean);
+      const rows = printings.filter(p => ids.has(p.seriesId) && (!region || p.region === region)).sort((a, b) => columns.reduce((diff, key) => diff || byCode(a[key], b[key]), 0));
+      return [rows.slice(offset, offset + Math.min(Number(params.get('limit')) || 1000, 1000)).map(p => ({ ...p, printingId: p.id, card: { canonicalId: cardById.get(p.cardId).canonicalId, game: cardById.get(p.cardId).game } }))];
     }
     if (path === '/tcg_cards' && (params.get('or') || params.get('id') || params.get('canonical_id'))) {
       const wanted = new Set(inValues([params.get('or'), params.get('id'), params.get('canonical_id')].join(',')));
@@ -58,5 +72,41 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
     if (path === '/rpc/search_name_suggestion') return [null];
     return [[]];
   }
-  return { answer, calls, count: path => calls.filter(call => call.path === path).length };
+  return { answer, calls, mode, count: path => calls.filter(call => call.path === path).length };
+}
+
+// 同一組測試分別走 Worker（createReadApi）與 server.mjs。run(search, main, second, edge)；edge 是邊緣快取收到的網址（只有 Worker）。
+export async function viaWorker(run, { main, second }) {
+  const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: 'https://second.test', SUPABASE2_SERVICE_KEY: 'x' } : {}) }, edge = [];
+  const fetchFn = async (url, init = {}) => {
+    const target = new URL(url), [payload, status = 200] = (target.host === 'second.test' ? second : main).answer(target.pathname.replace('/rest/v1', ''), target.searchParams, init.body ? JSON.parse(init.body) : null);
+    return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+  };
+  const api = createReadApi({ env, fetchFn, edgeCache: { match: async () => undefined, put: async request => { edge.push(request.url); } } });
+  await run(async params => { const url = new URL(`https://x.test/api/search?${new URLSearchParams(params)}`), pending = []; const body = await (await api.handle('search', new Request(url), url, { waitUntil: work => pending.push(work) }, env)).json(); await Promise.all(pending); return body; }, main, second, edge);
+}
+export async function viaServer(run, { main, second }) {
+  const mocks = [main, second].filter(Boolean).map(db => createServer((req, res) => {
+    const url = new URL(req.url, 'http://mock'), chunks = [];
+    req.on('data', chunk => chunks.push(chunk));
+    req.on('end', () => { const text = Buffer.concat(chunks).toString('utf8'), [payload, status = 200] = db.answer(url.pathname.replace('/rest/v1', ''), url.searchParams, text ? JSON.parse(text) : null); res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(payload)); });
+  }));
+  let started;
+  try {
+    const ports = await Promise.all(mocks.map(mock => listenOnUsablePort(mock)));
+    started = await spawnTestServer({ label: 'search server', env: { SUPABASE_URL: `http://127.0.0.1:${ports[0]}`, SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: `http://127.0.0.1:${ports[1]}`, SUPABASE2_SERVICE_KEY: 'x' } : {}) } });
+    await run(async params => (await fetch(`${started.baseUrl}/api/search?${new URLSearchParams(params)}`)).json(), main, second);
+  } finally { await started?.stop(); await Promise.all(mocks.map(closeHttpServer)); }
+}
+// 照前端的規則翻完每一頁：match、sort 只在第一頁回報過才帶；帶了排序卻收到沒排的頁，改成不排序從第一頁重取。
+export async function readAllPages(search, params, onPage = () => {}) {
+  let ids = [], cards = [], first = null, meta;
+  for (let offset = 0; ; offset += 48) {
+    const body = await search({ q: params.q, ...(params.region ? { region: params.region } : {}), limit: '48', offset: String(offset), ...(offset ? { ...(first.sort ? { sort: first.sort } : {}), ...(first.match === 'database-series' ? { match: 'series' } : {}) } : params.sort ? { sort: params.sort } : {}) });
+    meta = body.meta;
+    if (offset && first.sort && meta.sort !== first.sort) return { ...await readAllPages(search, { ...params, sort: '' }), restarted: true };
+    first ||= meta; cards.push(...body.data); ids.push(...body.data.map(card => card.id));
+    await onPage(offset, body);
+    if (!meta.hasMore) return { ids, cards, first, meta };
+  }
 }

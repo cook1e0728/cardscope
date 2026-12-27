@@ -23,7 +23,7 @@ import { cacheYugiohImages, yugiohImageStatus } from './providers/image-cache.mj
 import { relatedForCard, resolveCardForRelated } from './providers/card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './providers/search-aliases.mjs';
 import { didYouMean } from './providers/search-did-you-mean.mjs';
-import { SEARCH_SORTS, searchPager, seriesLinksFor, sortAcrossDatabases, sortSearchCards } from './providers/search-sort.mjs';
+import { SEARCH_SORTS, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortAcrossDatabases, sortSearchCards } from './providers/search-sort.mjs';
 import { anniversaryTerms, buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestLike, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './providers/search-query.mjs';
 import { normalizeProduct } from './providers/products.mjs';
 import { PACK_PRIZE_GAMES, PACK_PRIZE_LIMIT, PACK_PRIZE_WINDOW_DAYS, SERIES_HIT_FETCH, SERIES_HIT_PER_GAME, buildSeriesHits, prizeCards, prizeGameEntry, prizeRow, prizeSeriesCandidates } from './providers/pack-prizes.mjs';
@@ -905,7 +905,7 @@ function rememberSearch(key,body){searchCache.delete(key);searchCache.set(key,{a
 // search_cards_ranked(..., p_offset, p_rarities) (migration 20261019090000) pages, filters by rarity and returns matchRank; while it is missing the four-argument version answers (first page only) and this is not retried for five minutes.
 // search_cards_ranked(..., p_series_ids) (migration 20261121000000) intersects target series with card features in SQL; while missing, falls back to bounded PostgREST intersection.
 // 稀有度 RPC 兩庫各記一份：第二庫還沒有 search_cards_by_rarity 時，不能連主庫的稀有度搜尋一起停掉。
-let rankedPageMissingUntil=0,rankedSeriesMissingUntil=0,numberRpcMissingUntil=0,numberRpcSlowUntil=0;const rankedRarityMissingUntil={main:0,ip2:0},sortKeysMissingUntil={main:0,ip2:0};
+let rankedPageMissingUntil=0,rankedSeriesMissingUntil=0,numberRpcMissingUntil=0,numberRpcSlowUntil=0;const rankedRarityMissingUntil={main:0,ip2:0},sortKeysDown={};
 // A search that found nothing is retried with the database's own spelling when only spaces, middle dots or hyphens differ (日向翔陽 -> 日向 翔陽, OP-17-118 -> OP17-118):
 // search_fold_names (migration 20261023140000) lists names whose folded form contains the folded query; we cut the matching span out of each. Fewer than 3 folded characters has no trigram index, so no retry.
 async function foldedNameSpans(name){
@@ -916,7 +916,7 @@ async function foldedNameSpans(name){
 // Typo help for a search with no result: search_name_suggestion (migration 20261023150000, pg_trgm on the card names) returns the closest name, or NULL when nothing is close. Called only on zero results.
 async function suggestCardName(name,region){
   const query=String(name||'').trim();if(query.length<3)return null;
-  try{const ask=db=>supabaseFetch('/rpc/search_name_suggestion',{db,method:'POST',body:JSON.stringify({p_q:query,p_region:region==='ALL'?null:region})});let value=await ask('main');if(typeof value!=='string'&&secondDbConfigured())value=await withTimeout(ask('ip2'),SECOND_DB_TIMEOUT_MS).catch(()=>null);const text=typeof value==='string'?value.trim():'';return text&&text.toLowerCase()!==query.toLowerCase()?{q:text,reason:'相近的卡名'}:null}
+  try{const ask=db=>supabaseFetch('/rpc/search_name_suggestion',{db,method:'POST',body:JSON.stringify({p_q:query,p_region:region==='ALL'?null:region})});let value=await ask('main');if(typeof value!=='string'&&secondDbConfigured())value=await withTimeout(ask('ip2'),SECOND_DB_TIMEOUT_MS).catch(()=>null);const text=typeof value==='string'?value.trim():'';return text&&text.toLowerCase()!==query.toLowerCase()?{q:text,reason:'similar-name'}:null}
   catch(error){console.error('search name suggestion failed',error.message);return null}
 }
 // Search across both projects: the main project's results come first, exactly as before; the second project fills a page the main one could not
@@ -930,7 +930,7 @@ async function searchCatalogDatabase(rawQuery,region='ALL',limit=SEARCH_RESULT_L
   const withSecond=async(main,secondOptions)=>{
     if(main.cards.length>=limit&&(Number(main.total)>offset+main.cards.length||main.mayHaveMore))return main;
     const mainTotal=main.cards.length?offset+main.cards.length:Number(main.total)||0,secondOffset=Math.max(offset-mainTotal,0);
-    let second;try{second=await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,Math.max(limit-main.cards.length,1),{offset:secondOffset,rarities,sort,...secondOptions})),SECOND_DB_TIMEOUT_MS)}
+    let second;try{second=await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,Math.max(limit-main.cards.length,1),{offset:secondOffset,rarities,...secondOptions})),SECOND_DB_TIMEOUT_MS)}
     catch(error){console.error('second database search failed; main results only',error.message);return {...main,secondFailed:true}}
     if(second.secondFailed)main={...main,secondFailed:true};
     if(!second.cards.length&&!second.total)return main;
@@ -940,25 +940,29 @@ async function searchCatalogDatabase(rawQuery,region='ALL',limit=SEARCH_RESULT_L
     for(const [name,ms] of Object.entries(second.timings||{}))timings[`second-${name}`]=ms;
     // 第二庫是完整卡號命中時排前面，主庫的子字串命中（web1-038 對 B1-38）排後面。
     const added=second.cards.filter(card=>!seen.has(card.id));
-    return {...main,cards:probeOnly?own:second.exactNumber?[...added,...own]:[...own,...added],candidateCount:main.candidateCount+second.candidateCount,mayHaveMore:second.mayHaveMore,/* 主庫有卡名命中時就不算「搜系列」：後面幾頁帶 match=series 會跳過卡名比對 */matchedSeries:main.total?main.matchedSeries:second.matchedSeries,sorted:Boolean(main.total?main.sorted&&!second.total:second.sorted),timings,total:mainTotal-(main.cards.length-own.length)+secondTotal,paged:Boolean(main.cards.length?main.paged:second.paged)};
+    return {...main,cards:probeOnly?own:second.exactNumber?[...added,...own]:[...own,...added],candidateCount:main.candidateCount+second.candidateCount,mayHaveMore:second.mayHaveMore,/* 主庫有卡名命中時就不算「搜系列」：後面幾頁帶 match=series 會跳過卡名比對 */matchedSeries:main.total?main.matchedSeries:second.matchedSeries,...(main.limited||second.limited?{limited:main.limited||second.limited}:{}),timings,total:mainTotal-(main.cards.length-own.length)+secondTotal,paged:Boolean(main.cards.length?main.paged:second.paged)};
   };
   if(scopedSeries.length){
     const mainSeries=scopedSeries.filter(id=>dbForId(id)==='main'),secondSeries=secondDbConfigured()?scopedSeries.filter(id=>dbForId(id)==='ip2'):[];
     if(!mainSeries.length&&!secondSeries.length)return empty();
     if(!mainSeries.length){try{return await withTimeout(withDb('ip2',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:secondSeries,sort})),SECOND_DB_TIMEOUT_MS)}catch(error){console.error('second database scoped search failed',error.message);return {...empty(),secondFailed:true}}}
-    const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:mainSeries,sort}));
+    // 兩庫都有系列時各自排好再相接就不是全部的順序：一律不排。
+    const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,seriesIds:mainSeries,sort:secondSeries.length?'':sort}));
     return !secondSeries.length||!main.searched?main:withSecond(main,{seriesIds:secondSeries});
   }
-  // 指定排序又兩庫都有命中（例如 Dragon）：合在一起排，不是主庫排完才接第二庫。精確卡號只會有一張，照原本的流程。
-  if(sort&&!match&&!rarityOnly&&secondDbConfigured()&&!(skipPrintingNumber?[]:cardNumberKeys(rawQuery)).length){
-    const ask=(targetDb,options)=>{const work=withDb(targetDb,()=>searchCatalogDatabaseIn(rawQuery,region,limit,{rarities,sort,catalogSeries,...options}));return targetDb==='ip2'?withTimeout(work,SECOND_DB_TIMEOUT_MS):work};
-    try{const both=await sortAcrossDatabases({databases:['main','ip2'],sort,limit,offset,keys:async targetDb=>(await ask(targetDb,{keysOnly:true}))?.filter?.(row=>dbForId(row.cardId)===targetDb),cards:(targetDb,keyed)=>ask(targetDb,{keyed})});if(both)return both}
-    catch(error){console.error('search across databases failed; main results first',error.message)}
+  // 指定排序：兩庫的名單都完整才合起來排；不行就整段改走不排序的分頁。精確卡號只會有幾張，照原本的流程。
+  let failed=false,seeds={};
+  if(sort&&!rarityOnly&&supabaseConfigured()&&!(skipPrintingNumber?[]:cardNumberKeys(rawQuery)).length){
+    const ask=(targetDb,options)=>{const work=withDb(targetDb,()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,match,catalogSeries,...options}));return targetDb==='ip2'?withTimeout(work,SECOND_DB_TIMEOUT_MS):work};
+    const result=await sortAcrossDatabases({databases:secondDbConfigured()?['main','ip2']:['main'],sort,limit,offset,list:targetDb=>ask(targetDb,{listOnly:true}).catch(error=>{if(targetDb==='main')throw error;console.error('second database sort list failed',error.message);return {state:'failed'}}),cards:(targetDb,keyed)=>ask(targetDb,{keyed})});
+    if(result.sorted)return result;
+    ({failed,seeds}=result);
   }
-  const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,rarityOnly,sort,match,catalogSeries}));
-  return !secondDbConfigured()||!main.searched?main:withSecond(main,{rarityOnly,numberLookup:!skipPrintingNumber,match:main.total?'':match,catalogSeries});
+  const main=await withDb('main',()=>searchCatalogDatabaseIn(rawQuery,region,limit,{offset,rarities,rarityOnly,match,catalogSeries,seed:seeds.main}));
+  const answer=!secondDbConfigured()||!main.searched?main:await withSecond(main,{rarityOnly,numberLookup:!skipPrintingNumber,match:main.total?'':match,catalogSeries,seed:seeds.ip2});
+  return failed?{...answer,secondFailed:true}:answer;
 }
-async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT_LIMIT,{offset=0,rarities=[],seriesIds=[],rarityOnly=false,numberLookup=false,sort='',match='',catalogSeries=null,keyed=null,keysOnly=false}={}){
+async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT_LIMIT,{offset=0,rarities=[],seriesIds=[],rarityOnly=false,numberLookup=false,sort='',match='',catalogSeries=null,keyed=null,seed=null,listOnly=false}={}){
   const scopedSeries=[...new Set((seriesIds||[]).map(id=>String(id||'').trim()).filter(Boolean))].slice(0,SEARCH_SERIES_IDS_MAX),hasSeriesScope=scopedSeries.length>0,seriesIdSet=hasSeriesScope?new Set(scopedSeries):null;
   const rarityValues=rarityMatchValues(rarities),filtered=region!=='ALL'||rarityValues.length>0||hasSeriesScope;
   if(!supabaseConfigured())return {cards:[],candidateCount:0,candidateLimit:SEARCH_CANDIDATE_LIMIT,resultLimit:limit,mayHaveMore:false,searched:false};
@@ -1012,21 +1016,22 @@ async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT
   }else{
     // 和排名查詢同時送出；查到就以它為準（子字串比對會把 FLOD-EN093 混進 LOD-EN093）。
     // The paging/filtering version first (every parameter named, nulls included, as PostgREST resolves the function by name); missing or malformed -> the four-argument version, which only knows the first 100 groups.
-    const targetDb=dbScope.getStore()||'main',pager=searchPager({fetchJson:supabaseFetch,remember:(key,loader)=>cachedBrowseRows(`${targetDb}:${key}`,loader),catalogSeries,accept:id=>dbForId(id)===targetDb,terms,patterns,region,rarityValues,sort,match,limit,offset,keysMissing:sortKeysMissingUntil,db:targetDb,keyed}),rankedPage=range=>rankedCall({p_patterns:patterns,p_needles:terms,p_limit:range.limit,p_region:regionArg,p_offset:range.offset,p_rarities:rarityValues.length?rarityValues:null});
-    if(keysOnly)return pager.keys();
+    const targetDb=dbScope.getStore()||'main',pager=searchPager({fetchJson:supabaseFetch,remember:(key,loader)=>cachedBrowseRows(`${targetDb}:${key}`,loader),catalogSeries,accept:id=>dbForId(id)===targetDb,terms,patterns,region,rarityValues,match,limit,offset,keysDown:sortKeysDown,db:targetDb,keyed});
+    const askRanked=async range=>{if(Date.now()<rankedPageMissingUntil)return null;try{const answer=await rankedCall({p_patterns:patterns,p_needles:terms,p_limit:range.limit,p_region:regionArg,p_offset:range.offset,p_rarities:rarityValues.length?rarityValues:null});return rankedShape(answer)?answer:null}catch(error){if(searchTimedOut(error))throw error;if(/PGRST202|SUPABASE_404/.test(error.message))rankedPageMissingUntil=Date.now()+300000;console.error('search ranked page rpc failed; trying the four-argument search_cards_ranked',error.message);return null}};
+    if(listOnly)return pager.list(askRanked);
     const numberPending=exactNumberCards();
     let full=await timed('pager',pager.before());
-    if(!full&&Date.now()>=rankedPageMissingUntil){try{ranked=await rankedPage(pager.ask);paged=rankedShape(ranked)}catch(error){if(searchTimedOut(error))throw error;if(/PGRST202|SUPABASE_404/.test(error.message))rankedPageMissingUntil=Date.now()+300000;console.error('search ranked page rpc failed; trying the four-argument search_cards_ranked',error.message)}}
+    if(!full){ranked=sliceRanked(seed,offset,limit)||await askRanked({limit,offset});paged=Boolean(ranked)}
     if(!full&&!paged){ranked=null;try{ranked=await rankedCall({p_patterns:patterns,p_needles:terms,p_limit:Math.min(offset+limit,SEARCH_PAGE_MAX),p_region:regionArg})}catch(error){if(searchTimedOut(error))throw error;console.error('search ranked rpc failed; trying search_cards_with_siblings',error.message)}}
-    if(!full&&rankedShape(ranked)){full=await timed('pager',pager.after(ranked,paged));if(!full&&paged&&sort)try{ranked=await rankedPage({limit,offset})}catch(error){if(searchTimedOut(error))throw error;console.error('search ranked page retry failed',error.message);ranked=null;paged=false}}
+    if(!full&&rankedShape(ranked))full=await timed('pager',pager.after(ranked));
     if(pager.failed)numberFailed=true;/* 完整系列抓失敗：這次照舊回前 100 組，但不進快取 */
-    if(full){ranked=full;paged=true;sorted=full.sorted}
+    if(full){ranked=full;paged=true}
     viaRanked=Boolean(ranked&&Array.isArray(ranked.cards)&&Number.isFinite(Number(ranked.matchCount)));rankedHits=viaRanked&&ranked.cards.length>0;
     if(!viaRanked){try{rpc=await timed('rpc',supabaseFetch('/rpc/search_cards_with_siblings',{method:'POST',body:JSON.stringify({p_patterns:patterns,p_limit:SEARCH_CANDIDATE_LIMIT})}))}catch(error){if(searchTimedOut(error))throw error;console.error('search rpc failed; using PostgREST queries',error.message)}}
     viaRpc=Boolean(rpc&&Array.isArray(rpc.hits)&&Array.isArray(rpc.siblings));
     cards=rankedHits?ranked.cards.map(({hit,...card})=>card):viaRanked?[]:viaRpc&&rpc.hits.length?rpc.hits:viaRpc?[]:await timed('names',query(['name_zh','name_ja','name_en','name_ko','official_card_number']));matchedSeries=viaRanked&&ranked.matchedBy==='series'&&(rankedHits||paged)?Number(ranked.matchedSeries)||1:0;
     // search_cards_ranked already tried search_text (when it reports matchedBy) and series names (matchedSeries); cards it matched but the region filter removed end the search.
-    const numberCards=await numberPending;if(numberCards.length){cards=numberCards;exactNumber=true;paged=rankedHits=viaRpc=sorted=false;matchedSeries=0}
+    const numberCards=await numberPending;if(numberCards.length){cards=numberCards;exactNumber=true;paged=rankedHits=viaRpc=false;matchedSeries=0}
     const rankedMatched=viaRanked&&Number(ranked.matchCount)>0;if(!cards?.length&&!(viaRanked&&'matchedBy' in ranked))cards=await timed('text',query(['search_text']));
     // No card matched by name or text: fall back to series names/codes (e.g. 「ナイトワンダラー」, "SV6a") and list that series' cards in card-number order.
     if(!cards?.length&&!rankedMatched&&!(viaRanked&&'matchedSeries' in ranked)){const seriesFilters=[];for(const term of terms)for(const column of ['name_zh','name_ja','name_en','name_ko','official_code'])seriesFilters.push(`${column}.ilike.${postgrestPattern(term)}`);const series=await supabaseFetch(`/tcg_series?${new URLSearchParams({select:'id',or:`(${seriesFilters.join(',')})`,limit:'5'})}`);if(series?.length){matchedSeries=series.length;const sIds=series.map(s=>`"${String(s.id).replaceAll('"','')}"`).join(','),rows=await supabaseFetch(`/tcg_printings?${new URLSearchParams({select:'cardId:card_id',series_id:`in.(${sIds})`,order:'series_id.asc,local_card_number.asc,card_id.asc',limit:String(SEARCH_CANDIDATE_LIMIT)})}`),cardIds=[...new Set((rows||[]).map(r=>r.cardId))];if(cardIds.length){const order=new Map(cardIds.map((id,index)=>[id,index]));cards=(await cardsFetch({id:`in.(${cardIds.map(id=>`"${String(id).replaceAll('"','')}"`).join(',')})`,limit:String(SEARCH_CANDIDATE_LIMIT)})||[]).sort((a,b)=>(order.get(a.id)??SEARCH_CANDIDATE_LIMIT)-(order.get(b.id)??SEARCH_CANDIDATE_LIMIT))}}}
@@ -1043,13 +1048,14 @@ async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT
   const canonicalCards=canonicalizeCatalog({cards:cards.filter(c=>!filtered||byCard.has(c.id)).map(c=>({...c,printings:byCard.get(c.id)||[],region:byCard.get(c.id)?.[0]?.region||null,language:byCard.get(c.id)?.[0]?.language||null,...cardImageFields(c,byCard.get(c.id))}))}).cards;
   // 版本篩選濾掉的同作品層卡（例如日版 M6a SAR 的台版）：圖留給卡牆在本卡沒圖時改用，與系列瀏覽的 fallbackImageUrls 一致
   const siblingUrls=new Map();if(filtered)for(const c of cards){const url=byCard.has(c.id)?null:cardImageFields(c,c.printings).imageUrl,key=c.canonicalId||c.id;if(url){const list=siblingUrls.get(key)||[];if(!list.includes(url))list.push(url);siblingUrls.set(key,list)}}
+  if(paged&&ranked.shown)for(const card of canonicalCards)showPrinting(card,ranked.shown.get(card.canonicalId||card.id));
   for(const card of canonicalCards){const urls=siblingUrls.get(card.canonicalId||card.id);if(urls?.length)card.fallbackImageUrls=urls.slice(0,3)}
   // Paged answers are already one page in the database's order; older paths slice here. total is the real number of canonical cards (paged), a lower bound otherwise.
   // 系列內搜尋的退路已把整個系列拿在手上（沒有碰到筆數上限），直接排。
   const wholeSeries=Boolean(sort)&&hasSeriesScope&&!paged&&scopeWhole;if(wholeSeries)sorted=true;
   const page=paged?canonicalCards.slice(0,limit):(wholeSeries?sortSearchCards(canonicalCards,sort,{region,rarityValues}):canonicalCards).slice(offset,offset+limit),total=paged?Math.max(Number(ranked.groupCount)||0,offset+page.length):rankedHits&&!rarityValues.length&&!hasSeriesScope?Math.max(Number(ranked.groupCount)||0,page.length):canonicalCards.length;
   // 精確卡號的這一頁已經切好，total 是真的總數（paged）：不再和本地目錄合併。
-  return {cards:page.map(card=>({...card,matchRank:card.matchRank??cardMatchRank(card,needles),...(exactNumber?{exactNumber}:{})})),candidateCount,candidateLimit:SEARCH_CANDIDATE_LIMIT,resultLimit:limit,mayHaveMore:rankedHits?Number(ranked.groupCount)>limit:candidateCount>=SEARCH_CANDIDATE_LIMIT||canonicalCards.length>limit,searched:true,matchedSeries,sorted,timings,total,paged:paged||exactNumber,...(exactNumber?{exactNumber}:{}),...(numberFailed?{secondFailed:true}:{})};
+  return {cards:page.map(card=>({...card,matchRank:card.matchRank??cardMatchRank(card,needles),...(exactNumber?{exactNumber}:{})})),candidateCount,candidateLimit:SEARCH_CANDIDATE_LIMIT,resultLimit:limit,mayHaveMore:rankedHits?Number(ranked.groupCount)>offset+page.length:candidateCount>=SEARCH_CANDIDATE_LIMIT||canonicalCards.length>limit,searched:true,matchedSeries,sorted,...(ranked?.limited?{limited:ranked.limited}:{}),timings,total,paged:paged||exactNumber,...(exactNumber?{exactNumber}:{}),...(numberFailed?{secondFailed:true}:{})};
 }
 
 async function browseCardsByGame(game,limit=60,offset=0,seriesId=''){
@@ -1439,12 +1445,12 @@ const handleRequest=async(req,res)=>{
       let suggestions=[];
       if(!noAlias&&offset===0&&!rarityOnly&&!otherRegion&&!suggestion&&!gameHint&&(total===0||(!suggestOnly&&total<=3&&!data.some(card=>card.matchRank===0)))){suggestions=didYouMean(searchName,{rawQ,seriesIndex,aliasIndex:await loadSearchAliases(),strict:total>0,conditions:Boolean(rarities.length||hasSeriesFeature||parsedQuery.region)});if(total===0)suggestion=suggestions[0]||null}
       // 卡號後面多一個單字母（OP05-001 R：單字母不是稀有度代碼，只會被當成卡名的一部分）：去掉它若有結果就當建議。
-      if(total===0&&!suggestion&&!(hasSeriesFeature||rarities.length||parsed.region)){const trimmed=searchName.replace(/\s+[A-Za-z]$/,'');if(trimmed&&trimmed!==searchName)try{const base=await searchCatalogDatabase(trimmed,regionParam,1,{skipPrintingNumber:true});if(base.cards.length)suggestion={q:trimmed,reason:'去掉結尾的單一字母'}}catch(error){console.error('search suggestion failed',error.message)}}
+      if(total===0&&!suggestion&&!(hasSeriesFeature||rarities.length||parsed.region)){const trimmed=searchName.replace(/\s+[A-Za-z]$/,'');if(trimmed&&trimmed!==searchName)try{const base=await searchCatalogDatabase(trimmed,regionParam,1,{skipPrintingNumber:true});if(base.cards.length)suggestion={q:trimmed,reason:'trim-letter'}}catch(error){console.error('search suggestion failed',error.message)}}
       // Still nothing (typo?): offer the closest card name; an IP name that has no cards of its own (排球少年) is not a typo.
       if(total===0&&!suggestion&&!gameHint&&!otherRegion)suggestion=await suggestCardName(searchName,region);
       if(!suggestOnly&&data.length){const pokemonCards=data.filter(card=>card?.game==='pokemon');if(pokemonCards.length)await attachReferencePrices(pokemonCards,{region:regionParam})}
       const seriesLinks=suggestOnly||rarityOnly||hasSeriesFeature||!hasDatabaseMatches?[]:seriesLinksFor(catalog.series,effectiveQueryTerms,{region,matched:Boolean(database.matchedSeries)});
-      const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(aliasExpanded?{aliasExpanded}:{}),...(otherRegion?{otherRegion}:{}),...(suggestions.length?{suggestions}:{}),...(sort&&total>0&&database.sorted?{sort}:{}),...(seriesLinks.length?{seriesLinks}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed||settled.value.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
+      const searchBody=withPaging({...(matchedAs?{matchedAs}:{}),...(aliasExpanded?{aliasExpanded}:{}),...(otherRegion?{otherRegion}:{}),...(suggestions.length?{suggestions}:{}),...(sort&&total>0&&database.sorted?{sort}:{}),...(seriesLinks.length?{seriesLinks}:{}),...(database.limited&&total>0?{limited:database.limited}:{}),source:hasDatabaseMatches?'supabase-search':catalog.source,architecture:'canonical-card-with-printings',match:hasDatabaseMatches?(database.matchedSeries?'database-series':activeSeries?'database-series+name':exact.length?'exact-name+database-substring':'database-substring'):(exact.length?'exact-name':'substring'),databaseSearch:database.searched?'available':'skipped',searchScope:hasDatabaseMatches?'bounded-database-query':'loaded-catalog-only',candidateCount:database.candidateCount,candidateLimit:database.candidateLimit},data,total,suggestion);const partialSearch=Boolean(database.secondFailed||settled.value.secondFailed);if(!partialSearch)rememberSearch(searchCacheKey,searchBody);return out(200,slimBody(searchBody),{...(partialSearch?{}:SHORT_CACHE),'Server-Timing':timing})
     }catch(error){
       console.error('catalog search failed',error.message);
       const page=pageLocal(exact.length?exact:found);
