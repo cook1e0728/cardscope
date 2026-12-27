@@ -99,7 +99,7 @@ for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
       assert.equal(body.meta.sort, undefined);
       assert.deepEqual(body.meta.limited, { shown: 11, matched: 12 }, '6,012 筆：只列得完 11 個系列');
       assert.equal(body.meta.total, 11 * 501, '列出來的系列都是整個系列');
-      const tail = await search({ q, limit: '48', offset: String(501 - 48), match: 'series' });
+      const tail = await search({ q, limit: '48', offset: String(501 - 48) });
       assert.equal(rarityOf(tail.data.at(-1)), 'SEC', '每個系列的最後一張也列得到');
     }, { main: createSearchDb(many(12, 501)) });
     await via(async search => {
@@ -161,6 +161,51 @@ for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
     }, { main: createSearchDb(setsOf('onepiece', 'SEC', sizes, { idUp })) });
   });
 
+  test(`${label}：主庫剛好翻到第 96、97、100 張，每一頁都帶排序也不漏第二庫`, async () => {
+    for (const count of [96, 97, 100]) for (const fixed of [true, false]) await via(async (search, main, second) => {
+      const all = await readAllPages(search, { q: '星', sort, fixed });
+      const wanted = [main, second].flatMap((_, index) => hits(index ? SECOND_GAME : MAIN_GAME, 'name', index ? 200 : count).cards.map(card => card.id));
+      assert.deepEqual([all.first.sort, all.meta.total], [undefined, count + 200], `${count} fixed=${fixed}`);
+      assert.deepEqual(all.ids, wanted, `${count} fixed=${fixed}：完整 ID 與順序`);
+    }, pair('name', count, 'name', 200));
+  });
+
+  test(`${label}：一對多俗稱（布羅利→ブロリー、Broly）每一頁都查同一組候選`, async () => {
+    const alt = row('dragonball-fw-alt', 'dragonball-fw', '測試系列'), cards = [...makeSeriesCards(alt, Array(4).fill('C'), { name: 'ブロリー', prefix: `${alt.id}-a` }), ...makeSeriesCards(alt, [...Array(99).fill('C'), 'SCR'], { name: 'Broly', prefix: `${alt.id}-b` })];
+    await via(async search => {
+      const plain = await readAllPages(search, { q: '布羅利' }, (offset, body) => {
+        assert.deepEqual([body.meta.total, body.meta.aliasExpanded?.variants], [104, ['ブロリー', 'Broly']], `第 ${offset} 筆那頁`);
+      });
+      assert.deepEqual(plain.ids, cards.map(card => card.id));
+      const sorted = await readAllPages(search, { q: '布羅利', sort });
+      assert.deepEqual([sorted.first.sort, sorted.ids.length, new Set(sorted.ids).size, rarityOf(sorted.cards[0])], [sort, 104, 104, 'SCR']);
+    }, { main: createSearchDb({ series: [alt], cards }), second: createSearchDb({}) });
+  });
+
+  test(`${label}：主庫的卡名命中都在別的地區、第二庫是系列命中：每一頁總數相同`, async () => {
+    const away = hits(MAIN_GAME, 'name', 5), named = row('onepiece-named', 'onepiece', '星河故事外傳');
+    away.series[0].region = 'TW'; for (const card of away.cards) card.printings[0].region = 'TW';
+    await via(async search => {
+      for (const by of [sort, '']) {
+        const all = await readAllPages(search, { q, region: 'JP', sort: by }, (offset, body) => { assert.equal(body.meta.total, 110, `${by} 第 ${offset} 筆那頁`); });
+        assert.deepEqual([all.ids.length, new Set(all.ids).size], [110, 110], by);
+      }
+    }, { main: createSearchDb({ series: [...away.series, named], cards: [...away.cards, ...makeSeriesCards(named, Array(30).fill('C'), { name: '別的卡' })] }), second: createSearchDb(hits(SECOND_GAME, 'series', 110)) });
+  });
+
+  test(`${label}：第二庫臨時失敗：說明沒查完整，恢復後同一頁補得齊`, async () => {
+    const down = { ...createSearchDb(hits(SECOND_GAME, 'name', 25)) }, { answer } = down;
+    let broken = true;
+    down.answer = (path, ...rest) => (broken && path.startsWith('/rpc/') ? [{ message: 'boom' }, 500] : answer(path, ...rest));
+    await via(async search => {
+      const first = await search({ q, limit: '48', offset: '0' });
+      assert.deepEqual([first.data.length, first.meta.partial], [20, true]);
+      broken = false;
+      const again = await search({ q, limit: '48', offset: '0' });
+      assert.deepEqual([again.data.length, again.meta.total, again.meta.partial], [45, 45, undefined]);
+    }, { main: createSearchDb(hits(MAIN_GAME, 'name', 20)), second: down });
+  });
+
   test(`${label}：直接帶排序查深頁，單字只問一次排名`, async () => {
     await via(async (search, main) => {
       const body = await search({ q: '星', sort, limit: '48', offset: '96' });
@@ -204,3 +249,33 @@ for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) {
     }
   });
 }
+
+// 兩庫各 12 個同名系列，id 由小到大是由舊到新；唯一的 SR 在第二庫最新系列的最後一張。第二庫最舊的 oldest 個系列合計 6,000 張，其餘各 200 張。
+const crowded = (game, oldest) => {
+  const series = Array.from({ length: 12 }, (_, i) => row(`${game}-s${String(i).padStart(2, '0')}`, game, `星河故事第${i}篇`, { releaseDate: `2026-01-${12 + i}` })), size = i => (game === 'onepiece' ? 500 : i < oldest ? 6000 / oldest : 200);
+  return { series, cards: series.flatMap((item, i) => makeSeriesCards(item, [...Array(size(i) - 1).fill('C'), game === 'union-arena' && i === 11 ? 'SR' : 'C'])) };
+};
+test('Worker：30 次查詢額度內，兩庫名單都超過上限也找得到唯一的 SR（冷啟動、暖機、排序與否都一樣）', async () => {
+  for (const oldest of [3, 2]) for (const first of [sort, '']) await viaWorker(async (search, main, second) => {
+    for (const by of [first, first ? '' : sort]) {
+      const before = main.calls.length + second.calls.length, body = await search({ q: `${q} SR`, limit: '48', offset: '0', ...(by ? { sort: by } : {}) }), used = main.calls.length + second.calls.length - before;
+      assert.deepEqual([body.meta.total, body.data[0]?.id, body.meta.partial], [1, 'union-arena-s11-200', undefined], `最舊 ${oldest} 個系列、先 ${first || '不排'}、這次 ${by || '不排'}`);
+      assert.ok(used <= 30, `用了 ${used} 次`);
+    }
+  }, { main: createSearchDb(crowded('onepiece', oldest)), second: createSearchDb(crowded('union-arena', oldest)) });
+});
+
+test('Worker：額度真的不夠時說沒查完整、不進任何快取，再試一次就查得到', async () => {
+  // 兩庫最新的六個系列各 990 張、最舊的六個各 1,000 張：第一次讀到的都是舊系列，新系列要整批重讀。
+  const heavy = game => { const series = crowded(game, 3).series; return { series, cards: series.flatMap((item, i) => makeSeriesCards(item, [...Array((i < 6 ? 1000 : 990) - 1).fill('C'), game === 'union-arena' && i === 11 ? 'SR' : 'C'])) }; };
+  await viaWorker(async (search, main, second, edge) => {
+    const bodies = [];
+    for (let i = 0; i < 4 && !bodies.some(body => !body.meta.partial); i += 1) {
+      const stored = edge.length;
+      bodies.push(await search({ q: `${q} SR`, limit: '48', offset: '0', sort }));
+      if (bodies.at(-1).meta.partial) assert.equal(edge.length, stored, '沒查完的不進邊緣快取');
+    }
+    assert.equal(bodies[0].meta.partial, true, '第一次用完額度');
+    assert.deepEqual([bodies.at(-1).meta.partial, bodies.at(-1).data[0]?.id], [undefined, 'union-arena-s11-990'], '重試後找得到');
+  }, { main: createSearchDb(heavy('onepiece')), second: createSearchDb(heavy('union-arena')) });
+});

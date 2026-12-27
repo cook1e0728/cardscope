@@ -297,29 +297,32 @@ function searchCountText(total){const shown=currentCardRows.length;return(shown<
     if(!more){siteView='';if(game==='all'&&document.body?.dataset)document.body.dataset.view='landing';clearProduct();$('q').value=q||illustrator;const hero=$('heroQ');if(hero&&hero.value!==(q||illustrator))hero.value=q||illustrator}
     const searchState=browse,searchGame=game,searchRegion=$('browseRegion').value,version=++searchRequestVersion,offset=more?previous.offset:0,fromBox=!more&&[document.querySelector?.('.search'),document.getElementById('homeSearch')].some(box=>box?.contains?.(document.activeElement));
     const current=()=>version===searchRequestVersion&&activeSearch&&browse===searchState&&game===searchGame&&$('browseRegion').value===searchRegion;
-    if(!more){activeSearch={q:q||illustrator,illustrator,game:searchGame,state:searchState,offset:0,total:0,hasMore:false,parsed:null,aliasExpanded:null,sort:'',series:false};syncSort();globalThis.syncSearchClear?.();showApplied(null);syncCardsMode();setNoticeState('ready','');$('cardsSection')?.classList.add('has-results');$('cardTools').hidden=false;$('cards').classList.remove('game-entry-grid');button.style.display='none';$('cardsTitle').textContent=illustrator?t('繪師「{name}」的卡片',{name:illustrator}):t('「{q}」的搜尋結果',{q:q||illustrator});$('cardsMeta').textContent=t('搜尋中…');setCardDisplayState('loading',t('正在搜尋完整圖鑑…'));window.syncPageTitle?.()}
+    if(!more){activeSearch={q:q||illustrator,illustrator,game:searchGame,state:searchState,offset:0,total:0,hasMore:false,parsed:null,aliasExpanded:null,sort:''};syncSort();globalThis.syncSearchClear?.();showApplied(null);syncCardsMode();setNoticeState('ready','');$('cardsSection')?.classList.add('has-results');$('cardTools').hidden=false;$('cards').classList.remove('game-entry-grid');button.style.display='none';$('cardsTitle').textContent=illustrator?t('繪師「{name}」的卡片',{name:illustrator}):t('「{q}」的搜尋結果',{q:q||illustrator});$('cardsMeta').textContent=t('搜尋中…');setCardDisplayState('loading',t('正在搜尋完整圖鑑…'));window.syncPageTitle?.()}
     else{setNoticeState('ready','');button.disabled=true;button.setAttribute?.('aria-disabled','true');button.textContent=t('載入中…')}
     try{
-      const requestQ=more&&previous?.aliasExpanded?.to?previous.aliasExpanded.to:q;
-      /* 搜尋一律跨遊戲：在遊戲頁時地區是 series-band 依該遊戲自動設的（七龍珠 TW、寶可夢 JP），不能拿來限制別的遊戲，所以只有首頁的「版本」選擇才帶進搜尋 */const params=illustrator?new URLSearchParams({illustrator,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)}):new URLSearchParams({q:requestQ,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)});if(offset)params.set('offset',String(offset));if(!illustrator&&more&&previous?.aliasExpanded?.to)params.set('noAlias','1');
-      /* 排序由伺服器排全部結果再分頁；後續頁只在第一頁確實排過時才帶，順序才接得上 */const sort=illustrator||searchOpts?.unsorted?'':more?previous.sort:cardFilters.sortChosen&&SERVER_SORTS.has(cardFilters.sort)?cardFilters.sort:'';if(sort)params.set('sort',sort);if(more&&previous.series)params.set('match','series');
+      /* 搜尋一律跨遊戲：在遊戲頁時地區是 series-band 依該遊戲自動設的（七龍珠 TW、寶可夢 JP），不能拿來限制別的遊戲，所以只有首頁的「版本」選擇才帶進搜尋 */const params=illustrator?new URLSearchParams({illustrator,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)}):new URLSearchParams({q,region:searchGame==='all'?searchRegion:'all',limit:String(SEARCH_PAGE_SIZE)});if(offset)params.set('offset',String(offset));
+      /* 排序由伺服器排全部結果再分頁；後續頁只在第一頁確實排過時才帶，順序才接得上 */const sort=illustrator||searchOpts?.unsorted?'':more?previous.sort:cardFilters.sortChosen&&SERVER_SORTS.has(cardFilters.sort)?cardFilters.sort:'';if(sort)params.set('sort',sort);
       const opts=fetchTimeoutOpts(),r=await (opts?fetch('/api/search?'+params,opts):fetch('/api/search?'+params)),x=await r.json();
       if(!current())return;
       if(!r.ok)throw Error(x.error||t('搜尋失敗'));
       /* 第一頁排過、這一頁卻排不了（資料庫暫時失敗）：兩種順序接在一起會重複又漏卡，改成不排序從頭取 */if(more&&sort&&(x.meta?.sort||'')!==sort)return search(q,false,{unsorted:true});
-      const meta=x.meta||{},fresh=x.data||[],known=new Set(more?currentCardRows.map(row=>row.id):[]),rows=more?[...currentCardRows,...fresh.filter(row=>!known.has(row.id))]:fresh,total=Number.isFinite(Number(meta.total))&&meta.total!==null&&meta.total!==''?Number(meta.total):rows.length,hasMore=Boolean(meta.hasMore)&&fresh.length>0,step=Number(meta.limit)||fresh.length;
-      Object.assign(activeSearch,{offset:(Number.isFinite(Number(meta.offset))?Number(meta.offset):offset)+step,total,hasMore});if(!more){activeSearch.sort=meta.sort||'';activeSearch.series=meta.match==='database-series';activeSearch.limited=null;activeSearch.parsed=meta.parsed||null;activeSearch.aliasExpanded=meta.aliasExpanded?.to?meta.aliasExpanded:null;syncSort()}/* 第二庫的範圍可能到後面幾頁才知道，收到就留到下一次搜尋 */if(meta.limited)activeSearch.limited=meta.limited;
+      const meta=x.meta||{},fresh=x.data||[],/* 上一次這一頁沒查完整：重試時整頁換掉，順序才接得上 */base=more?currentCardRows.slice(0,previous.kept):[],known=new Set(base.map(row=>row.id)),rows=[...base,...fresh.filter(row=>!known.has(row.id))],total=Number.isFinite(Number(meta.total))&&meta.total!==null&&meta.total!==''?Number(meta.total):rows.length,redo=Boolean(more&&meta.partial),hasMore=redo||(Boolean(meta.hasMore)&&fresh.length>0),step=Number(meta.limit)||fresh.length;
+      Object.assign(activeSearch,redo?{total,hasMore}:{offset:(Number.isFinite(Number(meta.offset))?Number(meta.offset):offset)+step,total,hasMore,kept:rows.length});if(!more){activeSearch.sort=meta.sort||'';activeSearch.limited=null;activeSearch.parsed=meta.parsed||null;activeSearch.aliasExpanded=meta.aliasExpanded?.to?meta.aliasExpanded:null;syncSort()}/* 第二庫的範圍可能到後面幾頁才知道，收到就留到下一次搜尋 */if(meta.limited)activeSearch.limited=meta.limited;
       cardDisplayState='ready';cards(rows);markCardImageScope('search',searchState);
       $('cardsTitle').textContent=illustrator?t('繪師「{name}」的卡片（{total}）',{name:illustrator,total:total.toLocaleString()}):t('「{q}」的搜尋結果（{total}）',{q,total:total.toLocaleString()});$('cardsMeta').textContent=searchCountText(total);
       button.disabled=false;button.removeAttribute?.('aria-disabled');button.textContent=t('載入更多結果');button.href=window.nextPageHref?.()||'/';button.style.display=hasMore?'block':'none';
-      if(more)return;
+      const partialText=meta.partial?t('有些資料暫時沒查到，結果可能不完整。'):'';
+      if(more){if(redo)setNoticeState('error',partialText,()=>search(null,true),'moreNotice');return}
       showApplied(activeSearch);showGuide(meta);
       const near=window.setBandSearch?.(q||illustrator,meta.seriesTerms?.length?meta.seriesTerms:meta.queryTerms)||{here:0,others:[]},related=near.here,empty=!rows.length;
-      if(empty)$('cards').innerHTML=emptySearchMarkup(q||illustrator,meta);
+      const rerun=partialText&&(()=>search(q,false,searchOpts));
+      if(empty&&rerun)setCardDisplayState('error',partialText,rerun);
+      else if(empty)$('cards').innerHTML=emptySearchMarkup(q||illustrator,meta);
       const hint=empty?(near.others.length?t('{region}沒有符合的卡；{others}列在上方「搜尋」分頁。',{region:near.label||t('目前版本'),others:near.others.map(([id,count])=>t('{region} {count} 項',{region:rn(id),count})).join('、')}):related?t('卡片沒有符合的結果；相關系列與商品 {n} 項列在上方「搜尋」分頁。',{n:related}):''):related?t('相關系列與商品 {n} 項列在上方「搜尋」分頁。',{n:related}):'';
       const expandedNote=activeSearch.aliasExpanded?.to?t('已改搜「{q}」',{q:activeSearch.aliasExpanded.to}):'';
       const noticeText=[expandedNote,hint].filter(Boolean).join('；');
-      if(noticeText)setNoticeState('info',noticeText);
+      if(rerun&&!empty)setNoticeState('info',[partialText,noticeText].filter(Boolean).join(' '),rerun);
+      else if(noticeText)setNoticeState('info',noticeText);
       // Land on the result title (or the band when only series matched), below the sticky header; keyboard users land on the title too.
       if(!window.cardscopeKeepScroll)scrollBelowHeader(empty&&(related||near.others.length)&&$('seriesBand')?$('seriesBand'):$('cardsTitle'));
       if(fromBox)$('cardsTitle').focus?.({preventScroll:true});

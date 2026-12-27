@@ -77,36 +77,39 @@ export function showPrinting(card, printingId) {
 }
 
 // 系列的印刷名單，由新到舊列完整的系列，合計不超過上限；第一個系列一定讀到完，尾端的大獎才不會被切掉。
+// 先一次讀全部系列（多半一個查詢就夠）。資料庫照 id 給，超過上限時新系列可能還沒讀到：把放得下、還沒讀完的一起補，又超過就減半，查詢次數才不會隨系列數增加。
 async function seriesKeys({ fetchJson, remember, seriesRows, region }) {
   const ids = seriesRows.slice(0, SERIES_MAX).map(row => row.id), max = KEY_PAGES_MAX * KEY_PAGE_ROWS;
   const { rows, shown } = await remember(`search-series:${region}|${ids.join(',')}`, async () => {
-    const read = async (from, limit, offset) => (await fetchJson(`/tcg_printings?${new URLSearchParams({ select: SERIES_KEY_SELECT, series_id: `in.(${quoted(from)})`, ...(region === 'ALL' ? {} : { region: `eq.${region}` }), order: 'series_id.asc,local_card_number.asc,card_id.asc,id.asc', limit: String(limit), offset: String(offset) })}`) || [])
-      .map(({ card, localCardNumber, rarityCode, ...row }) => ({ ...row, rarity: row.rarity || rarityCode, rarityCode, number: localCardNumber, canonicalId: card?.canonicalId || null, game: card?.game || null }));
-    const bulk = [];
-    let more = true;
-    while (more && bulk.length <= max) {
-      const size = Math.min(KEY_PAGE_ROWS, max + 1 - bulk.length), batch = await read(ids, size, bulk.length);
-      bulk.push(...batch);
-      more = batch.length === size;
-    }
-    const bySeries = new Map(ids.map(id => [id, []]));
-    for (const row of bulk) bySeries.get(row.seriesId)?.push(row);
-    // 超過上限：資料庫照 id 給，最後一筆所屬的系列還沒讀完，之後的完全沒讀到；照新舊順序逐個補齊，放不下就停。
-    const open = more ? bulk.at(-1).seriesId : null;
-    let rows = [], shown = 0;
-    for (const id of ids) {
-      const own = bySeries.get(id), fits = () => !rows.length || rows.length + own.length <= max;
-      let unread = more && (!own.length || id === open);
-      while (unread && fits()) {
-        const batch = await read([id], KEY_PAGE_ROWS, own.length);
-        own.push(...batch);
-        unread = batch.length === KEY_PAGE_ROWS;
+    const known = new Map(ids.map(id => [id, { rows: [], whole: false }]));
+    // 回傳 true：碰到 cap，group 裡還有沒讀完的系列。
+    const read = async (group, cap) => {
+      const fresh = [];
+      let more = true;
+      while (more && fresh.length <= cap) {
+        const size = Math.min(KEY_PAGE_ROWS, cap + 1 - fresh.length);
+        const batch = await fetchJson(`/tcg_printings?${new URLSearchParams({ select: SERIES_KEY_SELECT, series_id: `in.(${quoted(group)})`, ...(region === 'ALL' ? {} : { region: `eq.${region}` }), order: 'series_id.asc,local_card_number.asc,card_id.asc,id.asc', limit: String(size), offset: String(fresh.length) })}`) || [];
+        for (const { card, localCardNumber, rarityCode, ...row } of batch) fresh.push({ ...row, rarity: row.rarity || rarityCode, rarityCode, number: localCardNumber, canonicalId: card?.canonicalId || null, game: card?.game || null });
+        more = batch.length === size;
       }
-      if (!fits()) break;
-      rows = rows.concat(own);
-      shown += 1;
+      const open = more ? fresh.at(-1).seriesId : null, seen = new Map(group.map(id => [id, []]));
+      for (const row of fresh) seen.get(row.seriesId)?.push(row);
+      for (const [id, own] of seen) if (!more || own.length) known.set(id, { rows: own, whole: id !== open });
+      return more;
+    };
+    for (let group = ids; ;) {
+      const more = await read(group, group.length === 1 && group[0] === ids[0] ? Infinity : max), rows = [], open = [];
+      let shown = 0;
+      for (const id of ids) {
+        const own = known.get(id);
+        if (shown && rows.length + own.rows.length > max) break;
+        rows.push(...own.rows);
+        shown += 1;
+        if (!own.whole) open.push(id);
+      }
+      if (!open.length) return { rows, shown };
+      group = open.slice(0, more ? Math.ceil(group.length / 2) : group.length * 2);
     }
-    return { rows, shown };
   });
   return { rows, scope: { shown, matched: seriesRows.length } };
 }
@@ -114,7 +117,7 @@ async function seriesKeys({ fetchJson, remember, seriesRows, region }) {
 // 搜到系列時，每個資料庫的答案都帶 scope：符合幾個系列、列了幾個（零筆也帶）。兩庫相加；shown 少於 matched 才需要告訴使用者。
 export const addScopes = (a, b) => (a && b ? { shown: a.shown + b.shown, matched: a.matched + b.matched } : a || b || null);
 export const limitedScope = scope => (scope && scope.shown < scope.matched ? { limited: scope } : {});
-// 排序時已經問過兩庫，這一頁卻可能只用到主庫：取知道得比較多的那個。
+// 排序時已經問過兩庫，這一頁卻可能只用到第一個：取知道得比較多的那個。
 export const widerScope = (a, b) => ((b?.matched || 0) > (a?.matched || 0) ? b : a);
 
 // 已經抓回來的卡：每張卡挑一筆符合條件的印刷，挑法和 search_card_sort_keys、canonicalizeCatalog 相同（版本順序、有圖、日期新、id 小）。
@@ -133,41 +136,78 @@ export function sortSearchCards(cards, sort, filters) {
   return [...cards].sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id));
 }
 
-// 指定排序的搜尋。先確認每個資料庫的名單都完整，才合起來排、切頁；任一邊不完整就回 sorted:false，由呼叫端整段改走不排序的分頁，
-// 不能把排過的一頁當成沒排的送出去（下一頁會接不上）。failed：暫時失敗，這次的結果不能進快取。seeds：已經問到的排名結果，退路直接用，不再問一次。
-// list(db) 回 searchPager.list 的結果；cards(db, groups) 回 searchCatalogDatabaseIn 的結果。
-export async function sortAcrossDatabases({ databases, list, cards, sort, limit, offset }) {
-  const lists = [], seeds = {};
-  const stop = () => ({ sorted: false, failed: lists.some(found => found.state === 'failed'), seeds, scope: lists.reduce((sum, found) => addScopes(sum, found.scope), null) });
-  for (const db of databases) {
-    const found = await list(db);
-    lists.push(found);
-    if (found.ranked) seeds[db] = found.ranked;
-    if (found.state !== 'whole') return stop();
+// 跨資料庫搜尋的合併與翻頁都在這裡。databases 的順序就是結果的順序：前一個列完，下一個從「offset 減掉前面的總數」接著列，只看總數，不看上一頁拿到幾張。
+// 指定排序：每個資料庫的名單都完整才合起來排；任一邊不完整就整段改走不排序的分頁，不能把排過的一頁當成沒排的送出去（下一頁會接不上）。
+// ask(db, options)：searchCatalogDatabaseIn 的結果；帶 listOnly 時是 searchPager.list 的結果。第一個以外的資料庫失敗只影響自己。
+// moved(db, id)：這張卡已經搬到別的資料庫，這裡只是還沒刪的舊資料（遊戲王搬家的觀察期），不算。
+// incomplete：這一頁少了東西；sortFailed：卡是齊的，只是暫時排不了。兩種都不能進快取。
+export async function searchAcrossDatabases({ databases, ask, moved, sort = '', limit, offset }) {
+  const from = total => ({ offset: Math.max(offset - total, 0), limit: Math.max(offset + limit - Math.max(offset, total), 1) });
+  const attempt = async (db, options) => {
+    try { return await ask(db, options); }
+    catch (error) { if (db === 'main') throw error; console.error('second database search failed; showing the other results', error?.message || error); return null; }
+  };
+  const seeds = {};
+  let listScope = null, sortFailed = false;
+  if (sort) {
+    const lists = [];
+    let total = 0;
+    for (const db of databases) {
+      const found = await attempt(db, { ...from(total), listOnly: true, later: offset > 0 }) || { state: 'failed' };
+      lists.push(found);
+      seeds[db] = found.ranked;
+      listScope = addScopes(listScope, found.scope);
+      if (found.state !== 'whole') { sortFailed = found.state === 'failed'; break; }
+      found.groups = groupKeys(found.rows.filter(row => !moved(db, row.cardId))).map(group => ({ ...group, db }));
+      total += found.groups.length;
+    }
+    if (lists.every(found => found.groups)) {
+      const page = sortSearchGroups(lists.flatMap(found => found.groups), sort).slice(offset, offset + limit), position = new Map(page.map((group, index) => [group.id, index]));
+      const answers = await Promise.all(databases.map(db => { const keyed = page.filter(group => group.db === db); return keyed.length ? attempt(db, { ...from(0), keyed }) : { cards: [] }; }));
+      if (answers.every(Boolean)) return {
+        ...(answers.find(answer => answer.cards.length) || { timings: {}, candidateLimit: 0, resultLimit: limit }), searched: true, matchedSeries: lists.find(found => found.groups.length)?.matchedSeries || 0,
+        cards: answers.flatMap(answer => answer.cards).sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id)),
+        candidateCount: total, mayHaveMore: offset + page.length < total, total, paged: true, sorted: true
+      };
+      sortFailed = true;
+    }
   }
-  const groups = sortSearchGroups(groupKeys(lists.flatMap((found, index) => found.rows.map(row => ({ ...row, db: databases[index] })))), sort), page = groups.slice(offset, offset + limit);
-  const position = new Map(page.map((group, index) => [group.id, index]));
-  let answers;
-  try { answers = await Promise.all(databases.map(db => { const own = page.filter(group => group.db === db); return own.length ? cards(db, own) : null; })); }
-  catch (error) { console.error('search sorted page failed; showing the unsorted page', error?.message || error); return { sorted: false, failed: true, seeds }; }
-  const found = answers.filter(Boolean), out = found.flatMap(answer => answer.cards);
-  // 主庫有命中時，「搜系列」照主庫算（與不排序的分頁相同）。
-  const matchedSeries = (lists.find(item => item.rows.length) || {}).matchedSeries || 0;
-  return { ...(found[0] || { timings: {}, candidateLimit: 0, resultLimit: limit }), searched: true, matchedSeries, cards: out.sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id)), candidateCount: groups.length, mayHaveMore: offset + page.length < groups.length, total: groups.length, paged: true, sorted: true };
+  let out = null, total = 0, foreign = 0, scope = null, incomplete = false;
+  for (const db of databases) {
+    // 這一頁滿了，前面的資料庫也還沒列完：不必再問。剛好列完時仍要問下一個有沒有（只取總數）。
+    if (out && offset + limit < total) break;
+    const full = offset + limit === total && Boolean(out), answer = await attempt(db, { ...from(total), seed: seeds[db] });
+    if (!answer) { incomplete = true; break; }
+    if (!answer.searched) return answer;
+    incomplete ||= Boolean(answer.incomplete);
+    scope = addScopes(scope, answer.scope);
+    const seen = new Set(out?.cards.map(card => card.id)), cards = full ? [] : answer.cards.filter(card => !moved(db, card.id) && !seen.has(card.id));
+    if (!full) foreign += answer.cards.length - cards.length;
+    if (!out) out = { ...answer, cards };
+    else {
+      const timings = { ...out.timings };
+      for (const [name, ms] of Object.entries(answer.timings || {})) timings[`second-${name}`] = ms;
+      // 前面有命中時，「搜系列」照前面的算。完整卡號命中排前面，子字串命中（web1-038 對 B1-38）排後面。
+      out = { ...(total ? out : answer), cards: answer.exactNumber ? [...cards, ...out.cards] : [...out.cards, ...cards], candidateCount: out.candidateCount + answer.candidateCount, mayHaveMore: answer.mayHaveMore, timings };
+    }
+    total += Number(answer.total) || 0;
+  }
+  out ||= { cards: [], candidateCount: 0, candidateLimit: 0, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {} };
+  total -= foreign;
+  return { ...out, total, paged: Boolean(out.paged || (offset && total)), scope: widerScope(scope, listScope), incomplete, sortFailed };
 }
 
-// 從前 100 組的排名結果切出這一頁；不夠切就回 null。at：這份結果本來就是從那個位置問的。
+// 從已經拿到的排名結果（從 at 開始的一段）切出要的範圍；沒有整段蓋到就回 null，由呼叫端再問。
 export function sliceRanked(ranked, offset, limit) {
-  if (ranked && ranked.at === offset) return ranked;
-  const ids = [...new Set((ranked?.cards || []).map(card => card.canonicalId || card.id))];
-  if (!ranked || (offset + limit > ids.length && ids.length < Number(ranked.groupCount))) return null;
-  const wanted = new Set(ids.slice(offset, offset + limit));
+  const start = ranked?.at || 0, ids = [...new Set((ranked?.cards || []).map(card => card.canonicalId || card.id))], end = start + ids.length;
+  if (!ranked || offset < start || (offset + limit > end && end < Number(ranked.groupCount))) return null;
+  const wanted = new Set(ids.slice(offset - start, offset - start + limit));
   return { ...ranked, cards: ranked.cards.filter(card => wanted.has(card.canonicalId || card.id)) };
 }
 
-// before：不必跑排名查詢就答得出來的（後續頁的系列、已排好的一頁）；after：把系列命中補成完整系列。兩步都回 null 就照原本流程。
+// before：不必跑排名查詢就答得出來的（已排好的一頁、後續頁的系列）；after：把系列命中補成完整系列。兩步都回 null 就照原本流程。
 // list：排序要用的完整名單。keysDown：排序函式還沒套用（missing）或暫時失敗（failed）時先不再試。
-export function searchPager({ fetchJson, remember, catalogSeries, accept, terms, patterns, region, rarityValues, match = '', limit, offset, keysDown, db, keyed = null, now = Date.now }) {
+export function searchPager({ fetchJson, remember, catalogSeries, accept, terms, patterns, region, rarityValues, limit, offset, keysDown, db, keyed = null, later, now = Date.now }) {
   const seriesRows = matchSeriesRows(catalogSeries, terms, { region, accept }), filters = { region, rarityValues };
   const seriesList = async () => { const { rows, scope } = await seriesKeys({ fetchJson, remember, seriesRows, region }); return { rows: rows.filter(row => printingMatchesRarity(row, rarityValues)), scope }; };
   const series = async ranked => {
@@ -179,6 +219,9 @@ export function searchPager({ fetchJson, remember, catalogSeries, accept, terms,
       return { ...asRanked(cards.map(card => ({ ...card, matchRank: 3 })), groups, page, 'series', seriesRows.length), scope };
     } catch (error) { pager.failed = true; console.error('search full series failed; using the ranked page', error?.message || error); return null; }
   };
+  // 這個查詢是不是搜到系列，由資料庫的排名查詢判定：第一頁記下來，後續頁才不用再排名一次；不能只看目錄或別頁的 match（可能是另一個資料庫的）。
+  const verdict = loader => remember(`search-by:${region}|${patterns.join('|')}`, async () => ({ by: (await loader()).matchedBy }));
+  const isSeries = async askRanked => later && seriesRows.length > 0 && (await verdict(() => askRanked({ limit: 1, offset: 0 })).catch(() => null))?.by === 'series';
   // search_card_sort_keys 用和排名查詢相同的名稱條件，只回排序要的欄位。
   const nameList = async () => {
     if (now() < (keysDown[db]?.until || 0)) return { state: keysDown[db].state };
@@ -202,31 +245,37 @@ export function searchPager({ fetchJson, remember, catalogSeries, accept, terms,
   };
   const pager = {
     failed: false,
-    async before() {
+    async before(askRanked) {
       if (keyed) return asRanked(await fetchGroupCards(keyed, fetchJson), keyed, keyed, 'name');
-      return match === 'series' && seriesRows.length ? series(null) : null;
+      return await isSeries(askRanked) ? series(null) : null;
     },
-    after: ranked => (ranked.matchedBy === 'series' && seriesRows.length ? series(ranked) : null),
+    async after(ranked) {
+      await verdict(async () => ranked);
+      if (ranked.matchedBy !== 'series') return null;
+      // 資料庫說是系列，手上的目錄卻沒有（目錄暫時讀不到）：只有前 100 筆印刷，不能當成完整結果。
+      if (!seriesRows.length) { if (catalogSeries) pager.failed = true; return null; }
+      return series(ranked);
+    },
     // 先問排名查詢（和不排序時同一次查詢）：100 組以內手上就是全部；超過 3,000 組或單字不再問名單。後續頁已知排得了，直接拿名單。
     async list(askRanked) {
-      const own = found => (found.rows ? { ...found, rows: found.rows.filter(row => accept(row.cardId)) } : found);
-      if (match === 'series' && db === 'main' && seriesRows.length) return own(await bySeries());
+      if (await isSeries(askRanked)) return bySeries();
       const single = patterns.some(pattern => /^%[^%_\\]%$/u.test(pattern));
-      // 單字超過 100 組一定不排：100 名以後的頁直接問那一頁，就能當退路用，不必再問一次。
+      // 單字超過 100 組一定不排：100 名以後的頁直接問那一頁，退路就不必再問一次。
       if (single && offset + limit > 100) {
         const page = await askRanked({ limit, offset });
         if (Number(page?.groupCount) > 100) return { state: 'over', ranked: { ...page, at: offset } };
       }
-      const early = offset && !single ? await nameList() : null;
-      if (early?.state === 'over' || early?.rows?.length) return own(early);
+      const early = later && !single ? await nameList() : null;
+      if (early?.state === 'over' || early?.rows?.length) return early;
       const ranked = await askRanked({ limit: 100, offset: 0 });
       if (!ranked) return { state: 'failed' };
-      if (ranked.matchedBy === 'series') return seriesRows.length ? own(await bySeries(ranked)) : { state: 'over', ranked };
+      await verdict(async () => ranked);
+      if (ranked.matchedBy === 'series') return seriesRows.length ? bySeries(ranked) : { state: 'over', ranked };
       const rows = cardGroups(ranked.cards, filters), count = Number(ranked.groupCount), byText = ranked.matchedBy === 'text';
       // 全文比對在資料庫裡每個詞只取 100 張，滿了就可能不完整。
-      if (count <= rows.length && !(byText && Number(ranked.matchCount) >= 100)) return own({ state: 'whole', rows, ranked });
+      if (count <= rows.length && !(byText && Number(ranked.matchCount) >= 100)) return { state: 'whole', rows, ranked };
       if (single || byText || count > NAME_KEYS_MAX) return { state: 'over', ranked };
-      return { ...own(early || await nameList()), ranked };
+      return { ...(early || await nameList()), ranked };
     }
   };
   return pager;

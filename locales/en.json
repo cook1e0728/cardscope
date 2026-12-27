@@ -660,6 +660,7 @@
  "打開收藏冊": "Open Binder",
  "找不到「{q}」的結果": "No results for \"{q}\"",
  "已列出的系列裡沒有「{q}」的結果": "No results for \"{q}\" in the listed sets",
+ "有些資料暫時沒查到，結果可能不完整。": "Some data could not be loaded, so these results may be incomplete.",
  "找不到「{q}」，按 Enter 用完整搜尋": "No matches for \"{q}\" — press Enter for full search",
  "找不到內容時出現": "Shown when nothing is found",
  "找不到符合的卡": "No matching cards found",

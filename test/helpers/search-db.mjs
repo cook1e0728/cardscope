@@ -24,7 +24,8 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
   const calls = [], mode = { sortKeys, seriesKeys };
   const printings = cards.flatMap(card => card.printings);
   const cardById = new Map(cards.map(card => [card.id, card]));
-  const nameHits = body => cards.filter(card => body.p_patterns.some(pattern => names(card).some(name => name.includes(like(pattern)))));
+  const namesOf = new Map(cards.map(card => [card, names(card)]));
+  const nameHits = body => { const needles = body.p_patterns.map(like); return cards.filter(card => namesOf.get(card).some(name => needles.some(needle => name.includes(needle)))); };
   const allowed = (printing, body) => (!body.p_region || printing.region === body.p_region) && (!body.p_rarities || body.p_rarities.includes(String(printing.rarityCode || '').toLowerCase()));
 
   function ranked(body) {
@@ -75,9 +76,10 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
   return { answer, calls, mode, count: path => calls.filter(call => call.path === path).length };
 }
 
+// 第二庫逾時放寬到 30 秒：電腦忙的時候不能把慢當成失敗。
 // 同一組測試分別走 Worker（createReadApi）與 server.mjs。run(search, main, second, edge)；edge 是邊緣快取收到的網址（只有 Worker）。
 export async function viaWorker(run, { main, second }) {
-  const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: 'https://second.test', SUPABASE2_SERVICE_KEY: 'x' } : {}) }, edge = [];
+  const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: 'https://second.test', SUPABASE2_SERVICE_KEY: 'x', SUPABASE2_TIMEOUT_MS: '30000' } : {}) }, edge = [];
   const fetchFn = async (url, init = {}) => {
     const target = new URL(url), [payload, status = 200] = (target.host === 'second.test' ? second : main).answer(target.pathname.replace('/rest/v1', ''), target.searchParams, init.body ? JSON.parse(init.body) : null);
     return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
@@ -94,19 +96,31 @@ export async function viaServer(run, { main, second }) {
   let started;
   try {
     const ports = await Promise.all(mocks.map(mock => listenOnUsablePort(mock)));
-    started = await spawnTestServer({ label: 'search server', env: { SUPABASE_URL: `http://127.0.0.1:${ports[0]}`, SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: `http://127.0.0.1:${ports[1]}`, SUPABASE2_SERVICE_KEY: 'x' } : {}) } });
+    started = await spawnTestServer({ label: 'search server', env: { API_RATE_LIMIT_PER_MINUTE: '100000', SUPABASE_URL: `http://127.0.0.1:${ports[0]}`, SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: `http://127.0.0.1:${ports[1]}`, SUPABASE2_SERVICE_KEY: 'x', SUPABASE2_TIMEOUT_MS: '30000' } : {}) } });
     await run(async params => (await fetch(`${started.baseUrl}/api/search?${new URLSearchParams(params)}`)).json(), main, second);
   } finally { await started?.stop(); await Promise.all(mocks.map(closeHttpServer)); }
 }
-// 照前端的規則翻完每一頁：match、sort 只在第一頁回報過才帶；帶了排序卻收到沒排的頁，改成不排序從第一頁重取。
+// 照前端的規則翻完每一頁：sort 只在第一頁回報過才帶；帶了排序卻收到沒排的頁，改成不排序從第一頁重取；沒查完整的頁（meta.partial）從同一個位置重試，換掉那一頁，最多 5 次。
+// fixed：不管第一頁怎麼回，每一頁都帶同一個排序（直接呼叫 API 的人會這樣用）。onPage(offset, body, 送出的參數)。
 export async function readAllPages(search, params, onPage = () => {}) {
-  let ids = [], cards = [], first = null, meta;
-  for (let offset = 0; ; offset += 48) {
-    const body = await search({ q: params.q, ...(params.region ? { region: params.region } : {}), limit: '48', offset: String(offset), ...(offset ? { ...(first.sort ? { sort: first.sort } : {}), ...(first.match === 'database-series' ? { match: 'series' } : {}) } : params.sort ? { sort: params.sort } : {}) });
+  const limit = Number(params.limit) || 48;
+  let first = null, meta, rows = [];
+  for (let offset = 0, tries = 0; ;) {
+    const later = offset ? (first.sort ? { sort: first.sort } : {}) : params.sort ? { sort: params.sort } : {};
+    const sent = { q: params.q, ...(params.region ? { region: params.region } : {}), limit: String(limit), offset: String(offset), ...(params.fixed ? (params.sort ? { sort: params.sort } : {}) : later) };
+    const body = await search(sent);
     meta = body.meta;
-    if (offset && first.sort && meta.sort !== first.sort) return { ...await readAllPages(search, { ...params, sort: '' }), restarted: true };
-    first ||= meta; cards.push(...body.data); ids.push(...body.data.map(card => card.id));
-    await onPage(offset, body);
-    if (!meta.hasMore) return { ids, cards, first, meta };
+    if (offset && (first.sort || '') !== (meta.sort || '')) {
+      if (params.fixed) throw new Error(`第 ${offset} 筆那頁的排序和第一頁不同`);
+      return { ...await readAllPages(search, { ...params, sort: '' }, onPage), restarted: true };
+    }
+    if (!offset || !first) first = meta;
+    const kept = rows;
+    rows = [...kept, ...body.data];
+    await onPage(offset, body, sent);
+    if (meta.partial && tries < 5) { tries += 1; rows = kept; continue; }
+    tries = 0;
+    if (!meta.hasMore) return { ids: rows.map(card => card.id), cards: rows, first, meta };
+    offset += limit;
   }
 }

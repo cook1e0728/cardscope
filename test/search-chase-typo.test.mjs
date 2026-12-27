@@ -25,7 +25,7 @@ const tally = cards => { const out = {}; for (const card of cards) out[card.prin
 async function everyPage(search, params) {
   const cards = []; let meta;
   for (let offset = 0; ; offset += 48) {
-    const body = await search({ ...params, limit: '48', offset: String(offset), ...(offset && meta.match === 'database-series' ? { match: 'series' } : {}) });
+    const body = await search({ ...params, limit: '48', offset: String(offset) });
     meta = body.meta; cards.push(...body.data);
     if (!meta.hasMore) return { cards, meta };
   }

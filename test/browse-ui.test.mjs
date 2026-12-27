@@ -155,7 +155,7 @@ test('搜尋換稀有度排序由伺服器排全部結果：畫面照伺服器�
   await h.run('resortSearch()');
   assert.equal(calls[1].get('sort'),'rarity-desc','還有沒載入的結果：請伺服器重排，不是只排畫面上的');
   await h.run('search(null,true)');
-  assert.deepEqual([calls[2].get('offset'),calls[2].get('sort'),calls[2].get('match')],['2','rarity-desc','series']);
+  assert.deepEqual([calls[2].get('offset'),calls[2].get('sort')],['2','rarity-desc']);
   assert.equal(h.run('filteredCards(currentCardRows).map(c=>c.id).join()'),'s1,s2,s3,s4');
   assert.doesNotMatch(h.node('cardsMeta').textContent,/只套用/);
   h.run("cardFilters.sort='relevance'");
@@ -198,6 +198,25 @@ test('後面幾頁才知道只列部分系列：提示留到最後一頁，新�
   h.run("$('q').value='別的'");await h.run('search()');assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
   h.run("$('q').value='零'");await h.run('search()');
   assert.match(h.node('cards').innerHTML,/已列出的系列裡沒有/);assert.match(h.node('cardsMeta').textContent,/只列出/);
+});
+test('沒查完整：零筆不說找不到；載入更多那一頁留在原位、可以重試，重試後整頁換掉不重複',async()=>{
+  const calls=[],card=id=>({id,game:'pokemon',nameZh:id,rarity:'C',printings:[]});let partial=true;
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),q=params.get('q');calls.push(params);
+    if(q==='零')return{ok:true,json:async()=>({data:[],meta:{total:0,limit:2,partial:true}})};
+    if(!offset)return{ok:true,json:async()=>({data:['a','b'].map(card),meta:{total:3,offset,limit:2,hasMore:true,aliasExpanded:{from:'俗稱',to:'甲',variants:['甲','乙']}}})};
+    return{ok:true,json:async()=>({data:(partial?['c']:['d','c']).map(card),meta:{total:partial?3:4,offset,limit:2,hasMore:false,...(partial?{partial:true}:{})}})};
+  });
+  h.run("game='all';cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='relevance';$('q').value='俗稱'");
+  await h.run('search()');await h.run('search(null,true)');
+  assert.deepEqual([calls[1].get('q'),calls[1].get('noAlias')],['俗稱',null],'後續頁照送原查詢，由伺服器展開同一組候選');
+  assert.equal(h.run('currentCardRows.map(c=>c.id).join()'),'a,b,c');
+  assert.match(h.node('moreNotice').innerHTML,/結果可能不完整[\s\S]*重試/);
+  assert.equal(h.node('loadMore').style.display,'block','沒查完就不能收掉按鈕');
+  partial=false;await h.run('search(null,true)');
+  assert.deepEqual([calls.at(-1).get('offset'),h.run('currentCardRows.map(c=>c.id).join()'),h.node('loadMore').style.display],['2','a,b,d,c','none']);
+  h.run("$('q').value='零'");await h.run('search()');
+  assert.match(h.node('cards').innerHTML,/結果可能不完整[\s\S]*重試/);assert.doesNotMatch(h.node('cards').innerHTML,/找不到/);
 });
 test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡都有一致的先後',async()=>{
   const h=harness();h.context.rankings=JSON.parse(await readFile(new URL('../data/rarity-rankings.json',import.meta.url),'utf8'));
