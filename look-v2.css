@@ -788,6 +788,10 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
   .coll-empty{gap:8px;margin:8px auto}
   .coll-empty img{width:72px;height:72px}
 }
+@media (max-width:400px) and (max-height:600px){
+  .coll-empty img{display:none}
+  .coll-empty-cta{order:-1}
+}
 
 /* ---- 雲端同步對話框（管理 → 雲端同步）：原生 <dialog>，窄螢幕留 16px 邊 ---- */
 .sync-dialog{width:min(480px,calc(100vw - 32px));max-width:420px;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--v2-line);border-radius:16px;background:var(--v2-surface);color:var(--v2-ink);box-shadow:var(--v2-shadow-pop);overflow:auto}

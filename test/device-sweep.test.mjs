@@ -72,3 +72,9 @@ test('短手機收藏與願望單空狀態：縮小插畫與垂直留白，保�
   assert.match(lookV2, /\.coll-empty-cta\{[^}]*min-height:var\(--btn-h\)/);
   assert.match(lookV2, /--btn-h:\s*44px/);
 });
+
+test('極矮手機收藏與願望單空狀態：隱藏插畫並將 CTA 移到說明前', () => {
+  const veryShortPhone = lookV2.match(/@media\s*\(max-width:400px\)\s*and\s*\(max-height:600px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(veryShortPhone, /\.coll-empty img\{display:none\}/);
+  assert.match(veryShortPhone, /\.coll-empty-cta\{order:-1\}/);
+});
