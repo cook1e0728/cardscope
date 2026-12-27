@@ -1771,6 +1771,7 @@ html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch){text-w
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch) b{white-space:nowrap}
 html.look-clean #detail .dpanel-more-versions .ver-seg{display:inline-block;white-space:nowrap}
 html.look-clean #detail .dpanel-more-versions .ver-pack{white-space:normal}/* 日版系列名很長，要能換行 */
+html.look-clean #detail .dpanel-more-versions .version-list:has(.ver-pack){grid-template-columns:minmax(0,1fr)}
 html.look-clean .cards .card-name-en{overflow-wrap:anywhere;line-height:1.35}
 html.look-clean #detail .dpanel-more-versions .state{padding:var(--s3) var(--s4);border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-page);color:var(--v2-ink);font-size:var(--fs-14);line-height:1.45}
 html.look-clean #detail .dpanel-more-versions .state.is-current{border-color:var(--v2-ink);background:var(--v2-surface);box-shadow:inset 3px 0 0 var(--v2-ink)}
