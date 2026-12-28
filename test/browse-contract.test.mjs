@@ -81,8 +81,8 @@ test('card image falls back to the other versions before showing 圖片待補',(
   assert.equal(h.run("cardImageNote('/x.png')"),'','本卡自己的圖不標');
   assert.equal(h.run("cardImageNote(null)"),'','沒有圖就沒有來源可標');
   assert.match(h.run("resilientImage(null,'測試卡','圖片待補')"),/<b>圖片待補<\/b>/);
-  assert.match(h.run("resilientImage('/x.png','測試卡','圖片待補')"),/<b>測試卡<\/b><small>圖片待補<\/small>/);
-  assert.match(h.run("resilientImage('/x.png','','圖片待補')"),/<b>圖片待補<\/b><small>圖片待補<\/small>/);
+  assert.match(h.run("resilientImage('/x.png','測試卡','圖片待補')"),/<b>測試卡<\/b><small>圖片來源連不上，恢復後會再顯示<\/small>/);
+  assert.match(h.run("resilientImage('/x.png','','圖片待補')"),/<b>圖片待補<\/b><small>圖片來源連不上，恢復後會再顯示<\/small>/);
   assert.match(h.run("cardImageNote('https://product-images.tcgplayer.com/fit-in/400x400/1.jpg')"),/title="[^"]+">TCGplayer 卡圖</);
 });
 

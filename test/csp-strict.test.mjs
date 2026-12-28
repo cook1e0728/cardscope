@@ -113,22 +113,25 @@ test('ui-actions.js: data-do clicks reach the current window function; unknown a
   assert.doesNotThrow(() => { fail({ dataset: {} }); fail({}); fail(undefined); fail({ dataset: { imgError: 'toString' } }); document.dispatch('error', {}); });
 });
 
-test('卡圖備援文字：代理圖載入失敗說暫時讀不到，沒有圖的卡維持原句，五種語言都有翻譯', async () => {
+test('卡圖備援文字：有網址但載不到說來源暫時連不上，沒有網址的卡維持原句，五種語言都有翻譯', async () => {
   const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8');
   const sandbox = vm.createContext({ t: k => k, e: String, displayImageUrl: url => url });
   vm.runInContext(ui.slice(ui.indexOf('function missingImageMarkup'), ui.indexOf('function cardGameId')) + ui.slice(ui.indexOf('function resilientImage'), ui.indexOf('function installViewToggle')), sandbox);
-  const none = '這張卡尚未收錄可公開顯示的圖片', later = '圖片暫時讀不到，請重新整理';
+  const none = '這張卡尚未收錄可公開顯示的圖片', later = '圖片來源連不上，恢復後會再顯示';
   const note = (src, fallbacks = []) => sandbox.resilientImage(src, '測試卡', none, { fallbacks }).match(/<small>(.*?)<\/small>/)[1];
   assert.equal(note('/api/images/onepiece?url=a'), later);
   assert.equal(note('https://cardseektcg.com/api/images/yugioh/1.jpg'), later);
   assert.equal(note('', ['/api/images/onepiece?url=a']), later, '借用其他版本的代理圖');
   assert.equal(note(''), none);
-  assert.equal(note('https://x/a.png'), none);
+  assert.equal(note('https://x/a.png'), later);
+  assert.match(sandbox.resilientImage('https://x/a.png', '測試卡', none), /unified-image-fallback is-unavailable" hidden>/, '手機樣式靠這個類別顯示說明');
+  assert.doesNotMatch(sandbox.resilientImage('', '測試卡', none), /is-unavailable/);
+  assert.match(await readFile(new URL('look-v2.css', root), 'utf8'), /\.cards \.card:not\(\.card-list\) \.unified-image-fallback:not\(\.is-unavailable\) small\{display:none\}/);
   for (const lang of ['zh-TW', 'zh-CN', 'en', 'ja', 'ko']) assert.ok(JSON.parse(await readFile(new URL(`locales/${lang}.json`, root), 'utf8'))[later], lang);
 });
 
 test('card images: the first failure waits 1.5 s and retries with retry=1, then the fallbacks, then 圖片待補; a load clears the hidden state', async () => {
-  const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8'), start = ui.indexOf('function cardImageFailed'), end = ui.indexOf('function resilientImage');
+  const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8'), start = ui.indexOf('function setDetailZoom'), end = ui.indexOf('function resilientImage');
   const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: (fn, ms) => timers.push([fn, ms]), JSON, t: (k, v) => v ? String(k).replace(/\{(\w+)\}/g, (m, n) => Object.prototype.hasOwnProperty.call(v, n) ? String(v[n]) : m) : k, e: value => String(value).replaceAll('&', '&amp;').replaceAll('"', '&quot;'), displayImageUrl: url => url, missingImageMarkup: () => '<span>none</span>' });
   vm.runInContext(ui.slice(start, end), sandbox);
   vm.runInContext(ui.slice(end, ui.indexOf('function installViewToggle')), sandbox);
@@ -157,6 +160,22 @@ test('card images: the first failure waits 1.5 s and retries with retry=1, then 
   assert.equal(timers.length, timersBeforeProxy, '航海王代理網址不再排程 1.5 秒重試');
   assert.deepEqual([proxyImg.hidden, proxyImg.nextElementSibling.hidden], [true, false]);
   const other = { dataset: {}, style: { visibility: 'hidden' } }; settle(other); fail(other); assert.equal(other.style.visibility, 'hidden', 'other images are left alone');
+});
+
+test('卡片頁的卡圖載不到：不是按鈕、沒有放大說明；備用圖載到了再恢復', async () => {
+  const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8'), start = ui.indexOf('function setDetailZoom'), end = ui.indexOf('// 卡圖來源說明放在卡圖外');
+  const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: fn => timers.push(fn), JSON });
+  vm.runInContext(ui.slice(start, end), sandbox);
+  const classes = new Set(['can-zoom']), attrs = { role: 'button' }, label = { hidden: false }, hint = { style: {} };
+  const art = { dataset: { cardZoomSrc: 'https://x/a.png' }, tabIndex: 0, classList: { toggle: (n, on) => on ? classes.add(n) : classes.delete(n) }, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; }, querySelector: () => label, closest: () => ({ querySelector: () => hint }) };
+  const img = { dataset: { imgError: 'card', fallbacks: '["/b.png"]' }, src: 'https://x/a.png', style: {}, closest: () => art, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
+  const state = () => [classes.has('can-zoom'), attrs.role, art.tabIndex, label.hidden, hint.style.visibility];
+  const off = [false, undefined, -1, true, 'hidden'];
+  document.dispatch('error', { target: img }); assert.deepEqual(state(), off, '第一次失敗、還在等重試時就不能點');
+  timers[0](); document.dispatch('error', { target: img }); assert.equal(img.src, '/b.png');
+  document.dispatch('load', { target: img }); assert.deepEqual(state(), [true, 'button', 0, false, '']);
+  document.dispatch('error', { target: img }); assert.deepEqual(state(), off);
+  art.dataset = {}; document.dispatch('load', { target: img }); assert.deepEqual(state(), off, '沒有放大來源的卡圖不會變成按鈕');
 });
 
 test('the Yuyu-tei buyback lookup passes the card number literally (the old backslash escaping never matched numbers with . _ %)', async () => {
