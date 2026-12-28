@@ -1,5 +1,5 @@
 // 我的收藏（ADR 0045，v0 免登入）：純函式，不碰 DOM 與 localStorage，方便測試。資料只存在這台裝置。
-// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?, refJpy?, refDate?, seriesId?, game?, region?, versionConfirmed?, versionUnconfirmed?}；平台價格不存（refJpy 是使用者自己填的日圓參考價），只在看總值時向 /api/prices/reference 查。
+// 一筆收藏 = {id（實體卡 id）, canonicalId, favorite, quantity, condition, finish, note, wish?, trade?, cost?, refJpy?, refDate?, seriesId?, game?, region?, printingId?, versionConfirmed?, versionUnconfirmed?}；平台價格不存（refJpy 是使用者自己填的日圓參考價），只在看總值時向 /api/prices/reference 查。
 (root=>{
   function t(key,vars){return typeof I18N!=='undefined'&&I18N.t?I18N.t(key,vars):vars?String(key).replace(/\{(\w+)\}/g,(m,n)=>Object.prototype.hasOwnProperty.call(vars,n)?String(vars[n]):m):key}
   // 保留繁中原文供 CSV 匯入相容，畫面顯示走翻譯。
@@ -10,8 +10,9 @@
   // 鍵＝繁中原文，畫面端用 t() 翻譯；帶地區名，避免「日版 Cardmarket」被當成日本行情
   const PROVIDER_LABELS={cardmarket:'歐洲 Cardmarket',tcgplayer:'美國 TCGplayer'};
   const SOURCE_LABELS={snkrdunk:'日本行情',...PROVIDER_LABELS}; // 總值用的來源，依優先順序（ADR 0071）
-  const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/;
+  const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/,PRINTING_ID=/^[A-Za-z0-9._:-]{1,128}$/,UNSAFE_ID=new Set(['__proto__','constructor','prototype']);
   const idOf=value=>typeof value==='string'&&value.length>0&&value.length<=LIMITS.idMax&&!/[\u0000-\u001f\u007f]/.test(value);
+  const printingIdOf=value=>typeof value==='string'&&PRINTING_ID.test(value)&&!UNSAFE_ID.has(value);
   const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
   // Why an item is unusable (shown in the import preview), or '' when it passes. normalizeItem is this check plus the clean copy.
@@ -20,6 +21,7 @@
     if(!idOf(raw.id))return'卡 id 缺少或不合理';
     const canonicalId=raw.canonicalId==null||raw.canonicalId===''?'':raw.canonicalId,condition=raw.condition==null?'':raw.condition,finish=raw.finish==null?'':raw.finish,note=raw.note==null?'':raw.note,quantity=raw.quantity==null?0:raw.quantity,favorite=raw.favorite==null?false:raw.favorite,wish=raw.wish==null?false:raw.wish,trade=raw.trade==null?0:raw.trade,cost=raw.cost==null?0:raw.cost;
     if(canonicalId!==''&&!idOf(canonicalId))return'作品層 id 不合理';
+    if(raw.printingId!=null&&raw.printingId!==''&&!printingIdOf(raw.printingId))return'印刷編號格式不合理';
     if(typeof favorite!=='boolean')return'favorite 必須是 true 或 false';
     if(typeof wish!=='boolean')return'wish 必須是 true 或 false';
     if(!Number.isInteger(quantity)||quantity<0||quantity>LIMITS.quantityMax||(!(favorite||wish)&&quantity===0))return`數量必須是 1–${LIMITS.quantityMax} 的整數`;
@@ -31,9 +33,9 @@
     if(typeof note!=='string'||note.length>LIMITS.noteMax)return`備註超過 ${LIMITS.noteMax} 字`;
     return'';
   }
-  // seriesId／game／region are hints for series progress: a malformed hint is dropped, never a reason to lose the card; empty ones are left out of the item.
+  // seriesId／game／region／printingId are hints for series progress and exact printing identity: a malformed hint is dropped, never a reason to lose the card; empty ones are left out of the item.
   const HINT=/^[A-Za-z0-9._:-]{1,40}$/;
-  const hintsOf=raw=>{const out={};if(idOf(raw.seriesId))out.seriesId=raw.seriesId;if(typeof raw.game==='string'&&HINT.test(raw.game))out.game=raw.game;if(typeof raw.region==='string'&&HINT.test(raw.region))out.region=raw.region;return out};
+  const hintsOf=raw=>{const out={};if(idOf(raw.seriesId))out.seriesId=raw.seriesId;if(typeof raw.game==='string'&&HINT.test(raw.game))out.game=raw.game;if(typeof raw.region==='string'&&HINT.test(raw.region))out.region=raw.region;if(printingIdOf(raw.printingId))out.printingId=raw.printingId;return out};
   // 使用者自己填的日圓參考價與填寫日期：只跟著收藏中的卡；日期格式不對就只留價格。
   const refOf=(raw,owned)=>owned&&raw.refJpy>0?{refJpy:raw.refJpy,...(/^\d{4}-\d{2}-\d{2}$/.test(raw.refDate)?{refDate:raw.refDate}:{})}:{};
   // Strict per-item check for untrusted input (backup files). Returns a clean item or null; never throws.
@@ -44,21 +46,51 @@
     return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(raw,quantity>0||favorite),...hintsOf(raw),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
   }
 
+  // 同卡合併前先檢查印刷／版本是否明確不同或無法確認相同：不同印刷或無法確認時，不可把另一筆的參考價／成本／日期混補進留下的那筆。
+  function printingMismatch(a,b){
+    if(!a||!b)return'';
+    const pa=printingIdOf(a.printingId)?a.printingId:'',pb=printingIdOf(b.printingId)?b.printingId:'';
+    if(pa&&pb)return pa===pb?'':'different';
+    if(pa!==pb)return'unconfirmed';
+    if(a.seriesId&&b.seriesId&&a.seriesId!==b.seriesId)return'different';
+    if(Boolean(a.versionConfirmed)!==Boolean(b.versionConfirmed)){
+      const unconf=a.versionConfirmed?b:a;
+      if(!unconf.refJpy&&!unconf.cost)return'';
+      return'unconfirmed';
+    }
+    if(a.region&&b.region&&a.region!==b.region)return'different';
+    if(a.versionUnconfirmed||b.versionUnconfirmed)return'unconfirmed';
+    if((a.game==='yugioh'||b.game==='yugioh')&&!pa&&!pb)return'unconfirmed';
+    return'';
+  }
+
   // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty. A confirmed edition owns its region over an older guess.
+  // Different or unconfirmed printings never cross-fill refJpy/refDate/cost/printingId.
   function mergeItem(a,b){
+    if(printingMismatch(a,b))return a;
     const quantity=Math.max(a.quantity,b.quantity),wish=Boolean(a.wish||b.wish),trade=Math.min(quantity,Math.max(a.trade||0,b.trade||0)),cost=(quantity>0||a.favorite||b.favorite)?(a.cost||b.cost||0):0;
     const versionConfirmed=Boolean(a.versionConfirmed||b.versionConfirmed),versionUnconfirmed=!versionConfirmed&&Boolean(a.versionUnconfirmed||b.versionUnconfirmed);
     const region=a.versionConfirmed?a.region:b.versionConfirmed?b.region:a.region||b.region;
-    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(a.refJpy>0?a:b,quantity>0||a.favorite||b.favorite),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region}),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
+    return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(a.refJpy>0?a:b,quantity>0||a.favorite||b.favorite),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region,printingId:a.printingId||b.printingId}),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
   }
   function mergeItems(existing,incoming){
-    const map=new Map(existing.map(item=>[item.id,item]));let added=0,merged=0;
-    for(const item of incoming){const hit=map.get(item.id);if(hit){const next=mergeItem(hit,item);if(JSON.stringify(next)!==JSON.stringify(hit))merged++;map.set(item.id,next)}else{map.set(item.id,item);added++}}
-    return{items:[...map.values()],added,merged};
+    const map=new Map(existing.map(item=>[item.id,item])),conflicts=[];let added=0,merged=0;
+    for(const item of incoming){
+      const hit=map.get(item.id);
+      if(hit){
+        if(JSON.stringify(hit)===JSON.stringify(item))continue;
+        const reason=printingMismatch(hit,item);
+        if(reason){conflicts.push({id:item.id,reason,existing:hit,incoming:item});continue}
+        const next=mergeItem(hit,item);
+        if(JSON.stringify(next)!==JSON.stringify(hit))merged++;
+        map.set(item.id,next);
+      }else{map.set(item.id,item);added++}
+    }
+    return{items:[...map.values()],added,merged,conflicts};
   }
 
   // Compact on purpose (empty fields left out): 10,000 cards must still fit under the 2 MB import limit.
-  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,refJpy,refDate,seriesId,game,region,versionConfirmed,versionUnconfirmed})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',refJpy:refJpy>0?refJpy:'',refDate,seriesId,game,region,versionConfirmed:versionConfirmed||'',versionUnconfirmed:versionUnconfirmed||''}).filter(([,value])=>value!==''&&value!=null));
+  const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,refJpy,refDate,seriesId,game,region,printingId,versionConfirmed,versionUnconfirmed})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',refJpy:refJpy>0?refJpy:'',refDate,seriesId,game,region,printingId,versionConfirmed:versionConfirmed||'',versionUnconfirmed:versionUnconfirmed||''}).filter(([,value])=>value!==''&&value!=null));
   function exportBackup(items,now=new Date()){return{app:BACKUP_APP,version:BACKUP_VERSION,exportedAt:now.toISOString(),items:items.map(exportItem)}}
 
   // The one validator behind both the old parseBackup and the import preview. Whole-file problems reject the file; single bad items are skipped with a reason.
@@ -70,7 +102,6 @@
     if(data.items.length>LIMITS.itemsMax)return{error:`備份檔超過 ${LIMITS.itemsMax.toLocaleString('en-US')} 筆上限`};
     return{rows:data.items};
   }
-  const UNSAFE_ID=new Set(['__proto__','constructor','prototype']);
   function collect(rows,{strict=false}={}){
     const seen=new Map(),problems=[];
     rows.forEach((raw,index)=>{
@@ -78,7 +109,14 @@
       if(reason){problems.push({index:index+1,reason});return}
       // Import: owning means quantity >= 1; a star-only item from an old v1 backup counts as 1 (same rule as the app).
       let item=normalizeItem(raw);if(strict)item={...item,favorite:false,quantity:collectedQuantity(item)};
-      seen.set(item.id,seen.has(item.id)?mergeItem(seen.get(item.id),item):item);
+      if(seen.has(item.id)){
+        const prev=seen.get(item.id);
+        if(JSON.stringify(prev)!==JSON.stringify(item)&&printingMismatch(prev,item)){
+          problems.push({index:index+1,reason:'同卡印刷版本不同或無法確認相同，未自動合併'});
+          return;
+        }
+        seen.set(item.id,mergeItem(prev,item));
+      }else seen.set(item.id,item);
     });
     return{items:[...seen.values()],problems};
   }
@@ -105,7 +143,7 @@
     if(cell!==''||row.length){row.push(cell);rows.push(row)}
     return rows.filter(cells=>cells.some(value=>value!==''));
   }
-  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','願望單':'wish','可換張數':'trade','購入成本':'cost','我的參考價（日圓）':'refJpy','我的參考價日期':'refDate'};
+  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','印刷編號':'printingId','願望單':'wish','可換張數':'trade','購入成本':'cost','我的參考價（日圓）':'refJpy','我的參考價日期':'refDate'};
   function readBackupCsv(text){
     const table=parseCsv(text),header=table[0]||[],cols=header.map(name=>CSV_COLUMNS[name.trim()]);
     if(!cols.includes('id')||!cols.includes('quantity'))return{error:'不是 CardSeek 匯出的 CSV（缺少「卡片 ID」或「數量」欄）'};
@@ -116,6 +154,7 @@
       // quantity is text in a CSV: digits only; anything else stays a string so the shared check rejects it
       if(/^\d+$/.test(raw.quantity))raw.quantity=Number(raw.quantity);
       const label=raw.condition;if(label)raw.condition=(CONDITIONS.find(([key,name])=>key===label||name===label)||RAW_CONDITIONS.find(([key,name])=>name===label))?.[0]??label;else raw.condition='';
+      if('printingId' in raw){const pid=String(raw.printingId).trim();if(pid==='')delete raw.printingId;else raw.printingId=pid}
       if('wish' in raw){const w=String(raw.wish).trim();if(w===''||/^(否|false|0|no|n)$/i.test(w))delete raw.wish;else if(/^(是|true|1|yes|y)$/i.test(w))raw.wish=true}
       if('trade' in raw){const t=String(raw.trade).trim();if(t==='')delete raw.trade;else if(/^\d+$/.test(t))raw.trade=Number(t)}
       if('cost' in raw){const c=String(raw.cost).trim();if(c==='')delete raw.cost;else if(/^\d+$/.test(c))raw.cost=Number(c)}
@@ -220,12 +259,12 @@
     const {items,problems}=collect(file.rows,{strict:true});
     return{format,items,problems,rows:file.rows.length};
   }
-  // What an import would do. Merge: the same card keeps the larger quantity (never adds, so importing twice changes nothing). Replace: the file becomes the whole collection.
+  // What an import would do. Merge: the same card keeps the larger quantity (never adds, so importing twice changes nothing), and conflicting/unconfirmed printings stay separate in conflicts without cross-filling prices/cost. Replace: the file becomes the whole collection.
   function planImport(existing,incoming,replace=false){
-    if(!replace){const merged=mergeItems(existing,incoming);return{items:merged.items,added:merged.added,updated:merged.merged,unchanged:incoming.length-merged.added-merged.merged,removed:0}}
+    if(!replace){const merged=mergeItems(existing,incoming);return{items:merged.items,added:merged.added,updated:merged.merged,unchanged:incoming.length-merged.added-merged.merged-merged.conflicts.length,removed:0,skippedConflicts:merged.conflicts.length,conflicts:merged.conflicts}}
     const old=new Map(existing.map(item=>[item.id,item])),keep=new Set(incoming.map(item=>item.id));let added=0,updated=0,unchanged=0;
     for(const item of incoming){const hit=old.get(item.id);if(!hit)added++;else if(JSON.stringify(hit)!==JSON.stringify(item))updated++;else unchanged++}
-    return{items:incoming,added,updated,unchanged,removed:existing.filter(item=>!keep.has(item.id)).length};
+    return{items:incoming,added,updated,unchanged,removed:existing.filter(item=>!keep.has(item.id)).length,skippedConflicts:0,conflicts:[]};
   }
 
   // Owning a card is quantity > 0. The old star list moves into quantities once: an existing count stays, a star without a valid count becomes 1.
@@ -243,9 +282,10 @@
     const wishIds=Object.keys(meta||{}).filter(id=>meta[id]?.wish===true);
     return[...new Set([...favoriteIds,...Object.keys(watchlist||{}),...wishIds])].map(id=>{
       const m=meta?.[id]||{},count=Number(watchlist?.[id]),quantity=Number.isInteger(count)&&count>0?Math.min(count,LIMITS.quantityMax):0,wish=m.wish===true,rawTrade=Number(m.trade),trade=Number.isInteger(rawTrade)&&rawTrade>0?Math.min(rawTrade,quantity):0,rawCost=Number(m.cost),cost=(quantity>0||has(id))&&Number.isInteger(rawCost)&&rawCost>0?Math.min(rawCost,LIMITS.costMax):0,refJpy=Number(m.refJpy),ref=refOf({refJpy:Number.isInteger(refJpy)?Math.min(refJpy,LIMITS.refJpyMax):0,refDate:m.refDate},quantity>0||has(id));
-      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref,seriesId:m.seriesId,game:m.game,region:m.region,versionConfirmed:m.versionConfirmed,versionUnconfirmed:m.versionUnconfirmed};
+      const rawPrinting=m.printingId==null?'':String(m.printingId).trim(),printingId=printingIdOf(rawPrinting)?rawPrinting:'';
+      const item={id,canonicalId:m.canonicalId,favorite:has(id),quantity,condition:m.condition,finish:m.finish,note:m.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref,seriesId:m.seriesId,game:m.game,region:m.region,...(printingId?{printingId}:{}),versionConfirmed:m.versionConfirmed,versionUnconfirmed:m.versionUnconfirmed};
       // An old stored entry that fails the strict check must not disappear: keep it with only what is certain.
-      return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:'',...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref};
+      return normalizeItem(item)||{id:String(id),canonicalId:'',favorite:has(id),quantity,condition:'',finish:'',note:'',...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...ref,...(printingId?{printingId}:{})};
     });
   }
 
@@ -351,11 +391,26 @@
   function mergeEntry(a,b,nowMs){
     const win=newer(a,b),lose=win===a?b:a;
     if(win.deleted||lose.deleted)return win;
-    if(Boolean(win.versionConfirmed)===Boolean(lose.versionConfirmed))return win;
-    const confirmed=win.versionConfirmed?win:lose,{versionUnconfirmed,...rest}=win;
-    const regionChanged=!win.versionConfirmed&&Boolean(confirmed.region)&&confirmed.region!==win.region;
-    const nextMs=regionChanged?Math.min(timeOf(win.updatedAt)+1,nowMs+SYNC_FUTURE_MS):timeOf(win.updatedAt);
-    return{...rest,...(confirmed.region?{region:confirmed.region}:{}),versionConfirmed:true,...(regionChanged?{updatedAt:new Date(nextMs).toISOString()}:{})};
+    let next=win,bumped=false;
+    if(Boolean(win.versionConfirmed)!==Boolean(lose.versionConfirmed)){
+      const confirmed=win.versionConfirmed?win:lose,{versionUnconfirmed,...rest}=next;
+      const regionChanged=!win.versionConfirmed&&Boolean(confirmed.region)&&confirmed.region!==next.region;
+      next={...rest,...(confirmed.region?{region:confirmed.region}:{}),versionConfirmed:true};
+      if(regionChanged)bumped=true;
+    }
+    // 舊分頁缺 printingId 但其他欄位較新（或時間相同）時，只要地區與系列沒有明確衝突就繼承對方的 printingId，避免清空印刷編號。
+    if(!printingIdOf(next.printingId)&&printingIdOf(lose.printingId)){
+      const sameRegion=!next.region||!lose.region||next.region===lose.region;
+      const sameSeries=!next.seriesId||!lose.seriesId||next.seriesId===lose.seriesId;
+      if(sameRegion&&sameSeries){
+        next={...next,printingId:lose.printingId,...(!next.region&&lose.region?{region:lose.region}:{}),...(!next.seriesId&&lose.seriesId?{seriesId:lose.seriesId}:{})};
+      }
+    }
+    if(bumped){
+      const nextMs=Math.min(timeOf(win.updatedAt)+1,nowMs+SYNC_FUTURE_MS);
+      next={...next,updatedAt:new Date(nextMs).toISOString()};
+    }
+    return next;
   }
   function mergeSync(local,remote,now=Date.now()){
     const nowMs=now instanceof Date?now.getTime():typeof now==='string'?Date.parse(now):Number(now),winners=new Map();
@@ -505,5 +560,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);

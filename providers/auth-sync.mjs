@@ -439,6 +439,32 @@ export function createAuthSyncController({
           throw error;
         }
       } else {
+        // 相容守門：不讓未更新的舊分頁把雲端既有的印刷編號（printingId）覆寫清空。明確刪除（墓碑）或更換成另一個 printingId 則正常放行。
+        const existingRows = await supabaseFetch(
+          `/collection_sync?sync_key_hash=eq.${hash}&select=items,revision&limit=1`,
+          { db: 'ip2' }
+        );
+        const currentRow = Array.isArray(existingRows) ? existingRows[0] : null;
+        if (!currentRow || currentRow.revision !== revision) return conflict();
+        const currentItems = Array.isArray(currentRow.items) ? currentRow.items : [];
+        const nextById = new Map(clean.map(entry => [entry.id, entry]));
+        let strippedCount = 0;
+        for (const prev of currentItems) {
+          if (!prev || prev.deleted || typeof prev.printingId !== 'string' || !prev.printingId) continue;
+          const next = nextById.get(prev.id);
+          if (!next || next.deleted) continue;
+          if (!next.printingId) strippedCount++;
+        }
+        if (strippedCount > 0) {
+          return {
+            status: 422,
+            body: {
+              error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步',
+              code: 'SYNC_PRINTING_CONFLICT',
+              conflicts: strippedCount
+            }
+          };
+        }
         const rows = await supabaseFetch(
           `/collection_sync?sync_key_hash=eq.${hash}&revision=eq.${revision}&select=revision`,
           {
