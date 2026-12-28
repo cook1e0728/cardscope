@@ -260,14 +260,15 @@ test('稽核：官方原標籤和整理過的系列名結果相同；補完這 5
 });
 
 const ART = '20261229120000_pokemon_tw_sc2_borrowed_art', ART_DIR = 'docs/evidence/curated/pokemon-tw-sc2-jp-art-20261229';
-const artUp = read(`supabase/migrations/${ART}.sql`), artDown = read(`supabase/rollback/${ART}.down.sql`), artPreflight = read(`${ART_DIR}/preflight.sql`);
+const artUp = read(`supabase/migrations/${ART}.sql`), artDown = read(`supabase/rollback/${ART}.down.sql`), artPreflight = read(`${ART_DIR}/preflight.sql`), artOthers = read(`${ART_DIR}/other-jp-only.sql`);
 const applyArt = async () => (await pg.exec(artUp)).flatMap(result => result.rows).find(row => 'inserted_images' in row).inserted_images;
-const CLEAN = { cards: 53, tw_only: 53, linked: 0, with_image: 0, priced: 0, other_tw_with_jp_only: 0 };
+const CLEAN = { cards: 53, tw_only: 53, linked: 0, with_image: 0, priced: 0 };
 
 test('暫用日版卡圖：只新增 53 筆圖片，逐張對得上清單，重跑 0 筆，退回後完全還原', async () => {
   await refuses(artUp, /整批不寫/);
   await apply();
   const original = await snapshot();
+  for (const sql of [artPreflight, artOthers]) assert.match(sql, /^(select|with)\b/, 'run-sql.mjs --read-only 只收 SELECT／WITH 開頭');
   assert.deepEqual(await rows(artPreflight), [CLEAN]);
   assert.equal(await applyArt(), 53);
   const applied = await snapshot();
@@ -308,4 +309,22 @@ test('暫用日版卡圖：已有台版圖的卡略過；卡片被改過就整�
     assert.equal(await count(), 0);
     await pg.exec(undo);
   }
+});
+
+test('其他只有日版圖的台版卡：語言、來源、網址、掛在版本列上的圖都算到，這 53 張和有台版圖的不算', async () => {
+  const card = n => `pokemon-tcgdex-tw-sc2a-00${n}`, count = async () => { const [row] = await rows(artOthers); return [Number(row.affected), Number(row.only_jp_art), Number(row.switches_to_own_art)]; };
+  assert.deepEqual(await count(), [0, 0, 0]);
+  await applyArt();
+  assert.deepEqual(await count(), [0, 0, 0], '這 53 張不算在內');
+  const image = (n, language, source, url) => pg.query('insert into card_images (card_id, canonical_id, language, source, image_url) values ($1, $1, $2, $3, $4)', [card(n), language, source, url]);
+  const tw = 'https://asia.pokemon-card.com/tw/card-img/a.png';
+  await image(1, 'ja-JP', 'tcgplayer', 'https://product-images.tcgplayer.com/1.jpg');
+  await image(2, null, 'pokemon-card-official-jp', 'https://img.example/2.jpg');
+  await pg.query('update tcg_printings set image_url = $2 where card_id = $1', [card(3), 'https://www.pokemon-card.com/3.jpg']);
+  await image(4, 'ja-JP', 'tcgplayer', 'https://product-images.tcgplayer.com/4.jpg');
+  await image(4, 'zh-Hant-TW', 'pokemon-tw-official', tw);
+  await image(5, 'zh-Hant-TW', 'pokemon-tw-official', tw);
+  assert.deepEqual(await count(), [4, 3, 1]);
+  await pg.query('update tcg_printings set image_url = null where card_id = $1', [card(3)]);
+  await pg.exec('delete from card_images');
 });
