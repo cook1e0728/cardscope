@@ -203,6 +203,13 @@ test('目錄失敗後頁面才畫好：失敗提示和重試鈕留著；重試�
   notice.retry(); assert.equal(notice.dataset.state, 'loading'); painted(); assert.equal(notice.style.display, 'none', '重試中不放回舊的失敗');
   await settle(); painted(); alerting('又失敗');
   notice.retry(); await settle(); painted(); assert.equal(notice.style.display, 'none', '成功後消失');
+  // 搜尋「沒查完整」的提示共用同一個位置：目錄失敗、恢復都不能蓋掉它；換下一次搜尋時，目錄的失敗提示才放回來。
+  const partial = () => vm.runInContext("activeSearch={restart(){}};currentCardRows=[{id:'a'}];setNoticeState('info','沒查完整',activeSearch.restart)", context), kept = when => { assert.match(notice.innerHTML, /沒查完整.*data-action="retry"/, when); assert.equal(notice.style.display, 'block', when) };
+  partial(); answers.push(false, false, true); vm.runInContext('loadCatalog()', context); await settle(); kept('目錄較晚失敗');
+  vm.runInContext('activeSearch={}', context); painted(); alerting('下一次搜尋');
+  notice.retry(); partial(); await settle(); kept('重試目錄又失敗');
+  vm.runInContext('loadCatalog()', context); await settle(); kept('目錄恢復');
+  vm.runInContext('activeSearch=null;currentCardRows=[]', context); painted(); assert.equal(notice.style.display, 'none');
   context.document.body.dataset.view = 'game'; vm.runInContext('loadCatalog()', context); await settle(); painted();
   assert.deepEqual([nodes.cards.kind, notice.style.display], ['error', 'none'], '遊戲頁寫在卡牆裡，不重複提示');
 });
