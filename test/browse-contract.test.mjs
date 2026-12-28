@@ -53,7 +53,8 @@ test('only images without an embedded SAMPLE receive one horizontal overlay',()=
   const h=createHarness(undefined,true);
   const markup=h.run("resilientImage('/card.png','測試卡','圖片待補')");
   assert.match(markup,/card-sample-watermark/);
-  assert.match(markup,/>SAMPLE</);
+  assert.match(markup,/card-sample-watermark" aria-hidden="true" hidden>SAMPLE</);
+  assert.match(uiSource,/card-sample-watermark card-sample-watermark-zoom" aria-hidden="true" hidden>SAMPLE</);
   const onePiece=h.run("resilientImage('https://cardscope.onrender.com/api/images/onepiece?url=https%3A%2F%2Fasia-tc.onepiece-cardgame.com%2Fimages%2Fcardlist%2Fcard%2FEB01-001.png','光月御田','圖片待補',cardWatermarkOptions({game:'onepiece'},'https://cardscope.onrender.com/api/images/onepiece?url=https%3A%2F%2Fasia-tc.onepiece-cardgame.com%2Fimages%2Fcardlist%2Fcard%2FEB01-001.png'))");
   assert.doesNotMatch(onePiece,/>SAMPLE</);
   // 遊戲王官方圖本身印有 SAMPLE；只看顯示中的圖，YGOPRODeck 快取圖仍要加

@@ -601,6 +601,7 @@ function setDetailZoom(img,on){
 function cardImageFailed(img){
   setDetailZoom(img,false);
   syncCardFallbackNote(img,'');
+  const sample=img.parentElement?.querySelector?.('.card-sample-watermark');if(sample)sample.hidden=true;
   // 本站圖片代理已在 Worker 等過逾時，不再延遲 1.5 秒重試同一網址，直接進備援或佔位。
   const isProxy=/(?:^|\/\/[^/]+)\/api\/images\/onepiece(?:[?#]|$)/.test(String(img.src||''));
   if(!isProxy&&!img.dataset.retried){img.dataset.retried='1';img.style.visibility='hidden';setTimeout(()=>{if(img.isConnected===false)return;img.src=img.src+(img.src.includes('?')?'&':'?')+'retry=1'},1500);return}
@@ -616,11 +617,15 @@ function cardImageFailed(img){
   img.dataset.fallbacks='[]';
   delete img.dataset.fallbackRegion;
   syncCardFallbackNote(img,'',true);
-  img.hidden=true;img.nextElementSibling.hidden=false;const sample=img.parentElement.querySelector('.card-sample-watermark');if(sample)sample.hidden=true;
+  img.hidden=true;img.nextElementSibling.hidden=false;
+}
+function syncLoadedCardImages(root=document){
+  root?.querySelectorAll?.('img[data-img-error="card"]')?.forEach?.(img=>{if(img.complete&&img.naturalWidth>0)cardImageLoaded(img)});
 }
 function cardImageLoaded(img){
   if(img.hidden)return;
   img.style.visibility='';
+  const sample=img.parentElement?.querySelector?.('.card-sample-watermark');if(sample)sample.hidden=img.naturalWidth===0;
   const region=String(img.dataset?.fallbackRegion||'').trim().toUpperCase(),ownRegion=String(img.dataset?.imgRegion||'').trim().toUpperCase();
   syncCardFallbackNote(img,region&&region!==ownRegion?region:'');
   setDetailZoom(img,true);
@@ -696,7 +701,7 @@ function resilientImage(src,alt,message,options={}){
   const otherVersion=!src&&fallbackItems.length>0;
   if(otherVersion)src=fallbackItems.shift().url;
   if(!src)return missingImageMarkup(message,options.rgb);
-  const sample=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark" aria-hidden="true">SAMPLE</span>`;
+  const sample=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark" aria-hidden="true" hidden>SAMPLE</span>`;
   // 走到這裡一定有圖片網址，載不到是來源的問題，不能說成沒有收錄
   const fallbackTitle=String(alt||'').trim();
   const serializedFallbacks=fallbackItems.map(item=>item.region?{url:item.url,region:item.region}:item.url);
@@ -896,6 +901,7 @@ function pinCard(key,card){if(card&&cardGameId(card)==='yugioh')renderedCards.se
 function pinWallCard(key){pinCard(key,(currentCardRows||[]).find(card=>entryKey(card)===String(key)))}
 function activateCardActions(root=$('cards')){
   if(!root)return;
+  if(typeof syncLoadedCardImages==='function')syncLoadedCardImages(root);
   root.querySelectorAll('[data-card-open]').forEach(card=>{const region=()=>card.dataset.cardRegion||(inCollectionView()||inSharedListView()?'':$('browseRegion')?.value),options=()=>{const print=(card.closest?.('.card')?.querySelector?.('[data-card-print]')||card).dataset.cardPrint;return print?JSON.parse(print):{region:region()}};card.onclick=event=>{if(event.target.closest('[data-action]'))return;if(card.tagName==='A'){if(!window.plainClick(event))return;event.preventDefault()}openCard(card.dataset.cardOpen,options())};card.onkeydown=event=>{if(event.target.closest('[data-action]')||card.tagName==='A')return;if(event.key==='Enter'||event.key===' '){event.preventDefault();openCard(card.dataset.cardOpen,options())}}});
   root.querySelectorAll('[data-favorite-id]').forEach(button=>{button.onclick=event=>{event.stopPropagation();pinWallCard(button.dataset.favoriteId);toggleFavorite(button.dataset.favoriteId)}});
   root.querySelectorAll('[data-clear-filters]').forEach(button=>{button.onclick=()=>clearLocalFilters()});
@@ -1618,7 +1624,7 @@ function openCardZoom(source,alt,options={}){
   zoom._cleanupZoom?.();
   zoom._cleanupZoom=null;
   const session=++cardZoomSession;
-  const sampleMarkup=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark card-sample-watermark-zoom" aria-hidden="true">SAMPLE</span>`;
+  const sampleMarkup=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark card-sample-watermark-zoom" aria-hidden="true" hidden>SAMPLE</span>`;
   const navMarkup=listItems?`<div class="card-zoom-nav" role="group" aria-label="${e(t('切換放大檢視卡片'))}"><button type="button" class="card-zoom-prev" data-zoom-step="-1" aria-label="${e(t('上一張卡'))}">‹</button><span class="card-zoom-count" data-zoom-count aria-live="polite">${startIndex+1} / ${listItems.length}</span><button type="button" class="card-zoom-next" data-zoom-step="1" aria-label="${e(t('下一張卡'))}">›</button></div>`:'';
   const detailMarkup=options.detailFor?`<button type="button" class="card-zoom-detail" data-zoom-detail>${t('查看卡片詳細')} →</button>`:'';
   const tipMarkupZoom=`<p class="card-zoom-note" data-zoom-note hidden>${e(t('暫用{region}卡圖',{region:rn('JP','pokemon')}))}</p><p class="card-zoom-tip">${listItems?t('左右滑換卡・往下拉關閉'):t('往下拉關閉')}</p>`;
@@ -1679,7 +1685,7 @@ function openCardZoom(source,alt,options={}){
     const loadToken=++state.loadToken,targetImg=img;
     const isCurrentLoad=()=>isCurrentZoom()&&targetImg===img&&loadToken===state.loadToken;
     targetImg.onload=()=>{if(!isCurrentLoad())return;applyLoadedImage()};
-    targetImg.onerror=()=>{if(!isCurrentLoad())return;if(state.sourceIndex<activeSources.length-1){startZoomLoad(state.sourceIndex+1);return}targetImg.hidden=true;if(fallback)fallback.hidden=false;if(sample)sample.hidden=true};
+    targetImg.onerror=()=>{if(!isCurrentLoad())return;if(sample)sample.hidden=true;if(state.sourceIndex<activeSources.length-1){startZoomLoad(state.sourceIndex+1);return}targetImg.hidden=true;if(fallback)fallback.hidden=false};
     targetImg.style.visibility=isJpSource()||jpNote&&!jpNote.hidden?'hidden':'';
     if(jpNote)jpNote.hidden=true;
     targetImg.src=activeSources[index];
@@ -1694,8 +1700,8 @@ function openCardZoom(source,alt,options={}){
     activeSources=nextSources;jpSources=item.jpSources||[];state.sourceIndex=0;state.scale=1;state.maxScale=4;state.mode='fit';state.x=0;state.y=0;
     const wantSample=!(item.embeddedSample||item.suppressOverlay);
     state.wantSample=wantSample;
-    if(wantSample&&!sample&&media){sample=document.createElement('span');sample.className='card-sample-watermark card-sample-watermark-zoom';sample.setAttribute('aria-hidden','true');sample.textContent='SAMPLE';media.append(sample)}
-    if(sample)sample.hidden=!wantSample;
+    if(wantSample&&!sample&&media){sample=document.createElement('span');sample.className='card-sample-watermark card-sample-watermark-zoom';sample.setAttribute('aria-hidden','true');sample.hidden=true;sample.textContent='SAMPLE';media.append(sample)}
+    if(sample)sample.hidden=true;
     const nextImg=document.createElement('img');
     nextImg.className='card-zoom-image';
     nextImg.draggable=false;
@@ -1835,6 +1841,7 @@ function openCardZoom(source,alt,options={}){
 }
 
 function activateDetailInteractions(){
+  if(typeof syncLoadedCardImages==='function')syncLoadedCardImages((typeof $==='function'&&$('detail'))||document);
   document.querySelectorAll('[data-text-mode]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-text-mode]').forEach(x=>{const active=x===button;x.classList.toggle('on',active);x.setAttribute('aria-pressed',String(active))});document.querySelectorAll('[data-text-panel]').forEach(panel=>panel.hidden=panel.dataset.textPanel!==button.dataset.textMode)});
   document.querySelectorAll('.tilt-card').forEach(tilt=>{
     const surface=tilt.querySelector('.tilt-card-surface');
