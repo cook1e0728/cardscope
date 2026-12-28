@@ -39,7 +39,7 @@ export function keysFromHtml(html) {
   return keys;
 }
 
-const INFO_SECTION_RE = /<section\b[^<>]*?(?:class="[^"]*\b(?:info-page|about-intro|beta-guidance|coverage-status)\b[^"]*"|id="aboutIntro")[^<>]*>[\s\S]*?<\/section>|<footer\b[^<>]*?class="[^"]*\bbrand-footer\b[^"]*"[^<>]*>[\s\S]*?<\/footer>/g;
+const INFO_SECTION_RE = /<section\b[^<>]*?(?:class="[^"]*\b(?:info-page|about-intro|beta-guidance|coverage-status|brand-showcase)\b[^"]*"|id="aboutIntro")[^<>]*>[\s\S]*?<\/section>|<footer\b[^<>]*?class="[^"]*\bbrand-footer\b[^"]*"[^<>]*>[\s\S]*?<\/footer>/g;
 
 export function keysFromInfoPages(html) {
   const keys = [];

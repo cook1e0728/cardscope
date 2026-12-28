@@ -428,11 +428,12 @@ html.look-clean body[data-view] .cards .card:not(.card-list) .card-flags{grid-ar
 /* 混合牆才有的兩行（固定各 16px）：遊戲・版本、系列；沒有系列也留空行，同一排的卡名與卡號才對得齊 */
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-ctx{grid-area:ctx;display:block;min-width:0;margin:0 0 4px;font-size:var(--fs-note);line-height:16px;color:var(--v2-ink-2)}
 html.look-clean body[data-view] .cards .card .card-ctx :is(.card-game,.card-series){display:block;height:16px;min-width:0;margin:0;overflow:hidden;font-size:var(--fs-note);line-height:16px;text-overflow:ellipsis;white-space:nowrap}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game{display:flex}
+html.look-clean body[data-view] .cards .card .card-ctx .card-game{display:flex;align-items:center}
 html.look-clean body[data-view] .cards .card .card-ctx .card-game>*{flex:none;white-space:nowrap}
 html.look-clean body[data-view] .cards .card .card-ctx .card-game>:is(.ip-badge,.badge,.card-versions){flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>.ip-badge{min-width:3em}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>:is(.badge,.card-versions):not(.ip-badge){min-width:2em}
+html.look-clean body[data-view] .cards .card .card-ctx .card-game>.ip-badge{flex:0 0 auto;max-width:68%;min-width:0}
+html.look-clean body[data-view] .cards .card .card-ctx .card-game>.card-versions{flex:1 1 0;min-width:0;flex-wrap:nowrap}
+html.look-clean body[data-view] .cards .card .card-ctx .card-game>.badge:not(.ip-badge){min-width:2em}
 html.look-clean body[data-view] .cards .card .card-ctx .card-dot{padding-inline:4px;font-weight:500}
 html.look-clean body[data-view] .cards .card .card-ctx .badge{margin:0;padding:0;border:0;border-radius:0;background:none;font-size:var(--fs-note);font-weight:600;color:var(--v2-ink-2)}
 html.look-clean body[data-view] .cards .card .card-ctx .region-chip{padding:0 6px;border-radius:6px;background:var(--v2-well);font-weight:500}
@@ -1205,7 +1206,8 @@ html.look-clean body[data-view] :is(#eventsSection li a,.health-note a){display:
 
 /* 關於頁與隱私／資料來源頁：避免標題孤字與表格欄折斷 */
 html.look-clean body[data-view="about"] #coverageStatusGrid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
-html.look-clean body[data-view="about"] .coverage-status-card header{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px 8px}
+html.look-clean body[data-view="about"] .coverage-status-card{align-content:start}
+html.look-clean body[data-view="about"] .coverage-status-card header{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:6px}
 html.look-clean body[data-view="about"] .coverage-status-card h3{word-break:keep-all}
 html.look-clean body[data-view="about"] :is(.beta-guidance-grid article span,.coverage-baseline,.coverage-status-note){text-wrap:pretty}
 html.look-clean body[data-view="privacy"] .source-table th[scope="row"]{white-space:nowrap}
@@ -2107,9 +2109,12 @@ html.look-clean body[data-view="landing"]:not([data-side]) #channels{-webkit-mas
 html.look-clean body[data-view="collection"] #collListSwitch button{flex:1 1 auto;min-width:max-content}
 /* 橫向卡列只左右捲：卡片陰影讓內容比列高幾 px，觸控往下滑會先捲到卡列裡、頁面下不去 */
 html.look-clean :is(.trend-rail,.rails-rail,.prizes-rail,.series-band-rail,.prizes-games,.series-band-tabs){overflow-y:hidden}
-/* 行情等頁頂欄的遊戲／版本選單：寬度是照中文 3 個字訂的，英文「All games」被切成「All g…」；拉丁字母語系依文字寬度 */
+/* 行情、收藏等頁頂欄的遊戲／版本選單：寬度原本照中文 3 字訂，英／日／韓文會被截成 2 字；改依選中文字寬度貼齊 */
 @media (max-width:760px){
-  html.look-clean:is([lang^="en"]) body[data-view] #mobileHeaderScope :is(#mobileGameSelect,#mobileRegionSelect){width:auto;max-width:9em;field-sizing:content} /* field-sizing：寬度貼選中的字（不支援的瀏覽器退回最長選項寬） */
+  html.look-clean:is([lang^="en"],[lang^="ja"],[lang^="ko"]) body[data-view] #mobileHeaderScope :is(#mobileGameSelect,#mobileRegionSelect){width:auto;max-width:min(11em,44vw);field-sizing:content} /* field-sizing：寬度貼選中的字（不支援的瀏覽器退回最長選項寬） */
+  /* 手機卡片頁頂端列：收斂左右內距與張數計數器最小寬度，讓英文「Jump to price」在 390px 完整顯示不截字，極窄螢幕仍保留省略號保護 × 不出界 */
+  html.look-clean body[data-view] #modal .detail-bar{padding:6px 8px}
+  html.look-clean body[data-view] #modal .detail-bar .detail-pos{min-width:0;padding:0 4px}
 }
 /* 放大檢視的「查看卡片詳細」 */
 .card-zoom-aux .card-zoom-detail{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bv-mustard,#e8c440);color:var(--bv-ink,#1f1f1f);font:700 14px/1 var(--bv-sans,sans-serif);cursor:pointer}

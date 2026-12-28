@@ -3452,10 +3452,18 @@ html.look-clean body[data-view] .cards-state.error{
   }
 }
 
+.m-only{
+  display:none;
+}
+
 /* 手機版 ≤760px：移植 W27／W28 行動版面至正式站選擇器，確保 375px 零橫向溢位 */
 @media (max-width:760px){
   .m-hide{
     display:none!important;
+  }
+
+  .m-only{
+    display:inline;
   }
 
   /* W27-1 頂欄：品牌單行＋搜尋圖示（首頁）＋語言＋帳號；首頁不放第二個搜尋框 */
@@ -3613,10 +3621,10 @@ html.look-clean body[data-view] .cards-state.error{
 
   html.look-clean body[data-view="landing"] .home-examples{
     display:flex;
-    flex-wrap:nowrap;
+    flex-wrap:wrap;
     align-items:center;
     gap:6px;
-    overflow:hidden;
+    overflow:visible;
     max-width:100%;
   }
 
@@ -3629,11 +3637,12 @@ html.look-clean body[data-view] .cards-state.error{
 
   html.look-clean body[data-view="landing"] .home-examples-list{
     display:flex;
-    flex-wrap:nowrap;
+    flex-wrap:wrap;
     align-items:center;
     gap:6px;
     min-width:0;
-    overflow:hidden;
+    max-width:100%;
+    overflow:visible;
   }
 
   html.look-clean body[data-view="landing"] .home-examples-list button:nth-of-type(n+4){
@@ -3644,6 +3653,7 @@ html.look-clean body[data-view] .cards-state.error{
     display:inline-flex;
     align-items:center;
     min-height:44px;
+    max-width:100%;
     padding:0 12px;
     font-size:13px;
     white-space:nowrap;
