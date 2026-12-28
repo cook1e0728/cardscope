@@ -273,7 +273,52 @@ export function browseHasUsableImage(row) {
   return Boolean(row?.imageUrl && row.imageRehostRequired !== true && imageRightsAllowDisplay(row.imageRightsStatus, row.imageLicenseExpiresAt, imageSourceOf(row)));
 }
 
+/**
+ * 寶可夢台版卡借用的日版圖，和自己的圖分開送（ADR 0078）：從 images／printings 拿掉，改放 fallbackImageUrls 並標 JP。
+ * 只讀 imageUrl 的畫面（熱門卡、搜尋建議、相關卡、收藏縮圖、分享圖）沒有地方放標示，因此不會拿到它。
+ */
+export function separateBorrowedArt(card) {
+  const printings = card?.printings || [];
+  if (card?.game !== 'pokemon' || !printings.length || printings.some(p => p.region !== 'TW')) return card;
+  const isJp = image => imageRegion(image) === 'JP' || imageRegion({ imageUrl: image?.imageUrl }) === 'JP';
+  const isJpPrinting = p => imageRegion({ imageUrl: p.imageUrl }) === 'JP';
+  const images = card.images || [];
+  const borrowed = [...images.filter(isJp), ...printings.filter(isJpPrinting)];
+  if (!borrowed.length) return card;
+  const result = {
+    ...card,
+    printings: printings.map(p => (isJpPrinting(p) ? { ...p, imageUrl: null } : p)),
+    images: images.filter(image => !isJp(image))
+  };
+  addFallbackImages(result, borrowed.filter(browseHasUsableImage).map(row => ({ url: row.imageUrl, region: 'JP' })), { first: true });
+  return result;
+}
+
+/** 併入備用圖並依網址去重，最多 3 張；有地區資訊時附上平行陣列 fallbackImageRegions。 */
+function addFallbackImages(card, entries, { first = false } = {}) {
+  const current = (card.fallbackImageUrls || []).map((url, index) => ({ url, region: card.fallbackImageRegions?.[index] || null }));
+  const byUrl = new Map();
+  for (const item of first ? [...entries, ...current] : [...current, ...entries]) {
+    const known = byUrl.get(item.url);
+    if (!known) byUrl.set(item.url, { ...item });
+    else if (!known.region) known.region = item.region;
+  }
+  const list = [...byUrl.values()].slice(0, 3);
+  if (!list.length) return;
+  card.fallbackImageUrls = list.map(item => item.url);
+  if (list.some(item => item.region)) card.fallbackImageRegions = list.map(item => item.region || null);
+}
+
+/** 主圖欄位。台版卡借用日版圖時，連同改過的 images、printings 與備用圖一起回傳，呼叫端要展開在最後。 */
 export function cardImageFields(card, printings) {
+  const source = { game: card?.game, images: card?.images, printings };
+  const own = separateBorrowedArt(source);
+  if (own === source) return mainImageFields(card, printings);
+  const { game, ...fields } = own;
+  return { ...mainImageFields(own, own.printings), ...fields };
+}
+
+function mainImageFields(card, printings) {
   const image = (card?.images || []).find(browseHasUsableImage);
   const imageFields = image
     ? { imageUrl: image.imageUrl, imageSource: image.source, imageRightsStatus: image.imageRightsStatus, imageLicenseExpiresAt: image.imageLicenseExpiresAt || null }
@@ -350,11 +395,12 @@ export function collectCardSiblingFallbacks(cards, includedCardIds) {
   const byGroup = new Map();
   for (const c of Array.isArray(cards) ? cards : []) {
     if (includedCardIds?.has?.(c.id)) continue;
-    const url = cardImageFields(c, c.printings).imageUrl;
+    const fields = cardImageFields(c, c.printings);
+    const url = fields.imageUrl || fields.fallbackImageUrls?.[0];
     if (!url) continue;
     const matchedImage = (c.images || []).find(img => img?.imageUrl === url);
     const matchedPrinting = (c.printings || []).find(p => p?.imageUrl === url);
-    const region = imageRegion(matchedImage) || imageRegion(matchedPrinting) || imageRegion(c.printings?.[0]) || imageRegion({ ...c, imageUrl: url });
+    const region = (!fields.imageUrl && fields.fallbackImageRegions?.[0]) || imageRegion(matchedImage) || imageRegion(matchedPrinting) || imageRegion(c.printings?.[0]) || imageRegion({ ...c, imageUrl: url });
     const key = c.canonicalId || c.id;
     const list = byGroup.get(key) || [];
     const existing = list.find(item => item.url === url);
@@ -370,18 +416,12 @@ export function applySiblingFallbacks(card, siblingMap) {
   if (!card || !siblingMap) return;
   const entries = siblingMap.get(card.canonicalId || card.id);
   if (!entries?.length) return;
-  const sliced = entries.slice(0, 3);
-  if (typeof sliced[0] === 'string') {
-    card.fallbackImageUrls = sliced;
-    return;
-  }
-  card.fallbackImageUrls = sliced.map(item => item.url);
-  if (sliced.some(item => item.region)) card.fallbackImageRegions = sliced.map(item => item.region || null);
+  addFallbackImages(card, entries.map(item => (typeof item === 'string' ? { url: item, region: null } : item)));
 }
 
-export function hydrateBrowseCard(card, printingByCard, imageByCard) {
-  const printings = printingByCard.get(card.id) || [];
-  const images = imageByCard?.get(card.id) || [];
+export function hydrateBrowseCard(row, printingByCard, imageByCard) {
+  const card = separateBorrowedArt({ ...row, printings: printingByCard.get(row.id) || [], images: imageByCard?.get(row.id) || [] });
+  const { printings, images } = card;
   const image = images.find(browseHasUsableImage) || printings.find(browseHasUsableImage);
   const safePrintings = printings.map(printing => (browseHasUsableImage(printing) ? printing : { ...printing, imageUrl: null }));
   return {
@@ -1398,6 +1438,7 @@ export function canonicalizeCatalog(catalog) {
     existing.physicalCardIds = uniqueValues(existing.physicalCardIds, physical.id);
     existing.aliases = uniqueValues(existing.aliases, physical.aliases || [], physical.nameZh, physical.nameJa, physical.nameEn, physical.nameKo);
     existing.printings.push(...printings);
+    if (physical.fallbackImageUrls) addFallbackImages(existing, physical.fallbackImageUrls.map((url, index) => ({ url, region: physical.fallbackImageRegions?.[index] || null })));
     for (const key of ['nameZh', 'nameJa', 'nameEn', 'nameKo', 'rarity', 'imageUrl', 'imageSource']) {
       if (!existing[key] && physical[key]) existing[key] = physical[key];
     }
@@ -1651,17 +1692,20 @@ export async function hotCardRowsFromIds(ids, fetchRows, { secondDbConfigured = 
     if (!list.length) return [];
     const [cards, printings, images] = await Promise.all([
       fetchRows(`/tcg_cards?${new URLSearchParams({ select: 'id,name_zh,name_ja,name_en,official_card_number,game_id,series_id', id: quote(list) })}`, targetDb),
-      fetchRows(`/tcg_printings?${new URLSearchParams({ select: 'card_id,local_card_number,image_url', card_id: quote(list), order: 'id.asc', limit: '1000' })}`, targetDb),
-      fetchRows(`/card_images?${new URLSearchParams({ select: 'card_id,image_url', card_id: quote(list), image_url: 'not.is.null', image_rights_status: 'neq.not-displayable', order: 'is_primary.desc,id.asc', limit: '1000' })}`, targetDb)
+      fetchRows(`/tcg_printings?${new URLSearchParams({ select: 'card_id,region,local_card_number,image_url', card_id: quote(list), order: 'id.asc', limit: '1000' })}`, targetDb),
+      fetchRows(`/card_images?${new URLSearchParams({ select: 'card_id,language,source,image_url', card_id: quote(list), image_url: 'not.is.null', image_rights_status: 'neq.not-displayable', order: 'is_primary.desc,id.asc', limit: '1000' })}`, targetDb)
     ]);
     const seriesIds = [...new Set((cards || []).map(card => card.series_id).filter(Boolean))];
     const series = new Map((seriesIds.length ? await fetchRows(`/tcg_series?${new URLSearchParams({ select: 'id,official_code,name_zh,name_ja,name_en', id: quote(seriesIds) })}`, targetDb) : []).map(row => [row.id, row]));
     const firstPrinting = new Map(), printingImage = new Map(), cardImage = new Map();
-    for (const row of printings || []) {
-      if (!firstPrinting.has(row.card_id)) firstPrinting.set(row.card_id, row);
-      if (row.image_url && !printingImage.has(row.card_id)) printingImage.set(row.card_id, row.image_url);
+    for (const row of printings || []) if (!firstPrinting.has(row.card_id)) firstPrinting.set(row.card_id, row);
+    // 熱門卡沒有地方放「暫用日版卡圖」，借來的日版圖不送
+    const rowsOf = (rows, id) => (rows || []).filter(row => row.card_id === id).map(row => ({ ...row, imageUrl: row.image_url }));
+    for (const { id, game_id: game } of cards || []) {
+      const own = separateBorrowedArt({ game, printings: rowsOf(printings, id), images: rowsOf(images, id) });
+      printingImage.set(id, own.printings.find(row => row.imageUrl)?.imageUrl);
+      cardImage.set(id, own.images.find(row => row.imageUrl)?.imageUrl);
     }
-    for (const row of images || []) if (!cardImage.has(row.card_id)) cardImage.set(row.card_id, row.image_url);
     return (cards || []).map(card => {
       const serie = series.get(card.series_id);
       return {

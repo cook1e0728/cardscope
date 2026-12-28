@@ -571,7 +571,7 @@ test('其他版本：價格高的在前、只先列 4 個、名稱與日期都�
   const zoom = /<button type="button" class="ov-art"([^>]*)>(.*?)<\/button>/.exec(out);
   assert.doesNotMatch(zoom[1], /aria-label/, '名稱由內容組成，圖載不到時和畫面的「圖片待補」一致');
   assert.match(zoom[2], /圖片待補<\/span><span class="sr-only"> 放大老大的指令 · 比賽獎勵包蓋章版<\/span>$/);
-  assert.match(ui, /artAttrs=detailImageUrl\?`role="button" tabindex="0" \$\{zoomSourceAttribute\}`:''/);
+  assert.match(ui, /artAttrs=shownImageUrl\?`role="button" tabindex="0" \$\{zoomSourceAttribute\}`:''/);
   assert.match(ui, /<span class="sr-only"> \$\{e\(t\('點擊放大卡圖；移動游標可傾斜查看'\)\)\}<\/span>/);
   assert.match(out, /其餘 2 個版本/);
   assert.match(out, /錦標賽版<\/b><span class="ov-note">Regional Championships · 工作人員版/);

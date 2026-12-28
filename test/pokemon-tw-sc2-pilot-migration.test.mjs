@@ -258,3 +258,54 @@ test('稽核：官方原標籤和整理過的系列名結果相同；補完這 5
   const { summary } = buildSeriesGapManifest({ officialSeries, cards: [{ id: 'x', seriesId: 'M9', official_card_number: '001' }], series: [{ id: 'M9', game: 'pokemon', region: 'TW', officialCode: 'M9', nameZh: '新的一彈' }] });
   assert.deepEqual(summary.secretCheckSkipped, [{ officialCode: 'M9', reason: 'type-unknown' }], '存檔之後才出的系列不能默默略過');
 });
+
+const ART = '20261229120000_pokemon_tw_sc2_borrowed_art', ART_DIR = 'docs/evidence/curated/pokemon-tw-sc2-jp-art-20261229';
+const artUp = read(`supabase/migrations/${ART}.sql`), artDown = read(`supabase/rollback/${ART}.down.sql`), artPreflight = read(`${ART_DIR}/preflight.sql`);
+const applyArt = async () => (await pg.exec(artUp)).flatMap(result => result.rows).find(row => 'inserted_images' in row).inserted_images;
+const CLEAN = { cards: 53, tw_only: 53, linked: 0, with_image: 0, priced: 0, other_tw_with_jp_only: 0 };
+
+test('暫用日版卡圖：只新增 53 筆圖片，逐張對得上清單，重跑 0 筆，退回後完全還原', async () => {
+  await refuses(artUp, /整批不寫/);
+  await apply();
+  const original = await snapshot();
+  assert.deepEqual(await rows(artPreflight), [CLEAN]);
+  assert.equal(await applyArt(), 53);
+  const applied = await snapshot();
+  for (const table of TABLES.filter(table => table !== 'card_images')) assert.deepEqual(applied[table], original[table], `${table} 不變`);
+  const [artHeader, ...artBody] = parseCsvRows(read(`${ART_DIR}/art-map.csv`)).filter(row => row.length > 1);
+  const map = artBody.map(row => Object.fromEntries(artHeader.map((key, i) => [key, row[i]])));
+  // 商品編號要和建卡時的盤點一致；27 張 SR 對過台版卡面，26 張 HR／UR 是推定
+  assert.deepEqual(map.map(row => [row.set, row.number, row.tcgplayer_product]), plan.map(card => [card.set, card.number, card.jp_tcgplayer_product]));
+  assert.deepEqual([map.filter(row => row.match === '已對過台版卡面').length, map.filter(row => row.match === '推定').length], [27, 26]);
+  assert.ok(map.every(row => (row.rarity === 'SR') === (row.match === '已對過台版卡面')));
+  const images = await rows('select card_id, canonical_id, language, source, image_url, source_url, is_primary, image_rights_status from card_images order by card_id');
+  assert.deepEqual(images, map.map(row => { const id = `pokemon-curated-tw-${row.set}-${row.number}`.toLowerCase(); return { card_id: id, canonical_id: id, language: 'ja-JP', source: 'tcgplayer', image_url: row.image_url, source_url: `https://www.tcgplayer.com/product/${row.tcgplayer_product}`, is_primary: false, image_rights_status: 'not-provided' }; }).sort((a, b) => a.card_id < b.card_id ? -1 : 1));
+
+  assert.equal(await applyArt(), 0);
+  assert.deepEqual(await snapshot(), applied);
+  await refuses(down, /卡圖|圖/);
+  await pg.exec(artDown);
+  assert.deepEqual(await snapshot(), original);
+  await pg.exec(artDown);
+  assert.deepEqual(await snapshot(), original);
+});
+
+test('暫用日版卡圖：已有台版圖的卡略過；卡片被改過就整批不寫；退回不動台版圖', async () => {
+  const ID = 'pokemon-curated-tw-sc2a-146', count = async () => (await rows('select count(*)::int n from card_images'))[0].n;
+  await pg.exec(`insert into card_images (card_id, canonical_id, language, source, image_url, image_rights_status) values ('${ID}', '${ID}', 'zh-Hant-TW', 'pokemon-tw-official', 'https://asia.pokemon-card.com/tw/card-img/x.png', 'not-provided')`);
+  assert.equal(await applyArt(), 52);
+  await pg.exec(artDown);
+  assert.equal(await count(), 1);
+  await pg.exec('delete from card_images');
+
+  for (const [change, undo] of [
+    [`update tcg_cards set rarity = 'UR' where id = '${ID}'`, `update tcg_cards set rarity = 'SR' where id = '${ID}'`],
+    [`update tcg_cards set canonical_id = '${ID}' where id = 'pokemon-tcgdex-tw-sc2a-002'`, "update tcg_cards set canonical_id = id where id = 'pokemon-tcgdex-tw-sc2a-002'"],
+    [`update tcg_printings set region = 'JP' where card_id = '${ID}'`, `update tcg_printings set region = 'TW' where card_id = '${ID}'`]
+  ]) {
+    await pg.exec(change);
+    await refuses(artUp, /整批不寫.*SC2a-146/);
+    assert.equal(await count(), 0);
+    await pg.exec(undo);
+  }
+});

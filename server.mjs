@@ -79,7 +79,6 @@ import {
   amountToTwd,
   applySiblingFallbacks,
   attachCatalogBaselines,
-  browseHasUsableImage,
   browseRarityRank,
   browseValues,
   buildBrowseFacets,
@@ -870,7 +869,7 @@ async function loadCatalogRaw(){
     const printingByCard=new Map(),imageByCard=new Map();
     for(const p of printings||[]){const list=printingByCard.get(p.cardId)||[];list.push(p);printingByCard.set(p.cardId,list)}
     for(const i of images||[]){const list=imageByCard.get(i.cardId)||[];list.push(i);imageByCard.set(i.cardId,list)}
-    const databaseCards=(cards||[]).map(c=>{const ps=printingByCard.get(c.id)||[],imgs=imageByCard.get(c.id)||[],primary=imgs.find(browseHasUsableImage)||ps.find(browseHasUsableImage);return {...c,region:ps[0]?.region||null,language:ps[0]?.language||null,imageUrl:primary?.imageUrl||null,imageSource:primary?.source||null,imageRightsStatus:primary?.imageRightsStatus||null,printings:ps,images:imgs}}),merged={version:3,updatedAt:new Date().toISOString(),source:'supabase+catalog.json',...(second.failed?{fallbackReason:'second database unavailable; partial catalog'}:{}),games:mergeCatalogRows(fallback.games,[...(games||[]),...second.games]),series:mergeCatalogRows(fallback.series,[...(series||[]),...second.series],{keepFallbackOnly:false}),cards:mergeCatalogRows(fallback.cards,databaseCards,{keepFallbackOnly:false})};
+    const databaseCards=(cards||[]).map(c=>hydrateBrowseCard(c,printingByCard,imageByCard)),merged={version:3,updatedAt:new Date().toISOString(),source:'supabase+catalog.json',...(second.failed?{fallbackReason:'second database unavailable; partial catalog'}:{}),games:mergeCatalogRows(fallback.games,[...(games||[]),...second.games]),series:mergeCatalogRows(fallback.series,[...(series||[]),...second.series],{keepFallbackOnly:false}),cards:mergeCatalogRows(fallback.cards,databaseCards,{keepFallbackOnly:false})};
     return canonicalizeCatalog(merged);
   }catch(error){return canonicalizeCatalog({...fallback,source:'catalog.json',fallbackReason:publicReason('catalog load failed; using catalog.json',error)})}
 }
