@@ -188,3 +188,21 @@ test('目錄失敗的提示浮在頁面下方，不插進版面把整頁往下�
   assert.match(html, /notice\.dataset\.state=kind;delete notice\.dataset\.float;/);
   assert.match(layout, /\.notice:is\(\[data-state="loading"\],\[data-float\]\)\{position:fixed/);
 });
+
+test('目錄失敗後頁面才畫好：失敗提示和重試鈕留著；重試中換成載入中，又失敗再放回來，成功後消失', async () => {
+  const cut = (from, to) => { const at = html.indexOf(from); assert.ok(at >= 0, from); return html.slice(at, html.indexOf(to, at)) };
+  const nodes = Object.fromEntries(['notice', 'moreNotice', 'loadMore', 'cards'].map(id => [id, { dataset: {}, style: {}, classList: {}, setAttribute() {} }])), answers = [];
+  const context = vm.createContext({ $: id => nodes[id], e: x => x, t: x => x, failText: (prefix, error) => prefix + error.message, fetchTimeoutOpts() {}, URLSearchParams, location: { search: '' }, C: {}, activeSearch: null, browse: {}, currentCardRows: [], updateStatus() {}, catalogArrived() {},
+    document: { readyState: 'complete', body: { dataset: { view: 'landing' } } }, setCardDisplayState: kind => { nodes.cards.kind = kind }, get: () => answers.shift() ? Promise.resolve({ data: {} }) : Promise.reject(Error('503')) });
+  context.window = context;
+  vm.runInContext(cut('function setNoticeState(', '\n// 斷線') + '\nlet catalogState,catalogError;' + cut('let catalogNotice=false;', 'window.reloadCatalog=loadCatalog;'), context);
+  const settle = () => new Promise(resolve => setTimeout(resolve)), painted = () => vm.runInContext("setNoticeState('ready','')", context), notice = nodes.notice;
+  const alerting = when => { assert.equal(notice.style.display, 'block', when); assert.match(notice.innerHTML, /503.*data-action="retry"/, when); assert.equal(notice.dataset.float, '', '浮在下方，不推版面') };
+  answers.push(false, false, true);
+  vm.runInContext('loadCatalog()', context); await settle(); painted(); alerting('頁面畫好後');
+  notice.retry(); assert.equal(notice.dataset.state, 'loading'); painted(); assert.equal(notice.style.display, 'none', '重試中不放回舊的失敗');
+  await settle(); painted(); alerting('又失敗');
+  notice.retry(); await settle(); painted(); assert.equal(notice.style.display, 'none', '成功後消失');
+  context.document.body.dataset.view = 'game'; vm.runInContext('loadCatalog()', context); await settle(); painted();
+  assert.deepEqual([nodes.cards.kind, notice.style.display], ['error', 'none'], '遊戲頁寫在卡牆裡，不重複提示');
+});
