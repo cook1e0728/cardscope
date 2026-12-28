@@ -247,6 +247,243 @@ test('卡片頁重試或備圖恢復後，放大檢視優先使用實際載入�
   assert.deepEqual(zoomSources(cardD.art), ['https://x/d.png']);
 });
 
+test('放大視窗關閉、重開或換卡後，舊圖的延遲 onload／onerror／計時器與 ResizeObserver 不得改動新視窗狀態', async () => {
+  const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8');
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (...names) => names.forEach(n => set.add(n)),
+      remove: (...names) => names.forEach(n => set.delete(n)),
+      toggle: (n, force) => (force === undefined ? (set.has(n) ? (set.delete(n), false) : (set.add(n), true)) : (force ? (set.add(n), true) : (set.delete(n), false))),
+      contains: n => set.has(n)
+    };
+  };
+  const makeNode = (tag, extra = {}) => {
+    const listeners = new Map();
+    return {
+      tagName: tag.toUpperCase(),
+      isConnected: true,
+      hidden: false,
+      disabled: false,
+      title: '',
+      textContent: '',
+      value: '',
+      alt: '',
+      src: '',
+      complete: false,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      dataset: {},
+      style: { setProperty() {}, removeProperty() {} },
+      classList: makeClassList(),
+      attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      removeAttribute(k) { delete this.attrs[k]; },
+      addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
+      dispatch(type, event = {}) { for (const fn of listeners.get(type) || []) fn(event); },
+      focus() {},
+      ...extra
+    };
+  };
+  const makeZoomEl = () => {
+    let nodes = null;
+    const zoom = makeNode('div', {
+      id: 'cardZoom',
+      syncDialogFocus() {},
+      contains(target) { return Boolean(nodes && nodes.all.has(target)); },
+      querySelector(sel) {
+        if (!nodes) return null;
+        if (sel === '.card-zoom-viewport') return nodes.viewport;
+        if (sel === '.card-zoom-canvas') return nodes.canvas;
+        if (sel === '.card-zoom-media') return nodes.media;
+        if (sel === '.card-zoom-image') return nodes.img;
+        if (sel === '.card-zoom-fallback') return nodes.fallback;
+        if (sel === '.card-sample-watermark') return nodes.sample;
+        if (sel === '[data-zoom-label]') return nodes.label;
+        if (sel === '[data-image-quality]') return nodes.quality;
+        if (sel === '.card-zoom-close') return nodes.close;
+        if (sel === '[data-zoom-count]') return nodes.count;
+        return null;
+      },
+      querySelectorAll(sel) {
+        if (!nodes) return [];
+        if (sel === '[data-zoom-preset]') return nodes.presets;
+        if (sel === '[data-zoom-step]') return nodes.steps;
+        return [];
+      }
+    });
+    Object.defineProperty(zoom, 'innerHTML', {
+      get() { return ''; },
+      set(html) {
+        if (nodes) for (const node of nodes.all) node.isConnected = false;
+        const viewport = makeNode('div', { clientWidth: 400, clientHeight: 560, getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 560 }) });
+        const canvas = makeNode('div', { clientWidth: 400, clientHeight: 560 });
+        const media = makeNode('div', { clientWidth: 400, clientHeight: 560, offsetWidth: 400, append(el) { nodes.all.add(el); el.isConnected = true; } });
+        const img = makeNode('img');
+        const fallback = makeNode('span', { hidden: true });
+        const sample = html.includes('card-sample-watermark-zoom') ? makeNode('span') : null;
+        const label = makeNode('output');
+        const quality = makeNode('span');
+        const close = makeNode('button');
+        const count = html.includes('data-zoom-count') ? makeNode('span') : null;
+        const presets = ['fit', '1', '2', '4'].map(p => makeNode('button', { dataset: { zoomPreset: p } }));
+        const steps = html.includes('data-zoom-step') ? ['-1', '1'].map(s => makeNode('button', { dataset: { zoomStep: s } })) : [];
+        const all = new Set([viewport, canvas, media, img, fallback, label, quality, close, ...presets, ...steps]);
+        if (sample) all.add(sample);
+        if (count) all.add(count);
+        const wireReplace = target => {
+          target.replaceWith = next => {
+            target.isConnected = false;
+            all.delete(target);
+            next.isConnected = true;
+            all.add(next);
+            nodes.img = next;
+            wireReplace(next);
+          };
+        };
+        wireReplace(img);
+        nodes = { viewport, canvas, media, img, fallback, sample, label, quality, close, count, presets, steps, all };
+      }
+    });
+    return zoom;
+  };
+
+  const zoom = makeZoomEl();
+  const observers = [];
+  const timers = new Map();
+  let nextTimerId = 1;
+  let allowMotion = false;
+  class FakeResizeObserver {
+    constructor(cb) { this.cb = cb; this.disconnected = false; observers.push(this); }
+    observe() {}
+    disconnect() { this.disconnected = true; }
+  }
+  const document = {
+    body: { classList: makeClassList(), append() {} },
+    createElement: tag => makeNode(tag)
+  };
+  const sandbox = vm.createContext({
+    document,
+    window: { innerWidth: 900, innerHeight: 700, CardScopeEffects: { stopZoomTilt() {}, prepZoomTilt() {} } },
+    ResizeObserver: FakeResizeObserver,
+    $: id => (id === 'cardZoom' ? zoom : null),
+    t: (key, vars) => (vars ? String(key).replace(/\{(\w+)\}/g, (_, k) => String(vars[k])) : key),
+    e: v => String(v ?? ''),
+    setZoomModalInert() {},
+    announceLive() {},
+    triggerLightBuzz() {},
+    mobileMotionAllowed: () => allowMotion,
+    zoomItemFromCard: card => card,
+    setTimeout: fn => { const id = nextTimerId++; timers.set(id, fn); return id; },
+    clearTimeout: id => { timers.delete(id); }
+  });
+  vm.runInContext(
+    ui.slice(ui.indexOf('function collectImageSources'), ui.indexOf('function providerHighResolutionSource')) +
+    ui.slice(ui.indexOf('function wrapCardIndex'), ui.indexOf('function decideDragAxis')) +
+    ui.slice(ui.indexOf('let cardZoomSession=0;'), ui.indexOf('function activateDetailInteractions')),
+    sandbox
+  );
+
+  // 1. 舊放大視窗（100x140 延遲中）按關閉後，開啟新放大視窗（4000x5600），再觸發舊圖 onload 與 onerror
+  sandbox.openCardZoom(['https://x/small-retry.svg?retry=1', 'https://x/small-backup.svg'], 'SmallCard');
+  const firstImg = zoom.querySelector('.card-zoom-image');
+  const firstFallback = zoom.querySelector('.card-zoom-fallback');
+  const firstObserver = observers.at(-1);
+  const staleOnload = firstImg.onload;
+  const staleOnerror = firstImg.onerror;
+  assert.equal(typeof staleOnload, 'function');
+  assert.equal(typeof staleOnerror, 'function');
+
+  sandbox.closeCardZoom();
+  assert.equal(firstObserver.disconnected, true, '關閉放大視窗應中斷 ResizeObserver');
+  assert.equal(firstImg.onload, null, '關閉放大視窗應移除舊圖 onload');
+  assert.equal(firstImg.onerror, null, '關閉放大視窗應移除舊圖 onerror');
+
+  // 關閉期間舊圖失敗不應觸發備圖重試或顯示錯誤佔位
+  staleOnerror();
+  assert.equal(firstImg.src, 'https://x/small-retry.svg?retry=1');
+  assert.equal(firstFallback.hidden, true);
+
+  // 開啟新的高解析放大視窗（4000x5600）並載入完成
+  sandbox.openCardZoom(['https://x/highres.svg'], 'HighResCard');
+  const secondImg = zoom.querySelector('.card-zoom-image');
+  const secondFallback = zoom.querySelector('.card-zoom-fallback');
+  const secondQuality = zoom.querySelector('[data-image-quality]');
+  const preset2 = zoom.querySelectorAll('[data-zoom-preset]').find(b => b.dataset.zoomPreset === '2');
+  const preset4 = zoom.querySelectorAll('[data-zoom-preset]').find(b => b.dataset.zoomPreset === '4');
+  secondImg.naturalWidth = 4000; secondImg.naturalHeight = 5600; secondImg.complete = true;
+  secondImg.onload();
+  assert.equal(preset2.disabled, false, '高解析新視窗 200% 按鈕應可用');
+  assert.equal(preset4.disabled, false, '高解析新視窗 400% 按鈕應可用');
+  assert.match(secondQuality.textContent, /4000×5600/);
+
+  // 舊小圖（100x140）此時抵達並執行已保留的 onload／onerror／ResizeObserver 回呼
+  firstImg.naturalWidth = 100; firstImg.naturalHeight = 140; firstImg.complete = true;
+  staleOnload();
+  staleOnerror();
+  firstObserver.cb();
+  assert.equal(preset2.disabled, false, '舊圖延遲 onload 不得停用新視窗 200% 按鈕');
+  assert.equal(preset2.title, '', '舊圖延遲 onload 不得覆寫新視窗按鈕提示');
+  assert.equal(preset4.disabled, false, '舊圖延遲 onload 不得停用新視窗 400% 按鈕');
+  assert.match(secondQuality.textContent, /4000×5600/, '舊圖延遲 onload 不得覆寫新視窗解析度資訊');
+  assert.equal(secondImg.hidden, false, '舊圖延遲 onerror 不得隱藏新視窗圖片');
+  assert.equal(secondFallback.hidden, true, '舊圖延遲 onerror 不得顯示新視窗錯誤佔位');
+
+  // 2. 放大層清單內換卡（stepCard -> loadZoomItem）：舊卡延遲 onload／onerror 不得覆蓋新卡縮放按鈕與圖片，且當前卡的備圖退回仍正常運作
+  sandbox.openCardZoom(['https://x/card-a-small.svg'], 'CardA', {
+    list: {
+      index: 0,
+      items: [
+        { alt: 'CardA', sources: ['https://x/card-a-small.svg'] },
+        { alt: 'CardB', sources: ['https://x/card-b-bad.svg', 'https://x/card-b-highres.svg'] }
+      ]
+    }
+  });
+  const cardAImg = zoom.querySelector('.card-zoom-image');
+  const cardAOnload = cardAImg.onload;
+  const cardAOnerror = cardAImg.onerror;
+  const nextBtn = zoom.querySelectorAll('[data-zoom-step]').find(b => b.dataset.zoomStep === '1');
+  nextBtn.dispatch('click');
+
+  const cardBImg = zoom.querySelector('.card-zoom-image');
+  assert.notEqual(cardBImg, cardAImg, '換卡時應替換為新的 <img> 節點');
+  assert.equal(cardAImg.isConnected, false);
+  assert.equal(cardAImg.onload, null);
+  assert.equal(cardAImg.onerror, null);
+  assert.equal(cardBImg.src, 'https://x/card-b-bad.svg');
+
+  // CardB 第一來源失敗，退回第二高解析來源並成功載入
+  cardBImg.onerror();
+  assert.equal(cardBImg.src, 'https://x/card-b-highres.svg', '當前有效放大請求的備圖退回鏈應維持正常');
+  cardBImg.naturalWidth = 4000; cardBImg.naturalHeight = 5600; cardBImg.complete = true;
+  cardBImg.onload();
+  const listPreset2 = zoom.querySelectorAll('[data-zoom-preset]').find(b => b.dataset.zoomPreset === '2');
+  assert.equal(listPreset2.disabled, false);
+
+  // 舊卡 A 延遲載入 100x140 或失敗時，不得改動 CardB 的 200% 按鈕與畫面
+  cardAImg.naturalWidth = 100; cardAImg.naturalHeight = 140; cardAImg.complete = true;
+  cardAOnload();
+  cardAOnerror();
+  assert.equal(listPreset2.disabled, false, '換卡後舊圖延遲 onload 不得停用新卡 200% 按鈕');
+  assert.equal(zoom.querySelector('.card-zoom-fallback').hidden, true);
+  assert.equal(cardBImg.hidden, false);
+
+  // 3. 動態換卡（140ms timer）期間關閉並重開另一張卡，舊計時器不得影響新視窗
+  allowMotion = true;
+  nextBtn.dispatch('click');
+  const pendingStepTimers = [...timers.values()];
+  assert.ok(pendingStepTimers.length > 0, '啟用動態時換卡應排程過場計時器');
+  sandbox.closeCardZoom();
+  assert.equal(timers.size, 0, '關閉放大視窗應清除尚未執行的換卡計時器');
+  sandbox.openCardZoom(['https://x/fresh.svg'], 'FreshCard');
+  const freshImg = zoom.querySelector('.card-zoom-image');
+  freshImg.naturalWidth = 4000; freshImg.naturalHeight = 5600; freshImg.complete = true;
+  freshImg.onload();
+  for (const fn of pendingStepTimers) fn();
+  assert.equal(zoom.querySelector('.card-zoom-image'), freshImg, '舊換卡計時器即使觸發也不得替換新視窗圖片');
+  assert.equal(zoom.querySelectorAll('[data-zoom-preset]').find(b => b.dataset.zoomPreset === '2').disabled, false);
+});
+
 test('手機詳細頁卡圖載不到：套用緊湊內距、卡名最多兩行與 12px 說明，避免矮手機孤立逗號與裁字', async () => {
   const css = await readFile(new URL('look-v2.css', root), 'utf8');
   const mediaStart = css.indexOf('@media (max-width:760px){\n  /* 手機首頁底色改用 --v2-page');

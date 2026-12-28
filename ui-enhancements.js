@@ -1390,9 +1390,14 @@ window.openRailCardZoom=(row,list,index=0,onChange)=>{
   return true;
 };
 
+let cardZoomSession=0;
+
 function closeCardZoom(){
+  cardZoomSession+=1;
   const zoom=$('cardZoom');
   if(!zoom)return;
+  zoom._cleanupZoom?.();
+  zoom._cleanupZoom=null;
   window.CardScopeEffects?.stopZoomTilt?.();
   setZoomModalInert(false);
   zoom.classList.remove('open','is-dragging','has-list');
@@ -1418,6 +1423,9 @@ function openCardZoom(source,alt,options={}){
     document.body.append(zoom);
     window.installDialogFocus?.(zoom,{initialFocus:()=>zoom.querySelector('.card-zoom-close')});
   }
+  zoom._cleanupZoom?.();
+  zoom._cleanupZoom=null;
+  const session=++cardZoomSession;
   const sampleMarkup=options.embeddedSample||options.suppressOverlay?'':`<span class="card-sample-watermark card-sample-watermark-zoom" aria-hidden="true">SAMPLE</span>`;
   const navMarkup=listItems?`<div class="card-zoom-nav" role="group" aria-label="${e(t('切換放大檢視卡片'))}"><button type="button" class="card-zoom-prev" data-zoom-step="-1" aria-label="${e(t('上一張卡'))}">‹</button><span class="card-zoom-count" data-zoom-count aria-live="polite">${startIndex+1} / ${listItems.length}</span><button type="button" class="card-zoom-next" data-zoom-step="1" aria-label="${e(t('下一張卡'))}">›</button></div>`:'';
   const detailMarkup=options.detailFor?`<button type="button" class="card-zoom-detail" data-zoom-detail>${t('查看卡片詳細')} →</button>`:'';
@@ -1431,9 +1439,10 @@ function openCardZoom(source,alt,options={}){
   zoom.syncDialogFocus?.();
   setZoomModalInert(true);
 
-  const viewport=zoom.querySelector('.card-zoom-viewport'),canvas=zoom.querySelector('.card-zoom-canvas'),media=zoom.querySelector('.card-zoom-media'),img=zoom.querySelector('.card-zoom-image'),fallback=zoom.querySelector('.card-zoom-fallback'),label=zoom.querySelector('[data-zoom-label]'),quality=zoom.querySelector('[data-image-quality]'),close=zoom.querySelector('.card-zoom-close'),countEl=zoom.querySelector('[data-zoom-count]');
-  let sample=zoom.querySelector('.card-sample-watermark');
-  const state={scale:1,maxScale:4,mode:'fit',x:0,y:0,sx:0,sy:0,pointers:new Map(),gesture:null,swipe:null,sourceIndex:0,downs:new Map(),tap:null,multi:false,listIndex:startIndex,stepToken:0,springTimer:0,wantSample:!(options.embeddedSample||options.suppressOverlay)};
+  const viewport=zoom.querySelector('.card-zoom-viewport'),canvas=zoom.querySelector('.card-zoom-canvas'),media=zoom.querySelector('.card-zoom-media'),fallback=zoom.querySelector('.card-zoom-fallback'),label=zoom.querySelector('[data-zoom-label]'),quality=zoom.querySelector('[data-image-quality]'),close=zoom.querySelector('.card-zoom-close'),countEl=zoom.querySelector('[data-zoom-count]');
+  let img=zoom.querySelector('.card-zoom-image'),sample=zoom.querySelector('.card-sample-watermark'),resizeObserver=null;
+  const state={scale:1,maxScale:4,mode:'fit',x:0,y:0,sx:0,sy:0,pointers:new Map(),gesture:null,swipe:null,sourceIndex:0,loadToken:0,downs:new Map(),tap:null,multi:false,listIndex:startIndex,stepToken:0,stepTimer:0,stepResetTimer:0,springTimer:0,wantSample:!(options.embeddedSample||options.suppressOverlay)};
+  const isCurrentZoom=()=>session===cardZoomSession&&zoom.classList.contains('open')&&Boolean(img)&&img.isConnected!==false&&(!zoom.contains||zoom.contains(img));
   zoom.querySelector('[data-zoom-detail]')?.addEventListener('click',()=>{const id=zoomItemFromCard(listItems?listItems[state.listIndex]:options.detailFor)?.id;closeCardZoom();if(id)window.openCard?.(id)});
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const viewportGeometry=()=>{const rect=viewport?.getBoundingClientRect?.();return{left:rect?.left||0,top:rect?.top||0,width:rect?.width||viewport?.clientWidth||window.innerWidth||900,height:rect?.height||viewport?.clientHeight||window.innerHeight||700}};
@@ -1459,30 +1468,60 @@ function openCardZoom(source,alt,options={}){
     zoom.style.removeProperty('--zoom-bg-alpha');
     if(media)media.style.transition=mobileMotionAllowed()?'transform .22s cubic-bezier(.22,1,.36,1)':'none';
     state.sx=0;state.sy=0;applyZoom();
-    state.springTimer=setTimeout(()=>{if(media)media.style.transition=''},mobileMotionAllowed()?240:0);
+    state.springTimer=setTimeout(()=>{if(isCurrentZoom()&&media)media.style.transition=''},mobileMotionAllowed()?240:0);
+  };
+  const fitMediaToViewport=()=>{if(!media||!img?.naturalWidth||!img?.naturalHeight)return null;const size=viewportSize(),ratio=img.naturalWidth/img.naturalHeight,width=Math.min(size.width,size.height*ratio),height=width/ratio;media.style.width=`${Math.max(1,width).toFixed(2)}px`;media.style.height=`${Math.max(1,height).toFixed(2)}px`;return{width,height}};
+  const applyLoadedImage=()=>{
+    if(!isCurrentZoom())return;
+    img.hidden=false;if(fallback)fallback.hidden=true;if(sample)sample.hidden=!state.wantSample;
+    const fitted=fitMediaToViewport();
+    state.maxScale=fitted?clamp(Math.min(img.naturalWidth/fitted.width,img.naturalHeight/fitted.height),1,4):1;
+    zoom.querySelectorAll('[data-zoom-preset]').forEach(button=>{const preset=button.dataset.zoomPreset,requested=preset==='fit'?1:Number(preset);button.disabled=requested>state.maxScale+.01;button.title=button.disabled?t('來源原始像素最高支援 {pct}%',{pct:Math.floor(state.maxScale*100)}):''});
+    if(quality){const limited=state.maxScale<3.99;quality.textContent=limited?t('來源 {w}×{h} · 最高無損 {pct}%',{w:img.naturalWidth,h:img.naturalHeight,pct:Math.floor(state.maxScale*100)}):t('來源 {w}×{h}',{w:img.naturalWidth,h:img.naturalHeight});quality.classList.toggle('is-low-resolution',state.maxScale<2)}
+    if(state.scale>state.maxScale)state.scale=state.maxScale;
+    applyZoom();
+  };
+  const startZoomLoad=index=>{
+    if(!isCurrentZoom())return;
+    state.sourceIndex=index;
+    const loadToken=++state.loadToken,targetImg=img;
+    const isCurrentLoad=()=>isCurrentZoom()&&targetImg===img&&loadToken===state.loadToken;
+    targetImg.onload=()=>{if(!isCurrentLoad())return;applyLoadedImage()};
+    targetImg.onerror=()=>{if(!isCurrentLoad())return;if(state.sourceIndex<activeSources.length-1){startZoomLoad(state.sourceIndex+1);return}targetImg.hidden=true;if(fallback)fallback.hidden=false;if(sample)sample.hidden=true};
+    targetImg.src=activeSources[index];
+    if(targetImg.complete&&targetImg.naturalWidth&&isCurrentLoad())applyLoadedImage();
   };
   const loadZoomItem=item=>{
+    if(!isCurrentZoom())return;
     const nextSources=collectImageSources(item?.sources);
     if(!nextSources.length)return;
-    activeSources=nextSources;state.sourceIndex=0;state.scale=1;state.mode='fit';state.x=0;state.y=0;
+    activeSources=nextSources;state.sourceIndex=0;state.scale=1;state.maxScale=4;state.mode='fit';state.x=0;state.y=0;
     const wantSample=!(item.embeddedSample||item.suppressOverlay);
     state.wantSample=wantSample;
     if(wantSample&&!sample&&media){sample=document.createElement('span');sample.className='card-sample-watermark card-sample-watermark-zoom';sample.setAttribute('aria-hidden','true');sample.textContent='SAMPLE';media.append(sample)}
     if(sample)sample.hidden=!wantSample;
-    img.alt=t('{name}放大卡圖',{name:item.alt||t('卡片')});
-    img.hidden=false;if(fallback)fallback.hidden=true;
+    const nextImg=document.createElement('img');
+    nextImg.className='card-zoom-image';
+    nextImg.draggable=false;
+    nextImg.alt=t('{name}放大卡圖',{name:item.alt||t('卡片')});
+    img.onload=null;img.onerror=null;
+    if(typeof img.replaceWith==='function')img.replaceWith(nextImg);
+    else img.parentNode?.replaceChild?.(nextImg,img);
+    img=nextImg;
+    if(fallback)fallback.hidden=true;
+    zoom.querySelectorAll('[data-zoom-preset]').forEach(button=>{button.disabled=false;button.title=''});
     if(quality){quality.textContent=t('解析度檢查中');quality.classList.remove('is-low-resolution')}
-    img.src=activeSources[0];
-    if(img.complete&&img.naturalWidth)img.onload();
+    startZoomLoad(0);
   };
   // 放大層換卡：舊卡往滑動方向移出、新卡從另一側滑入；減少動態時立即切換
   const stepCard=dir=>{
-    if(!listItems)return;
+    if(!listItems||!isCurrentZoom())return;
     const nextIdx=wrapCardIndex(state.listIndex,dir,listItems.length);
     if(nextIdx<0)return;
     const nextCard=listItems[nextIdx],item=zoomItemFromCard(nextCard);
     state.listIndex=nextIdx;
     const token=++state.stepToken;
+    clearTimeout(state.stepTimer);clearTimeout(state.stepResetTimer);
     if(countEl)countEl.textContent=`${nextIdx+1} / ${listItems.length}`;
     announceLive(`${nextIdx+1} / ${listItems.length} ${item?.alt||''}`.trim());
     triggerLightBuzz();
@@ -1492,13 +1531,13 @@ function openCardZoom(source,alt,options={}){
     const w=Math.min(viewportGeometry().width,520);
     media.style.transition='transform .14s cubic-bezier(.4,0,1,1), opacity .14s';
     state.sx=-dir*w*0.7;state.sy=0;media.style.opacity='0';applyZoom();
-    setTimeout(()=>{
-      if(token!==state.stepToken||!zoom.classList.contains('open'))return;
+    state.stepTimer=setTimeout(()=>{
+      if(token!==state.stepToken||!isCurrentZoom())return;
       loadZoomItem(item);
       media.style.transition='none';state.sx=dir*w*0.7;state.sy=0;applyZoom();void media.offsetWidth;
       media.style.transition='transform .3s cubic-bezier(.22,1,.36,1), opacity .2s';
       state.sx=0;media.style.opacity='';applyZoom();
-      setTimeout(()=>{if(token===state.stepToken&&media)media.style.transition=''},320);
+      state.stepResetTimer=setTimeout(()=>{if(token===state.stepToken&&isCurrentZoom()&&media)media.style.transition=''},320);
     },140);
   };
   const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
@@ -1544,13 +1583,10 @@ function openCardZoom(source,alt,options={}){
     if(last&&event.timeStamp-last.t<300&&Math.hypot(event.clientX-last.x,event.clientY-last.y)<30){state.tap=null;setZoom(state.scale>1.01?'fit':2.5,event)}else state.tap={t:event.timeStamp,x:event.clientX,y:event.clientY};
   };
 
-  const fitMediaToViewport=()=>{if(!media||!img?.naturalWidth||!img?.naturalHeight)return null;const size=viewportSize(),ratio=img.naturalWidth/img.naturalHeight,width=Math.min(size.width,size.height*ratio),height=width/ratio;media.style.width=`${Math.max(1,width).toFixed(2)}px`;media.style.height=`${Math.max(1,height).toFixed(2)}px`;return{width,height}};
-  img.onload=()=>{img.hidden=false;if(fallback)fallback.hidden=true;if(sample)sample.hidden=!state.wantSample;const fitted=fitMediaToViewport();state.maxScale=fitted?clamp(Math.min(img.naturalWidth/fitted.width,img.naturalHeight/fitted.height),1,4):1;zoom.querySelectorAll('[data-zoom-preset]').forEach(button=>{const preset=button.dataset.zoomPreset,requested=preset==='fit'?1:Number(preset);button.disabled=requested>state.maxScale+.01;button.title=button.disabled?t('來源原始像素最高支援 {pct}%',{pct:Math.floor(state.maxScale*100)}):''});if(quality){const limited=state.maxScale<3.99;quality.textContent=limited?t('來源 {w}×{h} · 最高無損 {pct}%',{w:img.naturalWidth,h:img.naturalHeight,pct:Math.floor(state.maxScale*100)}):t('來源 {w}×{h}',{w:img.naturalWidth,h:img.naturalHeight});quality.classList.toggle('is-low-resolution',state.maxScale<2)}if(state.scale>state.maxScale)state.scale=state.maxScale;applyZoom()};
-  img.onerror=()=>{if(state.sourceIndex<activeSources.length-1){state.sourceIndex+=1;img.src=activeSources[state.sourceIndex];return}img.hidden=true;if(fallback)fallback.hidden=false;if(sample)sample.hidden=true};
-  img.src=activeSources[0];
-  if(img.complete&&img.naturalWidth)img.onload();
+  startZoomLoad(0);
   // 轉向或視窗改大小：卡圖尺寸是像素值，要重新貼合畫面
-  if(viewport&&typeof ResizeObserver==='function')new ResizeObserver(()=>{if(viewport.isConnected&&!img.hidden&&img.naturalWidth)img.onload()}).observe(viewport);
+  if(viewport&&typeof ResizeObserver==='function'){resizeObserver=new ResizeObserver(()=>{if(isCurrentZoom()&&viewport.isConnected&&!img.hidden&&img.naturalWidth)applyLoadedImage()});resizeObserver.observe(viewport)}
+  zoom._cleanupZoom=()=>{clearTimeout(state.springTimer);clearTimeout(state.stepTimer);clearTimeout(state.stepResetTimer);resizeObserver?.disconnect?.();resizeObserver=null;if(img){img.onload=null;img.onerror=null}};
   close?.addEventListener('click',closeCardZoom);
   zoom.onclick=event=>{if(event.target===zoom)closeCardZoom()};
   zoom.querySelectorAll('[data-zoom-step]').forEach(button=>button.addEventListener('click',()=>stepCard(Number(button.dataset.zoomStep)||1)));
