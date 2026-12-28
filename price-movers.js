@@ -10,7 +10,7 @@
   const twd=value=>value==null?'':localPrice(value);
   const eur=value=>`€${Number(value).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
   const md=date=>String(date||'').slice(5).replace('-','/');
-  const fallback=hidden=>`<span class="image-fallback unified-image-fallback"${hidden?' hidden':''}><b>${t('圖片待補')}</b><small>${t('圖片來源尚未收錄')}</small></span>`;
+  const fallback=hidden=>`<span class="image-fallback unified-image-fallback"${hidden?' hidden':''}><b>${t('圖片待補')}</b><small>${hidden?t('圖片來源連不上，恢復後會再顯示'):t('圖片來源尚未收錄')}</small></span>`;
   // 卡圖標記（含載入失敗時的退回）；首頁的最夯／最熱（home-rails.js）共用。
   // 官方還沒公開卡圖的 RGB 稀有度（30th 赤／綠／藍夢幻，卡號 R／G／B）：不用任何卡圖，畫自家的配色佔位。
   const rgbLetter=(rarity,number)=>String(rarity||'').toUpperCase()==='RGB'&&/^[RGB]$/i.test(String(number||'').trim())?String(number).trim().toUpperCase():'';
