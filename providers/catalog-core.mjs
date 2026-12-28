@@ -304,6 +304,81 @@ export function buildPrintingIndex(rows = []) {
   return byCard;
 }
 
+/** 從圖片／印刷／卡片紀錄的地區、語言、來源或明確的官方分區網址推得地區代碼（JP／TW／US／KR／CN／ASIA），判斷不到回 null。 */
+export function imageRegion(record) {
+  if (!record || typeof record !== 'object') return null;
+  const direct = String(record.region || '').trim().toUpperCase();
+  if (/^(JP|TW|US|KR|CN|ASIA)$/.test(direct)) return direct;
+  const lang = String(record.language || '').trim().toLowerCase();
+  if (lang) {
+    if (lang.startsWith('ja')) return 'JP';
+    if (lang === 'zh-tw' || lang === 'zh-hant' || lang.startsWith('zh-hant-tw') || lang.endsWith('-tw') || lang.endsWith('-hk')) return 'TW';
+    if (lang === 'zh-cn' || lang === 'zh-hans' || lang.endsWith('-cn')) return 'CN';
+    if (lang.startsWith('ko')) return 'KR';
+    if (lang.startsWith('en')) return 'US';
+  }
+  const source = String(record.source || '').trim().toLowerCase();
+  if (source.includes('official-jp') || source.endsWith('-ja') || source.endsWith('-jp')) return 'JP';
+  if (source.includes('-tw-') || source.endsWith('-tw') || source.includes('zh-tw')) return 'TW';
+  if (source.includes('pokemontcg') || source.endsWith('-en') || source.endsWith('-us')) return 'US';
+  if (source.endsWith('-ko') || source.endsWith('-kr')) return 'KR';
+  const url = String(record.imageUrl || record.url || '').trim();
+  if (/^https:\/\/www\.pokemon-card\.com\//i.test(url) || /^https:\/\/assets\.tcgdex\.net\/ja\//i.test(url)) return 'JP';
+  if (/^https:\/\/asia\.pokemon-card\.com\/tw\//i.test(url) || /^https:\/\/assets\.tcgdex\.net\/zh-tw\//i.test(url)) return 'TW';
+  if (/^https:\/\/assets\.tcgdex\.net\/en\//i.test(url) || /^https:\/\/images\.(?:pokemontcg\.io|scrydex\.com)\//i.test(url)) return 'US';
+  if (/^https:\/\/assets\.tcgdex\.net\/ko\//i.test(url)) return 'KR';
+  return null;
+}
+
+/** 整理 browse_series_cards 回傳的 siblingImages（保留地區資訊並依網址去重）。 */
+export function collectSiblingFallbacks(siblingImages) {
+  const byGroup = new Map();
+  for (const image of Array.isArray(siblingImages) ? siblingImages : []) {
+    if (!browseHasUsableImage(image)) continue;
+    const region = imageRegion(image);
+    const list = byGroup.get(image.groupId) || [];
+    const existing = list.find(item => item.url === image.imageUrl);
+    if (!existing) list.push({ url: image.imageUrl, region });
+    else if (!existing.region && region) existing.region = region;
+    byGroup.set(image.groupId, list);
+  }
+  return byGroup;
+}
+
+/** 整理搜尋被地區篩掉的同作品層兄弟卡備用圖（保留地區資訊並依網址去重）。 */
+export function collectCardSiblingFallbacks(cards, includedCardIds) {
+  const byGroup = new Map();
+  for (const c of Array.isArray(cards) ? cards : []) {
+    if (includedCardIds?.has?.(c.id)) continue;
+    const url = cardImageFields(c, c.printings).imageUrl;
+    if (!url) continue;
+    const matchedImage = (c.images || []).find(img => img?.imageUrl === url);
+    const matchedPrinting = (c.printings || []).find(p => p?.imageUrl === url);
+    const region = imageRegion(matchedImage) || imageRegion(matchedPrinting) || imageRegion(c.printings?.[0]) || imageRegion({ ...c, imageUrl: url });
+    const key = c.canonicalId || c.id;
+    const list = byGroup.get(key) || [];
+    const existing = list.find(item => item.url === url);
+    if (!existing) list.push({ url, region });
+    else if (!existing.region && region) existing.region = region;
+    byGroup.set(key, list);
+  }
+  return byGroup;
+}
+
+/** 將同作品層備用圖寫到卡片上：維持 fallbackImageUrls 字串陣列相容性，並在有地區資訊時附上平行陣列 fallbackImageRegions。 */
+export function applySiblingFallbacks(card, siblingMap) {
+  if (!card || !siblingMap) return;
+  const entries = siblingMap.get(card.canonicalId || card.id);
+  if (!entries?.length) return;
+  const sliced = entries.slice(0, 3);
+  if (typeof sliced[0] === 'string') {
+    card.fallbackImageUrls = sliced;
+    return;
+  }
+  card.fallbackImageUrls = sliced.map(item => item.url);
+  if (sliced.some(item => item.region)) card.fallbackImageRegions = sliced.map(item => item.region || null);
+}
+
 export function hydrateBrowseCard(card, printingByCard, imageByCard) {
   const printings = printingByCard.get(card.id) || [];
   const images = imageByCard?.get(card.id) || [];
@@ -505,10 +580,7 @@ export function buildBrowsePage(rows, {
   const skip = Math.max(Number(offset) || 0, 0);
   const page = sortedCards.slice(skip, skip + take).map(card => {
     const hydrated = hydrateBrowseCard(card, printingByCard, imageByCard);
-    if (siblingUrls) {
-      const urls = siblingUrls.get(card.canonicalId || card.id);
-      if (urls?.length) hydrated.fallbackImageUrls = urls.slice(0, 3);
-    }
+    if (siblingUrls) applySiblingFallbacks(hydrated, siblingUrls);
     return hydrated;
   });
 
