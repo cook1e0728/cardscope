@@ -136,19 +136,34 @@ test('card images: the first failure waits 1.5 s and retries with retry=1, then 
   assert.doesNotMatch(markup, /\son[a-z]+=/);
   assert.match(markup, /data-img-error="card"/);
   assert.match(markup, /^<img /);
+  assert.match(markup, /<span class="card-sample-watermark" aria-hidden="true" hidden>SAMPLE<\/span>/, 'SAMPLE watermark starts hidden until the card image finishes loading');
   const fail = img => document.dispatch('error', { target: img }), settle = img => document.dispatch('load', { target: img });
-  const sample = { hidden: false };
+  const sample = { hidden: true };
   const img = { dataset: { imgError: 'card', fallbacks: JSON.stringify(['/jp.png', '/jp2.png']) }, src: 'https://asia.pokemon-card.com/tw/card-img/a.png', style: {}, hidden: false, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => sample } };
   fail(img);
   assert.equal(img.dataset.retried, '1');
   assert.equal(img.src, 'https://asia.pokemon-card.com/tw/card-img/a.png', 'not swapped yet: it waits first');
-  assert.deepEqual([timers.length, timers[0][1], img.style.visibility], [1, 1500, 'hidden']);
+  assert.deepEqual([timers.length, timers[0][1], img.style.visibility, sample.hidden], [1, 1500, 'hidden', true], 'SAMPLE watermark stays hidden during the 1.5 s retry delay');
   timers[0][0]();
   assert.equal(img.src, 'https://asia.pokemon-card.com/tw/card-img/a.png?retry=1');
-  settle(img); assert.equal(img.style.visibility, '', 'a successful load shows the image again');
-  fail(img); assert.equal(img.src, '/jp.png', 'the retry failed too: the fallback list takes over'); assert.equal(timers.length, 1, 'no second retry');
-  fail(img); assert.equal(img.src, '/jp2.png');
-  fail(img); assert.deepEqual([img.hidden, img.nextElementSibling.hidden, sample.hidden], [true, false, true], 'everything failed: 圖片待補 is shown and the SAMPLE mark is hidden');
+  settle(img); assert.deepEqual([img.style.visibility, sample.hidden], ['', false], 'a successful load shows both the image and the SAMPLE watermark');
+  fail(img); assert.deepEqual([img.src, sample.hidden], ['/jp.png', true], 'the retry failed too: fallback takes over and SAMPLE hides while loading'); assert.equal(timers.length, 1, 'no second retry');
+  fail(img); assert.deepEqual([img.src, sample.hidden], ['/jp2.png', true]);
+  fail(img); assert.deepEqual([img.hidden, img.nextElementSibling.hidden, sample.hidden], [true, false, true], 'everything failed: 圖片待補 is shown and the SAMPLE mark stays hidden');
+  // A zero-width image load must never expose SAMPLE on a blank background
+  const emptySample = { hidden: true };
+  settle({ dataset: { imgError: 'card' }, style: {}, hidden: false, naturalWidth: 0, parentElement: { querySelector: () => emptySample } });
+  assert.equal(emptySample.hidden, true);
+  // Already-complete cached card images reveal SAMPLE immediately; broken/pending ones stay hidden
+  const cachedSample = { hidden: true }, pendingSample = { hidden: true }, brokenSample = { hidden: true };
+  sandbox.syncLoadedCardImages({
+    querySelectorAll: () => [
+      { complete: true, naturalWidth: 400, hidden: false, style: { visibility: 'hidden' }, parentElement: { querySelector: () => cachedSample } },
+      { complete: false, naturalWidth: 0, hidden: false, style: {}, parentElement: { querySelector: () => pendingSample } },
+      { complete: true, naturalWidth: 0, hidden: false, style: {}, parentElement: { querySelector: () => brokenSample } }
+    ]
+  });
+  assert.deepEqual([cachedSample.hidden, pendingSample.hidden, brokenSample.hidden], [false, true, true]);
   const withQuery = { dataset: { imgError: 'card' }, src: 'https://x/api/images/other?url=a', style: {}, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
   fail(withQuery); timers.at(-1)[0](); assert.equal(withQuery.src, 'https://x/api/images/other?url=a&retry=1');
   const proxyImg = { dataset: { imgError: 'card' }, src: 'https://x/api/images/onepiece?url=a', style: {}, hidden: false, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
