@@ -4415,6 +4415,8 @@ html.look-clean body[data-view] header.top .account-btn{border-radius:50%}
 html.look-clean body[data-view] nav.bottom button{border-radius:0}
 @media (max-width:760px){
   html.look-clean body[data-view] .detail-bar button:not(#_#_){padding-inline:6px}
+  /* 390px 英文介面需同時容納兩位數張次、Jump to price 和 Share。 */
+  html.look-clean:lang(en) body[data-view] .detail-bar button:is(.detail-jump,.detail-share,[data-detail-share]):not(#_#_){padding-inline:3px}
 }
 @media (min-width:761px) and (max-width:859px){
   html.look-clean body[data-view] header.top .nav{gap:2px}

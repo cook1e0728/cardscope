@@ -2111,8 +2111,7 @@ html.look-clean :is(.trend-rail,.rails-rail,.prizes-rail,.series-band-rail,.priz
 /* 行情、收藏等頁頂欄的遊戲／版本選單：寬度原本照中文 3 字訂，英／日／韓文會被截成 2 字；改依選中文字寬度貼齊 */
 @media (max-width:760px){
   html.look-clean:is([lang^="en"],[lang^="ja"],[lang^="ko"]) body[data-view] #mobileHeaderScope :is(#mobileGameSelect,#mobileRegionSelect){width:auto;max-width:min(11em,44vw);field-sizing:content} /* field-sizing：寬度貼選中的字（不支援的瀏覽器退回最長選項寬） */
-  /* 手機卡片頁頂端列：收斂左右內距與張數計數器最小寬度，讓英文「Jump to price」在 390px 完整顯示不截字，極窄螢幕仍保留省略號保護 × 不出界 */
-  html.look-clean body[data-view] #modal .detail-bar{padding:6px 8px}
+  /* 手機卡片頁保留與正文一致的 12px 留白，縮小計數器最小寬度。 */
   html.look-clean body[data-view] #modal .detail-bar .detail-pos{min-width:0;padding:0 4px}
 }
 /* 放大檢視的「查看卡片詳細」 */

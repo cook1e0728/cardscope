@@ -29,8 +29,9 @@ test('#7 首頁搜尋按鈕改用單一整句翻譯鍵，各語系不再拼接�
 test('#1/#2/#3/#6/#9 CSS 切字、溢出與對齊保護規則就位且不改全局斷點與圓角', () => {
   // #1 日韓英手機頂欄下拉依內容貼齊寬度
   assert.match(v2, /html\.look-clean:is\(\[lang\^="en"\],\[lang\^="ja"\],\[lang\^="ko"\]\) body\[data-view\] #mobileHeaderScope :is\(#mobileGameSelect,#mobileRegionSelect\)\{width:auto;max-width:min\(11em,44vw\);field-sizing:content\}/);
-  // #2 英文手機卡片頁頂端列縮減左右內距與計數器最小寬度
-  assert.match(v2, /html\.look-clean body\[data-view\] #modal \.detail-bar\{padding:6px 8px\}/);
+  // #2 英文手機卡片頁縮減按鈕與計數器內距，保留操作列與正文對齊
+  assert.doesNotMatch(v2, /html\.look-clean body\[data-view\] #modal \.detail-bar\{padding:6px 8px\}/);
+  assert.match(archive, /:lang\(en\) body\[data-view\] \.detail-bar button:is\(\.detail-jump,\.detail-share,\[data-detail-share\]\):not\(#_#_\)\{padding-inline:3px\}/);
   assert.match(v2, /html\.look-clean body\[data-view\] #modal \.detail-bar \.detail-pos\{min-width:0;padding:0 4px\}/);
   // #3 手機首頁熱搜詞允許換行，不硬切溢出
   assert.match(archive, /body\[data-view="landing"\] \.home-examples\{\s*display:flex;\s*flex-wrap:wrap;[\s\S]*overflow:visible;/);
