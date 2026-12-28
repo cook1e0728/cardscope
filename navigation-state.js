@@ -334,7 +334,8 @@
       if(move>1&&page()!==pageBefore&&!landOnSeries&&!landOnResults&&!(location.hash&&history.state?.scrollY==null)){window.scrollTo({top:state.scrollY,behavior:'auto'});landed=Math.abs((window.scrollY||0)-state.scrollY)<2}
       await loading;
       await waitFor(()=>!browse?.loading).catch(()=>{});
-      if(move!==moves)return;
+      search=liveSearch();
+      if(move!==moves||(search&&search!==searchBefore))return;
       // 換遊戲時 choose 會把稀有度重設成全部；網址指定了稀有度就再套用一次
       if(state.game!=='all'&&state.rarity&&state.rarity!=='all'&&cardFilters.rarity!==state.rarity){cardFilters.rarity=state.rarity;if(node('rarityFilter'))node('rarityFilter').value=state.rarity;if(typeof loadCardsPage==='function')await loadCardsPage(true);await waitFor(()=>!browse?.loading).catch(()=>{})}
       while(move===moves&&state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
