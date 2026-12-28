@@ -1592,6 +1592,8 @@
  "改收藏目前顯示的印刷版本": "Switch collection to this printing",
  "改用匯入檔這筆（取代原印刷與價格）": "Use imported entry (replace printing & price)",
  "未合併 {n} 筆": "{n} unmerged",
+ "同一張卡有兩筆收藏，印刷版本不同，或分不清價格屬於哪個版本，所以兩筆都保留，沒有合併。": "You have two entries for the same card. Their printings differ, or it is unclear which printing a price belongs to, so both were kept and not merged.",
+ "有 {n} 張卡在別處換成了另一個印刷版本，替另一個版本填的參考價與成本沒有沿用：{list}": "{n} card(s) were switched to a different printing elsewhere. The reference price and cost entered for the other printing were not carried over: {list}",
  "未合併 {n} 筆（印刷不同或未確認）": "{n} unmerged (different or unconfirmed printing)",
  "查看未合併項目與選擇處理方式（{n} 筆）": "Review unmerged entries and choose how to handle them ({n})",
  "版本未確認": "Printing unconfirmed",

@@ -19,6 +19,10 @@
 - 正式站（未登入）：53 張都有標示，其他卡沒有。整站檢查只剩首頁封面按鈕和行情頁 768 寬，都是上一批就有的。沒測真手機和登入後的畫面。
 - 看到台版實卡後，拿掉版本的 `metadata.officialListing`、把 `data_status` 改成 `verified`，標示就會消失。其他系列要不要照補，等站長看過試點再決定。
 
+**待審、未上線（分支 `fix/collection-printing`，只有本機 commit）：遊戲王收藏記住印刷編號，合併與同步不串價。** 沒有 migration。
+- 每張卡多記 `printingAt`（什麼時候選的印刷）與 `picked`（舊前端動過時拿來核對），合併規則在 `collection-store.js` 的 `mergePrinting`、`moveItem`，伺服器守門在 `providers/auth-sync.mjs`。
+- 上線後要退，先只退前端、保留新伺服器；整包 `wrangler rollback` 會讓雲端的編號暫時消失，再升級後由裝置補回。
+
 **待上線（分支 `cook1e0728/opt-v2-f2-cls`）：目錄慢或失敗時，畫面不跳、選擇不被蓋掉。** 只有前端，沒有 migration，KV 不用清；退回就是退 Worker。
 - 要靠目錄決定系列的遊戲頁會一直等目錄，不再 10 秒後先切成全部卡片。等待的狀態在 `navigation-state.js` 的 `waiting`；等待中導覽、搜尋、開卡、換版本都以使用者為準。之後加新的導覽入口要用 `busy()` 判斷，不要直接看 `restoring`。
 - 目錄失敗時：全部卡片、搜尋、首頁立刻載入；遊戲頁留重試鈕，按上一頁回來會自動重新載入。

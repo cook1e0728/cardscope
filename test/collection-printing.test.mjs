@@ -245,7 +245,8 @@ test('root cause #3: explicitly changing printingId triggers sync; background au
   const oldSigNoPrinting = vm.runInContext(`syncSig({...syncAllItems()[0],printingId:''})`, sandbox);
   storage.set('cardscope-sync', JSON.stringify({ code: vm.runInContext('syncState.code', sandbox), revision: 5, dirty: false, records: { 'ygo-1': [oldSigNoPrinting, T0, 0] } }));
   syncCalls = 0;
-  vm.runInContext(`syncState=readSyncState();if(typeof reconcileSyncSigs==='function')reconcileSyncSigs();persistCollection()`, sandbox);
+  delete sandbox.watchlistMeta['ygo-1'].printingAt; // 舊前端留下的編號沒有選擇時間
+  vm.runInContext('syncState=readSyncState();persistCollection()', sandbox);
   assert.equal(vm.runInContext('syncState.dirty', sandbox), false, 'upgrading from pre-printingId signature must not cause fake updates');
   assert.equal(vm.runInContext("syncState.records['ygo-1'][1]", sandbox), T0, 'upgrade keeps original timestamp');
 });
@@ -484,6 +485,7 @@ test('round-trip: pre-change data -> new read/write/sync -> rollback UI with com
       between(uiSource, 'const inAppBrowser', 'const SYNC_HINT_ADDS'),
       between(uiSource, 'function persistCollection', '// 舊 ☆ 清單只在'),
       between(uiSource, '// 把 items 寫回三個既有 localStorage 鍵', '// 舊資料搬移'),
+      between(uiSource, 'function importConflictSummary', '\n}\n') + '\n}',
       between(uiSource, '// ── 雲端同步（docs/NEXT_PHASE_PLAN.md Y4）──', '// ── 雲端同步結束 ──')
     ].join('\n'), sandbox);
     return {
@@ -518,7 +520,7 @@ test('round-trip: pre-change data -> new read/write/sync -> rollback UI with com
   assert.equal(desktopNew.watchlistMeta['ygo-10000'].printingId, '59991');
 
   clock += 2000;
-  desktopNew.watchlistMeta['ygo-10000'].printingId = '59992';
+  Object.assign(desktopNew.watchlistMeta['ygo-10000'], { printingId: '59992', printingAt: new Date(clock).toISOString() });
   desktopNew.run('persistCollection()');
   await desktopNew.sync();
   const pullRes2 = await ctrl.handleSync({ action: 'pull', readBody: async () => ({ code: syncCode }) });
@@ -866,7 +868,8 @@ test('blocker #3: persistent 422 stops 60s automatic retry timer while preservin
     fetch: async (url, { body } = {}) => {
       fetchCalls++;
       const action = String(url).split('/').pop();
-      const res = await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
+      // 新前端會自己合併掉印刷衝突，所以直接讓伺服器一直回 422，只測暫停
+      const res = action === 'push' ? { status: 422, body: { error: 'x', code: 'SYNC_PRINTING_CONFLICT' } } : await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
       return { status: res.status, ok: res.status < 300, json: async () => res.body };
     },
     SYNC_CHEVRON: '', refreshGrid() {}, inCollectionView: () => false, collectionStatus() {},
@@ -901,6 +904,12 @@ test('blocker #3: persistent 422 stops 60s automatic retry timer while preservin
   vm.runInContext('syncIfStale(); syncIfStale(true); syncSoon();', sandbox);
   assert.equal(fetchCalls, callsAfterPause, 'background triggers do not retry while paused422');
   assert.equal(timers.size, 0, 'no timers scheduled while paused422');
+
+  // 使用者重新選好印刷＝有新的內容，恢復同步
+  watchlistMeta['ygo-10000'].printingAt = new Date(clock + 7000).toISOString();
+  vm.runInContext('persistCollection()', sandbox);
+  assert.equal(vm.runInContext('syncUi.paused422', sandbox), false, 'picking a printing resumes sync');
+  assert.equal(timers.size, 1, 'and schedules one sync');
 });
 
 // 10. 複審阻擋點 #1：已確認印刷（59992 / US-001）被無印刷編號舊 CSV 取代時，不可沿用舊 printingId 並把新價計入總值，應退回待確認。

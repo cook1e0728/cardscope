@@ -46,6 +46,7 @@
     return{id,canonicalId,favorite,quantity,condition,finish,note:note.replace(CONTROL,' ').trim(),...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(raw,quantity>0||favorite),...hintsOf(raw),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
   }
 
+  const editionClash=(a,b)=>['region','seriesId'].some(key=>a[key]&&b[key]&&a[key]!==b[key]);
   // 同卡合併前先檢查印刷／版本是否明確不同或無法確認相同：不同印刷或無法確認時，不可把另一筆的參考價／成本／日期混補進留下的那筆。
   function printingMismatch(a,b){
     if(!a||!b)return'';
@@ -65,9 +66,8 @@
   }
 
   // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty. A confirmed edition owns its region over an older guess.
-  // Different or unconfirmed printings never cross-fill refJpy/refDate/cost/printingId.
+  // Callers check printingMismatch (import) or moveItem's own rule first, so different printings never cross-fill refJpy/refDate/cost/printingId.
   function mergeItem(a,b){
-    if(printingMismatch(a,b))return a;
     const quantity=Math.max(a.quantity,b.quantity),wish=Boolean(a.wish||b.wish),trade=Math.min(quantity,Math.max(a.trade||0,b.trade||0)),cost=(quantity>0||a.favorite||b.favorite)?(a.cost||b.cost||0):0;
     const versionConfirmed=Boolean(a.versionConfirmed||b.versionConfirmed),versionUnconfirmed=!versionConfirmed&&Boolean(a.versionUnconfirmed||b.versionUnconfirmed);
     const region=a.versionConfirmed?a.region:b.versionConfirmed?b.region:a.region||b.region;
@@ -87,6 +87,17 @@
       }else{map.set(item.id,item);added++}
     }
     return{items:[...map.values()],added,merged,conflicts};
+  }
+
+  // 舊 ID 那筆併進實體卡 to（同一張卡，不是匯入）：空欄互補、張數取大；newer＝舊 ID 那筆較新，內容與張數以它為準。
+  // 遊戲王兩筆的印刷不同，或分不清價格屬於哪個印刷時回傳 null：兩筆都留著，不丟資料也不混價。
+  function moveItem(items,from,to,newer=false){
+    const moved={...from,id:to},same=items.find(item=>item.id===to),rest=items.filter(item=>item.id!==from.id);
+    if(!same)return[...rest,moved];
+    const pa=same.printingId||'',pb=moved.printingId||'',priced=item=>item.refJpy>0||item.cost>0;
+    if((pa||pb||same.game==='yugioh'||moved.game==='yugioh')&&!(pa&&pa===pb)&&(pa&&pb||editionClash(same,moved)||priced(moved)&&(pa||priced(same))||priced(same)&&pb))return null;
+    const merged=newer?{...mergeItem(moved,same),quantity:moved.quantity}:mergeItem(same,moved);
+    return rest.map(item=>item.id===to?merged:item);
   }
 
   // Compact on purpose (empty fields left out): 10,000 cards must still fit under the 2 MB import limit.
@@ -388,6 +399,23 @@
     if(Boolean(a.deleted)!==Boolean(b.deleted))return a.deleted?a:b;
     return stable(a)>=stable(b)?a:b;
   }
+  // 印刷自己記時間 printingAt（不看整筆的 updatedAt）：玩家選定、換印刷、或改用沒有編號的備份（有 printingAt、沒有 printingId ＝明確清掉）才會更新。
+  // 沒有 printingAt ＝舊前端留下或自動補的：只能補空，不能改掉別台選好的。參考價與成本跟著印刷走，另一個印刷的價格不帶過來。
+  const nextPrintingAt=(prev,nowMs)=>new Date(Math.max(nowMs,timeOf(prev)+1)).toISOString();
+  const PRINTING_UNKNOWN=new Date(1).toISOString(); // 兩台的舊編號互相矛盾：清成待確認，任何一次真的選擇都比它新
+  function mergePrinting(win,lose){
+    const a=timeOf(win.printingAt),b=timeOf(lose.printingAt),pa=win.printingId||'',pb=lose.printingId||'',joined=!timeOf(lose.updatedAt); // joined：剛加入雲端的裝置，本機那筆時間是 0，不可信
+    const only=keys=>Object.fromEntries(keys.filter(key=>lose[key]).map(key=>[key,lose[key]]));
+    if(pa===pb)return b>a?{...win,printingAt:lose.printingAt}:win;
+    if(a>b)return win;
+    if(!pa&&(!a||a===b)&&!editionClash(win,lose))return joined&&['refJpy','cost'].some(key=>win[key]&&win[key]!==lose[key])?win:{...win,...only(['printingId','printingAt','region','seriesId'])};
+    if(b>a){
+      const {printingId,printingAt,region,seriesId,refJpy,refDate,cost,...rest}=win;
+      return{...rest,...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};
+    }
+    if(a||!pb||joined)return win;
+    const {printingId,...rest}=win;return{...rest,printingAt:PRINTING_UNKNOWN};
+  }
   function mergeEntry(a,b,nowMs){
     const win=newer(a,b),lose=win===a?b:a;
     if(win.deleted||lose.deleted)return win;
@@ -398,14 +426,7 @@
       next={...rest,...(confirmed.region?{region:confirmed.region}:{}),versionConfirmed:true};
       if(regionChanged)bumped=true;
     }
-    // 舊分頁缺 printingId 但其他欄位較新（或時間相同）時，只要地區與系列沒有明確衝突就繼承對方的 printingId，避免清空印刷編號。
-    if(!printingIdOf(next.printingId)&&printingIdOf(lose.printingId)){
-      const sameRegion=!next.region||!lose.region||next.region===lose.region;
-      const sameSeries=!next.seriesId||!lose.seriesId||next.seriesId===lose.seriesId;
-      if(sameRegion&&sameSeries){
-        next={...next,printingId:lose.printingId,...(!next.region&&lose.region?{region:lose.region}:{}),...(!next.seriesId&&lose.seriesId?{seriesId:lose.seriesId}:{})};
-      }
-    }
+    next=mergePrinting(next,lose);
     if(bumped){
       const nextMs=Math.min(timeOf(win.updatedAt)+1,nowMs+SYNC_FUTURE_MS);
       next={...next,updatedAt:new Date(nextMs).toISOString()};
@@ -430,9 +451,11 @@
     }
     const {updatedAt,...rest}=raw,item=normalizeItem(rest);
     if(!item)return null;
+    // printingAt 不會比整筆還新；格式不對就當成沒有
+    const chosen=Math.min(timeOf(raw.printingAt),timeOf(updatedAt)),stamps={...(chosen>0?{printingAt:new Date(chosen).toISOString()}:{}),updatedAt};
     const quantity=collectedQuantity(item);
-    if(quantity>=1)return{...item,quantity,...(item.quantity===0?{favorite:false}:{}),updatedAt};
-    return item.wish?{...item,quantity:0,updatedAt}:null;
+    if(quantity>=1)return{...item,quantity,...(item.quantity===0?{favorite:false}:{}),...stamps};
+    return item.wish?{...item,quantity:0,...stamps}:null;
   }
   // The sync code is a password: at least 26 characters of 0-9 A-Z (130 bits when random). Spaces and hyphens (grouped display) and case are ignored. '' when unusable.
   const SYNC_CODE=/^[0-9A-Z]{26,64}$/,SYNC_ALPHABET='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -560,5 +583,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);
