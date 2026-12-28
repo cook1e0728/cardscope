@@ -1593,7 +1593,7 @@
  "改用匯入檔這筆（取代原印刷與價格）": "Use imported entry (replace printing & price)",
  "未合併 {n} 筆": "{n} unmerged",
  "同一張卡有兩筆收藏，印刷版本不同，或分不清價格屬於哪個版本，所以兩筆都保留，沒有合併。": "You have two entries for the same card. Their printings differ, or it is unclear which printing a price belongs to, so both were kept and not merged.",
- "有 {n} 張卡在別處換成了另一個印刷版本，替另一個版本填的參考價與成本沒有沿用：{list}": "{n} card(s) were switched to a different printing elsewhere. The reference price and cost entered for the other printing were not carried over: {list}",
+ "有 {n} 張卡兩邊的印刷版本不同或未確認，這些參考價與成本沒有沿用，要用的話請到卡片上重填：{list}": "{n} card(s) have different or unconfirmed printings across your devices. These reference prices and costs were not carried over; re-enter them on the card if you need them: {list}",
  "未合併 {n} 筆（印刷不同或未確認）": "{n} unmerged (different or unconfirmed printing)",
  "查看未合併項目與選擇處理方式（{n} 筆）": "Review unmerged entries and choose how to handle them ({n})",
  "版本未確認": "Printing unconfirmed",
@@ -1604,5 +1604,6 @@
  "雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步": "Your cloud collection uses newer printing data. Reload this page to continue syncing.",
  "切換成其他印刷版本時，原版本的「我的參考價」與「購入成本」不會沿用並會清除，確定切換嗎？": "Switching to a different printing clears your saved reference price and cost from the previous printing. Continue?",
  "本機收藏與尚未同步的修改都已保留，已暫停自動重試。": "Your local collection and unsynced changes are preserved; automatic retries are paused.",
- "另有 {n} 款版本未確認，未計入": "Unconfirmed versions excluded ({n})"
+ "另有 {n} 款版本未確認，未計入": "Unconfirmed versions excluded ({n})",
+ "知道了": "Got it"
 }

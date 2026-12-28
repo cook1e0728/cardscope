@@ -2532,7 +2532,7 @@ const detailTabsStyle=document.createElement('style');
 detailTabsStyle.textContent=`.rarity-code{text-decoration:none;cursor:help}.rarity-full{font-size:12px}.detail-meta{margin:0 0 14px}`;
 document.head.append(detailTabsStyle);
 const seriesProgressStyle=document.createElement('style');
-seriesProgressStyle.textContent=`.series-progress{display:grid;gap:8px;flex:1 1 100%;width:100%;margin-top:8px;padding:10px 12px;border:1px solid #D9D1C0;border-radius:10px;background:#FBF9F4;color:#1F1B16;box-sizing:border-box}.series-progress[hidden]{display:none}.series-progress-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.series-progress-row span{font-variant-numeric:tabular-nums}.series-progress #missingOnly{min-height:44px;margin-left:auto}.series-progress #copyMissing{min-height:44px;margin-left:auto;padding:8px 14px;border:1px solid #1F1B16;border-radius:8px;background:#fff;color:#1F1B16;font:600 14px/1.2 inherit;cursor:pointer;max-width:100%;box-sizing:border-box}.series-progress #copyMissing:hover:not(:disabled){background:#F3ECE0}.series-progress #copyMissing:disabled{opacity:.65;cursor:wait}.series-progress #copyMissing:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:2px}.copy-list-dialog{width:min(520px,calc(100vw - 24px));max-width:100%;padding:16px;border:1px solid #D9D1C0;border-radius:12px;background:#fff;color:#1F1B16;box-sizing:border-box}.copy-list-dialog::backdrop{background:rgba(23,23,23,.55)}.copy-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.copy-list-head h2{margin:0;font-size:16px}.copy-list-close{min-width:44px;min-height:44px;border:1px solid #D9D1C0;border-radius:8px;background:#fff;color:#1F1B16;font-size:20px;line-height:1;cursor:pointer}.copy-list-note{margin:0 0 8px;font-size:13px;color:#5A5348}.copy-list-text{width:100%;min-height:220px;padding:10px;border:1px solid #D9D1C0;border-radius:8px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;box-sizing:border-box;resize:vertical}.series-progress-bar{height:10px;border-radius:999px;background:#E6DFCE;overflow:hidden}.series-progress-bar i{display:block;height:100%;border-radius:999px;background:#1F1B16}.coll-series-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.coll-series-list li{display:grid;gap:4px}.coll-series-name{font-weight:700;overflow-wrap:anywhere}.coll-series-count{font-size:13px;color:#5A5348;font-variant-numeric:tabular-nums}.coll-import{display:grid;gap:8px;padding:12px;border:2px solid #D49B1B;border-radius:10px;background:#FFF8E7;color:#1F1B16}.coll-import h3,.coll-import p{margin:0}.coll-import ul{margin:6px 0 0;padding-left:20px}.coll-import summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.coll-replace{display:flex;align-items:center;gap:8px;min-height:44px}.coll-replace input{width:20px;height:20px;flex:none}.coll-import-actions{display:flex;flex-wrap:wrap;gap:8px}.coll-import-actions button{min-height:44px}`;
+seriesProgressStyle.textContent=`.series-progress{display:grid;gap:8px;flex:1 1 100%;width:100%;margin-top:8px;padding:10px 12px;border:1px solid #D9D1C0;border-radius:10px;background:#FBF9F4;color:#1F1B16;box-sizing:border-box}.series-progress[hidden]{display:none}.series-progress-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.series-progress-row span{font-variant-numeric:tabular-nums}.series-progress #missingOnly{min-height:44px;margin-left:auto}.series-progress #copyMissing{min-height:44px;margin-left:auto;padding:8px 14px;border:1px solid #1F1B16;border-radius:8px;background:#fff;color:#1F1B16;font:600 14px/1.2 inherit;cursor:pointer;max-width:100%;box-sizing:border-box}.series-progress #copyMissing:hover:not(:disabled){background:#F3ECE0}.series-progress #copyMissing:disabled{opacity:.65;cursor:wait}.series-progress #copyMissing:focus-visible{outline:3px solid var(--y,#ffe500);outline-offset:2px}.copy-list-dialog{width:min(520px,calc(100vw - 24px));max-width:100%;padding:16px;border:1px solid #D9D1C0;border-radius:12px;background:#fff;color:#1F1B16;box-sizing:border-box}.copy-list-dialog::backdrop{background:rgba(23,23,23,.55)}.copy-list-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.copy-list-head h2{margin:0;font-size:16px}.copy-list-close{min-width:44px;min-height:44px;border:1px solid #D9D1C0;border-radius:8px;background:#fff;color:#1F1B16;font-size:20px;line-height:1;cursor:pointer}.copy-list-note{margin:0 0 8px;font-size:13px;color:#5A5348}.copy-list-text{width:100%;min-height:220px;padding:10px;border:1px solid #D9D1C0;border-radius:8px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;box-sizing:border-box;resize:vertical}.series-progress-bar{height:10px;border-radius:999px;background:#E6DFCE;overflow:hidden}.series-progress-bar i{display:block;height:100%;border-radius:999px;background:#1F1B16}.coll-series-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}.coll-series-list li{display:grid;gap:4px}.coll-series-name{font-weight:700;overflow-wrap:anywhere}.coll-series-count{font-size:13px;color:#5A5348;font-variant-numeric:tabular-nums}.coll-import{display:grid;gap:8px;padding:12px;border:2px solid #D49B1B;border-radius:10px;background:#FFF8E7;color:#1F1B16}.coll-import h3,.coll-import p{margin:0}.coll-import ul{margin:6px 0 0;padding-left:20px}.coll-import summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.coll-replace{display:flex;align-items:center;gap:8px;min-height:44px}.coll-replace input{width:20px;height:20px;flex:none}.coll-lost p{text-wrap:balance}.coll-lost ul{max-height:240px;overflow:auto}.coll-lost button{justify-self:start;min-height:44px}body:not([data-view="collection"]) #collLostHost{display:none}.coll-import-actions{display:flex;flex-wrap:wrap;gap:8px}.coll-import-actions button{min-height:44px}`;
 document.head.append(seriesProgressStyle);
 
 // 「我的收藏」是獨立一頁（?view=collection；window.openCollection 走 navigation-state.js 的 window.openView，網址與上一頁由它管）。免登入（ADR 0045），資料只在這台裝置。
@@ -3005,7 +3005,7 @@ void REGION_PRICE_I18N_KEYS;
 function ensureCollectionHosts(){
   if(!$('collExtras')){
     const extras=document.createElement('div');extras.id='collExtras';extras.className='coll-extras';
-    extras.innerHTML='<p class="coll-status" id="collStatus" role="status" aria-live="polite"></p><div class="coll-summary" id="collSummary" hidden></div><div id="collImportHost"></div><section class="coll-trade-calc" id="collTradeCalc" aria-labelledby="collTradeCalcTitle" hidden></section><section class="coll-series" id="collSeries" aria-label="各系列集卡進度" hidden></section>';
+    extras.innerHTML='<p class="coll-status" id="collStatus" role="status" aria-live="polite"></p><div id="collLostHost"></div><div class="coll-summary" id="collSummary" hidden></div><div id="collImportHost"></div><section class="coll-trade-calc" id="collTradeCalc" aria-labelledby="collTradeCalcTitle" hidden></section><section class="coll-series" id="collSeries" aria-label="各系列集卡進度" hidden></section>';
     $('cards').before(extras);
     window.I18N?.translateDom?.(extras);
   }
@@ -3224,6 +3224,7 @@ function renderCollectionExtras(){
     else{shareLink.hidden=true;shareLink.dataset.collShareLink=''}
   }
   if(importHost.__html!==html){importHost.innerHTML=html;importHost.__html=html}
+  renderLostPrices();
   document.querySelector('#collMenu [data-coll-series-toggle]')?.setAttribute('aria-checked',String(collectionUi.showSeries));
   renderTradeCalc();renderCollectionSeries();refreshCollectionValue();
 }
@@ -3493,12 +3494,13 @@ async function enableGoogleSync(session){
   for(const item of syncAllItems()){const prev=prevRecords[item.id];records[item.id]=[syncSig(item),prev&&!prev[2]?prev[1]:googleKnown.has(item.id)?0:now,0]}
   for(const [id,rec] of Object.entries(prevRecords))if(rec[2]&&!liveIds.has(id))records[id]=rec;
   const state={google:true,revision:0,dirty:true,records};
-  const mergedRemote=CS.mergeSync(remoteItems,googleRemote);
+  const mergedRemote=CS.mergeSync(remoteItems,googleRemote);let lost=[];
   if(mergedRemote.length){
     const local=[];
     for(const item of syncAllItems()){const rec=records[item.id];local.push(syncItem(item,rec&&!rec[2]?rec[1]:0))}
     for(const [id,rec] of Object.entries(records))if(rec[2])local.push({id,deleted:true,updatedAt:syncIso(rec[1])});
     const merged=CS.mergeSync(local.map(CS.normalizeSyncEntry).filter(Boolean),mergedRemote);
+    lost=CS.droppedPrices(local,[...remoteItems,...googleRemote],merged);
     try{applyMerged(state,merged,local)}catch(err){
       authState=oldAuth;syncState=oldSync;
       if(oldAuth)saveAuth();else clearAuth();
@@ -3510,7 +3512,7 @@ async function enableGoogleSync(session){
   syncState=state;
   if(!saveSync()){syncState=oldSync;authState=oldAuth;if(oldAuth)saveAuth();else clearAuth();if(oldSync)saveSync();else try{localStorage.removeItem(SYNC_KEY)}catch{};setSyncNotice('無法寫入瀏覽器儲存空間，沒有開啟同步。');return false}
   Object.assign(syncUi,{status:'idle',text:'',notice:'',confirm:''});
-  refreshSyncTitleMeta();renderSyncDialog();await syncNow();
+  noteLostPrices(lost);refreshSyncTitleMeta();renderSyncDialog();await syncNow();
   return true;
 }
 // 從 Google 導回 ?view=collection&code=...（或 error=...）：立刻把網址上的參數清掉，拿 sessionStorage 的 verifier 向自家伺服器換 token（verifier 用過即刪）。
@@ -3631,8 +3633,8 @@ function syncSig(item){
 const syncIso=ms=>new Date(ms).toISOString();
 const syncItem=(item,ms)=>({...item,printingAt:watchlistMeta[item.id]?.printingAt,updatedAt:syncIso(ms)});
 const syncCanon=list=>JSON.stringify(list.map(entry=>JSON.stringify(entry,Object.keys(entry).sort())));
-// 舊前端（還開著的舊分頁、退回舊版）不認得印刷：拉回別台資料或匯入時會只換價格、或把編號洗掉。所以每次存檔都在選過印刷的卡上留一份 picked（當時的印刷與價格），
-// 載入時對不上就是舊前端動過：版本（地區、系列）被換掉就連價格整組還原；版本沒變只有價格不同，先記在 oldTabPrices，同步時雲端若是另一個印刷就用回 picked 的價格，不是就留著（使用者在舊分頁填的）。
+// 舊前端（還開著的舊分頁、退回舊版）不認得印刷：拉回別台資料或匯入時會只換價格、或把編號洗掉。所以每次存檔都在選過印刷或有編號的卡上留一份 picked（當時的印刷與價格），
+// 載入時對不上就是舊前端動過：版本（地區、系列）被換掉就連價格整組還原；版本沒變只有價格不同，先記在 oldTabPrices，同步時雲端是同一個印刷、這台又比較新才留著（使用者在舊分頁填的），其他就用回 picked 的價格（可能是舊前端從雲端拉下來的）。
 var oldTabPrices=new Map(); // var：開頁搬舊資料時會比這行先存檔，那時還沒核對，不可以蓋掉 picked
 const PRICE_FIELDS=['refJpy','refDate','cost'],pickFields=(from,keys)=>Object.fromEntries(keys.filter(key=>from[key]).map(key=>[key,from[key]])),priceKey=meta=>JSON.stringify(pickFields(meta,PRICE_FIELDS));
 function keepPicked(){
@@ -3640,13 +3642,13 @@ function keepPicked(){
   for(const [id,meta] of Object.entries(watchlistMeta)){
     if(oldTabPrices.has(id)&&oldTabPrices.get(id)===priceKey(meta))continue;
     oldTabPrices.delete(id);
-    if(meta.printingAt)meta.picked=pickFields(meta,['printingId','region','seriesId',...PRICE_FIELDS]);else delete meta.picked;
+    if(meta.printingAt||meta.printingId)meta.picked=pickFields(meta,['printingId','region','seriesId',...PRICE_FIELDS]);else delete meta.picked;
   }
 }
 function restorePicked(){
   const lost=[];oldTabPrices.clear();
   for(const [id,meta] of Object.entries(watchlistMeta)){
-    const picked=meta.printingAt&&meta.picked;if(!picked)continue;
+    const picked=meta.picked;if(!picked||!meta.printingAt&&meta.printingId!==picked.printingId)continue; // 沒有選擇時間又換了編號：是使用者在舊分頁換的，照他的
     const priced=priceKey(meta)!==priceKey(picked),moved=['region','seriesId'].some(key=>(meta[key]||'')!==(picked[key]||''));
     if(moved&&priced)lost.push({...meta,id});
     if(moved||(meta.printingId||'')!==(picked.printingId||'')){
@@ -3656,14 +3658,29 @@ function restorePicked(){
     }
     if(!moved&&priced&&picked.printingId)oldTabPrices.set(id,priceKey(meta));
   }
-  if(lost.length)setSyncNotice(lostPriceText(lost));
+  noteLostPrices(lost);
 }
 const ownPrices=(local,remote)=>oldTabPrices.size?local.map(entry=>{
   if(entry.deleted)return entry;
-  const far=oldTabPrices.has(entry.id)&&remote.find(row=>row.id===entry.id);if(!far||!(far.printingId||far.printingAt)||far.printingId===entry.printingId)return entry;
+  const far=oldTabPrices.has(entry.id)&&remote.find(row=>row.id===entry.id);if(!far||far.printingId===entry.printingId&&entry.updatedAt>far.updatedAt)return entry;
   const {refJpy,refDate,cost,...rest}=entry;return{...rest,...pickFields(watchlistMeta[entry.id].picked,PRICE_FIELDS)};
 }):local;
-const lostPriceText=lost=>t('有 {n} 張卡在別處換成了另一個印刷版本，替另一個版本填的參考價與成本沒有沿用：{list}',{n:lost.length,list:lost.slice(0,5).map(item=>`${watchlistMeta[item.id]?.nameZh||watchlistMeta[item.id]?.nameEn||item.id}（${importConflictSummary(item)}）`).join('、')});
+// 沒沿用的金額存在這台裝置，收藏頁一直列著，直到使用者按「知道了」；同步常在別的頁面跑，只閃一下狀態列會沒人看到。
+const LOST_KEY='cardscope-lost-prices',lostPriceRow=item=>`${watchlistMeta[item.id]?.nameZh||watchlistMeta[item.id]?.nameEn||item.id}（${importConflictSummary(item)}）`;
+const lostPriceText=(lost,list)=>t('有 {n} 張卡兩邊的印刷版本不同或未確認，這些參考價與成本沒有沿用，要用的話請到卡片上重填：{list}',{n:new Set(lost.map(item=>item.id)).size,list});
+function noteLostPrices(lost){
+  if(!lost.length)return;
+  const saved=readUiObject(LOST_KEY);
+  for(const {id,region,seriesId,printingId,refJpy,cost} of lost)saved[JSON.stringify([id,printingId,refJpy,cost])]={id,region,seriesId,printingId,refJpy,cost};
+  uiLocal.set(LOST_KEY,JSON.stringify(saved));
+  setSyncNotice(lostPriceText(lost,`${lost.slice(0,5).map(lostPriceRow).join('、')}${lost.length>5?'…':''}`));renderLostPrices();
+}
+function renderLostPrices(){
+  const host=$('collLostHost');if(!host)return;
+  const lost=Object.values(readUiObject(LOST_KEY)).filter(item=>item?.id);
+  const html=lost.length?`<section class="coll-import coll-lost"><p role="status">${e(lostPriceText(lost,''))}</p><ul>${lost.map(item=>`<li>${e(lostPriceRow(item))}</li>`).join('')}</ul><button type="button" data-coll-lost-ok>${e(t('知道了'))}</button></section>`:'';
+  if(host.__html!==html){host.innerHTML=html;host.__html=html}
+}
 restorePicked();
 // persistCollection 每次寫入都會呼叫：簽名不同、剛選過印刷、或還沒有紀錄的卡記成現在，不見的卡記成墓碑；有改動就稍後同步。套用雲端變更時（applying）不記。
 function stampSync(){
@@ -3742,19 +3759,15 @@ function applyMerged(state,merged,local){
   const before=new Map(local.map(entry=>[entry.id,entry])),live=merged.filter(entry=>!entry.deleted).map(({updatedAt,...item})=>({...item,printingAt:item.printingAt||''})),had=new Set(syncAllItems().map(item=>item.id));
   const changed=merged.filter(entry=>!before.has(entry.id)||syncCanon([before.get(entry.id)])!==syncCanon([entry])).length;
   const printingChanged=live.some(item=>(item.printingId||'')!==(before.get(item.id)?.printingId||''));
-  // 這台還沒同步的價格是替另一個印刷填的：不混到這個印刷上，但要告訴使用者是哪幾張、原本填多少
-  const lost=merged.map(entry=>[before.get(entry.id),entry]).filter(([mine,entry])=>mine&&!entry.deleted&&mine.updatedAt===entry.updatedAt&&(mine.printingAt!==entry.printingAt||oldTabPrices.has(entry.id))&&['refJpy','cost'].some(key=>mine[key]>0&&mine[key]!==entry[key])).map(([mine])=>mine);
-  const lostText=lost.length?lostPriceText(lost):'';
   syncUi.applying=true;
   try{if(!commitItems(live))throw{status:-1}}finally{syncUi.applying=false}
   const items=new Map(syncAllItems().map(item=>[item.id,item])),records=Object.create(null);
   for(const entry of merged){const ts=Date.parse(entry.updatedAt)||0;if(entry.deleted)records[entry.id]=['',ts,1];else if(items.has(entry.id))records[entry.id]=[syncSig(items.get(entry.id)),ts,0]}
   state.records=records;saveSync();
-  if(lostText)setSyncNotice(lostText);
   refreshGrid();
   if(inCollectionView()){
-    collectionStatus(`雲端同步：已套用其他裝置的 ${changed} 筆變更。${lostText}`);
-    if(printingChanged||live.some(item=>!had.has(item.id))){collectionUi.pricesState='idle';resolveCollection().then(()=>{if(lostText)collectionStatus(lostText);rerenderCollection();return loadCollectionPrices()}).catch(()=>{})}
+    collectionStatus(`雲端同步：已套用其他裝置的 ${changed} 筆變更。`);
+    if(printingChanged||live.some(item=>!had.has(item.id))){collectionUi.pricesState='idle';resolveCollection().then(()=>{rerenderCollection();return loadCollectionPrices()}).catch(()=>{})}
   }
 }
 // 一次同步。快路徑：只有本機有改動、又知道雲端版本時直接寫（一次請求）；版本不符（409）或印刷版本資訊需先合併（422）就拉回來合併再寫，最多兩輪。
@@ -3773,7 +3786,9 @@ async function syncOnce(state){
     const remote=pulled.data.items,revision=pulled.data.revision;
     if(state.revision>0&&revision===0)return stopSync('雲端資料已經被刪除（可能是另一台裝置刪的），這台裝置已停止同步，本機收藏沒有動。');
     const local=syncEntries(),mark=syncUi.stamp,merged=CS.mergeSync(ownPrices(local,remote),remote),remoteClean=CS.mergeSync([],remote);
+    const lost=CS.droppedPrices(local,remote,merged,id=>state.dirty||oldTabPrices.has(id));
     if(syncCanon(merged)!==syncCanon(local))applyMerged(state,merged,local);
+    noteLostPrices(lost);
     if(syncCanon(merged)===syncCanon(remoteClean))return finish(revision,mark); // 雲端已經是這一份，不用寫
     const stripConfirmed=list=>list.map(({versionConfirmed,...rest})=>rest),repaired=state.repaired||(state.repaired=Object.create(null));
     const onlyStripped=syncCanon(stripConfirmed(merged))===syncCanon(stripConfirmed(remoteClean));
@@ -4216,6 +4231,7 @@ function onCollectionClick(event){
   }
   if(target.closest('[data-coll-explore]'))return Promise.resolve(window.openView?.('')).then(()=>{const tabs=$('channels');if(!tabs)return;window.scrollBelowHeader?.(tabs,8);(tabs.querySelector('.channel.on')||tabs.querySelector('.channel'))?.focus({preventScroll:true})});
   if(target.closest('[data-coll-import-confirm]'))return confirmCollectionImport();
+  if(target.closest('[data-coll-lost-ok]')){try{localStorage.removeItem(LOST_KEY)}catch{}renderLostPrices();$('collManageBtn')?.focus();return}
   if(target.closest('[data-coll-import-cancel]')){collectionUi.pending=null;renderCollectionExtras();collectionStatus('已取消匯入，收藏沒有變動。');$('collManageBtn')?.focus()}
   if(target.closest('[data-tc-close]')){tradeCalc.open=false;renderTradeCalc();$('collManageBtn')?.focus();return}
   const tcFill=target.closest('[data-tc-fill]');if(tcFill&&!tcFill.disabled){fillTradeCalc(tcFill.dataset.tcFill);return}

@@ -400,7 +400,7 @@
     return stable(a)>=stable(b)?a:b;
   }
   // 印刷自己記時間 printingAt（不看整筆的 updatedAt）：玩家選定、換印刷、或改用沒有編號的備份（有 printingAt、沒有 printingId ＝明確清掉）才會更新。
-  // 沒有 printingAt ＝舊前端留下或自動補的：只能補空，不能改掉別台選好的。參考價與成本跟著印刷走，另一個印刷的價格不帶過來。
+  // 沒有 printingAt ＝舊前端留下或自動補的：只能補空，不能改掉別台選好的。參考價與成本跟著印刷走：另一個印刷的、或沒有編號那筆的價格都不帶過來（誰填的不知道是哪個印刷，不猜），由畫面列出原本金額。
   const nextPrintingAt=(prev,nowMs)=>new Date(Math.max(nowMs,timeOf(prev)+1)).toISOString();
   const PRINTING_UNKNOWN=new Date(1).toISOString(); // 兩台的舊編號互相矛盾：清成待確認，任何一次真的選擇都比它新
   function mergePrinting(win,lose){
@@ -408,10 +408,9 @@
     const only=keys=>Object.fromEntries(keys.filter(key=>lose[key]).map(key=>[key,lose[key]]));
     if(pa===pb)return b>a?{...win,printingAt:lose.printingAt}:win;
     if(a>b)return win;
-    if(!pa&&(!a||a===b)&&!editionClash(win,lose))return joined&&['refJpy','cost'].some(key=>win[key]&&win[key]!==lose[key])?win:{...win,...only(['printingId','printingAt','region','seriesId'])};
-    if(b>a){
+    if(b>a||!pa&&!editionClash(win,lose)){
       const {printingId,printingAt,region,seriesId,refJpy,refDate,cost,...rest}=win;
-      return{...rest,...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};
+      return{...rest,...(b>a||!region?{}:{region}),...(b>a||!seriesId?{}:{seriesId}),...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};
     }
     if(a||!pb||joined)return win;
     const {printingId,...rest}=win;return{...rest,printingAt:PRINTING_UNKNOWN};
@@ -432,6 +431,19 @@
       next={...next,updatedAt:new Date(nextMs).toISOString()};
     }
     return next;
+  }
+  // 合併後沒有沿用的參考價與成本，要列給使用者看。沒有編號那筆遇到有編號的、或編號互相矛盾變成待確認，兩邊都算（本機沒編號的要還沒同步 unsynced 才算，否則是別台看過才改的）；本機比較新、金額卻被換掉的也算。
+  function droppedPrices(local,remote,merged,unsynced=()=>true){
+    const kept=new Map(merged.map(entry=>[entry.id,entry])),out=new Map();
+    const scan=(rows,mine)=>{for(const row of rows){
+      const entry=kept.get(row.id);
+      if(row.deleted||!entry||entry.deleted||!['refJpy','cost'].some(key=>row[key]>0&&row[key]!==entry[key]))continue;
+      const unsure=entry.printingId?!row.printingId:Boolean(row.printingId)&&entry.printingAt===PRINTING_UNKNOWN;
+      const key=JSON.stringify([row.id,row.refJpy,row.cost]); // 本機和雲端是同一組金額就只列一次
+      if(!out.has(key)&&(mine?row.updatedAt===entry.updatedAt||unsure&&(row.printingId||unsynced(row.id)):unsure))out.set(key,row);
+    }};
+    scan(local,true);scan(remote,false);
+    return[...out.values()];
   }
   function mergeSync(local,remote,now=Date.now()){
     const nowMs=now instanceof Date?now.getTime():typeof now==='string'?Date.parse(now):Number(now),winners=new Map();
@@ -583,5 +595,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,droppedPrices,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);

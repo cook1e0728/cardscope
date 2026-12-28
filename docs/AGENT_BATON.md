@@ -21,6 +21,7 @@
 
 **待審、未上線（分支 `fix/collection-printing`，只有本機 commit）：遊戲王收藏記住印刷編號，合併與同步不串價。** 沒有 migration。
 - 每張卡多記 `printingAt`（什麼時候選的印刷）與 `picked`（舊前端動過時拿來核對），合併規則在 `collection-store.js` 的 `mergePrinting`、`moveItem`，伺服器守門在 `providers/auth-sync.mjs`。
+- 沒有編號的參考價與成本不會自動掛到有編號的印刷；沒沿用的金額列在收藏頁，按「知道了」才收起（`droppedPrices`、`cardscope-lost-prices`）。只退前端時舊畫面不會列，這種金額會直接消失。
 - 上線後要退，先只退前端、保留新伺服器；整包 `wrangler rollback` 會讓雲端的編號暫時消失，再升級後由裝置補回。
 
 **待上線（分支 `cook1e0728/opt-v2-f2-cls`）：目錄慢或失敗時，畫面不跳、選擇不被蓋掉。** 只有前端，沒有 migration，KV 不用清；退回就是退 Worker。
