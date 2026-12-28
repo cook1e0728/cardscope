@@ -97,6 +97,7 @@ import {
   SHORT_CACHE,
   UPSTREAM_ERROR,
   amountToTwd,
+  applySiblingFallbacks,
   browseHasUsableImage,
   buildBrowseFacets,
   buildBrowsePage,
@@ -118,6 +119,8 @@ import {
   cardImageFields,
   cardMatchRank,
   chunkDatabaseRelationCardIds,
+  collectCardSiblingFallbacks,
+  collectSiblingFallbacks,
   databaseRelationQuery,
   filterBrowseCards,
   fxJump,
@@ -1743,13 +1746,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       list.push(image);
       imageByCard.set(image.cardId, list);
     }
-    const siblingUrls = new Map();
-    for (const image of Array.isArray(rawRpc.siblingImages) ? rawRpc.siblingImages : []) {
-      if (!browseHasUsableImage(image)) continue;
-      const list = siblingUrls.get(image.groupId) || [];
-      if (!list.includes(image.imageUrl)) list.push(image.imageUrl);
-      siblingUrls.set(image.groupId, list);
-    }
+    const siblingUrls = collectSiblingFallbacks(rawRpc.siblingImages);
     return {
       cards: rawRpc.cards,
       printingByCard,
@@ -2304,22 +2301,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }))
     }).cards;
 
-    const siblingUrls = new Map();
-    if (filtered) {
-      for (const c of cards) {
-        const url = byCard.has(c.id) ? null : cardImageFields(c, c.printings).imageUrl;
-        const key = c.canonicalId || c.id;
-        if (url) {
-          const list = siblingUrls.get(key) || [];
-          if (!list.includes(url)) list.push(url);
-          siblingUrls.set(key, list);
-        }
-      }
-    }
-    for (const card of canonicalCards) {
-      const urls = siblingUrls.get(card.canonicalId || card.id);
-      if (urls?.length) card.fallbackImageUrls = urls.slice(0, 3);
-    }
+    const siblingUrls = filtered ? collectCardSiblingFallbacks(cards, byCard) : null;
+    for (const card of canonicalCards) applySiblingFallbacks(card, siblingUrls);
 
     const page = paged ? canonicalCards.slice(0, limit) : canonicalCards.slice(offset, offset + limit);
     const total = paged

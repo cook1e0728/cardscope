@@ -4828,7 +4828,7 @@ html.look-clean .series-band-filter:placeholder-shown{text-overflow:ellipsis}
 /* ===== 整站美術第一批（2026-12-25） ===== */
 /* 異圖、卡圖來源標籤放在卡圖外的標籤列（以前疊在圖上，蓋住費用和卡片下緣） */
 html.look-clean body[data-view] .cards .card .card-flags .badge{white-space:normal}
-html.look-clean .detail-position .card-lang-note{display:inline-block;margin-left:8px;padding:2px 8px;background:var(--bv-well);color:var(--bv-ink);font-size:13px;font-weight:600}
+html.look-clean .detail-position .card-lang-note{display:inline-block;margin-left:0;padding:2px 8px;background:var(--bv-well);color:var(--bv-ink);font-size:13px;font-weight:600;white-space:normal}
 /* 遊戲王沒有印製卡號時顯示完整的 8 位密碼：放不下就讓稀有度換到下一行，不截斷卡號 */
 html.look-clean body[data-view] .cards .card:not(.card-list) .meta:not(#_#_){flex-wrap:wrap}
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-no:not(#_#_){flex:none;max-width:100%}

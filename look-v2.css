@@ -1221,7 +1221,7 @@ html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback{p
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback b{font-size:var(--fs-note);line-height:1.25;word-break:keep-all}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback small{display:none}
 html.look-clean body[data-view] #cardsTitle{text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
-html.look-clean #detail .detail-position{justify-content:center;padding-left:0;margin-top:8px}
+html.look-clean #detail .detail-position{flex-wrap:wrap;justify-content:center;gap:4px 8px;padding-left:0;margin-top:8px}
 html.look-clean .detail-visual .detail-ver-switch{order:1;display:flex;justify-content:center;margin:12px 0 4px}
 html.look-clean #detail .detail-ver-switch .view-switch{flex-wrap:wrap;justify-content:center}
 html.look-clean #detail .detail-ver-switch small{font-weight:500}

@@ -37,6 +37,7 @@ import {
   UPSTREAM_ERROR,
   accumulateCoverage,
   adjustCoverageGame,
+  applySiblingFallbacks,
   attachCatalogBaselines,
   browseHasUsableImage,
   buildBrowsePage,
@@ -45,6 +46,7 @@ import {
   canonicalizeCatalog,
   cardImageFields,
   catalogBaselineReport,
+  collectSiblingFallbacks,
   coverageFreshness,
   coverageIso,
   createCoverageAccumulator,
@@ -495,17 +497,8 @@ export function createSnapshotGenerator({
         list.push(image);
         imageByCard.set(image.cardId, list);
       }
-      const siblingUrls = new Map();
-      for (const image of Array.isArray(rpc.siblingImages) ? rpc.siblingImages : []) {
-        if (!browseHasUsableImage(image)) continue;
-        const list = siblingUrls.get(image.groupId) || [];
-        if (!list.includes(image.imageUrl)) list.push(image.imageUrl);
-        siblingUrls.set(image.groupId, list);
-      }
-      for (const card of rpc.cards) {
-        const urls = siblingUrls.get(card.canonicalId || card.id);
-        if (urls?.length) card.fallbackImageUrls = urls.slice(0, 3);
-      }
+      const siblingUrls = collectSiblingFallbacks(rpc.siblingImages);
+      for (const card of rpc.cards) applySiblingFallbacks(card, siblingUrls);
       return buildBrowsePage(rpc.cards, {
         region,
         seriesId: safeSeries,

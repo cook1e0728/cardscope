@@ -380,6 +380,7 @@
  "原幣 {amount}": "Original {amount}",
  "原幣・更新日期": "Original · updated",
  "原文": "Original text",
+ "原本的卡圖暫時無法載入，暫用{region}同一張卡的圖；卡面文字可能不同": "Original artwork failed to load; temporarily showing the {region} artwork (card text may differ)",
  "去哪查行情": "Where to check prices",
  "去圖鑑找卡": "Browse catalog",
  "參考來源": "Reference source",
