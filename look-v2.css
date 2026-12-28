@@ -414,7 +414,7 @@ html.look-clean body[data-view] .cards .card:not(.card-list){
 }
 html.look-clean body[data-view] .cards .card:not(.card-list) .art{position:relative;grid-area:art;margin:0 0 8px;padding:0;border-radius:8px;background:var(--v2-page)}
 html.look-clean body[data-view] .cards .card.card-list .art{position:relative}
-html.look-clean body[data-view] .cards .card:not(.card-list) .art img{border-radius:6px}
+html.look-clean body[data-view] .cards .card:not(.card-list) .art img{border-radius:var(--cs-r-card,10px)}
 html.look-clean body[data-view] .cards .card:not(.card-list) h3{grid-area:name;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;min-height:2.7em;margin:0;overflow:hidden;overflow-wrap:anywhere;white-space:normal;font-size:14px;font-weight:700;line-height:1.35;letter-spacing:0;color:var(--v2-ink)}
 html.look-clean body[data-view] .cards .card:not(.card-list) .meta{grid-area:meta;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:2px 6px;min-width:0;margin:0;color:var(--v2-ink-2)}
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-no{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-sub);font-weight:500;line-height:1.4;font-variant-numeric:tabular-nums;color:var(--v2-ink-2)}
@@ -1027,12 +1027,12 @@ html.look-clean body[data-view="landing"] .home-panel .panel-more a{padding-inli
 @media (hover:hover) and (pointer:fine){html.look-clean body[data-view="landing"] .home-panel .mover-row:hover{box-shadow:calc(-1*var(--s2)) 0 0 var(--v2-page),var(--s2) 0 0 var(--v2-page)}}
 @media (max-width:760px){html.look-clean body[data-view="landing"] .hero>.hero-intro{padding-inline:var(--keyline-off)}}
 
-/* ---- 一-7 卡牆頁（遊戲、搜尋結果、我的收藏）與側欄：主內容區標題／麵包屑／工具列／卡片一律左緣齊平 0；頂欄 logo 對齊側欄外線、搜尋框對齊卡牆外線。 ---- */
+/* ---- 一-7 卡牆頁（遊戲、搜尋結果、我的收藏）與側欄：主內容區標題／麵包屑／工具列／卡片一律左緣齊平 0；頂欄保留 32px 頁框並使搜尋框左緣對齊卡牆外線。 ---- */
 html.look-clean,html.look-clean body{--keyline-off:calc(var(--card-pad) + 1px)}
 html.look-clean body[data-side]{--card-pad:var(--s3)}
 @media (min-width:761px){
   html.look-clean body[data-side] header.top .wrap{max-width:var(--shell-max);padding-inline:var(--s6)}
-  html.look-clean body[data-side] header.top .bar>.brand{flex:none;min-width:calc(var(--side-w) + var(--s6) - var(--s3) - var(--s4))}
+  html.look-clean body[data-side] header.top .bar>.brand{flex:none;min-width:calc(var(--side-w) - var(--s4))}
   html.look-clean body[data-view="market"] header.top .wrap{max-width:var(--shell-max)}
 }
 html.look-clean body[data-side] #main :is(#seriesCrumbs,#cardsTitle,#cardsMeta,#seriesProgress,#watchlistSummary,#collExtras){padding-left:0}
@@ -1187,7 +1187,7 @@ html.look-clean body[data-view="landing"] .home-examples button:active{transform
   html.look-clean body[data-view] header.top .search input{padding:0 12px;font-size:14px}
 }
 @media (min-width:1000px) and (max-width:1199px){
-  html.look-clean body[data-side] header.top .bar>.brand{min-width:calc(var(--side-w) + var(--s6) - var(--s3) - var(--s3))}
+  html.look-clean body[data-side] header.top .bar>.brand{min-width:calc(var(--side-w) - var(--s3))}
 }
 @media (hover:hover) and (pointer:fine){
   @media (min-width:761px){

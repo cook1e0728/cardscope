@@ -636,7 +636,7 @@ html.look-clean body[data-view] :is(
   .coll-account-btn,
   .coll-summary :is(button,.coll-copy-btn),
   .side-sheet-btn,
-  .franchise-chip,
+  .franchise-chip:not(.work-card),
   .dqs-link,
   .ptl-ext-link,
   .strip-showcase-btn,
@@ -4311,7 +4311,7 @@ html.look-clean body[data-view="landing"] #homeFranchises .works-rail{display:fl
 html.look-clean body[data-view="landing"] #homeFranchises .work-card{
   flex:0 0 132px;display:flex;flex-direction:column;align-items:stretch;gap:8px;
   min-height:0;height:auto;padding:8px;border:1.5px solid var(--bv-line);border-radius:var(--cs-r-card);
-  background:var(--bv-paper);color:var(--bv-ink);text-align:left;white-space:normal;cursor:pointer;scroll-snap-align:start;
+  background:var(--bv-paper);color:var(--bv-ink);box-shadow:none;text-align:left;white-space:normal;cursor:pointer;scroll-snap-align:start;
   transition:transform .2s var(--ease),border-color .2s;
 }
 html.look-clean body[data-view="landing"] #homeFranchises .work-cover{display:block;aspect-ratio:63/88;border-radius:var(--cs-r-sm);overflow:hidden;background:var(--bv-cream)}
@@ -4728,9 +4728,9 @@ html.look-clean .account-menu,
 html.look-clean .coll-menu,
 html.look-clean .strip-frame{border-radius:var(--cs-r-panel)}
 
-html.look-clean body[data-view] .cards .card .thumb,
-html.look-clean body[data-view] .cards .card .art img,
-html.look-clean body[data-view] .cards .card .thumb img,
+html.look-clean body[data-view] .cards .card:not(.card-list) .thumb,
+html.look-clean body[data-view] .cards .card:not(.card-list) .art img,
+html.look-clean body[data-view] .cards .card:not(.card-list) .thumb img,
 html.look-clean body[data-view="landing"] #homeRails .trend-card,
 html.look-clean body[data-view="landing"] .ms-hero-card,
 html.look-clean body[data-view="market"] #trendsSection .trend-empty,
@@ -4741,6 +4741,10 @@ html.look-clean #detail .detail-image-wrap,
 html.look-clean .detail-related .shelf a,
 html.look-clean .detail-related .art-strip img{border-radius:var(--cs-r-card)}
 
+html.look-clean body[data-view] .cards .card.card-list .art,
+html.look-clean body[data-view] .cards .card.card-list .art img,
+html.look-clean body[data-view] .cards .card.card-list .thumb,
+html.look-clean body[data-view] .cards .card.card-list .thumb img,
 html.look-clean .mover-row,
 html.look-clean .mover-img,
 html.look-clean .event-list .soon,

@@ -25,8 +25,10 @@ test('項目 31 留白統一：手機 12px、平板 24px、電腦頂欄與主內
   const narrowTablet = v2.match(/@media \(min-width:761px\) and \(max-width:859px\)\{([^}]*\}[^}]*)*?\n\}/)?.[0] || '';
   assert.doesNotMatch(narrowTablet, /header\.top \.wrap\{padding-inline:var\(--s3\)\}/);
 
-  // 遊戲頁頂欄左右對齊 32px，不再左側固定 12px
+  // 遊戲頁頂欄左右對齊 32px，不再左側固定 12px；Logo 欄保留寬度同步扣掉 20px 使搜尋框左緣精準對齊卡牆
   assert.match(v2, /body\[data-side\] header\.top \.wrap\{max-width:var\(--shell-max\);padding-inline:var\(--s6\)\}/);
+  assert.match(v2, /body\[data-side\] header\.top \.bar>\.brand\{flex:none;min-width:calc\(var\(--side-w\) - var\(--s4\)\)\}/);
+  assert.doesNotMatch(v2, /body\[data-side\] header\.top \.bar>\.brand\{[^}]*var\(--s6\) - var\(--s3\)/);
 
   // 三段頁框與 1440 / 1640 上限
   assert.match(archive, /@media \(max-width:760px\)\{[\s\S]*#modal \.detail-bar,\s*html\.look-clean #modal #detail\{padding-inline:var\(--bp-gutter-mobile\)\}/);
@@ -47,6 +49,11 @@ test('項目 31 圓角統一：0 / 6 / 10 / 14px 四階紙卡系統，嚴格保�
   // 卡片與卡圖收斂至 10px（--cs-r-card），不再由 catalog-layout.css 15px!important 鎖死
   assert.doesNotMatch(catalog, /border-radius:15px!important/);
   assert.match(archive, /\.cards \.card:not\(\.card-list\)\{[^}]*border-radius:var\(--cs-r-card\)/);
+  assert.match(v2, /\.cards \.card:not\(\.card-list\) \.art img\{border-radius:var\(--cs-r-card,10px\)\}/);
+  assert.match(archive, /\.cards \.card:not\(\.card-list\) \.art img[\s\S]*?border-radius:var\(--cs-r-card\)/);
+  assert.match(archive, /\.cards \.card\.card-list \.art img[\s\S]*?border-radius:var\(--cs-r-sm\)/);
+  assert.match(archive, /\.franchise-chip:not\(\.work-card\),/);
+  assert.match(archive, /#homeFranchises \.work-card\{[^}]*border-radius:var\(--cs-r-card\)/);
   assert.match(archive, /#detail \.detail-art\{[^}]*border-radius:var\(--cs-r-card\)/);
   assert.match(archive, /#trendsSection \.trend-card\{[^}]*border-radius:var\(--cs-r-card\)/);
   assert.match(archive, /\.prize-card\{[^}]*border-radius:var\(--cs-r-card\)/);
