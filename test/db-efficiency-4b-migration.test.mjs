@@ -63,7 +63,7 @@ test('價格快照分頁的小索引：每一頁內容與順序相同，兩個�
         select n, 'c'||n, s, case when s = 'tcgdex-ja' and n % 50 = 0 then null else 'p'||n end, case s when 'pokemontcg' then 'US' else 'JP' end, 'S'||(n % 3), n::text
         from generate_series(1, 30000) n cross join lateral (select case when n between 2000 and 2999 or n between 20000 and 20399 then 'pokemontcg' when n between 12000 and 12899 or n between 28000 and 28099 then 'tcgdex-ja' else 'other' end s) x;
       analyze;`);
-    // 每次換定義都像新連線一樣重新準備（PostgREST 用預備語句；前 5 次的成本決定之後用不用得到部分索引，下面每輪都會跑超過 5 次）
+    // 每次換定義都像新連線一樣重新準備（PostgREST 用預備語句，同一條連線跑超過 5 次後可能改用通用計畫；正式庫規模的限制見 README）
     const connect = () => pg.exec(`deallocate all;
       prepare ja as select id, card_id, source, provider_id, region, local_set_code, local_card_number from public.tcg_printings where source = $1 and id > $2 order by id limit $3 offset $4;
       prepare us as select id, card_id, source, provider_id, region, local_set_code, local_card_number from public.tcg_printings where source = $1 and region = $5 and local_set_code = any($6) and id > $2 order by id limit $3 offset $4;`);
