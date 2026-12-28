@@ -82,13 +82,13 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
 // 第二庫逾時放寬到 30 秒：電腦忙的時候不能把慢當成失敗。
 // 同一組測試分別走 Worker（createReadApi）與 server.mjs。run(search, main, second, edge)；edge 是邊緣快取收到的網址（只有 Worker）。
 // cold：每個請求都換一個新的 Worker 執行個體（記憶體是空的），翻頁落在別台機器時就是這樣。
-export async function viaWorker(run, { main, second, cold = false }) {
+export async function viaWorker(run, { main, second, cold = false, now }) {
   const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'x', ...(second ? { SUPABASE2_URL: 'https://second.test', SUPABASE2_SERVICE_KEY: 'x', SUPABASE2_TIMEOUT_MS: '30000' } : {}) }, edge = [];
   const fetchFn = async (url, init = {}) => {
     const target = new URL(url), [payload, status = 200] = (target.host === 'second.test' ? second : main).answer(target.pathname.replace('/rest/v1', ''), target.searchParams, init.body ? JSON.parse(init.body) : null);
     return new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
   };
-  const start = () => createReadApi({ env, fetchFn, edgeCache: { match: async () => undefined, put: async request => { edge.push(request.url); } } });
+  const start = () => createReadApi({ env, fetchFn, ...(now ? { now } : {}), edgeCache: { match: async () => undefined, put: async request => { edge.push(request.url); } } });
   let api = start();
   await run(async params => { if (cold) api = start(); const url = new URL(`https://x.test/api/search?${new URLSearchParams(params)}`), pending = []; const body = await (await api.handle('search', new Request(url), url, { waitUntil: work => pending.push(work) }, env)).json(); await Promise.all(pending); return body; }, main, second, edge);
 }

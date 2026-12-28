@@ -1,7 +1,7 @@
 // 搜尋結果的「整個系列」與「照稀有度／編號／發售日排全部結果」。server.mjs 與 Worker（read-api.mjs）共用。
 // search_cards_ranked 遇到系列名時只取前 100 筆印刷，後面的大獎進不了結果。這裡改成先讀輕量名單（只有 id、卡號、稀有度），
 // 在記憶體排好順序，再用主鍵抓這一頁的卡。兩個查詢都走現有索引（tcg_printings.series_id、tcg_cards 的 id／canonical_id）。
-import { BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, browseHasUsableImage, browseRarityRank, comparePrintings, rarityDefinition } from './catalog-core.mjs';
+import { BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, browseHasUsableImage, browseRarityRank, comparePrintings, rarityDefinition, searchTimedOut } from './catalog-core.mjs';
 import { foldSearch, printingMatchesRarity } from './search-query.mjs';
 
 export const SEARCH_SORTS = new Set(['rarity-desc', 'rarity-asc', 'number-asc', 'number-desc', 'release-desc']);
@@ -136,16 +136,20 @@ export function sortSearchCards(cards, sort, filters) {
   return [...cards].sort((a, b) => position.get(a.canonicalId || a.id) - position.get(b.canonicalId || b.id));
 }
 
+// slow：這次請求裡已經逾時的資料庫，整個請求共用；不再等第二次，直接當作少了資料。
+export const noteSlow = (slow, db, error) => { if (searchTimedOut(error) || /_TIMEOUT\b/.test(error?.message || '')) slow.add(db); };
+
 // 跨資料庫搜尋的合併與翻頁都在這裡。databases 的順序就是結果的順序：前一個列完，下一個從「offset 減掉前面的總數」接著列，只看總數，不看上一頁拿到幾張。
 // 指定排序：每個資料庫的名單都完整才合起來排；任一邊不完整就整段改走不排序的分頁，不能把排過的一頁當成沒排的送出去（下一頁會接不上）。
 // ask(db, options)：searchCatalogDatabaseIn 的結果；帶 listOnly 時是 searchPager.list 的結果。第一個以外的資料庫失敗只影響自己。
 // moved(db, id)：這張卡已經搬到別的資料庫，這裡只是還沒刪的舊資料（遊戲王搬家的觀察期），不算。
 // incomplete：這一頁少了東西；sortFailed：卡是齊的，只是暫時排不了。兩種都不能進快取。
-export async function searchAcrossDatabases({ databases, ask, moved, sort = '', limit, offset }) {
+export async function searchAcrossDatabases({ databases, ask, moved, sort = '', limit, offset, slow = new Set() }) {
   const from = total => ({ offset: Math.max(offset - total, 0), limit: Math.max(offset + limit - Math.max(offset, total), 1) });
   const attempt = async (db, options) => {
+    if (slow.has(db)) return null;
     try { return await ask(db, options); }
-    catch (error) { if (db === 'main') throw error; console.error('second database search failed; showing the other results', error?.message || error); return null; }
+    catch (error) { if (db === 'main') throw error; noteSlow(slow, db, error); console.error('second database search failed; showing the other results', error?.message || error); return null; }
   };
   const seeds = {};
   let listScope = null, sortFailed = false;

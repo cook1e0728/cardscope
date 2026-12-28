@@ -279,3 +279,16 @@ test('Worker：額度真的不夠時說沒查完整、不進任何快取，再�
     assert.deepEqual([bodies.at(-1).meta.partial, bodies.at(-1).data[0]?.id], [undefined, 'union-arena-s11-990'], '重試後找得到');
   }, { main: createSearchDb(heavy('onepiece')), second: createSearchDb(heavy('union-arena')) });
 });
+
+for (const [label, via] of [['Worker', viaWorker], ['server.mjs', viaServer]]) test(`${label}：第二庫逾時後，同一次請求不再等第二次，標示沒查完整`, async () => {
+  const home = row('onepiece-late', 'onepiece', '其他系列');
+  for (const [q, by, total] of [['星辰', sort, 5], ['查無此卡', sort, 0], ['查無此卡', '', 0]]) {
+    const main = createSearchDb({ series: [home], cards: makeSeriesCards(home, Array(5).fill('C'), { name: '星辰' }) }), healthy = createSearchDb({});
+    let asked = 0;
+    const second = { ...healthy, answer: (path, ...rest) => (path.startsWith('/rpc/') ? (asked += 1, [{ code: '57014', message: 'canceling statement due to statement timeout' }, 500]) : healthy.answer(path, ...rest)) };
+    await via(async (search, a, b, edge) => {
+      const body = await search({ q, limit: '48', offset: '0', ...(by ? { sort: by } : {}) });
+      assert.deepEqual([body.meta.total, body.data.length, body.meta.partial, asked, edge?.length || 0], [total, total, true, 1, 0], `${q} ${by}`);
+    }, { main, second });
+  }
+});

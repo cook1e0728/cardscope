@@ -56,7 +56,7 @@ import {
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
 import { didYouMean } from './search-did-you-mean.mjs';
-import { SEARCH_SORTS, limitedScope, searchAcrossDatabases, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortSearchCards, widerScope } from './search-sort.mjs';
+import { SEARCH_SORTS, limitedScope, noteSlow, searchAcrossDatabases, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortSearchCards, widerScope } from './search-sort.mjs';
 import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, maySplitSeries, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
@@ -614,6 +614,7 @@ function createSearchBudget(limit = SEARCH_SUBREQUEST_BUDGET) {
   // short：有查詢因為額度用完而沒送出（或被跳過），結果可能不完整。
   let used = 0, short = false;
   return {
+    slow: new Set(), // 這次請求裡已經逾時的資料庫（見 searchAcrossDatabases）
     get used() { return used; },
     get remaining() { return Math.max(0, limit - used); },
     get short() { return short; },
@@ -2005,7 +2006,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       const [rows, secondRows] = await Promise.all([
         ask('main'),
         db.secondDbConfigured() && !budget?.exhausted()
-          ? withTimeout(ask('ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(error => { onFail(error); return []; })
+          ? budget?.slow.has('ip2') ? [] : withTimeout(ask('ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(error => { if (budget) noteSlow(budget.slow, 'ip2', error); onFail(error); return []; })
           : []
       ]);
       return [...new Set([...(Array.isArray(rows) ? rows : []), ...(Array.isArray(secondRows) ? secondRows : [])]
@@ -2032,7 +2033,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         });
       };
       let value = await ask('main');
-      if (typeof value !== 'string' && db.secondDbConfigured() && !budget?.exhausted()) {
+      if (typeof value !== 'string' && db.secondDbConfigured() && !budget?.slow.has('ip2') && !budget?.exhausted()) {
         value = await withTimeout(ask('ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(() => null);
       }
       const text = typeof value === 'string' ? value.trim() : '';
@@ -2389,7 +2390,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     // 系列內搜尋沒有完整名單可以合起來排，只有單一資料庫能在自己裡面排；精確卡號只會有幾張、只搜稀有度沒有名單，都不排。
     const listed = !scopedSeries.length && !rarityOnly && !(skipPrintingNumber ? [] : cardNumberKeys(rawQuery)).length;
     return searchAcrossDatabases({
-      databases, limit, offset, sort: listed ? sort : '', moved: (name, id) => name === 'main' && dbForId(id) !== 'main',
+      databases, limit, offset, slow: budget?.slow, sort: listed ? sort : '', moved: (name, id) => name === 'main' && dbForId(id) !== 'main',
       ask: (targetDb, { limit: own, ...options }) => {
         const work = searchCatalogDatabaseIn(rawQuery, region, own, { rarities, rarityOnly, seriesIds: seriesOf(targetDb), sort: scopedSeries.length && databases.length === 1 ? sort : '', numberLookup: targetDb === 'ip2' && !skipPrintingNumber, catalogSeries, budget, ...options }, targetDb);
         return targetDb === 'ip2' ? withTimeout(work, db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT') : work;

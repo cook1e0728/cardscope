@@ -92,13 +92,14 @@ async function runAll(list, run) {
 const quiet = async run => { const { error } = console; console.error = () => {}; try { return await run(); } finally { console.error = error; } };
 
 test('Worker 隨機對照：逐頁結果不漏、不重複、順序一致；查不完整一定有提示而且不快取', { timeout: 120000 }, () => quiet(() => runAll(cases(WORKER_CASES, SEED), async one => {
-  let sent = 0, down = one.fault;
+  let sent = 0, down = one.fault, clock = Date.now();
   const wrap = (name, data) => { const db = createSearchDb(data); let own = 0; return { answer: (...args) => { sent += 1; own += 1; return down?.db === name && own >= down.from && own < down.from + down.count ? [{ message: 'boom' }, 500] : db.answer(...args); } }; };
   await viaWorker(async (search, main, second, edge) => {
     if (one.fault) await check(one, search, { edge, requests: () => sent, faulty: true });
-    down = null;
+    // 恢復後再過一分鐘：排序函式失敗會先休息 60 秒（sortKeysDown）。同一個執行個體，故障時寫壞的快取才抓得到。
+    down = null; clock += 61000;
     await check(one, search, { edge, requests: () => sent });
-  }, { main: wrap('main', one.main), ...(one.second ? { second: wrap('second', one.second) } : {}) });
+  }, { now: () => clock, main: wrap('main', one.main), ...(one.second ? { second: wrap('second', one.second) } : {}) });
 })));
 
 test('server.mjs 隨機對照：同一個伺服器依序回答，結果和標準答案一致', { timeout: 120000 }, async () => {
