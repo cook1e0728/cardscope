@@ -51,7 +51,7 @@ test('還原搜尋網址：只畫結果，不經過首頁或別的獨立頁',asy
 test('等目錄時按了清除搜尋，目錄回來也不再搜尋；按返回回到首頁；搜尋丟出例外不會停在載入中',async()=>{
   const cleared=restorePage({catalogReady:false});cleared.node('qClear').click();cleared.context.C.games.push({id:'pokemon'});await cleared.settle();
   assert.deepEqual(cleared.calls,['landing']);assert.equal(cleared.location.search,'');
-  const back=restorePage({catalogReady:false});back.location.search='';back.listeners.popstate({type:'popstate'});assert.deepEqual(back.calls,['landing']);
+  const back=restorePage({catalogReady:false});back.location.search='';back.listeners.popstate({type:'popstate'});assert.equal(back.calls[0],'landing','外框馬上收掉，首頁不等目錄');
   back.context.C.games.push({id:'pokemon'});await back.settle();assert.equal(back.calls.includes('search'),false);
   const broken=restorePage({catalogReady:false});broken.context.search=async()=>{throw Error('boom')};broken.context.C.games.push({id:'pokemon'});
   await broken.listeners.popstate({type:'popstate'}).catch(()=>{});
@@ -80,7 +80,7 @@ test('搜尋與收藏／分享清單同時在網址：目錄沒回來就先搜�
     const page=restorePage({search,catalogReady:false});await page.settle();assert.deepEqual(page.calls,['view:','search'],search);
     const shown=page.context.activeSearch;page.context.C.games.push({id:'pokemon'});await page.settle();assert.equal(page.context.activeSearch,shown,'目錄晚到不清結果');
   }
-  assert.match(html,/if\(activeSearch\?\.state===browse&&activeSearch\.game===game\)\{channels\(\);productCategories\(\);series\(\)\}else if/,'目錄晚到時有搜尋就不重畫首頁');
+  assert.match(html,/function catalogArrived\(\)\{if\(activeSearch\?\.state===browse&&activeSearch\.game===game\|\|[^\n]*?\{channels\(\);productCategories\(\);series\(\)\}else if/,'目錄晚到時有搜尋就不重畫首頁');
 });
 
 test('站內按上一頁／下一頁回到搜尋：也先放結果頁外框；較早那次還原晚回來，不能收掉新的',async()=>{

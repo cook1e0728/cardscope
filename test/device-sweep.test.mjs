@@ -25,7 +25,7 @@ test('滑過卡片的小視窗：不超出範圍，左右都放不下就不顯�
 
 test('行情頁：讀取失敗顯示重試，真的沒資料才顯示原本那句', async () => {
   const button = { addEventListener(type, handler) { this.click = handler }, focus() {} };
-  const section = { hidden: true, innerHTML: '', querySelector: () => (section.innerHTML.includes('rails-retry') ? button : null) };
+  const section = { hidden: true, innerHTML: '', classList: { remove() {} }, querySelector: () => (section.innerHTML.includes('rails-retry') ? button : null) };
   const heading = { focused: false, focus() { this.focused = true } };
   let reply;
   const context = vm.createContext({
