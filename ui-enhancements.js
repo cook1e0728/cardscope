@@ -1361,11 +1361,12 @@ function cardFallbackItems(card,selectedPrinting,urls){
   const ps=Array.isArray(card?.printings)?card.printings:[];
   const regionByCardId=new Map();
   for(const p of ps){const r=cardImageRegionFromRecord(p);if(r&&p?.cardId!=null&&!regionByCardId.has(String(p.cardId)))regionByCardId.set(String(p.cardId),r)}
-  if(selectedPrinting){const ownR=cardImageRegionFromRecord(selectedPrinting);if(ownR){mark(selectedPrinting.metadata,ownR);mark(selectedPrinting,ownR)}}
+  // 圖片自己標的語言先算：後端會把借來的日版圖掛在台版版本下，先看版本會把它當成台版圖
   for(const item of Array.isArray(card?.images)?card.images:[]){
     const r=cardImageRegionFromRecord(item)||(item?.cardId!=null?regionByCardId.get(String(item.cardId))||'':'');
     if(r)mark(item,r);
   }
+  if(selectedPrinting){const ownR=cardImageRegionFromRecord(selectedPrinting);if(ownR){mark(selectedPrinting.metadata,ownR);mark(selectedPrinting,ownR)}}
   for(const p of ps){const r=cardImageRegionFromRecord(p);if(r){mark(p.metadata,r);mark(p,r)}}
   const fbUrls=Array.isArray(card?.fallbackImageUrls)?card.fallbackImageUrls:[],fbRegions=Array.isArray(card?.fallbackImageRegions)?card.fallbackImageRegions:[];
   fbUrls.forEach((u,index)=>{

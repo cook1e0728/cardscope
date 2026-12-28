@@ -214,6 +214,25 @@ test('前端 cardFallbackItems 與 resilientImage：備用圖帶地區資訊，�
   assert.equal(staleItems[1].region, 'JP');
 });
 
+test('台版卡的圖是 TCGplayer 上的日版圖：詳細頁與放大都標「暫用日版卡圖」，日版卡與其他遊戲照舊', () => {
+  const { sandbox } = createRuntimeHarness();
+  const url = 'https://product-images.tcgplayer.com/fit-in/400x400/570345.jpg';
+  // 後端 canonicalizeCatalog 會把卡片的圖抄到版本上，所以版本寫 TW、圖片紀錄寫 ja-JP
+  const cardOf = (region, language, game = 'pokemon', imageLanguage = 'ja-JP') => ({
+    id: 'x-1', game, region, language, imageUrl: url,
+    printings: [{ cardId: 'x-1', region, language, imageUrl: url }],
+    images: [{ language: imageLanguage, source: 'tcgplayer', imageUrl: url }]
+  });
+  const look = card => {
+    const fallbacks = sandbox.cardFallbackItems(card, card.printings[0], [url]), options = { region: card.region, game: card.game, fallbacks };
+    return { note: sandbox.cardImageNote(url, options).replace(/<[^>]*>/g, ''), zoom: Array.from(sandbox.jpArtUrls(options)) };
+  };
+  assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW')), { note: '暫用日版卡圖', zoom: [url] });
+  assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'pokemon', 'zh-Hant-TW')), { note: 'TCGplayer 卡圖', zoom: [] }, '真的是台版圖就不標日版');
+  assert.deepEqual(look(cardOf('JP', 'ja-JP')), { note: 'TCGplayer 卡圖', zoom: [] });
+  assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'onepiece')), { note: 'TCGplayer 卡圖', zoom: [] });
+});
+
 test('卡牆卡片（圖鑑／清單）與卡片詳細頁：原圖成功不標、重試成功不標、換日版成功補標、全失敗清標', () => {
   const { doc, timers, fail, load } = createRuntimeHarness();
   const twUrl = 'https://asia.pokemon-card.com/tw/card-img/tw00012345.png';
