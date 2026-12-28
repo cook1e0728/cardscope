@@ -2776,12 +2776,22 @@ function applyItems(items){
       }else{
         delete nextMeta.printingUnconfirmed;delete nextMeta.printingChoices;
       }
-    }else if(nextMeta.game==='yugioh'){
-      if(['region','seriesId'].some(key=>item[key]&&oldMeta[key]&&item[key]!==oldMeta[key])){
-        for(const field of ['printingId','officialCardNumber','rarity','image','numberChecked','printingChecked','printingUnconfirmed','printingChoices'])delete nextMeta[field];
+    }else{
+      // 新項目不含印刷編號時不可偷偷沿用先前的 printingId 與舊印刷快照；遊戲王改回待確認並交由 resolveCollection 重查候選。
+      if(oldMeta.printingId){
+        for(const field of ['printingId','officialCardNumber','rarity','image','version','numberChecked','printingChecked','printingUnconfirmed','printingChoices'])delete nextMeta[field];
+        if(!item.region)delete nextMeta.region;
+        if(!item.seriesId)delete nextMeta.seriesId;
         if(typeof collectionUi!=='undefined'&&collectionUi.prices)delete collectionUi.prices[item.id];
-      }else if(!oldMeta.printingId){
-        delete nextMeta.printingChecked;
+        if(nextMeta.game==='yugioh')nextMeta.printingUnconfirmed=true;
+      }else if(nextMeta.game==='yugioh'){
+        if(['region','seriesId'].some(key=>item[key]&&oldMeta[key]&&item[key]!==oldMeta[key])){
+          for(const field of ['printingId','officialCardNumber','rarity','image','version','numberChecked','printingChecked','printingUnconfirmed','printingChoices'])delete nextMeta[field];
+          if(typeof collectionUi!=='undefined'&&collectionUi.prices)delete collectionUi.prices[item.id];
+          nextMeta.printingUnconfirmed=true;
+        }else{
+          delete nextMeta.printingChecked;
+        }
       }
     }
     const trade=Number.isInteger(Number(item.trade))&&Number(item.trade)>0?Math.min(Number(item.trade),quantity):0;
@@ -3369,7 +3379,7 @@ function enterCollectionPage(){
 // 每張卡記一筆 [簽名, 最後改動時間, 是否已刪]：收藏每次寫入（persistCollection）就比對簽名，不同的卡把時間設成現在、不見的卡留墓碑。
 // 開啟同步當下已有的卡：自己新開的記成現在；加入別人的雲端時，雲端已有的卡記成 0（最舊），所以兩邊不一樣時雲端版本優先，這台舊資料不會蓋掉它。
 // 合併規則全在 CollectionStore.mergeSync（新的贏、墓碑保留 30 天）；網路或伺服器出錯只在這裡顯示狀態，本機收藏照常使用。
-const SYNC_KEY='cardscope-sync',AUTH_KEY='cardscope-auth',PKCE_KEY='cardscope-pkce',OAUTH_STATE_KEY='cardscope-oauth-state',SYNC_DEBOUNCE_MS=3000,SYNC_GAP_MS=15000,SYNC_RETRY_MS=60000,SYNC_TOMBSTONE_MS=30*86400000;
+const SYNC_KEY='cardscope-sync',SYNC_PRINTINGS_KEY='cardscope-sync-printings',AUTH_KEY='cardscope-auth',PKCE_KEY='cardscope-pkce',OAUTH_STATE_KEY='cardscope-oauth-state',SYNC_DEBOUNCE_MS=3000,SYNC_GAP_MS=15000,SYNC_RETRY_MS=60000,SYNC_TOMBSTONE_MS=30*86400000;
 const syncUi={busy:false,again:false,joining:false,status:'idle',text:'',at:0,timer:0,retry:0,stamp:0,applying:false,unsaved:false,paused422:false,confirm:'',notice:'',authBusy:false,authUrl:''};
 // Google 頭像只收 Google 圖片主機的 https 網址（CSP img-src 也只開這台）。
 const safeAvatar=url=>typeof url==='string'&&/^https:\/\/lh3\.googleusercontent\.com\/[A-Za-z0-9/_=.%~-]{1,500}$/.test(url)?url:'';
@@ -3383,6 +3393,21 @@ function readAuthState(){
 let authState=readAuthState(),authPending=null;
 const saveAuth=()=>authState?uiLocal.set(AUTH_KEY,JSON.stringify(authState)):false;
 function clearAuth(){authState=null;authPending=null;try{localStorage.removeItem(AUTH_KEY)}catch{}}
+function readSyncPrintings(){
+  try{
+    const raw=JSON.parse(uiLocal.get(SYNC_PRINTINGS_KEY,'null'));
+    if(!raw||typeof raw!=='object'||Array.isArray(raw))return null;
+    const out=Object.create(null);
+    for(const [id,pid] of Object.entries(raw))if(typeof pid==='string'&&pid&&!['__proto__','constructor','prototype'].includes(id))out[id]=pid;
+    return out;
+  }catch{return null}
+}
+function syncPrintingsSnapshot(records){
+  const out=Object.create(null);
+  if(typeof CS==='undefined'||!CS)return out;
+  for(const item of syncAllItems()){const rec=records?.[item.id];if(rec&&!rec[2]&&item.printingId)out[item.id]=item.printingId}
+  return out;
+}
 function readSyncState(){
   try{
     const raw=JSON.parse(uiLocal.get(SYNC_KEY,'null')),google=raw?.google===true,code=google?'':CS.normalizeSyncCode(raw?.code);
@@ -3391,12 +3416,25 @@ function readSyncState(){
     const records=Object.create(null);
     for(const [id,rec] of Object.entries(raw.records))if(Array.isArray(rec)&&typeof rec[0]==='string'&&Number.isFinite(rec[1]))records[id]=[rec[0],rec[1],rec[2]?1:0];
     const revision=Number.isInteger(raw.revision)&&raw.revision>0?raw.revision:0,dirty=Boolean(raw.dirty);
-    return google?{google:true,revision,dirty,records}:{code,revision,dirty,records};
+    const storedPrintings=readSyncPrintings(),printings=storedPrintings??Object.create(null);
+    return google?{google:true,revision,dirty,records,printings,_printingsLoaded:storedPrintings!==null}:{code,revision,dirty,records,printings,_printingsLoaded:storedPrintings!==null};
   }catch{return null}
 }
 syncState=readSyncState();
 // 簽名和收藏要一起存：只存到其中一個，下次開頁會把補過資料的卡全部當成「剛改過」。
-const saveSync=()=>{if(!syncState)return false;if(syncUi.unsaved){syncUi.unsaved=false;writeCollection()}return uiLocal.set(SYNC_KEY,JSON.stringify(syncState))};
+// cardscope-sync 維持與舊版完全一致的欄位與基底簽章，印刷編號追蹤另存於 cardscope-sync-printings，確保回退舊前端時不刷新未修改卡的時間戳。
+const saveSync=()=>{
+  if(!syncState)return false;
+  if(syncUi.unsaved){syncUi.unsaved=false;writeCollection()}
+  if(!syncState.printings)syncState.printings=syncPrintingsSnapshot(syncState.records);
+  const core=syncState.google
+    ?{google:true,revision:syncState.revision,dirty:syncState.dirty,records:syncState.records}
+    :{code:syncState.code,revision:syncState.revision,dirty:syncState.dirty,records:syncState.records};
+  if(!uiLocal.set(SYNC_KEY,JSON.stringify(core)))return false;
+  if(Object.keys(syncState.printings).length)return uiLocal.set(SYNC_PRINTINGS_KEY,JSON.stringify(syncState.printings));
+  try{localStorage.removeItem(SYNC_PRINTINGS_KEY)}catch{}
+  return true;
+};
 // Google 登入的 access token：離過期不到 60 秒或強制換新時，打 /api/auth/refresh 換新；換不過就清掉登入（回 ''）。
 async function authToken(force=false){
   authToken.lastStatus=0;
@@ -3483,10 +3521,10 @@ async function enableGoogleSync(session){
     if(Array.isArray(gPulled.data?.items)){googleRemote=gPulled.data.items;for(const entry of googleRemote)if(entry?.id)googleKnown.add(entry.id)}
   }catch{authState=oldAuth;setSyncNotice('連不上同步服務，沒有切換為 Google 同步，本機收藏不受影響。');return false}
   if(!saveAuth()){authState=oldAuth;if(!oldAuth)clearAuth();setSyncNotice('無法寫入瀏覽器儲存空間，沒有開啟同步。');return false}
-  const liveIds=new Set(syncAllItems().map(item=>item.id)),records=Object.create(null);
-  for(const item of syncAllItems()){const prev=prevRecords[item.id];records[item.id]=[syncSig(item),prev&&!prev[2]?prev[1]:googleKnown.has(item.id)?0:now,0]}
+  const liveIds=new Set(syncAllItems().map(item=>item.id)),records=Object.create(null),printings=Object.create(null);
+  for(const item of syncAllItems()){const prev=prevRecords[item.id];records[item.id]=[syncSig(item),prev&&!prev[2]?prev[1]:googleKnown.has(item.id)?0:now,0];if(item.printingId)printings[item.id]=item.printingId}
   for(const [id,rec] of Object.entries(prevRecords))if(rec[2]&&!liveIds.has(id))records[id]=rec;
-  const state={google:true,revision:0,dirty:true,records};
+  const state={google:true,revision:0,dirty:true,records,printings};
   const mergedRemote=CS.mergeSync(remoteItems,googleRemote);
   if(mergedRemote.length){
     const local=[];
@@ -3496,13 +3534,13 @@ async function enableGoogleSync(session){
     try{applyMerged(state,merged,local)}catch(err){
       authState=oldAuth;syncState=oldSync;
       if(oldAuth)saveAuth();else clearAuth();
-      if(oldSync)saveSync();else try{localStorage.removeItem(SYNC_KEY)}catch{}
+      if(oldSync)saveSync();else try{localStorage.removeItem(SYNC_KEY);localStorage.removeItem(SYNC_PRINTINGS_KEY)}catch{}
       setSyncNotice(`${syncFailText(err)}，沒有切換為 Google 同步，本機收藏不受影響。`);
       return false;
     }
   }
   syncState=state;
-  if(!saveSync()){syncState=oldSync;authState=oldAuth;if(oldAuth)saveAuth();else clearAuth();if(oldSync)saveSync();else try{localStorage.removeItem(SYNC_KEY)}catch{};setSyncNotice('無法寫入瀏覽器儲存空間，沒有開啟同步。');return false}
+  if(!saveSync()){syncState=oldSync;authState=oldAuth;if(oldAuth)saveAuth();else clearAuth();if(oldSync)saveSync();else try{localStorage.removeItem(SYNC_KEY);localStorage.removeItem(SYNC_PRINTINGS_KEY)}catch{};setSyncNotice('無法寫入瀏覽器儲存空間，沒有開啟同步。');return false}
   Object.assign(syncUi,{status:'idle',text:'',notice:'',confirm:''});
   refreshSyncTitleMeta();renderSyncDialog();await syncNow();
   return true;
@@ -3615,47 +3653,66 @@ function refreshSyncTitleMeta(){
   else meta.textContent=collectionSyncMeta();
 }
 const syncAllItems=()=>typeof collectionEntries==='function'?collectionEntries():CS.itemsFromLegacy([],watchlist,watchlistMeta).filter(item=>item.quantity>0||item.wish);
-// 只看使用者會改的欄位；seriesId／game／region 這類補存的提示不算改動；玩家明確選擇或更換的 printingId 納入簽章。
-function syncSig(item,withPrinting=true){
-  const text=JSON.stringify([item.canonicalId,item.favorite,item.quantity,item.condition,item.finish,item.note,...(item.wish||item.trade>0?[Boolean(item.wish),Number(item.trade)||0]:[]),...(item.cost>0?[Number(item.cost)]:[]),...(item.refJpy>0?[['ref',item.refJpy,item.refDate||'']]:[]),...(item.versionConfirmed?[['edition',item.region||'']]:[]),...(withPrinting&&item.printingId?[['printing',item.printingId]]:[])])/* 沒用到願望單／可換／成本／我的參考價／已確認版本／印刷編號的舊項目簽章不變，上線時才不會全部重新蓋時間 */;
+// 只看使用者會改的欄位；seriesId／game／region 這類補存的提示不算改動。
+// 基底簽章刻意與改版前（271ae2f2）維持完全一致，不含 printingId，確保緊急回退舊前端時舊版 stampSync 不會把未修改的卡刷新時間戳；
+// 玩家明確選擇或更換的 printingId 改由 cardscope-sync-printings 獨立追蹤並於 stampSync 觸發同步。
+function syncSig(item,withPrinting=false){
+  const text=JSON.stringify([item.canonicalId,item.favorite,item.quantity,item.condition,item.finish,item.note,...(item.wish||item.trade>0?[Boolean(item.wish),Number(item.trade)||0]:[]),...(item.cost>0?[Number(item.cost)]:[]),...(item.refJpy>0?[['ref',item.refJpy,item.refDate||'']]:[]),...(item.versionConfirmed?[['edition',item.region||'']]:[]),...(withPrinting&&item.printingId?[['printing',item.printingId]]:[])])/* 沒用到願望單／可換／成本／我的參考價／已確認版本的舊項目簽章不變，上線與回退時才不會重新蓋時間 */;
   let a=0x811c9dc5,b=5381;for(let at=0;at<text.length;at++){const code=text.charCodeAt(at);a=Math.imul(a^code,16777619);b=Math.imul(b,33)^code}
   return (a>>>0).toString(36)+(b>>>0).toString(36);
 }
 const syncIso=ms=>new Date(ms).toISOString();
 const syncCanon=list=>JSON.stringify(list.map(entry=>JSON.stringify(entry,Object.keys(entry).sort())));
-// 升級相容：載入舊版 localStorage 時，既有已存 printingId 但簽章還是舊公式（不含 printingId）的卡，靜默對齊簽章、不改時間、不設 dirty，避免上線瞬間大量假更新。
+// 升級／回退相容：靜默對齊既有卡片的基底簽章與 printingId 追蹤（不改時間、不設 dirty），避免升級或自舊版回退後重載產生假更新。
 function reconcileSyncSigs(){
   if(typeof syncState==='undefined'||!syncState||!syncState.records||typeof CS==='undefined'||!CS)return;
+  const printings=syncState.printings||(syncState.printings=Object.create(null));
   let upgraded=false;
   for(const item of syncAllItems()){
-    if(!item.printingId)continue;
     const rec=syncState.records[item.id];
     if(!rec||rec[2])continue;
-    const nextSig=syncSig(item,true);
-    if(rec[0]!==nextSig&&rec[0]===syncSig(item,false)){rec[0]=nextSig;upgraded=true}
+    const baseSig=syncSig(item,false);
+    if(item.printingId){
+      if(rec[0]!==baseSig&&rec[0]===syncSig(item,true)){rec[0]=baseSig;upgraded=true}
+      if(!printings[item.id]&&(!syncState._printingsLoaded||rec[0]===baseSig)){printings[item.id]=item.printingId;upgraded=true}
+    }else if(printings[item.id]&&!watchlistMeta[item.id]?.printingUnconfirmed){
+      // 舊版前端不會主動移除印刷編號，只可能在同步還原時意外剝除；靜默清除追蹤，避免重載後誤判成使用者改動。
+      delete printings[item.id];upgraded=true;
+    }
   }
+  for(const id of Object.keys(printings)){const rec=syncState.records[id];if(!rec||rec[2]){delete printings[id];upgraded=true}}
+  delete syncState._printingsLoaded;
   if(upgraded)saveSync();
 }
 reconcileSyncSigs();
-// persistCollection 每次寫入都會呼叫：簽名不同或還沒有紀錄的卡記成現在，不見的卡記成墓碑；有改動就稍後同步。套用雲端變更時（applying）不記。
+// persistCollection 每次寫入都會呼叫：簽名或印刷編號不同、或還沒有紀錄的卡記成現在，不見的卡記成墓碑；有改動就稍後同步。套用雲端變更時（applying）不記。
 function stampSync(){
   if(!syncState||syncUi.applying)return;
-  const live=new Map(syncAllItems().map(item=>[item.id,item])),records=syncState.records,now=Date.now();let changed=false;
-  for(const [id,item] of live){const sig=syncSig(item),rec=records[id];if(!rec||rec[2]||rec[0]!==sig){records[id]=[sig,now,0];changed=true}}
-  for(const [id,rec] of Object.entries(records))if(!live.has(id)&&!rec[2]){records[id]=[rec[0],now,1];changed=true}
+  const live=new Map(syncAllItems().map(item=>[item.id,item])),records=syncState.records,printings=syncState.printings||(syncState.printings=syncPrintingsSnapshot(records)),now=Date.now();let changed=false;
+  for(const [id,item] of live){
+    const sig=syncSig(item),pid=item.printingId||'',rec=records[id],prevPid=printings[id]||'';
+    if(!rec||rec[2]||rec[0]!==sig||prevPid!==pid){records[id]=[sig,now,0];if(pid)printings[id]=pid;else delete printings[id];changed=true}
+  }
+  for(const [id,rec] of Object.entries(records))if(!live.has(id)&&!rec[2]){records[id]=[rec[0],now,1];delete printings[id];changed=true}
   if(changed){syncState.dirty=true;syncUi.stamp++;saveSync();syncSoon()}else if(syncUi.unsaved)saveSync();
 }
-// 自動補資料不是使用者改的：只換簽名、不換時間，補出來的內容才不會贏過另一台較新的版本。改完一筆就要馬上叫，否則使用者同時改別張時會一起被記成現在。
+// 自動補資料不是使用者改的：只換簽名與印刷追蹤、不換時間，補出來的內容才不會贏過另一台較新的版本。改完一筆就要馬上叫，否則使用者同時改別張時會一起被記成現在。
 function resignSync(id){
   const rec=syncState?.records[id];if(!rec||rec[2])return;
-  const item=CS.itemsFromLegacy([],{[id]:watchlist[id]},{[id]:watchlistMeta[id]})[0];if(item){rec[0]=syncSig(item);syncUi.unsaved=true}
+  const item=CS.itemsFromLegacy([],{[id]:watchlist[id]},{[id]:watchlistMeta[id]})[0];
+  if(item){
+    rec[0]=syncSig(item);
+    const printings=syncState.printings||(syncState.printings=syncPrintingsSnapshot(syncState.records));
+    if(item.printingId)printings[id]=item.printingId;else delete printings[id];
+    syncUi.unsaved=true;
+  }
 }
 // 舊 ID 自動換成實體卡 ID：新舊兩筆都用原本的時間。只有兩筆合成一筆、或那張實體卡在別台刪過時多 1 毫秒，合併後的內容才留得住；使用者真的改過的仍然比較新。
 function moveSync(from,to,move){
   const a=syncState?.records[from],b=syncState?.records[to];syncUi.applying=true;
   try{move(Boolean(a&&b&&!a[2]&&!b[2]&&a[1]>b[1]))}finally{syncUi.applying=false}
   if(!a||a[2])return;
-  syncState.records[to]=['',b?Math.max(a[1],b[1])+1:a[1],0];syncState.records[from]=[a[0],a[1],1];resignSync(to);
+  syncState.records[to]=['',b?Math.max(a[1],b[1])+1:a[1],0];syncState.records[from]=[a[0],a[1],1];if(syncState.printings)delete syncState.printings[from];resignSync(to);
   syncState.dirty=true;syncUi.stamp++;syncSoon();
 }
 // 目前收藏 → 要送出的項目（含墓碑，超過 30 天的墓碑順手清掉）；過不了同一套驗證的項目不送，免得整份被伺服器拒絕。
@@ -3712,9 +3769,9 @@ function applyMerged(state,merged,local){
   const printingChanged=live.some(item=>Boolean(item.printingId)&&item.printingId!==beforePrint.get(item.id));
   syncUi.applying=true;
   try{if(!commitItems(live))throw{status:-1}}finally{syncUi.applying=false}
-  const items=new Map(syncAllItems().map(item=>[item.id,item])),records=Object.create(null);
-  for(const entry of merged){const ts=Date.parse(entry.updatedAt)||0;if(entry.deleted)records[entry.id]=['',ts,1];else if(items.has(entry.id))records[entry.id]=[syncSig(items.get(entry.id)),ts,0]}
-  state.records=records;saveSync();
+  const items=new Map(syncAllItems().map(item=>[item.id,item])),records=Object.create(null),printings=Object.create(null);
+  for(const entry of merged){const ts=Date.parse(entry.updatedAt)||0;if(entry.deleted)records[entry.id]=['',ts,1];else if(items.has(entry.id)){const liveItem=items.get(entry.id);records[entry.id]=[syncSig(liveItem),ts,0];if(liveItem.printingId)printings[entry.id]=liveItem.printingId}}
+  state.records=records;state.printings=printings;saveSync();
   refreshGrid();
   if(inCollectionView()){
     collectionStatus(`雲端同步：已套用其他裝置的 ${changed} 筆變更。`);
@@ -3786,20 +3843,20 @@ async function startSync(codeText){
       for(const entry of pulled.data.items||[])known.add(entry?.id);
     }catch{return setSyncNotice('連不上同步服務，請確認網路後再試。')}
     finally{syncUi.joining=false}
-    const records=Object.create(null);
-    for(const item of syncAllItems())records[item.id]=[syncSig(item),known.has(item.id)?0:now,0];
-    syncState={code,revision:0,dirty:true,records};
+    const records=Object.create(null),printings=Object.create(null);
+    for(const item of syncAllItems()){records[item.id]=[syncSig(item),known.has(item.id)?0:now,0];if(item.printingId)printings[item.id]=item.printingId}
+    syncState={code,revision:0,dirty:true,records,printings};
     if(!saveSync()){syncState=null;return setSyncNotice('無法寫入瀏覽器儲存空間，沒有開啟同步。')}
     Object.assign(syncUi,{status:'idle',text:'',notice:'',confirm:''});refreshSyncTitleMeta();renderSyncDialog('#syncCode');syncNow();
     return;
   }
   syncUi.joining=true;setSyncNotice('正在建立雲端同步空間…');
   try{
-    const records=Object.create(null),entries=[];
-    for(const item of syncAllItems()){records[item.id]=[syncSig(item),now,0];entries.push({...item,updatedAt:syncIso(now)})}
+    const records=Object.create(null),printings=Object.create(null),entries=[];
+    for(const item of syncAllItems()){records[item.id]=[syncSig(item),now,0];if(item.printingId)printings[item.id]=item.printingId;entries.push({...item,updatedAt:syncIso(now)})}
     const mark=syncUi.stamp,pushed=await syncPost('push',{code,items:entries.map(CS.normalizeSyncEntry).filter(Boolean),revision:0},false);
     if(pushed.status!==200)return setSyncNotice(`${syncFailText(pushed)}，沒有開啟同步。`);
-    syncState={code,revision:pushed.data.revision,dirty:syncUi.stamp!==mark,records};
+    syncState={code,revision:pushed.data.revision,dirty:syncUi.stamp!==mark,records,printings};
     if(!saveSync()){syncState=null;return setSyncNotice('無法寫入瀏覽器儲存空間，沒有開啟同步。')}
     syncUi.at=Date.now();Object.assign(syncUi,{status:'ok',text:'',notice:'',confirm:''});refreshSyncTitleMeta();renderSyncDialog('#syncCode');
     if(syncState.dirty)syncSoon();
@@ -3811,7 +3868,7 @@ function stopSync(notice){
   const wasGoogle=Boolean(syncState?.google);
   clearTimeout(syncUi.timer);clearTimeout(syncUi.retry);syncState=null;
   if(wasGoogle)clearAuth();
-  try{localStorage.removeItem(SYNC_KEY)}catch{}
+  try{localStorage.removeItem(SYNC_KEY);localStorage.removeItem(SYNC_PRINTINGS_KEY)}catch{}
   Object.assign(syncUi,{status:'idle',text:'',again:false,paused422:false,confirm:'',notice});
   refreshSyncTitleMeta();
   if($('syncDialog')?.open)renderSyncDialog('[data-sync-google],[data-sync-start]');

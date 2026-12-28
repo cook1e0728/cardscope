@@ -902,3 +902,274 @@ test('blocker #3: persistent 422 stops 60s automatic retry timer while preservin
   assert.equal(fetchCalls, callsAfterPause, 'background triggers do not retry while paused422');
   assert.equal(timers.size, 0, 'no timers scheduled while paused422');
 });
+
+// 10. 複審阻擋點 #1：已確認印刷（59992 / US-001）被無印刷編號舊 CSV 取代時，不可沿用舊 printingId 並把新價計入總值，應退回待確認。
+test('r2 blocker #1: replacing confirmed printing with legacy CSV missing printingId reverts to unconfirmed without counting price until picked', async () => {
+  const cardId = 'yugioh-ygoprodeck-10000';
+  const card = {
+    id: cardId, canonicalId: cardId, game: 'yugioh', nameEn: 'Ten Thousand Dragon',
+    officialCardNumber: '10000', physicalCardIds: [cardId],
+    printings: [
+      { id: '59991', cardId, region: 'JP', language: 'ja', seriesId: 'jp-series', rarity: 'Ultra Rare', localCardNumber: 'JP-001' },
+      { id: '59992', cardId, region: 'US', language: 'en', seriesId: 'us-series', rarity: 'Ultra Rare', localCardNumber: 'US-001' },
+      { id: '59993', cardId, region: 'US', language: 'en', seriesId: 'us-series', rarity: 'Ultra Rare', localCardNumber: 'US-002' }
+    ]
+  };
+  const legacyCsv = '\uFEFF"卡片 ID","數量","品況","版本","備註","系列 ID","遊戲","地區","購入成本","我的參考價（日圓）","我的參考價日期"\r\n'
+    + `"${cardId}","3","","","imported different copy","us-series","yugioh","US","987","6543","2026-12-27"`;
+
+  for (const mode of ['conflict-incoming', 'replace-all']) {
+    const watchlist = { [cardId]: 1 };
+    const watchlistMeta = {
+      [cardId]: {
+        id: cardId, canonicalId: cardId, game: 'yugioh', region: 'US', seriesId: 'us-series',
+        officialCardNumber: 'US-001', rarity: 'Ultra Rare', printingId: '59992',
+        numberChecked: true, printingChecked: true, v: 1
+      }
+    };
+    const sandbox = vm.createContext({
+      CS, watchlist, watchlistMeta, t, e: esc, $: () => null, window: {}, confirm: () => true,
+      collectionUi: { failed: new Set(), progress: '', prices: { [cardId]: [{ provider: 'tcgplayer', variant: 'normal', currency: 'USD', amount: 100, amountTwd: 3200, snapshotDate: '2026-12-27' }] }, priceMeta: null, pricesState: 'ready', pending: null, showSeries: false, filter: { game: '', series: '', list: '' } },
+      collectionEntries: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0 || i.wish),
+      collectionItems: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0),
+      cardForWatch: id => watchlistMeta[id] ? { ...watchlistMeta[id], __watchlistSnapshot: true } : null,
+      name: c => c.nameZh || c.id,
+      collectionStatus: () => {}, persistCollection: () => true, refreshGrid: () => {},
+      renderCollectionExtras: () => {}, rerenderCollection: () => {}, loadCollectionPrices: async () => {},
+      loadSeriesTotals: async () => {}, refreshCollectionValue: () => {},
+      loadShopMain: async () => {}, shopMain: {}, shopEst: () => 0, shopBlocked: () => false, jpyRate: 0.2,
+      TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']),
+      cardGameId: c => c?.game?.id || c?.game || '', image: () => '', wallPrinting: c => c?.printings?.[0] || null,
+      activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true,
+      watchQuantity: id => watchlist[id] || 0, isWish: () => false, G: () => ({ nameZh: '遊戲王' }), rn: r => r,
+      fetch: async () => ({ ok: true, status: 200, json: async () => ({ data: structuredClone(card) }) })
+    });
+    vm.runInContext([
+      uiSource.slice(uiSource.indexOf('let shopMain=null'), uiSource.indexOf('// 詳細頁卡名下方的價格列')),
+      between(uiSource, 'function cardSnapshot', 'function persistCollection'),
+      between(uiSource, 'function collectionValuation', 'function reasonText'),
+      between(uiSource, '// 匯入預覽：確認前不動既有收藏。', 'function refreshGrid'),
+      between(uiSource, '// 把 items 寫回三個既有 localStorage 鍵', 'async function loadCollectionPrices'),
+      between(uiSource, 'async function confirmCollectionImport', '// 側板的欄位'),
+      between(uiSource, 'function confirmCollectionPrinting', 'function switchCollectionPrinting')
+    ].join('\n'), sandbox);
+
+    const parsed = CS.parseImport(legacyCsv);
+    assert.equal(parsed.error, undefined);
+    sandbox.collectionUi.pending = mode === 'conflict-incoming'
+      ? { parsed, fileName: 'legacy.csv', replace: false, conflictChoices: { [cardId]: 'incoming' } }
+      : { parsed, fileName: 'legacy.csv', replace: true };
+
+    await sandbox.confirmCollectionImport();
+    const after = watchlistMeta[cardId];
+    assert.equal(watchlist[cardId], 3, `${mode}: applies imported quantity`);
+    assert.equal(after.refJpy, 6543, `${mode}: preserves imported refJpy`);
+    assert.equal(after.cost, 987, `${mode}: preserves imported cost`);
+    assert.equal(after.note, 'imported different copy', `${mode}: preserves imported note`);
+    assert.equal(after.printingId, undefined, `${mode}: must NOT inherit prior confirmed printingId 59992`);
+    assert.equal(after.officialCardNumber, '', `${mode}: must NOT inherit prior US-001 card number`);
+    assert.equal(after.printingUnconfirmed, true, `${mode}: reverts to printingUnconfirmed`);
+    assert.deepEqual((after.printingChoices || []).map(c => c.printingId).sort(), ['59992', '59993'], `${mode}: keeps both US/us-series candidates`);
+
+    const valBeforePick = sandbox.collectionValuation('');
+    assert.equal(valBeforePick.counted, 0, `${mode}: platform price excluded while unconfirmed`);
+    assert.equal(valBeforePick.mine.jpy, 0, `${mode}: imported refJpy 6543 must NOT be counted before printing confirmation`);
+    assert.equal(valBeforePick.cost.total, 0, `${mode}: imported cost 987 must NOT be counted before printing confirmation`);
+
+    // Once user explicitly confirms candidate 59993, printing resolves and imported prices count cleanly
+    assert.equal(sandbox.confirmCollectionPrinting(cardId, '59993'), true, `${mode}: confirming candidate 59993 succeeds`);
+    assert.equal(watchlistMeta[cardId].printingId, '59993');
+    assert.equal(watchlistMeta[cardId].officialCardNumber, 'US-002');
+    assert.equal(watchlistMeta[cardId].printingUnconfirmed, undefined);
+    const valAfterPick = sandbox.collectionValuation('');
+    assert.equal(valAfterPick.mine.jpy, 6543, `${mode}: refJpy counted after user confirms printing`);
+    assert.equal(valAfterPick.cost.total, 987, `${mode}: cost counted after user confirms printing`);
+  }
+});
+
+// 11. 複審阻擋點 #2：新版回退至舊前端（271ae2f2 簽章不含 printingId）後，桌面只新增別張卡不可刷新原卡時間戳，重載新版不覆蓋手機未同步草稿。
+test('r2 blocker #2: rollback to pre-printingId frontend adding another card on desktop never re-stamps existing card or overwrites phone rollback draft', async () => {
+  const cardId = 'yugioh-ygoprodeck-10000';
+  const rows = new Map();
+  let clock = 1798455082000;
+  const ctrl = createAuthSyncController({
+    getEnv: () => ({ SUPABASE2_URL: 'https://ip2.example.test', SUPABASE2_SERVICE_KEY: 'svc-key' }),
+    now: () => clock,
+    supabaseFetch: async (path, opts = {}) => {
+      const url = new URL(path, 'https://ip2.example.test');
+      const hash = (url.searchParams.get('sync_key_hash') || '').replace(/^eq\./, '');
+      const method = opts.method || 'GET';
+      const body = opts.body ? JSON.parse(opts.body) : null;
+      if (method === 'GET') return rows.has(hash) ? [structuredClone(rows.get(hash))] : [];
+      if (method === 'POST') {
+        if (rows.has(body.sync_key_hash)) throw new Error('SUPABASE_409');
+        rows.set(body.sync_key_hash, { items: structuredClone(body.items), revision: body.revision, updated_at: body.updated_at });
+        return [];
+      }
+      if (method === 'PATCH') {
+        const expected = Number((url.searchParams.get('revision') || '').replace(/^eq\./, ''));
+        const row = rows.get(hash);
+        if (!row || row.revision !== expected) return [];
+        row.items = structuredClone(body.items);
+        row.revision = body.revision;
+        row.updated_at = body.updated_at;
+        return [{ revision: row.revision }];
+      }
+      return [];
+    }
+  });
+  const serverFetch = async (url, { body } = {}) => {
+    const action = String(url).split('/').pop();
+    const res = await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
+    return { status: res.status, ok: res.status < 300, json: async () => res.body };
+  };
+
+  function makeNewDevice(storage) {
+    const watchlist = JSON.parse(storage.get('cardscope-watchlist') || '{}');
+    const watchlistMeta = JSON.parse(storage.get('cardscope-watchlist-meta') || '{}');
+    const sandbox = vm.createContext({
+      CS, watchlist, watchlistMeta, e: esc, t, $: () => null, window: { crypto: globalThis.crypto },
+      crypto: globalThis.crypto, TextEncoder, Uint8Array, btoa, URLSearchParams, console,
+      location: { origin: 'https://cardseektcg.com', pathname: '/', search: '', hash: '' },
+      history: { replaceState() {} }, navigator: { onLine: true }, AbortController,
+      localStorage: { removeItem: k => storage.delete(k) },
+      sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      document: { addEventListener() {}, visibilityState: 'visible' },
+      uiLocal: { get: (k, fb) => storage.get(k) || fb, set: (k, v) => { storage.set(k, v); return true; } },
+      setTimeout: () => 1, clearTimeout() {},
+      Date: class extends Date { static now() { return clock; } },
+      fetch: serverFetch,
+      SYNC_CHEVRON: '', refreshGrid() {}, inCollectionView: () => false, collectionStatus() {},
+      collectionUi: { failed: new Set(), progress: '', prices: {}, pricesState: 'ready', filter: { game: '', series: '' } },
+      resolveCollection: async () => false, loadCollectionPrices: async () => {}, rerenderCollection() {},
+      renderAccountAvatar() {}, renderCollAccount() {}, TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']),
+      collectionItems: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0),
+      collectionEntries: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0 || i.wish)
+    });
+    vm.runInContext([
+      'let syncState=null;',
+      between(uiSource, 'const inAppBrowser', 'const SYNC_HINT_ADDS'),
+      between(uiSource, 'function persistCollection', '// 舊 ☆ 清單只在'),
+      between(uiSource, '// 把 items 寫回三個既有 localStorage 鍵', '// 舊資料搬移'),
+      between(uiSource, '// ── 雲端同步（docs/NEXT_PHASE_PLAN.md Y4）──', '// ── 雲端同步結束 ──')
+    ].join('\n'), sandbox);
+    return {
+      storage, watchlist, watchlistMeta,
+      run: code => vm.runInContext(code, sandbox),
+      async sync() { await vm.runInContext('syncNow()', sandbox); while (vm.runInContext('syncUi.busy', sandbox)) await new Promise(r => setImmediate(r)); }
+    };
+  }
+
+  // Exact 271ae2f2 pre-printingId syncSig + stampSync + legacy push (strips printingId)
+  function legacySyncSig(item) {
+    const text = JSON.stringify([item.canonicalId, item.favorite, item.quantity, item.condition, item.finish, item.note, ...(item.wish || item.trade > 0 ? [Boolean(item.wish), Number(item.trade) || 0] : []), ...(item.cost > 0 ? [Number(item.cost)] : []), ...(item.refJpy > 0 ? [['ref', item.refJpy, item.refDate || '']] : []), ...(item.versionConfirmed ? [['edition', item.region || '']] : [])]);
+    let a = 0x811c9dc5, b = 5381;
+    for (let at = 0; at < text.length; at++) { const code = text.charCodeAt(at); a = Math.imul(a ^ code, 16777619); b = Math.imul(b, 33) ^ code; }
+    return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+  }
+  async function runOld271ae2f2EditAndPush(storage, mutate) {
+    const wl = JSON.parse(storage.get('cardscope-watchlist') || '{}');
+    const wm = JSON.parse(storage.get('cardscope-watchlist-meta') || '{}');
+    const syncRaw = JSON.parse(storage.get('cardscope-sync'));
+    // Exact 271ae2f2 readSyncState drops unknown fields and keeps 3-tuple records
+    const records = Object.fromEntries(Object.entries(syncRaw.records).map(([k, r]) => [k, [r[0], r[1], r[2] ? 1 : 0]]));
+    mutate(wl, wm);
+    storage.set('cardscope-watchlist', JSON.stringify(wl));
+    storage.set('cardscope-watchlist-meta', JSON.stringify(wm));
+    const liveItems = CS.itemsFromLegacy([], wl, wm).filter(i => i.quantity > 0 || i.wish).map(({ printingId, ...rest }) => rest);
+    let changed = false;
+    for (const item of liveItems) {
+      const sig = legacySyncSig(item);
+      const rec = records[item.id];
+      if (!rec || rec[2] || rec[0] !== sig) { records[item.id] = [sig, clock, 0]; changed = true; }
+    }
+    if (changed) {
+      syncRaw.dirty = true;
+      syncRaw.records = records;
+      storage.set('cardscope-sync', JSON.stringify(syncRaw));
+    }
+    const entries = liveItems.map(item => ({ ...item, updatedAt: new Date(records[item.id][1]).toISOString() }));
+    return ctrl.handleSync({ action: 'push', readBody: async () => ({ code: syncRaw.code, revision: syncRaw.revision, items: entries }) });
+  }
+
+  // Step 1: Converge phone & desktop on NEW frontend with printingId 59991
+  const phoneStorage = new Map([
+    ['cardscope-watchlist', JSON.stringify({ [cardId]: 4, 'pokemon-phone-1': 2, 'pokemon-desktop-1': 3 })],
+    ['cardscope-watchlist-meta', JSON.stringify({
+      [cardId]: { id: cardId, canonicalId: cardId, game: 'yugioh', region: 'JP', seriesId: 'jp-series', printingId: '59991', refJpy: 8888, refDate: '2026-12-28', cost: 555, note: 'phone pending', v: 1 },
+      'pokemon-phone-1': { id: 'pokemon-phone-1', canonicalId: '', note: 'pokemon-phone-1 pending', v: 1 },
+      'pokemon-desktop-1': { id: 'pokemon-desktop-1', canonicalId: '', note: 'pokemon-desktop-1 pending', v: 1 }
+    })]
+  ]);
+  clock = 1798455082066;
+  const phone1 = makeNewDevice(phoneStorage);
+  await phone1.run('startSync("")');
+  const syncCode = phone1.run('syncState.code');
+  const desktopStorage = new Map();
+  const desktop1 = makeNewDevice(desktopStorage);
+  await desktop1.run(`startSync(${JSON.stringify(syncCode)})`);
+  await desktop1.sync();
+
+  const rev1Ts = JSON.parse(desktopStorage.get('cardscope-sync')).records[cardId][1];
+  assert.equal(rev1Ts, 1798455082066);
+
+  // Step 2: Rollback BOTH to actual 271ae2f2 behavior (compatible server preserved)
+  clock = 1798455083741;
+  const phoneRollbackPush = await runOld271ae2f2EditAndPush(phoneStorage, (wl, wm) => {
+    wl[cardId] = 5;
+    Object.assign(wm[cardId], { refJpy: 9999, cost: 666, note: 'rollback pending' });
+    wl['pokemon-rollback-phone'] = 6;
+    wm['pokemon-rollback-phone'] = { id: 'pokemon-rollback-phone', canonicalId: '', note: 'pokemon-rollback-phone pending', v: 1 };
+  });
+  assert.equal(phoneRollbackPush.status, 422, 'compatible server blocks old phone push');
+
+  // Step 3: 71ms later, desktop ONLY adds another card (does NOT touch yugioh card!)
+  clock = 1798455083812;
+  const desktopRollbackPush = await runOld271ae2f2EditAndPush(desktopStorage, (wl, wm) => {
+    wl['pokemon-rollback-desktop'] = 7;
+    wm['pokemon-rollback-desktop'] = { id: 'pokemon-rollback-desktop', canonicalId: '', note: 'pokemon-rollback-desktop pending', v: 1 };
+  });
+  assert.equal(desktopRollbackPush.status, 422, 'compatible server blocks old desktop push');
+  assert.equal(
+    JSON.parse(desktopStorage.get('cardscope-sync')).records[cardId][1],
+    rev1Ts,
+    'old desktop stampSync MUST NOT re-stamp unmodified Yu-Gi-Oh card when editing another card'
+  );
+
+  // Step 4: Re-upgrade BOTH to NEW frontend -> phone syncs, desktop syncs, phone pulls
+  clock = 1798455084500;
+  const phone2 = makeNewDevice(phoneStorage);
+  await phone2.sync();
+  const desktop2 = makeNewDevice(desktopStorage);
+  await desktop2.sync();
+  await phone2.sync();
+
+  const cloud = (await ctrl.handleSync({ action: 'pull', readBody: async () => ({ code: syncCode }) })).body.data;
+  const cloudYgo = cloud.items.find(i => i.id === cardId);
+  assert.equal(cloudYgo.printingId, '59991', 'printingId preserved');
+  assert.equal(cloudYgo.quantity, 5, 'phone rollback quantity 5 preserved (not overwritten by desktop 4)');
+  assert.equal(cloudYgo.refJpy, 9999, 'phone rollback refJpy 9999 preserved');
+  assert.equal(cloudYgo.cost, 666, 'phone rollback cost 666 preserved');
+  assert.equal(cloudYgo.note, 'rollback pending', 'phone rollback note preserved');
+  assert.equal(cloud.items.find(i => i.id === 'pokemon-rollback-phone')?.quantity, 6);
+  assert.equal(cloud.items.find(i => i.id === 'pokemon-rollback-desktop')?.quantity, 7);
+  assert.equal(desktop2.watchlist[cardId], 5);
+  assert.equal(desktop2.watchlistMeta[cardId].refJpy, 9999);
+  assert.equal(phone2.watchlist['pokemon-rollback-desktop'], 7);
+
+  // Step 5: Verify silent reconciliation if old frontend stripped watchlistMeta.printingId while cardscope-sync-printings still had it
+  const strippedStorage = new Map(desktopStorage);
+  const strippedMeta = JSON.parse(strippedStorage.get('cardscope-watchlist-meta'));
+  delete strippedMeta[cardId].printingId;
+  strippedStorage.set('cardscope-watchlist-meta', JSON.stringify(strippedMeta));
+  const beforeStripTs = JSON.parse(strippedStorage.get('cardscope-sync')).records[cardId][1];
+  clock = 1798455090000;
+  const desktop3 = makeNewDevice(strippedStorage);
+  desktop3.run('persistCollection()');
+  assert.equal(
+    JSON.parse(strippedStorage.get('cardscope-sync')).records[cardId][1],
+    beforeStripTs,
+    'stripped printingId from old UI must not falsely bump timestamp on reload'
+  );
+  assert.equal(desktop3.run('syncState.dirty'), false, 'no fake dirty after silent printing reconciliation');
+});
