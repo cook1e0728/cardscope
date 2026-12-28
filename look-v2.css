@@ -425,16 +425,12 @@ html.look-clean body[data-view] .cards .card:not(.card-list) .card-price{margin:
 /* 側板開著、卡牆 4 欄時，價格＋漲跌＋來源＋版本放不下一行：換行，不要截斷 */
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-reference{flex-wrap:wrap;align-content:flex-start}
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-flags{grid-area:flags;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-/* 混合牆才有的兩行（固定各 16px）：遊戲・版本、系列；沒有系列也留空行，同一排的卡名與卡號才對得齊 */
+/* Mixed walls reserve the series line. Wrap the version group, then individual chips. */
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-ctx{grid-area:ctx;display:block;min-width:0;margin:0 0 4px;font-size:var(--fs-note);line-height:16px;color:var(--v2-ink-2)}
-html.look-clean body[data-view] .cards .card .card-ctx :is(.card-game,.card-series){display:block;height:16px;min-width:0;margin:0;overflow:hidden;font-size:var(--fs-note);line-height:16px;text-overflow:ellipsis;white-space:nowrap}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game{display:flex;align-items:center}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>*{flex:none;white-space:nowrap}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>:is(.ip-badge,.badge,.card-versions){flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>.ip-badge{flex:0 0 auto;max-width:68%;min-width:0}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>.card-versions{flex:1 1 0;min-width:0;flex-wrap:nowrap}
-html.look-clean body[data-view] .cards .card .card-ctx .card-game>.badge:not(.ip-badge){min-width:2em}
-html.look-clean body[data-view] .cards .card .card-ctx .card-dot{padding-inline:4px;font-weight:500}
+html.look-clean body[data-view] .cards .card .card-ctx .card-series{display:block;height:16px;min-width:0;margin:0;overflow:hidden;font-size:var(--fs-note);line-height:16px;text-overflow:ellipsis;white-space:nowrap}
+html.look-clean body[data-view] .cards .card .card-ctx .card-game{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+html.look-clean body[data-view] .cards .card .card-ctx .card-dot{display:none}
+html.look-clean body[data-view] .cards .card .card-ctx .card-game :is(.badge,.card-versions){flex:none;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 html.look-clean body[data-view] .cards .card .card-ctx .badge{margin:0;padding:0;border:0;border-radius:0;background:none;font-size:var(--fs-note);font-weight:600;color:var(--v2-ink-2)}
 html.look-clean body[data-view] .cards .card .card-ctx .region-chip{padding:0 6px;border-radius:6px;background:var(--v2-well);font-weight:500}
 /* 收藏：一個動作。沒收藏＝一顆 ☆（卡名右邊；手機在卡號右邊）；收藏了＝「− 數量 ＋」整列放在卡片底部 */
@@ -444,8 +440,8 @@ html.look-clean body[data-view] .cards .card .favorite-toggle:active{transform:s
 /* 收藏鈕畫成像素寶箱（素材與授權見 assets/pixel/README.md）：☆★ 字元留在按鈕裡但不顯示（名稱靠 aria-label），沒收藏是灰寶箱；收藏瞬間的開蓋動畫在 look-effects.js */
 html.look-clean body[data-view] :is(.cards .card .favorite-toggle,#homeRails .rail-collect,#detail .detail-head-collect){display:grid;place-items:center;font-size:0;color:transparent}
 /* 詳細頁：寶箱鈕在卡名右側，卡名長時換行也不擠掉它 */
-html.look-clean #detail .detail-title-row{display:flex;align-items:center;gap:8px}
-html.look-clean #detail .detail-title-row h2{flex:1 1 auto;min-width:0;margin:0}
+html.look-clean #detail .detail-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+html.look-clean #detail .detail-title-row h2{flex:1 1 min-content;min-width:0;margin:0;overflow-wrap:break-word}
 html.look-clean #detail .detail-head-collect{flex:none;width:auto;height:44px;min-width:44px;margin:0 -6px 0 0;padding:0 0 0 10px;border:0;border-radius:999px;background:transparent;box-shadow:none;cursor:pointer}
 /* 寶箱旁邊寫「點我加入收藏／已收藏」：文字在寶箱左邊，不換行 */
 html.look-clean body[data-view] #detail .detail-head-collect{display:inline-flex;flex-direction:row-reverse;align-items:center;gap:2px}
@@ -612,9 +608,16 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
 }
 @media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s3) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s3)}}
 @media (max-width:760px){
-  /* 2026-12-20：英日韓文「跳至價格」較長，375 寬會把關閉鈕擠出畫面（實測英文 × 在 411px）；讓它縮成刪節號，張數不換行也不被壓 */
+  html.look-clean #modal .detail-bar{container:detail-actions / inline-size}
   html.look-clean #modal .detail-bar .detail-jump{flex:0 1 auto;min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   html.look-clean #modal .detail-bar .detail-pos{flex:none;white-space:nowrap}}
+.detail-jump .detail-price-short{display:none}
+/* 工具列寬度不足以並排完整跳轉文字、張次與分享時，改用同語言的短標籤。 */
+@container detail-actions (max-width:360px){
+  .detail-jump span:first-child{display:none}
+  .detail-jump .detail-price-short{display:inline}
+  html.look-clean body[data-view] #modal .detail-bar .detail-pos:not(:empty){padding-inline:0;word-spacing:-2px}
+}
 
 /* ---- ≥1000px 且高 ≥501px：右側側板或置中大視窗（ui-enhancements.js 的 detailMode 寫在 #modal[data-mode]，ADR 0076） ---- */
 @media (min-width:1000px) and (min-height:501px){

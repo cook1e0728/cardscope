@@ -833,7 +833,7 @@ function cardVersionBadges(card){
   if(regions.length<2)return `<span class="badge">${e(rn(card.region||card.printings?.[0]?.region,card.game))}</span>`;
   return `<span class="card-versions" role="group" aria-label="${e(t('收錄版本：{versions}',{versions:regions.map(r=>rn(r,card.game)).join('、')}))}">${regions.map(r=>`<span class="badge region-chip" aria-hidden="true">${e(rn(r,card.game).replace(/版$/,''))}</span>`).join('')}</span>`;
 }
-// 混合牆（收藏、搜尋）每張卡的上半部固定兩行：遊戲・版本、系列；沒有系列也留一個空行，同一排的卡名、卡號、收藏鈕才會對齊。
+// 混合牆（收藏、搜尋）的遊戲與版本依卡格寬度換行，沒有系列時也保留系列空行。
 function cardGameLine(card,gameLabel,versionMarkup){
   const regions=cardRegions(card),text=[gameLabel,(regions.length?regions:[card.region||card.printings?.[0]?.region]).map(r=>rn(r,card.game)).join('、')].join('・');
   return `<div class="card-game" title="${e(text)}"><span class="badge ip-badge">${e(gameLabel)}</span><span class="card-dot" aria-hidden="true"> · </span>${versionMarkup}</div>`;

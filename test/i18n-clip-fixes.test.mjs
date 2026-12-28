@@ -36,9 +36,9 @@ test('#1/#2/#3/#6/#9 CSS 切字、溢出與對齊保護規則就位且不改全�
   // #3 手機首頁熱搜詞允許換行，不硬切溢出
   assert.match(archive, /body\[data-view="landing"\] \.home-examples\{\s*display:flex;\s*flex-wrap:wrap;[\s\S]*overflow:visible;/);
   assert.match(archive, /body\[data-view="landing"\] \.home-examples-list\{\s*display:flex;\s*flex-wrap:wrap;[\s\S]*overflow:visible;/);
-  // #6 搜尋結果卡片遊戲標籤不再被版本晶片壓縮截斷
-  assert.match(v2, /body\[data-view\] \.cards \.card \.card-ctx \.card-game>\.ip-badge\{flex:0 0 auto;max-width:68%;min-width:0\}/);
-  assert.match(v2, /body\[data-view\] \.cards \.card \.card-ctx \.card-game>\.card-versions\{flex:1 1 0;min-width:0;flex-wrap:nowrap\}/);
+  // #6 Allow the game and its version group to wrap without shrinking labels.
+  assert.match(v2, /\.card-ctx \.card-game\{[^}]*flex-wrap:wrap;gap:4px 8px/);
+  assert.match(v2, /\.card-game :is\(\.badge,\.card-versions\)\{flex:none;max-width:100%;white-space:normal/);
   // #9 關於頁 IP 收錄狀態卡 header 固定直向堆疊對齊狀態徽章
   assert.match(v2, /body\[data-view="about"\] \.coverage-status-card\{align-content:start\}/);
   assert.match(v2, /body\[data-view="about"\] \.coverage-status-card header\{display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:6px\}/);
