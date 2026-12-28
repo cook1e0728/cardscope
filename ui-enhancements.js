@@ -2552,7 +2552,7 @@ function shownFinish(item){return item.finish||CS.soleFinish((collectionUi.price
 function finishChoices(item){const seen=new Set(),keys=['',...(collectionUi.prices[item.id]||[]).map(price=>price.variant).filter(Boolean),...COMMON_FINISHES];if(item.finish&&!keys.some(key=>CS.finishKey(key)===CS.finishKey(item.finish)))keys.push(item.finish);return keys.filter(key=>!seen.has(CS.finishKey(key))&&seen.add(CS.finishKey(key)))}
 // 伺服器把超過 14 天的快照標 stale:true（與詳細頁及 DB RPC 同規則，ADR 0064）：估值只用新鮮的；過期的仍在 collectionUi.prices 裡，只在各卡列標「已過期」。
 // 依目前分頁（全部／願望單／可換）過濾後重算總值；願望單可能數量為 0，計價以 1 張代入。
-function collectionValuation(listMode=collectionUi?.filter?.list||''){const fresh={};for(const [id,list] of Object.entries(collectionUi.prices))fresh[id]=list.filter(price=>!price.stale);const owned=collectionItems().map(item=>({...item,quantity:item.quantity||1})),entries=listMode==='wish'?(typeof collectionEntries==='function'?collectionEntries():owned).filter(item=>item.wish).map(item=>({...item,quantity:1})):listMode==='trade'?owned.filter(item=>item.trade>0):owned,priceable=entries.filter(item=>!item.versionUnconfirmed&&!watchlistMeta[item.id]?.versionUnconfirmed&&!watchlistMeta[item.id]?.printingUnconfirmed);return{...CS.valuate(priceable,fresh,shopPrices(priceable)),mine:CS.refTotal(priceable)}}
+function collectionValuation(listMode=collectionUi?.filter?.list||''){const fresh={};for(const [id,list] of Object.entries(collectionUi.prices))fresh[id]=list.filter(price=>!price.stale);const owned=collectionItems().map(item=>({...item,quantity:item.quantity||1})),entries=listMode==='wish'?(typeof collectionEntries==='function'?collectionEntries():owned).filter(item=>item.wish).map(item=>({...item,quantity:1})):listMode==='trade'?owned.filter(item=>item.trade>0):owned,priceable=entries.filter(item=>!item.versionUnconfirmed&&!watchlistMeta[item.id]?.versionUnconfirmed&&!watchlistMeta[item.id]?.printingUnconfirmed);return{...CS.valuate(priceable,fresh,shopPrices(priceable)),mine:CS.refTotal(priceable),unconfirmed:entries.length-priceable.length}}
 // 日圓參考價的換算匯率：收藏頁查價時會一起拿到；其他頁第一次要用時才查一次，查不到就只顯示日圓。
 let usdRate=0,jpyRate=0,jpyRateRequest=null,jpyRetryAt=0;
 function loadJpyRate(){
@@ -2677,9 +2677,8 @@ function collectionValueLine(valuation){
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
   const mine=valuation?.mine?.entries>0?t('；我的參考價 {n} 款 {amount}',{n:valuation.mine.entries,amount:jpyText(valuation.mine.jpy)}):'';
   const cost=mine+(valuation?.cost?.entries>0?t('；已填成本 {n} 款 NT$ {amount}',{n:valuation.cost.entries,amount:Math.round(valuation.cost.total).toLocaleString()}):'');
-  if(state==='loading'||state==='idle')return t('參考總值查詢中…')+cost;
-  if(state==='error')return t('參考價暫時無法取得')+cost;
-  return valueSumText(valuation)+cost;
+  const summary=state==='loading'||state==='idle'?t('參考總值查詢中…'):state==='error'?t('參考價暫時無法取得'):valueSumText(valuation);
+  return e(summary+cost)+(valuation?.unconfirmed?` <span>· ${e(t('另有 {n} 款版本未確認，未計入',{n:valuation.unconfirmed}))}</span>`:'');
 }
 // 側板裡這張卡的參考價列（只有收藏頁查過價格才有）。
 function panelPriceHtml(key){const item=(typeof collectionEntries==='function'?collectionEntries():collectionItems()).find(row=>row.id===key);return item&&collectionUi.pricesState==='ready'&&collectionUi.prices[key]?rowPriceHtml(item,collectionValuation()):''}
@@ -2687,7 +2686,7 @@ function refreshCollectionValue(){
   const valuation=collectionValuation(),count=$('collSumCount');
   const list=collectionUi.filter.list||'';/* 摘要跟著目前分頁：願望單數「徵」幾張，可換數可換的總張數 */
   if(count)count.textContent=list==='wish'?t('徵 {n} 張',{n:collectionEntries().filter(item=>item.wish).length}):list==='trade'?t('可換 {n} 張',{n:collectionItems().reduce((sum,item)=>sum+(item.trade>0?item.trade:0),0)}):t('共 {n} 張',{n:collectionTotal()});
-  const line=$('collValue');if(line)line.textContent=collectionValueLine(valuation);
+  const line=$('collValue');if(line)line.innerHTML=collectionValueLine(valuation);
   const detail=$('collValueDetail');if(detail)detail.innerHTML=valueHtml(valuation);
   const myNote=$('myPriceNote');if(myNote)myNote.textContent=myPriceNote(watchlistMeta[myNote.closest('[data-my-price]').dataset.myPrice]);
   const price=document.querySelector('#detail [data-detail-collect] .coll-price');if(price)price.innerHTML=panelPriceHtml(price.closest('[data-detail-collect]').dataset.detailCollect);
@@ -3660,6 +3659,7 @@ function restorePicked(){
   if(lost.length)setSyncNotice(lostPriceText(lost));
 }
 const ownPrices=(local,remote)=>oldTabPrices.size?local.map(entry=>{
+  if(entry.deleted)return entry;
   const far=oldTabPrices.has(entry.id)&&remote.find(row=>row.id===entry.id);if(!far||!(far.printingId||far.printingAt)||far.printingId===entry.printingId)return entry;
   const {refJpy,refDate,cost,...rest}=entry;return{...rest,...pickFields(watchlistMeta[entry.id].picked,PRICE_FIELDS)};
 }):local;

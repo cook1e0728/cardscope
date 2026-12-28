@@ -777,6 +777,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .coll-summary[hidden]{display:none}
 .coll-summary b{color:var(--v2-ink);font-size:16px}
 .coll-sum-value{overflow-wrap:anywhere}
+.coll-sum-value>span{display:inline-block;max-width:100%;word-break:keep-all}
 .coll-series{padding:12px 14px;border-radius:12px;background:var(--v2-surface);box-shadow:var(--v2-shadow)}
 .coll-series[hidden]{display:none}
 .coll-series h3,.coll-import h3{margin:0 0 6px;font-size:16px}

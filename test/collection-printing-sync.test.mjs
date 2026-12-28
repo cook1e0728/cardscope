@@ -29,6 +29,7 @@ const versions = {
   },
   old: { CS: loadStore(read('test/fixtures/collection-legacy/collection-store.js.txt')), code: read('test/fixtures/collection-legacy/ui-enhancements.js.txt') }
 };
+versions.rollback = { code: versions.old.code, CS: versions.new.CS };
 const scripts = Object.fromEntries(Object.entries(versions).map(([ver, { code }]) => [ver, new vm.Script(`let syncState=null;\n${code}\nif(typeof loadShopMain==='function')loadShopMain=async()=>{};`)]));
 
 const YGO = 'yugioh-ygoprodeck-10000';
@@ -97,8 +98,8 @@ function world(cards = { [YGO]: ygoCard }) {
   };
   return W;
 }
-async function pair(storage, cards) {
-  const W = world(cards), a = W.device('new', storage), b = W.device('new');
+async function pair(storage, cards, version = 'new') {
+  const W = world(cards), a = W.device(version, storage), b = W.device('new');
   await b.start(await a.start()); await b.sync();
   return { W, a, b };
 }
@@ -156,18 +157,32 @@ test('這台還沒同步的價格是替舊印刷填的、另一台已換印刷�
   assert.match(b.box.status.at(-1), /7,777/, '補完卡片資料後訊息還在');
 });
 
-test('阻擋 3：舊 ID 搬到實體卡時張數、備註、成本、參考價不消失；遊戲王分不清印刷就兩筆都留並說明', async () => {
+test('舊分頁改過價格，重載後第一次同步前刪卡，另一台換過印刷也能同步刪除', async () => {
+  const { W, a, b } = await pair(storageOf([saved(US2), 1]));
+  a.switchTo(US1); a.edit(YGO, { refJpy: 2000 }); await a.sync(); await b.sync();
+  const old = a.reload('old'); old.edit(YGO, { refJpy: 3000 });
+  const phone = old.reload('new');
+  b.switchTo(US2); await b.sync();
+  delete phone.watchlist[YGO]; phone.edit(YGO, {});
+  assert.equal(await phone.sync(), 'ok');
+  assert.equal(W.cloud(YGO).deleted, true);
+  assert.equal(await b.sync(), 'ok');
+  assert.equal(b.watchlist[YGO], undefined);
+});
+
+async function checkIdMove(version, games, actions) {
   const cases = {
     onepiece: { target: { id: 'phys', game: 'onepiece', region: 'JP', seriesId: 'op01', versionConfirmed: true, versionChecked: true, officialCardNumber: 'OP01-001', numberChecked: true, v: 1 }, kept: false },
     pokemon: { target: { id: 'phys', game: 'pokemon', region: 'TW', seriesId: 's2', officialCardNumber: '001', numberChecked: true, v: 1 }, kept: false },
     yugioh: { target: { id: 'phys', game: 'yugioh', region: 'US', seriesId: 'us-series', printingId: '1', officialCardNumber: 'US-001', numberChecked: true, printingChecked: true, v: 1 }, kept: true }
   };
-  for (const [game, { target, kept }] of Object.entries(cases)) for (const how of ['自動搬移', '選單選版本']) {
+  for (const game of games) for (const how of actions) {
+    const { target, kept } = cases[game], manual = how === '選單選版本';
     const card = { id: 'canon', canonicalId: 'canon', game, physicalCardIds: ['phys'], printings: [{ id: '1', cardId: 'phys', region: target.region, seriesId: target.seriesId, localCardNumber: target.officialCardNumber }] };
-    const source = { id: 'canon', game, seriesId: 's1', note: 'signed', cost: 500, refJpy: 12000, ...(how === '自動搬移' ? {} : { ambiguous: true, v: 1 }) };
-    const { W, a, b } = await pair(storageOf([source, 3], [target, 1]), { canon: card, phys: card }), label = `${game} ${how}`;
-    W.clock += 1000; how === '自動搬移' ? await a.run('resolveCollection()') : a.run("chooseCollectionVersion('canon','phys')"); await a.settle();
-    await a.sync(); await b.sync();
+    const source = { id: 'canon', game, seriesId: 's1', note: 'signed', cost: 500, refJpy: 12000, ...(manual ? { ambiguous: true, v: 1 } : {}) };
+    const { W, a, b } = await pair(storageOf([source, 3], [target, 1]), { canon: card, phys: card }, version), label = `${game} ${how}`;
+    W.clock += 1000; manual ? a.run("chooseCollectionVersion('canon','phys')") : await a.run('resolveCollection()'); await a.settle();
+    assert.equal(await a.sync(), 'ok', label); assert.equal(await b.sync(), 'ok', label);
     for (const d of [a, b]) {
       assert.deepEqual({ ...d.watchlist }, kept ? { canon: 3, phys: 1 } : { phys: 3 }, label);
       assert.deepEqual(pick(d.meta[kept ? 'canon' : 'phys'], 'note', 'cost', 'refJpy'), { note: 'signed', cost: 500, refJpy: 12000 }, label);
@@ -175,7 +190,13 @@ test('阻擋 3：舊 ID 搬到實體卡時張數、備註、成本、參考價�
     }
     if (kept) assert.ok(a.box.status.some(text => String(text).includes('兩筆都保留')), `${label}：要告訴使用者`);
   }
-});
+}
+
+test('阻擋 3：舊 ID 搬到實體卡時張數、備註、成本、參考價不消失；遊戲王分不清印刷就兩筆都留並說明', () =>
+  checkIdMove('new', ['onepiece', 'pokemon', 'yugioh'], ['自動搬移', '選單選版本']));
+
+test('舊畫面＋新 collection-store.js 打開收藏頁，兩台裝置同步後都保留舊 ID 的張數、備註、成本與參考價', () =>
+  checkIdMove('rollback', ['onepiece', 'pokemon'], ['自動搬移']));
 
 test('阻擋 4：系列卡牆只帶該系列的印刷時，加願望單或填價不改掉已存的版本，也不把已確認的卡踢出總值', async () => {
   const wall = { ...ygoCard, printings: [JP1] };

@@ -66,20 +66,20 @@
   }
 
   // Same card twice: star if either has it, larger quantity (re-importing never doubles), the existing text fields win unless empty. A confirmed edition owns its region over an older guess.
-  // Callers check printingMismatch (import) or moveItem's own rule first, so different printings never cross-fill refJpy/refDate/cost/printingId.
+  // planImport checks printingMismatch and moveItem has its own checks. Legacy UI moves IDs using mergeItems(...).items and cannot handle skipped rows.
   function mergeItem(a,b){
     const quantity=Math.max(a.quantity,b.quantity),wish=Boolean(a.wish||b.wish),trade=Math.min(quantity,Math.max(a.trade||0,b.trade||0)),cost=(quantity>0||a.favorite||b.favorite)?(a.cost||b.cost||0):0;
     const versionConfirmed=Boolean(a.versionConfirmed||b.versionConfirmed),versionUnconfirmed=!versionConfirmed&&Boolean(a.versionUnconfirmed||b.versionUnconfirmed);
     const region=a.versionConfirmed?a.region:b.versionConfirmed?b.region:a.region||b.region;
     return{id:a.id,canonicalId:a.canonicalId||b.canonicalId,favorite:a.favorite||b.favorite,quantity,condition:a.condition||b.condition,finish:a.finish||b.finish,note:a.note||b.note,...(wish?{wish:true}:{}),...(trade>0?{trade}:{}),...(cost>0?{cost}:{}),...refOf(a.refJpy>0?a:b,quantity>0||a.favorite||b.favorite),...hintsOf({seriesId:a.seriesId||b.seriesId,game:a.game||b.game,region,printingId:a.printingId||b.printingId}),...(versionConfirmed?{versionConfirmed:true}:versionUnconfirmed?{versionUnconfirmed:true}:{})};
   }
-  function mergeItems(existing,incoming){
+  function mergeItems(existing,incoming,strict=false){
     const map=new Map(existing.map(item=>[item.id,item])),conflicts=[];let added=0,merged=0;
     for(const item of incoming){
       const hit=map.get(item.id);
       if(hit){
         if(JSON.stringify(hit)===JSON.stringify(item))continue;
-        const reason=printingMismatch(hit,item);
+        const reason=strict&&printingMismatch(hit,item);
         if(reason){conflicts.push({id:item.id,reason,existing:hit,incoming:item});continue}
         const next=mergeItem(hit,item);
         if(JSON.stringify(next)!==JSON.stringify(hit))merged++;
@@ -272,7 +272,7 @@
   }
   // What an import would do. Merge: the same card keeps the larger quantity (never adds, so importing twice changes nothing), and conflicting/unconfirmed printings stay separate in conflicts without cross-filling prices/cost. Replace: the file becomes the whole collection.
   function planImport(existing,incoming,replace=false){
-    if(!replace){const merged=mergeItems(existing,incoming);return{items:merged.items,added:merged.added,updated:merged.merged,unchanged:incoming.length-merged.added-merged.merged-merged.conflicts.length,removed:0,skippedConflicts:merged.conflicts.length,conflicts:merged.conflicts}}
+    if(!replace){const merged=mergeItems(existing,incoming,true);return{items:merged.items,added:merged.added,updated:merged.merged,unchanged:incoming.length-merged.added-merged.merged-merged.conflicts.length,removed:0,skippedConflicts:merged.conflicts.length,conflicts:merged.conflicts}}
     const old=new Map(existing.map(item=>[item.id,item])),keep=new Set(incoming.map(item=>item.id));let added=0,updated=0,unchanged=0;
     for(const item of incoming){const hit=old.get(item.id);if(!hit)added++;else if(JSON.stringify(hit)!==JSON.stringify(item))updated++;else unchanged++}
     return{items:incoming,added,updated,unchanged,removed:existing.filter(item=>!keep.has(item.id)).length,skippedConflicts:0,conflicts:[]};
