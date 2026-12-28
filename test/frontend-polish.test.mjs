@@ -106,7 +106,7 @@ test('手機詳細頁：在可橫向捲動的區塊裡左右滑不換卡（含 T
 test('卡圖失敗處理：/api/images/onepiece 代理網址不排程 retry，其他網址仍會重試一次；佔位顯示卡名', () => {
   assert.match(ui, /const isProxy=[^;]*\/api\\\/images\\\/onepiece[^;]*\.test\(String\(img\.src\|\|''\)\)/);
   assert.match(ui, /if\(!isProxy&&!img\.dataset\.retried\)\{img\.dataset\.retried='1';img\.style\.visibility='hidden';setTimeout\(\(\)=>\{[^}]*retry=1'\},1500\);return\}/);
-  assert.match(ui, /<b>\$\{fallbackTitle\?e\(fallbackTitle\):t\('圖片待補'\)\}<\/b><small>\$\{e\(message\|\|t\('圖片來源尚未收錄'\)\)\}<\/small>/);
+  assert.match(ui, /<b>\$\{fallbackTitle\?e\(fallbackTitle\):t\('圖片待補'\)\}<\/b><small>\$\{t\('圖片來源連不上，恢復後會再顯示'\)\}<\/small>/);
 });
 
 test('手機詳細頁：卡名區塊禁用選取並保留垂直捲動，touchend 缺 changedTouches 時改用 touchmove 最後座標判斷換卡', async () => {
