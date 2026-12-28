@@ -342,7 +342,7 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
         // 沒編號的金額被有編號的印刷換掉時要列出（只送出、沒有拉回來合併的那種是使用者自己改的，不算）
         if (d.ver === 'new' && m.printingId && m.printingAt && W.log.slice(logged).some(line => line.startsWith('pull'))) for (const old of was) if (old.own && !old.printingId && old.refJpy && old.refJpy !== m.refJpy && !d.lost().some(([, ref]) => ref === old.refJpy)) fail(`沒編號的 ${old.refJpy} 不見了，沒有列出`); }
       else if (name === 'note') { d.edit(YGO, { note: `n${++serial}` }); }
-      else if (name === 'price') { d.edit(YGO, { refJpy: ++serial, refDate: '2026-12-28' }); owner.set(serial, new Set(pid ? [pid] : [])); }
+      else if (name === 'price') { d.edit(YGO, { refJpy: ++serial, refDate: '2026-12-28' }); owner.set(serial, new Set(pid ? [pid] : d.meta[YGO].region === 'JP' ? [JP1.id] : [])); } // 日版只有一個印刷，填在日版卡上就是它的
       else if (name === 'wish') { d.box.wall = [{ ...ygoCard, printings: [JP1] }]; d.edit(YGO, { wish: !d.meta[YGO].wish }); d.box.wall = []; }
       else if (name === 'quantity') { d.watchlist[YGO] = 1 + rnd(5); d.edit(YGO, {}); }
       else if (name === 'addCard') { const id = `pk-${++serial}`; d.watchlist[id] = 1; d.meta[id] = { id, game: 'pokemon', v: 1 }; d.edit(id, { note: 'x' }); extra.set(id, true); }
@@ -443,8 +443,12 @@ test('從線上版升級（固定種子）：先後順序任意，最後填的�
       W.clock += 1000; d.watchlist[id] = 1; d.run(`touchMeta(${JSON.stringify(id)},true)`); d.box.renderedCards.clear(); if (rnd(2)) delete d.meta[id].printingId; d.run('persistCollection()');
     };
     const devices = [W.device('old')]; collect(devices[0]); const code = await devices[0].start();
-    const owner = new Map(), typed = d => owner.set(d.meta[id].refJpy, d.meta[id].printingId || '');
-    const claim = d => { const m = d.meta[id]; if (m.printingId && !m.printingAt && owner.get(m.refJpy) === '') typed(d); }; // 系統補的編號只是同一張卡的身分，金額就算這個印刷的
+    const owner = new Map([[0, new Set()]]), typed = d => owner.set(d.meta[id].refJpy, new Set(d.meta[id].printingId ? [d.meta[id].printingId] : []));
+    // 系統補的編號只是同一張卡的身分，沒編號的金額就算這個印刷的。線上版同步會洗掉編號，把金額接到這台自己記得的稀有度上（兩台本來就記得不同稀有度時，線上版已經是這樣，之後從資料分不出來）
+    const bare = new Map(), claim = d => {
+      const m = d.meta[id], key = `${devices.indexOf(d)}:${m.refJpy}`;
+      if (!m.printingId) { if (d.ver === 'old') bare.set(key, true); } else if (!m.printingAt && (owner.get(m.refJpy)?.size === 0 || bare.has(key))) owner.get(m.refJpy)?.add(m.printingId);
+    };
     let serial = 0, last = null, choice = null;
     for (let i = 1 + rnd(2); i > 0; i--) { const d = W.device('old'); if (!rnd(3)) collect(d); await d.start(code); await d.sync(); devices.push(d); }
     trace.push(`開始 ${devices.map(show).join('｜')}`);
@@ -476,7 +480,7 @@ test('從線上版升級（固定種子）：先後順序任意，最後填的�
     const end = devices[0].meta[id], got = values(devices[0]), cloud = W.cloud(id);
     for (const row of [...devices.map(d => ({ ...d.meta[id], quantity: d.watchlist[id] })), cloud]) for (const key of ['printingId', 'printingAt', 'refJpy', 'cost', 'note', 'quantity']) if ((row[key] || 0) !== ((key === 'quantity' ? got.quantity : end[key]) || 0) && !(key === 'printingId' && row === cloud)) fail(`${key} 不一致`);
     if (choice && end.printingId !== choice) fail(`使用者最後選的印刷是 ${choice}`);
-    if (end.printingId && got.refJpy && owner.get(got.refJpy) !== end.printingId) fail(`金額 ${got.refJpy} 是替 ${owner.get(got.refJpy) || '沒確認的印刷'} 填的，掛到 ${end.printingId}`);
+    if (end.printingId && got.refJpy && !owner.get(got.refJpy).has(end.printingId)) fail(`金額 ${got.refJpy} 是替 ${[...owner.get(got.refJpy)].join('、') || '沒確認的印刷'} 填的，掛到 ${end.printingId}`);
     if (!last) continue;
     if (got.note !== last.note || got.quantity !== last.quantity) fail(`最後的張數或備註不見了 ${JSON.stringify(last)}`);
     if (got.refJpy === last.refJpy && got.cost === last.cost) continue;
