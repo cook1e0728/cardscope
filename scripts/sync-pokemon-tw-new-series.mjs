@@ -86,7 +86,7 @@ function sql(query, file = false) {
 async function addImages(code, cache = { seriesLists: {}, details: {} }) {
   const seriesId = `pokemon-official-tw-${code.toLowerCase()}`;
   const cards = sql(`select c.id card_id, '${code.replace(/'/g, '')}' code, c.official_card_number num, c.name_zh, c.metadata->'officialDetailIds' ids
-    from tcg_cards c where c.series_id = '${seriesId.replace(/'/g, '')}' and not exists (select 1 from card_images ci where ci.card_id = c.id)`);
+    from tcg_cards c where c.series_id = '${seriesId.replace(/'/g, '')}' and not exists (select 1 from card_images ci where ci.card_id = c.id and coalesce(ci.rights_note, '') not like '%stand-in:%')`);
   const { matched, unmatched } = planTwOfficialCardImages({ cards, allCards: cards, cache });
   twCardImageBatches(matched).forEach((rows, i) => sql(buildTwCardImageSql(rows, `${code}-img-${i + 1}`).write, true));
   console.log(`${code} images: +${matched.length}${unmatched.length ? `, skipped ${unmatched.length}` : ''}`);

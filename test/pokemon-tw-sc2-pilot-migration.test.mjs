@@ -7,6 +7,8 @@ import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
 import vm from 'node:vm';
 import { buildSeriesGapManifest, officialSeriesFromEvidence } from '../providers/series-gap-manifest.mjs';
 import { seriesNameFromLabel } from '../scripts/sync-pokemon-tw-new-series.mjs';
+import { buildTwCardImageSql } from '../providers/pokemon-tw-card-images-plan.mjs';
+import { hydrateBrowseCard } from '../providers/catalog-core.mjs';
 import { parseCsvRows } from '../scripts/build-pokemon-ja-en.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -262,7 +264,7 @@ test('稽核：官方原標籤和整理過的系列名結果相同；補完這 5
 const ART = '20261229120000_pokemon_tw_sc2_borrowed_art', ART_DIR = 'docs/evidence/curated/pokemon-tw-sc2-jp-art-20261229';
 const artUp = read(`supabase/migrations/${ART}.sql`), artDown = read(`supabase/rollback/${ART}.down.sql`), artPreflight = read(`${ART_DIR}/preflight.sql`), artOthers = read(`${ART_DIR}/other-jp-only.sql`);
 const applyArt = async () => (await pg.exec(artUp)).flatMap(result => result.rows).find(row => 'inserted_images' in row).inserted_images;
-const CLEAN = { cards: 53, tw_only: 53, linked: 0, with_image: 0, priced: 0 };
+const CLEAN = { cards: 53, tw_only: 53, linked: 0, with_image: 0, priced: 0, borrowed: 0 };
 
 test('暫用日版卡圖：只新增 53 筆圖片，逐張對得上清單，重跑 0 筆，退回後完全還原', async () => {
   await refuses(artUp, /整批不寫/);
@@ -279,6 +281,8 @@ test('暫用日版卡圖：只新增 53 筆圖片，逐張對得上清單，重�
   assert.deepEqual(map.map(row => [row.set, row.number, row.tcgplayer_product]), plan.map(card => [card.set, card.number, card.jp_tcgplayer_product]));
   assert.deepEqual([map.filter(row => row.match === '已對過台版卡面').length, map.filter(row => row.match === '推定').length], [27, 26]);
   assert.ok(map.every(row => (row.rarity === 'SR') === (row.match === '已對過台版卡面')));
+  assert.deepEqual((await rows('select card_id, rights_note from card_images order by card_id')).map(row => row.rights_note), [...map].sort((a, b) => `${a.set}-${a.number}` < `${b.set}-${b.number}` ? -1 : 1).map(row => `ADR 0078 暫用日版卡圖（pokemon-tw-sc2-jp-art-20261229） stand-in:${row.jp_card}`));
+  assert.deepEqual(await rows(artPreflight), [{ ...CLEAN, with_image: 53, borrowed: 53 }]);
   const images = await rows('select card_id, canonical_id, language, source, image_url, source_url, is_primary, image_rights_status from card_images order by card_id');
   assert.deepEqual(images, map.map(row => { const id = `pokemon-curated-tw-${row.set}-${row.number}`.toLowerCase(); return { card_id: id, canonical_id: id, language: 'ja-JP', source: 'tcgplayer', image_url: row.image_url, source_url: `https://www.tcgplayer.com/product/${row.tcgplayer_product}`, is_primary: false, image_rights_status: 'not-provided' }; }).sort((a, b) => a.card_id < b.card_id ? -1 : 1));
 
@@ -326,5 +330,21 @@ test('其他只有日版圖的台版卡：語言、來源、網址、掛在版�
   await image(5, 'zh-Hant-TW', 'pokemon-tw-official', tw);
   assert.deepEqual(await count(), [4, 3, 1]);
   await pg.query('update tcg_printings set image_url = null where card_id = $1', [card(3)]);
+  await pg.exec('delete from card_images');
+});
+
+test('借用圖仍算缺圖：補圖工具照樣補上台版圖，畫面改用台版圖，退回只刪日版圖', async () => {
+  const ID = 'pokemon-curated-tw-sc2a-146', sql = buildTwCardImageSql([{ cardId: ID, detailId: '4321' }], 'later');
+  await applyArt();
+  await pg.exec(sql.write);
+  const images = (await rows('select card_id, language, source, image_url, is_primary, image_rights_status from card_images where card_id = $1', [ID]))
+    .map(row => ({ cardId: row.card_id, language: row.language, source: row.source, imageUrl: row.image_url, isPrimary: row.is_primary, imageRightsStatus: row.image_rights_status }));
+  assert.equal(images.length, 2);
+  const card = hydrateBrowseCard({ id: ID, game: 'pokemon' }, new Map([[ID, [{ cardId: ID, region: 'TW', language: 'zh-Hant-TW' }]]]), new Map([[ID, images]]));
+  assert.match(card.imageUrl, /asia\.pokemon-card\.com\/tw\/card-img\/tw00004321\.png/);
+  assert.deepEqual(card.fallbackImageRegions, ['JP']);
+  await refuses(sql.write, /ELIGIBLE_COUNT_MISMATCH/);
+  await pg.exec(artDown);
+  assert.deepEqual((await rows('select source from card_images')).map(row => row.source), ['pokemon-tw-official']);
   await pg.exec('delete from card_images');
 });

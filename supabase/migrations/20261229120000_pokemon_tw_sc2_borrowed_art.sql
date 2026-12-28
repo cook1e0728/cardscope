@@ -1,6 +1,7 @@
 -- 無極力量 SC2a 146–170、SC2b 145–172 共 53 張：暫用同一張卡的日版圖（ADR 0078）。只寫 card_images，不動卡片、版本、作品連結與價格。
 -- 一定要先部署會標示「暫用日版卡圖」的程式，再套用這份；順序反了，畫面會出現沒標日版的圖。
 -- 可重跑（第二次 0 筆）。有台版圖的卡會略過。先跑 docs/evidence/curated/pokemon-tw-sc2-jp-art-20261229/preflight.sql。
+-- rights_note 的 stand-in: 是既有慣例：補圖工具仍把這些卡當成缺台版圖，之後找到台版圖會補上，畫面自動改用台版圖。
 -- 復原：supabase/rollback/20261229120000_pokemon_tw_sc2_borrowed_art.down.sql。逐張依據：同資料夾 art-map.csv。
 -- 避開每小時 :25（browse-keys-publish）與 :38～:43（price-reference-refresh）套用。
 
@@ -79,7 +80,7 @@ end $$;
 
 with i as (
   insert into public.card_images (card_id, canonical_id, language, source, image_url, source_url, is_primary, image_rights_status, rights_note)
-  select c.id, c.id, 'ja-JP', 'tcgplayer', 'https://product-images.tcgplayer.com/fit-in/400x400/' || a.product || '.jpg', 'https://www.tcgplayer.com/product/' || a.product, false, 'not-provided', 'ADR 0078 暫用日版卡圖（pokemon-tw-sc2-jp-art-20261229）'
+  select c.id, c.id, 'ja-JP', 'tcgplayer', 'https://product-images.tcgplayer.com/fit-in/400x400/' || a.product || '.jpg', 'https://www.tcgplayer.com/product/' || a.product, false, 'not-provided', 'ADR 0078 暫用日版卡圖（pokemon-tw-sc2-jp-art-20261229） stand-in:' || a.jp_card
   from sc2_art a join public.tcg_cards c on c.id = 'pokemon-curated-tw-' || lower(a.code || '-' || a.num)
   -- 已有任何卡圖（之後補上的台版圖，或這一批自己）就略過
   where not exists (select 1 from public.card_images x where x.card_id = c.id)
