@@ -198,15 +198,15 @@ test('price movers escape names, series codes and image urls', async () => {
   const root = { fetch: async () => ({ ok: true, json: async () => ({ data: { up: [row()], down: [row({ changePercent: -50 })] }, meta: { windowDays: HOSTILE, minAmount: HOSTILE, note: HOSTILE } }) }) };
   // 來源、觀測時間、範圍都收在 ⓘ 裡；ⓘ 的標記由 ui-actions.js 產生，所以用真的那一份
   vm.runInNewContext(await read('ui-actions.js'), { window: root, document: { addEventListener() {} }, Object });
-  vm.runInNewContext(movers, { window: root, ...root });
-  const section = { hidden: true, innerHTML: '', classList: { add() {} } };
+  vm.runInNewContext(movers, { window: root, ...root, setTimeout, clearTimeout });
+  const section = { hidden: true, innerHTML: '', classList: { add() {}, remove() {} } };
   await root.renderPriceMovers(section);
   assertSafe(section.innerHTML, 'price movers');
   assert.ok(section.innerHTML.includes(ESCAPED));
 });
 
 test('market events escape titles, sources and links, and only https links are drawn', async () => {
-  const section = { hidden: true, innerHTML: '' };
+  const section = { hidden: true, innerHTML: '', classList: { add() {}, remove() {}, toggle() {}, contains: () => true } };
   const window = { document: { getElementById: () => section, body: { dataset: { view: 'market', game: 'all' } } }, fetch: async () => ({ ok: true, json: async () => ({ data: [{ date: '2099-01-02', game: HOSTILE, title: HOSTILE, source: HOSTILE, url: 'https://example.test/"><img src=x onerror=1>' }, { date: '2099-01-01', game: 'pokemon', title: HOSTILE, source: HOSTILE, url: 'javascript:alert(1)' }], meta: { note: HOSTILE } }) }) };
   vm.runInNewContext(events, { window });
   await new Promise(resolve => setImmediate(resolve));

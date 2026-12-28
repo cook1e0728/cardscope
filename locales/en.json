@@ -363,6 +363,8 @@
  "卡片資料載入失敗：{msg}": "Failed to load card data: {msg}",
  "卡片頁有連到外部賣場的搜尋或商品連結。": "Card pages include search or product links to external marketplaces.",
  "卡牌參考價漲跌與時事": "Card price movers & TCG news",
+ "近期沒有卡牌時事": "No recent TCG news",
+ "這一區讀得比較久": "This section is taking longer than usual",
  "卡牌時事": "TCG news",
  "卡號": "Card number",
  "卡號不同": "Different card number",

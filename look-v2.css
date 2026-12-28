@@ -326,6 +326,8 @@ html.look-clean :is(body[data-view="game"],body[data-side="results"]) :is(#hero,
 /* ---- sheet：≤760px，從底部拉起 ---- */
 @media (max-width:760px){
   #sideNav{display:flex;left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(86dvh,680px);border-radius:18px 18px 0 0;transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom)}
+  /* 遊戲頁的系列很多，本來就會撐到上限；先固定，開著時目錄晚到才不會長高 */
+  body[data-view="game"] #sideNav{height:min(86dvh,680px)}
   #sideNav.open{transform:none}
   #sideNav .side-head{position:relative;padding-top:12px}
   #sideNav .side-head:before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--v2-line)}
@@ -696,7 +698,7 @@ body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
   body[data-view="market"] #eventsSection ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:1200px){
-  html.look-clean body[data-view="market"] #main{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:24px;align-items:start;max-width:var(--shell-max)}
+  html.look-clean body[data-view="market"] #main{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto auto 1fr;/* 時事欄較高時，多的高度全給最後一列，左欄兩塊之間不留空白 */column-gap:24px;align-items:start;max-width:var(--shell-max)}
   body[data-view="market"] #main>*{grid-column:1/-1}
   body[data-view="market"] #main>#shopRankSection{grid-column:1;grid-row:2}
   body[data-view="market"] #main>#trendsSection{grid-column:1;grid-row:3}
@@ -708,9 +710,14 @@ body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
 }
 body[data-view="market"] #marketIntro{display:flex;flex-wrap:wrap;margin-bottom:16px;align-items:center;justify-content:space-between;gap:12px 20px}
 .market-jump{display:flex;gap:8px}
-.shop-rank-tools+.shop-rank{min-height:380px}
-#shopRankSection.is-loading{min-height:600px}
-@media (max-width:760px){#shopRankSection.is-loading{min-height:1060px}}
+/* 由上往下出現：上一塊還沒定案，下面的先不排進版面，不會被推走或拉上來。滿 8 秒或按了跳轉鈕時，price-movers.js 把上一塊換成精簡的重試訊息再放行 */
+:is(#shopRankSection,#trendsSection).is-loading{min-height:100dvh}
+body[data-view="market"] #shopRankSection.is-loading~#trendsSection,
+body[data-view="market"] #main:has(>:is(#shopRankSection,#trendsSection,#eventsSection).is-loading) .brand-footer{display:none}
+@media (max-width:1199px){
+  body[data-view="market"] :is(#shopRankSection,#trendsSection).is-loading~#eventsSection,
+  body[data-view="market"] #eventsSection.is-empty{display:none}
+}
 .market-intro h2{margin:0;font-size:var(--fs-title);line-height:1.15}
 .market-intro h2:focus-visible{outline:2px solid var(--v2-ink);outline-offset:4px}
 /* 「看完整行情」「看卡牌行情」：文字連結，高 44px */
