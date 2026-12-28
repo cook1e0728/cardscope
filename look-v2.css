@@ -1381,6 +1381,10 @@ html.look-clean #detail .dqs-link{color:var(--v2-ink)}
   html.look-clean body[data-view="market"] #trendsSection .trend-image{height:140px;border:0}
   html.look-clean body[data-view] #detail .detail-visual>.detail-actions :is(button,.source-link){padding:6px 8px;font-size:13px;text-wrap:balance}
   html.look-clean body[data-view] #detail .detail-collect-state{gap:6px}
+  /* 手機詳細頁：卡圖框較窄，說明完整收進框內；下方標題已有完整卡名，這裡最多兩行 */
+  html.look-clean body[data-view] #detail .detail-art .unified-image-fallback.is-unavailable{padding:8px}
+  html.look-clean body[data-view] #detail .detail-art .unified-image-fallback.is-unavailable b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+  html.look-clean body[data-view] #detail .detail-art .unified-image-fallback.is-unavailable small{font-size:12px;line-height:1.35}
 }
 @media (max-width:480px){
   html.look-clean body[data-view="about"] #coverageStatusGrid{grid-template-columns:1fr}

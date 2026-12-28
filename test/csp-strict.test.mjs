@@ -178,6 +178,16 @@ test('卡片頁的卡圖載不到：不是按鈕、沒有放大說明；備用�
   art.dataset = {}; document.dispatch('load', { target: img }); assert.deepEqual(state(), off, '沒有放大來源的卡圖不會變成按鈕');
 });
 
+test('手機詳細頁卡圖載不到：套用緊湊內距、卡名最多兩行與 12px 說明，避免矮手機孤立逗號與裁字', async () => {
+  const css = await readFile(new URL('look-v2.css', root), 'utf8');
+  const mediaStart = css.indexOf('@media (max-width:760px){\n  /* 手機首頁底色改用 --v2-page');
+  assert.ok(mediaStart >= 0, '應找到 @media (max-width:760px) 手機收斂區塊');
+  const mediaBlock = css.slice(mediaStart, css.indexOf('\n}\n', mediaStart) + 3);
+  assert.match(mediaBlock, /html\.look-clean body\[data-view\] #detail \.detail-art \.unified-image-fallback\.is-unavailable\{padding:8px\}/);
+  assert.match(mediaBlock, /html\.look-clean body\[data-view\] #detail \.detail-art \.unified-image-fallback\.is-unavailable b\{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere\}/);
+  assert.match(mediaBlock, /html\.look-clean body\[data-view\] #detail \.detail-art \.unified-image-fallback\.is-unavailable small\{font-size:12px;line-height:1\.35\}/);
+});
+
 test('the Yuyu-tei buyback lookup passes the card number literally (the old backslash escaping never matched numbers with . _ %)', async () => {
   const server = await readFile(new URL('server.mjs', root), 'utf8'), body = server.slice(server.indexOf('async function yuyuteiMarket'), server.indexOf('\n', server.indexOf('async function yuyuteiMarket')));
   assert.match(body, /card_number:`eq\.\$\{card\.officialCardNumber\}`/);
