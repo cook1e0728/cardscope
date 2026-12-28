@@ -90,3 +90,42 @@ test('換頁轉場：0.3 秒內、等待有上限、不擋點擊、減少動態�
   assert.match(js, /if \(twice && event\.detail\) \{ event\.stopImmediatePropagation\(\); event\.preventDefault\(\); \}/, '點遊戲格的慢連點不會點到新畫面');
   assert.doesNotMatch(js + css, /fx-wipe|wipeInto/);
 });
+
+test('換頁轉場：WebKit 直接換頁不呼叫 startViewTransition（避免分頁崩潰），Chromium 仍正常啟用', async () => {
+  const vm = await import('node:vm');
+  const runWithUA = userAgent => {
+    let vtCalls = 0, ran = 0;
+    const doc = {
+      documentElement: { dataset: {}, classList: { contains: () => false }, hasAttribute: () => false, style: {} },
+      body: { dataset: { view: 'game', game: 'pokemon' } },
+      hidden: false,
+      readyState: 'complete',
+      addEventListener() {},
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      startViewTransition(cb) {
+        vtCalls++;
+        const done = Promise.resolve().then(() => cb?.());
+        return { ready: done, updateCallbackDone: done, finished: done, skipTransition() {} };
+      },
+    };
+    const win = {
+      document: doc,
+      navigator: { userAgent },
+      matchMedia: () => ({ matches: false, addEventListener() {} }),
+      addEventListener() {},
+      innerHeight: 900,
+      innerWidth: 1440,
+    };
+    vm.runInNewContext(js, { window: win, document: doc, navigator: win.navigator, matchMedia: win.matchMedia, addEventListener() {}, removeEventListener() {}, MutationObserver: class { observe() {} disconnect() {} }, setTimeout, clearTimeout, requestAnimationFrame: fn => fn(), innerHeight: 900, innerWidth: 1440, WeakSet, Set, Promise, Date, Math, Object, String, Number, Array });
+    win.CardScopeEffects.pageTurn(() => { ran++; return 'ok'; }, { kind: 'fade' });
+    return { vtCalls, ran };
+  };
+  const webkitSafari = runWithUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15');
+  assert.deepEqual(webkitSafari, { vtCalls: 0, ran: 1 }, 'Safari/WebKit 不呼叫 startViewTransition');
+  const iosChrome = runWithUA('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1');
+  assert.deepEqual(iosChrome, { vtCalls: 0, ran: 1 }, 'iOS WebKit 內核瀏覽器也不呼叫 startViewTransition');
+  const desktopChrome = runWithUA('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36');
+  assert.equal(desktopChrome.vtCalls, 1, 'Chromium 桌面版維持換頁轉場');
+});

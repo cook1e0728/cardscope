@@ -713,7 +713,7 @@ body[data-view="market"] #marketIntro{display:flex;flex-wrap:wrap;margin-bottom:
 /* 由上往下出現：上一塊還沒定案，下面的先不排進版面，不會被推走或拉上來。滿 8 秒或按了跳轉鈕時，price-movers.js 把上一塊換成精簡的重試訊息再放行 */
 :is(#shopRankSection,#trendsSection).is-loading{min-height:100dvh}
 body[data-view="market"] #shopRankSection.is-loading~#trendsSection,
-body[data-view="market"] #main:has(>:is(#shopRankSection,#trendsSection,#eventsSection).is-loading) .brand-footer{display:none}
+body[data-view="market"] :is(#shopRankSection,#trendsSection,#eventsSection).is-loading~.brand-footer{display:none}
 @media (max-width:1199px){
   body[data-view="market"] :is(#shopRankSection,#trendsSection).is-loading~#eventsSection,
   body[data-view="market"] #eventsSection.is-empty{display:none}

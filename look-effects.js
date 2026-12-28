@@ -154,10 +154,16 @@
   let turning = null, playing = null, press = { t: -1e9, x: 0, y: 0 }, opened = press, twice = false, tapped = '', named = null;
   const nameTile = node => { if (named) named.style.viewTransitionName = ''; named = node; if (node) node.style.viewTransitionName = 'fx-tile'; }; // 名字同時只能有一格
   const pageNow = () => doc.body.dataset.view + doc.body.dataset.game;
+  const isWebKit = () => {
+    const ua = typeof navigator === 'object' ? String(navigator.userAgent || '') : '';
+    return /AppleWebKit/i.test(ua) && !/Chrome|Chromium|Edg\/|EdgA|OPR|Android/i.test(ua);
+  };
   function pageTurn(run, { kind = 'fade', id = '' } = {}) {
     let tile = kind === 'open' || (kind === 'tap' && tapped === id) ? landingTile(id) : null;
     tapped = '';
     if (!motionOK() || doc.hidden || typeof doc.startViewTransition !== 'function') return run();
+    // WebKit 在換頁或按上一頁且卡牆高度／狀態劇變時呼叫 startViewTransition 會造成分頁進程崩潰，直接換頁不套轉場
+    if (isWebKit()) return run();
     if (kind !== 'close') kind = onScreen(tile) ? 'open' : 'fade';
     let bar = topBar(), started = false;
     nameTile(kind === 'open' ? tile : null);
