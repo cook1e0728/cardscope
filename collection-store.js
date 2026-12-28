@@ -400,7 +400,7 @@
     return stable(a)>=stable(b)?a:b;
   }
   // 印刷自己記時間 printingAt（不看整筆的 updatedAt）：玩家選定、換印刷、或改用沒有編號的備份（有 printingAt、沒有 printingId ＝明確清掉）才會更新。
-  // 沒有 printingAt ＝舊前端留下或自動補的：只能補空，不能改掉別台選好的。參考價與成本跟著印刷走：另一個印刷的、或沒有編號那筆的價格都不帶過來（誰填的不知道是哪個印刷，不猜），由畫面列出原本金額。
+  // 沒有 printingAt ＝舊前端留下或自動補的：只能補空，不能改掉別台選好的，也不能拿自己的舊金額蓋掉較新的輸入。使用者選過的印刷，參考價與成本跟著它走：另一個印刷的、或沒有編號那筆的價格都不帶過來（不知道是替哪個印刷填的，不猜），由畫面列出原本金額。
   const nextPrintingAt=(prev,nowMs)=>new Date(Math.max(nowMs,timeOf(prev)+1)).toISOString();
   const PRINTING_UNKNOWN=new Date(1).toISOString(); // 兩台的舊編號互相矛盾：清成待確認，任何一次真的選擇都比它新
   function mergePrinting(win,lose){
@@ -408,6 +408,8 @@
     const only=keys=>Object.fromEntries(keys.filter(key=>lose[key]).map(key=>[key,lose[key]]));
     if(pa===pb)return b>a?{...win,printingAt:lose.printingAt}:win;
     if(a>b)return win;
+    // 兩邊都沒選過：編號只是系統補的身分，金額仍是較新那筆的。剛加入雲端的裝置，雲端沒填的金額用它的補上（補完時間不變，其他台拿到同一時間的也要跟著補）
+    if(!a&&!b&&!pa&&!editionClash(win,lose))return{...win,...only(['printingId','region','seriesId',...((joined||win.updatedAt===lose.updatedAt)&&collectedQuantity(win)>0?[...(win.refJpy?[]:['refJpy','refDate']),...(win.cost?[]:['cost'])]:[])])};
     if(b>a||!pa&&!editionClash(win,lose)){
       const {printingId,printingAt,region,seriesId,refJpy,refDate,cost,...rest}=win;
       return{...rest,...(b>a||!region?{}:{region}),...(b>a||!seriesId?{}:{seriesId}),...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};
@@ -432,15 +434,15 @@
     }
     return next;
   }
-  // 合併後沒有沿用的參考價與成本，要列給使用者看。沒有編號那筆遇到有編號的、或編號互相矛盾變成待確認，兩邊都算（本機沒編號的要還沒同步 unsynced 才算，否則是別台看過才改的）；本機比較新、金額卻被換掉的也算。
+  // 合併後沒有沿用的參考價與成本，要列給使用者看。沒有編號那筆遇到使用者選過的印刷、或編號互相矛盾變成待確認，兩邊都算（本機沒編號的要還沒同步 unsynced 才算，否則是別台看過才改的）；本機比較新、金額卻被換掉的，和剛加入雲端、有編號的卡沒用到的金額也算。
   function droppedPrices(local,remote,merged,unsynced=()=>true){
     const kept=new Map(merged.map(entry=>[entry.id,entry])),out=new Map();
     const scan=(rows,mine)=>{for(const row of rows){
       const entry=kept.get(row.id);
       if(row.deleted||!entry||entry.deleted||!['refJpy','cost'].some(key=>row[key]>0&&row[key]!==entry[key]))continue;
-      const unsure=entry.printingId?!row.printingId:Boolean(row.printingId)&&entry.printingAt===PRINTING_UNKNOWN;
+      const unsure=entry.printingId?!row.printingId&&Boolean(entry.printingAt):Boolean(row.printingId)&&entry.printingAt===PRINTING_UNKNOWN;
       const key=JSON.stringify([row.id,row.refJpy,row.cost]); // 本機和雲端是同一組金額就只列一次
-      if(!out.has(key)&&(mine?row.updatedAt===entry.updatedAt||unsure&&(row.printingId||unsynced(row.id)):unsure))out.set(key,row);
+      if(!out.has(key)&&(mine?row.updatedAt===entry.updatedAt||row.printingId&&!timeOf(row.updatedAt)||unsure&&(row.printingId||unsynced(row.id)):unsure))out.set(key,row);
     }};
     scan(local,true);scan(remote,false);
     return[...out.values()];

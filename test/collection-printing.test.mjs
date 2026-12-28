@@ -330,8 +330,8 @@ test('item 34 & server compatibility guard: legacy push missing printingId gets 
   assert.deepEqual(merged, mergedBA, 'mergeSync remains commutative');
   const mergedYgo = merged.find(e => e.id === 'yugioh-ygoprodeck-10000');
   assert.equal(mergedYgo.printingId, '59991', 'inherits cloud printingId');
-  assert.equal(mergedYgo.refJpy, 7777, 'an amount without a printing never lands on a numbered printing');
-  assert.deepEqual(CS.droppedPrices(localUnsynced, afterBlocked.body.data.items, merged).map(row => [row.id, row.refJpy]), [['yugioh-ygoprodeck-10000', 8888]], 'the unsynced amount is reported instead of vanishing');
+  assert.equal(mergedYgo.refJpy, 8888, 'nobody picked this printing, so the newer unsynced amount wins');
+  assert.deepEqual(CS.droppedPrices(localUnsynced, afterBlocked.body.data.items, merged), [], 'nothing typed was dropped');
   assert.equal(merged.find(e => e.id === 'pokemon-1')?.quantity, 2, 'preserves local unsynced new card');
 
   const recoveredPush = await push(1, merged);
@@ -339,7 +339,7 @@ test('item 34 & server compatibility guard: legacy push missing printingId gets 
   const finalCloud = await pull();
   assert.equal(finalCloud.body.data.revision, 2);
   assert.equal(finalCloud.body.data.items.find(e => e.id === 'yugioh-ygoprodeck-10000')?.printingId, '59991');
-  assert.equal(finalCloud.body.data.items.find(e => e.id === 'yugioh-ygoprodeck-10000')?.refJpy, 7777);
+  assert.equal(finalCloud.body.data.items.find(e => e.id === 'yugioh-ygoprodeck-10000')?.refJpy, 8888);
   assert.equal(finalCloud.body.data.items.find(e => e.id === 'pokemon-1')?.quantity, 2);
 
   // Explicit deletion (tombstone) of a card with printingId is still allowed

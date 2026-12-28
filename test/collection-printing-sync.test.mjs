@@ -229,7 +229,7 @@ test('伺服器守門：舊的印刷選擇或沒有選擇時間的不同編號�
 });
 
 // 完整組合表：兩邊各自「沒編號／有編號 59992／有編號 59993」×「沒選過／較早選／較晚選（沒編號＋選過＝明確清掉）」×「哪邊較新」×「金額相同或不同」。
-// 規則只有四條，寫在 owner()：價格永遠跟著勝出的那個印刷，沒編號的金額不會掛到有編號的印刷上，沒沿用的會列出。
+// 規則寫在 owner()：使用者選過的印刷，金額跟著它走，沒編號的金額不會掛上去，沒沿用的會列出；兩邊都沒選過時，編號只是系統補的身分，金額照較新的輸入。
 test('組合表：有無編號 × 有無選擇時間 × 哪邊較新 × 金額相同或不同，合併結果、金額歸屬與提示都符合規則', () => {
   const { CS } = versions.new, t0 = Date.now() - 3600000, iso = n => new Date(t0 + n * 1000).toISOString();
   const states = ['', '59992', '59993'].flatMap(pid => [0, 1, 2].map(at => ({ pid, at })));
@@ -237,7 +237,7 @@ test('組合表：有無編號 × 有無選擇時間 × 哪邊較新 × 金額�
   const owner = (win, lose) => {
     if (win.pid === lose.pid) return win;                         // 編號相同或都沒有：較新的
     if (win.at !== lose.at) return win.at > lose.at ? win : lose; // 比較晚選的（明確清掉也是一種選擇）
-    if (!win.pid || !lose.pid) return win.pid ? win : lose;       // 都沒選過：有編號的那筆和它自己的金額
+    if (!win.pid || !lose.pid) return win.at ? (win.pid ? win : lose) : { ...win, pid: win.pid || lose.pid }; // 都沒選過：補上編號，金額是較新的；同一次選擇只是編號被洗掉：有編號那筆
     return win.at ? win : '待確認';
   };
   const rows = [];
@@ -249,11 +249,12 @@ test('組合表：有無編號 × 有無選擇時間 × 哪邊較新 × 金額�
     assert.deepEqual(CS.mergeSync([b.entry], [a.entry]), merged, `${label}：兩邊對調結果要一樣`);
     assert.deepEqual(CS.mergeSync(merged, [b.entry]), CS.mergeSync([b.entry], merged), label);
     assert.deepEqual(pick(out, 'printingId', 'refJpy', 'cost', 'quantity', 'note', 'wish'), { printingId: (keep === '待確認' ? '' : keep.pid) || undefined, refJpy: from.price, cost: from.cost, quantity: 3, note: '新', wish: true }, label);
-    if (out.printingId) assert.ok([a, b].some(side => side.pid === out.printingId && side.price === out.refJpy), `${label}：金額要是同一個印刷自己的`);
-    // 沒編號的金額沒沿用時，不論它在本機還是雲端、比較新還是比較舊，都要列出
+    if (out.printingAt && out.printingId) assert.ok([a, b].some(side => side.pid === out.printingId && side.price === out.refJpy), `${label}：選過的印刷，金額要是它自己的`);
+    if (!x.at && !y.at && out.printingId) assert.equal(out.refJpy, win.price, `${label}：沒人選過，較新的輸入不可被蓋掉`);
+    // 沒編號的金額遇到選過的印刷而沒沿用時，不論它在本機還是雲端、比較新還是比較舊，都要列出
     for (const [mine, far] of [[a, b], [b, a]]) {
       const listed = CS.droppedPrices([mine.entry], [far.entry], merged).map(row => row.refJpy);
-      for (const side of [a, b]) if (out.printingId && !side.pid && side.price !== out.refJpy) assert.ok(listed.includes(side.price), `${label}：${side.price} 要列出`);
+      for (const side of [a, b]) if (out.printingId && out.printingAt && !side.pid && side.price !== out.refJpy) assert.ok(listed.includes(side.price), `${label}：${side.price} 要列出`);
       if (same) assert.deepEqual(listed, [], `${label}：金額相同不用提示`);
     }
     rows.push(label);
@@ -293,7 +294,7 @@ test('種子 621906 的最短流程：舊前端送出的 50000／900 沒有編�
   assert.deepEqual(a.value(), [0, 1000, 0]);
 });
 
-test('有編號的一台遇到另一台沒編號的金額：不論哪邊較新、有沒有選過，都留自己的，沒編號的列出；金額相同不提示', async () => {
+test('有編號的一台遇到另一台沒編號的金額：使用者選過就留自己的、沒編號的列出；只是系統補的編號就留較新的輸入，不提示', async () => {
   for (const chosen of [true, false]) for (const bNewer of [true, false]) for (const same of [true, false]) {
     const { W, a, b } = await pair(storageOf([legacy({ refJpy: 1000 }), 1])), label = `選過=${chosen} 沒編號較新=${bNewer} 金額相同=${same}`;
     await a.run('resolveCollection()');
@@ -302,8 +303,9 @@ test('有編號的一台遇到另一台沒編號的金額：不論哪邊較新�
     b.edit(YGO, { refJpy: same ? 3000 : 50000, cost: same ? 30 : 900, note: 'b' });
     if (!bNewer) number();
     await b.sync(); assert.equal(await a.sync(), 'ok', label); assert.equal(await b.sync(), 'ok', label);
-    for (const row of [a.meta[YGO], b.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost', 'note'), { printingId: '59992', refJpy: 3000, cost: 30, note: bNewer ? 'b' : 'a' }, label);
-    assert.deepEqual(a.lost(), same ? [] : [[undefined, 50000, 900]], label);
+    const [refJpy, cost] = !chosen && bNewer && !same ? [50000, 900] : [3000, 30];
+    for (const row of [a.meta[YGO], b.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost', 'note'), { printingId: '59992', refJpy, cost, note: bNewer ? 'b' : 'a' }, label);
+    assert.deepEqual(a.lost(), same || !chosen ? [] : [[undefined, 50000, 900]], label);
   }
 });
 
@@ -319,12 +321,15 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
     const start = rnd(2) ? saved(US2, { refJpy: 1 }) : legacy({ refJpy: 1 });
     const { W, a, b } = await pair(storageOf([start, 1], [{ id: 'canon', game: 'onepiece', note: 'signed', cost: 500 }, 3], [{ id: 'phys', game: 'onepiece', region: 'JP', seriesId: 'op01', versionConfirmed: true, versionChecked: true, officialCardNumber: 'OP01-001', numberChecked: true, v: 1 }, 1]), { [YGO]: ygoCard, canon: op, phys: op });
     // owner：價格 → 使用者認定屬於哪些印刷（填的時候那張卡的印刷，或之後帶著這個價格明確選定的印刷）；空的＝沒有編號，不可以自動掛到任何印刷。
-    // 還沒確認印刷時手填的也一樣是空的：只有在同一台帶著它確認成哪個印刷，才算是那個印刷的。
+    // 還沒確認印刷時手填的也一樣是空的：在同一台帶著它確認成哪個印刷，才算是那個印刷的；沒人選過、只是系統補的編號（沒有 printingAt）是同一張卡的身分，也算。
     const devices = [a, b], owner = new Map([[1, new Set(start.printingId ? [start.printingId] : [])]]);
     let serial = 1, choice = null, last = null; const extra = new Map();
     const cards = d => `${d.meta[YGO]?.printingId || '-'}@${d.meta[YGO]?.printingAt?.slice(14, 19) || '-'} ¥${d.meta[YGO]?.refJpy || 0} ${d.meta[YGO]?.note || ''}`;
-    const check = d => { const m = d.meta[YGO], value = m?.refJpy; if (m?.printingId && value && owner.get(value) && !owner.get(value).has(m.printingId)) fail(`價格 ${value} 是替 ${[...owner.get(value)]} 填的，掛到 ${m.printingId}`); };
+    // 只退畫面、不退 store 時，舊畫面送不出 printingAt，雲端分不出編號是使用者選的還是系統補的，金額就跟著較新的那筆：已知限制，所以要退就整包退（old）。這種組只放寬金額歸屬，其他照查。
+    let choiceTimeLost = false;
+    const check = d => { const m = d.meta[YGO], value = m?.refJpy; if (!choiceTimeLost && m?.printingId && value && owner.get(value) && !owner.get(value).has(m.printingId)) fail(`價格 ${value} 是替 ${[...owner.get(value)]} 填的，掛到 ${m.printingId}`); };
     const row = d => JSON.stringify([d.watchlist[YGO], ...['printingId', 'refJpy', 'cost', 'note', 'wish'].map(key => d.meta[YGO][key] || '')]);
+    const fill = d => { const m = d.meta[YGO]; if (m.printingId && !m.printingAt && owner.get(m.refJpy)?.size === 0) owner.get(m.refJpy).add(m.printingId); };
     const claim = d => { const m = d.meta[YGO]; choice = m.printingId; last = row(d); owner.get(m.refJpy)?.add(m.printingId); };
     for (let step = 0; step < 14; step++) {
       const i = rnd(2); let d = devices[i]; const before = row(d), pid = d.meta[YGO].printingId || '';
@@ -335,7 +340,7 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
         const was = [{ ...d.meta[YGO], own: d.run('syncState.dirty') }, { ...W.cloud(YGO), own: true }], logged = W.log.length;
         const status = await d.sync(), m = d.meta[YGO]; if (d.ver === 'new' && status !== 'ok') fail(`新前端同步失敗 ${W.log.slice(-4)}`);
         // 沒編號的金額被有編號的印刷換掉時要列出（只送出、沒有拉回來合併的那種是使用者自己改的，不算）
-        if (d.ver === 'new' && m.printingId && W.log.slice(logged).some(line => line.startsWith('pull'))) for (const old of was) if (old.own && !old.printingId && old.refJpy && old.refJpy !== m.refJpy && !d.lost().some(([, ref]) => ref === old.refJpy)) fail(`沒編號的 ${old.refJpy} 不見了，沒有列出`); }
+        if (d.ver === 'new' && m.printingId && m.printingAt && W.log.slice(logged).some(line => line.startsWith('pull'))) for (const old of was) if (old.own && !old.printingId && old.refJpy && old.refJpy !== m.refJpy && !d.lost().some(([, ref]) => ref === old.refJpy)) fail(`沒編號的 ${old.refJpy} 不見了，沒有列出`); }
       else if (name === 'note') { d.edit(YGO, { note: `n${++serial}` }); }
       else if (name === 'price') { d.edit(YGO, { refJpy: ++serial, refDate: '2026-12-28' }); owner.set(serial, new Set(pid ? [pid] : [])); }
       else if (name === 'wish') { d.box.wall = [{ ...ygoCard, printings: [JP1] }]; d.edit(YGO, { wish: !d.meta[YGO].wish }); d.box.wall = []; }
@@ -343,7 +348,7 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
       else if (name === 'addCard') { const id = `pk-${++serial}`; d.watchlist[id] = 1; d.meta[id] = { id, game: 'pokemon', v: 1 }; d.edit(id, { note: 'x' }); extra.set(id, true); }
       else if (name === 'dropCard') { const id = Object.keys(d.watchlist).find(key => key.startsWith('pk-')); if (id) { W.clock += 1000; delete d.watchlist[id]; delete d.meta[id]; d.run('persistCollection()'); extra.set(id, false); } }
       else if (name === 'reload') devices[i] = d = d.reload();
-      else if (name === 'version') devices[i] = d = d.reload(d.ver === 'new' ? back : 'new');
+      else if (name === 'version') { devices[i] = d = d.reload(d.ver === 'new' ? back : 'new'); choiceTimeLost ||= d.ver === 'rollback'; }
       else if (name === 'switch') { const p = [JP1, US1, US2][rnd(3)]; if (d.switchTo(p) !== false) claim(d); }
       else if (name === 'confirm') { await d.run('resolveCollection()'); if (d.confirm(rnd(2) ? '59992' : '59993')) claim(d); }
       else if (name === 'backup') {
@@ -352,18 +357,19 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
         if (d.meta[YGO].refJpy === serial && (!p || p.id !== pid)) choice = p?.id || '';
       } else await d.run('resolveCollection()');
       if (!['sync', 'resolve', 'reload', 'version'].includes(name) && row(d) !== before) last = row(d);
-      // 日版只有一個印刷：同一台上自動補的編號是唯一答案，不是猜的
-      if (name !== 'sync' && !pid && d.meta[YGO].printingId === JP1.id) owner.get(d.meta[YGO].refJpy)?.add(JP1.id);
+      fill(d);
       trace.push(`${i ? 'b' : 'a'}(${d.ver}) ${name} → ${cards(d)}`);
       if (d.ver === 'new' && name === 'sync') check(d);
     }
     for (const i of [0, 1]) if (devices[i].ver !== 'new') devices[i] = devices[i].reload('new');
-    for (let n = 0; n < 3; n++) for (const d of devices) if (await d.sync() !== 'ok') fail(`收尾同步失敗 ${W.log.slice(-4)}`);
+    for (let n = 0; n < 3; n++) for (const d of devices) { if (await d.sync() !== 'ok') fail(`收尾同步失敗 ${W.log.slice(-4)}`); fill(d); }
     const [x, y] = devices, cloud = W.cloud(YGO), view = row => JSON.stringify(['printingId', 'printingAt', 'region', 'refJpy', 'cost', 'note', 'wish'].map(key => row[key] || ''));
     trace.push(`最後 a ${cards(x)}｜b ${cards(y)}`);
     if (view(x.meta[YGO]) !== view(y.meta[YGO]) || view(x.meta[YGO]) !== view(cloud)) fail(`兩台與雲端不一致\n${view(x.meta[YGO])}\n${view(y.meta[YGO])}\n${view(cloud)}`);
     check(x);
-    if (choice !== null && (x.meta[YGO].printingId || '') !== choice) fail(`最後選的印刷是 ${choice || '待確認'}`);
+    // 改用沒編號的備份後是待確認；但較新的一筆是日版、日版只有一個印刷時，自動補上唯一的編號不算猜（金額歸屬上面照查）
+    const only = choice === '' && x.meta[YGO].printingId === JP1.id && x.meta[YGO].region === 'JP';
+    if (choice !== null && !only && (x.meta[YGO].printingId || '') !== choice) fail(`最後選的印刷是 ${choice || '待確認'}`);
     if (last) { const [quantity, , , , note] = JSON.parse(last); if ((x.meta[YGO].note || '') !== (note || '') || x.watchlist[YGO] !== quantity) fail(`最後一次修改沒有留下 ${last}`); }
     for (const [id, alive] of extra) if (Boolean(x.watchlist[id]) !== alive || Boolean(y.watchlist[id]) !== alive) fail(`${id} 應該${alive ? '在' : '已刪除'}`);
     const op3 = x.meta.phys?.note === 'signed' ? x.meta.phys : x.meta.canon;
@@ -372,15 +378,15 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
   assert.equal(Object.keys(stats).length, 22, `操作種類都要跑到：${JSON.stringify(stats)}`);
 });
 
-test('舊分頁把沒編號的金額拉到這台有編號的卡上：重新載入後換回這台自己的金額，拉下來的列出', async () => {
+test('舊分頁把沒編號的金額拉到這台有編號的卡上：重新載入後，選過的印刷換回自己的金額並列出，只是系統補的編號就留較新的輸入', async () => {
   for (const chosen of [true, false]) {
     const { W, a, b } = await pair(storageOf([legacy({ refJpy: 1000 }), 1])); await a.run('resolveCollection()');
     if (chosen) assert.equal(a.confirm('59992'), true); else { Object.assign(a.meta[YGO], saved(US1)); a.run('resignSync')(YGO); a.run('persistCollection()'); }
     const oldA = a.reload('old'); W.clock += 1000; b.edit(YGO, { refJpy: 50000, cost: 900 }); await b.sync(); await oldA.sync();
     assert.equal(oldA.meta[YGO].refJpy, 50000, '舊前端會直接換掉金額');
     const again = oldA.reload('new'); assert.equal(await again.sync(), 'ok'); await b.sync();
-    for (const row of [again.meta[YGO], b.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost'), { printingId: '59992', refJpy: 1000, cost: undefined }, `選過=${chosen}`);
-    assert.deepEqual(again.lost().map(row => row.slice(1)), [[50000, 900], [50000, 900]].slice(0, again.lost().length), `選過=${chosen}`); assert.ok(again.lost().length);
+    for (const row of [again.meta[YGO], b.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost'), chosen ? { printingId: '59992', refJpy: 1000, cost: undefined } : { printingId: '59992', refJpy: 50000, cost: 900 }, `選過=${chosen}`);
+    assert.deepEqual(again.lost().map(([, ...money]) => money), chosen ? [[50000, 900]] : [], `選過=${chosen}`);
   }
 });
 
@@ -392,4 +398,90 @@ test('兩台都確認同一個印刷、舊分頁都拉過沒編號的金額：�
   const newA = oldA.reload('new'), newB = oldB.reload('new'); for (const d of [newA, newB, newA, c]) assert.equal(await d.sync(), 'ok');
   for (const row of [newA.meta[YGO], newB.meta[YGO], c.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost'), { printingId: '59992', refJpy: 1000, cost: undefined });
   for (const d of [newA, newB]) assert.ok(d.lost().some(([, ref]) => ref === 50000));
+});
+
+test('上線當天：電腦昨天填的 5000／900 已在雲端，手機留著自動編號和舊金額或空白；先開哪一台，兩台和雲端都是 5000／900', async () => {
+  for (const phoneFirst of [true, false]) for (const stale of [{}, { refJpy: 500, cost: 50 }]) for (const pcNumber of [true, false]) {
+    const W = world(), label = `先開${phoneFirst ? '手機' : '電腦'} 手機舊金額=${stale.refJpy || '空白'} 電腦有編號=${pcNumber}`;
+    let phone = W.device('old', storageOf([saved(US1, stale), 1])), pc = W.device('old'); await pc.start(await phone.start()); await pc.sync();
+    if (pcNumber) Object.assign(pc.meta[YGO], { printingId: US1.id });
+    pc.edit(YGO, { refJpy: 5000, cost: 900 }); await pc.sync(); assert.deepEqual(pick(W.cloud(YGO), 'printingId', 'refJpy', 'cost'), { printingId: undefined, refJpy: 5000, cost: 900 }, `${label}：線上版的雲端沒有編號`);
+    phone = phone.reload('new'); pc = pc.reload('new');
+    for (const d of phoneFirst ? [phone, pc, phone] : [pc, phone, pc]) assert.equal(await d.sync(), 'ok', label);
+    for (const row of [phone.meta[YGO], pc.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'printingAt', 'refJpy', 'cost'), { printingId: US1.id, printingAt: undefined, refJpy: 5000, cost: 900 }, label);
+    for (const d of [phone, pc]) assert.deepEqual(d.lost(), [], `${label}：正常的較新取代不用提示`);
+  }
+});
+
+test('剛加入雲端的裝置有自動編號和金額：雲端沒填就補上，雲端填過就照雲端，這台沒用到的金額列出', async () => {
+  for (const cloudPrice of [{}, { refJpy: 5000, cost: 900 }]) {
+    const { W, a } = await pair(storageOf([legacy(cloudPrice), 1])), c = W.device('new', storageOf([saved(US1, { refJpy: 1000, cost: 100 }), 1]));
+    await c.start(a.run('syncState.code')); assert.equal(await c.sync(), 'ok'); await a.sync();
+    const [refJpy, cost] = cloudPrice.refJpy ? [5000, 900] : [1000, 100];
+    for (const row of [a.meta[YGO], c.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost'), { printingId: US1.id, refJpy, cost });
+    assert.deepEqual(c.lost().map(([, ...money]) => money), cloudPrice.refJpy ? [[1000, 100]] : []);
+  }
+});
+
+// 從線上版升級：兩到三台都先跑線上版（271ae2f2，收藏程式和 #322 相同），用它自己的 touchMeta／同步產生資料：本機有編號、雲端沒有。
+// 上線後各台在不同時間重新載入，中間任意離線修改、自動補編號、確認或換印刷。最後一次使用者輸入要留著；只有遇到使用者選過的印刷才可以改成列出，而且一定要列出。
+test('從線上版升級（固定種子）：先後順序任意，最後填的資料不消失、不串價，最後一致', async () => {
+  const rounds = Number(process.env.FUZZ_ROUNDS) || 150, from = Number(process.env.FUZZ_SEED) || 1, stats = {};
+  const make = (id, ...rows) => ({ id, canonicalId: id, game: 'yugioh', nameEn: id, physicalCardIds: [id], printings: rows.map(([pid, region, seriesId, rarity, localCardNumber]) => ({ id: pid, cardId: id, region, seriesId, rarity, localCardNumber })) });
+  const kinds = [
+    make('yugioh-one', ['71', 'US', 'us-series', 'Ultra Rare', 'US-001'], ['72', 'JP', 'jp-series', 'Ultra Rare', 'JP-001']), // 地區、系列就能唯一對上
+    make('yugioh-rarity', ['81', 'US', 'us-series', 'Ultra Rare', 'US-001'], ['82', 'US', 'us-series', 'Secret Rare', 'US-001']), // 只有記得稀有度的那台對得上
+    make('yugioh-many', ['91', 'US', 'us-series', 'Ultra Rare', 'US-001'], ['92', 'US', 'us-series', 'Ultra Rare', 'US-002']) // 沒有編號就對不上
+  ];
+  for (let seed = from; seed < from + rounds; seed++) {
+    let state = seed * 2654435761 >>> 0;
+    const rnd = n => { state = Math.imul(state ^ state >>> 15, 2246822519) + 0x9e3779b9 >>> 0; return ((state ^ state >>> 13) >>> 0) % n; };
+    const card = kinds[rnd(3)], id = card.id, trace = [id], fail = why => assert.fail(`升級 seed ${seed}：${why}\n${trace.join('\n')}`), W = world({ [id]: card });
+    const show = d => { const m = d.meta[id] || {}; return `${m.printingId || '-'}${m.printingAt ? '@' + m.printingAt.slice(14, 19) : ''} ¥${m.refJpy || 0}/${m.cost || 0} ${m.note || ''} ×${d.watchlist[id] || 0}`; };
+    const collect = d => { // 線上版第一次收藏；一半是 #309 之前收藏的，還沒有編號
+      const p = card.printings[rnd(4) ? 0 : 1]; d.box.renderedCards.set(id, { ...card, printings: [p, ...card.printings.filter(q => q !== p)] });
+      W.clock += 1000; d.watchlist[id] = 1; d.run(`touchMeta(${JSON.stringify(id)},true)`); d.box.renderedCards.clear(); if (rnd(2)) delete d.meta[id].printingId; d.run('persistCollection()');
+    };
+    const devices = [W.device('old')]; collect(devices[0]); const code = await devices[0].start();
+    const owner = new Map(), typed = d => owner.set(d.meta[id].refJpy, d.meta[id].printingId || '');
+    const claim = d => { const m = d.meta[id]; if (m.printingId && !m.printingAt && owner.get(m.refJpy) === '') typed(d); }; // 系統補的編號只是同一張卡的身分，金額就算這個印刷的
+    let serial = 0, last = null, choice = null;
+    for (let i = 1 + rnd(2); i > 0; i--) { const d = W.device('old'); if (!rnd(3)) collect(d); await d.start(code); await d.sync(); devices.push(d); }
+    trace.push(`開始 ${devices.map(show).join('｜')}`);
+    const release = 2 + rnd(6), values = d => ({ quantity: d.watchlist[id], refJpy: d.meta[id].refJpy || 0, cost: d.meta[id].cost || 0, note: d.meta[id].note || '' });
+    for (let step = 0; step < 16; step++) {
+      const i = rnd(devices.length); let d = devices[i];
+      const ops = ['price', 'price', 'note', 'quantity', 'sync', 'sync', 'sync', 'resolve'];
+      if (step >= release) ops.push(...(d.ver === 'old' ? ['upgrade', 'upgrade', 'upgrade'] : ['reload', 'confirm', 'switch']));
+      const name = ops[rnd(ops.length)]; stats[`${d.ver}:${name}`] = (stats[`${d.ver}:${name}`] || 0) + 1;
+      if (name === 'price') { d.edit(id, { refJpy: ++serial, refDate: '2026-12-29', cost: serial }); typed(d); }
+      else if (name === 'note') d.edit(id, { note: `n${++serial}` });
+      else if (name === 'quantity') { d.watchlist[id] = 1 + (d.watchlist[id] + rnd(4)) % 5; d.edit(id, {}); }
+      else if (name === 'sync') { const status = await d.sync(); if (d.ver === 'new' && status !== 'ok') fail(`新前端同步失敗 ${W.log.slice(-4)}`); }
+      else if (name === 'resolve') await d.run('resolveCollection()');
+      else if (name === 'upgrade' || name === 'reload') { devices[i] = d = d.reload('new'); if (rnd(2)) await d.run('resolveCollection()'); }
+      else {
+        const p = card.printings[rnd(card.printings.length)]; W.clock += 1000; d.box.picked = { ...card, __printing: p };
+        if (name === 'confirm') { await d.run('resolveCollection()'); if (!d.meta[id].printingUnconfirmed || !d.run(`confirmCollectionPrinting('${id}','${p.id}')`)) { trace.push(`${i} confirm 不需要`); continue; } }
+        else if (d.run(`switchCollectionPrinting('${id}',picked)`) === false) continue;
+        choice = p.id; if (d.meta[id].refJpy) typed(d); // 使用者帶著這個金額選了印刷
+      }
+      if (!['sync', 'resolve', 'upgrade', 'reload'].includes(name)) last = values(d);
+      claim(d);
+      trace.push(`${i}(${d.ver}) ${name} → ${show(d)}`);
+    }
+    for (const i of devices.keys()) if (devices[i].ver === 'old') devices[i] = devices[i].reload('new');
+    for (let n = 0; n < 3; n++) for (const d of devices) { await d.run('resolveCollection()'); claim(d); if (await d.sync() !== 'ok') fail(`收尾同步失敗 ${W.log.slice(-4)}`); claim(d); trace.push(`收尾 ${devices.indexOf(d)} → ${show(d)}`); }
+    trace.push(`最後 ${devices.map(show).join('｜')}｜雲端 ${JSON.stringify(W.cloud(id))}｜列出 ${JSON.stringify(devices.map(d => d.lost()))}`);
+    const end = devices[0].meta[id], got = values(devices[0]), cloud = W.cloud(id);
+    for (const row of [...devices.map(d => ({ ...d.meta[id], quantity: d.watchlist[id] })), cloud]) for (const key of ['printingId', 'printingAt', 'refJpy', 'cost', 'note', 'quantity']) if ((row[key] || 0) !== ((key === 'quantity' ? got.quantity : end[key]) || 0) && !(key === 'printingId' && row === cloud)) fail(`${key} 不一致`);
+    if (choice && end.printingId !== choice) fail(`使用者最後選的印刷是 ${choice}`);
+    if (end.printingId && got.refJpy && owner.get(got.refJpy) !== end.printingId) fail(`金額 ${got.refJpy} 是替 ${owner.get(got.refJpy) || '沒確認的印刷'} 填的，掛到 ${end.printingId}`);
+    if (!last) continue;
+    if (got.note !== last.note || got.quantity !== last.quantity) fail(`最後的張數或備註不見了 ${JSON.stringify(last)}`);
+    if (got.refJpy === last.refJpy && got.cost === last.cost) continue;
+    if (!end.printingAt) fail(`最後填的 ${last.refJpy}/${last.cost} 被蓋掉，沒有人選過印刷`);
+    if (last.refJpy && !devices.some(d => d.lost().some(([, ref, cost]) => ref === last.refJpy && cost === last.cost))) fail(`最後填的 ${last.refJpy}/${last.cost} 沒有沿用，也沒有列出`);
+  }
+  if (rounds >= 150) assert.equal(Object.keys(stats).length, 14, `操作種類都要跑到：${JSON.stringify(stats)}`);
 });

@@ -3633,7 +3633,7 @@ function syncSig(item){
 const syncIso=ms=>new Date(ms).toISOString();
 const syncItem=(item,ms)=>({...item,printingAt:watchlistMeta[item.id]?.printingAt,updatedAt:syncIso(ms)});
 const syncCanon=list=>JSON.stringify(list.map(entry=>JSON.stringify(entry,Object.keys(entry).sort())));
-// 舊前端（還開著的舊分頁、退回舊版）不認得印刷：拉回別台資料或匯入時會只換價格、或把編號洗掉。所以每次存檔都在選過印刷或有編號的卡上留一份 picked（當時的印刷與價格），
+// 舊前端（還開著的舊分頁、退回舊版）不認得印刷：拉回別台資料或匯入時會只換價格、或把編號洗掉。所以每次存檔都在選過印刷的卡上留一份 picked（當時的印刷與價格），
 // 載入時對不上就是舊前端動過：版本（地區、系列）被換掉就連價格整組還原；版本沒變只有價格不同，先記在 oldTabPrices，同步時雲端是同一個印刷、這台又比較新才留著（使用者在舊分頁填的），其他就用回 picked 的價格（可能是舊前端從雲端拉下來的）。
 var oldTabPrices=new Map(); // var：開頁搬舊資料時會比這行先存檔，那時還沒核對，不可以蓋掉 picked
 const PRICE_FIELDS=['refJpy','refDate','cost'],pickFields=(from,keys)=>Object.fromEntries(keys.filter(key=>from[key]).map(key=>[key,from[key]])),priceKey=meta=>JSON.stringify(pickFields(meta,PRICE_FIELDS));
@@ -3642,13 +3642,13 @@ function keepPicked(){
   for(const [id,meta] of Object.entries(watchlistMeta)){
     if(oldTabPrices.has(id)&&oldTabPrices.get(id)===priceKey(meta))continue;
     oldTabPrices.delete(id);
-    if(meta.printingAt||meta.printingId)meta.picked=pickFields(meta,['printingId','region','seriesId',...PRICE_FIELDS]);else delete meta.picked;
+    if(meta.printingAt)meta.picked=pickFields(meta,['printingId','region','seriesId',...PRICE_FIELDS]);else delete meta.picked;
   }
 }
 function restorePicked(){
   const lost=[];oldTabPrices.clear();
   for(const [id,meta] of Object.entries(watchlistMeta)){
-    const picked=meta.picked;if(!picked||!meta.printingAt&&meta.printingId!==picked.printingId)continue; // 沒有選擇時間又換了編號：是使用者在舊分頁換的，照他的
+    const picked=meta.printingAt&&meta.picked;if(!picked)continue;
     const priced=priceKey(meta)!==priceKey(picked),moved=['region','seriesId'].some(key=>(meta[key]||'')!==(picked[key]||''));
     if(moved&&priced)lost.push({...meta,id});
     if(moved||(meta.printingId||'')!==(picked.printingId||'')){

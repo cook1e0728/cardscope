@@ -20,9 +20,9 @@
 - 看到台版實卡後，拿掉版本的 `metadata.officialListing`、把 `data_status` 改成 `verified`，標示就會消失。其他系列要不要照補，等站長看過試點再決定。
 
 **待審、未上線（分支 `fix/collection-printing`，只有本機 commit）：遊戲王收藏記住印刷編號，合併與同步不串價。** 沒有 migration。
-- 每張卡多記 `printingAt`（什麼時候選的印刷）與 `picked`（舊前端動過時拿來核對），合併規則在 `collection-store.js` 的 `mergePrinting`、`moveItem`，伺服器守門在 `providers/auth-sync.mjs`。
-- 沒有編號的參考價與成本不會自動掛到有編號的印刷；沒沿用的金額列在收藏頁，按「知道了」才收起（`droppedPrices`、`cardscope-lost-prices`）。只退前端時舊畫面不會列，這種金額會直接消失。
-- 上線後要退，先只退前端、保留新伺服器；整包 `wrangler rollback` 會讓雲端的編號暫時消失，再升級後由裝置補回。
+- 每張卡多記 `printingAt`（選印刷的時間）與 `picked`（舊前端動過時核對用）。規則在 `collection-store.js` 的 `mergePrinting`、`moveItem`，伺服器守門在 `providers/auth-sync.mjs`。
+- 使用者選過的印刷只用自己的金額，沒沿用的列在收藏頁（`droppedPrices`）。系統自動補的編號不算選擇，金額照較新的輸入。
+- **要退就整包 `wrangler rollback`**，雲端編號再升級後由裝置補回。不要只退前端：選過印刷的收藏會停止上傳。重上的版本一定要含第七輪修法。
 
 **待上線（分支 `cook1e0728/opt-v2-f2-cls`）：目錄慢或失敗時，畫面不跳、選擇不被蓋掉。** 只有前端，沒有 migration，KV 不用清；退回就是退 Worker。
 - 要靠目錄決定系列的遊戲頁會一直等目錄，不再 10 秒後先切成全部卡片。等待的狀態在 `navigation-state.js` 的 `waiting`；等待中導覽、搜尋、開卡、換版本都以使用者為準。之後加新的導覽入口要用 `busy()` 判斷，不要直接看 `restoring`。
