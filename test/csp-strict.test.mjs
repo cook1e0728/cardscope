@@ -369,6 +369,7 @@ test('放大視窗關閉、重開或換卡後，舊圖的延遲 onload／onerror
     $: id => (id === 'cardZoom' ? zoom : null),
     t: (key, vars) => (vars ? String(key).replace(/\{(\w+)\}/g, (_, k) => String(vars[k])) : key),
     e: v => String(v ?? ''),
+    rn: r => r,
     setZoomModalInert() {},
     announceLive() {},
     triggerLightBuzz() {},
