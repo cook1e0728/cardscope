@@ -1355,6 +1355,56 @@ function cardFallbackItems(card,selectedPrinting,urls){
   }).filter(Boolean);
 }
 
+// 詳細頁補圖候選：僅在寶可夢台版主圖載入失敗（例如官網維護 503）時，從同張卡的 card.images 挑出合規日版圖作備援；
+// 維持所選印刷主圖優先，不放寬來源與版本限制，不把其他語言、其他印刷或不同卡混進候選。
+const POKEMON_JP_FALLBACK_SOURCES=new Set(['pokemon-card-official-jp','tcgdex','tcgplayer']);
+function detailImageFallbackCandidates(card,selectedPrinting){
+  if(!card||cardGameId(card)!=='pokemon')return [];
+  const ownRegion=String(selectedPrinting?.region||card.region||'').trim().toUpperCase();
+  if(ownRegion!=='TW')return [];
+  if(!Array.isArray(card.images)||!card.images.length)return [];
+  const sameCardIds=new Set([card.id,selectedPrinting?.cardId,...(Array.isArray(card.physicalCardIds)?card.physicalCardIds:[])].filter(v=>v!=null&&v!=='').map(String));
+  const canonicalId=card.canonicalId!=null&&card.canonicalId!==''?String(card.canonicalId):'';
+  const selectedPrintingId=selectedPrinting?.id!=null&&selectedPrinting.id!==''?String(selectedPrinting.id):'';
+  const selectedVariant=String(selectedPrinting?.metadata?.variantKey||'').trim();
+  const show=url=>typeof displayImageUrl==='function'?displayImageUrl(url):url;
+  const out=[],now=Date.now();
+  for(const item of card.images){
+    if(!item||typeof item!=='object')continue;
+    if(item.imageRehostRequired===true)continue;
+    const rights=String(item.imageRightsStatus||'not-provided').trim().toLowerCase();
+    const licensedRights=rights==='licensed'||rights==='partner-provided'||rights==='user-provided';
+    if(!licensedRights&&rights!=='not-provided')continue;
+    if(item.imageLicenseExpiresAt&&!(Date.parse(String(item.imageLicenseExpiresAt))>now))continue;
+    const rawUrl=typeof item.imageUrl==='string'?item.imageUrl.trim():'';
+    if(!rawUrl||!/^https:\/\//i.test(rawUrl))continue;
+    const source=String(item.source||item.imageSource||'').trim().toLowerCase();
+    if(source==='yuyutei')continue;
+    if(source){
+      if(!licensedRights&&!POKEMON_JP_FALLBACK_SOURCES.has(source))continue;
+    }else if(!licensedRights&&!/^https:\/\/(?:www\.pokemon-card\.com\/|assets\.tcgdex\.net\/ja\/)/i.test(rawUrl)){
+      continue;
+    }
+    if(item.cardId!=null&&item.cardId!==''&&sameCardIds.size&&!sameCardIds.has(String(item.cardId)))continue;
+    if(item.canonicalId!=null&&item.canonicalId!==''&&canonicalId&&String(item.canonicalId)!==canonicalId)continue;
+    const itemPrintingId=item.printingId??item.printing_id;
+    if(itemPrintingId!=null&&itemPrintingId!==''&&selectedPrintingId&&String(itemPrintingId)!==selectedPrintingId)continue;
+    const itemVariant=String(item.variantKey??item.metadata?.variantKey??'').trim();
+    if(itemVariant&&selectedVariant&&itemVariant!==selectedVariant)continue;
+    const itemRegion=String(item.region||'').trim().toUpperCase();
+    if(itemRegion&&itemRegion!=='JP')continue;
+    const itemLang=String(item.language||'').trim().toLowerCase();
+    if(itemLang&&!itemLang.startsWith('ja'))continue;
+    if(cardImageRegionFromRecord(item,rawUrl)!=='JP')continue;
+    for(const candidate of [providerHighResolutionSource(rawUrl),rawUrl]){
+      if(!candidate)continue;
+      const d=show(candidate);
+      if(d&&!out.includes(d))out.push(d);
+    }
+  }
+  return out;
+}
+
 function cardZoomSourcesFromElement(tilt){
   if(!tilt)return[];
   if(tilt.dataset.cardZoomSources){
@@ -2261,7 +2311,8 @@ openCard=async function(id,options={}){
     const factsListHtml=`<dl class="card-identity">${hideZhPending||(zhPart.name&&!zhPart.note&&!["derived-same-name","derived-cross-series"].includes(c.metadata?.nameZhBasis))?"":`<div><dt>${t('中文名')}</dt><dd>${e(zhName)}${zhPart.note?` <small class="meta" title="${e(t('台版來源在名稱後附加的標記'))}">${e(zhPart.note)}</small>`:''}${c.nameZh&&['derived-same-name','derived-cross-series'].includes(c.metadata?.nameZhBasis)?` <small class="meta" title="${e(c.metadata.nameZhBasis==='derived-cross-series'?t('台版未收錄這張卡；中文名沿用其他系列同日文名卡片的台版官方名稱'):t('台版未收錄這張卡；中文名沿用同系列同日文名卡片的台版官方名稱'))}">${t('參考同名譯名')}</small>`:''}</dd></div>`}<div><dt>${t('卡號')}</dt><dd>${detailNumber(c,selectedPrinting)}${listingNote(c)}</dd></div><div><dt>${t('稀有度')}</dt><dd>${rarities}${ps.filter(p=>p.metadata?.rarityBeforeOfficial?.rarity&&p.rarity).map(p=>` <small class="meta" title="${e(t('依日本官方卡片資料修正；原資料來源標為 {rarity}',{rarity:p.metadata.rarityBeforeOfficial.rarity}))}">${e(t('{region}依官方修正（原資料為 {rarity}）',{region:rn(p.region,c.game),rarity:p.metadata.rarityBeforeOfficial.rarity}))}</small>`).join('')}</dd></div>${cardMetadataRows(c)}</dl>`;
     const morePanelHtml=`<details class="dpanel dpanel-more"><summary>${t('版本與資料來源')}</summary><div class="dpanel-more-body">${factsListHtml}<div class="dpanel-more-versions"><h4 class="dpanel-sub-title">${t('收錄版本')}</h4>${tipMarkup(t('收錄版本的顯示規則'),t('每個版本分別標示語言、卡號與稀有度；沒有日版時依序顯示台版、美版、韓版或其他版本。'))}<div class="version-list">${versions||`<div class="state">${t('版本待補')}</div>`}</div></div>${detailInfoMeta(c,ps,selectedPrinting)}${officialRulesLink(c,selectedPrinting)}</div></details>`;
     const keepScroll=options.keepPosition?{box:box.scrollTop||0,visual:box.querySelector('.detail-visual')?.scrollTop||0,related:box.querySelector('.detail-related')?.scrollTop||0}:null;
-    const imageOptions={...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,region:viewingRegion,game:gid||'',fallbacks:cardFallbackItems(c,selectedPrinting,[...detailImageSources,...(c.fallbackImageUrls||[])])};
+    const detailExtraFallbacks=!standIn&&detailImageUrl?detailImageFallbackCandidates(c,selectedPrinting):[];
+    const imageOptions={...watermarkOptions,rgb:cardRgbLetter(c),otherVersionLabel:standInLabel,region:viewingRegion,game:gid||'',fallbacks:cardFallbackItems(c,selectedPrinting,[...detailImageSources,...(c.fallbackImageUrls||[]),...detailExtraFallbacks])};
     const thumbFrom=versionThumbState(box);box.removeAttribute('aria-busy');box.innerHTML=`${detailCrumbs}<div class="detail detail-flow" data-ip="${e(gid)}"><div class="detail-visual"><div class="detail-visual-stage"><div class="detail-art tilt-card" ${artAttrs}><div class="tilt-card-surface">${resilientImage(standIn?'':detailImageUrl,wallName(c),t('這張卡尚未收錄可公開顯示的圖片'),imageOptions)}<span class="tilt-shine" aria-hidden="true"></span></div>${detailImageUrl?`<span class="sr-only"> ${e(t('點擊放大卡圖；移動游標可傾斜查看'))}</span>`:''}</div></div><div class="detail-position">${detailImageUrl?`<small class="meta detail-zoom-hint">${t('點擊卡圖可放大')}</small>`:`<small class="meta">${t('圖片來源待補')}</small>`}${cardImageNote(standIn?'':detailImageUrl,imageOptions)}</div>${versionChips}${standIn?`<p class="detail-standin" role="status">${e(t('{region}卡圖還沒收錄，先顯示{from}的圖。',{region:rn(selectedPrinting.region,c.game),from:rn(standInFrom.region,c.game)}))}</p>`:''}<div class="detail-actions"><div class="detail-collect" data-detail-collect="${e(collectKey)}" role="group" aria-label="${e(t('我的收藏'))}"></div>${copyText?`<button type="button" class="detail-copy-btn" data-detail-copy="${e(copyText)}">${t('複製卡名／卡號')}</button>`:''}</div><p class="detail-ip">${e(c.game?.nameZh?t(c.game.nameZh):G(c.game).nameZh?t(G(c.game).nameZh):c.game)}</p></div><div class="detail-flow-main"><div class="detail-head"><div class="detail-title-row"><h2>${e(wallName(c))}</h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle" aria-pressed="false"></button></div>${subname?`<div class="detail-subname">${e(subname)}</div>`:''}</div>${detailKeyFacts(c,selectedPrinting)}<section class="detail-price-section" id="detailPrice" aria-labelledby="detailPriceTitle"><div class="detail-headline-box"><h3 class="detail-section-title sr-only" id="detailPriceTitle" tabindex="-1">${t('價格')}</h3><div class="detail-headline-price" data-price-headline aria-busy="true">${detailHeadlineMarkup({loading:true})}</div></div>${detailQuickShopsMarkup(c,viewingRegion,collectKey)}<div data-price-body aria-busy="true"><p class="state" role="status">${t('正在讀取價格…')}</p></div></section>${otherVersionsMarkup(selectedPrinting,name(c))}${cardTextBlock(c)}${morePanelHtml}</div></div>`;
     detailCard=c;renderedCards.set(collectKey,c);syncModalBgArt(standIn?'':detailImageUrl);activateDetailInteractions();renderDetailCollect();mountOtherVersions(box,stale);
     let shop=null,repaintHeadline=null,pricesFailed=false;const pricesFail=()=>{pricesFailed=true;repaintHeadline?.()};

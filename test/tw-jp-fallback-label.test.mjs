@@ -9,6 +9,7 @@ import {
   collectSiblingFallbacks,
   imageRegion
 } from '../providers/catalog-core.mjs';
+import { createReadApi } from '../providers/read-api.mjs';
 import { LOCALES, readLocale } from '../scripts/i18n-keys.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -433,4 +434,117 @@ test('五語文案：暫用日版卡圖與提示文字五個語系皆齊全、�
     assert.equal(note?.textContent, expectedLabels[lang], `${lang} 標示文字不符`);
     assert.ok(note?.title.includes(dict['日版']), `${lang} 提示文字應包含該語系的日版名稱`);
   }
+});
+
+test('詳細頁 detailImageFallbackCandidates：真實 Worker get_card_detail 回應（日版圖只在 card.images）可補入日版備援且維持所選印刷優先與來源／版本／不同卡限制', async () => {
+  const { sandbox } = createRuntimeHarness();
+  const games = [{ id: 'pokemon', nameZh: '寶可夢', nameEn: 'Pokémon' }];
+  const series = [{ id: 'pokemon-fixture', game: 'pokemon', officialCode: 'MOCK', nameZh: '測試系列' }];
+  const primary = 'https://asia.pokemon-card.com/tw/policy-embedded.svg';
+  const jpBackup = 'https://www.pokemon-card.com/policy-embedded.svg';
+  const blockedJp = 'https://www.pokemon-card.com/unlisted-jp.svg';
+  const id = 'pokemon-policy-embedded';
+  const twCard = {
+    id,
+    canonicalId: id,
+    game: 'pokemon',
+    seriesId: 'pokemon-fixture',
+    officialCardNumber: '001',
+    rarity: 'C',
+    nameEn: 'Pikachu policy-embedded',
+    nameZh: '皮卡丘 policy-embedded',
+    printings: [{
+      id: `${id}-p`,
+      cardId: id,
+      region: 'TW',
+      language: 'zh-TW',
+      seriesId: 'pokemon-fixture',
+      localSetCode: 'MOCK',
+      localCardNumber: '001',
+      rarity: 'C',
+      imageUrl: primary,
+      source: 'pokemon-tw-official',
+      imageRightsStatus: 'not-provided'
+    }],
+    images: [
+      { imageUrl: primary, language: 'zh-TW', source: 'pokemon-tw-official', imageRightsStatus: 'not-provided', isPrimary: true },
+      { imageUrl: blockedJp, language: 'ja-JP', source: 'unlisted-source', imageRightsStatus: 'not-provided', isPrimary: false },
+      { imageUrl: jpBackup, language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided', isPrimary: true }
+    ]
+  };
+  const api = createReadApi({
+    env: { SUPABASE_URL: 'https://db.fixture.invalid', SUPABASE_SERVICE_KEY: 'mock-key' },
+    fetchFn: async (url, init) => {
+      if (new URL(url).pathname.endsWith('/rpc/get_card_detail')) {
+        assert.equal(JSON.parse(init.body).p_id, id);
+        return Response.json({ games, series, cards: [twCard] });
+      }
+      return Response.json([]);
+    }
+  });
+  const detailUrl = new URL(`https://cardseek.fixture.invalid/api/cards/${id}`);
+  const resp = await api.handle('card-detail', new Request(detailUrl), detailUrl, { waitUntil() {} }, {});
+  assert.equal(resp.status, 200);
+  const { data } = await resp.json();
+  assert.equal(data.fallbackImageUrls, undefined);
+  assert.equal(data.images.find(img => img.source === 'unlisted-source')?.imageUrl, null, '未授權來源應由 Worker 先清掉 imageUrl');
+
+  const selected = data.printings[0];
+  const primarySources = Array.from(sandbox.cardImageSourceCandidates(data, selected));
+  assert.deepEqual(primarySources, [primary], '所選台版印刷維持主圖第一順位');
+  const extra = Array.from(sandbox.detailImageFallbackCandidates(data, selected));
+  assert.deepEqual(extra, [jpBackup], '僅納入合規同卡日版圖，不納入被清掉的未授權來源');
+
+  const fallbackItems = sandbox.cardFallbackItems(data, selected, [...primarySources, ...extra]);
+  const html = sandbox.resilientImage(primarySources[0], '皮卡丘', '圖片待補', { region: 'TW', game: 'pokemon', fallbacks: fallbackItems });
+  assert.match(html, new RegExp(`src="${primary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
+  assert.match(html, /data-fallbacks="\[\{&quot;url&quot;:&quot;https:\/\/www\.pokemon-card\.com\/policy-embedded\.svg&quot;,&quot;region&quot;:&quot;JP&quot;\}\]"/);
+
+  // 嚴格隔離：不得把其他語言、其他印刷、不同卡、不合規來源／過期授權／需轉存、非台版或非寶可夢遊戲混成候選
+  const guardedCard = {
+    id: 'pokemon-tw-guard',
+    canonicalId: 'canon-1',
+    game: 'pokemon',
+    region: 'TW',
+    physicalCardIds: ['pokemon-tw-guard', 'pokemon-jp-guard'],
+    printings: [{ id: 'print-tw-1', cardId: 'pokemon-tw-guard', region: 'TW', language: 'zh-TW', imageUrl: primary, metadata: { variantKey: 'normal' } }],
+    images: [
+      { imageUrl: 'https://assets.tcgdex.net/en/sv1/1/low.webp', language: 'en-US', source: 'tcgdex', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://assets.tcgdex.net/ko/sv1/1/low.webp', language: 'ko-KR', source: 'tcgdex', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/fr.jpg', language: 'fr-FR', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/other-card.jpg', cardId: 'pokemon-other-999', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/other-canon.jpg', canonicalId: 'canon-other', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/other-printing.jpg', printingId: 'print-tw-2', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/other-variant.jpg', variantKey: 'alt-1', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/not-displayable.jpg', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-displayable' },
+      { imageUrl: 'https://www.pokemon-card.com/rehost.jpg', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRehostRequired: true, imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/expired.jpg', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'licensed', imageLicenseExpiresAt: '2020-01-01T00:00:00Z' },
+      { imageUrl: 'https://yuyu-tei.jp/card.jpg', language: 'ja-JP', source: 'yuyutei', imageRightsStatus: 'licensed' },
+      { imageUrl: 'https://www.pokemon-card.com/unlisted.jpg', language: 'ja-JP', source: 'unlisted-source', imageRightsStatus: 'not-provided' },
+      { imageUrl: null, url: 'https://www.pokemon-card.com/nulled.jpg', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' },
+      { imageUrl: 'https://www.pokemon-card.com/same-card-jp.jpg', cardId: 'pokemon-jp-guard', canonicalId: 'canon-1', language: 'ja-JP', source: 'pokemon-card-official-jp', imageRightsStatus: 'not-provided' }
+    ]
+  };
+  assert.deepEqual(
+    Array.from(sandbox.detailImageFallbackCandidates(guardedCard, guardedCard.printings[0])),
+    ['https://www.pokemon-card.com/same-card-jp.jpg']
+  );
+
+  // 非台版印刷與其他遊戲（遊戲王、航海王）不走這條詳細頁台→日補圖
+  assert.deepEqual(
+    Array.from(sandbox.detailImageFallbackCandidates(guardedCard, { ...guardedCard.printings[0], region: 'JP', language: 'ja-JP' })),
+    []
+  );
+  assert.deepEqual(
+    Array.from(sandbox.detailImageFallbackCandidates({ ...guardedCard, game: 'yugioh' }, guardedCard.printings[0])),
+    []
+  );
+  assert.deepEqual(
+    Array.from(sandbox.detailImageFallbackCandidates({ ...guardedCard, game: 'onepiece' }, guardedCard.printings[0])),
+    []
+  );
+
+  // 確認 openCard 只在非 standIn 且有主圖時把 detailImageFallbackCandidates 併入 fallbacks，不改動放大來源
+  assert.match(uiSource, /const detailExtraFallbacks=!standIn&&detailImageUrl\?detailImageFallbackCandidates\(c,selectedPrinting\):\[\];/);
+  assert.match(uiSource, /fallbacks:cardFallbackItems\(c,selectedPrinting,\[\.\.\.detailImageSources,\.\.\.\(c\.fallbackImageUrls\|\|\[\]\),\.\.\.detailExtraFallbacks\]\)/);
 });
