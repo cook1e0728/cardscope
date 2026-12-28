@@ -1,9 +1,12 @@
 # Agent 接力棒（Claude Code ↔ Antigravity）
 
 > 這是「目前正在做的事」的短版狀態，隨時覆寫，不累積歷史。長期決策看 `PRODUCT_PLAN.md`，歷史紀錄看 `BATON_HISTORY.md`（更早的看 `HANDOFF.md`）。每節上線並驗證後，整節搬到 `docs/BATON_HISTORY.md`。
-> 上次更新：2026-12-28（台灣）｜更新者：Claude Code
+> 上次更新：2026-12-29（台灣）｜更新者：Claude Code
 
 ## 從這裡接手（2026-12-22）
+
+**待審查，未合併、未套用（2026-12-29，分支 `perf/db-efficiency-4b`）：價格快照讀版本變快、漲跌榜補回提早篩選。** 估每天省 14～18 秒，內容不變。步驟、退回與實測在 `docs/evidence/db-efficiency-4b-20261229/README.md`。
+- 兩支主庫 migration 加一處 `providers/price-snapshot.mjs`，不用部署 Worker。第四批 A（`cook1e0728/db-perf-4a-health-kv`）仍停放。
 
 **⚠ 已退回，修好前不要從 main 部署（2026-12-28 08:51，PR #320，main 271ae2f2）：目錄慢或失敗時畫面不跳、選擇不被蓋掉。** 08:28 上線 `75cb1c0a-d207-4b31-a20a-2ba7cf3cda14`，08:51 退回 `63acc7f2-e1ea-4346-a38d-1997e3865465`。程式還在 main，**直接部署會把問題帶回正式站**：先修好，或先 `git revert -m 1 271ae2f2`。
 - 原因：1440 寬、目錄延遲 6 秒時，在全部卡片搜尋再按一次上一頁，測試用的 WebKit 分頁會崩潰（同條件新版 5／5、舊版 0／5；舊版這時搜尋會被蓋掉，走的路不同）。真 Safari 沒測。
@@ -36,7 +39,7 @@
 - 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
 
 **剛上線（2026-12-27 22:45，PR #307，main 0d1b065）：資料庫效率第三批，回傳內容不變。** Worker `9925898e-12f5-4486-a56e-01993d7422ee`。**只退這批的畫面用** `npx wrangler rollback 6abe19fc-34b6-4b32-b946-a98e75696ce5`。要退資料庫，**先退 #309 的第二庫那支，再退這批的**。實測、步驟與沒確認到的在 `docs/evidence/db-efficiency-3-20261226/README.md`。
-- 還沒量滿一天。漲跌榜冷讀比推估慢（實測 3.7～4.6 秒，推估 0.6～0.8），有沒有到四分之一要量完再說。
+- 滿一天的結果（12-28 23:19）：主庫 594 秒，扣掉一次性約 275～278 秒，是原本 900 的約 31%，沒到四分之一。漲跌榜閒置後第一次查詢比推估慢（實測 3.7～4.6 秒，推估 0.6～0.8；硬碟讀取是 0）。
 - 每小時 :24～:27、:38～:43 和 23:37 之後不寫庫、不部署。手動重整參考價一律用 `select public.price_reference_refresh()`。
 
 **剛上線（2026-12-25 23:53，PR #300＋#301，main b21e9ab）：收藏頁「管理」選單不再被切掉、日版遊戲王稀有度高低、讀屏名稱。** Worker `c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`。**退回用** `npx wrangler rollback af61e076-6b57-4a73-a8b6-5fc588229565`，沒有 migration、沒有改資料，KV 不用清。
