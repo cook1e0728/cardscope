@@ -548,3 +548,80 @@ test('詳細頁 detailImageFallbackCandidates：真實 Worker get_card_detail �
   assert.match(uiSource, /const detailExtraFallbacks=!standIn&&detailImageUrl\?detailImageFallbackCandidates\(c,selectedPrinting\):\[\];/);
   assert.match(uiSource, /fallbacks:cardFallbackItems\(c,selectedPrinting,\[\.\.\.detailImageSources,\.\.\.\(c\.fallbackImageUrls\|\|\[\]\),\.\.\.detailExtraFallbacks\]\)/);
 });
+
+test('慢網預覽：詳細資料還沒回來時，日版圖一出現就有標示，換回台版圖或缺圖就收掉', () => {
+  const { sandbox, timers, fail, load } = createRuntimeHarness();
+  Object.assign(sandbox, { wallPrinting: () => null, wallName: c => c.nameZh, image: c => c.imageUrl, cardRgbLetter: () => '', cardNumberLabel: () => '001', cardRarityMarkup: () => 'C', cardWatermarkOptions: () => ({}) });
+  vm.runInContext(uiSource.slice(uiSource.indexOf('function detailPreviewMarkup'), uiSource.indexOf('const detailPainted=')), sandbox);
+  const jp = 'https://www.pokemon-card.com/jp.jpg';
+  const card = { id: 'tw-1', game: 'pokemon', region: 'TW', nameZh: '皮卡丘', imageUrl: 'https://asia.pokemon-card.com/tw/1.png', printings: [], fallbackImageUrls: [jp], fallbackImageRegions: ['JP'] };
+  const html = sandbox.detailPreviewMarkup(card);
+  const position = html.match(/<div class="detail-position">(.*?)<\/div>/);
+  assert.ok(position, '預覽要有放標示的位置');
+  assert.equal(position[1], '', '台版圖還沒失敗前不先標示');
+
+  const visual = makeNode('div', { className: 'detail-visual' }), pos = makeNode('div', { className: 'detail-position' });
+  const img = makeNode('img', { dataset: { imgError: 'card', imgRegion: 'TW', imgGame: 'pokemon', fallbacks: JSON.stringify([{ url: jp, region: 'JP' }]) } });
+  img.src = card.imageUrl;
+  visual.append(img, makeNode('span'), pos);
+  fail(img); timers.pop()[0](); fail(img);
+  assert.equal(img.style.visibility, 'hidden', '日版圖載完前不露出');
+  load(img);
+  assert.equal(pos.querySelector('.card-lang-note')?.textContent, '暫用日版卡圖');
+  fail(img);
+  assert.equal(pos.querySelector('.card-lang-note'), null);
+
+  // 唯一的圖就是日版（台版沒有自己的圖）：一開始就標；地區欄寫 TW 也以日版官方網址為準
+  const only = sandbox.detailPreviewMarkup({ ...card, imageUrl: jp, printings: [{ region: 'TW', imageUrl: jp }], fallbackImageUrls: [] });
+  assert.match(only, /<div class="detail-position"><span class="badge card-lang-note"[^>]*>暫用日版卡圖<\/span>/);
+  assert.match(only, /data-fallback-region="JP"/);
+  // 日版卡看日版圖不標
+  assert.doesNotMatch(sandbox.detailPreviewMarkup({ ...card, region: 'JP', imageUrl: jp, fallbackImageUrls: [] }), /card-lang-note|data-fallback-region/);
+});
+
+test('放大視窗：換成日版圖才標示，換卡、換回台版圖、全部失敗都收掉，五語都有', async () => {
+  const tw = 'https://asia.pokemon-card.com/tw/1.png', jp = 'https://www.pokemon-card.com/jp.jpg', ok = 'https://asia.pokemon-card.com/tw/2.png';
+  for (const lang of LOCALES) {
+    const { sandbox } = createRuntimeHarness(await readLocale(lang));
+    const parts = new Map();
+    const zoom = makeNode('div');
+    zoom.style.removeProperty = () => {};
+    zoom.classList.toggle = () => {};
+    zoom.setAttribute = zoom.addEventListener = () => {};
+    zoom.querySelectorAll = () => [];
+    zoom.querySelector = sel => {
+      if (sel === '[data-zoom-note]' && !/data-zoom-note/.test(zoom.innerHTML)) return null;
+      if (!parts.has(sel)) { const node = makeNode('div'); node.addEventListener = () => {}; node.classList.toggle = () => {}; node.complete = false; node.hidden = sel === '[data-zoom-note]'; parts.set(sel, node); }
+      return parts.get(sel);
+    };
+    const rows = [{ id: 'a' }, { id: 'b' }];
+    Object.assign(sandbox, {
+      $: () => zoom, window: { installDialogFocus() {} }, setZoomModalInert() {}, announceLive() {}, triggerLightBuzz() {}, mobileMotionAllowed: () => false,
+      wrapCardIndex: (i, d, n) => (i + d + n) % n,
+      closeCardZoom() {},
+      zoomItemFromCard: row => (row.id === 'a' ? { alt: 'a', sources: [tw, jp], jpSources: [jp] } : { alt: 'b', sources: [ok], jpSources: [] })
+    });
+    vm.runInContext(uiSource.slice(uiSource.indexOf('function openCardZoom('), uiSource.indexOf('function activateDetailInteractions')), sandbox);
+    sandbox.openCardZoom([tw, jp], '皮卡丘', { jpSources: [jp], list: { items: rows, index: 0 } });
+    const img = parts.get('.card-zoom-image'), note = parts.get('[data-zoom-note]');
+    assert.ok(note, `${lang} 放大視窗要有標示`);
+    const text = zoom.innerHTML.match(/data-zoom-note hidden>([^<]*)</)[1];
+    assert.equal(text, { 'zh-TW': '暫用日版卡圖', 'zh-CN': '暂用日版卡图', en: 'Using Japanese artwork', ja: '日本版の画像を仮表示', ko: '일본판 이미지 임시 사용' }[lang]);
+    const state = () => [img.src, note.hidden, img.style.visibility];
+    assert.deepEqual(state(), [tw, true, '']);
+    img.onerror();
+    assert.deepEqual(state(), [jp, true, 'hidden'], '日版圖載完前不露出');
+    img.onload();
+    assert.deepEqual(state(), [jp, false, '']);
+    zoom.onkeydown({ key: 'ArrowRight', preventDefault() {} });
+    assert.deepEqual(state(), [ok, true, 'hidden'], '新圖到之前不留著沒標示的日版圖');
+    img.onload();
+    assert.deepEqual(state(), [ok, true, '']);
+    zoom.onkeydown({ key: 'ArrowLeft', preventDefault() {} });
+    img.onerror(); img.onload();
+    assert.deepEqual(state(), [jp, false, '']);
+    zoom.onkeydown({ key: 'ArrowLeft', preventDefault() {} });
+    img.onerror();
+    assert.deepEqual([img.hidden, note.hidden], [true, true], '缺圖不留標示');
+  }
+});

@@ -4046,6 +4046,15 @@ html.look-clean[data-cs-paused] body[data-view] .hero-art{
   outline-offset:2px;
 }
 
+.card-zoom-note{
+  flex-basis:100%;
+  margin:0;
+  text-align:center;
+  font-size:13px;
+  font-weight:600;
+  color:var(--bv-page);
+}
+
 .card-zoom-tip{
   display:none;
   flex-basis:100%;
