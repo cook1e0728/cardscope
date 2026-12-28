@@ -626,3 +626,279 @@ test('round-trip: pre-change data -> new read/write/sync -> rollback UI with com
   assert.equal(phoneReloaded.watchlistMeta['ygo-10000'].refJpy, 8888);
 });
 
+// 7. 阻擋點 #1：整份推送省略雲端既有活卡（無墓碑）不可刪除雲端卡片；明確帶墓碑才刪除。
+test('blocker #1: omitting cloud live entries without tombstones (e.g. items: []) cannot delete cloud cards; explicit tombstones still delete', async () => {
+  const rows = new Map();
+  const ctrl = createAuthSyncController({
+    getEnv: () => ({ SUPABASE2_URL: 'https://ip2.example.test', SUPABASE2_SERVICE_KEY: 'svc-key' }),
+    now: () => Date.now(),
+    supabaseFetch: async (path, opts = {}) => {
+      const url = new URL(path, 'https://ip2.example.test');
+      const hash = (url.searchParams.get('sync_key_hash') || '').replace(/^eq\./, '');
+      const method = opts.method || 'GET';
+      const body = opts.body ? JSON.parse(opts.body) : null;
+      if (method === 'GET') return rows.has(hash) ? [structuredClone(rows.get(hash))] : [];
+      if (method === 'POST') {
+        if (rows.has(body.sync_key_hash)) throw new Error('SUPABASE_409');
+        rows.set(body.sync_key_hash, { items: structuredClone(body.items), revision: body.revision, updated_at: body.updated_at });
+        return [];
+      }
+      if (method === 'PATCH') {
+        const expected = Number((url.searchParams.get('revision') || '').replace(/^eq\./, ''));
+        const row = rows.get(hash);
+        if (!row || row.revision !== expected) return [];
+        row.items = structuredClone(body.items);
+        row.revision = body.revision;
+        row.updated_at = body.updated_at;
+        return [{ revision: row.revision }];
+      }
+      if (method === 'DELETE') { rows.delete(hash); return []; }
+      return [];
+    }
+  });
+
+  // Case A: Cloud has a Yu-Gi-Oh card with printingId + a plain card -> pushing items: [] at valid revision 1 MUST be blocked with 422
+  const codeA = CS.generateSyncCode();
+  const pushA = (revision, items) => ctrl.handleSync({ action: 'push', readBody: async () => ({ code: codeA, revision, items }) });
+  const pullA = () => ctrl.handleSync({ action: 'pull', readBody: async () => ({ code: codeA }) });
+
+  const seedA = await pushA(0, [
+    {
+      id: 'yugioh-ygoprodeck-10000', canonicalId: 'yugioh-ygoprodeck-10000', favorite: false, quantity: 1,
+      condition: '', finish: '', note: '原卡', game: 'yugioh', region: 'JP', seriesId: 'igas',
+      printingId: '59991', refJpy: 7777, refDate: '2026-12-27', cost: 444, updatedAt: T(1)
+    },
+    {
+      id: 'pokemon-1', canonicalId: 'pokemon-1', favorite: false, quantity: 2,
+      condition: '', finish: '', note: '寶可夢', updatedAt: T(1)
+    }
+  ]);
+  assert.equal(seedA.status, 200);
+  assert.equal(seedA.body.data.revision, 1);
+
+  const emptyPushA = await pushA(1, []);
+  assert.equal(emptyPushA.status, 422, 'omitting printingId card with items: [] must return 422');
+  assert.equal(emptyPushA.body.code, 'SYNC_PRINTING_CONFLICT');
+  const afterEmptyA = await pullA();
+  assert.equal(afterEmptyA.body.data.revision, 1, 'revision unchanged after blocked empty push');
+  assert.equal(afterEmptyA.body.data.items.length, 2, 'neither cloud card was deleted');
+  assert.equal(afterEmptyA.body.data.items.find(i => i.id === 'yugioh-ygoprodeck-10000')?.printingId, '59991');
+
+  // Explicit tombstone deletion of the printingId card still works cleanly
+  const delA = await pushA(1, [
+    { id: 'yugioh-ygoprodeck-10000', deleted: true, updatedAt: T(5) },
+    afterEmptyA.body.data.items.find(i => i.id === 'pokemon-1')
+  ]);
+  assert.equal(delA.status, 200);
+  assert.equal(delA.body.data.revision, 2);
+  const afterDelA = await pullA();
+  assert.equal(afterDelA.body.data.items.find(i => i.id === 'yugioh-ygoprodeck-10000')?.deleted, true);
+  assert.equal(afterDelA.body.data.items.find(i => i.id === 'pokemon-1')?.quantity, 2);
+
+  // Case B: Cloud has only plain live cards (no printingId) -> pushing items: [] without tombstones must preserve existing live cards
+  const codeB = CS.generateSyncCode();
+  const pushB = (revision, items) => ctrl.handleSync({ action: 'push', readBody: async () => ({ code: codeB, revision, items }) });
+  const pullB = () => ctrl.handleSync({ action: 'pull', readBody: async () => ({ code: codeB }) });
+  assert.equal((await pushB(0, [{
+    id: 'pokemon-keep', canonicalId: 'pokemon-keep', favorite: false, quantity: 3,
+    condition: 'NM', finish: '', note: '不可靜默刪除', updatedAt: T(1)
+  }])).status, 200);
+  const emptyPushB = await pushB(1, []);
+  assert.equal(emptyPushB.status, 200);
+  const afterEmptyB = await pullB();
+  assert.equal(afterEmptyB.body.data.items.find(i => i.id === 'pokemon-keep')?.quantity, 3, 'omitted plain live card is preserved instead of silently deleted');
+  // Explicit tombstone deletes plain card as expected
+  assert.equal((await pushB(2, [{ id: 'pokemon-keep', deleted: true, updatedAt: T(6) }])).status, 200);
+  assert.equal((await pullB()).body.data.items.find(i => i.id === 'pokemon-keep')?.deleted, true);
+});
+
+// 8. 阻擋點 #2：明確跨印刷切換（switchCollectionPrinting）必須確認並清除舊版 refJpy/refDate/cost，即時重算估值；未確認初選保留原紀錄。
+test('blocker #2: switchCollectionPrinting confirms and clears old refJpy/refDate/cost on cross-printing switch and recalculates valuation, while initial confirmation keeps them', () => {
+  const card = {
+    id: 'ygo-10000', canonicalId: 'ygo-10000', game: 'yugioh', nameZh: '萬物創世龍',
+    printings: [
+      { id: 59991, cardId: 'ygo-10000', region: 'JP', seriesId: 'igas', localCardNumber: 'IGAS-JP000', rarity: '10000SE' },
+      { id: 59992, cardId: 'ygo-10000', region: 'US', seriesId: 'blar', localCardNumber: 'BLAR-EN10K', rarity: 'Starlight Rare' }
+    ]
+  };
+  const watchlist = { 'ygo-10000': 1 };
+  const watchlistMeta = {
+    'ygo-10000': {
+      id: 'ygo-10000', canonicalId: 'ygo-10000', game: 'yugioh', region: 'JP', seriesId: 'igas',
+      printingId: '59991', refJpy: 8888, refDate: '2026-12-27', cost: 555, note: '保留備註', v: 1
+    }
+  };
+  let confirmCalls = 0, confirmReply = false, valueRefreshes = 0, priceLoads = 0;
+  const sandbox = vm.createContext({
+    CS, watchlist, watchlistMeta, t, e: esc, $: () => null, window: {},
+    confirm: msg => { confirmCalls++; assert.match(msg, /我的參考價.*購入成本/); return confirmReply; },
+    collectionUi: { failed: new Set(), progress: '', prices: { 'ygo-10000': [{ provider: 'tcgplayer', variant: 'normal', currency: 'USD', amount: 100, amountTwd: 3200, snapshotDate: '2026-12-27' }] }, priceMeta: null, pricesState: 'ready', filter: { game: '', series: '', list: '' } },
+    collectionEntries: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0),
+    collectionItems: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0),
+    collectionStatus: () => {}, persistCollection: () => true, refreshGrid: () => {},
+    refreshCollectionValue: () => { valueRefreshes++; },
+    loadCollectionPrices: () => { priceLoads++; },
+    inCollectionView: () => true,
+    shopMain: {}, shopEst: () => 0, shopBlocked: () => false, jpyRate: 0.2,
+    TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']),
+    cardGameId: c => c?.game?.id || c?.game || '', image: () => '', wallPrinting: c => c?.printings?.[0] || null,
+    activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '',
+    watchQuantity: id => watchlist[id] || 0, isWish: () => false
+  });
+  vm.runInContext([
+    uiSource.slice(uiSource.indexOf('let shopMain=null'), uiSource.indexOf('// 詳細頁卡名下方的價格列')),
+    between(uiSource, 'function cardSnapshot', 'function persistCollection'),
+    between(uiSource, 'function collectionValuation', 'function reasonText'),
+    between(uiSource, 'function confirmCollectionPrinting', 'function openCollection')
+  ].join('\n'), sandbox);
+
+  // Before switch: cost=555 and mine=8888 are counted
+  const beforeVal = sandbox.collectionValuation('');
+  assert.equal(beforeVal.cost.total, 555);
+  assert.equal(beforeVal.mine.jpy, 8888);
+
+  // Cancel switch -> nothing changes
+  const switchedCard = { ...card, __printing: card.printings[1] };
+  assert.equal(sandbox.switchCollectionPrinting('ygo-10000', switchedCard), false);
+  assert.equal(confirmCalls, 1);
+  assert.equal(watchlistMeta['ygo-10000'].printingId, '59991');
+  assert.equal(watchlistMeta['ygo-10000'].refJpy, 8888);
+  assert.equal(watchlistMeta['ygo-10000'].cost, 555);
+
+  // Confirm switch JP/59991 -> US/59992 -> clears old refJpy, refDate, cost; keeps note; triggers price & valuation refresh
+  confirmReply = true;
+  assert.equal(sandbox.switchCollectionPrinting('ygo-10000', switchedCard), true);
+  assert.equal(confirmCalls, 2);
+  assert.equal(watchlistMeta['ygo-10000'].printingId, '59992');
+  assert.equal(watchlistMeta['ygo-10000'].region, 'US');
+  assert.equal(watchlistMeta['ygo-10000'].refJpy, undefined, 'old refJpy cleared on cross-printing switch');
+  assert.equal(watchlistMeta['ygo-10000'].refDate, undefined, 'old refDate cleared on cross-printing switch');
+  assert.equal(watchlistMeta['ygo-10000'].cost, undefined, 'old cost cleared on cross-printing switch');
+  assert.equal(watchlistMeta['ygo-10000'].note, '保留備註');
+  assert.equal('ygo-10000' in sandbox.collectionUi.prices, false, 'stale price cache dropped');
+  assert.ok(valueRefreshes >= 1, 'valuation UI refreshed immediately');
+  assert.ok(priceLoads >= 1, 'platform prices reloaded in collection view');
+  const afterVal = sandbox.collectionValuation('');
+  assert.equal(afterVal.cost.total, 0, 'cost total recalculated to 0 after switch');
+  assert.equal(afterVal.mine.jpy, 0, 'my reference price total recalculated to 0 after switch');
+
+  // Initial confirmation for an unconfirmed legacy entry (no prior printingId) MUST NOT ask/clear refJpy or cost
+  watchlistMeta['ygo-10000'] = {
+    id: 'ygo-10000', canonicalId: 'ygo-10000', game: 'yugioh', region: 'US', seriesId: 'blar',
+    printingUnconfirmed: true, refJpy: 3333, refDate: '2026-12-27', cost: 222, v: 1
+  };
+  confirmCalls = 0;
+  assert.equal(sandbox.switchCollectionPrinting('ygo-10000', switchedCard), true);
+  assert.equal(confirmCalls, 0, 'initial printing confirmation does not trigger cross-printing clear dialog');
+  assert.equal(watchlistMeta['ygo-10000'].printingId, '59992');
+  assert.equal(watchlistMeta['ygo-10000'].printingUnconfirmed, undefined);
+  assert.equal(watchlistMeta['ygo-10000'].refJpy, 3333, 'initial confirmation preserves user refJpy');
+  assert.equal(watchlistMeta['ygo-10000'].cost, 222, 'initial confirmation preserves user cost');
+});
+
+// 9. 阻擋點 #3：新版端遇到持續 422（跨區無編號與雲端衝突）時停止自動重試，保留本機草稿與 dirty=true。
+test('blocker #3: persistent 422 stops 60s automatic retry timer while preserving unsynced local draft and dirty=true', async () => {
+  const rows = new Map();
+  let clock = Date.now() - 3600000;
+  const ctrl = createAuthSyncController({
+    getEnv: () => ({ SUPABASE2_URL: 'https://ip2.example.test', SUPABASE2_SERVICE_KEY: 'svc-key' }),
+    now: () => clock,
+    supabaseFetch: async (path, opts = {}) => {
+      const url = new URL(path, 'https://ip2.example.test');
+      const hash = (url.searchParams.get('sync_key_hash') || '').replace(/^eq\./, '');
+      const method = opts.method || 'GET';
+      const body = opts.body ? JSON.parse(opts.body) : null;
+      if (method === 'GET') return rows.has(hash) ? [structuredClone(rows.get(hash))] : [];
+      if (method === 'POST') {
+        if (rows.has(body.sync_key_hash)) throw new Error('SUPABASE_409');
+        rows.set(body.sync_key_hash, { items: structuredClone(body.items), revision: body.revision, updated_at: body.updated_at });
+        return [];
+      }
+      if (method === 'PATCH') {
+        const expected = Number((url.searchParams.get('revision') || '').replace(/^eq\./, ''));
+        const row = rows.get(hash);
+        if (!row || row.revision !== expected) return [];
+        row.items = structuredClone(body.items);
+        row.revision = body.revision;
+        row.updated_at = body.updated_at;
+        return [{ revision: row.revision }];
+      }
+      return [];
+    }
+  });
+
+  const code = CS.generateSyncCode();
+  const T1 = new Date(clock).toISOString();
+  await ctrl.handleSync({
+    action: 'push',
+    readBody: async () => ({
+      code, revision: 0,
+      items: [{
+        id: 'ygo-10000', canonicalId: 'ygo-10000', favorite: false, quantity: 1,
+        condition: '', finish: '', note: '雲端 JP', game: 'yugioh', region: 'JP', seriesId: 'igas',
+        printingId: '59991', updatedAt: T1
+      }]
+    })
+  });
+
+  const storage = new Map();
+  const timers = new Map();
+  let nextTimer = 1, fetchCalls = 0;
+  const watchlist = { 'ygo-10000': 2 };
+  const watchlistMeta = {
+    'ygo-10000': { id: 'ygo-10000', canonicalId: 'ygo-10000', game: 'yugioh', region: 'US', seriesId: 'blar', note: '本機無編號 US 草稿', v: 1 }
+  };
+  const T2 = clock + 5000;
+  storage.set('cardscope-sync', JSON.stringify({ code, revision: 1, dirty: true, records: { 'ygo-10000': ['draft-sig', T2, 0] } }));
+
+  const sandbox = vm.createContext({
+    CS, watchlist, watchlistMeta, e: esc, t, $: () => null, window: { crypto: globalThis.crypto },
+    crypto: globalThis.crypto, TextEncoder, Uint8Array, btoa, URLSearchParams, console,
+    location: { origin: 'https://cardseektcg.com', pathname: '/', search: '', hash: '' },
+    history: { replaceState() {} }, navigator: { onLine: true }, AbortController,
+    localStorage: { removeItem: k => storage.delete(k) },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { addEventListener() {}, visibilityState: 'visible' },
+    uiLocal: { get: (k, fb) => storage.get(k) || fb, set: (k, v) => { storage.set(k, v); return true; } },
+    setTimeout: (fn, ms) => { const id = nextTimer++; timers.set(id, { fn, ms }); return id; },
+    clearTimeout: id => timers.delete(id),
+    Date: class extends Date { static now() { return clock + 6000; } },
+    fetch: async (url, { body } = {}) => {
+      fetchCalls++;
+      const action = String(url).split('/').pop();
+      const res = await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
+      return { status: res.status, ok: res.status < 300, json: async () => res.body };
+    },
+    SYNC_CHEVRON: '', refreshGrid() {}, inCollectionView: () => false, collectionStatus() {},
+    collectionUi: { failed: new Set(), progress: '', prices: {}, pricesState: 'ready', filter: { game: '', series: '' } },
+    resolveCollection: async () => false, loadCollectionPrices: async () => {}, rerenderCollection() {},
+    renderAccountAvatar() {}, renderCollAccount() {}, TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']),
+    collectionItems: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0),
+    collectionEntries: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0 || i.wish)
+  });
+  vm.runInContext([
+    'let syncState=null;',
+    between(uiSource, 'const inAppBrowser', 'const SYNC_HINT_ADDS'),
+    between(uiSource, 'function persistCollection', '// 舊 ☆ 清單只在'),
+    between(uiSource, '// 把 items 寫回三個既有 localStorage 鍵', '// 舊資料搬移'),
+    between(uiSource, '// ── 雲端同步（docs/NEXT_PHASE_PLAN.md Y4）──', '// ── 雲端同步結束 ──')
+  ].join('\n'), sandbox);
+
+  // Clear startup debounce timer and run syncNow explicitly
+  timers.clear();
+  fetchCalls = 0;
+  await vm.runInContext('syncNow()', sandbox);
+  assert.equal(vm.runInContext('syncUi.status', sandbox), 'error');
+  assert.equal(vm.runInContext('syncUi.paused422', sandbox), true, 'marks sync paused on persistent 422');
+  assert.equal(vm.runInContext('syncState.dirty', sandbox), true, 'keeps dirty=true');
+  assert.equal(watchlist['ygo-10000'], 2, 'keeps unsynced local quantity');
+  assert.equal(watchlistMeta['ygo-10000'].note, '本機無編號 US 草稿', 'keeps unsynced local draft');
+  assert.equal(timers.size, 0, 'must NOT schedule 60s automatic retry timer on persistent 422');
+  assert.match(vm.runInContext('syncStatusText()', sandbox), /已暫停自動重試/);
+
+  // Background triggers (syncIfStale / syncSoon) must stay paused and make zero extra requests
+  const callsAfterPause = fetchCalls;
+  vm.runInContext('syncIfStale(); syncIfStale(true); syncSoon();', sandbox);
+  assert.equal(fetchCalls, callsAfterPause, 'background triggers do not retry while paused422');
+  assert.equal(timers.size, 0, 'no timers scheduled while paused422');
+});

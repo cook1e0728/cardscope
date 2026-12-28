@@ -2579,7 +2579,7 @@ function reasonText(id,reason){return watchlistMeta[id]?.ambiguous?t('請先選�
 function rowPriceHtml(item,valuation){
   const state=collectionUi.pricesState,entry=valuation.perEntry[item.id];
   const fmtMoney=v=>typeof localPrice==='function'?localPrice(v):`NT$ ${Math.round(Number(v)).toLocaleString('en-US')}`;
-  if(watchlistMeta[item.id]?.ambiguous||watchlistMeta[item.id]?.versionUnconfirmed)return `<span class="coll-skip">${t('未計入：請先選擇卡片版本')}</span>`;
+  if(watchlistMeta[item.id]?.ambiguous||watchlistMeta[item.id]?.versionUnconfirmed||watchlistMeta[item.id]?.printingUnconfirmed)return `<span class="coll-skip">${t('未計入：請先選擇卡片版本')}</span>`;
   if(state==='loading'||state==='idle')return `<span class="meta">${t('查詢參考價中…')}</span>`;
   if(state==='error'||!entry)return '';
   const priceLine=(provider,price,stale)=>`<span class="${stale?'coll-skip':'coll-price-line'}">${t('{provider} 參考價 {currency} {amount}',{provider:e(t(CS.PROVIDER_LABELS[provider])),currency:e(price.currency),amount:Number(price.amount).toLocaleString()})}${Number.isFinite(price.amountTwd)?t('（約 {amount}）',{amount:e(fmtMoney(price.amountTwd))}):''} · ${provider==='tcgplayer'?`${t('近全新品相')} · `:''}${e(price.snapshotDate)}${stale?` · <b>${t('已過期')}</b>${t('，不計入')}`:''}</span>`,used=entry.counted[0];
@@ -2964,18 +2964,28 @@ function confirmCollectionPrinting(id,printingId){
   if(collectionUi.prices)delete collectionUi.prices[key];
   if(!persistCollection())collectionStatus('無法寫入瀏覽器儲存空間，這次的變更關掉頁面後會消失；請先匯出備份。');
   refreshGrid();
+  if(typeof refreshCollectionValue==='function')refreshCollectionValue();
+  if(typeof inCollectionView==='function'&&inCollectionView()&&typeof loadCollectionPrices==='function')loadCollectionPrices();
   if($('modal')?.classList.contains('open')&&String(activeDetailCardId||'')===key)openCard(key,{keepPosition:true,region:picked.region,printingId:pid});
   return true;
 }
 function switchCollectionPrinting(id,card){
   const key=String(id||''),printing=card?.__printing,meta=watchlistMeta[key];
   if(!meta||!printing||printing.id==null)return false;
-  const pid=String(printing.id),snapshot=cardSnapshot({...card,__shownRegion:''},key,printing.region||'',false,printing);
-  watchlistMeta[key]={...meta,...snapshot,printingId:pid,v:1,numberChecked:true,printingChecked:true};
-  delete watchlistMeta[key].printingUnconfirmed;delete watchlistMeta[key].printingChoices;
+  const pid=String(printing.id),isCrossPrinting=!meta.printingUnconfirmed&&Boolean(meta.printingId)&&String(meta.printingId)!==pid;
+  const hasOldPricing=Boolean(meta.refJpy>0||meta.refDate||meta.cost>0);
+  if(isCrossPrinting&&hasOldPricing&&typeof confirm==='function'&&!confirm(t('切換成其他印刷版本時，原版本的「我的參考價」與「購入成本」不會沿用並會清除，確定切換嗎？')))return false;
+  const snapshot=cardSnapshot({...card,__shownRegion:''},key,printing.region||'',false,printing);
+  const nextMeta={...meta,...snapshot,printingId:pid,v:1,numberChecked:true,printingChecked:true};
+  delete nextMeta.printingUnconfirmed;delete nextMeta.printingChoices;
+  if(isCrossPrinting){delete nextMeta.refJpy;delete nextMeta.refDate;delete nextMeta.cost}
+  watchlistMeta[key]=nextMeta;
   if(collectionUi.prices)delete collectionUi.prices[key];
   if(!persistCollection())collectionStatus('無法寫入瀏覽器儲存空間，這次的變更關掉頁面後會消失；請先匯出備份。');
-  refreshGrid();return true;
+  refreshGrid();
+  if(typeof refreshCollectionValue==='function')refreshCollectionValue();
+  if(typeof inCollectionView==='function'&&inCollectionView()&&typeof loadCollectionPrices==='function')loadCollectionPrices();
+  return true;
 }
 function openCollection(){return window.openView?.('collection')}
 window.openCollection=openCollection;
@@ -3360,7 +3370,7 @@ function enterCollectionPage(){
 // 開啟同步當下已有的卡：自己新開的記成現在；加入別人的雲端時，雲端已有的卡記成 0（最舊），所以兩邊不一樣時雲端版本優先，這台舊資料不會蓋掉它。
 // 合併規則全在 CollectionStore.mergeSync（新的贏、墓碑保留 30 天）；網路或伺服器出錯只在這裡顯示狀態，本機收藏照常使用。
 const SYNC_KEY='cardscope-sync',AUTH_KEY='cardscope-auth',PKCE_KEY='cardscope-pkce',OAUTH_STATE_KEY='cardscope-oauth-state',SYNC_DEBOUNCE_MS=3000,SYNC_GAP_MS=15000,SYNC_RETRY_MS=60000,SYNC_TOMBSTONE_MS=30*86400000;
-const syncUi={busy:false,again:false,joining:false,status:'idle',text:'',at:0,timer:0,retry:0,stamp:0,applying:false,unsaved:false,confirm:'',notice:'',authBusy:false,authUrl:''};
+const syncUi={busy:false,again:false,joining:false,status:'idle',text:'',at:0,timer:0,retry:0,stamp:0,applying:false,unsaved:false,paused422:false,confirm:'',notice:'',authBusy:false,authUrl:''};
 // Google 頭像只收 Google 圖片主機的 https 網址（CSP img-src 也只開這台）。
 const safeAvatar=url=>typeof url==='string'&&/^https:\/\/lh3\.googleusercontent\.com\/[A-Za-z0-9/_=.%~-]{1,500}$/.test(url)?url:'';
 function readAuthState(){
@@ -3685,7 +3695,7 @@ function syncStatusText(){
   const head=syncState?.google&&authState?.email?`已用 ${authState.email} 登入・`:'';
   if(syncUi.status==='syncing')return`${head}同步中…`;
   if(syncUi.status==='offline')return`${head}目前離線，連上網路後會自動同步。`;
-  if(syncUi.status==='error')return`${head}${syncUi.text}。本機收藏不受影響，稍後會自動再試。`;
+  if(syncUi.status==='error')return syncUi.paused422?`${head}${syncUi.text}。${t('本機收藏與尚未同步的修改都已保留，已暫停自動重試。')}`:`${head}${syncUi.text}。本機收藏不受影響，稍後會自動再試。`;
   if(syncUi.status==='ok')return`${head}已同步\u2060（${new Date(syncUi.at).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false})}）`;
   return`${head}${syncState?.dirty?'有改動還沒同步。':'還沒同步。'}`;
 }
@@ -3744,18 +3754,24 @@ async function syncNow(){
   if(syncUi.busy){syncUi.again=true;return}
   clearTimeout(syncUi.timer);clearTimeout(syncUi.retry);
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return setSyncStatus('offline');
-  const state=syncState;syncUi.busy=true;syncUi.again=false;setSyncStatus('syncing');
+  const state=syncState;syncUi.busy=true;syncUi.again=false;syncUi.paused422=false;setSyncStatus('syncing');
   try{await syncOnce(state);if(syncState===state){syncUi.at=Date.now();setSyncStatus('ok')}}
   catch(error){
     if(syncState===state){
       if(state.google&&error?.status===401){clearAuth();stopSync('Google 登入已失效，請重新登入；這台裝置的收藏都還在。');return}
+      if(error?.status===422){
+        // 持續印刷版本衝突：保留本機未同步修改與 dirty 旗標，停止自動排程重試，待使用者重載或手動處理後再繼續。
+        syncUi.paused422=true;syncUi.again=false;state.dirty=true;saveSync();
+        setSyncStatus('error',syncFailText(error));
+        return;
+      }
       setSyncStatus('error',syncFailText(error));syncUi.retry=setTimeout(syncNow,error?.status===429?SYNC_RETRY_MS+5000:SYNC_RETRY_MS);
     }
   }
-  finally{syncUi.busy=false;if(syncUi.again&&syncState){syncUi.again=false;syncSoon(500)}}
+  finally{syncUi.busy=false;if(syncUi.again&&syncState&&!syncUi.paused422){syncUi.again=false;syncSoon(500)}}
 }
-function syncSoon(delay=SYNC_DEBOUNCE_MS){if(!syncState)return;clearTimeout(syncUi.timer);syncUi.timer=setTimeout(syncNow,delay)}
-const syncIfStale=force=>{if(syncState&&(force||syncState.dirty||Date.now()-syncUi.at>SYNC_GAP_MS))syncNow()};
+function syncSoon(delay=SYNC_DEBOUNCE_MS){if(!syncState||syncUi.paused422)return;clearTimeout(syncUi.timer);syncUi.timer=setTimeout(syncNow,delay)}
+const syncIfStale=force=>{if(syncState&&!syncUi.paused422&&(force||syncState.dirty||Date.now()-syncUi.at>SYNC_GAP_MS))syncNow()};
 // 開啟：沒有 codeText 就產生新碼；有就是加入別台裝置的碼（雲端要真的有這組資料才加入）。
 async function startSync(codeText){
   if(syncState||syncUi.joining)return;
@@ -3796,7 +3812,7 @@ function stopSync(notice){
   clearTimeout(syncUi.timer);clearTimeout(syncUi.retry);syncState=null;
   if(wasGoogle)clearAuth();
   try{localStorage.removeItem(SYNC_KEY)}catch{}
-  Object.assign(syncUi,{status:'idle',text:'',again:false,confirm:'',notice});
+  Object.assign(syncUi,{status:'idle',text:'',again:false,paused422:false,confirm:'',notice});
   refreshSyncTitleMeta();
   if($('syncDialog')?.open)renderSyncDialog('[data-sync-google],[data-sync-start]');
 }

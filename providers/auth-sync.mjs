@@ -439,7 +439,8 @@ export function createAuthSyncController({
           throw error;
         }
       } else {
-        // 相容守門：不讓未更新的舊分頁把雲端既有的印刷編號（printingId）覆寫清空。明確刪除（墓碑）或更換成另一個 printingId 則正常放行。
+        // 相容守門：不讓未更新的舊分頁把雲端既有的印刷編號（printingId）覆寫清空，也不允許整份推送在沒有墓碑的情況下靜默刪掉雲端既有活卡。
+        // 明確刪除（帶 deleted: true 墓碑）或更換成另一個 printingId 則正常放行。
         const existingRows = await supabaseFetch(
           `/collection_sync?sync_key_hash=eq.${hash}&select=items,revision&limit=1`,
           { db: 'ip2' }
@@ -449,11 +450,23 @@ export function createAuthSyncController({
         const currentItems = Array.isArray(currentRow.items) ? currentRow.items : [];
         const nextById = new Map(clean.map(entry => [entry.id, entry]));
         let strippedCount = 0;
+        const preservedOmitted = [];
         for (const prev of currentItems) {
-          if (!prev || prev.deleted || typeof prev.printingId !== 'string' || !prev.printingId) continue;
+          if (!prev || prev.deleted || typeof prev.id !== 'string' || !prev.id) continue;
+          const hasPrinting = typeof prev.printingId === 'string' && prev.printingId.length > 0;
           const next = nextById.get(prev.id);
-          if (!next || next.deleted) continue;
-          if (!next.printingId) strippedCount++;
+          if (!next) {
+            // 雲端既有活卡在沒有墓碑的情況下被整份推送漏掉：帶 printingId 的卡直接以 422 拒絕覆寫；一般卡保留雲端原列不刪除。
+            if (hasPrinting) {
+              strippedCount++;
+            } else {
+              const safePrev = CollectionStore.normalizeSyncEntry(prev);
+              if (safePrev && !safePrev.deleted) preservedOmitted.push(safePrev);
+            }
+            continue;
+          }
+          if (next.deleted) continue;
+          if (hasPrinting && !next.printingId) strippedCount++;
         }
         if (strippedCount > 0) {
           return {
@@ -465,13 +478,19 @@ export function createAuthSyncController({
             }
           };
         }
+        const finalClean = preservedOmitted.length
+          ? CollectionStore.mergeSync(preservedOmitted, clean, currentNow)
+          : clean;
+        if (finalClean.length > LIMITS.itemsMax || JSON.stringify(finalClean).length > LIMITS.fileMaxChars) {
+          return { status: 413, body: { error: '收藏資料過大' } };
+        }
         const rows = await supabaseFetch(
           `/collection_sync?sync_key_hash=eq.${hash}&revision=eq.${revision}&select=revision`,
           {
             db: 'ip2',
             method: 'PATCH',
             headers: { Prefer: 'return=representation' },
-            body: JSON.stringify({ items: clean, revision: revision + 1, updated_at: updatedAt })
+            body: JSON.stringify({ items: finalClean, revision: revision + 1, updated_at: updatedAt })
           }
         );
         if (!Array.isArray(rows) || !rows.length) return conflict();
