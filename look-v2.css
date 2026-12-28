@@ -325,7 +325,7 @@ html.look-clean :is(body[data-view="game"],body[data-side="results"]) :is(#hero,
 
 /* ---- sheet：≤760px，從底部拉起 ---- */
 @media (max-width:760px){
-  #sideNav{display:flex;left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(86dvh,680px);border-radius:18px 18px 0 0;transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom)}
+  #sideNav{display:flex;left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(86dvh,680px);border-radius:var(--cs-r-panel,14px) var(--cs-r-panel,14px) 0 0;transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom)}
   /* 遊戲頁的系列很多，本來就會撐到上限；先固定，開著時目錄晚到才不會長高 */
   body[data-view="game"] #sideNav{height:min(86dvh,680px)}
   #sideNav.open{transform:none}
@@ -610,7 +610,7 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   html.look-clean #modal .detail-head,html.look-clean #modal .detail-head h2,html.look-clean #modal .detail-subname,html.look-clean #modal .detail-key-facts{touch-action:pan-y}
   html.look-clean #modal .detail-head>h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 }
-@media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s4) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s4)}}
+@media (max-width:760px){html.look-clean #modal #detail{padding:var(--s3) var(--s3) var(--s7)}html.look-clean #modal .detail-bar{padding:6px var(--s3)}}
 @media (max-width:760px){
   /* 2026-12-20：英日韓文「跳至價格」較長，375 寬會把關閉鈕擠出畫面（實測英文 × 在 411px）；讓它縮成刪節號，張數不換行也不被壓 */
   html.look-clean #modal .detail-bar .detail-jump{flex:0 1 auto;min-width:0;padding:0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -628,7 +628,7 @@ html.look-clean body[data-view] #cards .card:has(.card-open-hit[aria-current="tr
   /* 置中大視窗：高度固定，換卡時不會忽高忽低；後面的頁面鎖住不捲，捲軸的位置留著，版面不跳 */
   html.look-clean:has(#modal[data-mode="dialog"].open){overflow:hidden;scrollbar-gutter:stable;background:color-mix(in srgb,var(--bv-page) 38%,#14110D)}
   html.look-clean #modal[data-mode="dialog"].open{display:grid;place-items:center;padding:24px;overflow:hidden;background:rgba(20,17,13,.62)}
-  html.look-clean #modal[data-mode="dialog"].open .dialog{width:min(880px,100%);max-width:none;height:min(820px,100dvh - 48px);max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bv-line);border-radius:16px;clip-path:inset(0 round 16px);box-shadow:none}/* clip-path：Windows 的捲軸不受 border-radius 裁切，會把右邊兩角變直角 */
+  html.look-clean #modal[data-mode="dialog"].open .dialog{width:min(880px,100%);max-width:none;height:min(820px,100dvh - 48px);max-height:none;overflow:auto;overscroll-behavior:contain;border:1px solid var(--bv-line);border-radius:var(--cs-r-panel,14px);clip-path:inset(0 round var(--cs-r-panel,14px));box-shadow:none}/* clip-path：Windows 的捲軸不受 border-radius 裁切，會把右邊兩角變直角 */
   #modal[data-mode="dialog"]{--art-w:200px}
   html.look-clean body[data-view] #modal[data-mode="dialog"] #detail .detail-visual>.detail-actions{grid-template-columns:minmax(0,1fr)}
 }
@@ -758,7 +758,7 @@ body[data-view="collection"] .coll-is-empty #cardTools{justify-content:flex-end}
 .coll-menu-scrim{display:none}
 /* 手機：管理選單改成底部抽屜（樣式同 #sideNav sheet），8 項一次看完，不必捲頁 */
 @media (max-width:760px){
-  .coll-menu{position:fixed;z-index:31;left:0;right:0;top:auto;bottom:0;min-width:0;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px 10px calc(10px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
+  .coll-menu{position:fixed;z-index:31;left:0;right:0;top:auto;bottom:0;min-width:0;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;padding:22px 10px calc(10px + env(safe-area-inset-bottom,0px));border-radius:var(--cs-r-panel,14px) var(--cs-r-panel,14px) 0 0}
   .coll-menu:before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--v2-line)}
   .coll-menu button{min-height:48px}
   .coll-menu-scrim:not([hidden]){display:block;position:fixed;z-index:30;inset:0;background:rgba(31,27,22,.45);touch-action:none}
@@ -802,7 +802,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 }
 
 /* ---- 雲端同步對話框（管理 → 雲端同步）：原生 <dialog>，窄螢幕留 16px 邊 ---- */
-.sync-dialog{width:min(480px,calc(100vw - 32px));max-width:420px;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--v2-line);border-radius:16px;background:var(--v2-surface);color:var(--v2-ink);box-shadow:var(--v2-shadow-pop);overflow:auto}
+.sync-dialog{width:min(480px,calc(100vw - 32px));max-width:420px;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--v2-line);border-radius:var(--cs-r-panel,14px);background:var(--v2-surface);color:var(--v2-ink);box-shadow:var(--v2-shadow-pop);overflow:auto}
 .sync-dialog::backdrop{background:rgba(31,27,22,.4);backdrop-filter:blur(2px)}
 .sync-box{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:24px}
 .sync-box :is(p,ul){margin:0;text-wrap:pretty}
@@ -1031,7 +1031,7 @@ html.look-clean body[data-view="landing"] .home-panel .panel-more a{padding-inli
 html.look-clean,html.look-clean body{--keyline-off:calc(var(--card-pad) + 1px)}
 html.look-clean body[data-side]{--card-pad:var(--s3)}
 @media (min-width:761px){
-  html.look-clean body[data-side] header.top .wrap{max-width:var(--shell-max);padding-inline:var(--s3) var(--s6)}
+  html.look-clean body[data-side] header.top .wrap{max-width:var(--shell-max);padding-inline:var(--s6)}
   html.look-clean body[data-side] header.top .bar>.brand{flex:none;min-width:calc(var(--side-w) + var(--s6) - var(--s3) - var(--s4))}
   html.look-clean body[data-view="market"] header.top .wrap{max-width:var(--shell-max)}
 }
@@ -1171,7 +1171,6 @@ html.look-clean body[data-view="landing"] .home-examples button:active{transform
   html.look-clean body[data-view="landing"]:not([data-side]) .cs1-fan>.hero-art{left:0}
 }
 @media (min-width:761px) and (max-width:859px){
-  html.look-clean body[data-view] header.top .wrap{padding-inline:var(--s3)}
   html.look-clean body[data-view] header.top .bar{gap:var(--s2)}
   html.look-clean body[data-view] header.top .side-menu-btn{padding:0 10px}
   html.look-clean body[data-view] header.top .nav{gap:4px}
@@ -1269,7 +1268,7 @@ html.look-clean .ptl-details[open]>summary::after,html.look-clean .coll-import d
 html.look-clean body[data-view="market"] #trendsSection .title h2::before{display:none}
 html.look-clean body[data-view="market"] #trendsSection .trend-rise{padding:2px 6px;border-radius:6px;background:#FBEDEB!important;color:#C4000F!important;clip-path:none;font-family:inherit;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 html.look-clean body[data-view="market"] #trendsSection .trend-fall .trend-rise{background:#E8F3EC!important;color:#1F6F43!important}
-html.look-clean body[data-view="market"] #trendsSection .trend-empty{padding:20px;border-radius:14px;background:var(--v2-surface);box-shadow:var(--v2-shadow);text-align:center}
+html.look-clean body[data-view="market"] #trendsSection .trend-empty{padding:20px;border-radius:var(--cs-r-card,10px);background:var(--v2-surface);box-shadow:var(--v2-shadow);text-align:center}
 html.look-clean body[data-view="market"] #trendsSection .trend-empty p{margin:6px 0 0;text-wrap:balance}
 
 /* 頁首有 backdrop-filter，頭像選單打開時把頁首墊到上層，同時維持 sticky 不被捲走 */
@@ -1411,7 +1410,7 @@ html.look-clean header.top .account{position:relative;order:99;flex:none;display
 .account-btn[data-kind="google"]:has(.account-avatar){overflow:hidden;background:#fff}
 /* 首頁寬螢幕頁首是深紫底（#16132A），深色焦點框看不見：改米白（體檢 UI-03） */
 @media (min-width:761px){body[data-view="landing"] .top .account-btn:focus-visible{outline-color:#F6F1E6}}
-.account-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;width:min(300px,calc(100vw - 32px));padding:16px;border:1px solid var(--v2-line);border-radius:16px;background:var(--v2-surface);color:var(--v2-ink);box-shadow:0 12px 32px rgba(40,30,10,.18);text-align:left}
+.account-menu{position:absolute;top:calc(100% + 8px);right:0;z-index:60;width:min(300px,calc(100vw - 32px));padding:16px;border:1px solid var(--v2-line);border-radius:var(--cs-r-panel,14px);background:var(--v2-surface);color:var(--v2-ink);box-shadow:0 12px 32px rgba(40,30,10,.18);text-align:left}
 .account-menu[hidden]{display:none}
 .account-menu-who{display:grid;gap:4px;margin:0;overflow-wrap:anywhere}
 .account-menu-label{font-size:13px;color:var(--v2-muted,#6b6255)}
@@ -1492,7 +1491,7 @@ html.look-clean .coll-status:not(:empty){background:#fff;border:1px solid #E7E1D
 html.look-clean body[data-view="landing"] .hero-intro p{font-size:16px;line-height:1.65;color:#DDD6EA}
 html.look-clean body[data-view="landing"] .hero-intro .hero-line+.hero-line{margin-top:4px}
 html.look-clean body[data-view="landing"] #heroQ::placeholder{color:#BCB4D4;opacity:1}
-@media (min-width:768px){html.look-clean body[data-view="landing"] .hero>.home-examples{margin-top:14px}}
+@media (min-width:761px){html.look-clean body[data-view="landing"] .hero>.home-examples{margin-top:14px}}
 
 /* RGB 稀有度（30th 赤／綠／藍夢幻）官方還沒公開卡圖：自家配色佔位，不用任何卡圖。字母顏色依 R／G／B，深色卡面配同色光暈。 */
 html.look-clean body[data-view] .unified-image-fallback.rgb-fallback{--rgb:#E0303A;background:radial-gradient(120% 80% at 50% 38%,color-mix(in srgb,var(--rgb) 38%,transparent),transparent 70%),linear-gradient(160deg,#2A241D,#14110D)!important;color:#F3EEE4!important;box-shadow:none!important;gap:6px}
@@ -1591,7 +1590,7 @@ html.look-clean .detail-related a:focus-visible{outline:2px solid var(--v2-ink);
   html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip{width:auto;max-width:100%;gap:10px}
   html.look-clean #modal[data-mode="panel"] .detail-related .strip-pair .art-strip>*{flex:0 1 68px;max-width:72px}
 }
-@media (max-width:767px){
+@media (max-width:760px){
   html.look-clean .detail-related{margin-top:32px}
   html.look-clean .detail-related .strip-pair{grid-template-columns:1fr;gap:14px}
   html.look-clean .detail-related .art-strip{width:100%}
@@ -1826,7 +1825,7 @@ body.strip-showcase-open{overflow:hidden}
 .strip-showcase-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;width:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;transform:scale(.98);transition:transform 200ms ease-out}
 .strip-showcase.open .strip-showcase-stage{transform:scale(1)}
 .strip-showcase-scroll{max-width:100%;display:flex;justify-content:center}
-.strip-frame{position:relative;overflow:hidden;padding:68px 72px;border-radius:22px;border:1px solid rgba(255,255,255,.26);background:#121216;box-shadow:0 28px 72px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.1);box-sizing:border-box}
+.strip-frame{position:relative;overflow:hidden;padding:68px 72px;border-radius:var(--cs-r-panel,14px);border:1px solid rgba(255,255,255,.26);background:#121216;box-shadow:0 28px 72px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.1);box-sizing:border-box}
 .strip-screw{position:absolute;z-index:4;width:12px;height:12px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 35% 32%,rgba(255,255,255,.9),rgba(195,200,210,.5) 55%,rgba(36,38,44,.75) 100%);box-shadow:0 1px 3px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.45)}
 .strip-screw.tl{top:16px;left:16px}
 .strip-screw.tr{top:16px;right:16px}
@@ -1868,9 +1867,9 @@ html.look-clean body[data-view] .illustrator-link:focus-visible{outline:2px soli
   .strip-showcase-close:hover{background:rgba(60,60,68,.95)}
   .strip-card:hover{z-index:3;transform:translateY(-3px)}
 }
-@media (max-width:767px){
+@media (max-width:760px){
   .strip-showcase{padding:56px 12px 16px}
-  .strip-frame{padding:36px 20px;border-radius:16px}
+  .strip-frame{padding:36px 20px;border-radius:var(--cs-r-panel,14px)}
   .strip-screw{width:10px;height:10px}
   .strip-screw.tl{top:12px;left:12px}
   .strip-screw.tr{top:12px;right:12px}
@@ -1972,9 +1971,9 @@ html.look-clean body[data-view] .lang-globe{display:inline-flex;align-items:cent
 }
 
 /* 13-7. 手機版精修：整組插畫塞滿寬度（縮放見 attachStripZoom）、資料來源表零截斷、進度條獨立成行、頂欄與提示條間距 */
-@media (max-width:767px){
+@media (max-width:760px){
   .strip-showcase{padding:52px 8px 16px}
-  .strip-frame{padding:24px 12px;border-radius:16px}
+  .strip-frame{padding:24px 12px;border-radius:var(--cs-r-panel,14px)}
   /* 整組塞滿寬度：扣掉遮罩左右 8px、外框內距 12px 與邊框，再留 6px */
   .strip-cards{--card-h:min(58vh,calc((100vw - 48px) / var(--strip-count,2) * 88 / 63))}
   .strip-swipe-hint,.strip-scroll-hint{margin:0;font-size:var(--fs-note);color:#CFC8BA}
