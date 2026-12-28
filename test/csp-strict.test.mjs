@@ -178,6 +178,75 @@ test('卡片頁的卡圖載不到：不是按鈕、沒有放大說明；備用�
   art.dataset = {}; document.dispatch('load', { target: img }); assert.deepEqual(state(), off, '沒有放大來源的卡圖不會變成按鈕');
 });
 
+test('卡片頁重試或備圖恢復後，放大檢視優先使用實際載入成功的網址，切卡／重繪不串圖', async () => {
+  const ui = await readFile(new URL('ui-enhancements.js', root), 'utf8');
+  const document = fakeDocument(), timers = [], sandbox = vm.createContext({ document, setTimeout: fn => timers.push(fn), JSON });
+  vm.runInContext(
+    ui.slice(ui.indexOf('function setDetailZoom'), ui.indexOf('// 卡圖來源說明放在卡圖外')) +
+    ui.slice(ui.indexOf('function collectImageSources'), ui.indexOf('function providerHighResolutionSource')) +
+    ui.slice(ui.indexOf('function cardZoomSourcesFromElement'), ui.indexOf('// 手機手勢純判斷')),
+    sandbox
+  );
+  const makeArt = (sources, src) => {
+    const classes = new Set(['can-zoom']), attrs = { role: 'button' }, label = { hidden: false }, hint = { style: {} };
+    const img = { dataset: { imgError: 'card' }, src, currentSrc: src, style: {}, hidden: false, complete: false, naturalWidth: 0, nextElementSibling: { hidden: true }, parentElement: { querySelector: () => null } };
+    const art = { dataset: { cardZoomSrc: sources[0], cardZoomSources: JSON.stringify(sources) }, tabIndex: 0, classList: { toggle: (n, on) => on ? classes.add(n) : classes.delete(n) }, setAttribute: (k, v) => { attrs[k] = v; }, removeAttribute: k => { delete attrs[k]; }, querySelector: sel => sel === 'img' ? img : label, closest: () => ({ querySelector: () => hint }) };
+    img.closest = () => art;
+    return { art, img };
+  };
+
+  const zoomSources = art => [...sandbox.cardZoomSourcesFromElement(art)];
+
+  // 單一網址卡片：原網址失敗、?retry=1 恢復後，放大應優先使用重試成功網址並保留原清單退回
+  const cardA = makeArt(['https://x/a.png'], 'https://x/a.png');
+  document.dispatch('error', { target: cardA.img });
+  assert.equal(cardA.art.dataset.cardZoomLoadedSrc, undefined);
+  timers[0]();
+  cardA.img.currentSrc = cardA.img.src;
+  cardA.img.complete = true; cardA.img.naturalWidth = 400;
+  document.dispatch('load', { target: cardA.img });
+  assert.deepEqual(
+    zoomSources(cardA.art),
+    ['https://x/a.png?retry=1', 'https://x/a.png'],
+    '重試成功後應優先以實際載入成功的網址放大，同時保留原始候選作退回'
+  );
+
+  // 切換到不同卡／版本（重繪新的 .detail-art）不殘留前一張卡的已恢復網址
+  const cardB = makeArt(['https://x/b.png'], 'https://x/b.png');
+  assert.deepEqual(
+    zoomSources(cardB.art),
+    ['https://x/b.png'],
+    '切換卡片後不得串入前一張卡的重試網址'
+  );
+
+  // 備用圖恢復：應優先使用實際載入成功的備圖，並保留原清單退回；若後續又失敗則清除
+  const cardC = makeArt(['https://x/c.png', 'https://x/c-sibling.png'], 'https://x/c.png');
+  cardC.img.dataset.fallbacks = JSON.stringify(['https://x/c-sibling.png']);
+  document.dispatch('error', { target: cardC.img });
+  timers.at(-1)();
+  document.dispatch('error', { target: cardC.img });
+  cardC.img.currentSrc = cardC.img.src;
+  cardC.img.complete = true; cardC.img.naturalWidth = 400;
+  document.dispatch('load', { target: cardC.img });
+  assert.deepEqual(
+    zoomSources(cardC.art),
+    ['https://x/c-sibling.png', 'https://x/c.png'],
+    '備圖恢復後應優先使用備圖網址，並保留原始清單'
+  );
+  cardC.img.hidden = true; cardC.img.complete = false; cardC.img.naturalWidth = 0;
+  document.dispatch('error', { target: cardC.img });
+  assert.equal(cardC.art.dataset.cardZoomLoadedSrc, undefined);
+  assert.deepEqual(zoomSources(cardC.art), ['https://x/c.png', 'https://x/c-sibling.png']);
+
+  // 已直接完成載入的 <img>（尚未經 error/load 重設）也會被納入優先來源；但隱藏中的 <img> 不沿用舊載入網址
+  const cardD = makeArt(['https://x/d.png'], 'https://x/d-loaded.png');
+  cardD.img.currentSrc = 'https://x/d-loaded.png'; cardD.img.complete = true; cardD.img.naturalWidth = 300;
+  assert.deepEqual(zoomSources(cardD.art), ['https://x/d-loaded.png', 'https://x/d.png']);
+  cardD.art.dataset.cardZoomLoadedSrc = 'https://x/stale.png';
+  cardD.img.hidden = true;
+  assert.deepEqual(zoomSources(cardD.art), ['https://x/d.png']);
+});
+
 test('手機詳細頁卡圖載不到：套用緊湊內距、卡名最多兩行與 12px 說明，避免矮手機孤立逗號與裁字', async () => {
   const css = await readFile(new URL('look-v2.css', root), 'utf8');
   const mediaStart = css.indexOf('@media (max-width:760px){\n  /* 手機首頁底色改用 --v2-page');

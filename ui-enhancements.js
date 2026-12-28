@@ -587,9 +587,11 @@ function cardIsSigned(card){
 function cardEnglishStandIn(card,src){const region=card?.region||card?.printings?.[0]?.region;return cardGameId(card)==='pokemon'&&(region==='JP'||region==='TW')&&/^https:\/\/images\.(?:pokemontcg\.io|scrydex\.com)\//.test(String(src||''))}
 function cardWatermarkOptions(card,src){const embeddedSample=cardHasEmbeddedSample(card,src),signed=cardIsSigned(card);return{embeddedSample,signed,suppressOverlay:signed&&!embeddedSample,englishStandIn:cardEnglishStandIn(card,src)}}
 
-// 卡片頁的卡圖載不到時不能放大：拿掉按鈕、讀屏說明與「點擊卡圖可放大」（留位置，版面不動）；之後載到了再恢復。
+// 卡片頁的卡圖載不到時不能放大：拿掉按鈕、讀屏說明與「點擊卡圖可放大」（留位置，版面不動）；之後載到了再恢復，並記下該張卡實際載成功的網址供放大優先使用。
 function setDetailZoom(img,on){
   const art=img.closest?.('.detail-art');if(!art||!(art.dataset.cardZoomSrc||art.dataset.cardZoomSources))return;
+  const loaded=on?String(img.currentSrc||img.src||'').trim():'';
+  if(loaded)art.dataset.cardZoomLoadedSrc=loaded;else delete art.dataset.cardZoomLoadedSrc;
   art.classList.toggle('can-zoom',on);art.tabIndex=on?0:-1;
   if(on)art.setAttribute('role','button');else art.removeAttribute('role');
   const label=art.querySelector(':scope>.sr-only'),hint=art.closest('.detail-visual')?.querySelector('.detail-zoom-hint');
@@ -1234,10 +1236,15 @@ function cardImageSourceCandidates(card,selectedPrinting){
 
 function cardZoomSourcesFromElement(tilt){
   if(!tilt)return[];
+  let base=[];
   if(tilt.dataset.cardZoomSources){
-    try{return collectImageSources(JSON.parse(tilt.dataset.cardZoomSources))}catch{}
+    try{base=collectImageSources(JSON.parse(tilt.dataset.cardZoomSources))}catch{}
   }
-  return collectImageSources(tilt.dataset.cardZoomSrc);
+  if(!base.length)base=collectImageSources(tilt.dataset.cardZoomSrc);
+  const img=tilt.querySelector?.('img');
+  const loaded=img?.hidden?'':tilt.dataset.cardZoomLoadedSrc;
+  const active=img&&!img.hidden&&img.style?.visibility!=='hidden'&&img.complete&&img.naturalWidth>0?(img.currentSrc||img.src):'';
+  return collectImageSources([loaded,active,...base]);
 }
 
 // 手機手勢純判斷：換卡索引循環、拖曳軸鎖定、滑動與下拉門檻（匯出供側欄與測試共用）
