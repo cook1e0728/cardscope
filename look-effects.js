@@ -102,7 +102,8 @@
     if (typeof original !== 'function' || original.__fx) return;
     const wrapped = function (...args) {
       const source = pendingImage; pendingImage = null;
-      if (!source || !source.isConnected || typeof doc.startViewTransition !== 'function' || !motionOK() || doc.hidden) return original.apply(this, args);
+      // WebKit：開卡轉場剛開始就換遊戲再按上一頁會讓分頁崩潰，直接開卡
+      if (!source || !source.isConnected || typeof doc.startViewTransition !== 'function' || !motionOK() || doc.hidden || isWebKit()) return original.apply(this, args);
       let result, target = null, started = false;
       source.style.viewTransitionName = 'fx-card';
       let transition;

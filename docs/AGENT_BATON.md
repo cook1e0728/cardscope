@@ -9,6 +9,7 @@
 - 原因：1440 寬、目錄延遲 6 秒時，在全部卡片搜尋再按一次上一頁，測試用的 WebKit 分頁會崩潰（同條件新版 5／5、舊版 0／5；舊版這時搜尋會被蓋掉，走的路不同）。真 Safari 沒測。
 - 觸發的是 `catalog-layout.css` 的 `#main:has(#cards:empty,#cards>.sk-card) :is(.feature-tour,.brand-footer){display:none}`：只拿掉它就 4／4 正常。修的時候改用別的方式藏頁尾，再重驗位移和這個情境。
 - 其他檢查（503 提示與重試、換遊戲、分享、收藏、捲動）都過。目錄慢時，前 8～10 秒卡牆是空白、不是骨架，舊版也一樣。
+- **修補在分支 `cook1e0728/f2-webkit-crash`，等合併（還沒上線）：** 頁尾改由程式加類別再藏；Safari（含 iOS 上所有瀏覽器）的換頁和開卡動畫改成直接切換；目錄剛到、卡片還在載入時搜尋，按上一頁不再離站。上線後的退回點仍是 `63acc7f2-e1ea-4346-a38d-1997e3865465`。
 - 之後加新的導覽入口要用 `navigation-state.js` 的 `busy()` 判斷，不要直接看 `restoring`。
 
 **剛上線（2026-12-28 07:54，PR #322＝#317＋#321，main 87354f55）：缺圖按鈕的讀屏名稱、卡片頁「版本與資料來源」不再撐寬。** Worker `63acc7f2-e1ea-4346-a38d-1997e3865465`。**退回用** `npx wrangler rollback 3e97aeff-5abd-419b-92f2-0e2b546c7276`，沒有 migration，KV 不用清。只退一批：#321 `git revert -m 1 b3f966f1`、#317 `git revert -m 1 612d3a3d`，過 CI 再部署。

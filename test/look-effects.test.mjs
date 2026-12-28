@@ -129,3 +129,39 @@ test('換頁轉場：WebKit 直接換頁不呼叫 startViewTransition（避免�
   const desktopChrome = runWithUA('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36');
   assert.equal(desktopChrome.vtCalls, 1, 'Chromium 桌面版維持換頁轉場');
 });
+
+test('開卡轉場：WebKit 點卡直接開卡、不呼叫 startViewTransition，Chromium 與 Firefox 照舊飛入', async () => {
+  const vm = await import('node:vm');
+  const tapCard = async userAgent => {
+    let vtCalls = 0;
+    const clicks = [], opened = [];
+    const image = { isConnected: true, style: {}, getBoundingClientRect: () => ({ width: 100, top: 200, bottom: 340, left: 50, right: 150 }) };
+    const card = { querySelector: () => image };
+    const hit = { closest: selector => selector.includes('[data-card-open]') ? hit : selector.startsWith('.card') ? card : null };
+    const doc = {
+      documentElement: { dataset: {}, classList: { contains: () => false }, hasAttribute: () => false, style: {} },
+      body: { dataset: { view: 'game', game: 'pokemon' } },
+      hidden: false,
+      readyState: 'complete',
+      addEventListener: (type, fn) => { if (type === 'click') clicks.push(fn); },
+      getElementById: () => null,
+      querySelector: selector => selector.startsWith('#detail') ? { style: {} } : null,
+      querySelectorAll: () => [],
+      startViewTransition(cb) {
+        vtCalls++;
+        const done = Promise.resolve().then(cb);
+        return { ready: done, updateCallbackDone: done, finished: done, skipTransition() {} };
+      },
+    };
+    const win = { document: doc, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, openCard: id => { opened.push(id); return 'opened'; } };
+    vm.runInNewContext(js, { window: win, document: doc, navigator: { userAgent }, matchMedia: win.matchMedia, addEventListener() {}, MutationObserver: class { observe() {} disconnect() {} }, setTimeout, clearTimeout, requestAnimationFrame: fn => fn(), innerHeight: 900, innerWidth: 1440 });
+    clicks.forEach(fn => fn({ target: hit }));
+    const result = await win.openCard('sv4a-1');
+    return { vtCalls, opened, result, leftover: image.style.viewTransitionName || '' };
+  };
+  const plain = { vtCalls: 0, opened: ['sv4a-1'], result: 'opened', leftover: '' }, flies = { ...plain, vtCalls: 1 };
+  assert.deepEqual(await tapCard('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.4 Safari/605.1.15'), plain, 'Safari');
+  assert.deepEqual(await tapCard('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1'), plain, 'iOS Chrome');
+  assert.deepEqual(await tapCard('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36'), flies, 'Chromium');
+  assert.deepEqual(await tapCard('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:144.0) Gecko/20100101 Firefox/144.0'), flies, 'Firefox');
+});
