@@ -123,7 +123,7 @@
 
 **常用指令**
 - 測試：`npm test`、`npm run check`
-- 部署（從 main）：`npm run -s worker:prepare && npx wrangler deploy`
+- 部署（從 main）：`node scripts/deploy-worker.mjs --deploy`，退回用同一支的 `--rollback <版本>`。說明與第一次啟用的限制見 `docs/DEPLOY.md`
 - 查資料庫（唯讀）：`node scripts/run-sql.mjs --read-only -e "<sql>"`
 - 手動更新日版價格：`gh workflow run background-jobs.yml -f job=tcgcsv-pricing`
 - 本機預覽：launch.json 的 `preview-main`（port 4310），卡片網址用 `/?card=<cardId>`
