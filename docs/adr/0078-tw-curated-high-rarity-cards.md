@@ -58,7 +58,7 @@ status: accepted
 - **範圍：** 無極力量 26 張 HR／UR（SC2a 158–170、SC2b 160–172），加上第一批的 168 張。對過中文卡面的不標：無極力量 27 張 SR、S4 的 11 張 SR。
 - **顯示位置：** 卡牆與搜尋結果（圖鑑、清單）、搜尋建議、載入中的預覽、卡片頁、放大檢視。可以和「暫用日版卡圖」並存。價格規則不變。
 - **第 2–4 批**的推定卡，新增時直接寫 `'tw-jp-inferred'`；對過卡面的寫 `'tw-not-listed'`。
-- **先部署網站再改資料，退回時先退資料再退網站。** 每次改完資料都要跑 `node scripts/clear-browse-cache.mjs --delete`，清完才能退網站。舊程式不認得這個值，順序反了或沒清快取，卡片會沒有任何卡號標示。
+- **先部署網站再改資料，退回時先退資料再退網站。** 每次改完資料都要跑 `node scripts/clear-browse-cache.mjs --delete`，清完才能退網站。舊程式不認得這個值，順序反了或沒清快取，卡片會沒有任何卡號標示。這支腳本只清卡牆那一份，清不到各地節點的快取：不急的話，清完等 3 小時再退網站；馬上退，部分推定卡最多約 3 小時只剩「暫用日版卡圖」。
 
 確認一張卡之後，只改資料就能拿掉標示。先查 `select card_id, data_status, metadata->>'officialListing' from public.tcg_printings where card_id = '<卡片 id>'`，確定只有一筆，再依情況執行：
 
@@ -69,6 +69,8 @@ status: accepted
 | 和實卡不符 | 先撤這張的日版圖，再改正卡號或稀有度；不要只拿掉標示 |
 
 改完跑 `node scripts/clear-browse-cache.mjs --delete`。改錯了，把 `officialListing` 設回 `'tw-jp-inferred'`，兩張表的 `data_status` 都設回 `'pending'`。補上台版官方圖時，等於看得到台版卡面，要一起照上表更正，否則提示仍會寫卡圖是推定的。標示 SQL 重跑不會蓋掉更正過的卡；例外是整批都沒有推定標示時（剛退回，或全部更正完）再套用：看過實卡的會跳過，「只對過卡面」的會被標回推定，要再改一次。
+
+**重新套用前：** 退回標示後再套用，會把「只對過中文卡面」的更正蓋回「依日版推定」；已確認實卡的不受影響。退回前先記下更正過的卡：`select card_id from public.tcg_printings where metadata->>'curatedBatch' in ('pokemon-tw-sc2-pilot-20261227', 'pokemon-tw-secret-batch1-20261229') and metadata->>'officialListing' = 'tw-not-listed'`，和兩份名單 `match` 欄原本就對過的 38 張相比，多出來的就是。重新套用後再逐張改回。
 
 SQL：`supabase/migrations/20261229160000_pokemon_tw_sc2_inferred_label.sql`（只動 26 筆）、`20261229160500_pokemon_tw_secret_batch1_inferred_label.sql`（只動 168 筆），退回檔同名。查核用 `docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql`。
 

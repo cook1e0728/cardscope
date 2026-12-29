@@ -5,33 +5,27 @@
 
 ## 從這裡接手（2026-12-22）
 
-**等第五輪審查，沒開放、沒合併（2026-12-29，PR #315 草稿，分支 `cook1e0728/ygo-jp-wall`）：遊戲王日版卡牆。** 站長已同意「修好、審過就開放」，開放後先顯示日版。
+**等第六輪審查，沒開放、沒合併（2026-12-29，PR #315 草稿，分支 `cook1e0728/ygo-jp-wall`）：遊戲王日版卡牆。** 站長已同意「修好、審過就開放」，開放後先顯示日版。
 - 要伺服器 `YUGIOH_JP_WALL=on`，而且請求帶 `jpwall=1` 才給日版收錄。之後新增讀目錄、卡片、同步的前端請求都要帶。
-- 舊分頁（沒帶標記）的同步只要碰到日版收錄就回 422，請玩家重新載入。日版收錄的金額另存在 `cardscope-jp-releases`，舊分頁看不到也改不到。
-- **新舊分頁混用的組合表、上線與退回步驟、開啟前要查的條件都在 `docs/JP_WALL_ROLLOUT.md`。** 先上關著的相容版再開；開了之後只能退到相容版或更新的。
+- **收藏一律用 `persistCollection()`／`writeCollection()` 存，不要直接寫 localStorage。** 存之前會和別的分頁剛存的三方比對，只有這一頁明確移除、之後沒人再改才會刪；衝突列在收藏頁，可按「改用這一筆」。
+- **組合表、上線與退回步驟、開啟前五項檢查都在 `docs/JP_WALL_ROLLOUT.md`。** 先上關著的版本再開；退回點必須含第五輪的修正（前端有 `data-coll-lost-use`）。
 
-**剛上線（2026-12-29 18:49，PR #324＋#346，main 7acc4202）：搜尋排序看得到全部卡、錯字建議，加上卡圖標示與備援修正。** Worker `b292180d-4e47-4b1d-b0b8-b98f0a913952`。main 和線上已一致，**可以從 main 部署**。
-- **退回：** `node scripts/deploy-worker.mjs --rollback 56a5cea1-6dc0-4b98-b178-871f6ce069e4`，不用動資料庫或 KV。兩庫的 `search_card_sort_keys` 留著，舊版不會呼叫。退回後 main 又會和線上不同，修好或 revert 之前不可從 main 部署。
-- **退回條件：** 日文卡被標成美版、異圖卡換成別張插圖、台灣圖站斷線時搜尋沒有圖、漏卡、價格串版、5xx 持續；或排序搜尋連續 3 次超過 8 秒，而且 `search_card_sort_keys` 同時段平均超過 2 秒。
-- 卡圖規則：TCGplayer 的圖標「TCGplayer 卡圖」。只有寶可夢會借同一張卡其他版本的圖並標示（`applySiblingFallbacks`）；其他遊戲只用這個版本自己的圖，載不到就寫「圖片來源連不上」。
-- 台灣官方圖站現在連不上，所以搜「烈獄狂火」看到的都是日版圖加「暫用日版卡圖」，是預期的。
-- 正式站驗收（未登入，全新設定檔，Chromium、WebKit，390／768／1440）：11 個日版系列的 TCGplayer 圖與借英文圖的 161 張標示全對；航海王、七龍珠擋圖後搜尋和詳細頁都不換圖；「烈獄狂火」48 張台版卡約 4 秒內換成日版圖並標示；大獎排序、錯字建議、無極力量 53 張、版本與價格、五語、上一頁、目錄 503 都通過。整站檢查分兩次跑完，`op-art` 各瀏覽器都通過。切換時讀 2,925 次檔案沒有 404。**沒測：** 真 Safari、真手機、登入後的畫面。
-- 慢查詢（上線後 10 分鐘，前後相減）：`search_card_sort_keys` 主庫平均 135 ms。沒快取過的詞，慢的是既有的 `search_cards_ranked`（「青眼」第一次 9.8 秒，之後約 0.7 秒）。**12-29 20:00 與 12-30 各再跑一次 `slow.sql`。**
+**剛上線（2026-12-29 20:30，PR #345，含 #339，main ad02e42f）：台版舊彈大獎卡第一批 179 張，沒看過中文卡面的 194 張標「依日版推定」**（無極力量 26、第一批 168）。對過卡面的 38 張維持「非官方卡號，待確認」。Worker `9835dc5d-6625-4ee4-b701-8500ef423988`，資料 20:32–20:33 套用。main 和線上一致，**可以從 main 部署**。規則、更正單張卡的步驟在 ADR 0078。
+- **合併方式：** 只合併 #345，用一般合併，#339 自動顯示已合併。
+- **退回順序不能反：** ① `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229160500_pokemon_tw_secret_batch1_inferred_label.down.sql`（要 168）→ ② 同樣跑 `20261229160000_pokemon_tw_sc2_inferred_label.down.sql`（要 26）→ ③ 要撤掉 179 張才跑 `20261229150000_pokemon_tw_secret_batch1.down.sql`（只撤圖用同名的 `.images.down.sql`）→ ④ `node scripts/clear-browse-cache.mjs --delete` → ⑤ 需要時才退網站：`node scripts/deploy-worker.mjs --rollback b292180d-4e47-4b1d-b0b8-b98f0a913952`。連結函式不必退。
+- **④ 和 ⑤ 之間：** 腳本只清卡牆那一份快取，清不到各地節點的。不急就等 3 小時再退網站；馬上退的話，部分推定卡最多約 3 小時只剩「暫用日版卡圖」。
+- **退回標示後再重新套用，會蓋掉單張更正**，先看 ADR 0078「重新套用前」。
+- **若要把 Worker 退到 `ff014367` 或更舊，要先撤第一批的圖**，舊程式不會標示日版圖。
+- 查核：兩份 `status.sql`（`docs/evidence/curated/pokemon-tw-inferred-label-20261229/`、`pokemon-tw-secret-batch1-20261229/`）。現在是 26／27／168／11／0；第一批 179 張，`with_label` 11，`other_cards` 916。主庫 401.39 → 401.78 MiB。
+- 正式站驗收（未登入，Chromium、WebKit，390／768／1440）：抽 3 張看卡片頁和放大，兩個標示並列、寫「目前沒有台版價格」；九個系列的新卡都找得到，搜尋沒有重複，大獎排序正常；「烈獄狂火」在台灣圖站斷線時仍換日版圖並標示。切換時讀 5,016 次檔案沒有 404。**沒測：** 真 Safari、真手機、登入後的畫面。
+- 整站檢查的「搜尋皮卡丘」和標準圖不同是預期的：多了第一批 3 張（667 → 670），排第二的 S10a-073 多一行標示。**標準圖等人確認後更新：** `node scripts/site-check.mjs --only=/search --update-baseline`。
+- 還沒做：第 2–4 批（推定的直接寫 `'tw-jp-inferred'`）。
+
+**已上線（2026-12-29 18:49，PR #324＋#346，main 7acc4202）：搜尋排序、錯字建議、卡圖標示與備援修正。** 細節在 `docs/BATON_HISTORY.md`。
+- 卡圖規則：TCGplayer 的圖標「TCGplayer 卡圖」。只有寶可夢會借同一張卡其他版本的圖並標示；其他遊戲只用這個版本自己的圖，載不到就寫「圖片來源連不上」。
+- **退回條件：** 排序搜尋連續 3 次超過 8 秒，而且 `search_card_sort_keys` 同時段平均超過 2 秒。退到 `56a5cea1` 前，要先照上面退資料。12-29 19:00–20:01 主庫只有 0 次、第二庫 2 次，樣本不夠，**12-30 再跑一次 `slow.sql`。**
+- 台灣官方圖站現在連不上，搜「烈獄狂火」看到的都是日版圖加「暫用日版卡圖」，是預期的。
 - 待站長決定：`card_images` 有 524 筆日文卡圖的語言記成 `en-US`，畫面不受影響，還沒更正。
-
-**待審（2026-12-29，草稿 PR，疊在 #339 上，分支 `cook1e0728/tw-inferred-label`）：推定的 194 張台版大獎卡標「依日版推定」**（無極力量 26、第一批 168）。規則、更正單張卡的步驟在 ADR 0078「依日版推定的標示」。
-- **順序：** #339 合併 → 這個 PR 合併 → 用 `scripts/deploy-worker.mjs` 部署 → #339 的上線步驟 1–5 → 依序套用 `20261229160000_pokemon_tw_sc2_inferred_label.sql`（要 26）、`20261229160500_pokemon_tw_secret_batch1_inferred_label.sql`（要 168），重跑都要 0 → `20261229161000_link_same_number_refuse_curated.sql` → 清卡牆快取。套用前後跑 `docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql`。標記後 #339 的 `status.sql` 的 `with_label` 會是 11，不是 179。
-- **退回：** 先跑兩份標示的 `.down.sql`（要 168、26）並清快取，再退網站，順序不能反。連結函式不必跟著退。
-
-**待審（2026-12-29，草稿 PR，還沒合併、沒寫正式庫）：台版舊彈大獎卡第一批 179 張**（S12、S12a、S11、S11a、S10a、S10b、S10P、S10D、S4），標「非官方卡號，待確認」與「暫用日版卡圖」。只有 SQL、測試和文件，沒有改網站程式。規則、批次與排除名單在 ADR 0078。
-- **上線步驟（審過才做）：** 合併後，避開每小時 :24–:27、:38–:43，以及 05:25–06:00、23:37–00:30。
-  1. `node --env-file=.env.local scripts/run-sql.mjs docs/evidence/curated/pokemon-tw-secret-batch1-20261229/preflight.sql --read-only`，要 0 筆。
-  2. 同樣方式跑 `docs/evidence/curated/pokemon-tw-secret-batch1-20261229/status.sql`，要全部 0，只有 `other_cards` 是 916。
-  3. 查主庫容量（12-29 是 400.92 MiB，安全線 430；這批估約 +0.4 MiB）。
-  4. `node --env-file=.env.local scripts/run-sql.mjs supabase/migrations/20261229150000_pokemon_tw_secret_batch1.sql`，要 179／179／179。再跑一次要 0／0／0。
-  5. 再跑 `status.sql`：`cards`、`printings`、`tw_only`、`with_label`、`borrowed` 都是 179，`other_cards` 仍 916，其他 0。
-  6. `node scripts/clear-browse-cache.mjs --delete`，再看九個系列的卡牆、搜尋、卡片頁。
-- **退回：** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229150000_pokemon_tw_secret_batch1.down.sql`，再清卡牆快取。只想撤圖就改跑同名的 `.images.down.sql`。**若之後要把 Worker 退到 `ff014367` 或更舊，要先撤這批的圖**，舊程式不會標示日版圖。
 
 **剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
 - **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
@@ -71,7 +65,7 @@
 
 **正式站檢查（2026-12-25，PR #298，只有工具，不用部署）：** 照 `docs/SITE_CHECK.md` 跑 `node scripts/site-check.mjs`；標準圖在桌機，不進 git。站上 2 項無障礙問題已由 PR #301 修好並上線。標準圖 12-26 已重建，00:23 完整跑 137 項沒有問題。12-27 22:04 上線後再跑：第一輪查 106 項，行情頁 768 寬和標準圖差約 8.6%（當天排行的卡名較長、列變高，不是程式改壞，標準圖沒重建）；沒查到的段落 22:16 補跑 31 項，沒有問題。22:56 在 #309 上線後又跑（含補跑，各段都有查到）：行情頁 768 寬的差異照舊；首頁 1440 寬多 1 項 `.ms-cover-btn` 名稱不符，是寶可夢亞洲官網卡圖回 503，按鈕裡換成「圖片待補」文字造成，12-28 已由 PR #317 修好。
 
-**現況：** 正式站 Worker 是 b292180d（PR #324＋#346），前一版 56a5cea1（PR #341），再前一版 5e447659（PR #336）。更早的版本和退回注意事項在 `docs/BATON_HISTORY.md` 最上面。**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+**現況：** 正式站 Worker 是 9835dc5d（PR #345），前一版 b292180d（PR #324＋#346），再前一版 56a5cea1（PR #341）。更早的版本和退回注意事項在 `docs/BATON_HISTORY.md` 最上面。**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
 

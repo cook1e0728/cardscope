@@ -789,6 +789,7 @@ test('別台沒看過特別版就換版、改備註或移除：同步後照較�
     if (how === 'switch') b.switchTo(US2); if (how === 'note') b.edit(YGO, { note: '沒看過新金額' }); if (how === 'remove') removeSeen(W, b);
     const order = uploadedFirst ? [b, a, b] : [b, a, b, a], label = `${how} 先上傳=${uploadedFirst}`; for (const d of order) assert.equal(await d.sync(), 'ok', label);
     const at = [a, b].find(d => money(d.meta[YGO]).refJpy === 7777) || [a, b].find(d => d.kept().some(([, row]) => row.refJpy === 7777)); assert.ok(at, `${label}：不是還在，就是列出來`);
+    if (how === 'remove' && !uploadedFirst) for (const d of [a, b]) specialKept(d, `${label}：還沒上傳就被別台移除，直接留著`);
     if (at.meta[YGO]?.refJpy !== 7777) { W.clock += 1000; at.run(`useLostPrice(${JSON.stringify(at.kept().find(([, row]) => row.refJpy === 7777)[0])})`); for (const d of [at, a, b]) await d.sync(); }
     for (const row of [a.meta[YGO], b.meta[YGO], W.cloud(YGO)]) assert.deepEqual(money(row), B_ROW, label);
   }
