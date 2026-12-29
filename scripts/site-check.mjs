@@ -225,6 +225,12 @@ async function main(argv){
       const bad=async()=>(await p.evaluate(art)).filter(c=>c.region==='TW'&&!(c.shown&&c.note==='暫用日版卡圖'));let left=await bad();
       for(let i=0;cut&&left.length&&i<40;i++){await sleep(500);left=await bad()}
       expect(!cut||!left.length,'台版圖站斷線時沒有改用日版圖','暫用日版卡圖',left[0]);
+      // 航海王同一卡號有異圖卡：圖載不到時只能說連不上，不能換成另一張插圖
+      const id='onepiece-official-op18-011',block=file=>p.route(u=>decodeURIComponent(u.href).includes(`/${file}.png`),r=>r.fulfill({status:200,contentType:'image/png',body:''}));
+      const unavailable=async(where,box)=>{let got;for(let i=0;i<40;i++){got=await p.evaluate(s=>{const b=document.querySelector(s),i=b?.querySelector('img[data-img-error]');return {text:!!b?.querySelector('.image-fallback')?.checkVisibility(),other:i&&!i.hidden&&i.naturalWidth?decodeURIComponent(i.src).split('/').pop():''}},box);if(got.text||got.other)break;await sleep(500)}expect(got.text&&!got.other,where+'：異圖卡的圖載不到','圖片來源連不上',got)};
+      await block('OP18-011');await start(p,'search','/?q='+encodeURIComponent('納菲魯塔利・薇薇'));const tile=`#cards .card:has([data-card-open="${id}"])`;await p.locator(tile).first().scrollIntoViewIfNeeded();await unavailable('搜尋',tile);
+      // 換一張卡：上面擋掉的空圖會留在瀏覽器快取
+      await block('OP18-001_p1');await p.goto(`${base}/?game=onepiece&region=TW&card=onepiece-official-op18-001-p1`,{waitUntil:'load'});await cardReady(p);await unavailable('卡片頁','#detail .detail-art');
     }],
     'op-yugioh':['遊戲王卡牆與點開是同一版本',async p=>{
       for(const [no,set] of [['GLVI-EN036','glvi'],['LOB-014','lob']]){

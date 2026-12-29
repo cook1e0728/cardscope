@@ -417,7 +417,8 @@ export function collectCardSiblingFallbacks(cards, includedCardIds) {
 
 /** 將同作品層備用圖寫到卡片上：維持 fallbackImageUrls 字串陣列相容性，並在有地區資訊時附上平行陣列 fallbackImageRegions。 */
 export function applySiblingFallbacks(card, siblingMap) {
-  if (!card || !siblingMap) return;
+  // 其他遊戲的同作品組包含異圖卡（-p1、-r1），不能互借；寶可夢同組是同一張插圖
+  if (card?.game !== 'pokemon' || !siblingMap) return;
   const entries = siblingMap.get(card.canonicalId || card.id);
   if (!entries?.length) return;
   addFallbackImages(card, entries.map(item => (typeof item === 'string' ? { url: item, region: null } : item)));

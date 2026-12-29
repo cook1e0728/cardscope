@@ -161,7 +161,7 @@ test('後端 imageRegion 與 sibling fallback 保留地區資訊並維持 fallba
     { groupId: 'g1', source: 'pokemon-card-official-jp', language: 'ja-JP', imageUrl: 'https://www.pokemon-card.com/jp-1.jpg' },
     { groupId: 'g1', source: 'pokemontcg', language: 'en-US', imageUrl: 'https://images.pokemontcg.io/sv1/1.png' }
   ]);
-  const card = { id: 'tw-1', canonicalId: 'g1' };
+  const card = { id: 'tw-1', canonicalId: 'g1', game: 'pokemon' };
   applySiblingFallbacks(card, siblings);
   assert.deepEqual(card.fallbackImageUrls, ['https://www.pokemon-card.com/jp-1.jpg', 'https://images.pokemontcg.io/sv1/1.png']);
   assert.deepEqual(card.fallbackImageRegions, ['JP', 'US']);
@@ -179,10 +179,16 @@ test('後端 imageRegion 與 sibling fallback 保留地區資訊並維持 fallba
     { id: 'tw-1', canonicalId: 'g1', printings: [{ region: 'TW', imageUrl: 'https://asia.pokemon-card.com/tw/card-img/tw00000001.png' }] },
     { id: 'jp-1', canonicalId: 'g1', printings: [{ region: 'JP', language: 'ja-JP', imageUrl: 'https://www.pokemon-card.com/jp-1.jpg' }] }
   ], new Set(['tw-1']));
-  const searchCard = { id: 'tw-1', canonicalId: 'g1' };
+  const searchCard = { id: 'tw-1', canonicalId: 'g1', game: 'pokemon' };
   applySiblingFallbacks(searchCard, searchSiblings);
   assert.deepEqual(searchCard.fallbackImageUrls, ['https://www.pokemon-card.com/jp-1.jpg']);
   assert.deepEqual(searchCard.fallbackImageRegions, ['JP']);
+  // 其他遊戲同組有異圖卡，卡牆與搜尋都不能借
+  for (const game of ['onepiece', 'union-arena', 'dragonball-fw', 'haikyuu', 'weiss-schwarz', 'yugioh']) for (const map of [siblings, searchSiblings]) {
+    const other = { id: 'x-1', canonicalId: 'g1', game };
+    applySiblingFallbacks(other, map);
+    assert.equal(other.fallbackImageUrls, undefined, game);
+  }
 });
 
 test('前端 cardFallbackItems 與 resilientImage：備用圖帶地區資訊，且舊快取缺少 fallbackImageRegions 仍可辨識日版官網圖', () => {
