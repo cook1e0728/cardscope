@@ -6,7 +6,7 @@
 ## 從這裡接手（2026-12-22）
 
 **待複審（PR #324，2026-12-29，未部署）** 系列搜尋、跨頁排序、錯字提示。兩庫由 searchAcrossDatabases 合併，沒查完整時標 meta.partial、不快取，第一頁從頭重試。測試見 search-random、search-faults、search-sort-paging。
-- 等 #315 上線再整合重測。兩庫各有 20261227150000_search_card_sort_keys.sql 待套，未套時卡名超過 100 組只排已載入部分。快取鍵 search-v4，正式耗時待量。
+- 搜尋參考價依卡牆顯示的實體卡查詢，無價不借別版。兩庫各有 20261227150000_search_card_sort_keys.sql 待套，未套時卡名超過 100 組只排已載入部分。快取鍵 search-v4，正式耗時待量。
 - 額度持續用完會一直提示，搬庫重疊期間總數可能偏多，目錄故障時長卡名也可能提示。後續頁排序失敗會取消排序並從頭重取。
 
 **已上線（2026-12-29 10:16，PR #336，main 86907abc）** 五語切字、留白與圓角，空的 `#collLostHost` 不再佔間距。Worker `5e447659-4146-441f-ae3a-a83ad7420b18`。整包退回 `npx wrangler rollback 036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`，不動資料庫或 KV。

@@ -695,7 +695,8 @@ function cardImageNote(src,options={}){
   src=own||(options.fallbacks||[]).map(fallbackUrl).find(Boolean);
   if(!src)return '';
   const otherVersion=!own;
-  if(borrowsJpArt(src,options)){const region=rn('JP',options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
+  const borrowed=borrowedImageRegion(src,options);
+  if(borrowed){const region=rn(borrowed,options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
   return /^https:\/\/product-images\.tcgplayer\.com\//.test(src)?`<span class="badge card-lang-note" title="${e(t('官方與 TCGdex 都沒有這張卡的圖，暫用 TCGplayer 的商品圖'))}">${t('TCGplayer 卡圖')}</span>`:options.englishStandIn?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用英文版同一張卡的圖；卡面文字不同'))}">${t('英文版卡圖')}</span>`:otherVersion?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(options.otherVersionLabel||t('其他版本卡圖'))}</span>`:'';
 }
 
@@ -723,7 +724,8 @@ function resilientImage(src,alt,message,options={}){
   const fallbackTitle=String(alt||'').trim();
   const serializedFallbacks=fallbackItems.map(item=>item.region?{url:item.url,region:item.region}:item.url);
   const ownRegion=/^(JP|TW|US|KR|CN|ASIA)$/.test(String(options.region||'').trim().toUpperCase())?String(options.region).trim().toUpperCase():'';
-  const borrowedAttr=borrowsJpArt(src,options)?' data-fallback-region="JP"':'';
+  const borrowed=borrowedImageRegion(src,options);
+  const borrowedAttr=borrowed?` data-fallback-region="${e(borrowed)}"`:'';
   const regionAttr=ownRegion?` data-img-region="${e(ownRegion)}"`:'';
   const gameAttr=ownRegion&&options.game?` data-img-game="${e(options.game)}"`:'';
   return `<img src="${e(src)}" alt="${e(alt)}" loading="lazy" decoding="async"${serializedFallbacks.length?` data-fallbacks="${e(JSON.stringify(serializedFallbacks))}"`:''}${regionAttr}${gameAttr}${borrowedAttr} data-img-error="card"><span class="image-fallback unified-image-fallback is-unavailable" hidden><b>${fallbackTitle?e(fallbackTitle):t('圖片待補')}</b><small>${t('圖片來源連不上，恢復後會再顯示')}</small></span>${sample}`;
@@ -736,7 +738,13 @@ function jpArtUrls(options={}){
 }
 // 這張台版卡只有借來的日版圖時，放大要用的網址
 const borrowedArtSources=(card,printing)=>jpArtUrls({game:cardGameId(card),region:printing?.region||card.region||card.printings?.[0]?.region,fallbacks:cardFallbackItems(card,printing,collectImageSources((card.fallbackImageUrls||[]).flatMap(url=>[providerHighResolutionSource(url),url])))});
-const borrowsJpArt=(src,options)=>jpArtUrls(options).includes(String(src||'').replace(/[?&]retry=1$/,''));
+// 合組搜尋可能一開始就顯示別版的圖，載入前後都要保留來源標示。
+function borrowedImageRegion(src,options){
+  if(options.game!=='pokemon'||!options.region)return '';
+  const url=String(src||'').replace(/[?&]retry=1$/,'');
+  const region=(options.fallbacks||[]).find(item=>item?.url===url&&item.region)?.region;
+  return region&&region!==options.region?region:'';
+}
 
 function installViewToggle(){
   const tools=$('cardTools');if(!tools||$('cardViewSwitch'))return;
