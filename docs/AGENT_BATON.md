@@ -5,6 +5,12 @@
 
 ## 從這裡接手（2026-12-22）
 
+**剛上線（2026-12-29 09:02，PR #333，main eed49520）：台版無極力量 SC2a／SC2b 的 53 張高稀有度卡暫用日版圖，都標「暫用日版卡圖」。** Worker `9e57eda8-2353-47da-8423-c875cbf93df9`，資料 09:03 寫入 53 筆，重跑 0 筆。規則在 ADR 0078。
+- **退回：先退資料再退網站，順序不能反**，否則熱門卡、搜尋建議會出現沒標示的日版圖。`node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229120000_pokemon_tw_sc2_borrowed_art.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才 `npx wrangler rollback ff014367-f7f0-465b-9da5-b0eb24d79aff`。程式也要退時 `git revert -m 1 eed49520`，過 CI 再部署。
+- 主庫容量 400.88 → 400.92 MiB。寫入前後的 preflight 都符合預期（`borrowed` 0 → 53，價格 0）。
+- **目前不會自動補台版圖。** 每週排程和 `--images` 都找不到這批，官方有圖後要手動用 `scripts/build-pokemon-tw-card-images-plan.mjs` 補；補上後畫面改用台版圖，日版圖留著當備援，不刪除。
+- 正式站驗收（未登入，Chromium、WebKit，390／1440）：兩個系列的卡牆、搜尋、53 張卡片頁與放大都有圖、有標示，圖和對照表逐張相符；沒有出現日版價格，「非官方卡號，待確認」還在；五語抽查都對。整站檢查各段都查到（分段補跑），沒有程式錯誤、溢出、破圖，和標準圖不同的仍是行情頁 768 寬、航海王卡片頁、寶可夢全部卡片 390 寬，標準圖沒重建。**沒測：** 真 Safari、真手機、登入後的畫面。
+
 **剛上線（2026-12-29 08:31，PR #330，main 78773959）：搜尋框裡沒送出的字不再混進網址，按上一頁不會回錯頁或離站。** Worker `ff014367-f7f0-465b-9da5-b0eb24d79aff`，只換了 `navigation-state.js`。**退回用** `npx wrangler rollback f6b3b192-6e18-4abd-857d-ba540a6a7bd5`，沒有 migration，KV 不用清。程式也要退時 `git revert -m 1 78773959`，過 CI 再部署。
 - 正式站驗收：（未登入，Chromium、WebKit、Firefox，390／1440）打字沒送出就載完、填字和按 Enter 之間剛好載完、連續搜尋再返回、分享網址與重新整理、開卡、換排序、換遊戲、插畫家搜尋都過；上次 Safari 崩潰的情境 5 次沒有再崩。整站檢查各段都查到（分段補跑），沒有程式錯誤、溢出、破圖，和標準圖不同的仍是行情頁 768 寬、航海王卡片頁、寶可夢全部卡片 390 寬，標準圖沒重建。**沒測：** 真 Safari、真手機、登入後的畫面。
 - **待修（舊問題）：** 剛點換遊戲、轉場還沒完時，舊遊戲的卡片剛好載完，網址會短暫寫回舊遊戲，載完會自己改回來；只有在那一瞬間按上一頁、再按下一頁才會到錯的遊戲。Chromium、Firefox 有，WebKit 沒有。位置在 `navigation-state.js` 的 `cardscope:browse`，可能的最小修法是多加條件 `arriving!==moves`，還沒實測。
@@ -21,11 +27,6 @@
 - Safari（含 iOS 上所有瀏覽器）的換頁和開卡沒有動畫，直接切換；Chrome、Edge、Firefox 不變。
 - 正式站驗收（未登入，Playwright）：上次會崩的情境（WebKit 1440／390 寬、目錄延遲 6 秒、搜尋後按上一頁）20 次 0 崩潰；其中 1 次停在 `?q=mew` 沒回到原頁，那次整體慢了三倍，後來查出能重現同樣結果的原因，已由 #330 修好。目錄 503、開卡後立刻換遊戲再返回、三種瀏覽器一般瀏覽都過。整站檢查各段都查到（分段補跑），沒有程式錯誤、溢出、破圖。和標準圖不同的有：行情頁 768 寬（之前就有）、航海王卡片頁（當天多了一行美版市價）、寶可夢全部卡片 390 寬（#320 讓標題低約 3px，內容正常），標準圖沒重建。搜尋頁 SAMPLE 對比不足照舊。**沒測：** 真 Safari、真手機、登入後的畫面。
 - 之後加新的導覽入口要用 `navigation-state.js` 的 `busy()` 判斷，不要直接看 `restoring`。
-
-**等複審、還沒上線（分支 `cook1e0728/tw-borrowed-art`）：台版沒有官方圖的卡暫用日版圖，標「暫用日版卡圖」。** 規則在 ADR 0078，先做無極力量 53 張。
-- **順序不能反：先部署程式，再跑 `docs/evidence/curated/pokemon-tw-sc2-jp-art-20261229/preflight.sql`，數字對了才套 `20261229120000_pokemon_tw_sc2_borrowed_art.sql`，最後清卡牆快取。** 先寫資料，畫面會出現沒標示的日版圖。
-- 這批圖的 `rights_note` 帶 `stand-in:`，補圖工具仍當成缺台版圖。**目前沒有排程或現成指令會自動補**，官方有圖後要手動用 `scripts/build-pokemon-tw-card-images-plan.mjs` 補；補上後畫面改用台版圖，日版圖留著當備援，不刪除。
-- 退回：先跑同名的 `.down.sql` 並清快取，再退程式。
 
 **剛上線（2026-12-28 04:44，PR #316，main d134e86）：台版無極力量 SC2a／SC2b 補 53 張高稀有度卡（試點），標示「非官方卡號，待確認」。** Worker `915626e3-8e53-4555-9f26-d4d2a51cf2e6`，資料 04:45 套用。規則在 ADR 0078。
 - **退回：先退資料再退網站。** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261227230000_pokemon_tw_sc2_pilot.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才退網站（`git revert` #316 後重新部署；直接退到 `e84ec9d6` 會連 #318、#322 一起退掉）。後來加上的價格會一起刪掉，先盤點。
