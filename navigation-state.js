@@ -106,10 +106,12 @@
 
   // 遊戲頁的搜尋是跨遊戲、不帶地區（index.html search()）：網址不能還掛著舊的 game／series／region，否則重新整理會回到那個遊戲的系列。
   const crossGameSearch=()=>typeof activeSearch!=='undefined'&&Boolean(activeSearch)&&activeSearch.game!=='all';
+  // 畫面上真正送出的搜尋（換頁後 activeSearch 可能還留著舊的，不算）
+  const liveSearch=()=>typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.state===browse&&activeSearch.game===game?activeSearch:null;
   const searchScope=q=>q&&game!=='all'?{game:'all',series:'',region:'all'}:{};
   function urlFor(overrides={}){
     const curSearch=typeof location!=='undefined'?new URLSearchParams(location.search):null;
-    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??(cardFilters?.sortChosen?cardFilters.sort:''),activeIllustrator=typeof activeSearch!=='undefined'&&activeSearch?.illustrator?clean(activeSearch.illustrator):'',illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':clean(node('q')?.value)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
+    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??(cardFilters?.sortChosen?cardFilters.sort:''),live=liveSearch(),activeIllustrator=clean(live?.illustrator),illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':/* 不讀搜尋框：裡面可能是還沒送出的字 */clean(live?.q)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
     const listType=overrides.listType!==undefined?clean(overrides.listType):clean(curSearch?.get('t')),listIds=overrides.listIds!==undefined?clean(overrides.listIds):clean(curSearch?.get('ids'));
     if(selectedGame&&selectedGame!=='all')params.set('game',selectedGame);
     if(region&&region!=='all')params.set('region',region);
@@ -147,9 +149,9 @@
   // and closing just drops card= from it, so Esc never walks back to the previous series.
   function writeUrl(mode='replace',overrides={}){
     if(restoring){
-      if(!waiting||mode!=='push')return;
-      // 等目錄時使用者自己開全部卡片、系列或商品：以使用者為準，還原作廢
-      restoring=false;waiting=null;window.cardscopeKeepScroll=false;
+      if(mode!=='push'||!waiting&&!overrides.query&&!overrides.illustrator)return;
+      // 等目錄時使用者自己開全部卡片、系列或商品，或還原途中送出搜尋：以使用者為準，還原作廢。搜尋要馬上多一筆歷史，不能等卡片載完，否則這時按上一頁會離開網站
+      restoring=false;waiting=pendingSpaUrl=pendingSpaAfter=null;window.cardscopeKeepScroll=false;
     }
     if(mode==='push'){moves++;clearTimeout(scrollSaveTimer);scrollSaveTimer=0}
     // 等目錄時搜尋，還原與搜尋鈕會各寫一次同樣的網址（WebKit、Firefox）：網址沒變就不多一筆歷史，否則要按兩次上一頁
@@ -268,8 +270,6 @@
     }
     if(back){skipRestore=true;setTimeout(()=>{skipRestore=false},1500);history.back()}else writeUrl('replace',{card:''});
   }
-  // 使用者在還原等目錄的空檔自己搜尋或換了遊戲：以使用者的動作為準，還原不能再蓋過去。
-  const liveSearch=()=>typeof activeSearch!=='undefined'&&activeSearch&&activeSearch.state===browse&&activeSearch.game===game?activeSearch:null;
   // 等目錄時先把目標遊戲頁畫成骨架；記下這是還原自己換的，不算使用者換遊戲
   function paintWaiting(state){window.cardscopeEntry=null;originalChoose?.(state.game)?.catch?.(()=>{});state.from=game}
   // 等目錄時換版本、篩選或排序：記進要還原的狀態與網址，目錄到了照使用者選的開，不會被原本的網址蓋掉
@@ -290,7 +290,9 @@
     // 搜尋網址的結果頁外框還在、使用者就按了返回：回首頁
     if(!state.query&&!state.illustrator)endBootSearch();
     else if(state.game==='all')window.showBootSearch?.();
-    const searchBefore=liveSearch();let search=searchBefore;state.from=game;
+    let searchBefore=liveSearch();state.from=game;
+    // 使用者在還原途中自己搜尋：以使用者的為準，還原不能再蓋過去。搜尋框和開始時不同，就是使用者正在打字，留著
+    const searched=()=>{const now=liveSearch();return Boolean(now&&now!==searchBefore)},boxBefore=node('q')?.value;
     // 貼網址／重新整理帶搜尋、又沒有存過捲動位置：讓 search() 把畫面捲到結果；有存過位置（返回、重新整理）就以它為準，search() 不要再捲。
     const landOnResults=Boolean(state.query||state.illustrator)&&!state.scrollY&&history.state?.scrollY==null;window.cardscopeKeepScroll=!landOnResults;
     // 系列／稀有度網址同理：沒有存過位置時，載入完成後捲到卡牆（固定頂欄下方），不要停在首屏頂端。
@@ -303,7 +305,7 @@
       const inSite=move>1,needsSeries=state.game!=='all'&&state.view!=='all'&&!state.query&&!state.illustrator;
       // 收藏頁與分享清單不需先等目錄載入（否則會卡 10 秒）；站內換到不需要系列的頁也不等，否則點了還停在原頁。
       if(state.view!=='collection'&&state.view!=='list'&&(needsSeries||!inSite)){
-        const userMoved=()=>{const now=liveSearch();return move!==moves||cleared===move||game!==state.from||Boolean(now&&now!==searchBefore)};
+        const userMoved=()=>move!==moves||cleared===move||game!==state.from||searched();
         waiting=state;
         // 站內回到遊戲頁（上一頁、連結）而目錄還沒到：先換過去放骨架（失敗過就重新載入），不停在上一頁等
         if(inSite&&window.catalogLoad&&window.catalogLoad!=='ready'){if(!state.card)closeDetail();paintWaiting(state);window.scrollTo({top:0,behavior:'auto'})}
@@ -312,8 +314,7 @@
       }
       // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
       if(state.card&&!state.opened&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
-      search=liveSearch();
-      if((search&&search!==searchBefore)||game!==state.from||move!==moves||cleared===move)return;
+      if(searched()||game!==state.from||move!==moves||cleared===move)return;
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
       // 網址的 region 與系列不符（舊連結、手打）一律改用系列自己的版本：版本選單只列有系列的版本，留著別的版本會被 series-band 的 ensureRegion 換成第一個版本而顯示 0 張
       const ownSeries=state.series&&(C.series||[]).find(row=>row.id===state.series);
@@ -322,8 +323,7 @@
       cardFilters.rarity=state.rarity;cardFilters.price=state.price;cardFilters.sort=state.sort||'number-asc';cardFilters.sortChosen=Boolean(state.sort);
       if(node('priceFilter'))node('priceFilter').value=state.price;
       if(node('cardSort'))node('cardSort').value=cardFilters.sort;
-      if(node('q'))node('q').value=state.illustrator||state.query;
-      if(node('heroQ'))node('heroQ').value=state.illustrator||state.query;
+      if(node('q')?.value===boxBefore)for(const id of ['q','heroQ'])if(node(id))node(id).value=state.illustrator||state.query;
       if(typeof siteView!=='undefined')siteView=SITE_VIEWS.includes(state.view)?state.view:'';
       // 網址同時帶搜尋與獨立頁：以搜尋結果為準，不先畫那一頁
       if(state.query||state.illustrator)siteView='';
@@ -334,17 +334,20 @@
       if(move>1&&page()!==pageBefore&&!landOnSeries&&!landOnResults&&!(location.hash&&history.state?.scrollY==null)){window.scrollTo({top:state.scrollY,behavior:'auto'});landed=Math.abs((window.scrollY||0)-state.scrollY)<2}
       await loading;
       await waitFor(()=>!browse?.loading).catch(()=>{});
-      search=liveSearch();
-      if(move!==moves||(search&&search!==searchBefore))return;
+      if(move!==moves||searched())return;
       // 換遊戲時 choose 會把稀有度重設成全部；網址指定了稀有度就再套用一次
       if(state.game!=='all'&&state.rarity&&state.rarity!=='all'&&cardFilters.rarity!==state.rarity){cardFilters.rarity=state.rarity;if(node('rarityFilter'))node('rarityFilter').value=state.rarity;if(typeof loadCardsPage==='function')await loadCardsPage(true);await waitFor(()=>!browse?.loading).catch(()=>{})}
-      while(move===moves&&state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
-      if(move!==moves||cleared===move)return;
+      while(move===moves&&!searched()&&state.game!=='all'&&state.pages>1&&browse?.hasMore&&Math.ceil(number(browse.offset,0)/PAGE_SIZE)<state.pages)await loadCardsPage(false);
+      if(move!==moves||cleared===move||searched())return;
       // 首頁重畫時還沒在搜尋，「最相關」會被換掉；網址指定的排序在搜尋前再套一次
       if(state.sort){cardFilters.sort=state.sort;cardFilters.sortChosen=true}
-      if(state.illustrator&&typeof window.search==='function')await window.search('',false,{illustrator:state.illustrator});
-      else if(state.query&&typeof window.search==='function')await window.search();
-      if(move!==moves)return;
+      if((state.illustrator||state.query)&&typeof window.search==='function'){
+        const typed=node('q')?.value,running=state.illustrator?window.search('',false,{illustrator:state.illustrator}):window.search(state.query);
+        // search() 會把搜尋框填成要還原的字：使用者打到一半的字放回去
+        for(const id of ['q','heroQ'])if(node(id))node(id).value=typed;
+        searchBefore=liveSearch();await running;
+      }
+      if(move!==moves||searched())return;
       if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else if(!state.opened){await originalOpenCard(state.card,{region:state.region,printingId:state.printing});installDetailShare()}}
       else closeDetail();
       if(move!==moves)return;
@@ -355,12 +358,12 @@
         else if(!landOnResults&&!landed)requestAnimationFrame(()=>keepAligned(()=>{window.scrollTo({top:state.scrollY,behavior:'auto'});if(Math.abs((window.scrollY||0)-state.scrollY)<2)setTimeout(()=>releaseTarget(),0)}));
       }
     }finally{
-      if(cleared===move){search=liveSearch();state.illustrator='';state.card=currentCardId()||state.card}
+      if(cleared===move){state.illustrator=state.query='';state.card=currentCardId()||state.card}
       if(move===moves)endBootSearch();
       if(move===moves){
         window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */
-        const keepScrollY=search&&search!==searchBefore?undefined:state.scrollY;
-        writeUrl(search&&search!==searchBefore?'push':'replace',{card:state.card||'',...(keepScrollY!=null&&!landOnSeries&&!landOnResults?{scrollY:keepScrollY}:{}),...(state.illustrator&&search===searchBefore?{illustrator:state.illustrator,query:''}:{})});
+        const newSearch=searched(),keepScrollY=newSearch?undefined:state.scrollY;
+        writeUrl(newSearch?'push':'replace',{card:state.card||'',...(keepScrollY!=null&&!landOnSeries&&!landOnResults?{scrollY:keepScrollY}:{}),...(newSearch?{}:{illustrator:state.illustrator,query:state.illustrator?'':state.query})});
         const nextSpa=pendingSpaUrl,nextAfter=pendingSpaAfter;
         if(nextSpa){pendingSpaUrl=null;pendingSpaAfter=null;await navigateSpa(nextSpa,nextAfter)}
       }
@@ -399,7 +402,7 @@
   },true);
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
   document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址 */if(!busy()&&(event.detail?.push||!liveSearch()))writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
-  document.addEventListener('cardscope:search',event=>{if(!busy()){saveScroll();const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})}});
+  document.addEventListener('cardscope:search',event=>{saveScroll();const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})});
   function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
     history.pushState({},'',url.pathname+url.search+url.hash);

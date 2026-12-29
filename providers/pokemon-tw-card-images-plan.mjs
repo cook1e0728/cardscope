@@ -93,7 +93,7 @@ create temporary table tw_img_todo on commit drop as
   from tw_img_plan p
   join tcg_cards c on c.id = p.card_id and c.game_id = 'pokemon'
   where exists (select 1 from tcg_printings g where g.card_id = p.card_id and g.region = 'TW')
-    and not exists (select 1 from card_images ci where ci.card_id = p.card_id)
+    and not exists (select 1 from card_images ci where ci.card_id = p.card_id and coalesce(ci.rights_note, '') not like '%stand-in:%')
     and not exists (select 1 from tcg_printings g where g.card_id = p.card_id and g.image_url is not null and g.image_url <> '');`;
   const insert = `  insert into card_images (card_id, language, source, image_url, source_url, is_primary, canonical_id, image_rights_status, rights_note)
   select t.card_id, '${TW_CARD_IMAGE_LANGUAGE}', '${TW_CARD_IMAGE_SOURCE}',
@@ -113,7 +113,7 @@ ${values}
 )
 select count(*) as planned,
   count(*) filter (where c.id is not null and c.game_id = 'pokemon') as cards_found,
-  count(*) filter (where c.id is not null and exists (select 1 from tcg_printings g where g.card_id = p.card_id and g.region = 'TW') and not exists (select 1 from card_images ci where ci.card_id = p.card_id) and not exists (select 1 from tcg_printings g where g.card_id = p.card_id and g.image_url is not null and g.image_url <> '')) as eligible,
+  count(*) filter (where c.id is not null and exists (select 1 from tcg_printings g where g.card_id = p.card_id and g.region = 'TW') and not exists (select 1 from card_images ci where ci.card_id = p.card_id and coalesce(ci.rights_note, '') not like '%stand-in:%') and not exists (select 1 from tcg_printings g where g.card_id = p.card_id and g.image_url is not null and g.image_url <> '')) as eligible,
   count(distinct p.detail_id) as distinct_detail_ids,
   ${count} as expected
 from plan p left join tcg_cards c on c.id = p.card_id;
