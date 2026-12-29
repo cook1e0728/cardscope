@@ -602,6 +602,15 @@ function extractCatalogSeries(name, seriesIndex) {
   return null;
 }
 
+// 系列目錄沒讀完整時，這個查詢會不會因為少認得一個系列而拆法不同（判準跟著 extractCatalogSeries）：
+// 已拆出系列（可能少了同名系列）、多個詞、代號或數字黏著中日文、夠長而可能藏著系列名的單詞。短的單一卡名與卡號不受影響。
+export function maySplitSeries({ name, series }) {
+  if (series) return true;
+  const text = String(name ?? '').normalize('NFKC').trim(), folded = foldSearch(text);
+  if (isCardNumberQuery(text, { plainOnly: true })) return false;
+  return /\s/.test(text) || /[A-Za-z0-9-]{2}[^\x00-\x7F]|[^\x00-\x7F][A-Za-z0-9]{2}/.test(text) || folded.length >= (/[^\x00-\x7F]/.test(folded) ? 6 : 8);
+}
+
 // 拆出稀有度（含語意俗稱）與版本詞的純函式（供原始字串與抽離周年後的字串共用）。
 function extractRarityAndRegion(text, game = null) {
   const rarities = [];

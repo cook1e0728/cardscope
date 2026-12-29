@@ -142,15 +142,16 @@ test('只輸入稀有度但資料庫沒有這支 RPC（還沒套用 migration）
   });
 });
 
+// 記憶體裡的系列目錄與卡名表（didYouMean）先比；這裡用表裡沒有的卡名，確認仍會退回資料庫的相近卡名。
 test('零結果的錯字建議：meta.suggestion 帶最相似的卡名，只在零結果時才問，並帶版本條件',async()=>{
-  await withApp({ranked:body=>answer(body.p_patterns.includes('%噴火龍%')?[card('c1','噴火龍')]:[]),suggest:body=>body.p_q==='噴火籠'?'噴火龍':null},async({search,calls})=>{
-    const typo=await search('噴火籠');
-    assert.deepEqual(typo.body.meta.suggestion,{q:'噴火龍',reason:'相近的卡名'});
-    assert.deepEqual([typo.body.meta.total,calls.search_name_suggestion[0].p_q,calls.search_name_suggestion[0].p_region],[0,'噴火籠',null]);
-    await search('噴火籠 台版');
+  await withApp({ranked:body=>answer(body.p_patterns.includes('%莉莉艾的決心%')?[card('c1','莉莉艾的決心')]:[]),suggest:body=>body.p_q==='莉莉艾的決必'?'莉莉艾的決心':null},async({search,calls})=>{
+    const typo=await search('莉莉艾的決必');
+    assert.deepEqual(typo.body.meta.suggestion,{q:'莉莉艾的決心',reason:'similar-name'});
+    assert.deepEqual([typo.body.meta.total,calls.search_name_suggestion[0].p_q,calls.search_name_suggestion[0].p_region],[0,'莉莉艾的決必',null]);
+    await search('莉莉艾的決必 台版');
     assert.equal(calls.search_name_suggestion.at(-1).p_region,'TW');
     const before=calls.search_name_suggestion.length;
-    const hit=await search('噴火龍');
+    const hit=await search('莉莉艾的決心');
     assert.equal(hit.body.meta.suggestion,null);
     assert.equal(calls.search_name_suggestion.length,before,'有結果不問建議');
     assert.equal(calls.search_fold_names.length,2,'只有零結果的兩次查過折疊');
@@ -158,7 +159,7 @@ test('零結果的錯字建議：meta.suggestion 帶最相似的卡名，只在�
     assert.equal(nothing.body.meta.suggestion,null,'沒有相近的就不建議');
   });
   // 建議不能是查詢本身
-  await withApp({suggest:()=>'噴火籠'},async({search})=>{assert.equal((await search('噴火籠')).body.meta.suggestion,null)});
+  await withApp({suggest:()=>'莉莉艾的決必'},async({search})=>{assert.equal((await search('莉莉艾的決必')).body.meta.suggestion,null)});
 });
 
 test('IP 名稱帶 meta.gameHint；一般卡名沒有；IP 名稱零結果不當錯字',async()=>{

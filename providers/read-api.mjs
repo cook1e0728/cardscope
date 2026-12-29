@@ -55,7 +55,9 @@ import {
 } from './seo.mjs';
 import { relatedForCard, resolveCardForRelated } from './card-related.mjs';
 import { expandSearchAliasVariants, loadSearchAliases } from './search-aliases.mjs';
-import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
+import { didYouMean } from './search-did-you-mean.mjs';
+import { SEARCH_SORTS, limitedScope, noteSlow, searchAcrossDatabases, searchPager, seriesLinksFor, showPrinting, sliceRanked, sortSearchCards, widerScope } from './search-sort.mjs';
+import { buildSeriesIndex, cardNumberKeys, cardNumberPrintingMatches, escapeLike, foldSearch, foldedSpan, franchiseQueryFor, gameHintFor, maySplitSeries, parseSearchQuery, PRINTING_NUMBER_TIMEOUT_MS, postgrestPattern, printingMatchesRarity, rarityMatchValues } from './search-query.mjs';
 import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, sourceDisplayDenied, sourcePolicySummary } from './source-policy.mjs';
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
@@ -614,13 +616,16 @@ function createWebArchiveReader({ getEnv, fetchFn, now, edgeCache = null }) {
 }
 
 function createSearchBudget(limit = SEARCH_SUBREQUEST_BUDGET) {
-  let used = 0;
+  // short：有查詢因為額度用完而沒送出（或被跳過），結果可能不完整。
+  let used = 0, short = false;
   return {
+    slow: new Set(), // 這次請求裡已經逾時的資料庫（見 searchAcrossDatabases）
     get used() { return used; },
     get remaining() { return Math.max(0, limit - used); },
-    exhausted() { return used >= limit; },
+    get short() { return short; },
+    exhausted() { if (used >= limit) short = true; return used >= limit; },
     consume(n = 1) {
-      if (used + n > limit) return false;
+      if (used + n > limit) { short = true; return false; }
       used += n;
       return true;
     },
@@ -774,6 +779,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   let rankedSeriesMissingUntil = 0;
   // 兩庫各記一份：第二庫還沒有 search_cards_by_rarity 時，不能連主庫的稀有度搜尋一起停掉。
   const rankedRarityMissingUntil = { main: 0, ip2: 0 };
+  const sortKeysDown = {};
   const CARD_CACHE_TTL_MS = 600000;
   const CARD_CACHE_MAX = 200;
   const cardCache = new Map();
@@ -2006,7 +2012,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     while (searchCache.size > SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value);
   }
 
-  async function foldedNameSpans(name, budget = null) {
+  async function foldedNameSpans(name, budget = null, onFail = () => {}) {
     const folded = foldSearch(name);
     if (folded.length < 3 || budget?.exhausted()) return [];
     try {
@@ -2022,13 +2028,14 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       const [rows, secondRows] = await Promise.all([
         ask('main'),
         db.secondDbConfigured() && !budget?.exhausted()
-          ? withTimeout(ask('ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(() => [])
+          ? budget?.slow.has('ip2') ? [] : withTimeout(ask('ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(error => { if (budget) noteSlow(budget.slow, 'ip2', error); onFail(error); return []; })
           : []
       ]);
       return [...new Set([...(Array.isArray(rows) ? rows : []), ...(Array.isArray(secondRows) ? secondRows : [])]
         .map(row => foldedSpan(row?.name, folded))
         .filter(span => span && span.toLowerCase() !== String(name).trim().toLowerCase()))].slice(0, 3);
     } catch (error) {
+      onFail(error);
       console.error('search fold retry failed', error?.message || error);
       return [];
     }
@@ -2048,18 +2055,18 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         });
       };
       let value = await ask('main');
-      if (typeof value !== 'string' && db.secondDbConfigured() && !budget?.exhausted()) {
+      if (typeof value !== 'string' && db.secondDbConfigured() && !budget?.slow.has('ip2') && !budget?.exhausted()) {
         value = await withTimeout(ask('ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT').catch(() => null);
       }
       const text = typeof value === 'string' ? value.trim() : '';
-      return text && text.toLowerCase() !== query.toLowerCase() ? { q: text, reason: '相近的卡名' } : null;
+      return text && text.toLowerCase() !== query.toLowerCase() ? { q: text, reason: 'similar-name' } : null;
     } catch (error) {
       console.error('search name suggestion failed', error?.message || error);
       return null;
     }
   }
 
-  async function searchCatalogDatabaseIn(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, numberLookup = false, budget = null } = {}, targetDb = 'main') {
+  async function searchCatalogDatabaseIn(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, numberLookup = false, sort = '', catalogSeries = null, keyed = null, seed = null, listOnly = false, later = offset > 0, budget = null } = {}, targetDb = 'main') {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
     const hasSeriesScope = scopedSeries.length > 0;
     const seriesIdSet = hasSeriesScope ? new Set(scopedSeries) : null;
@@ -2112,13 +2119,17 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     let viaRpc = false;
     let cards = [];
     let matchedSeries = 0;
+    let sorted = false;
+    let scopeWhole = true;
     let exactNumber = false;
-    let numberFailed = false;
+    // 有查詢失敗、少了資料：結果照回，但要提示而且不進快取。
+    let incomplete = false;
+    const failed = error => { if (!/PGRST202|SUPABASE_404/.test(error?.message || '')) incomplete = true; };
     // 版本表精確卡號。失敗只影響自己（結果照回、不進快取）。函式還沒建立或逾時後五分鐘內不再試；逾時那種可能少卡，期間也不進快取。
     const exactNumberCards = async () => {
       const keys = numberLookup && now() >= numberRpcMissingUntil && !budget?.exhausted() ? cardNumberKeys(rawQuery) : [];
       if (!keys.length) return [];
-      if (now() < numberRpcSlowUntil) { numberFailed = true; return []; }
+      if (now() < numberRpcSlowUntil) { incomplete = true; return []; }
       try {
         const rows = await timed('printing-number', dbFetch('/rpc/search_printings_by_number', { method: 'POST', body: JSON.stringify({ p_keys: keys, p_region: regionArg }), timeoutMs: PRINTING_NUMBER_TIMEOUT_MS })) || [];
         const ids = [...new Set(rows.filter(row => cardNumberPrintingMatches(row.local_card_number, rawQuery)).map(row => row.card_id))];
@@ -2127,7 +2138,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       } catch (error) {
         if (/PGRST202|SUPABASE_404/.test(error?.message || '')) numberRpcMissingUntil = now() + 300000;
         else {
-          numberFailed = true;
+          incomplete = true;
           if (searchTimedOut(error)) numberRpcSlowUntil = now() + 300000;
         }
         console.error('search printed number lookup failed', error?.message || error);
@@ -2143,6 +2154,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         } catch (error) {
           if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
           if (/PGRST202|SUPABASE_404/.test(error?.message || '')) rankedSeriesMissingUntil = now() + 300000;
+          failed(error);
           console.error('search ranked series rpc failed; using PostgREST series intersection', error?.message || error);
         }
       }
@@ -2155,7 +2167,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const pParams = { select: 'cardId:card_id,seriesId:series_id,region,rarity,rarityCode:rarity_code,localCardNumber:local_card_number', series_id: `in.(${seriesIn})`, order: 'series_id.asc,local_card_number.asc,card_id.asc', limit: '1000' };
         if (regionArg) pParams.region = `eq.${regionArg}`;
         const scopedPrintings = await timed('series-printings', dbFetch(`/tcg_printings?${new URLSearchParams(pParams)}`)) || [];
-        const matchingCardIds = [...new Set(scopedPrintings.filter(p => printingMatchesRarity(p, rarityValues)).map(p => p.cardId))].slice(0, 400);
+        const scopedCardIds = [...new Set(scopedPrintings.filter(p => printingMatchesRarity(p, rarityValues)).map(p => p.cardId))], matchingCardIds = scopedCardIds.slice(0, 400);
+        scopeWhole = scopedPrintings.length < 1000 && scopedCardIds.length <= 400;
         const hitsNeedle = values => values.some(v => { const nv = normalizeSearch(v); return nv && needles.some(n => nv.includes(n)); });
         const searchable = c => [c.nameZh, c.nameJa, c.nameEn, c.nameKo, ...(c.aliases || []), c.officialCardNumber, c.searchText];
         const idList = ids => `in.(${ids.map(id => `"${String(id).replace(/["\\]/g, '')}"`).join(',')})`;
@@ -2192,6 +2205,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         } catch (error) {
           if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
           if (/PGRST202|SUPABASE_404/.test(error?.message || '')) rankedRarityMissingUntil[targetDb] = now() + 300000;
+          failed(error);
           console.error('search by rarity rpc failed', error?.message || error);
         }
       }
@@ -2200,26 +2214,41 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       cards = rankedHits ? ranked.cards.map(({ hit, ...card }) => card) : [];
     } else {
       // 和排名查詢同時送出；查到就以它為準（子字串比對會把 FLOD-EN093 混進 LOD-EN093）。
-      const numberPending = exactNumberCards();
-      if (now() >= rankedPageMissingUntil && !budget?.exhausted()) {
+      const pager = searchPager({ fetchJson: dbFetch, remember: (key, loader) => cachedBrowseRows(`${targetDb}:${key}`, loader), catalogSeries, accept: id => dbForId(id) === targetDb, terms, patterns, region, rarityValues, limit, offset, keysDown: sortKeysDown, db: targetDb, keyed, later, now });
+      // 可分頁、可篩選的六參數版；沒有或失敗回 null。
+      const askRanked = async range => {
+        if (now() < rankedPageMissingUntil || budget?.exhausted()) return null;
         try {
-          ranked = await rankedCall({ p_patterns: patterns, p_needles: terms, p_limit: limit, p_region: regionArg, p_offset: offset, p_rarities: rarityValues.length ? rarityValues : null });
-          paged = rankedShape(ranked);
+          const answer = await rankedCall({ p_patterns: patterns, p_needles: terms, p_limit: range.limit, p_region: regionArg, p_offset: range.offset, p_rarities: rarityValues.length ? rarityValues : null });
+          return rankedShape(answer) ? answer : null;
         } catch (error) {
           if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
           if (/PGRST202|SUPABASE_404/.test(error?.message || '')) rankedPageMissingUntil = now() + 300000;
+          failed(error);
           console.error('search ranked page rpc failed; trying the four-argument search_cards_ranked', error?.message || error);
+          return null;
         }
-      }
-      if (!paged && !budget?.exhausted()) {
+      };
+      if (listOnly) return pager.list(askRanked);
+      const numberPending = exactNumberCards();
+      let full = await timed('pager', pager.before(askRanked));
+      if (!full) { ranked = sliceRanked(seed, offset, limit) || await askRanked({ limit, offset }); paged = Boolean(ranked); }
+      if (!full && !paged && !budget?.exhausted()) {
         ranked = null;
         try {
           ranked = await rankedCall({ p_patterns: patterns, p_needles: terms, p_limit: Math.min(offset + limit, SEARCH_PAGE_MAX), p_region: regionArg });
         } catch (error) {
           if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
+          failed(error);
           console.error('search ranked rpc failed; trying search_cards_with_siblings', error?.message || error);
         }
       }
+      if (!full && rankedShape(ranked)) {
+        full = await timed('pager', pager.after(ranked));
+      }
+      // 完整系列抓失敗：這次照舊回前 100 組，但不進快取。
+      if (pager.failed) incomplete = true;
+      if (full) { ranked = full; paged = true; }
       viaRanked = Boolean(ranked && Array.isArray(ranked.cards) && Number.isFinite(Number(ranked.matchCount)));
       rankedHits = viaRanked && ranked.cards.length > 0;
       if (!viaRanked && !budget?.exhausted()) {
@@ -2227,6 +2256,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           rpc = await timed('rpc', dbFetch('/rpc/search_cards_with_siblings', { method: 'POST', body: JSON.stringify({ p_patterns: patterns, p_limit: SEARCH_CANDIDATE_LIMIT }) }));
         } catch (error) {
           if (searchTimedOut(error) || error?.code === 'SEARCH_BUDGET_EXCEEDED') throw error;
+          failed(error);
           console.error('search rpc failed; using PostgREST queries', error?.message || error);
         }
       }
@@ -2240,7 +2270,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             : viaRpc || budget?.exhausted()
               ? []
               : await timed('names', query(['name_zh', 'name_ja', 'name_en', 'name_ko', 'official_card_number']));
-      matchedSeries = rankedHits && ranked.matchedBy === 'series' ? Number(ranked.matchedSeries) || 1 : 0;
+      matchedSeries = viaRanked && ranked.matchedBy === 'series' && (rankedHits || paged) ? Number(ranked.matchedSeries) || 1 : 0;
       const rankedMatched = viaRanked && Number(ranked.matchCount) > 0;
       const numberCards = await numberPending;
       if (numberCards.length) {
@@ -2276,8 +2306,10 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         mayHaveMore: false,
         searched: true,
         matchedSeries,
+        sorted,
+        scope: ranked?.scope || null,
         timings,
-        ...(numberFailed ? { secondFailed: true } : {}),
+        incomplete,
         ...(paged && offset && Number(ranked.groupCount) > 0 ? { total: Number(ranked.groupCount), paged } : {})
       };
     }
@@ -2300,6 +2332,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         const siblings = await timed('siblings', cardsFetch({ canonical_id: `in.(${canonicalIds.map(id => `"${String(id).replaceAll('"', '')}"`).join(',')})`, limit: String(SEARCH_CANDIDATE_LIMIT * 2) }));
         for (const sibling of siblings || []) if (!knownIds.has(sibling.id)) { knownIds.add(sibling.id); cards.push(sibling); }
       } catch (error) {
+        failed(error);
         console.error('search sibling cards failed', error?.message || error);
       }
     }
@@ -2326,10 +2359,15 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }))
     }).cards;
 
-    const siblingUrls = filtered ? collectCardSiblingFallbacks(cards, byCard) : null;
+    if (paged && ranked.shown) for (const card of canonicalCards) showPrinting(card, ranked.shown.get(card.canonicalId || card.id));
+    // 卡牆沒有顯示的其他版本（合組的或被篩選濾掉的）：圖留給本卡沒圖或載不到時改用，與系列卡牆的 fallbackImageUrls 一致
+    const siblingUrls = collectCardSiblingFallbacks(cards, new Set(canonicalCards.map(card => searchReferenceCardId(card))));
     for (const card of canonicalCards) applySiblingFallbacks(card, siblingUrls);
 
-    const page = paged ? canonicalCards.slice(0, limit) : canonicalCards.slice(offset, offset + limit);
+    // 系列內搜尋的退路已把整個系列拿在手上（沒有碰到筆數上限），直接排。
+    const wholeSeries = Boolean(sort) && hasSeriesScope && !paged && scopeWhole && !budget?.short;
+    if (wholeSeries) sorted = true;
+    const page = paged ? canonicalCards.slice(0, limit) : (wholeSeries ? sortSearchCards(canonicalCards, sort, { region, rarityValues }) : canonicalCards).slice(offset, offset + limit);
     const total = paged
       ? Math.max(Number(ranked.groupCount) || 0, offset + page.length)
       : rankedHits && !rarityValues.length && !hasSeriesScope
@@ -2340,90 +2378,33 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       candidateCount,
       candidateLimit: SEARCH_CANDIDATE_LIMIT,
       resultLimit: limit,
-      mayHaveMore: rankedHits ? Number(ranked.groupCount) > limit : candidateCount >= SEARCH_CANDIDATE_LIMIT || canonicalCards.length > limit,
+      mayHaveMore: rankedHits ? Number(ranked.groupCount) > offset + page.length : candidateCount >= SEARCH_CANDIDATE_LIMIT || canonicalCards.length > limit,
       searched: true,
       matchedSeries,
+      sorted,
+      scope: ranked?.scope || null,
       timings,
       total,
       // 精確卡號的這一頁已經切好，total 是真的總數：不再和本地目錄合併。
       paged: paged || exactNumber,
       ...(exactNumber ? { exactNumber } : {}),
-      ...(numberFailed ? { secondFailed: true } : {})
+      incomplete
     };
   }
 
-  async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, skipPrintingNumber = false, budget = null } = {}) {
+  async function searchCatalogDatabase(rawQuery, region = 'ALL', limit = SEARCH_RESULT_LIMIT, { offset = 0, rarities = [], seriesIds = [], rarityOnly = false, skipPrintingNumber = false, sort = '', catalogSeries = null, budget = null } = {}) {
     const scopedSeries = [...new Set((seriesIds || []).map(id => String(id || '').trim()).filter(Boolean))].slice(0, SEARCH_SERIES_IDS_MAX);
-    // 主庫這頁剛好滿且已到底時，第二庫可能還有下一頁：仍要問第二庫（只取總數，不加卡片），hasMore 才不會被主庫的總數截斷。
-    const mainHasMore = main => Number(main.total) > offset + main.cards.length || Boolean(main.mayHaveMore);
-    const secondPending = main => !main.searched || budget?.exhausted() || (main.cards.length >= limit && mainHasMore(main));
-    const mergeSecond = (main, second, mainTotal, secondOffset) => {
-      if (second.secondFailed) main = { ...main, secondFailed: true };
-      if (!second.cards.length && !second.total) return main;
-      const probeOnly = main.cards.length >= limit;
-      // 觀察期兩庫都有遊戲王：第二庫的遊戲以第二庫為準，主庫那份丟掉並從總數扣掉，不重複。
-      const own = probeOnly ? main.cards : main.cards.filter(card => dbForId(card.id) === 'main');
-      const secondTotal = Number(second.total) || secondOffset + second.cards.length;
-      const timings = { ...main.timings };
-      for (const [name, ms] of Object.entries(second.timings || {})) timings[`second-${name}`] = ms;
-      const seen = new Set(own.map(card => card.id));
-      const added = second.cards.filter(card => !seen.has(card.id));
-      return {
-        ...main,
-        // 第二庫是完整卡號命中時排前面，主庫的子字串命中（web1-038 對 B1-38）排後面。
-        cards: probeOnly ? own : second.exactNumber ? [...added, ...own] : [...own, ...added],
-        candidateCount: main.candidateCount + second.candidateCount,
-        mayHaveMore: second.mayHaveMore,
-        matchedSeries: main.matchedSeries || second.matchedSeries,
-        timings,
-        total: mainTotal - (main.cards.length - own.length) + secondTotal,
-        paged: Boolean(main.cards.length ? main.paged : second.paged)
-      };
-    };
-
-    if (scopedSeries.length) {
-      const mainSeries = scopedSeries.filter(id => dbForId(id) === 'main');
-      const secondSeries = db.secondDbConfigured() ? scopedSeries.filter(id => dbForId(id) === 'ip2') : [];
-      if (!mainSeries.length && !secondSeries.length) {
-        return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {}, total: 0, paged: false };
+    const seriesOf = name => scopedSeries.filter(id => dbForId(id) === name);
+    const databases = (db.secondDbConfigured() ? ['main', 'ip2'] : ['main']).filter(name => !scopedSeries.length || seriesOf(name).length);
+    // 系列內搜尋沒有完整名單可以合起來排，只有單一資料庫能在自己裡面排；精確卡號只會有幾張、只搜稀有度沒有名單，都不排。
+    const listed = !scopedSeries.length && !rarityOnly && !(skipPrintingNumber ? [] : cardNumberKeys(rawQuery)).length;
+    return searchAcrossDatabases({
+      databases, limit, offset, slow: budget?.slow, sort: listed ? sort : '', moved: (name, id) => name === 'main' && dbForId(id) !== 'main',
+      ask: (targetDb, { limit: own, ...options }) => {
+        const work = searchCatalogDatabaseIn(rawQuery, region, own, { rarities, rarityOnly, seriesIds: seriesOf(targetDb), sort: scopedSeries.length && databases.length === 1 ? sort : '', numberLookup: targetDb === 'ip2' && !skipPrintingNumber, catalogSeries, budget, ...options }, targetDb);
+        return targetDb === 'ip2' ? withTimeout(work, db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT') : work;
       }
-      if (!mainSeries.length) {
-        if (budget?.exhausted()) {
-          return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {}, total: 0, paged: false };
-        }
-        try {
-          return await withTimeout(searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, seriesIds: secondSeries, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
-        } catch (error) {
-          console.error('second database scoped search failed', error?.message || error);
-          return { cards: [], candidateCount: 0, candidateLimit: SEARCH_CANDIDATE_LIMIT, resultLimit: limit, mayHaveMore: false, searched: true, matchedSeries: 0, timings: {}, total: 0, paged: false, secondFailed: true };
-        }
-      }
-      const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, seriesIds: mainSeries, budget }, 'main');
-      if (!secondSeries.length || secondPending(main)) return main;
-      const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
-      const secondOffset = Math.max(offset - mainTotal, 0);
-      let second;
-      try {
-        second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, Math.max(limit - main.cards.length, 1), { offset: secondOffset, rarities, seriesIds: secondSeries, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
-      } catch (error) {
-        console.error('second database search failed; main results only', error?.message || error);
-        return { ...main, secondFailed: true };
-      }
-      return mergeSecond(main, second, mainTotal, secondOffset);
-    }
-
-    const main = await searchCatalogDatabaseIn(rawQuery, region, limit, { offset, rarities, rarityOnly, budget }, 'main');
-    if (!db.secondDbConfigured() || secondPending(main)) return main;
-    const mainTotal = main.cards.length ? offset + main.cards.length : Number(main.total) || 0;
-    const secondOffset = Math.max(offset - mainTotal, 0);
-    let second;
-    try {
-      second = await withTimeout(searchCatalogDatabaseIn(rawQuery, region, Math.max(limit - main.cards.length, 1), { offset: secondOffset, rarities, rarityOnly, numberLookup: !skipPrintingNumber, budget }, 'ip2'), db.secondDbTimeoutMs, 'SECOND_DB_TIMEOUT');
-    } catch (error) {
-      console.error('second database search failed; main results only', error?.message || error);
-      return { ...main, secondFailed: true };
-    }
-    return mergeSecond(main, second, mainTotal, secondOffset);
+    });
   }
 
   // 繪師精確查詢：因既有搜尋 RPC 只比對卡名與系列，改直接以 PostgREST 查詢 metadata->art->>illustrator
@@ -2490,7 +2471,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   async function searchIllustratorDatabase(illustrator, region, limit, offset, budget) {
     const main = await searchIllustratorIn(illustrator, region, limit, offset, budget, 'main');
     if (!db.secondDbConfigured() || budget?.exhausted()) {
-      return { cards: main.cards, total: main.total, rawCount: main.rawCount, secondFailed: false };
+      return { cards: main.cards, total: main.total, rawCount: main.rawCount, secondFailed: Boolean(budget?.short) };
     }
     const secondOffset = Math.max(offset - main.total, 0);
     const secondLimit = Math.max(limit - main.rawCount, 1);
@@ -4069,15 +4050,19 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const offset = Math.min(Math.max(Math.floor(Number(url.searchParams.get('offset'))) || 0, 0), 200000);
           const suggestOnly = url.searchParams.get('fields') === 'suggest';
           const noAlias = url.searchParams.get('noAlias') === '1';
-          // 換用 v3 邊緣快取鍵，避免部署後舊的 0 筆搜尋結果留在邊緣快取（30 分鐘新鮮＋60 分鐘過期先回）。
-          const cacheReq = canonicalEdgeKeyRequest('search-v3', '/api/search', {
+          const requestedSort = url.searchParams.get('sort') || '';
+          const sort = !suggestOnly && SEARCH_SORTS.has(requestedSort) ? requestedSort : '';
+          // 回傳內容改變就換邊緣快取鍵（v4：系列列完整、全部結果排序、相近建議），避免部署後舊結果留在邊緣快取（30 分鐘新鮮＋60 分鐘過期先回）。
+          const cacheReq = canonicalEdgeKeyRequest('search-v4', '/api/search', {
             q: rawQ,
             ...(illustrator ? { illustrator } : {}),
             region: regionParam,
             limit,
             offset,
             fields: suggestOnly ? 'suggest' : '',
-            alias: noAlias ? 'off' : ''
+            alias: noAlias ? 'off' : '',
+            ...(url.searchParams.get('game') ? { game: url.searchParams.get('game').trim() } : {}),
+            ...(sort ? { sort } : {})
           });
           const edgeHit = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (edgeHit) return edgeHit;
@@ -4117,7 +4102,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               const hasMore = resDb.rawCount > 0 && offset + resDb.rawCount < resDb.total;
               const body = {
                 data,
-                meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: hasMore, queryTerms: [], total, offset, limit, hasMore, parsed: parsedIll, suggestion: null }
+                meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: hasMore, queryTerms: [], total, offset, limit, hasMore, parsed: parsedIll, suggestion: null, ...(resDb.secondFailed ? { partial: true } : {}) }
               };
               if (!resDb.secondFailed) rememberSearch(illCacheKey, body);
               const res = jsonRes(200, slimBody(body), resDb.secondFailed ? {} : SHORT_CACHE);
@@ -4127,7 +4112,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               console.error('illustrator search failed', error?.message || error);
               return jsonRes(200, slimBody({
                 data: [],
-                meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: false, queryTerms: [], total: 0, offset, limit, hasMore: false, parsed: parsedIll, suggestion: null, databaseSearch: 'unavailable' }
+                meta: { source: 'supabase-search', architecture: 'canonical-card-with-printings', match: 'illustrator', resultLimit: limit, mayHaveMore: false, queryTerms: [], total: 0, offset, limit, hasMore: false, parsed: parsedIll, suggestion: null, databaseSearch: 'unavailable', partial: true }
               }));
             }
           }
@@ -4179,9 +4164,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             ...(seriesMeta ? { series: seriesMeta } : {})
           });
           let parsed = buildParsed();
+          // 整份目錄都讀不到時，備援檔的系列不是全部：給空名單，搜到系列就會標成沒查完整。
+          const paging = { sort, catalogSeries: suggestOnly ? null : catalog.source === 'catalog.json' ? [] : catalog.series };
           const slimBody = body => (suggestOnly ? suggestBody(body, region) : body);
           const seriesCacheKey = hasSeriesFeature ? `${rawSeries.label}:${seriesIds.join(',')}` : '';
-          const searchCacheKey = [regionParam, gameParam || '', noAlias ? 'noAlias' : '', rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : ''].join('|');
+          const searchCacheKey = [regionParam, gameParam || '', noAlias ? 'noAlias' : '', rawQ, searchName, rarities.join(','), parsed.region || '', seriesCacheKey, offset, limit, suggestOnly ? 'suggest' : '', sort].join('|');
           const cachedSearch = recallSearch(searchCacheKey);
           if (cachedSearch) {
             return jsonRes(200, slimBody(cachedSearch), { ...SHORT_CACHE, 'Server-Timing': 'cache;desc="hit", total;dur=0' });
@@ -4217,7 +4204,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const databasePending = db.supabaseConfigured()
             ? (hasSeriesFeature && !seriesIds.length
                 ? Promise.resolve({ value: emptyScopedDb, doneAt: performance.now() })
-                : searchCatalogDatabase(searchName, region, limit, { offset, rarities, seriesIds, rarityOnly, skipPrintingNumber, budget }).then(value => ({ value, doneAt: performance.now() }), error => ({ error })))
+                : searchCatalogDatabase(searchName, region, limit, { offset, rarities, seriesIds, rarityOnly, skipPrintingNumber, ...paging, budget }).then(value => ({ value, doneAt: performance.now() }), error => ({ error })))
             : null;
 
           const localNeedles = searchQueryTerms(searchName).map(normalizeSearch).filter(Boolean);
@@ -4289,34 +4276,42 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             let database = settled.value;
             let hasDatabaseMatches = database.cards.length > 0;
             let { data, total } = settle(database);
+            // 少了資料（incomplete）要告訴使用者；它和排不了（sortFailed）、目錄不完整、額度用完都不進快取。
+            let incomplete = Boolean(database.incomplete);
+            const failed = error => { if (!/PGRST202|SUPABASE_404/.test(error?.message || '')) incomplete = true; };
             let matchedAs = null;
             let aliasExpanded = franchiseQ && total > 0 ? { from: rawQ, to: franchiseQ } : null;
             let retryMs = 0;
 
             if (total === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
               const retryStarted = performance.now();
-              const spans = await foldedNameSpans(searchName, budget);
+              const spans = await foldedNameSpans(searchName, budget, failed);
               if (spans.length && !budget.exhausted()) {
                 try {
-                  const again = await searchCatalogDatabase(spans, region, limit, { offset, rarities, seriesIds, skipPrintingNumber: suggestOnly, budget });
-                  if (again.cards.length) { database = again; hasDatabaseMatches = true; ({ data, total } = settle(again)); matchedAs = spans; }
+                  const again = await searchCatalogDatabase(spans, region, limit, { offset, rarities, seriesIds, skipPrintingNumber: suggestOnly, ...paging, budget });
+                  database = { ...database, scope: widerScope(database.scope, again.scope) };
+                  incomplete ||= again.incomplete;
+                  if (again.total) { database = again; hasDatabaseMatches = true; ({ data, total } = settle(again)); matchedAs = spans; }
                 } catch (error) {
+                  failed(error);
                   console.error('search fold retry failed', error?.message || error);
                 }
               }
               retryMs = performance.now() - retryStarted;
             }
 
-            // 社群俗稱／跨語別名多候選後備：原查詢 0 筆才展開，將最多 4 組候選一次併入 p_patterns（保留系列／稀有度／版本條件，共用同一個 subrequest budget）。
-            if (total === 0 && !noAlias && offset === 0 && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
+            // 社群俗稱／跨語別名多候選後備：原查詢 0 筆才展開，將最多 4 組候選一次併入 p_patterns（保留系列／稀有度／版本條件，共用同一個 subrequest budget）。每一頁都重新展開，候選才會相同。
+            if (total === 0 && !noAlias && !rarityOnly && (!hasSeriesFeature || seriesIds.length > 0) && !budget.exhausted()) {
               const retryStarted = performance.now();
               try {
                 const aliasIndex = await loadSearchAliases(gameParam);
                 const nameVariants = expandSearchAliasVariants(searchName, aliasIndex);
                 const aliasChanged = nameVariants.length > 1 || (nameVariants.length === 1 && nameVariants[0] !== searchName);
                 if (aliasChanged && !budget.exhausted()) {
-                  const aliasDb = await searchCatalogDatabase(nameVariants, region, limit, { offset, rarities, seriesIds, rarityOnly, budget });
-                  if (aliasDb.cards.length) {
+                  const aliasDb = await searchCatalogDatabase(nameVariants, region, limit, { offset, rarities, seriesIds, rarityOnly, ...paging, budget });
+                  database = { ...database, scope: widerScope(database.scope, aliasDb.scope) };
+                  incomplete ||= aliasDb.incomplete;
+                  if (aliasDb.total) {
                     database = aliasDb;
                     hasDatabaseMatches = true;
                     effectiveQueryTerms = searchQueryTerms(nameVariants);
@@ -4328,6 +4323,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                   }
                 }
               } catch (error) {
+                failed(error);
                 console.error('search alias fallback failed', error?.message || error);
               }
               retryMs += performance.now() - retryStarted;
@@ -4336,10 +4332,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             if (total === 0 && hasSeriesFeature && rawQ && rawQ !== searchName && !budget.exhausted()) {
               const retryStarted = performance.now();
               try {
-                const rawAgain = await searchCatalogDatabase(rawQ, region, limit, { offset, rarities, skipPrintingNumber: suggestOnly, budget });
-                if (rawAgain.secondFailed) database = { ...database, secondFailed: true };
-                if (rawAgain.cards.length) { database = rawAgain; hasDatabaseMatches = true; activeSeries = null; parsed = buildParsed(null); ({ data, total } = settle(rawAgain)); }
+                const rawAgain = await searchCatalogDatabase(rawQ, region, limit, { offset, rarities, skipPrintingNumber: suggestOnly, ...paging, budget });
+                incomplete ||= rawAgain.incomplete;
+                if (rawAgain.total) { database = rawAgain; hasDatabaseMatches = true; activeSeries = null; parsed = buildParsed(null); ({ data, total } = settle(rawAgain)); }
               } catch (error) {
+                failed(error);
                 console.error('search raw fallback failed', error?.message || error);
               }
               retryMs += performance.now() - retryStarted;
@@ -4347,6 +4344,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
 
             const timing = Object.entries({ catalog: catalogDoneAt - searchStarted, db: settled.doneAt - searchStarted, ...database.timings, ...(retryMs ? { retry: retryMs } : {}), total: performance.now() - searchStarted })
               .map(([name, ms]) => `${name};dur=${Math.round(ms)}`).join(', ');
+            // 目錄少了系列：零筆不能當成真的沒有，拆得出系列的查詢也可能拆錯。
+            incomplete ||= budget.short || Boolean(catalog.fallbackReason && (!database.total || maySplitSeries(parsedQuery)));
             let suggestion = null;
             let otherRegion = null;
             if (total === 0 && regionParam !== 'ALL' && !budget.exhausted()) {
@@ -4368,12 +4367,19 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
                   console.error('search suggestion failed', error?.message || error);
                 }
               }
-            } else if (total === 0 && !budget.exhausted()) {
+            }
+            // 打錯字：先比已在記憶體裡的系列目錄與卡名表，有相近的就不再查資料庫。只有極少結果時也比，但只收幾乎確定的。
+            let suggestions = [];
+            if (!noAlias && offset === 0 && !rarityOnly && !otherRegion && !suggestion && !gameHint && (total === 0 || (!suggestOnly && total <= 3 && !data.some(card => card.matchRank === 0)))) {
+              suggestions = didYouMean(searchName, { rawQ, seriesIndex, aliasIndex: await loadSearchAliases(), strict: total > 0, conditions: Boolean(rarities.length || hasSeriesFeature || parsedQuery.region) });
+              if (total === 0) suggestion = suggestions[0] || null;
+            }
+            if (total === 0 && !suggestion && !(hasSeriesFeature || rarities.length || parsed.region) && !budget.exhausted()) {
               const trimmed = searchName.replace(/\s+[A-Za-z]$/, '');
               if (trimmed && trimmed !== searchName) {
                 try {
                   const base = await searchCatalogDatabase(trimmed, regionParam, 1, { skipPrintingNumber: true, budget });
-                  if (base.cards.length) suggestion = { q: trimmed, reason: '去掉結尾的單一字母' };
+                  if (base.cards.length) suggestion = { q: trimmed, reason: 'trim-letter' };
                 } catch (error) {
                   console.error('search suggestion failed', error?.message || error);
                 }
@@ -4381,15 +4387,21 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             }
             if (total === 0 && !suggestion && !gameHint && !otherRegion && !budget.exhausted()) suggestion = await suggestCardName(searchName, region, budget);
 
-            if (!suggestOnly && data.length && !budget.exhausted()) {
+            if (!suggestOnly) {
               const pokemonCards = data.filter(card => card?.game === 'pokemon');
               if (pokemonCards.length && budget.consume(3)) await attachReferencePrices(pokemonCards, { region: regionParam });
             }
 
+            const seriesLinks = suggestOnly || rarityOnly || hasSeriesFeature || !hasDatabaseMatches ? [] : seriesLinksFor(catalog.series, effectiveQueryTerms, { region, matched: Boolean(database.matchedSeries) });
             const searchBody = withPaging({
               ...(matchedAs ? { matchedAs } : {}),
               ...(aliasExpanded ? { aliasExpanded } : {}),
               ...(otherRegion ? { otherRegion } : {}),
+              ...(suggestions.length ? { suggestions } : {}),
+              ...(sort && total > 0 && database.sorted ? { sort } : {}),
+              ...(seriesLinks.length ? { seriesLinks } : {}),
+              ...limitedScope(database.scope),
+              ...(incomplete ? { partial: true } : {}),
               source: hasDatabaseMatches ? 'supabase-search' : catalog.source,
               architecture: 'canonical-card-with-printings',
               match: hasDatabaseMatches
@@ -4400,8 +4412,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               candidateCount: database.candidateCount,
               candidateLimit: database.candidateLimit
             }, data, total, suggestion);
-            // 第二庫失敗只剩主庫的結果：不記進搜尋快取、不寫邊緣快取。
-            const partialSearch = Boolean(database.secondFailed || settled.value.secondFailed);
+            const partialSearch = Boolean(incomplete || settled.value.sortFailed || database.sortFailed || budget.short || catalog.fallbackReason);
             if (!partialSearch) rememberSearch(searchCacheKey, searchBody);
             const res = jsonRes(200, slimBody(searchBody), { ...(partialSearch ? {} : SHORT_CACHE), 'Server-Timing': timing });
             if (!partialSearch) writeEdgeCache(ctx, cacheReq, res, EDGE_CACHE_BROWSE);
@@ -4414,7 +4425,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
               architecture: 'canonical-card-with-printings',
               match: exact.length ? 'exact-name' : 'substring',
               databaseSearch: 'unavailable',
-              searchScope: 'loaded-catalog-only'
+              searchScope: 'loaded-catalog-only',
+              partial: true
             }, page.data, page.total)));
           }
         }

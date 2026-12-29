@@ -270,6 +270,13 @@ body[data-view="game"] .cards-mode{border-color:var(--ip);color:var(--ip-ink)}
 #cardsTitle:focus{outline:none}
 #cardsTitle:focus-visible{outline:3px solid var(--ip-ink);outline-offset:4px}
 .applied-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px}
+/* 搜尋結果上方的「你可能要找／看完整系列」：長名稱在按鈕內換行，不撐寬畫面 */
+.search-guide{display:grid;gap:8px;margin:10px 0 12px}
+.search-guide[hidden]{display:none}
+.guide-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+html.look-clean body[data-view] .search-guide .suggest-chip{max-width:100%;min-height:44px;height:auto;padding:8px 14px;line-height:1.35;text-align:left;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.guide-series{display:inline-flex;flex-wrap:wrap;column-gap:8px}
+.guide-series span+span{color:var(--ink-2);font-weight:500;white-space:nowrap}
 .applied-label{color:var(--ink-2);font-size:13px;font-weight:700}
 .applied-chip{display:inline-flex;align-items:center;gap:6px;padding:0 14px;border:1px solid var(--ink-2);border-radius:6px;background:var(--paper-2);color:var(--ink);font:700 14px/1 'Space Grotesk',var(--font-cjk),sans-serif}
 button.applied-chip{cursor:pointer}

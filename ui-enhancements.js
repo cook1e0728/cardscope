@@ -732,7 +732,8 @@ function cardImageNote(src,options={}){
   src=own||(options.fallbacks||[]).map(fallbackUrl).find(Boolean);
   if(!src)return '';
   const otherVersion=!own;
-  if(borrowsJpArt(src,options)){const region=rn('JP',options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
+  const borrowed=borrowedImageRegion(src,options);
+  if(borrowed){const region=rn(borrowed,options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
   return /^https:\/\/product-images\.tcgplayer\.com\//.test(src)?`<span class="badge card-lang-note" title="${e(t('官方與 TCGdex 都沒有這張卡的圖，暫用 TCGplayer 的商品圖'))}">${t('TCGplayer 卡圖')}</span>`:options.englishStandIn?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用英文版同一張卡的圖；卡面文字不同'))}">${t('英文版卡圖')}</span>`:otherVersion?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(options.otherVersionLabel||t('其他版本卡圖'))}</span>`:'';
 }
 
@@ -760,7 +761,8 @@ function resilientImage(src,alt,message,options={}){
   const fallbackTitle=String(alt||'').trim();
   const serializedFallbacks=fallbackItems.map(item=>item.region?{url:item.url,region:item.region}:item.url);
   const ownRegion=/^(JP|TW|US|KR|CN|ASIA)$/.test(String(options.region||'').trim().toUpperCase())?String(options.region).trim().toUpperCase():'';
-  const borrowedAttr=borrowsJpArt(src,options)?' data-fallback-region="JP"':'';
+  const borrowed=borrowedImageRegion(src,options);
+  const borrowedAttr=borrowed?` data-fallback-region="${e(borrowed)}"`:'';
   const regionAttr=ownRegion?` data-img-region="${e(ownRegion)}"`:'';
   const gameAttr=ownRegion&&options.game?` data-img-game="${e(options.game)}"`:'';
   return `<img src="${e(src)}" alt="${e(alt)}" loading="lazy" decoding="async"${serializedFallbacks.length?` data-fallbacks="${e(JSON.stringify(serializedFallbacks))}"`:''}${regionAttr}${gameAttr}${borrowedAttr} data-img-error="card"><span class="image-fallback unified-image-fallback is-unavailable" hidden><b>${fallbackTitle?e(fallbackTitle):t('圖片待補')}</b><small>${t('圖片來源連不上，恢復後會再顯示')}</small></span>${sample}`;
@@ -773,7 +775,13 @@ function jpArtUrls(options={}){
 }
 // 這張台版卡只有借來的日版圖時，放大要用的網址
 const borrowedArtSources=(card,printing)=>jpArtUrls({game:cardGameId(card),region:printing?.region||card.region||card.printings?.[0]?.region,fallbacks:cardFallbackItems(card,printing,collectImageSources((card.fallbackImageUrls||[]).flatMap(url=>[providerHighResolutionSource(url),url])))});
-const borrowsJpArt=(src,options)=>jpArtUrls(options).includes(String(src||'').replace(/[?&]retry=1$/,''));
+// 合組搜尋可能一開始就顯示別版的圖，載入前後都要保留來源標示。
+function borrowedImageRegion(src,options){
+  if(options.game!=='pokemon'||!options.region)return '';
+  const url=String(src||'').replace(/[?&]retry=1$/,'');
+  const region=(options.fallbacks||[]).find(item=>item?.url===url&&item.region)?.region;
+  return region&&region!==options.region?region:'';
+}
 
 function installViewToggle(){
   const tools=$('cardTools');if(!tools||$('cardViewSwitch'))return;
@@ -819,7 +827,7 @@ function installViewToggle(){
   }
   controls.onchange=fitCardFilters;if(globalThis.MutationObserver){const refit=new MutationObserver(fitCardFilters);refit.observe(controls,{childList:true,subtree:true});const grid=document.getElementById('cards');if(grid)refit.observe(grid,{childList:true})}fitCardFilters();document.fonts?.ready.then(fitCardFilters);
   display.onclick=event=>{const button=event.target.closest('[data-view]');if(!button||button.dataset.view===cardViewMode)return;cardViewMode=button.dataset.view;drawViewButtons();cards(currentCardRows,true)};
-  group.onclick=event=>{const button=event.target.closest('[data-group]');if(!button||button.dataset.group===cardGroupMode)return;cardGroupMode=button.dataset.group;if(cardGroupMode==='rarity'&&!String(cardFilters.sort).startsWith('rarity-')){cardFilters.sort='rarity-desc';cardFilters.sortChosen=true;const sortControl=$('cardSort');if(sortControl)sortControl.value='rarity-desc'}drawViewButtons();if(game!=='all'&&!activeSearch&&cardGroupMode==='rarity')loadCardsPage(true);else cards(currentCardRows,true)};
+  group.onclick=event=>{const button=event.target.closest('[data-group]');if(!button||button.dataset.group===cardGroupMode)return;cardGroupMode=button.dataset.group;if(cardGroupMode==='rarity'&&!String(cardFilters.sort).startsWith('rarity-')){cardFilters.sort='rarity-desc';cardFilters.sortChosen=true;const sortControl=$('cardSort');if(sortControl)sortControl.value='rarity-desc'}drawViewButtons();if(game!=='all'&&!activeSearch&&cardGroupMode==='rarity')loadCardsPage(true);else if(activeSearch&&cardGroupMode==='rarity'&&typeof resortSearch==='function')resortSearch();else cards(currentCardRows,true)};
   drawViewButtons();
 }
 // 手機排序與稀有度同一行：依「目前選項」的實際字寬分配寬度（各語系字長不同），只寫 --fit，套不套用由 CSS 媒體查詢決定
@@ -915,8 +923,9 @@ function collectionVersionPromptMarkup(card){
 // 遊戲王美版印刷沒有中文名：顯示印在卡上的英文名，不用日文名。
 const printedEnglish=card=>wallPrinting(card)?.region==='US'&&!zhParts(card.nameZh).name&&!(typeof localName==='function'&&localName(card))&&card.nameEn||'';
 function wallName(card){return printedEnglish(card)||name(card)}
-// 遊戲王一個卡片 ID 有多個地區、多個印刷：點開時帶著卡牆顯示的那一個。其他遊戲回傳 null，照原本的地區開。
-function wallOpen(card){const p=wallPrinting(card);return p?{region:p.region||'',printingId:p.id==null?'':String(p.id),seriesId:p.seriesId||'',rarity:p.rarity||''}:null}
+// 遊戲王一個卡片 ID 有多個地區、多個印刷：點開時帶著卡牆顯示的那一個。其他遊戲只有搜尋結果、且同一張卡有多個印刷時才帶；其餘回傳 null，照原本的地區開。
+const searchPrinting=card=>{if(typeof activeSearch==='undefined'||!activeSearch||card?.referencePrintingId==null)return null;const ps=card.printings||[],p=ps.find(p=>String(p.id)===String(card.referencePrintingId));return p&&ps.some(other=>other!==p&&other.cardId===p.cardId)?p:null};
+function wallOpen(card){const p=wallPrinting(card)||searchPrinting(card);return p?{region:p.region||'',printingId:p.id==null?'':String(p.id),seriesId:p.seriesId||'',rarity:p.rarity||''}:null}
 // 遊戲王美版沒有自己的圖、借到日版圖時要標明是其他版本。
 function ygoBorrowsJpArt(card,src){const p=wallPrinting(card);return Boolean(p&&src)&&p.region!=='JP'&&(card.printings||[]).some(item=>ygoJpArt(item)&&displayImageUrl(item.imageUrl)===src)}
 function cardMarkup(card){
@@ -1356,11 +1365,14 @@ function mountVersionThumb(box,from){
 }
 // 語言碼寫法不一（zh-TW／zh-Hant-TW）：只比語言與地區
 const sameLang=(a,b)=>{const k=v=>{const x=String(v||'').split('-');return `${x[0]}-${x.at(-1)}`.toLowerCase()};return Boolean(a&&b)&&k(a)===k(b)};
+// 寶可夢同一作品是同一張插圖，遊戲王有自己的規則；其他遊戲的版本可能是異圖卡，只用這個版本自己的圖
+function ownArtOnly(card,selectedPrinting){const gid=cardGameId(card);return Boolean(selectedPrinting&&gid)&&gid!=='pokemon'&&gid!=='yugioh'}
 function cardImageSourceCandidates(card,selectedPrinting){
   const candidates=[];
   const add=value=>collectImageSources(value).forEach(source=>{for(const candidate of [providerHighResolutionSource(source),source]){if(!candidate)continue;const displaySource=typeof displayImageUrl==='function'?displayImageUrl(candidate):candidate;if(!candidates.includes(displaySource))candidates.push(displaySource)}});
   // 遊戲王日版只用日版自己的圖：快取圖是英文卡面，官方圖載不到時寧可顯示「圖片待補」，也不換成別版的圖
   if(cardGameId(card)==='yugioh'&&(selectedPrinting?.metadata?.release||ygoJpArt(selectedPrinting))){add(selectedPrinting);candidates.own=candidates.length;return candidates}
+  if(ownArtOnly(card,selectedPrinting)){add(selectedPrinting.metadata);add(selectedPrinting);candidates.own=candidates.length;return candidates}
   // 遊戲王官方印刷圖常是 Coming Soon 佔位，若有快取卡圖則優先作為主圖候選。
   const ygoCachedFirst=cardGameId(card)==='yugioh'&&Array.isArray(card?.images)&&card.images.some(item=>collectImageSources(item).length>0);
   if(ygoCachedFirst)add(card.images);
@@ -1388,7 +1400,8 @@ function cardImageRegionFromRecord(record,url=''){
     if(lang==='zh-tw'||lang==='zh-hant'||lang.startsWith('zh-hant-tw')||lang.endsWith('-tw')||lang.endsWith('-hk'))return 'TW';
     if(lang==='zh-cn'||lang==='zh-hans'||lang.endsWith('-cn'))return 'CN';
     if(lang.startsWith('ko'))return 'KR';
-    if(lang.startsWith('en'))return 'US';
+    // TCGplayer 圖的語言欄不能當成美版：524 張日文卡圖曾被記成 en-US。改看它屬於哪一版的卡。與後端 imageRegion 相同。
+    if(lang.startsWith('en'))return /^https:\/\/product-images\.tcgplayer\.com\//i.test(record.imageUrl||record.url||'')?'':'US';
   }
   const source=String(record?.source||'').trim().toLowerCase();
   if(source.includes('official-jp')||source.endsWith('-ja')||source.endsWith('-jp'))return 'JP';
@@ -2468,7 +2481,7 @@ openCard=async function(id,options={}){
     }
     // 查價連結只帶正在看的這一次收錄，不借別次的卡號
     const release=selectedPrinting?.metadata?.release,shopCard=release?{...c,printings:[selectedPrinting]}:c;
-    const detailImageSources=cardImageSourceCandidates(c,selectedPrinting),detailImageUrl=detailImageSources[0]||image(c),zoomSources=detailImageSources.length||release?detailImageSources:borrowedArtSources(c,selectedPrinting),shownImageUrl=detailImageUrl||zoomSources[0]||'',zhPart=zhParts(c.nameZh),zhName=zhPart.name||t('中文名稱待補'),rarityCodes=new Set(),rarities=(release?[selectedPrinting.rarity]:[selectedPrinting?.rarity,c.rarity,...ps.map(p=>p.rarity)]).filter(Boolean).map(rarityText).filter(value=>{const key=rarityInfo(value,gid).code||value;if(rarityCodes.has(key))return false;rarityCodes.add(key);return true}).map(value=>rarityMarkup(value,gid,true)).join('、')||t('稀有度待補');
+    const detailImageSources=cardImageSourceCandidates(c,selectedPrinting),detailImageUrl=detailImageSources[0]||(ownArtOnly(c,selectedPrinting)?'':image(c)),zoomSources=detailImageSources.length||release?detailImageSources:borrowedArtSources(c,selectedPrinting),shownImageUrl=detailImageUrl||zoomSources[0]||'',zhPart=zhParts(c.nameZh),zhName=zhPart.name||t('中文名稱待補'),rarityCodes=new Set(),rarities=(release?[selectedPrinting.rarity]:[selectedPrinting?.rarity,c.rarity,...ps.map(p=>p.rarity)]).filter(Boolean).map(rarityText).filter(value=>{const key=rarityInfo(value,gid).code||value;if(rarityCodes.has(key))return false;rarityCodes.add(key);return true}).map(value=>rarityMarkup(value,gid,true)).join('、')||t('稀有度待補');
     const collectKey=[selectedPrinting?.cardId,id,c.id].filter(Boolean).map(String).find(key=>watchQuantity(key)>0||isWish(key))||String(selectedPrinting?.cardId||id),watermarkOptions=cardWatermarkOptions(c,detailImageUrl),zoomSourceAttribute=zoomSources.length?`data-card-zoom-src="${e(zoomSources[0])}" data-card-zoom-sources="${e(JSON.stringify(zoomSources))}" data-card-zoom-alt="${e(wallName(c))}" data-card-embedded-sample="${watermarkOptions.embeddedSample?'1':'0'}" data-card-suppress-sample="${watermarkOptions.suppressOverlay?'1':'0'}"`:'';
     // 選的版本沒有自己的卡圖（例如日版 M6a 新卡）：不把別版的圖當成這版，改標「暫用台版卡圖」
     // 只在確定那張圖屬於另一個版本（卡圖的語言對得上那個版本）時才標，資料不足時照舊不標
@@ -4688,7 +4701,7 @@ if(typeof render==='function'){
         add(`${img?`<img src="${e(img)}" alt="" loading="lazy" data-img-error="swap-hidden"><span class="ss-noimg" aria-hidden="true" hidden></span>`:'<span class="ss-noimg" aria-hidden="true"></span>'}<span class="ss-text"><span class="ss-name">${e(name(c))}</span><span class="ss-sub">${e(sub)}</span></span>`,()=>{input.value='';openCard(cardOpenId(c))})}
       const reasonText=typeof suggestReason==='function'?suggestReason(meta.suggestion?.reason):(/^[ -~]*$/.test(String(meta.suggestion?.reason||'').trim())?'':String(meta.suggestion?.reason||'').trim());
       if(!cards.length&&meta.suggestion?.q)add(`<span>${t('試試「{q}」',{q:`<b>${e(meta.suggestion.q)}</b>`})}</span>${reasonText?`<span class="ss-sub">${e(reasonText)}</span>`:''}`,()=>runSearch(meta.suggestion.q),'ss-action');
-      if(cards.length&&total>cards.length)add(`<span>${t('查看全部 {n} 筆結果',{n:`<b>${total.toLocaleString('en-US')}</b>`})}</span><span aria-hidden="true">›</span>`,()=>runSearch(q),'ss-action');
+      if(cards.length&&total>cards.length)add(`<span>${/* 打系列名時提示用的總數最多只到 100，不寫數字 */meta.match==='database-series'?t('查看全部結果'):t('查看全部 {n} 筆結果',{n:`<b>${total.toLocaleString('en-US')}</b>`})}</span><span aria-hidden="true">›</span>`,()=>runSearch(q),'ss-action');
       if(!rows.length)rows.push(`<li class="ss-state" role="option" aria-disabled="true">${e(meta.hint?.message||t('找不到「{q}」，按 Enter 用完整搜尋',{q}))}</li>`);
       list.innerHTML=rows.join('');list.classList.remove('ss-stale');list.hidden=false;place();input.setAttribute('aria-expanded','true');input.removeAttribute('aria-activedescendant');active=-1;
       live.textContent=items.length?t('{n} 筆建議',{n:items.length}):t('找不到符合的卡');

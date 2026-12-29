@@ -2,16 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {harness,html,source} from './helpers/page.mjs';
 
-const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
-const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]).join('\n').split('async function init()')[0];
-function harness(fetch=async()=>({ok:true,json:async()=>({data:[],meta:{hasMore:false}})})){
-  const nodes=new Map();
-  const node=id=>{if(!nodes.has(id))nodes.set(id,{value:'all',style:{},classList:{add(){},remove(){}},scrollIntoView(){}});return nodes.get(id)};
-  const context=vm.createContext({document:{getElementById:node},window:{},fetch,console,URLSearchParams});
-  vm.runInContext(source,context);
-  return {run:code=>vm.runInContext(code,context),node,context};
-}
 test('region filter includes matching printings and excludes other versions',()=>{
   const h=harness();h.node('browseRegion').value='TW';
   assert.equal(h.run("regionMatches({region:'JP',printings:[{region:'TW'}]})"),true);
@@ -140,6 +132,121 @@ test('search shows the real total, applied conditions, load more, and a suggesti
   assert.match(h.node('cards').innerHTML,/找不到「zero」的結果/);
   assert.match(h.node('cards').innerHTML,/data-search="桃歹郎"/,'the suggestion is clickable');
   assert.equal(h.node('appliedFilters').hidden,true);
+});
+test('搜尋換稀有度排序由伺服器排全部結果：畫面照伺服器順序，後續頁帶同一個排序與系列提示；沒排成就說明只排已載入的',async()=>{
+  const calls=[],card=(id,rarity,game='pokemon')=>({id,game,nameZh:id,rarity,printings:[]});let served=true;
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),sort=params.get('sort')||'';calls.push(params);
+    const data=!sort?[card('n1','C'),card('n2','RR')]:offset?[card('s3','AR'),card('s4','RR')]:[card('s1','MUR'),card('s2','SAR')];
+    return{ok:true,json:async()=>({data,meta:{total:4,offset,limit:2,hasMore:!offset,match:'database-series',...(sort&&served?{sort}:{})}})};
+  });
+  h.run("game='all';window.searchFor=q=>search(q);cardFilters.rarity='all';cardFilters.price='all';$('q').value='烈獄狂火'");
+  await h.run('search()');
+  assert.equal(calls[0].get('sort'),null);
+  h.run("cardFilters.sort='rarity-desc';cardFilters.sortChosen=true");
+  await h.run('resortSearch()');
+  assert.equal(calls[1].get('sort'),'rarity-desc','還有沒載入的結果：請伺服器重排，不是只排畫面上的');
+  await h.run('search(null,true)');
+  assert.deepEqual([calls[2].get('offset'),calls[2].get('sort')],['2','rarity-desc']);
+  assert.equal(h.run('filteredCards(currentCardRows).map(c=>c.id).join()'),'s1,s2,s3,s4');
+  assert.doesNotMatch(h.node('cardsMeta').textContent,/只套用/);
+  h.run("cardFilters.sort='relevance'");
+  await h.run('resortSearch()');
+  assert.equal(calls[3].get('sort'),null,'換回最相關要重抓，不能留著稀有度的順序');
+  served=false;h.run("cardFilters.sort='rarity-desc'");
+  await h.run('resortSearch()');
+  assert.match(h.node('cardsMeta').textContent,/排序只套用在已載入的卡片/);
+  await h.run('search(null,true)');
+  assert.equal(calls.at(-1).get('sort'),null,'第一頁沒排成，後面不能突然換順序');
+});
+test('第一頁排過、下一頁排不了：改成不排序從頭取，不把兩種順序接在一起；只列部分系列時寫明範圍',async()=>{
+  const calls=[],card=id=>({id,game:'pokemon',nameZh:id,rarity:'C',printings:[]});let limited=null;
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),sort=params.get('sort')||'';calls.push(params);
+    return{ok:true,json:async()=>({data:(sort&&!offset?['d','c']:offset?['c','d']:['a','b']).map(card),meta:{total:4,offset,limit:2,hasMore:!offset,...(sort&&!offset?{sort}:{}),...(limited?{limited}:{})}})};
+  });
+  h.run("game='all';cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='rarity-desc';cardFilters.sortChosen=true;$('q').value='星河'");
+  await h.run('search()');
+  await h.run('search(null,true)');
+  assert.deepEqual(calls.map(p=>[p.get('offset'),p.get('sort')]),[[null,'rarity-desc'],['2','rarity-desc'],[null,null]]);
+  assert.equal(h.run('currentCardRows.map(c=>c.id).join()'),'a,b');
+  await h.run('search(null,true)');
+  assert.deepEqual([calls.at(-1).get('offset'),calls.at(-1).get('sort'),h.run('currentCardRows.map(c=>c.id).join()')],['2',null,'a,b,c,d']);
+  assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
+  limited={shown:12,matched:13};
+  await h.run('search()');
+  assert.match(h.node('cardsMeta').textContent,/只列出/);
+});
+test('後面幾頁才知道只列部分系列：提示留到最後一頁，新的搜尋才清掉；零筆時說的是已列出的系列裡沒有',async()=>{
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),q=params.get('q');
+    if(q==='零')return{ok:true,json:async()=>({data:[],meta:{total:0,limit:2,limited:{shown:12,matched:13}}})};
+    return{ok:true,json:async()=>({data:[{id:`c${offset}`,game:'pokemon',nameZh:'x',printings:[]}],meta:{total:9,offset,limit:2,hasMore:offset<4,...(q==='星河'&&offset===2?{limited:{shown:13,matched:14}}:{})}})};
+  });
+  h.run("game='all';cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='relevance';$('q').value='星河'");
+  await h.run('search()');assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
+  await h.run('search(null,true)');assert.match(h.node('cardsMeta').textContent,/只列出/);
+  await h.run('search(null,true)');assert.match(h.node('cardsMeta').textContent,/只列出/,'最後一頁沒帶也要留著');
+  h.run("$('q').value='別的'");await h.run('search()');assert.doesNotMatch(h.node('cardsMeta').textContent,/只列出/);
+  h.run("$('q').value='零'");await h.run('search()');
+  assert.match(h.node('cards').innerHTML,/已列出的系列裡沒有/);assert.match(h.node('cardsMeta').textContent,/只列出/);
+});
+test('沒查完整：零筆不說找不到；載入更多那一頁留在原位、可以重試，重試後整頁換掉不重複',async()=>{
+  const calls=[],card=id=>({id,game:'pokemon',nameZh:id,rarity:'C',printings:[]});let partial=true;
+  const h=harness(async url=>{
+    const params=new URL(String(url),'http://localhost').searchParams,offset=Number(params.get('offset')||0),q=params.get('q');calls.push(params);
+    if(q==='零')return{ok:true,json:async()=>({data:[],meta:{total:0,limit:2,partial:true}})};
+    if(!offset)return{ok:true,json:async()=>({data:['a','b'].map(card),meta:{total:3,offset,limit:2,hasMore:true,aliasExpanded:{from:'俗稱',to:'甲',variants:['甲','乙']}}})};
+    return{ok:true,json:async()=>({data:(partial?['c']:['d','c']).map(card),meta:{total:partial?3:4,offset,limit:2,hasMore:false,...(partial?{partial:true}:{})}})};
+  });
+  h.run("game='all';cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='relevance';$('q').value='俗稱'");
+  await h.run('search()');await h.run('search(null,true)');
+  assert.deepEqual([calls[1].get('q'),calls[1].get('noAlias')],['俗稱',null],'後續頁照送原查詢，由伺服器展開同一組候選');
+  assert.equal(h.run('currentCardRows.map(c=>c.id).join()'),'a,b,c');
+  assert.match(h.node('moreNotice').innerHTML,/結果可能不完整[\s\S]*重試/);
+  assert.equal(h.node('loadMore').style.display,'block','沒查完就不能收掉按鈕');
+  partial=false;await h.run('search(null,true)');
+  assert.deepEqual([calls.at(-1).get('offset'),h.run('currentCardRows.map(c=>c.id).join()'),h.node('loadMore').style.display],['2','a,b,d,c','none']);
+  h.run("$('q').value='零'");await h.run('search()');
+  assert.match(h.node('cards').innerHTML,/結果可能不完整[\s\S]*重試/);assert.doesNotMatch(h.node('cards').innerHTML,/找不到/);
+});
+test('第一頁沒查完整：畫面停在提示，不停在會把提示蓋住的標題；查完整才停在標題',async()=>{
+  let partial=true;const h=harness(async()=>({ok:true,json:async()=>({data:[{id:'a',game:'pokemon'}],meta:{total:1,...(partial?{partial:true}:{})}})}));
+  h.run("game='all';cardFilters.price='all';var landed;scrollBelowHeader=target=>{landed=target};$('q').value='甲'");
+  await h.run('search()');assert.equal(h.run("landed===$('notice')"),true);
+  partial=false;await h.node('notice').retry();assert.equal(h.run("landed===$('cardsTitle')"),true);
+});
+test('目錄恢復時正在看搜尋結果：只補系列列，不把結果清掉；沒在搜尋才重畫',async()=>{
+  const h=harness(async url=>({ok:true,json:async()=>/catalog/.test(String(url))?{data:{games:[],series:[],cards:[]},meta:{}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}}}));
+  let wait;h.context.setTimeout=run=>{wait=run};
+  h.run("game='all';var drawn=[];render=()=>drawn.push('render');channels=productCategories=()=>{};series=()=>drawn.push('series');cardFilters.price='all';$('q').value='甲'");
+  await h.run('search()');h.run('retryCatalog(1)');wait();await new Promise(setImmediate);
+  assert.deepEqual([h.run('drawn.join()'),h.run('currentCardRows.length'),h.run('window.catalogPartial')],['series',1,false]);
+  h.run('activeSearch=null;retryCatalog(1)');wait();await new Promise(setImmediate);
+  assert.equal(h.run('drawn.join()'),'series,render');
+});
+test('稀有度高到低：SR、AR 在 RR 前面；跨遊戲混排時每張卡都有一致的先後',async()=>{
+  const h=harness();h.context.rankings=JSON.parse(await readFile(new URL('../data/rarity-rankings.json',import.meta.url),'utf8'));
+  h.run("game='all';rarityRankings=rankings;cardFilters.rarity='all';cardFilters.price='all';cardFilters.sort='rarity-desc'");
+  h.context.rows=['RR','AR','C','SAR','SR','MUR'].map((rarity,i)=>({id:`p${i}`,game:'pokemon',rarity,printings:[]}));
+  assert.equal(h.run("filteredCards(rows).map(c=>c.rarity).join()"),'MUR,SAR,SR,AR,RR,C');
+  h.context.rows.push(...['Common','Ultra Rare'].map((rarity,i)=>({id:`y${i}`,game:'yugioh',rarity,printings:[]})),...['C','SEC'].map((rarity,i)=>({id:`o${i}`,game:'onepiece',rarity,printings:[]})));
+  const order=h.run("filteredCards(rows).map(c=>c.id).join()");
+  assert.equal(h.run("filteredCards([...rows].reverse()).map(c=>c.id).join()"),order,'換個輸入順序結果要一樣');
+  assert.equal(h.run("filteredCards(rows).filter(c=>c.game==='pokemon').map(c=>c.rarity).join()"),'MUR,SAR,SR,AR,RR,C');
+});
+test('搜尋結果頂部的「你可能要找」與「看完整系列」；新的搜尋開始就收起',async()=>{
+  const h=harness(async url=>({ok:true,json:async()=>(/%E7%85%89/.test(String(url))?{data:[],meta:{total:0,suggestion:{q:'烈獄狂火X'},suggestions:[{q:'烈獄狂火X',reason:'similar-series',series:{id:'m2',game:'pokemon',region:'TW',officialCode:'M2'}}]}}:{data:[{id:'a',game:'pokemon'}],meta:{total:1}})}));
+  h.run("game='all';C={games:[],series:[{id:'m2',game:'pokemon',region:'TW',officialCode:'M2',nameZh:'烈獄狂火X'}],cards:[]};window.seriesHref=(g,s,r)=>`/?game=${g}&region=${r}&series=${s}`;$('q').value='煉獄狂火'");
+  await h.run('search()');
+  const guide=h.node('searchGuide');
+  assert.equal(guide.hidden,false);
+  assert.match(guide.innerHTML,/你可能要找：[\s\S]*data-search="烈獄狂火X"/);
+  assert.match(guide.innerHTML,/data-guide-series="m2"[^>]*href="\/\?game=pokemon&amp;region=TW&amp;series=m2"/);
+  assert.doesNotMatch(h.node('cards').innerHTML,/試試：/,'同一個建議不說兩次');
+  h.run("$('q').value='皮卡丘'");const next=h.run('search()');
+  assert.equal(guide.hidden,true);
+  await next;assert.equal(guide.hidden,true);
 });
 test('an older search response without the new meta still shows its row count',async()=>{
   const h=harness(async()=>({ok:true,json:async()=>({data:[{id:'a',game:'pokemon',nameZh:'噴火龍'},{id:'b',game:'pokemon',nameZh:'噴火龍'}],meta:{}})}));

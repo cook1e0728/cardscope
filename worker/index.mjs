@@ -18,6 +18,7 @@ import { googleCallbackLocation } from '../providers/auth-sync.mjs';
 import { createReadApi, priceHistoryNote } from '../providers/read-api.mjs';
 import { isBot, isCrawler } from '../providers/page-stats.mjs';
 import { shopQuery } from '../providers/shop-listings.mjs';
+import { isVersionedPath, readSharedAsset } from '../providers/versioned-assets.mjs';
 import { applyNoindexToHtml, applySeoToHtml, homeSeo, normalizeBaseUrl, renderRobotsTxt, viewSeo, withSeriesPages } from '../providers/seo.mjs';
 
 export { KV_KEYS };
@@ -424,7 +425,8 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
     const ebayLimit = Math.max(1, Math.floor(Number(env?.EBAY_RATE_LIMIT_PER_MINUTE) || 15));
     const shopLimit = Math.max(1, Math.floor(Number(env?.SHOP_RATE_LIMIT_PER_MINUTE) || 15));
     const seoLimit = Math.max(1, Math.floor(Number(env?.SEO_RATE_LIMIT_PER_MINUTE) || 60));
-    const key = `${apiLimit}|${imageLimit}|${authLimit}|${syncLimit}|${reportLimit}|${gradedLimit}|${ebayLimit}|${shopLimit}|${seoLimit}`;
+    const assetLimit = Math.max(1, Math.floor(Number(env?.ASSET_RATE_LIMIT_PER_MINUTE) || 1200));
+    const key = `${apiLimit}|${imageLimit}|${authLimit}|${syncLimit}|${reportLimit}|${gradedLimit}|${ebayLimit}|${shopLimit}|${seoLimit}|${assetLimit}`;
     let group = rateLimiters.get(key);
     if (!group) {
       group = {
@@ -436,7 +438,8 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         gradedLimiter: createRateLimiter({ limit: gradedLimit, windowMs: 60000, maxKeys: 2000, now }),
         ebayLimiter: createRateLimiter({ limit: ebayLimit, windowMs: 60000, maxKeys: 2000, now }),
         shopLimiter: createRateLimiter({ limit: shopLimit, windowMs: 60000, maxKeys: 2000, now }),
-        seoLimiter: createRateLimiter({ limit: seoLimit, windowMs: 60000, maxKeys: 2000, now })
+        seoLimiter: createRateLimiter({ limit: seoLimit, windowMs: 60000, maxKeys: 2000, now }),
+        assetLimiter: createRateLimiter({ limit: assetLimit, windowMs: 60000, maxKeys: 2000, now })
       };
       rateLimiters.set(key, group);
       while (rateLimiters.size > 4) rateLimiters.delete(rateLimiters.keys().next().value);
@@ -886,6 +889,17 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         });
         applyHeaders(headers, url.pathname, pageCsp);
         return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
+      }
+
+      // 這一版有的 /v/ 檔由 Static Assets 直接回，走到這裡代表這一版沒有。
+      if (isVersionedPath(url.pathname) && (request.method === 'GET' || request.method === 'HEAD')) {
+        const clientIp = String(request.headers.get('cf-connecting-ip') || '').trim() || 'unknown';
+        if (!getRateLimiters(env).assetLimiter(clientIp)) {
+          return respondJson(url.pathname, 429, { error: '請求太頻繁，請稍後再試' }, pageCsp, { 'Retry-After': '60' });
+        }
+        const shared = await readSharedAsset(env?.CARD_IMAGES, url.pathname);
+        if (!shared) return respondNotFound(url.pathname, pageCsp, request.method);
+        return respondText(url.pathname, 200, shared.body, shared.contentType, 'public, max-age=31536000, immutable', pageCsp, request.method);
       }
 
       if (!isPublicStaticPath(url.pathname)) {

@@ -161,7 +161,7 @@ test('後端 imageRegion 與 sibling fallback 保留地區資訊並維持 fallba
     { groupId: 'g1', source: 'pokemon-card-official-jp', language: 'ja-JP', imageUrl: 'https://www.pokemon-card.com/jp-1.jpg' },
     { groupId: 'g1', source: 'pokemontcg', language: 'en-US', imageUrl: 'https://images.pokemontcg.io/sv1/1.png' }
   ]);
-  const card = { id: 'tw-1', canonicalId: 'g1' };
+  const card = { id: 'tw-1', canonicalId: 'g1', game: 'pokemon' };
   applySiblingFallbacks(card, siblings);
   assert.deepEqual(card.fallbackImageUrls, ['https://www.pokemon-card.com/jp-1.jpg', 'https://images.pokemontcg.io/sv1/1.png']);
   assert.deepEqual(card.fallbackImageRegions, ['JP', 'US']);
@@ -179,10 +179,16 @@ test('後端 imageRegion 與 sibling fallback 保留地區資訊並維持 fallba
     { id: 'tw-1', canonicalId: 'g1', printings: [{ region: 'TW', imageUrl: 'https://asia.pokemon-card.com/tw/card-img/tw00000001.png' }] },
     { id: 'jp-1', canonicalId: 'g1', printings: [{ region: 'JP', language: 'ja-JP', imageUrl: 'https://www.pokemon-card.com/jp-1.jpg' }] }
   ], new Set(['tw-1']));
-  const searchCard = { id: 'tw-1', canonicalId: 'g1' };
+  const searchCard = { id: 'tw-1', canonicalId: 'g1', game: 'pokemon' };
   applySiblingFallbacks(searchCard, searchSiblings);
   assert.deepEqual(searchCard.fallbackImageUrls, ['https://www.pokemon-card.com/jp-1.jpg']);
   assert.deepEqual(searchCard.fallbackImageRegions, ['JP']);
+  // 其他遊戲同組有異圖卡，卡牆與搜尋都不能借
+  for (const game of ['onepiece', 'union-arena', 'dragonball-fw', 'haikyuu', 'weiss-schwarz', 'yugioh']) for (const map of [siblings, searchSiblings]) {
+    const other = { id: 'x-1', canonicalId: 'g1', game };
+    applySiblingFallbacks(other, map);
+    assert.equal(other.fallbackImageUrls, undefined, game);
+  }
 });
 
 test('前端 cardFallbackItems 與 resilientImage：備用圖帶地區資訊，且舊快取缺少 fallbackImageRegions 仍可辨識日版官網圖', () => {
@@ -231,6 +237,25 @@ test('台版卡的圖是 TCGplayer 上的日版圖：詳細頁與放大都標「
   assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'pokemon', 'zh-Hant-TW')), { note: 'TCGplayer 卡圖', zoom: [] }, '真的是台版圖就不標日版');
   assert.deepEqual(look(cardOf('JP', 'ja-JP')), { note: 'TCGplayer 卡圖', zoom: [] });
   assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'onepiece')), { note: 'TCGplayer 卡圖', zoom: [] });
+  // 正式庫有 524 張日文卡圖（PMCG1–6、ADV1、SM 金卡）的語言記成 en-US，不能標成美版卡圖（2026-12-29 上線後因此退回）
+  const url524 = cardOf('JP', 'ja-JP', 'pokemon', 'en-US');
+  assert.deepEqual(look(url524), { note: 'TCGplayer 卡圖', zoom: [] });
+  assert.deepEqual(look({ ...url524, printings: [{ cardId: 'x-1', region: 'JP', language: 'ja-JP', imageUrl: null }] }), { note: 'TCGplayer 卡圖', zoom: [] }, '系列卡牆的版本沒有網址');
+  assert.equal(imageRegion({ language: 'en-US', source: 'tcgplayer', imageUrl: url }), null);
+  const sibling = collectCardSiblingFallbacks([{ ...url524, canonicalId: 'g' }], new Set()).get('g');
+  assert.deepEqual(sibling, [{ url, region: 'JP' }], '借給台版時標日版');
+  // 真的借英文圖的日版卡才標美版
+  const english = 'https://images.pokemontcg.io/sm10/217_hires.png', borrowed = { ...url524, imageUrl: english, printings: [{ cardId: 'x-1', region: 'JP', language: 'ja-JP', imageUrl: null }], images: [{ language: 'en-US', source: 'pokemontcg', imageUrl: english }] };
+  assert.match(sandbox.cardImageNote(english, { region: 'JP', game: 'pokemon', fallbacks: sandbox.cardFallbackItems(borrowed, null, [english]) }), /暫用美版卡圖/);
+});
+
+test('美版搜尋卡牆：同作品的日版圖即使是第一張，也要標出來源並在載入後保留', () => {
+  const { sandbox } = createRuntimeHarness();
+  const url = 'https://www.pokemon-card.com/assets/images/card_images/large/SV1S/083.jpg';
+  const options = { game: 'pokemon', region: 'US', fallbacks: [{ url, region: 'JP' }] };
+  assert.match(sandbox.cardImageNote(url, options), /暫用日版卡圖/);
+  assert.match(sandbox.resilientImage(url, '插畫獸', '圖片待補', options), /data-fallback-region="JP"/);
+  assert.equal(sandbox.cardImageNote('https://images.pokemontcg.io/sv1/211.png', options), '');
 });
 
 test('只有借來的日版圖：放大列得出圖並列入日版標示；有台版圖就用台版圖', () => {
