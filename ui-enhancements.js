@@ -1358,7 +1358,8 @@ function cardImageRegionFromRecord(record,url=''){
     if(lang==='zh-tw'||lang==='zh-hant'||lang.startsWith('zh-hant-tw')||lang.endsWith('-tw')||lang.endsWith('-hk'))return 'TW';
     if(lang==='zh-cn'||lang==='zh-hans'||lang.endsWith('-cn'))return 'CN';
     if(lang.startsWith('ko'))return 'KR';
-    if(lang.startsWith('en'))return 'US';
+    // TCGplayer 圖的語言欄不能當成美版：524 張日文卡圖曾被記成 en-US。改看它屬於哪一版的卡。與後端 imageRegion 相同。
+    if(lang.startsWith('en'))return /^https:\/\/product-images\.tcgplayer\.com\//i.test(record.imageUrl||record.url||'')?'':'US';
   }
   const source=String(record?.source||'').trim().toLowerCase();
   if(source.includes('official-jp')||source.endsWith('-ja')||source.endsWith('-jp'))return 'JP';

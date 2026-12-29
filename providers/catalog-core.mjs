@@ -349,6 +349,8 @@ export function buildPrintingIndex(rows = []) {
   return byCard;
 }
 
+const TCGPLAYER_IMAGE = /^https:\/\/product-images\.tcgplayer\.com\//i;
+
 /** 從圖片／印刷／卡片紀錄的地區、語言、來源或明確的官方分區網址推得地區代碼（JP／TW／US／KR／CN／ASIA），判斷不到回 null。 */
 export function imageRegion(record) {
   if (!record || typeof record !== 'object') return null;
@@ -360,7 +362,8 @@ export function imageRegion(record) {
     if (lang === 'zh-tw' || lang === 'zh-hant' || lang.startsWith('zh-hant-tw') || lang.endsWith('-tw') || lang.endsWith('-hk')) return 'TW';
     if (lang === 'zh-cn' || lang === 'zh-hans' || lang.endsWith('-cn')) return 'CN';
     if (lang.startsWith('ko')) return 'KR';
-    if (lang.startsWith('en')) return 'US';
+    // TCGplayer 圖的語言欄不能當成美版：524 張日文卡圖曾被記成 en-US。改看它屬於哪一版的卡。
+    if (lang.startsWith('en')) return TCGPLAYER_IMAGE.test(record.imageUrl || record.url || '') ? null : 'US';
   }
   const source = String(record.source || '').trim().toLowerCase();
   if (source.includes('official-jp') || source.endsWith('-ja') || source.endsWith('-jp')) return 'JP';
@@ -390,7 +393,7 @@ export function collectSiblingFallbacks(siblingImages) {
   return byGroup;
 }
 
-/** 整理搜尋被地區篩掉的同作品層兄弟卡備用圖（保留地區資訊並依網址去重）。 */
+/** 整理搜尋結果裡沒有顯示的同作品層兄弟卡備用圖（保留地區資訊並依網址去重，順序與版本優先順序相同）。 */
 export function collectCardSiblingFallbacks(cards, includedCardIds) {
   const byGroup = new Map();
   for (const c of Array.isArray(cards) ? cards : []) {
@@ -408,6 +411,7 @@ export function collectCardSiblingFallbacks(cards, includedCardIds) {
     else if (!existing.region && region) existing.region = region;
     byGroup.set(key, list);
   }
+  for (const list of byGroup.values()) list.sort((a, b) => (REGION_PRIORITY[a.region] ?? 9) - (REGION_PRIORITY[b.region] ?? 9));
   return byGroup;
 }
 

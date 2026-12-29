@@ -69,8 +69,7 @@ const SOURCE_LANGUAGE = Object.freeze({
   'weiss-schwarz-official': 'ja-JP',
   'union-arena-official': 'ja-JP',
   'haikyu-official': 'ja-JP',
-  'dbs-fw-official': 'ja-JP',
-  tcgplayer: 'en-US'
+  'dbs-fw-official': 'ja-JP'
 });
 
 const defaultSleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -90,6 +89,8 @@ function inferImageLanguage(imageSource, imageUrl, dbCard) {
   if (imageSource === 'weiss-schwarz-official' && /^https:\/\/en\.ws-tcg\.com\//i.test(imageUrl)) return 'en-US';
   if (imageSource === 'dbs-fw-official' && /\/cards\/card\/en\//i.test(imageUrl)) return 'en-US';
   if (imageSource === 'onepiece-official' && /^https:\/\/www\.onepiece-cardgame\.com\//i.test(imageUrl)) return 'ja-JP';
+  // TCGplayer 同時賣日文與英文卡，語言要看卡片版本
+  if (imageSource === 'tcgplayer') return dbCard?.region === 'JP' || dbCard?.region === 'TW' ? 'ja-JP' : 'en-US';
   if (SOURCE_LANGUAGE[imageSource]) return SOURCE_LANGUAGE[imageSource];
   if (dbCard?.region === 'TW') return 'zh-TW';
   if (dbCard?.region === 'US') return 'en-US';

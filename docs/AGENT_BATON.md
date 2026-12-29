@@ -5,17 +5,19 @@
 
 ## 從這裡接手（2026-12-22）
 
-**已上線又退回（2026-12-29，PR #324，main f8de4bc6）：main 有 #324，線上沒有。下一批部署前必須先修好或 revert #324，否則會把問題一起帶上線。** 線上是 `56a5cea1-6dc0-4b98-b178-871f6ce069e4`（PR #341）。
+**已上線又退回（2026-12-29，PR #324，main f8de4bc6）：main 有 #324，線上沒有。修正在分支 `cook1e0728/search-art-refix`，等複審；它合併前任何批次都不可從 main 部署。** 線上是 `56a5cea1-6dc0-4b98-b178-871f6ce069e4`（PR #341）。
 - 15:14 上線 `79da3e9c-82a9-4c2b-9abd-48e937a7d5a3`，15:31 用 `deploy-worker.mjs --rollback` 退回。兩次切換檔名都不同，都沒有 404。
 - **退回原因：** 11 個日版系列、524 張卡的圖來自 TCGplayer，是日文卡，但 `card_images.language` 記成 `en-US`。新的 `borrowedImageRegion` 照這個欄位標成「暫用美版卡圖」，一般卡牆也受影響；舊版標「TCGplayer 卡圖」。例：`pokemon-tcgdex-ja-adv1`、`pmcg1`、`pmcg6`。
 - **重上前也要處理：** 搜「烈獄狂火」改顯示台版卡，台灣官方圖站回 503 時整頁沒有卡圖，沒有改用同一張卡的日版圖；舊版搜尋顯示日版圖，系列卡牆也會改用日版圖。
+- **修正內容（未部署）：** TCGplayer 的圖不再因語言記成英文就標「暫用美版卡圖」；搜尋改顯示台版卡時帶同一張卡的日版圖當備援，和系列卡牆共用 `applySiblingFallbacks`；`import-curated-batch.mjs` 不再把 TCGplayer 圖一律記成英文。資料庫那 524 筆還沒更正（畫面不受影響），要站長決定。
+- **重上時另外量：** 排序搜尋「青眼」的 `Server-Timing`。那次 9.3 秒大多花在既有的 `search_cards_ranked`（主庫唯讀實測 2.7～8.9 秒），不是新的排序函式。
 - 兩庫的 `search_card_sort_keys` 已套用並保留（主庫 15:07、第二庫 15:08），重上不用再套。舊版不會呼叫它。其他驗收項目都通過。
 
 **剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
 - **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
 - **這版的退回：** `node scripts/deploy-worker.mjs --rollback 5e447659-4146-441f-ae3a-a83ad7420b18`；腳本拒絕又不能等時，PowerShell 執行 `npx.cmd wrangler rollback 5e447659-4146-441f-ae3a-a83ad7420b18`。下方各節更舊的版本沒有紀錄，只能用後者。
 - 切換前後 200 秒讀 2,144 次，沒有 404。這次新舊檔名相同，**第一次真的跨版切換是下一批前端改動，要看完整輸出。**
-- 待複審、還沒合併：PR #342（緊急指令改 `npx.cmd`、收尾失敗不蓋掉錯誤訊息），合併後不用部署。
+- PR #342（緊急指令改 `npx.cmd`、收尾失敗不蓋掉錯誤訊息）已合併，不用部署。
 
 **已上線（2026-12-29 10:16，PR #336，main 86907abc）** 五語切字、留白與圓角，空的 `#collLostHost` 不再佔間距。Worker `5e447659-4146-441f-ae3a-a83ad7420b18`。整包退回 `npx wrangler rollback 036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`，不動資料庫或 KV。
 - 版本切換時舊 HTML 引用的雜湊檔短暫 404，曾退回一次。重上後每 5 秒驗 31 檔，約第 16 秒起連續 65 秒正常。五語兩引擎驗收通過，已更新 110 張標準圖。詳見 #336 留言。

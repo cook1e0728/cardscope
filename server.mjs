@@ -1018,9 +1018,9 @@ async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT
   const unembedded=cards.filter(c=>!Array.isArray(c.printings)),ids=unembedded.map(c=>`"${String(c.id).replaceAll('"','')}"`).join(','),printings=[...cards.flatMap(c=>Array.isArray(c.printings)?c.printings:[]),...(ids?await timed('printings',supabaseFetch(`/tcg_printings?${new URLSearchParams({select:BROWSE_PRINTING_SELECT,card_id:`in.(${ids})`,limit:'1000'})}`))||[]:[])],byCard=new Map();
   for(const p of printings){if((region!=='ALL'&&p.region!==region)||!printingMatchesRarity(p,rarityValues)||(seriesIdSet&&!seriesIdSet.has(p.seriesId)))continue;const list=byCard.get(p.cardId)||[];list.push(p);byCard.set(p.cardId,list)}
   const canonicalCards=canonicalizeCatalog({cards:cards.filter(c=>!filtered||byCard.has(c.id)).map(c=>({...c,printings:byCard.get(c.id)||[],region:byCard.get(c.id)?.[0]?.region||null,language:byCard.get(c.id)?.[0]?.language||null,...cardImageFields(c,byCard.get(c.id))}))}).cards;
-  // 版本篩選濾掉的同作品層卡（例如日版 M6a SAR 的台版）：圖留給卡牆在本卡沒圖時改用，與系列瀏覽的 fallbackImageUrls 一致
-  const siblingUrls=filtered?collectCardSiblingFallbacks(cards,byCard):null;
   if(paged&&ranked.shown)for(const card of canonicalCards)showPrinting(card,ranked.shown.get(card.canonicalId||card.id));
+  // 卡牆沒有顯示的其他版本（合組的或被篩選濾掉的）：圖留給本卡沒圖或載不到時改用，與系列卡牆的 fallbackImageUrls 一致
+  const siblingUrls=collectCardSiblingFallbacks(cards,new Set(canonicalCards.map(card=>searchReferenceCardId(card))));
   for(const card of canonicalCards)applySiblingFallbacks(card,siblingUrls);
   // Paged answers are already one page in the database's order; older paths slice here. total is the real number of canonical cards (paged), a lower bound otherwise.
   // 系列內搜尋的退路已把整個系列拿在手上（沒有碰到筆數上限），直接排。

@@ -231,6 +231,16 @@ test('台版卡的圖是 TCGplayer 上的日版圖：詳細頁與放大都標「
   assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'pokemon', 'zh-Hant-TW')), { note: 'TCGplayer 卡圖', zoom: [] }, '真的是台版圖就不標日版');
   assert.deepEqual(look(cardOf('JP', 'ja-JP')), { note: 'TCGplayer 卡圖', zoom: [] });
   assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'onepiece')), { note: 'TCGplayer 卡圖', zoom: [] });
+  // 正式庫有 524 張日文卡圖（PMCG1–6、ADV1、SM 金卡）的語言記成 en-US，不能標成美版卡圖（2026-12-29 上線後因此退回）
+  const url524 = cardOf('JP', 'ja-JP', 'pokemon', 'en-US');
+  assert.deepEqual(look(url524), { note: 'TCGplayer 卡圖', zoom: [] });
+  assert.deepEqual(look({ ...url524, printings: [{ cardId: 'x-1', region: 'JP', language: 'ja-JP', imageUrl: null }] }), { note: 'TCGplayer 卡圖', zoom: [] }, '系列卡牆的版本沒有網址');
+  assert.equal(imageRegion({ language: 'en-US', source: 'tcgplayer', imageUrl: url }), null);
+  const sibling = collectCardSiblingFallbacks([{ ...url524, canonicalId: 'g' }], new Set()).get('g');
+  assert.deepEqual(sibling, [{ url, region: 'JP' }], '借給台版時標日版');
+  // 真的借英文圖的日版卡才標美版
+  const english = 'https://images.pokemontcg.io/sm10/217_hires.png', borrowed = { ...url524, imageUrl: english, printings: [{ cardId: 'x-1', region: 'JP', language: 'ja-JP', imageUrl: null }], images: [{ language: 'en-US', source: 'pokemontcg', imageUrl: english }] };
+  assert.match(sandbox.cardImageNote(english, { region: 'JP', game: 'pokemon', fallbacks: sandbox.cardFallbackItems(borrowed, null, [english]) }), /暫用美版卡圖/);
 });
 
 test('美版搜尋卡牆：同作品的日版圖即使是第一張，也要標出來源並在載入後保留', () => {

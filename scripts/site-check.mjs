@@ -213,6 +213,19 @@ async function main(argv){
       await start(p,'all');for(const n of [96,144]){await p.locator('#loadMore').click();await p.waitForFunction(n=>document.querySelectorAll('#cards .card').length>=n,n,{timeout:30_000}).catch(()=>{throw new Error(`按了載入更多，卡片沒有到 ${n} 張`)})}
       const ids=await p.evaluate(()=>[...document.querySelectorAll('#cards .card .card-open-hit')].map(e=>e.getAttribute('href')));expect(new Set(ids).size===ids.length,'載入更多出現重複的卡',ids.length,new Set(ids).size);
     }],
+    'op-art':['借用卡圖的標示、圖站斷線時換圖',async p=>{
+      const art=()=>[...document.querySelectorAll('#cards .card')].map(c=>{const i=c.querySelector('img[data-img-error]');return {no:c.querySelector('.card-no').innerText.trim(),region:c.querySelector('.card-open-hit').dataset.cardRegion,src:i?.src||'',shown:!!i?.naturalWidth&&i.checkVisibility(),note:c.querySelector('.card-lang-note')?.innerText.trim()||''}});
+      // 日版舊彈借的是 TCGplayer 上的日文卡圖，資料庫有 524 張的語言記成英文
+      await start(p,'series','/?game=pokemon&region=JP&series=pokemon-tcgdex-ja-pmcg1');const wall=(await p.evaluate(art)).filter(c=>c.src.includes('product-images.tcgplayer.com')),wrong=wall.filter(c=>c.note!=='TCGplayer 卡圖');
+      expect(wall.length>0&&!wrong.length,'日文卡圖標錯','TCGplayer 卡圖',wrong[0]||'沒有 TCGplayer 圖');
+      // 回空的圖來模擬斷線：WebKit 對中止的請求不觸發圖片錯誤
+      let cut=0;await p.route('https://asia.pokemon-card.com/**',r=>{cut++;return r.fulfill({status:200,contentType:'image/png',body:''})});
+      await start(p,'search','/?q='+encodeURIComponent('烈獄狂火X'));await sweepDown(p);
+      // 載不到的圖會先等 1.5 秒重試才換備援，標示在載完後才出現，所以等到全部換好或逾時
+      const bad=async()=>(await p.evaluate(art)).filter(c=>c.region==='TW'&&!(c.shown&&c.note==='暫用日版卡圖'));let left=await bad();
+      for(let i=0;cut&&left.length&&i<40;i++){await sleep(500);left=await bad()}
+      expect(!cut||!left.length,'台版圖站斷線時沒有改用日版圖','暫用日版卡圖',left[0]);
+    }],
     'op-yugioh':['遊戲王卡牆與點開是同一版本',async p=>{
       for(const [no,set] of [['GLVI-EN036','glvi'],['LOB-014','lob']]){
         await start(p,'series','/?game=yugioh&region=US&series=yugioh-ygoprodeck-'+set);

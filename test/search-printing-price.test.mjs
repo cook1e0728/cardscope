@@ -58,4 +58,18 @@ for (const via of [viaWorker, viaServer]) {
       assert.deepEqual([...new Set(data.lookups)].sort(), ['001', '002', '003'].map(n => `pokemon-${region}-${n}`));
     }, data);
   });
+
+  test(`${via.name}：搜尋結果的圖載不到時，有同作品其他版本的圖可換，日版優先（和系列卡牆相同）`, async () => {
+    await via(async search => {
+      for (const [region, q] of sets) for (const extra of [{}, { sort: 'rarity-desc' }, { q: q + ' SAR' }]) {
+        const { data } = await search({ q, region: 'ALL', ...extra });
+        assert.equal(data.length, extra.q ? 1 : 3);
+        for (const card of data) {
+          const others = ['JP', 'TW', 'US'].filter(other => other !== region), number = card.officialCardNumber;
+          assert.deepEqual(card.fallbackImageRegions, others);
+          assert.deepEqual(card.fallbackImageUrls, others.map(other => `https://example.test/pokemon-${other}-${number}.png`));
+        }
+      }
+    }, fixture());
+  });
 }

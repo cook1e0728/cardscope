@@ -43,7 +43,9 @@ export function createSearchDb({ series = [], cards = [], sortKeys = true, serie
     }
     const shown = hits.filter(card => (!body.p_region && !body.p_rarities && !body.p_series_ids) || card.printings.some(p => allowed(p, body)));
     const page = shown.slice(body.p_offset || 0, (body.p_offset || 0) + Math.min(body.p_limit, 100));
-    return { matchedBy, matchedSeries, matchCount: hits.length, groupCount: shown.length, cards: page.map(card => ({ ...card, hit: true, matchRank: matchedBy === 'series' ? 3 : 1 })) };
+    // 正式版連同組沒命中的卡一起回（hit: false）
+    const groups = new Set(page.map(card => card.canonicalId || card.id)), listed = new Set(page), siblings = cards.filter(card => !listed.has(card) && groups.has(card.canonicalId || card.id));
+    return { matchedBy, matchedSeries, matchCount: hits.length, groupCount: shown.length, cards: [...page, ...siblings].map(card => ({ ...card, hit: listed.has(card), matchRank: matchedBy === 'series' ? 3 : 1 })) };
   }
 
   function answer(path, params, body) {
