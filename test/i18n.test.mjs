@@ -123,7 +123,7 @@ test('關於頁、隱私頁與頁尾：不改 index.html 結構，以文字節�
   const footer = { nodeType: 1, childNodes: [{ nodeType: 1, childNodes: [footerText] }] };
   const doc = {
     querySelector: () => null,
-    querySelectorAll: sel => (sel === '.info-page, #aboutIntro, .beta-guidance, #coverageStatus' ? [section] : sel === 'footer.brand-footer' ? [footer] : [])
+    querySelectorAll: sel => (sel === '.info-page, #aboutIntro, .beta-guidance, #coverageStatus, .brand-showcase' ? [section] : sel === 'footer.brand-footer' ? [footer] : [])
   };
   const sc = i18n.create({ lang: 'zh-CN', dict: { 隱私說明: '隐私说明', 請寄信到: '请发邮件至', 使用條款: '使用条款' } });
   sc.apply(doc);

@@ -50,11 +50,12 @@
     const cmLink='<a href="https://www.cardmarket.com/" target="_blank" rel="noopener noreferrer">cardmarket.com</a>';
     const srcLink=`<a href="/?view=privacy#sources" data-spa>${t('資料來源')}</a>`;
     const bigNote=rows.some(row=>Math.abs(Number(row.changePercent))>=BIG)?t('漲跌超過 200% 的卡，多半是成交稀少、少數高價刊登拉動，請先點進去看走勢。'):'';
+    const noteText=meta.note?t(meta.note):'',_defaultNote=t('這是歐洲平台的參考價，不是成交價或台灣行情；新台幣以今日匯率換算，未含運費與關稅，也不是買賣建議。');void _defaultNote;
     return root.infoTip(t('參考價漲跌榜的來源與範圍'),
       `<p><b>${t('來源')}</b>${t('歐洲 Cardmarket 平台參考價（歐元，{cmLink}）。其他來源見{srcLink}。',{cmLink,srcLink})}</p>`+
       `<p><b>${t('觀測時間')}</b>${from&&to?t('本榜涵蓋 {from} → {to}（近 {days} 天）；',{from:esc(md(from)),to:esc(md(to)),days:esc(meta.windowDays||14)}):''}${t('每張卡下方標出它自己前後兩次的觀測日。')}</p>`+
       `<p><b>${t('適用範圍')}</b>${t('只含寶可夢；共 {total} 張上榜（漲 {up}、跌 {down}）；已排除 €{min} 以下的低價卡與單日異常跳動。',{total:rows.length,up:up.length,down:down.length,min:esc(meta.minAmount||5)})}${bigNote}</p>`+
-      `<p>${esc(meta.note||'')}</p>`);
+      `<p>${esc(noteText)}</p>`);
   }
   root.priceMoversShared={plainName,request,card,image,info,rgbLetter,head};
   // 行情頁由上往下出現：上一塊還在讀，下面的先不顯示（look-v2.css），變長變短都不會把看得到的內容推走。
