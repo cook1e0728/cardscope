@@ -348,3 +348,54 @@ test('detailNumber、detailKeyFacts 與 openCard：顯示所選版本卡號與�
   assert.equal((rarityRow.match(/class="rarity-code"/g) || []).length, 1, 'collapsed facts dedupes rarities by code');
   assert.match(moreHtml, /技能與規則見官方卡表/, 'official rules link lives inside collapsed dpanel-more');
 });
+
+test('mountRelatedCards：上下張與同稀有度／同名小圖改讀備援日版圖並標示「暫用日版卡圖」，真的無圖仍顯示「圖片待補」', async () => {
+  const tw503 = 'https://asia.pokemon-card.com/tw/card-img/tw503-100.png';
+  const jp100 = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/100.jpg';
+  const jp102 = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/102.jpg';
+  const jp103 = 'https://product-images.tcgplayer.com/fit-in/400x400/570345.jpg';
+  const payload = {
+    data: [
+      { id: 'tw-103', game: 'pokemon', region: 'TW', officialCardNumber: '103', nameZh: '洛托姆V', rarity: 'SR', imageUrl: null, fallbackImageUrls: [jp103], fallbackImageRegions: ['JP'], reason: 'same-rarity' },
+      { id: 'tw-105', game: 'pokemon', region: 'TW', officialCardNumber: '105', nameZh: '真無圖卡', rarity: 'SR', imageUrl: null, reason: 'same-rarity' },
+      { id: 'tw-050', game: 'pokemon', region: 'TW', officialCardNumber: '050', nameZh: '騎拉帝納V', rarity: 'RR', imageUrl: null, fallbackImageUrls: [jp102], fallbackImageRegions: ['JP'], reason: 'same-name' }
+    ],
+    meta: {
+      prev: { id: 'tw-100', game: 'pokemon', region: 'TW', officialCardNumber: '100', nameZh: '阿勃梭魯', rarity: 'R', imageUrl: tw503, fallbackImageUrls: [jp100], fallbackImageRegions: ['JP'] },
+      next: { id: 'tw-102', game: 'pokemon', region: 'TW', officialCardNumber: '102', nameZh: '騎拉帝納V SA', rarity: 'SR', imageUrl: null, fallbackImageUrls: [jp102], fallbackImageRegions: ['JP'] }
+    }
+  };
+  const h = harness({ relatedPayload: payload });
+  const box = h.node(), host = h.node();
+  box.querySelector = sel => (sel === '.detail-flow-main' ? host : null);
+  host.querySelector = () => null;
+  h.context.__box = box;
+  h.context.__cur = { id: 'tw-101', game: 'pokemon', nameZh: '騎拉帝納V', rarity: 'SR' };
+  await h.run("mountRelatedCards(__box, 'tw-101', () => false, { card: __cur, seriesName: '迷途深淵', rarity: 'SR' })");
+
+  const out = host.innerHTML;
+  const prevHtml = out.match(/<a class="recs-nav-prev"[\s\S]*?<\/a>/)?.[0] || '';
+  const nextHtml = out.match(/<a class="recs-nav-next"[\s\S]*?<\/a>/)?.[0] || '';
+  const card103 = out.match(/<a[^>]*data-arg="tw-103"[\s\S]*?<\/a>/)?.[0] || '';
+  const card105 = out.match(/<a[^>]*data-arg="tw-105"[\s\S]*?<\/a>/)?.[0] || '';
+  const card050 = out.match(/<a[^>]*data-arg="tw-050"[\s\S]*?<\/a>/)?.[0] || '';
+
+  // 上一張（有台版主圖＋日版備援）：先掛台版 data-src 與日版 data-fallbacks，尚未失敗前不先標「暫用日版卡圖」
+  assert.match(prevHtml, /data-src="https:\/\/asia\.pokemon-card\.com\/tw\/card-img\/tw503-100\.png"/);
+  assert.match(prevHtml, /data-fallbacks="\[\{&quot;url&quot;:&quot;https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\/S11\/100\.jpg&quot;,&quot;region&quot;:&quot;JP&quot;\}\]"/);
+  assert.match(prevHtml, /data-img-error="card"/);
+  assert.doesNotMatch(prevHtml, /暫用日版卡圖/);
+
+  // 下一張（主圖留空＋日版備援）：改讀日版備援圖並立刻標示「暫用日版卡圖」
+  assert.match(nextHtml, /data-src="https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\/S11\/102\.jpg"/);
+  assert.match(nextHtml, /data-fallback-region="JP"/);
+  assert.match(nextHtml, /class="badge card-lang-note"[^>]*>暫用日版卡圖<\/span>/);
+
+  // 同稀有度與同名推薦卡：有備援圖的讀備援圖並標示；真的無圖的仍顯示「圖片待補」且不標示
+  assert.match(card103, /data-src="https:\/\/product-images\.tcgplayer\.com\/fit-in\/400x400\/570345\.jpg"/);
+  assert.match(card103, /暫用日版卡圖/);
+  assert.match(card050, /data-src="https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\/S11\/102\.jpg"/);
+  assert.match(card050, /暫用日版卡圖/);
+  assert.match(card105, /<span class="rec-art-missing">圖片待補<\/span>/);
+  assert.doesNotMatch(card105, /<img|暫用日版卡圖/);
+});

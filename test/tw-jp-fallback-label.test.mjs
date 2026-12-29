@@ -717,3 +717,61 @@ test('依日版推定：卡牆、詳細頁與提示文字五語都寫清楚；�
     for (const [region, listing] of [['TW'], ['JP'], ['US'], ['JP', 'jp-not-listed']]) assert.ok(!sandbox.listingBadge(cardWith(region, listing)).includes(text), `${lang} ${region}`);
   }
 });
+
+test('卡片頁上下張與推薦區小圖：台版主圖 503 改載日版圖後補五語標示，備援也失敗則退回圖片待補並清標', async () => {
+  const twUrl = 'https://asia.pokemon-card.com/tw/card-img/tw503-100.png';
+  const jpUrl = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/100.jpg';
+  const expected = {
+    'zh-TW': '暫用日版卡圖',
+    'zh-CN': '暂用日版卡图',
+    en: 'Using Japanese artwork',
+    ja: '日本版の画像を仮表示',
+    ko: '일본판 이미지 임시 사용'
+  };
+  for (const lang of LOCALES) {
+    const { timers, fail, load } = createRuntimeHarness(await readLocale(lang));
+    // 1) 上一張／下一張 (.detail-related .recs-nav a)
+    const rel = makeNode('section', { className: 'detail-related recs' });
+    const nav = makeNode('nav', { className: 'recs-nav' });
+    const a = makeNode('a', { className: 'recs-nav-prev' });
+    const img = makeNode('img', {
+      dataset: { imgError: 'card', imgRegion: 'TW', imgGame: 'pokemon', fallbacks: JSON.stringify([{ url: jpUrl, region: 'JP' }]) }
+    });
+    img.src = twUrl;
+    const missing = makeNode('span', { className: 'rec-art-missing' });
+    missing.hidden = true;
+    const textWrap = makeNode('span');
+    a.append(img, missing, textWrap);
+    nav.append(a);
+    rel.append(nav);
+
+    fail(img); timers.pop()[0](); fail(img);
+    assert.equal(img.src, jpUrl);
+    assert.equal(textWrap.querySelector('.card-lang-note'), null, '日版圖載入前不先標');
+    load(img);
+    assert.equal(textWrap.querySelector('.card-lang-note')?.textContent, expected[lang], `${lang} recs-nav 補標`);
+    fail(img);
+    assert.equal(textWrap.querySelector('.card-lang-note'), null, `${lang} 全失敗清標`);
+    assert.deepEqual([img.hidden, missing.hidden], [true, false]);
+
+    // 2) 同稀有度／同名橫排 (.detail-related .shelf a)
+    const shelf = makeNode('div', { className: 'shelf' });
+    const sa = makeNode('a');
+    const simg = makeNode('img', {
+      dataset: { imgError: 'card', imgRegion: 'TW', imgGame: 'pokemon', fallbacks: JSON.stringify([{ url: jpUrl, region: 'JP' }]) }
+    });
+    simg.src = twUrl;
+    const smissing = makeNode('span', { className: 'rec-art-missing' });
+    smissing.hidden = true;
+    const cap = makeNode('span', { className: 'cap' });
+    sa.append(simg, smissing, cap);
+    shelf.append(sa);
+    rel.append(shelf);
+
+    fail(simg); timers.pop()[0](); fail(simg); load(simg);
+    assert.equal(cap.querySelector('.card-lang-note')?.textContent, expected[lang], `${lang} shelf 補標`);
+    fail(simg);
+    assert.equal(cap.querySelector('.card-lang-note'), null, `${lang} shelf 全失敗清標`);
+    assert.deepEqual([simg.hidden, smissing.hidden], [true, false]);
+  }
+});

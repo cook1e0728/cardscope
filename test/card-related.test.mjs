@@ -563,3 +563,59 @@ test('relatedForCard：loadArtDonor 與 prevNext／sameName 平行啟動，不�
   const result = await promise;
   assert.deepEqual(result.data.filter(c => c.reason === 'strip').map(c => c.id), ['tw-083', 'tw-084']);
 });
+
+test('relatedForCard：台版上下張與推薦卡保留借用日版圖與同作品備用圖，真的無圖維持空白', async () => {
+  const tw503 = 'https://asia.pokemon-card.com/tw/card-img/tw000100.png';
+  const jp100 = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/100.jpg';
+  const jp102 = 'https://product-images.tcgplayer.com/fit-in/400x400/570345.jpg';
+  const self = card('tw-s11-101', { seriesId: 's-tw-s11', region: 'TW', officialCardNumber: '101', rarity: 'SAR', nameZh: '騎拉帝納V', metadata: {} });
+  const prevTw = card('tw-s11-100', {
+    canonicalId: 'canon-s11-100',
+    seriesId: 's-tw-s11',
+    region: 'TW',
+    officialCardNumber: '100',
+    rarity: 'R',
+    printings: [printing('tw-s11-100', { seriesId: 's-tw-s11', region: 'TW', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: tw503 })]
+  });
+  const prevJpSibling = card('jp-s11-100', {
+    canonicalId: 'canon-s11-100',
+    seriesId: 's-jp-s11',
+    region: 'JP',
+    officialCardNumber: '100',
+    rarity: 'R',
+    printings: [printing('jp-s11-100', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: jp100 })]
+  });
+  const nextBorrowed = {
+    ...card('tw-s11-102', {
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '102',
+      rarity: 'SR',
+      printings: [printing('tw-s11-102', { seriesId: 's-tw-s11', region: 'TW', localCardNumber: '102', rarity: 'SR', rarityCode: 'SR', imageUrl: null })]
+    }),
+    images: [{ cardId: 'tw-s11-102', language: 'ja-JP', source: 'tcgplayer', imageUrl: jp102, isPrimary: false, imageRightsStatus: 'not-provided' }]
+  };
+  const sameRarityNoArt = card('tw-s11-105', {
+    seriesId: 's-tw-s11',
+    region: 'TW',
+    officialCardNumber: '105',
+    rarity: 'SAR',
+    printings: [printing('tw-s11-105', { seriesId: 's-tw-s11', region: 'TW', localCardNumber: '105', rarity: 'SAR', rarityCode: 'SAR', imageUrl: null })]
+  });
+  const db = fakeDb({
+    prevNextCards: [prevTw, nextBorrowed],
+    printings: [{ cardId: 'tw-s11-105', seriesId: 's-tw-s11', rarity: 'SAR', rarityCode: 'SAR', localCardNumber: '105' }],
+    cards: { 'tw-s11-105': sameRarityNoArt },
+    siblingCards: [prevTw, prevJpSibling]
+  });
+  const res = await relatedForCard({ card: self, seriesList: [{ id: 's-tw-s11', game: 'pokemon', region: 'TW', releaseDate: '2022-07-15' }], fetchJson: db.fetchJson, resolved: { cards: {} } });
+  assert.equal(res.meta.prev.imageUrl, tw503);
+  assert.deepEqual(res.meta.prev.fallbackImageUrls, [jp100]);
+  assert.deepEqual(res.meta.prev.fallbackImageRegions, ['JP']);
+  assert.equal(res.meta.next.imageUrl, null, '借用日版圖不冒充主圖');
+  assert.deepEqual(res.meta.next.fallbackImageUrls, [jp102]);
+  assert.deepEqual(res.meta.next.fallbackImageRegions, ['JP']);
+  const missing = res.data.find(x => x.id === 'tw-s11-105');
+  assert.equal(missing.imageUrl, null);
+  assert.equal(missing.fallbackImageUrls, undefined, '真的無圖的卡不應有備用圖');
+});
