@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { collectDragonballFw, fwPromoMoves, FRIEREN_TITLE, FRIEREN_TITLE_EN, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, parseWeissEnExpansions, syncWeissFrieren, WEISS_TITLES, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSeriesRow, weissSetCode } from '../providers/official-ip-sync.mjs';
+import { collectDragonballFw, fwPromoMoves, FRIEREN_TITLE, FRIEREN_TITLE_EN, fwCatalogRows, fwEnglishRows, fwFillPatches, haikyuuCardRows, officialText, parseFwCards, parseFwCategories, parseFwProducts, parseFwRarities, syncDragonballFw, syncHaikyuu, parseWeissEnCards, parseWeissEnExpansions, syncWeissFrieren, WEISS_TITLES, weissCardRows, weissEnglishRows, weissEnToJpNumber, weissSeriesRow, weissSetCode } from '../providers/official-ip-sync.mjs';
+import { catalogSyncStatus } from '../scripts/background-job.mjs';
 
 const haikyuuItem = (ID, card_no, name, extra = {}) => ({ ID: String(ID), card_no, name, name_ruby: 'ひなた しょうよう', product_type: card_no.split('-').slice(0, 2).join('-'), vobarity: 'P', image_end: 'P', category: 'CHARACTER', position: 'MB', affiliation: '烏野·1年', ...extra });
 
@@ -621,4 +622,73 @@ test('七龍珠超：英文版先歸推廣卡（en:PR:）、繁中補上收錄�
   const moves = fwPromoMoves(en, ['en:PR:FB12-001', 'en:PR:FP-001', 'en:FB11:FB11-001', 'en:PR:FB11-001']);
   assert.deepEqual(moves, [{ provider_id: 'en:PR:FB12-001', guard: 'provider_id=eq.en%3APR%3AFB12-001', body: { provider_id: 'en:FB12:FB12-001', series_id: 'dragonball-fw-fb12' } }],
     '只搬舊的 en:PR: 列；新的已存在、本來就是推廣卡、沒有舊列的都不動');
+});
+
+// 依序回應 fetch（最後一個一直沿用），並把等待換成立即執行、記下毫秒數。
+function stubFetch(t, ...replies) {
+  const urls = [], waits = [], signals = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => { urls.push(url); signals.push(options.signal); return replies[Math.min(urls.length, replies.length) - 1](); });
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => { waits.push(ms); setImmediate(fn); });
+  return { urls, waits, signals };
+}
+const dropped = (message, code) => new TypeError(message, { cause: Object.assign(new Error(code), { code }) });
+const refuse = () => { throw dropped('fetch failed', 'ECONNRESET'); };
+const cutBody = () => new Response(new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode('<ul>')); controller.error(dropped('terminated', 'UND_ERR_SOCKET')); } }));
+const connectTimeout = () => { throw dropped('fetch failed', 'UND_ERR_CONNECT_TIMEOUT'); };
+const socketClosed = () => { throw dropped('fetch failed', 'UND_ERR_SOCKET'); };
+const allIpsFailed = () => { throw new TypeError('fetch failed', { cause: new AggregateError([Object.assign(new Error('connect ETIMEDOUT 192.0.2.1:443'), { code: 'ETIMEDOUT' }), new Error('other')]) }); };
+const timedOut = () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); };
+const PAGE = 'https://www.dbs-cardgame.com/fw/asia-tc/cardlist/?search=true&category%5B0%5D=596201';
+
+test('官網連線：連不上、讀到一半斷線、逾時都會重試，間隔遞增，成功就回完整內容', async t => {
+  for (const [name, fail] of Object.entries({ refuse, connectTimeout, socketClosed, allIpsFailed, cutBody, timedOut })) await t.test(name, async t => {
+    const { urls, waits } = stubFetch(t, fail, fail, () => new Response('<ul>ok</ul>'));
+    assert.equal(await officialText(PAGE), '<ul>ok</ul>');
+    assert.deepEqual(urls, [PAGE, PAGE, PAGE]);
+    assert.deepEqual(waits, [10000, 20000]);
+  });
+});
+
+test('官網連線：重試用完後，工作的錯誤訊息（300 字內）與執行紀錄都有原因、次數與網址，不寫入資料', async t => {
+  const { urls } = stubFetch(t, refuse);
+  const { db, posts, runs } = mockDb({});
+  const error = await syncDragonballFw(db, { delay: 0 }).then(() => null, error => error);
+  const root = 'https://www.dbs-cardgame.com/fw/asia-tc/cardlist/?search=true';
+  assert.equal(urls.length, 3);
+  assert.equal(catalogSyncStatus({ dragonballFw: { error: error.message } }).error, `dragonballFw: ECONNRESET (tried 3) ${root}: ECONNRESET`);
+  assert.ok(runs.at(-1).body.error.includes(`ECONNRESET (tried 3) ${root}`));
+  assert.equal(posts.length, 0);
+});
+
+test('官網連線：重試用完後，各種斷線的訊息都寫得出底層原因', async t => {
+  for (const [reason, fail] of Object.entries({ UND_ERR_CONNECT_TIMEOUT: connectTimeout, UND_ERR_SOCKET: cutBody, TimeoutError: timedOut, ETIMEDOUT: allIpsFailed })) await t.test(reason, async t => {
+    const { urls } = stubFetch(t, fail);
+    await assert.rejects(officialText(PAGE), error => error.message.startsWith(`${reason} (tried 3) ${PAGE}: `));
+    assert.equal(urls.length, 3);
+  });
+});
+
+test('官網連線：JSON 路徑同一頁先 503 再讀到一半斷線，合計三次內成功；每次重試都用新的逾時', async t => {
+  const { waits, signals } = stubFetch(t, () => new Response('', { status: 503 }), cutBody, () => Response.json({ series: [] }), () => Response.json({ items: [], count: 0 }));
+  await syncHaikyuu(mockDb({}).db, { delay: 0 });
+  assert.deepEqual(waits, [1500, 20000, 0]);
+  assert.equal(new Set(signals).size, 4);
+});
+
+test('官網連線：404 與格式錯誤不重試，503 照舊重試', async t => {
+  await t.test('404', async t => {
+    const { urls } = stubFetch(t, () => new Response('', { status: 404 }));
+    await assert.rejects(officialText(PAGE), { message: `www.dbs-cardgame.com_404 (tried 1) ${PAGE}` });
+    assert.equal(urls.length, 1);
+  });
+  await t.test('JSON 格式錯誤', async t => {
+    const { urls } = stubFetch(t, () => new Response('<html>'));
+    await assert.rejects(syncHaikyuu(mockDb({}).db, { delay: 0 }), /^Error: SyntaxError \(tried 1\) https:\/\/www\.takaratomy\.co\.jp\/.*master\.php/);
+    assert.equal(urls.length, 1);
+  });
+  await t.test('503', async t => {
+    const { waits } = stubFetch(t, () => new Response('', { status: 503 }), () => new Response('ok'));
+    assert.equal(await officialText(PAGE), 'ok');
+    assert.deepEqual(waits, [1500]);
+  });
 });
