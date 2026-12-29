@@ -1,0 +1,54 @@
+set,number,rarity,name_zh,jp_card,tcgplayer_product,image_url,match,basis,note
+SC2a,146,SR,巴大蝶V,S2a-071/070,570345,https://product-images.tcgplayer.com/fit-in/400x400/570345.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,147,SR,薩戮德V,S3a-077/076,571993,https://product-images.tcgplayer.com/fit-in/400x400/571993.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,148,SR,暴噬龜V,S3-102/100,568808,https://product-images.tcgplayer.com/fit-in/400x400/568808.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,149,SR,沙奈朵V,S2a-074/070,570348,https://product-images.tcgplayer.com/fit-in/400x400/570348.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,150,SR,伽勒爾 魔靈珊瑚V,S3-103/100,568809,https://product-images.tcgplayer.com/fit-in/400x400/568809.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,151,SR,霜奶仙V,S3a-079/076,571904,https://product-images.tcgplayer.com/fit-in/400x400/571904.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,152,SR,叉字蝠V,S3-105/100,568811,https://product-images.tcgplayer.com/fit-in/400x400/568811.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,153,SR,無極汰那V,S3-106/100,568812,https://product-images.tcgplayer.com/fit-in/400x400/568812.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2a,154,SR,大姐姐,S3a-083/076,571915,https://product-images.tcgplayer.com/fit-in/400x400/571915.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2a,155,SR,卡蕪,S2a-077/070,570351,https://product-images.tcgplayer.com/fit-in/400x400/570351.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2a,156,SR,聶梓,S3-109/100,568815,https://product-images.tcgplayer.com/fit-in/400x400/568815.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2a,157,SR,波普菈,S3a-085/076,571956,https://product-images.tcgplayer.com/fit-in/400x400/571956.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2a,158,HR,巴大蝶VMAX,S2a-079/070,570353,https://product-images.tcgplayer.com/fit-in/400x400/570353.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,159,HR,暴噬龜VMAX,S3-111/100,568817,https://product-images.tcgplayer.com/fit-in/400x400/568817.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,160,HR,沙奈朵VMAX,S2a-081/070,570355,https://product-images.tcgplayer.com/fit-in/400x400/570355.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,161,HR,霜奶仙VMAX,S3a-086/076,571906,https://product-images.tcgplayer.com/fit-in/400x400/571906.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,162,HR,無極汰那VMAX,S3-112/100,568818,https://product-images.tcgplayer.com/fit-in/400x400/568818.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,163,HR,大姐姐,S3a-089/076,571916,https://product-images.tcgplayer.com/fit-in/400x400/571916.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2a,164,HR,卡蕪,S2a-082/070,570356,https://product-images.tcgplayer.com/fit-in/400x400/570356.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2a,165,HR,聶梓,S3-115/100,568821,https://product-images.tcgplayer.com/fit-in/400x400/568821.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2a,166,HR,波普菈,S3a-091/076,571957,https://product-images.tcgplayer.com/fit-in/400x400/571957.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2a,167,UR,轟擂金剛猩,S2a-084/070,570358,https://product-images.tcgplayer.com/fit-in/400x400/570358.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,168,UR,智揮猩,S3a-092/076,571958,https://product-images.tcgplayer.com/fit-in/400x400/571958.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,169,UR,奇異罐頭,S2a-085/070,570359,https://product-images.tcgplayer.com/fit-in/400x400/570359.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2a,170,UR,大陽傘,S2a-086/070,570360,https://product-images.tcgplayer.com/fit-in/400x400/570360.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,145,SR,黑魯加V,S3-101/100,568807,https://product-images.tcgplayer.com/fit-in/400x400/568807.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,146,SR,焚焰蚣V,S2a-072/070,570346,https://product-images.tcgplayer.com/fit-in/400x400/570346.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,147,SR,電龍V,S3a-078/076,571911,https://product-images.tcgplayer.com/fit-in/400x400/571911.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,148,SR,鍬農炮蟲V,S2a-073/070,570347,https://product-images.tcgplayer.com/fit-in/400x400/570347.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,149,SR,超甲狂犀V,S3-104/100,568810,https://product-images.tcgplayer.com/fit-in/400x400/568810.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,150,SR,巨炭山V,S3a-080/076,571925,https://product-images.tcgplayer.com/fit-in/400x400/571925.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,151,SR,八爪武師V,S2a-075/070,570349,https://product-images.tcgplayer.com/fit-in/400x400/570349.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,152,SR,大鋼蛇V,S3a-081/076,571974,https://product-images.tcgplayer.com/fit-in/400x400/571974.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,153,SR,巨鉗螳螂V,S3-107/100,568813,https://product-images.tcgplayer.com/fit-in/400x400/568813.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,154,SR,伽勒爾 泥巴魚V,S2a-076/070,570350,https://product-images.tcgplayer.com/fit-in/400x400/570350.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,155,SR,暴飛龍V,S3-108/100,568814,https://product-images.tcgplayer.com/fit-in/400x400/568814.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,156,SR,波克基斯V,S3a-082/076,571978,https://product-images.tcgplayer.com/fit-in/400x400/571978.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,
+SC2b,157,SR,歐尼奧,S3a-084/076,571908,https://product-images.tcgplayer.com/fit-in/400x400/571908.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2b,158,SR,寶可夢培育家的育成,S2a-078/070,570352,https://product-images.tcgplayer.com/fit-in/400x400/570352.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2b,159,SR,洛茲,S3-110/100,568816,https://product-images.tcgplayer.com/fit-in/400x400/568816.jpg,已對過台版卡面,台版官方卡表 PDF 的卡面與日版圖並排：插圖、卡名、卡號、稀有度都相符,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是全彩圖
+SC2b,160,HR,焚焰蚣VMAX,S2a-080/070,570354,https://product-images.tcgplayer.com/fit-in/400x400/570354.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,161,HR,巨炭山VMAX,S3a-087/076,571927,https://product-images.tcgplayer.com/fit-in/400x400/571927.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,162,HR,巨鉗螳螂VMAX,S3-113/100,568819,https://product-images.tcgplayer.com/fit-in/400x400/568819.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,163,HR,暴飛龍VMAX,S3-114/100,568820,https://product-images.tcgplayer.com/fit-in/400x400/568820.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,164,HR,波克基斯VMAX,S3a-088/076,571980,https://product-images.tcgplayer.com/fit-in/400x400/571980.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,165,HR,歐尼奧,S3a-090/076,571909,https://product-images.tcgplayer.com/fit-in/400x400/571909.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2b,166,HR,寶可夢培育家的育成,S2a-083/070,570357,https://product-images.tcgplayer.com/fit-in/400x400/570357.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2b,167,HR,洛茲,S3-116/100,568822,https://product-images.tcgplayer.com/fit-in/400x400/568822.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,同名有 SR 與 HR 兩張，用稀有度與卡面分開；這列是彩虹圖
+SC2b,168,UR,巨炭山,S3-117/100,568823,https://product-images.tcgplayer.com/fit-in/400x400/568823.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,無 V 的金卡，不是巨炭山V／VMAX
+SC2b,169,UR,渦輪修正檔,S3-118/100,568824,https://product-images.tcgplayer.com/fit-in/400x400/568824.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,170,UR,英雄獎牌,S3a-093/076,571942,https://product-images.tcgplayer.com/fit-in/400x400/571942.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,171,UR,堅韌斗篷,S3a-094/076,571919,https://product-images.tcgplayer.com/fit-in/400x400/571919.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,
+SC2b,172,UR,捕獲能量,S3-119/100,568825,https://product-images.tcgplayer.com/fit-in/400x400/568825.jpg,推定,卡名加稀有度在日版 S2a、S3、S3a 只有一張；日版圖面的卡名、卡號、稀有度相符；官方卡表沒印這張,

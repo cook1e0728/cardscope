@@ -78,7 +78,7 @@ test('SQL: the write asserts exact counts, the test always rolls back, the repla
   assert.match(sql.write, /if n <> 2 then raise exception 'INSERT_COUNT_MISMATCH/);
   assert.match(sql.write, /'not-provided', 'ADR 0031'/);
   assert.match(sql.write, /lpad\(t\.detail_id, 8, '0'\)/);
-  assert.match(sql.write, /not exists \(select 1 from card_images ci where ci\.card_id = p\.card_id\)/);
+  assert.match(sql.write, /not exists \(select 1 from card_images ci where ci\.card_id = p\.card_id and coalesce\(ci\.rights_note, ''\) not like '%stand-in:%'\)/);
   assert.match(sql.replay, /if n <> 0 then raise exception 'ELIGIBLE_COUNT_MISMATCH/);
   assert.doesNotMatch(sql.replay, /insert into card_images/);
   assert.throws(() => buildTwCardImageSql([{ cardId: "x'; drop table card_images; --", detailId: '1' }], 'b'), /UNSAFE_SQL_VALUE/);
