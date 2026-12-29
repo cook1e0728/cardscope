@@ -2,6 +2,13 @@
 
 只供查歷史，不用在開工時讀。內容是當時的狀態。
 
+## 台版 SC2a／SC2b 高稀有度卡試點（PR #316）（2026-12-28，從 AGENT_BATON 搬出）
+**剛上線（2026-12-28 04:44，PR #316，main d134e86）：台版無極力量 SC2a／SC2b 補 53 張高稀有度卡（試點），標示「非官方卡號，待確認」。** Worker `915626e3-8e53-4555-9f26-d4d2a51cf2e6`，資料 04:45 套用。規則在 ADR 0078。
+- **退回：先退資料再退網站。** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261227230000_pokemon_tw_sc2_pilot.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才退網站（`git revert` #316 後重新部署；直接退到 `e84ec9d6` 會連 #318、#322 一起退掉）。後來加上的價格會一起刪掉，先盤點。
+- 主庫 SC2a 145 → 170 張、SC2b 144 → 172 張，重跑新增 0。容量 412.19 → 412.26 MiB。
+- 正式站（未登入）：53 張都有標示，其他卡沒有。整站檢查只剩首頁封面按鈕和行情頁 768 寬，都是上一批就有的。沒測真手機和登入後的畫面。
+- 看到台版實卡後，拿掉版本的 `metadata.officialListing`、把 `data_status` 改成 `verified`，標示就會消失。其他系列要不要照補，等站長看過試點再決定。
+
 ## 目錄慢或失敗（PR #326＋#320）、robots.txt（PR #293）（2026-12-29，從 AGENT_BATON 搬出）
 **剛上線（2026-12-29 04:01，PR #326＋#320，main 5d518c98）：目錄慢或失敗時畫面不跳、選擇不被蓋掉；修好 #320 的 WebKit 分頁崩潰。** Worker `06133a57-07a2-4838-a1c0-b5803a8dc2ea`。**退回用** `npx wrangler rollback 63acc7f2-e1ea-4346-a38d-1997e3865465`，沒有 migration，KV 不用清。程式也要退時，兩批一起、照順序：`git revert -m 1 5d518c98`、`git revert -m 1 271ae2f2`，過 CI 再部署。**不能只退 #326**，崩潰會回來。
 - Safari（含 iOS 上所有瀏覽器）的換頁和開卡沒有動畫，直接切換；Chrome、Edge、Firefox 不變。
