@@ -1254,7 +1254,6 @@ function renderSeriesProgress(){
   // 「還缺」是收藏狀態那一組的第三顆：只有系列頁（算得出進度）才出現
   if(missingButton){missingButton.hidden=!p;if(p)missingButton.textContent=t('還缺 {n}',{n:p.missing})}
   if(!host)return;
-  if(!p&&seriesWall()&&/^yugioh-jp-/.test(browse.seriesId)){host.hidden=false;host.innerHTML=`<p class="meta">${t('日版收錄暫時不能加入收藏')}</p>`;return}
   if(!p){host.hidden=true;host.innerHTML='';return}
   host.hidden=false;
   host.innerHTML=`<div class="series-progress-row"><span class="series-progress-text">${t('已收藏 {owned}／共 {total} 張',{owned:p.owned,total:p.total})}</span>${p.missing>0?`<button type="button" id="copyMissing">${t('複製缺卡清單')}</button>`:''}</div>${progressBar(p,t('本系列集卡進度'))}${missingOnlyActive()&&p.hasMore?`<small class="meta">${t('只篩選已載入的卡；還有卡沒載入，按「載入更多卡片」才會看到其餘缺的卡。')}</small>`:''}`;

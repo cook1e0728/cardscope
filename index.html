@@ -213,7 +213,7 @@ async function loadCardsPage(reset=false){
     const unknownRarity=selectedRarity==='all'?Number(state.facets?.rarity?.unknown)||0:0,rarityGap=unknownRarity&&String(cardFilters.sort).startsWith('rarity-')?t('（其中 {n} 張稀有度待補，不在稀有度分組內）',{n:unknownRarity.toLocaleString()}):'';
     setFilterSummary(t('完整圖鑑符合 {total} 張，目前顯示 {shown} 張{gap}',{total:state.total.toLocaleString(),shown:state.rows.length.toLocaleString(),gap:rarityGap}),!$('filterSummary').dataset.filtered);
     $('cardsTitle').textContent=cardsHeading(state);
-    $('cardsMeta').textContent=t('共 {total} 張，已顯示 {shown} 張{gap}',{total:state.total.toLocaleString(),shown:state.rows.length.toLocaleString(),gap:rarityGap});syncCardsMode();
+    $('cardsMeta').textContent=t('共 {total} 張，已顯示 {shown} 張{gap}',{total:state.total.toLocaleString(),shown:state.rows.length.toLocaleString(),gap:rarityGap})+(/^yugioh-jp-/.test(state.seriesId||'')?`・${t('日版收錄暫時不能加入收藏')}`:'');syncCardsMode();
     button.href=window.nextPageHref?.()||'/';button.style.display=state.hasMore?'block':'none';/* 沒有卡時卡牆自己會說明；頁首不再插同一句，免得把系列框和工具列往下推 */setNoticeState('ready','');
   }catch(error){
     if(browseRequestIsCurrent(state,requestVersion,selectedGame,selectedRegion,selectedRarity,selectedPrice,selectedSort)){
