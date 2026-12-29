@@ -60,7 +60,7 @@ import { catalogCollectionAllowed, imageDisplayPolicies, publicSourcePolicies, s
 import { createTcgdexPricing } from './tcgdex-pricing.mjs';
 import { createYgoProDeckClient, crossVersionLowestPrices, matchYgoprodeckSet, yugiohPasscode } from './ygoprodeck.mjs';
 import { chunkCardIds, createBoundedSnapshotCache, joinInFlight } from './backend-reliability.mjs';
-import { JP_PACKS_PATH, jpCardReleasesPath, jpPackId, jpPackReleasesPath, jpPackSeries, jpOwnImages, jpRarityOnly, jpReleaseSeries, jpWallBundle, withJpReleases, yugiohJpWallOn } from './yugioh-jp-wall.mjs';
+import { JP_PACKS_PATH, jpCardReleasesPath, jpPackId, jpPackReleasesPath, jpPackSeries, jpOwnImages, jpRarityOnly, jpReleaseSeries, jpWallAsked, jpWallBundle, withJpReleases, yugiohJpWallOn } from './yugioh-jp-wall.mjs';
 import { CARD_ID_PATTERN, isBot, openCounts, taipeiDay } from './page-stats.mjs';
 import { CATALOG_REGION_IDS, createSupabaseClient, dbForGame, dbForId, getResponseByteSize } from './supabase-client.mjs';
 import {
@@ -1745,13 +1745,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     };
   }
 
-  // ---- 遊戲王日版卡牆（測試版，YUGIOH_JP_WALL=on 才開） ----
+  // ---- 遊戲王日版卡牆（測試版，YUGIOH_JP_WALL=on 且請求帶 jpwall=1 才給） ----
   const jpWallCatalogs = new WeakMap();
   // 新表一律這樣讀：每一頁都要是陣列，讀壞了就丟錯，不會被當成「沒有資料」存進快取
   const jpRows = path => db.fetchAll(path, 1000, { db: 'ip2', maxPages: 5, strict: true });
   // 日版系列只接在 /api/catalog 的回應上，不進共用目錄與 KV：搜尋、sitemap 用的目錄不變。
   async function withYugiohJpPacks(catalog) {
-    if (!yugiohJpWallOn(currentEnv) || !db.secondDbConfigured()) return { data: catalog, complete: true };
+    if (!db.secondDbConfigured()) return { data: catalog, complete: true };
     try {
       const packs = await cachedBrowseRows('yugioh-jp-packs', () => jpRows(JP_PACKS_PATH));
       const last = jpWallCatalogs.get(catalog);
@@ -1781,13 +1781,13 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const safeGame = String(game).replace(/[^a-z0-9-]/gi, '');
     const safeSeries = safeSeriesId(options.seriesId);
     if (!safeSeries) return browseDatabasePageFast(game, options, targetDb);
-    const jpPack = jpWallPack(safeGame, safeSeries);
+    const jpPack = options.jpWall ? jpWallPack(safeGame, safeSeries) : null;
     const timings = {};
     const mark = (name, started) => { timings[name] = Math.round(performance.now() - started); };
     let bundle = null;
     let started = performance.now();
     try {
-      const cached = await cachedBrowseRows(`rpc:browse_series_cards:${targetDb}:${safeGame}|${safeSeries}`, () => jpPack
+      const cached = await cachedBrowseRows(`rpc:browse_series_cards:${targetDb}:${safeGame}|${safeSeries}${jpPack ? '|jpwall' : ''}`, () => jpPack
         ? loadYugiohJpWall(jpPack, safeSeries)
         : db.fetchJson('/rpc/browse_series_cards', { db: targetDb, method: 'POST', body: JSON.stringify({ p_game: safeGame, p_series: safeSeries }) })
       );
@@ -3894,10 +3894,12 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         }
 
         case 'catalog': {
-          const cacheReq = canonicalEdgeKeyRequest('catalog', '/api/catalog', yugiohJpWallOn(currentEnv) ? { jpwall: 1 } : null);
+          const jpWall = yugiohJpWallOn(currentEnv) && jpWallAsked(url);
+          const cacheReq = canonicalEdgeKeyRequest('catalog', '/api/catalog', jpWall ? { jpwall: 1 } : null);
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) return cached;
-          const { data, complete } = await withYugiohJpPacks(await loadCatalogShared(ctx));
+          const catalog = await loadCatalogShared(ctx);
+          const { data, complete } = jpWall ? await withYugiohJpPacks(catalog) : { data: catalog, complete: true };
           let res;
           if (!data.fallbackReason && complete) {
             let jsonStr = catalogJsonCache.get(data);
@@ -3965,7 +3967,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (seriesId && seriesId.length > 128) return jsonRes(400, { error: '系列代碼過長' });
           if (rarity && !BROWSE_RARITY_FORMAT.test(rarity)) return jsonRes(400, { error: '稀有度格式不正確' });
           // 查詢會先去掉系列代碼裡的怪字元：去掉後才變成日版系列的先擋，不讓它用別的快取鍵讀真的系列
-          if (seriesId && !jpPackId(seriesId) && jpWallPack(requestedGame, safeSeriesId(seriesId))) return jsonRes(400, { error: '系列代碼格式不正確' });
+          const jpWall = jpWallAsked(url);
+          if (jpWall && seriesId && !jpPackId(seriesId) && jpWallPack(requestedGame, safeSeriesId(seriesId))) return jsonRes(400, { error: '系列代碼格式不正確' });
 
           const cacheReq = canonicalEdgeKeyRequest('cards', '/api/cards', {
             game: requestedGame,
@@ -3976,7 +3979,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             limit,
             offset,
             // 開關打開前，這種系列編號會查到 0 張並存進快取：換一把鍵才不會讀到
-            jpwall: jpWallPack(requestedGame, seriesId) ? 1 : null,
+            jpwall: jpWall && jpWallPack(requestedGame, seriesId) ? 1 : null,
             // 遊戲王單一系列改照印製卡號排：換一把鍵，舊順序的快取不會和新順序的下一頁接在一起
             // 「全部卡片」的稀有度排序改照顯示的印刷排，同樣換一把鍵；資料庫要先套用 20261227220000 再部署
             order: requestedGame !== 'yugioh' ? null : seriesId ? 'printed-2' : String(sort || '').startsWith('rarity-') ? 'shown' : null
@@ -3987,7 +3990,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           if (requestedGame && db.supabaseConfigured()) {
             try {
               const started = performance.now();
-              const page = await browseDatabaseCards(requestedGame, { region, rarity, seriesId, sort, limit, offset, ctx });
+              const page = await browseDatabaseCards(requestedGame, { region, rarity, seriesId, sort, limit, offset, ctx, jpWall });
               const priced = requestedGame === 'pokemon' ? await attachReferencePrices(page.data) : null;
               const serverTiming = Object.entries(page.timings || {})
                 .map(([name, dur]) => `${name};dur=${dur}`)
@@ -4647,7 +4650,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             return jsonRes(400, { error: '網址格式錯誤' });
           }
           if (!validCardId(tail)) return jsonRes(400, { error: '卡片 ID 格式不正確' });
-          const jpWall = jpWallCard(tail);
+          const jpWall = jpWallAsked(url) && jpWallCard(tail);
           const cacheReq = canonicalEdgeKeyRequest('card-detail', `/api/cards/${encodeURIComponent(tail)}`, jpWall ? { jpwall: 1 } : null);
           const cached = await matchEdgeCache(cacheReq, SHORT_CACHE['Cache-Control'], reqState);
           if (cached) { recordCardOpen(request, url, tail, ctx); return cached; } // 快取裡有就代表這張卡存在
@@ -4838,6 +4841,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
           const action = apiKey.slice(5);
           const result = await authSync.handleSync({
             action,
+            jpReleases: jpWallAsked(url),
             authorizationHeader: request.headers.has('authorization') ? request.headers.get('authorization') : undefined,
             contentLengthHeader: request.headers.get('content-length'),
             readBody: maxBytes => readJsonBodyBounded(request, maxBytes)

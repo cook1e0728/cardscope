@@ -68,8 +68,8 @@ function world(cards = { [YGO]: ygoCard }) {
       uiLocal: { get: (key, fallback) => storage.get(key) || fallback, set: (key, value) => { storage.set(key, value); return true; } },
       setTimeout: () => 1, clearTimeout() {}, Date: class extends Date { constructor(...args) { args.length ? super(...args) : super(W.clock); } static now() { return W.clock; } },
       fetch: async (url, { body } = {}) => {
-        const [, api, action, id] = String(url).split('/').map(decodeURIComponent);
-        if (api === 'api' && action === 'sync') { const res = await controller.handleSync({ action: id, readBody: async () => JSON.parse(body) }); W.log.push(`${id}:${res.status}`); return { status: res.status, ok: res.status < 300, json: async () => structuredClone(res.body) }; }
+        const [path, query] = String(url).split('?'), [, api, action, id] = path.split('/').map(decodeURIComponent);
+        if (api === 'api' && action === 'sync') { const res = await controller.handleSync({ action: id, jpReleases: !box.beforeReleases && query === 'jpwall=1', readBody: async () => JSON.parse(body) }); W.log.push(`${id}:${res.status}`); return { status: res.status, ok: res.status < 300, json: async () => structuredClone(res.body) }; }
         if (action === 'cards') { const card = W.cards[id]; return { ok: !!card, status: card ? 200 : 404, json: async () => ({ data: structuredClone(card) }) }; }
         return { ok: true, status: 200, json: async () => ({ data: { cards: [], meta: { exchangeRates: { rates: { JPY: 0.2 } } } } }) };
       },
@@ -509,4 +509,19 @@ test('從線上版升級（固定種子）：先後順序任意，最後填的�
     if (last.refJpy && !devices.some(d => d.lost().some(([, ref, cost]) => ref === last.refJpy && cost === last.cost))) fail(`最後填的 ${last.refJpy}/${last.cost} 沒有沿用，也沒有列出`);
   }
   if (rounds >= 150) assert.equal(Object.keys(stats).length, 14, `操作種類都要跑到：${JSON.stringify(stats)}`);
+});
+
+test('雲端有日版收錄（jp-）的收藏：還沒重新載入的舊分頁先暫停，不拿來開成別張；本機修改留著，重新載入後才合併', async () => {
+  const JP2 = printing('jp-4001.100.3.ALIN-JP001.SE.SPECIAL_RED_Ver.', 'JP', 'yugioh-jp-100', 'ALIN-JP001');
+  const { W, a, b } = await pair(storageOf([saved(US1, { refJpy: 5000, cost: 900 }), 1]), { [YGO]: { ...ygoCard, jpWall: 'ready', printings: [...ygoCard.printings, JP2] } });
+  b.box.beforeReleases = true; // 開關打開前就開著的分頁：送出的請求沒有標記
+  assert.equal(await b.sync(), 'ok', '還沒有人存日版收錄時，舊分頁照常同步');
+  assert.equal(a.switchTo(JP2), true); a.edit(YGO, { refJpy: 7777, cost: 444 }); assert.equal(await a.sync(), 'ok');
+  b.edit(YGO, { note: '舊分頁的備註' });
+  assert.equal(await b.sync(), 'error'); assert.match(b.run('syncStatusText()'), /請重新載入頁面/);
+  assert.deepEqual(pick(b.meta[YGO], 'printingId', 'refJpy', 'cost', 'note'), { printingId: US1.id, refJpy: 5000, cost: 900, note: '舊分頁的備註' });
+  assert.equal(b.run('syncState.dirty'), true); assert.equal(W.cloud(YGO).printingId, JP2.id, '雲端沒被蓋掉');
+  const again = b.reload('new'); assert.equal(await again.sync(), 'ok');
+  assert.deepEqual(pick(again.meta[YGO], 'printingId', 'refJpy', 'cost'), { printingId: JP2.id, refJpy: 7777, cost: 444 });
+  assert.equal(await a.sync(), 'ok'); assert.equal(W.cloud(YGO).printingId, JP2.id);
 });

@@ -40,14 +40,16 @@ function setup(flag, { fail = null, respond = null } = {}) {
   };
   const edgeCache = { match: async r => { keys.push(r.url); }, put: async (r, res) => { puts.push(r.url); await res.arrayBuffer(); } };
   const waits = [], api = createReadApi({ env, fetchFn, edgeCache });
-  const ask = async path => {
+  const raw = async path => {
     calls.length = keys.length = puts.length = 0;
     const url = new URL(`https://cardseektcg.com${path}`), op = /^\/api\/cards\/./.test(url.pathname) ? 'card-detail' : url.pathname.slice(5);
     const res = await api.handle(op, new Request(url), url, { waitUntil: p => waits.push(p) }, env);
     const body = await res.json(); await Promise.all(waits.splice(0));
     return { status: res.status, body, calls: [...calls], keys: [...keys], puts: [...puts] };
   };
-  return { ask, api };
+  // 新前端每個請求都帶 jpwall=1；raw 是照原樣送（舊分頁沒有這個標記）
+  const ask = path => raw(`${path}${path.includes('?') ? '&' : '?'}jpwall=1`);
+  return { ask, raw, api };
 }
 const wall = (extra = '') => `/api/cards?game=yugioh&series=yugioh-jp-100&region=JP&limit=48${extra}`;
 const PATHS = ['/api/catalog', wall(), '/api/cards/yugioh-1', '/api/cards?game=yugioh&series=yugioh-us&region=US&limit=48', '/api/search?q=Card&region=JP'];
@@ -55,7 +57,9 @@ const PATHS = ['/api/catalog', wall(), '/api/cards/yugioh-1', '/api/cards?game=y
 test('開關只認 on；沒設、空字串、false、1 都是關', () => {
   assert.equal(yugiohJpWallOn({ YUGIOH_JP_WALL: ' ON ' }), true);
   for (const value of [undefined, '', 'off', 'false', '1', 'true']) assert.equal(yugiohJpWallOn({ YUGIOH_JP_WALL: value }), false, String(value));
-  assert.doesNotMatch(read('wrangler.toml'), /YUGIOH_JP_WALL/, '正式設定沒有這個開關');
+  // 正式設定可以啟用；寫了就只能是 on，寫成 true、1 會安靜地維持關閉
+  const configured = /^\s*YUGIOH_JP_WALL\s*=\s*(.*?)\s*$/m.exec(read('wrangler.toml'))?.[1];
+  assert.ok(configured === undefined || /^"on"$/.test(configured), `wrangler.toml 的 YUGIOH_JP_WALL 是 ${configured}`);
 });
 
 test('開關關著：不查新表、快取鍵不變、回應沒有日版收錄', async () => {
@@ -78,6 +82,53 @@ test('開關打開也不影響別的頁：美版系列與搜尋的快取鍵、�
     assert.deepEqual(b.keys, a.keys, path);
     assert.deepEqual(b.body.data, a.body.data, path);
     assert.ok(!b.calls.some(url => url.includes('yugioh_jp_')), path);
+  }
+});
+
+// 2026-12-29（PR #335、#336）正式站的配對函式原文：開關打開時還開著的舊分頁就是跑這一段
+const OLD_FRONT = `function ygoPrintingState(card,meta){
+  const all=Array.isArray(card?.printings)?card.printings:[];
+  if(meta.printingId!=null&&meta.printingId!==''){
+    const known=all.find(p=>String(p.id)===String(meta.printingId));
+    return known?{hit:known,candidates:[known],unconfirmed:false}:{hit:null,candidates:all,unconfirmed:all.length>0};
+  }
+  if(!all.length)return{hit:null,candidates:[],unconfirmed:false};
+  if(all.length===1&&['region','seriesId'].every(key=>!meta[key]||all[0][key]===meta[key]))return{hit:all[0],candidates:all,unconfirmed:false};
+  const same=meta.region?all.filter(p=>p.region===meta.region&&(!meta.seriesId||p.seriesId===meta.seriesId)&&(!meta.rarity||(p.rarity||'')===meta.rarity)):[];
+  if(same.length===1)return{hit:same[0],candidates:same,unconfirmed:false};
+  return{hit:null,candidates:same.length>1?same:all,unconfirmed:true};
+}`;
+
+test('舊分頁（mixed-main-on）：沒帶標記的請求，開關打開後狀態、內容、查詢、快取鍵都和關著時一樣', async () => {
+  const off = setup(undefined), on = setup('on');
+  for (const path of PATHS.slice(0, 3)) {
+    const marked = await on.ask(path), a = await off.raw(path), b = await on.raw(path);
+    assert.deepEqual([b.status, b.keys, b.puts], [a.status, a.keys, a.puts], path);
+    assert.deepEqual({ ...b.body.data, updatedAt: 0 }, { ...a.body.data, updatedAt: 0 }, `${path}：新前端先問過，也不會拿到它的清單`);
+    assert.ok(![...b.keys, ...b.calls].some(url => /jpwall|yugioh_jp_/.test(url)), path);
+    assert.ok(!marked.keys.some(key => a.keys.includes(key)), `${path}：新舊前端不共用快取`);
+  }
+  assert.equal((await on.raw('/api/cards/yugioh-1?jpwall=0')).body.data.jpWall, undefined);
+});
+
+test('舊分頁（mixed-main-on、mixed-main-on-then-head-on）：兩筆都符合的舊收藏不會被配到 902；重新載入新版後仍請玩家選', async () => {
+  const twins = [printing(901, 'JP', 'ALIN-JP001', 'SE'), printing(902, 'JP', 'OLD-JP999', 'SE'), printing(903, 'US', 'LOB-001', 'Ultra Rare')].map(p => ({ ...p, seriesId: p.region === 'JP' ? 'yugioh-old' : 'yugioh-us' }));
+  const { ask, raw } = setup('on', { respond: url => url.includes('/rpc/get_card_detail') ? Response.json({ ...DETAIL, cards: [{ ...DETAIL.cards[0], printings: twins }] }) : null });
+  const fresh = (await ask('/api/cards/yugioh-1')).body.data, stale = (await raw('/api/cards/yugioh-1')).body.data;
+  const front = {}; vm.runInNewContext(OLD_FRONT, front);
+  const meta = { game: 'yugioh', region: 'JP', seriesId: 'yugioh-old', rarity: 'SE', officialCardNumber: 'ALIN-JP001', refJpy: 7777, cost: 444 };
+  assert.equal(front.ygoPrintingState(fresh, meta).hit.id, 902, '反例成立：舊前端拿到新清單就會配錯');
+  const seen = front.ygoPrintingState(stale, meta);
+  assert.deepEqual([seen.hit, Array.from(seen.candidates, p => p.id)], [null, [901, 902]]);
+  const now = uiContext(['ygoPrintingState']).ygoPrintingState(fresh, meta);
+  assert.deepEqual([now.hit, Array.from(now.candidates, p => p.id).sort()], [null, [901, 902]]);
+});
+
+test('新前端：目錄、日版牆、詳情、收藏補資料、同步的請求都帶標記', () => {
+  for (const file of ['index.html', 'ui-enhancements.js', 'navigation-state.js']) {
+    const code = read(file);
+    for (const [call] of code.matchAll(/(?:fetch|get)\(['`]\/api\/(?:catalog['?`]|cards\/['`]\+|sync\/)[^;]{0,90}/g)) if (!/\/(?:market|related|price-history)'/.test(call)) assert.match(call, /jpwall=1/, `${file}：${call}`);
+    for (const { index } of code.matchAll(/fetch\('\/api\/cards\?'\+(?!again)/g)) assert.match(code.slice(index - 700, index + 220), /yugioh-jp-[^\n]*jpwall/, `${file}：日版牆 ${code.slice(index, index + 60)}`);
   }
 });
 
@@ -366,6 +417,29 @@ test('舊收藏對回原收錄：唯一才連；兩筆都符合就留給使用�
   assert.equal(ctx.ygoPrintingState(legacyCard(us, added), { region: 'US', seriesId: 'us', rarity: 'Rare' }).hit, null, '美版同系列兩張也不猜');
   assert.equal(ctx.ygoPrintingState(legacyCard(us, added), { printingId: '904' }).hit.id, 904);
   assert.equal(ctx.ygoPrintingState(legacyCard([old(903, 'us', 'Rare', 'US')], added), { region: 'JP' }).hit, null, '舊站沒有日版時，補進來的收錄不拿來猜');
+});
+
+test('還沒確認版本（amb-same）：儲存的圖、收藏牆的圖都不借候選或整張卡的；開關關著照舊', () => {
+  const ctx = uiContext(['ygoPrintingState', 'savedYgoSnapshot', 'cardSnapshot', 'collectionWallRow']), pair = [old(901, 'jp-old', 'SE'), old(902, 'jp-old', 'SE')];
+  const linked = rel(2, 1, 1, 'ALIN-JP001', 'SE', { printingId: 901, rarityVersion: 'V' }), meta = { game: 'yugioh', region: 'JP', seriesId: 'jp-old', rarity: 'SE', officialCardNumber: 'OLD-JP999' };
+  const borrowed = { imageUrl: 'https://img.test/901.png', metadata: { variantName: '別版' } }, card = { ...legacyCard(pair, [linked]), ...borrowed };
+  for (const own of [{}, { image: 'https://mine', version: '我的' }]) {
+    const kept = ctx.savedYgoSnapshot(card, 'yugioh-1', { ...meta, ...own });
+    assert.deepEqual([kept.image, kept.version, kept.printingId, kept.printingUnconfirmed], [own.image || '', own.version || '', undefined, true]);
+    ctx.watchlistMeta['yugioh-1'] = { ...kept, v: 1 };
+    const row = ctx.collectionWallRow({ id: 'yugioh-1' }); assert.deepEqual([row.imageUrl, row.printings[0].imageUrl], [own.image || '', own.image || '']);
+  }
+  assert.equal(ctx.savedYgoSnapshot({ ...detail, printings: pair, ...borrowed }, 'yugioh-1', meta).image, borrowed.imageUrl);
+});
+
+test('退回相容版（rollback-main 的正確做法：認得編號、開關關著）：不開成別張、不能改金額，再打開就回到那一次', () => {
+  const ctx = uiContext(['ygoPrintingState', 'heldOtherRelease', 'savedYgoSnapshot', 'cardSnapshot']), id = jpReleaseKey(special), stored = [old(901, 'jp-old', 'SE'), old(903, 'us', 'Rare', 'US')];
+  const meta = { v: 1, game: 'yugioh', printingId: id, region: 'JP', seriesId: 'yugioh-jp-100', rarity: 'SE', version: 'SPECIAL RED Ver.', refJpy: 7777, cost: 444 }, off = { ...detail, printings: stored };
+  const front = {}; vm.runInNewContext(OLD_FRONT, front); assert.equal(front.ygoPrintingState(off, meta).unconfirmed, true, '反例成立：更舊的版本會改成請玩家選別張，所以不能退到它');
+  ctx.watchlist['yugioh-1'] = 1; ctx.watchlistMeta['yugioh-1'] = meta;
+  for (const p of stored) assert.deepEqual([ctx.heldOtherRelease('yugioh-1', { ...off, __printing: p })].map(h => [h.saved, h.unknown])[0], [null, true], '看哪一版都不能編輯');
+  assert.deepEqual([ctx.savedYgoSnapshot(off, 'yugioh-1', meta)].map(s => [s.printingId, s.seriesId, s.version, s.printingUnconfirmed])[0], [id, 'yugioh-jp-100', 'SPECIAL RED Ver.', undefined]);
+  assert.equal(ctx.ygoPrintingState(legacyCard(stored, [special]), meta).hit.id, id);
 });
 
 test('日版收錄編號暫時查不到（讀壞、開關關閉）：收藏照舊、不標未確認；真的不見才請使用者選', () => {

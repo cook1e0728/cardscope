@@ -451,8 +451,8 @@ test('round-trip: pre-change data -> new read/write/sync -> rollback UI with com
   });
 
   const serverFetch = async (url, { body } = {}) => {
-    const action = String(url).split('/').pop();
-    const res = await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
+    const [action, query] = String(url).split('/').pop().split('?');
+    const res = await ctrl.handleSync({ action, jpReleases: query === 'jpwall=1', readBody: async () => JSON.parse(body) });
     return { status: res.status, ok: res.status < 300, json: async () => res.body };
   };
 
@@ -868,7 +868,7 @@ test('blocker #3: persistent 422 stops 60s automatic retry timer while preservin
     Date: class extends Date { static now() { return clock + 6000; } },
     fetch: async (url, { body } = {}) => {
       fetchCalls++;
-      const action = String(url).split('/').pop();
+      const [action] = String(url).split('/').pop().split('?');
       // 新前端會自己合併掉印刷衝突，所以直接讓伺服器一直回 422，只測暫停
       const res = action === 'push' ? { status: 422, body: { error: 'x', code: 'SYNC_PRINTING_CONFLICT' } } : await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
       return { status: res.status, ok: res.status < 300, json: async () => res.body };
@@ -1029,8 +1029,8 @@ test('r2 blocker #2: rollback to pre-printingId frontend adding another card on 
     }
   });
   const serverFetch = async (url, { body } = {}) => {
-    const action = String(url).split('/').pop();
-    const res = await ctrl.handleSync({ action, readBody: async () => JSON.parse(body) });
+    const [action, query] = String(url).split('/').pop().split('?');
+    const res = await ctrl.handleSync({ action, jpReleases: query === 'jpwall=1', readBody: async () => JSON.parse(body) });
     return { status: res.status, ok: res.status < 300, json: async () => res.body };
   };
 

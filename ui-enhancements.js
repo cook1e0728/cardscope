@@ -564,7 +564,8 @@ function savedYgoSnapshot(card,key,meta){
   const state=ygoPrintingState(card,meta),hit=state.hit,snapshot=cardSnapshot({...card,__shownRegion:''},key,meta.region||'',false,hit||{region:meta.region,seriesId:meta.seriesId,rarity:meta.rarity});
   if(!hit){
     snapshot.officialCardNumber=printedNumber('yugioh',meta.officialCardNumber);
-    if(/^yugioh-jp-/.test(meta.seriesId||'')||isJpReleaseId(meta.printingId)){snapshot.image=meta.image||'';snapshot.version=meta.version||''}else if(meta.image)snapshot.image=meta.image;/* 日版收錄不借別次的圖 */
+    /* 日版收錄打開時，玩家確認前只留原本存的圖和版本，沒有就空著，不借別張 */
+    if(card.jpWall||/^yugioh-jp-/.test(meta.seriesId||'')||isJpReleaseId(meta.printingId)){snapshot.image=meta.image||'';snapshot.version=meta.version||''}else if(meta.image)snapshot.image=meta.image;
     if(meta.printingId!=null&&meta.printingId!=='')snapshot.printingId=String(meta.printingId);
     if(state.unconfirmed){snapshot.printingUnconfirmed=true;snapshot.printingChoices=state.candidates.filter(p=>p?.id!=null).map(ygoPrintingChoice)}
   }
@@ -2440,7 +2441,7 @@ openCard=async function(id,options={}){
   else{box.removeAttribute('aria-busy');const found=detailPreviewRow(id),print=found&&cardGameId(found)==='yugioh'?printingFor(found.printings||[],options):null,row=print?{...found,__printing:print}:options.printingId&&(/^jp-/.test(options.printingId)||found?.printings?.some(p=>p.metadata?.release))?null:found,pu=row?(cardImageSourceCandidates(row,wallPrinting(row))[0]||image(row)):'';syncModalBgArt(pu);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
   try{
     // 手機網路偶爾斷一下：卡片資料讀不到（連不上或回應不是 JSON）就隔一下再試一次；兩次都失敗才算連線失敗
-    const getCard=()=>fetch('/api/cards/'+encodeURIComponent(id)+'?open=1').then(response=>response.json().then(body=>[response,body]));
+    const getCard=()=>fetch('/api/cards/'+encodeURIComponent(id)+'?jpwall=1&open=1').then(response=>response.json().then(body=>[response,body]));
     const [cr,cb]=await getCard().catch(()=>stale()?[]:new Promise(resolve=>setTimeout(resolve,800)).then(getCard)).catch(error=>{error.network=true;throw error});
     if(stale())return;
     if(!cr.ok)throw Error(cb.error);
@@ -2544,7 +2545,7 @@ openCard=async function(id,options={}){
       else if(slot&&main.twd&&main.region&&slot.dataset.vsRegion===main.region){slot.textContent=main.twd;slot.classList.remove('vs-none');slot.title=[main.regionName,main.market].filter(Boolean).join(' ')}
       syncWallCardPrice(id,c,m,p);
       const retry=hlSlot.querySelector?.('[data-detail-price-retry]');
-      if(retry)retry.onclick=async()=>{if(pricesFailed)return openCard(id,{...options,keepPosition:true});retry.disabled=true;const note=retry.querySelector('.dp-note');if(note)note.textContent=t('正在重新讀取…');let fresh=null;try{const r=await fetch('/api/cards/'+encodeURIComponent(id),{cache:'no-store'});fresh=r.ok?(await r.json()).data:null}catch{}if(stale())return;activeDetailViewingRegion=viewingRegion;hlState.primary=headlineFromCardMarket(fresh||c,m,viewingRegion,hlOpts);paintHeadline()};
+      if(retry)retry.onclick=async()=>{if(pricesFailed)return openCard(id,{...options,keepPosition:true});retry.disabled=true;const note=retry.querySelector('.dp-note');if(note)note.textContent=t('正在重新讀取…');let fresh=null;try{const r=await fetch('/api/cards/'+encodeURIComponent(id)+'?jpwall=1',{cache:'no-store'});fresh=r.ok?(await r.json()).data:null}catch{}if(stale())return;activeDetailViewingRegion=viewingRegion;hlState.primary=headlineFromCardMarket(fresh||c,m,viewingRegion,hlOpts);paintHeadline()};
     };
     const getPreferredLine=()=>{
       if(hlState.primary)return {cardId:hlState.primary.cardId,provider:hlState.primary.provider,variant:hlState.primary.variant,rawVariant:hlState.primary.rawVariant};
@@ -3075,7 +3076,7 @@ async function loadSeriesTotals(){
   const todo=CS.seriesBreakdown(collectionItems(),10).rows.filter(row=>!seriesTotals.has(row.seriesId)&&!seriesTotalFailed.has(row.seriesId));if(!todo.length)return;
   await Promise.all(todo.map(async row=>{
     try{
-      const gameId=row.game||(C.series||[]).find(item=>item.id===row.seriesId)?.game,response=await fetch('/api/cards?'+new URLSearchParams({game:gameId,series:row.seriesId,limit:'1',offset:'0',region:'all',rarity:'all',sort:'number-asc'})),total=Number((await response.json()).meta?.total);
+      const gameId=row.game||(C.series||[]).find(item=>item.id===row.seriesId)?.game,response=await fetch('/api/cards?'+new URLSearchParams({game:gameId,series:row.seriesId,limit:'1',offset:'0',region:'all',rarity:'all',sort:'number-asc',...(/^yugioh-jp-/.test(row.seriesId)?{jpwall:'1'}:{})})),total=Number((await response.json()).meta?.total);
       if(!response.ok||!(total>0))throw Error('no total');seriesTotals.set(row.seriesId,total);
     }catch{seriesTotalFailed.add(row.seriesId)}
   }));
@@ -3143,7 +3144,7 @@ function commitItems(items){
 // 舊資料搬移：收藏鍵可能是作品層 ID（搜尋、詳細頁）或實體卡 ID（圖鑑）。逐筆向 /api/cards/:id 查，換成實體卡 ID 並補快照；
 // 只有一張實體卡才自動換，多版本不猜（留給使用者選）；查不到或失敗就原封不動保留。
 async function resolveCollectionEntry(key){
-  const response=await fetch('/api/cards/'+encodeURIComponent(key));
+  const response=await fetch('/api/cards/'+encodeURIComponent(key)+'?jpwall=1');
   if(response.status===404){collectionUi.failed.add(key);if(watchlistMeta[key]?.v){watchlistMeta[key].numberChecked=true;watchlistMeta[key].printingChecked=true}return}
   if(!response.ok)throw Error(`HTTP ${response.status}`);
   const card=(await response.json()).data;
@@ -3623,7 +3624,7 @@ async function loadSharedListData(kind,ids,key){
     while(cursor<ids.length){
       const idx=cursor++,id=ids[idx];
       try{
-        const res=await fetch('/api/cards/'+encodeURIComponent(id));
+        const res=await fetch('/api/cards/'+encodeURIComponent(id)+'?jpwall=1');
         if(!res.ok)continue;
         const body=await res.json();
         if(body?.data)results[idx]=CS.sharedListCardRow(body.data,id);
@@ -4064,7 +4065,7 @@ async function syncPost(action,body,google=Boolean(syncState?.google)){
     if(google){const token=await authToken(attempt>0);if(!token)return{status:authToken.lastStatus>=500?authToken.lastStatus:authToken.lastStatus===0?502:401,data:null,error:''};headers.Authorization=`Bearer ${token}`}
     const control=new AbortController(),timer=setTimeout(()=>control.abort(),15000),{code,...rest}=body||{};
     try{
-      const response=await fetch(`/api/sync/${action}`,{method:'POST',headers,body:JSON.stringify(google?rest:body),signal:control.signal,cache:'no-store'});
+      const response=await fetch(`/api/sync/${action}?jpwall=1`,{method:'POST',headers,body:JSON.stringify(google?rest:body),signal:control.signal,cache:'no-store'});
       if(google&&response.status===401&&!attempt)continue;
       const payload=await response.json().catch(()=>null);
       return{status:response.status,data:payload?.data,error:payload?.error||''};
@@ -4439,7 +4440,7 @@ async function copyMissingCards(){
     let offset=reuse?browse.offset:0,hasMore=reuse?Boolean(browse.hasMore):true,pages=0,total=Number(browse.total)||seriesTotals.get(targetSeries)||0;
     while(hasMore&&pages<30){
       pages++;
-      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset),...(targetGame==='yugioh'?{order:'printed-2'}:{})});
+      const params=new URLSearchParams({game:targetGame,region:targetRegion,series:targetSeries,rarity:'all',sort:'number-asc',limit:String(pageSize),offset:String(offset),...(targetGame==='yugioh'?{order:'printed-2'}:{}),...(/^yugioh-jp-/.test(targetSeries)?{jpwall:'1'}:{})});
       const response=await fetch('/api/cards?'+params),body=await response.json();
       if(!response.ok)throw Error(body.error||t('載入失敗'));
       const batch=(body.data||[]).filter(c=>c.game===targetGame);

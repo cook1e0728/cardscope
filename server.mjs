@@ -753,7 +753,7 @@ async function handleCollectionSync(req,res,action){
   // 同一個 IP 每分鐘幾次（pull 與 push 合計）；先計數再讀內容，亂打的也算。
   if(!syncLimiter(clientIp(req)))return syncError(res,429,'同步太頻繁，請一分鐘後再試',{'Retry-After':'60'});
   if(!isJsonContentType(req.headers['content-type']))return syncError(res,415,'Content-Type 須為 application/json');
-  const result=await authSync.handleSync({action,authorizationHeader:req.headers.authorization,contentLengthHeader:req.headers['content-length'],readBody:maxBytes=>readJsonBody(req,maxBytes)});
+  const result=await authSync.handleSync({action,jpReleases:/[?&]jpwall=1(?:&|$)/.test(req.url),authorizationHeader:req.headers.authorization,contentLengthHeader:req.headers['content-length'],readBody:maxBytes=>readJsonBody(req,maxBytes)});
   return json(res,result.status,result.body,result.headers||{});
 }
 // 玩家回報成交價（ADR 0077），和 Worker 共用 providers/price-reports.mjs

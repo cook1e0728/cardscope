@@ -287,7 +287,8 @@ export function createAuthSyncController({
     }
   }
 
-  async function handleSync({ action, authorizationHeader, contentLengthHeader, readBody }) {
+  // jpReleases：這個前端認得日版收錄編號（jp-）。
+  async function handleSync({ action, jpReleases = false, authorizationHeader, contentLengthHeader, readBody }) {
     const env = getEnv();
     const CollectionStore = globalThis.CollectionStore;
     const { LIMITS } = CollectionStore;
@@ -391,6 +392,10 @@ export function createAuthSyncController({
     }
     if (!google) hash = await sha256Hex(code);
 
+    const printingConflict = conflicts => ({
+      status: 422,
+      body: { error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步', code: 'SYNC_PRINTING_CONFLICT', ...(conflicts ? { conflicts } : {}) }
+    });
     try {
       if (action === 'delete') {
         await supabaseFetch(`/collection_sync?sync_key_hash=eq.${hash}`, {
@@ -413,6 +418,9 @@ export function createAuthSyncController({
       if (action === 'pull') {
         const rows = await supabaseFetch(`/collection_sync?sync_key_hash=eq.${hash}&select=items,revision,updated_at&limit=1`, { db: 'ip2' });
         const row = rows?.[0];
+        // 不認得 jp- 編號的舊分頁會開成別張、把金額改到別筆：不給資料，沿用既有的「請重新載入」暫停（本機收藏與未同步的修改都保留）。
+        // 只擋 pull 就夠：沒拉過最新版，push 的 revision 對不上，會先 409 再回來 pull。
+        if (!jpReleases && Array.isArray(row?.items) && row.items.some(item => !item?.deleted && /^jp-/.test(item?.printingId || ''))) return printingConflict();
         return {
           status: 200,
           body: {
@@ -471,14 +479,7 @@ export function createAuthSyncController({
           if (staleChoice || (prev.printingId && next.printingId !== prev.printingId && !(next.printingAt && next.printingId) && next.printingAt === prev.printingAt)) strippedCount++;
         }
         if (strippedCount > 0) {
-          return {
-            status: 422,
-            body: {
-              error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步',
-              code: 'SYNC_PRINTING_CONFLICT',
-              conflicts: strippedCount
-            }
-          };
+          return printingConflict(strippedCount);
         }
         const finalClean = preservedOmitted.length
           ? CollectionStore.mergeSync(preservedOmitted, clean, currentNow)
