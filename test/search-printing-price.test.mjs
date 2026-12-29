@@ -58,4 +58,34 @@ for (const via of [viaWorker, viaServer]) {
       assert.deepEqual([...new Set(data.lookups)].sort(), ['001', '002', '003'].map(n => `pokemon-${region}-${n}`));
     }, data);
   });
+
+  test(`${via.name}：搜尋結果的圖載不到時，有同作品其他版本的圖可換，日版優先（和系列卡牆相同）`, async () => {
+    await via(async search => {
+      for (const [region, q] of sets) for (const extra of [{}, { sort: 'rarity-desc' }, { q: q + ' SAR' }]) {
+        const { data } = await search({ q, region: 'ALL', ...extra });
+        assert.equal(data.length, extra.q ? 1 : 3);
+        for (const card of data) {
+          const others = ['JP', 'TW', 'US'].filter(other => other !== region), number = card.officialCardNumber;
+          assert.deepEqual(card.fallbackImageRegions, others);
+          assert.deepEqual(card.fallbackImageUrls, others.map(other => `https://example.test/pokemon-${other}-${number}.png`));
+        }
+      }
+    }, fixture());
+  });
+
+  test(`${via.name}：航海王同一卡號有異圖卡（-p1），圖載不到時不能換成另一張插圖`, async () => {
+    const set = { id: 'onepiece-op18', game: 'onepiece', region: 'TW', nameZh: '測試航海王彈', language: 'zh-TW', officialCode: 'OP18', aliases: [], metadata: {}, releaseDate: '2026-01-01' };
+    const cards = makeSeriesCards(set, ['SR', 'SR', 'SEC'], { name: '薇薇' });
+    for (const [index, id] of ['op18-011', 'op18-011-p1', 'op18-011-p2'].entries()) {
+      Object.assign(cards[index], { id, canonicalId: 'op18-011' });
+      Object.assign(cards[index].printings[0], { cardId: id, localCardNumber: 'OP18-011', imageUrl: `https://example.test/${id}.png` });
+    }
+    await via(async search => {
+      for (const params of [{ q: '薇薇' }, { q: '薇薇', sort: 'rarity-desc' }, { q: '薇薇', region: 'TW' }, { q: '薇薇 SEC' }, { q: '薇薇 SR' }, { q: '測試航海王彈' }]) {
+        const { data } = await search({ region: 'ALL', ...params });
+        assert.equal(data.length, 1, params.q);
+        assert.equal(data[0].fallbackImageUrls, undefined, JSON.stringify(params));
+      }
+    }, { main: createSearchDb({ series: [set], cards }) });
+  });
 }

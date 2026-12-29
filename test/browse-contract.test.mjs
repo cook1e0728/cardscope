@@ -104,6 +104,16 @@ test('card detail prefers provider high-resolution images before thumbnails',()=
   assert.equal(pkm[0],'https://assets.tcgdex.net/jp/sv2a/001/high.webp');
 });
 
+test('詳細頁與放大：異圖卡只用自己的圖，不換成同卡號的另一張插圖；寶可夢照舊可換同圖的其他版本',()=>{
+  const h=createHarness(undefined,true),own='https://example.com/OP18-011_p1.png',base='https://example.com/OP18-011.png';
+  const pick=(game,printing)=>h.run(`(()=>{const list=cardImageSourceCandidates({game:${JSON.stringify(game)},imageUrl:'${base}',printings:[]},${JSON.stringify(printing)});return [...list,list.own]})()`);
+  for(const game of ['onepiece','union-arena','dragonball-fw','weiss-schwarz','haikyuu',{id:'onepiece'}]){
+    assert.deepEqual([...pick(game,{region:'TW',imageUrl:own})],[own,1]);
+    assert.deepEqual([...pick(game,{region:'TW',imageUrl:null})],[0],'自己沒有圖就不顯示別張');
+  }
+  assert.deepEqual([...pick('pokemon',{region:'TW',imageUrl:own})],[own,base,1]);
+});
+
 test('遊戲王日版官方圖一律指定日文：清單、卡片頁、放大、收藏裡的舊網址；美版與其他遊戲不變',()=>{
   const h=createHarness(undefined,true);h.context.URL=URL;h.context.location??={origin:'https://cardseektcg.com',search:'',pathname:'/'};
   const old='https://www.db.yugioh-card.com/yugiohdb/get_image.action?type=1&osplang=1&cid=4031&ciid=1&enc=a-b_c',ja=old+'&request_locale=ja',en=old+'&request_locale=en',cached='https://img.cardseektcg.com/yugioh/1.jpg';
