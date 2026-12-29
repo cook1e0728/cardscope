@@ -12,6 +12,29 @@
 - **重上時另外量：** 用 `slow.sql` 測前測後相減，不能從 `Server-Timing` 推算。那次 9.3 秒大多花在既有的 `search_cards_ranked`（主庫唯讀實測 2.7～8.9 秒），不是新的排序函式。
 - 兩庫的 `search_card_sort_keys` 已套用並保留（主庫 15:07、第二庫 15:08），重上不用再套。舊版不會呼叫它。其他驗收項目都通過。
 
+## 連不上的卡圖分開寫、台版暫用日版卡圖都有標示（PR #329）（2026-12-29，從 AGENT_BATON 搬出）
+**剛上線（2026-12-29 04:44，PR #329，main dc941e4d）：連不上的卡圖和「尚未收錄」分開寫、台版暫用日版卡圖都有標示、缺圖不顯示 SAMPLE。** Worker `f6b3b192-6e18-4abd-857d-ba540a6a7bd5`。**退回用** `npx wrangler rollback 06133a57-07a2-4838-a1c0-b5803a8dc2ea`，沒有 migration，KV 不用清。程式也要退時 `git revert -m 1 dc941e4d`，過 CI 再部署。
+- 台版官網圖載不到時改用同卡日版圖，卡牆、慢網預覽、卡片頁、放大都標「暫用日版卡圖」。官網現在整站回 503，所以正式站此刻看得到很多張，是預期的。沒有日版可借的卡寫「圖片來源連不上，恢復後會再顯示」。
+- 正式站驗收（未登入，Chromium、WebKit，390／1440）：沒有未標示的日版圖，五語都對，日版價格都寫明「日版參考價」，重試後可放大，上次 Safari 崩潰的情境沒有再崩。整站檢查各段都查到（分段補跑），沒有程式錯誤、溢出、破圖；搜尋頁深色的 SAMPLE 對比問題已消失。和標準圖不同的仍是上次那幾項（行情頁 768 寬、航海王卡片頁、寶可夢全部卡片 390 寬），標準圖沒重建。**沒測：** 真 Safari、真手機、登入後的畫面。
+
+
+## 無極力量 53 張試點（PR #316）（2026-12-29，從 AGENT_BATON 搬出）
+**剛上線（2026-12-28 04:44，PR #316，main d134e86）：台版無極力量 SC2a／SC2b 補 53 張高稀有度卡（試點），標示「非官方卡號，待確認」。** Worker `915626e3-8e53-4555-9f26-d4d2a51cf2e6`，資料 04:45 套用。規則在 ADR 0078。
+- **退回：先退資料再退網站。** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261227230000_pokemon_tw_sc2_pilot.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才退網站（`git revert` #316 後重新部署；直接退到 `e84ec9d6` 會連 #318、#322 一起退掉）。後來加上的價格會一起刪掉，先盤點。
+- 主庫 SC2a 145 → 170 張、SC2b 144 → 172 張，重跑新增 0。容量 412.19 → 412.26 MiB。
+- 正式站（未登入）：53 張都有標示，其他卡沒有。整站檢查只剩首頁封面按鈕和行情頁 768 寬，都是上一批就有的。沒測真手機和登入後的畫面。
+- 看到台版實卡後，拿掉版本的 `metadata.officialListing`、把 `data_status` 改成 `verified`，標示就會消失。其他系列要不要照補，等站長看過試點再決定。
+
+
+## 收藏、捲動、稀有度排序、七龍珠卡名的小問題（PR #309）（2026-12-29，從 AGENT_BATON 搬出）
+**剛上線（2026-12-27 22:54，PR #309，main a27714f）：收藏、捲動、遊戲王稀有度排序、七龍珠卡名的小問題。** Worker `e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。**退回用** `npx wrangler rollback 9925898e-12f5-4486-a56e-01993d7422ee`；資料庫要一起退時，順序在 `docs/evidence/small-fixes-20261227/README.md`「退回」。
+- 七龍珠 63 張卡名已改回 `'`、`"`。備份表 `dragonball_html_entities_backup` 確定不退才刪。
+- 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
+
+
+## 遊戲王、UNION ARENA 印製卡號搜尋（PR #283）（2026-12-29，從 AGENT_BATON 搬出）
+**已上線（2026-12-25，PR #283，main `8534844`，Worker `8abdf589`，退回點 `6462f26f`）：遊戲王、UNION ARENA 印製卡號搜尋。** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動；cardscope-ip2 已套用 `supabase/ip2/20261225030000_printing_number_search.sql`（索引 2,088,960 bytes，函式單次 3–6 ms，回復 SQL 在檔頭）。正式站驗收：`IGAS-JP000`、`IGAS-EN000`、`LB-01`、`B1-38`、`PAC1-JP010` 查得到，1440／375 畫面正常，log 沒有查詢失敗；`PAC1-JP001` 是第二庫本來沒有這張。限制：`5DS3 EN024` 用空格打查不到版本表（打 `5DS3-EN024` 可以）；函式逾時一次，該 Worker 五分鐘內不查版本表（複審建議可改短）。
+
 ## 部署版本與退回點（到 PR #335 為止）（2026-12-29，從 AGENT_BATON 搬出）
 **現況：** 正式站 Worker 是 036a54fa（PR #335）。前一版 9e57eda8（PR #333），再前一版 ff014367（PR #330），再前一版 f6b3b192（PR #329）。前一版 06133a57（PR #326＋#320），再前一版 63acc7f2（PR #322），再前一版 3e97aeff（PR #318），再前一版 915626e3（PR #316），再前一版 e84ec9d6（PR #309），再前一版 9925898e（PR #307），再前一版 6abe19fc（遊戲王日版），再前一版 c912f1cf（PR #300＋#301），再前一版 af61e076（PR #295＋#297），再前一版 bd1dd45c（PR #292），再前一版 dfb337e8（PR #293），再前一版 57bf614c（見下方 PR #285）。更早的紀錄：2e30fa65（main b4d39e9，PR #279 航海王與七龍珠台版日本行情＋PR #276 程式已隨同上線，migration 與資料清理尚未執行，2026-12-25 部署，完整版本 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）。**退回用 a80ff861**（main de7fb38，PR #278 首頁點卡置中大視窗，2026-12-24 部署）：`npx wrangler rollback a80ff861-3a60-4196-aa50-d65ad06ffa2e`，沒有 migration，KV 不用清。再前一版 ffe050e5（main dccab54，PR #280 搜尋標點與黑白雙翼英文卡號，2026-12-24 19:07 部署）：`npx wrangler rollback ffe050e5-2905-4c23-84b2-e0bd5843a6b6`，沒有 migration，KV 不用清。再前一版 ac171ca6（main e01cd9c／4b049f5，PR #275 價格隔離修正＋PR #274＋PR #277，同日 17:52 部署，migration `20261224150000_price_reference_exclude_tcgapi.sql` 已套用）：`npx wrangler rollback ac171ca6-798d-4233-a8c0-c8b827421d02`，沒有新 migration，KV 不用清。再前一版 77ed441b（main 7f418a0，PR #271 英文版寶可夢其他版本 ADR 0075，同日 16:36 部署，完整版本 `77ed441b-9876-4393-adc7-c9418a0c316c`）。再前一版 85675984（main 987a11b，PR #267，2026-12-24 09:40 部署）。再前一版 33660b92（main d283870，價格 PR #262、#265，同日 08:26）：`npx wrangler rollback 33660b92-0ab4-4c4a-933f-6b5e559a34e9`，沒有 migration，KV 不用清。再前一版 caf99610（main 1f49b44，PR #250、#261、#230，同日 06:07），舊版會忽略 `others` 與 `us`。再前一版 c86e6d52（PR #259，2026-12-23）：migration 不用退；新版存的邊緣快取最久留 12 小時（ADR 0072）。更早的 4deb1d78（PR #255），看不懂 `cut`，被擋的卡會改把最近成交價當頭條，總值回到歐美價分開算。再前一版 6ffacd79（PR #253），讀得懂現在的 KV，只是不以鞋店價為主。再前一版 6961970f：**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。更早的 4924b8bb KV 格式相同（再前一版 6c64687b 讀得懂現在的 KV 資料，只是不顯示估值。再往前的 5b009d50 也可以；314cfa02 不顯示成交價，cc5d1411 讀舊的 KV 格式，舊格式 2026-12-30 前會到期，退到那版開價會消失）。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
