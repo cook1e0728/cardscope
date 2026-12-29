@@ -22,7 +22,7 @@ test('all sections and plain rows align cleanly to the single left keyline (padd
   assert.match(css,/\.home-latest-tabs\{padding-left:0\}/,'series tabs align flush with outer edge');
   assert.match(css,/body\[data-side\] #main :is\(#seriesCrumbs,#cardsTitle,#cardsMeta,#seriesProgress,#watchlistSummary,#collExtras\)\{padding-left:0\}/,'wall headings align flush with controls and cards');
   assert.match(css,/#detail :is\(nav\.crumbs,\.detail-visual>h2,\.detail-subname,\.detail-position,\.detail-section-title,p\.meta\.card-text-empty\)\{padding-left:0\}/,'detail headings align flush with actions and panels');
-  assert.match(css,/body\[data-side\] header\.top \.wrap\{max-width:var\(--shell-max\);padding-inline:var\(--s3\) var\(--s6\)\}/,'header aligns with the side nav and the wall');
+  assert.match(css,/body\[data-side\] header\.top \.wrap\{max-width:var\(--shell-max\);padding-inline:var\(--s6\)\}/,'header aligns with the side nav and the wall at unified 32px desktop gutter');
   assert.match(css,/#sideNav \.side-h,#sideNav \.series-band-scope\{margin-inline:var\(--keyline-off\)\}/,'side nav headings stay aligned with side items');
 });
 
@@ -33,6 +33,6 @@ test('rails-rail, subheadings, footer/filter links, detail-bar, and crumbs align
   assert.match(css,/:is\(\.rails-more a,\.coll-market-link\)\{[^}]*padding:0;/,'rails-more and collection market links align text flush to left edge');
   assert.match(css,/#cardTools #filterSummary\{[^}]*padding:9px 0;/,'filterSummary zeroes horizontal padding');
   assert.match(css,/\.detail-bar\{[^}]*padding:6px var\(--s5\);/,'desktop detail-bar matches #detail horizontal padding');
-  assert.match(css,/@media \(max-width:760px\)\{html\.look-clean #modal #detail\{[^}]*\}html\.look-clean #modal \.detail-bar\{padding:6px var\(--s4\)\}\}/,'mobile detail-bar matches #detail horizontal padding');
+  assert.match(css,/@media \(max-width:760px\)\{html\.look-clean #modal #detail\{[^}]*\}html\.look-clean #modal \.detail-bar\{padding:6px var\(--s3\)\}\}/,'mobile detail-bar matches #detail unified 12px horizontal padding');
   assert.match(css,/:is\(\.crumbs a,\.about-intro p>a:only-child\)\{[^}]*justify-content:flex-start;min-width:var\(--btn-h\);min-height:var\(--btn-h\)\}/,'crumb links keep 44x44 target size while aligning text flush left');
 });

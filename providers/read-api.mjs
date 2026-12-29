@@ -99,6 +99,7 @@ import {
   SHORT_CACHE,
   UPSTREAM_ERROR,
   amountToTwd,
+  applySiblingFallbacks,
   browseHasUsableImage,
   buildBrowseFacets,
   buildBrowsePage,
@@ -120,6 +121,8 @@ import {
   cardImageFields,
   cardMatchRank,
   chunkDatabaseRelationCardIds,
+  collectCardSiblingFallbacks,
+  collectSiblingFallbacks,
   databaseRelationQuery,
   filterBrowseCards,
   fxJump,
@@ -1272,21 +1275,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         list.push(i);
         imageByCard.set(i.cardId, list);
       }
-      const databaseCards = (cards || []).map(c => {
-        const ps = printingByCard.get(c.id) || [];
-        const imgs = imageByCard.get(c.id) || [];
-        const primary = imgs.find(browseHasUsableImage) || ps.find(browseHasUsableImage);
-        return {
-          ...c,
-          region: ps[0]?.region || null,
-          language: ps[0]?.language || null,
-          imageUrl: primary?.imageUrl || null,
-          imageSource: primary?.source || null,
-          imageRightsStatus: primary?.imageRightsStatus || null,
-          printings: ps,
-          images: imgs
-        };
-      });
+      const databaseCards = (cards || []).map(c => hydrateBrowseCard(c, printingByCard, imageByCard));
       const merged = {
         version: 3,
         updatedAt: new Date(now()).toISOString(),
@@ -1749,13 +1738,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       list.push(image);
       imageByCard.set(image.cardId, list);
     }
-    const siblingUrls = new Map();
-    for (const image of Array.isArray(rawRpc.siblingImages) ? rawRpc.siblingImages : []) {
-      if (!browseHasUsableImage(image)) continue;
-      const list = siblingUrls.get(image.groupId) || [];
-      if (!list.includes(image.imageUrl)) list.push(image.imageUrl);
-      siblingUrls.set(image.groupId, list);
-    }
+    const siblingUrls = collectSiblingFallbacks(rawRpc.siblingImages);
     return {
       cards: rawRpc.cards,
       printingByCard,
@@ -2337,23 +2320,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }))
     }).cards;
 
-    const siblingUrls = new Map();
-    if (filtered) {
-      for (const c of cards) {
-        const url = byCard.has(c.id) ? null : cardImageFields(c, c.printings).imageUrl;
-        const key = c.canonicalId || c.id;
-        if (url) {
-          const list = siblingUrls.get(key) || [];
-          if (!list.includes(url)) list.push(url);
-          siblingUrls.set(key, list);
-        }
-      }
-    }
+    const siblingUrls = filtered ? collectCardSiblingFallbacks(cards, byCard) : null;
     if (paged && ranked.shown) for (const card of canonicalCards) showPrinting(card, ranked.shown.get(card.canonicalId || card.id));
-    for (const card of canonicalCards) {
-      const urls = siblingUrls.get(card.canonicalId || card.id);
-      if (urls?.length) card.fallbackImageUrls = urls.slice(0, 3);
-    }
+    for (const card of canonicalCards) applySiblingFallbacks(card, siblingUrls);
 
     // 系列內搜尋的退路已把整個系列拿在手上（沒有碰到筆數上限），直接排。
     const wholeSeries = Boolean(sort) && hasSeriesScope && !paged && scopeWhole && !budget?.short;

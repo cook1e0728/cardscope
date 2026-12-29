@@ -79,8 +79,8 @@ import {
   accumulateCoverage,
   adjustCoverageGame,
   amountToTwd,
+  applySiblingFallbacks,
   attachCatalogBaselines,
-  browseHasUsableImage,
   browseRarityRank,
   browseValues,
   buildBrowseFacets,
@@ -107,6 +107,8 @@ import {
   cardNumberTerms,
   catalogBaselineReport,
   chunkDatabaseRelationCardIds as coreChunkDatabaseRelationCardIds,
+  collectCardSiblingFallbacks,
+  collectSiblingFallbacks,
   compareIsoDesc,
   coverageFreshness,
   coverageIso,
@@ -485,9 +487,8 @@ async function browseDatabaseSeriesCards(game,options={}){
     started=performance.now();const printingByCard=buildPrintingIndex(rpc.printings),imageByCard=new Map();
     for(const image of rpc.images){const list=imageByCard.get(image.cardId)||[];list.push(image);imageByCard.set(image.cardId,list)}
     // 同作品層其他卡的圖（migration 20261022120000）：本卡圖片失效時卡牆依序改用，例如台灣官方站維護時用日版圖
-    const siblingUrls=new Map();
-    for(const image of Array.isArray(rpc.siblingImages)?rpc.siblingImages:[]){if(!browseHasUsableImage(image))continue;const list=siblingUrls.get(image.groupId)||[];if(!list.includes(image.imageUrl))list.push(image.imageUrl);siblingUrls.set(image.groupId,list)}
-    for(const card of rpc.cards){const urls=siblingUrls.get(card.canonicalId||card.id);if(urls?.length)card.fallbackImageUrls=urls.slice(0,3)}
+    const siblingUrls=collectSiblingFallbacks(rpc.siblingImages);
+    for(const card of rpc.cards)applySiblingFallbacks(card,siblingUrls);
     const [priceByCard,referencePriced]=await Promise.all([seriesPriceMap(rpc.cards,options.sort),seriesReferencePricedCount(safeGame,rpc.cards)]);started=performance.now();const page=buildBrowsePage(rpc.cards,{...options,printingByCard,imageByCard,facetStatus:'complete',priceByCard});mark('page',started);
     return {...page,referencePriced,errors:{printings:null,images:null},timings};
   }
@@ -870,7 +871,7 @@ async function loadCatalogRaw(){
     const printingByCard=new Map(),imageByCard=new Map();
     for(const p of printings||[]){const list=printingByCard.get(p.cardId)||[];list.push(p);printingByCard.set(p.cardId,list)}
     for(const i of images||[]){const list=imageByCard.get(i.cardId)||[];list.push(i);imageByCard.set(i.cardId,list)}
-    const databaseCards=(cards||[]).map(c=>{const ps=printingByCard.get(c.id)||[],imgs=imageByCard.get(c.id)||[],primary=imgs.find(browseHasUsableImage)||ps.find(browseHasUsableImage);return {...c,region:ps[0]?.region||null,language:ps[0]?.language||null,imageUrl:primary?.imageUrl||null,imageSource:primary?.source||null,imageRightsStatus:primary?.imageRightsStatus||null,printings:ps,images:imgs}}),merged={version:3,updatedAt:new Date().toISOString(),source:'supabase+catalog.json',...(second.failed?{fallbackReason:'second database unavailable; partial catalog'}:{}),games:mergeCatalogRows(fallback.games,[...(games||[]),...second.games]),series:mergeCatalogRows(fallback.series,[...(series||[]),...second.series],{keepFallbackOnly:false}),cards:mergeCatalogRows(fallback.cards,databaseCards,{keepFallbackOnly:false})};
+    const databaseCards=(cards||[]).map(c=>hydrateBrowseCard(c,printingByCard,imageByCard)),merged={version:3,updatedAt:new Date().toISOString(),source:'supabase+catalog.json',...(second.failed?{fallbackReason:'second database unavailable; partial catalog'}:{}),games:mergeCatalogRows(fallback.games,[...(games||[]),...second.games]),series:mergeCatalogRows(fallback.series,[...(series||[]),...second.series],{keepFallbackOnly:false}),cards:mergeCatalogRows(fallback.cards,databaseCards,{keepFallbackOnly:false})};
     return canonicalizeCatalog(merged);
   }catch(error){return canonicalizeCatalog({...fallback,source:'catalog.json',fallbackReason:publicReason('catalog load failed; using catalog.json',error)})}
 }
@@ -1018,9 +1019,9 @@ async function searchCatalogDatabaseIn(rawQuery,region='ALL',limit=SEARCH_RESULT
   for(const p of printings){if((region!=='ALL'&&p.region!==region)||!printingMatchesRarity(p,rarityValues)||(seriesIdSet&&!seriesIdSet.has(p.seriesId)))continue;const list=byCard.get(p.cardId)||[];list.push(p);byCard.set(p.cardId,list)}
   const canonicalCards=canonicalizeCatalog({cards:cards.filter(c=>!filtered||byCard.has(c.id)).map(c=>({...c,printings:byCard.get(c.id)||[],region:byCard.get(c.id)?.[0]?.region||null,language:byCard.get(c.id)?.[0]?.language||null,...cardImageFields(c,byCard.get(c.id))}))}).cards;
   // 版本篩選濾掉的同作品層卡（例如日版 M6a SAR 的台版）：圖留給卡牆在本卡沒圖時改用，與系列瀏覽的 fallbackImageUrls 一致
-  const siblingUrls=new Map();if(filtered)for(const c of cards){const url=byCard.has(c.id)?null:cardImageFields(c,c.printings).imageUrl,key=c.canonicalId||c.id;if(url){const list=siblingUrls.get(key)||[];if(!list.includes(url))list.push(url);siblingUrls.set(key,list)}}
+  const siblingUrls=filtered?collectCardSiblingFallbacks(cards,byCard):null;
   if(paged&&ranked.shown)for(const card of canonicalCards)showPrinting(card,ranked.shown.get(card.canonicalId||card.id));
-  for(const card of canonicalCards){const urls=siblingUrls.get(card.canonicalId||card.id);if(urls?.length)card.fallbackImageUrls=urls.slice(0,3)}
+  for(const card of canonicalCards)applySiblingFallbacks(card,siblingUrls);
   // Paged answers are already one page in the database's order; older paths slice here. total is the real number of canonical cards (paged), a lower bound otherwise.
   // 系列內搜尋的退路已把整個系列拿在手上（沒有碰到筆數上限），直接排。
   const wholeSeries=Boolean(sort)&&hasSeriesScope&&!paged&&scopeWhole;if(wholeSeries)sorted=true;

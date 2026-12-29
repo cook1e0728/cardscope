@@ -126,7 +126,7 @@ test('首繪就有行情三塊與載入狀態，上一塊沒定案前下面的�
   }
   assert.match(v2, /:is\(#shopRankSection,#trendsSection\)\.is-loading\{min-height:100dvh\}/);
   assert.match(v2, /#shopRankSection\.is-loading~#trendsSection,/);
-  assert.match(v2, /#main:has\(>:is\(#shopRankSection,#trendsSection,#eventsSection\)\.is-loading\) \.brand-footer\{display:none\}/);
+  assert.match(v2, /:is\(#shopRankSection,#trendsSection,#eventsSection\)\.is-loading~\.brand-footer\{display:none\}/);
   assert.match(v2, /320px;grid-template-rows:auto auto 1fr;/, '時事欄較高時左欄兩塊之間不留空白');
   assert.doesNotMatch(v2, /\.shop-rank\{min-height:380px\}/, '只有一兩張卡時不留空白');
   assert.match(ui, /function renderPublicTrends\(\)\{\n[^\n]*\n  section\.classList\.remove\('is-loading'\)/);
@@ -144,7 +144,37 @@ test('卡牆：首繪照實際尺寸預留，沒有系列框的頁面一開始�
   assert.match(layout, /#cards:empty\{min-height:100dvh\}/, '等目錄時「載入更多」不會跑到最上面');
   assert.doesNotMatch(archive, /#cardsSection>\.title\{min-height:0/, '別再蓋掉預留高度');
   assert.doesNotMatch(layout, /:has\([^{]*:has\(/, ':has 不能包 :has，整條規則會失效');
-  assert.match(layout, /#main:has\(#cards:empty,#cards>\.sk-card\) :is\(\.feature-tour,\.brand-footer\)\{display:none\}/);
+  assert.doesNotMatch(layout, /:has\(#cards(?=[:>])/);
+  assert.match(layout, /#cardsSection\.wall-wait~:is\(\.feature-tour,\.brand-footer\)\{visibility:hidden\}/, '等待時隱藏頁尾，保留原本的位置');
+  assert.match(layout, /#cardsSection\.wall-empty~\.brand-footer\{visibility:hidden\}/);
+});
+
+test('卡牆清空或換成骨架時隱藏頁尾，完成或出現重試時恢復', () => {
+  const section = element();
+  const skeleton = {};
+  const cards = {
+    parentElement: section,
+    firstElementChild: null,
+    querySelector: selector => selector === '.sk-card' && cards.firstElementChild === skeleton ? skeleton : null,
+  };
+  let changed;
+  class MutationObserver {
+    constructor(callback) { changed = callback }
+    observe(target, options) {
+      assert.equal(target, cards);
+      assert.equal(options.childList, true);
+    }
+  }
+  const script = html.match(/<script id="wallState">([\s\S]*?)<\/script>/);
+  assert.ok(script);
+  vm.runInNewContext(script[1], { document: { getElementById: id => id === 'cards' ? cards : null }, MutationObserver });
+  const state = () => ['wall-empty', 'wall-wait'].map(name => section.classList.contains(name));
+  assert.deepEqual(state(), [true, true]);
+  for (const [child, expected] of [[skeleton, [false, true]], [{}, [false, false]], [null, [true, true]], [{}, [false, false]]]) {
+    cards.firstElementChild = child;
+    changed();
+    assert.deepEqual(state(), expected);
+  }
 });
 
 function wall(catalogLoad) {

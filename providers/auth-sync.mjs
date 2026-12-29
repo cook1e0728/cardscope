@@ -376,7 +376,7 @@ export function createAuthSyncController({
         // 裝置時鐘太超前的時間會讓這筆永遠贏過其他裝置：超過一天就當成現在。
         rows.push(
           Date.parse(entry.updatedAt) > currentNow + CollectionStore.SYNC_FUTURE_MS
-            ? { ...entry, updatedAt: new Date(currentNow).toISOString() }
+            ? CollectionStore.normalizeSyncEntry({ ...entry, updatedAt: new Date(currentNow).toISOString() })
             : entry
         );
       }
@@ -439,13 +439,60 @@ export function createAuthSyncController({
           throw error;
         }
       } else {
+        // 相容守門：不讓未更新的舊分頁把雲端既有的印刷編號（printingId）或「明確清掉」的記號（只有 printingAt）覆寫清空，也不允許整份推送在沒有墓碑的情況下靜默刪掉雲端既有活卡。
+        // 明確刪除（帶 deleted: true 墓碑）或更換成另一個 printingId 則正常放行。
+        const existingRows = await supabaseFetch(
+          `/collection_sync?sync_key_hash=eq.${hash}&select=items,revision&limit=1`,
+          { db: 'ip2' }
+        );
+        const currentRow = Array.isArray(existingRows) ? existingRows[0] : null;
+        if (!currentRow || currentRow.revision !== revision) return conflict();
+        const currentItems = Array.isArray(currentRow.items) ? currentRow.items : [];
+        const nextById = new Map(clean.map(entry => [entry.id, entry]));
+        let strippedCount = 0;
+        const preservedOmitted = [];
+        for (const prev of currentItems) {
+          if (!prev || prev.deleted || typeof prev.id !== 'string' || !prev.id) continue;
+          const hasPrinting = Boolean(prev.printingId || prev.printingAt);
+          const next = nextById.get(prev.id);
+          if (!next) {
+            // 雲端既有活卡在沒有墓碑的情況下被整份推送漏掉：帶 printingId 的卡直接以 422 拒絕覆寫；一般卡保留雲端原列不刪除。
+            if (hasPrinting) {
+              strippedCount++;
+            } else {
+              const safePrev = CollectionStore.normalizeSyncEntry(prev);
+              if (safePrev && !safePrev.deleted) preservedOmitted.push(safePrev);
+            }
+            continue;
+          }
+          if (next.deleted) continue;
+          // 印刷選擇比雲端舊、或沒有選擇時間卻和雲端不同：請裝置先拉回來合併，不可直接蓋掉（printingAt 都是 toISOString，可直接比字串）。
+          const staleChoice = (next.printingAt || '') < (prev.printingAt || '');
+          if (staleChoice || (prev.printingId && next.printingId !== prev.printingId && !(next.printingAt && next.printingId) && next.printingAt === prev.printingAt)) strippedCount++;
+        }
+        if (strippedCount > 0) {
+          return {
+            status: 422,
+            body: {
+              error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步',
+              code: 'SYNC_PRINTING_CONFLICT',
+              conflicts: strippedCount
+            }
+          };
+        }
+        const finalClean = preservedOmitted.length
+          ? CollectionStore.mergeSync(preservedOmitted, clean, currentNow)
+          : clean;
+        if (finalClean.length > LIMITS.itemsMax || JSON.stringify(finalClean).length > LIMITS.fileMaxChars) {
+          return { status: 413, body: { error: '收藏資料過大' } };
+        }
         const rows = await supabaseFetch(
           `/collection_sync?sync_key_hash=eq.${hash}&revision=eq.${revision}&select=revision`,
           {
             db: 'ip2',
             method: 'PATCH',
             headers: { Prefer: 'return=representation' },
-            body: JSON.stringify({ items: clean, revision: revision + 1, updated_at: updatedAt })
+            body: JSON.stringify({ items: finalClean, revision: revision + 1, updated_at: updatedAt })
           }
         );
         if (!Array.isArray(rows) || !rows.length) return conflict();
