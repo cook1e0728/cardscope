@@ -5,13 +5,15 @@
 
 ## 從這裡接手（2026-12-22）
 
+**已上線（2026-12-29 10:16，PR #336，main 86907abc）** 五語切字、留白與圓角，空的 `#collLostHost` 不再佔間距。Worker `5e447659-4146-441f-ae3a-a83ad7420b18`。整包退回 `npx wrangler rollback 036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`，不動資料庫或 KV。
+- 版本切換時舊 HTML 引用的雜湊檔短暫 404，曾退回一次。重上後每 5 秒驗 31 檔，約第 16 秒起連續 65 秒正常。五語兩引擎驗收通過，已更新 110 張標準圖。詳見 #336 留言。
+
 **剛上線（2026-12-29 09:34，PR #335，main f012fb03）：遊戲王收藏記住印刷編號，合併與同步不串價。** Worker `036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`。沒有 migration，KV 不用清。
 - **要退就整包** `npx wrangler rollback 9e57eda8-2353-47da-8423-c875cbf93df9`，雲端編號再升級後由裝置補回。**不要只退前端**：選過印刷的收藏會停止上傳。程式也要退時 `git revert -m 1 f012fb03`。重上的版本一定要含 `a252f0f7` 與 `202df185`。之後要退到 `9e57eda8` 或更舊的 Worker（含下面各批寫的退回點），等於連這批一起退。
 - 每張卡多記 `printingAt`（選印刷的時間）與 `picked`（舊前端動過時核對用）。規則在 `collection-store.js` 的 `mergePrinting`、`moveItem`，伺服器守門在 `providers/auth-sync.mjs`。
 - 使用者選過的印刷只用自己的金額，沒沿用的列在收藏頁（`droppedPrices`）。系統自動補的編號不算選擇，金額照較新的輸入。
 - 正式站用測試同步碼驗過：先開手機、先開電腦、舊分頁、離線修改、CSV 合併、第三台加入，都沒掉資料；五語總值提示 320／390 寬，Chromium 與 WebKit。測試資料已刪。
 - 正常現象：上線前就開著的舊分頁一改收藏，會顯示「同步服務暫時連不上」，重新載入就好；紀錄會有 422、409。12-30 09:34 再看一次 422 有沒有下降。
-- 待修（外觀）：沒有「沒沿用金額」時，收藏頁空的 `#collLostHost` 仍佔 10px 間距，整站檢查的「收藏冊（空）」因此和標準圖不同。
 
 **剛上線（2026-12-29 09:02，PR #333，main eed49520）：台版無極力量 SC2a／SC2b 的 53 張高稀有度卡暫用日版圖，都標「暫用日版卡圖」。** Worker `9e57eda8-2353-47da-8423-c875cbf93df9`，資料 09:03 寫入 53 筆，重跑 0 筆。規則在 ADR 0078。
 - **退回：先退資料再退網站，順序不能反**，否則熱門卡、搜尋建議會出現沒標示的日版圖。`node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229120000_pokemon_tw_sc2_borrowed_art.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才 `npx wrangler rollback ff014367-f7f0-465b-9da5-b0eb24d79aff`。程式也要退時 `git revert -m 1 eed49520`，過 CI 再部署。
