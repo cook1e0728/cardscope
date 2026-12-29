@@ -1805,7 +1805,7 @@ html.look-clean .dpanel-more-body .card-text-official{margin:0}
 html.look-clean .dpanel-sub-title{margin:0 0 8px;font-size:var(--fs-14);font-weight:700;color:var(--v2-ink)}
 html.look-clean .dpanel-more-versions{position:relative}
 html.look-clean .dpanel-more-versions>.info-tip{position:absolute;top:-8px;right:-6px}
-html.look-clean .dpanel-more-versions>.info-tip .info-body{left:auto;right:0}
+html.look-clean .dpanel-more-versions>.info-tip .info-body{left:auto;right:0;width:min(360px,calc(100vw - 64px))}
 html.look-clean .dpanel-more-versions .version-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch){text-wrap:pretty}
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch) b{white-space:nowrap}

@@ -79,3 +79,17 @@ test('toggle leaves CSS right alignment intact when delta===0 and shifts left/ri
   assert.equal(overflowLeft.body.style.left, '-288px');
   assert.equal(overflowLeft.body.style.right, 'auto');
 });
+
+test('小手機 320px「收錄版本」說明泡泡：純 CSS 寬度即留在畫面內，不需等 toggle 補救也不超出左緣', async () => {
+  const v2 = await readFile(new URL('../look-v2.css', import.meta.url), 'utf8');
+  const match = v2.match(/html\.look-clean \.dpanel-more-versions>\.info-tip \.info-body\{[^}]*width:min\(360px,calc\(100vw - (\d+)px\)\)/);
+  assert.ok(match, 'dpanel-more-versions info-body should narrow its viewport-relative width for small phones');
+  const inset = Number(match[1]);
+  assert.ok(inset >= 56, `expected viewport inset >= 56px so 320px right-aligned popover stays inside viewport, got ${inset}px`);
+  // 320px 視窗下 .dpanel-more-versions > .info-tip 右緣約在 281px（內縮 39px），泡泡寬度 <= 281 - 8 時純 CSS 就不會溢出左緣
+  const tipRightAt320 = 281;
+  const bubbleWidthAt320 = Math.min(360, 320 - inset);
+  const bubbleLeftAt320 = tipRightAt320 - bubbleWidthAt320;
+  assert.ok(bubbleLeftAt320 >= 8, `expected bubble left >= 8px at 320px before JS fitTip, got ${bubbleLeftAt320}px`);
+  assert.equal(Math.min(360, 1280 - inset), 360, '1280px 電腦版維持原本 360px 寬度');
+});
