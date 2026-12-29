@@ -313,8 +313,20 @@
         await waitFor(()=>userMoved()||Array.isArray(C?.games)&&C.games.length>0||!needsSeries&&window.catalogLoad==='error',needsSeries?Infinity:10000).catch(()=>{});
         if(move===moves)waiting=null;
       }
-      // 分享連結只有 game＋card（shareUrl）：背後的卡表改開這張卡自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
-      if(state.card&&!state.opened&&state.game!=='all'&&!state.series&&state.region==='all'&&state.view!=='all'){const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);if(own?.seriesId){state.series=own.seriesId;if(own.region)state.region=own.region}}
+      // 網址帶 game＋card（含帶 region 但沒帶 series 的情況）：背後的卡表改開這張卡（對應版本）自己的系列與版本，不要先載預設的最新系列、還把它寫進網址
+      if(state.card&&!state.opened&&state.game!=='all'&&!state.series&&state.view!=='all'&&!state.query&&!state.illustrator&&typeof fetch==='function'){
+        const own=await fetch('/api/cards/'+encodeURIComponent(state.card)).then(r=>r.ok?r.json():null).then(body=>body?.data).catch(()=>null);
+        const ownGame=typeof own?.game==='object'?own.game?.id:own?.game;
+        if(own&&(!ownGame||ownGame===state.game)){
+          const ps=Array.isArray(own.printings)?own.printings:[];
+          const picked=(state.printing&&ps.find(p=>p.seriesId&&String(p.id)===state.printing))
+            ||(state.region!=='all'&&(ps.find(p=>p.seriesId&&p.region===state.region&&String(p.cardId)===state.card)||ps.find(p=>p.seriesId&&p.region===state.region)))
+            ||ps.find(p=>p.seriesId&&String(p.cardId)===state.card)
+            ||null;
+          const ownSeriesId=picked?.seriesId||own.seriesId,ownRegion=picked?.region||own.region;
+          if(ownSeriesId){state.series=ownSeriesId;if(state.region==='all'&&ownRegion)state.region=ownRegion}
+        }
+      }
       if(searched()||game!==state.from||move!==moves||cleared===move)return;
       // 系列深連結（sitemap、分享）常沒帶 region：用該系列自己的地區，否則會套預設地區而顯示 0 張。
       // 網址的 region 與系列不符（舊連結、手打）一律改用系列自己的版本：版本選單只列有系列的版本，留著別的版本會被 series-band 的 ensureRegion 換成第一個版本而顯示 0 張
