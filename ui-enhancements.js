@@ -2457,16 +2457,22 @@ openCard=async function(id,options={}){
     // 多地區共用同一個卡片 ID 時，依來源地區選中對應版本（不再把亞洲版強制改回台版）；遊戲王亦支援點選單一印刷版本（options.printingId）。
     const reqRegion=options.region&&!/^all$/i.test(String(options.region))?String(options.region).toUpperCase():'';
     const pick=ps=>{
-      const wanted=printingFor(ps,gid==='yugioh'?options:{printingId:options.printingId}),ref=ps.find(p=>p.region==='JP')||ps.find(p=>p.region==='TW')||ps.find(p=>p.region==='US')||ps.find(p=>p.region==='KR')||ps[0];
-      return{wanted,ref,explicit:Boolean(gid==='yugioh'?wanted:options.printingId)||ps.length<=1,selected:wanted||(reqRegion&&ps.find(p=>p.region===reqRegion&&p.cardId&&String(p.cardId)===String(id)))||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||(reqRegion&&ps.find(p=>p.region===reqRegion))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref};
+      const ref=ps.find(p=>p.region==='JP')||ps.find(p=>p.region==='TW')||ps.find(p=>p.region==='US')||ps.find(p=>p.region==='KR')||ps[0];
+      const wantedPrinting=printingFor(ps,gid==='yugioh'?options:{printingId:options.printingId}),explicitPrinting=Boolean(gid==='yugioh'?wantedPrinting:options.printingId)||ps.length<=1;
+      const selectedPrinting=wantedPrinting||(reqRegion&&ps.find(p=>p.region===reqRegion&&p.cardId&&String(p.cardId)===String(id)))||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||(reqRegion&&ps.find(p=>p.region===reqRegion))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref;
+      return{ref,wantedPrinting,explicitPrinting,selectedPrinting};
     };
     let listed=wall||ps,picked=pick(listed);const ref=picked.ref;
     // 指定的日版收錄找不到（還沒讀到、開關關了、資料改了）：照實說，不換成別版
-    const lostRelease=gid==='yugioh'&&!plain&&!picked.wanted&&(wall?Boolean(options.printingId):/^jp-/.test(options.printingId||''));
+    const lostRelease=gid==='yugioh'&&!plain&&!picked.wantedPrinting&&(wall?Boolean(options.printingId):/^jp-/.test(options.printingId||''));
     // 選到日版收錄才換成新清單；選到美版等其他版本就整張用原本的資料，價格與收藏都照舊
-    if(wall&&(lostRelease||releaseOf(picked.selected))){ps=wall;c={...c,printings:wall,printingSeries:[...(c.printingSeries||[]),...(c.jpSeries||[])]}}
-    else if(wall){const same=ps.find(p=>String(p.id)===String(picked.selected?.id));picked=same?{...picked,selected:same,explicit:Boolean(picked.wanted)||ps.length<=1}:pick(ps);listed=wall.map(p=>String(p.id)===String(picked.selected?.id)?picked.selected:p)}
-    const selectedPrinting=picked.selected,explicitPrinting=picked.explicit;
+    if(wall&&(lostRelease||releaseOf(picked.selectedPrinting))){ps=wall;c={...c,printings:wall,printingSeries:[...(c.printingSeries||[]),...(c.jpSeries||[])]}}
+    else if(wall){
+      const same=ps.find(p=>String(p.id)===String(picked.selectedPrinting?.id));
+      if(same)picked={...picked,selectedPrinting:same,explicitPrinting:Boolean(picked.wantedPrinting)||ps.length<=1};
+      listed=wall.map(p=>String(p.id)===String(same?.id)?same:p);
+    }
+    const {selectedPrinting,explicitPrinting}=picked;
     if(gid==='yugioh')c.__printing=lostRelease?{region:'JP',metadata:{release:{}}}:selectedPrinting;activeDetailPrintingId=lostRelease?String(options.printingId||''):gid==='yugioh'&&explicitPrinting&&ps.length>1&&selectedPrinting?.id!=null?String(selectedPrinting.id):'';
     const printingKeyOf=p=>String(p?.id??`${p?.region||''}|${p?.localSetCode||''}|${p?.rarity||''}`);
     const versionRow=p=>{const diff=[];if(!lostRelease&&ref&&p!==ref&&p.localCardNumber&&p.localCardNumber!==ref.localCardNumber)diff.push(t('卡號不同'));if(!lostRelease&&ref&&p!==ref&&p.rarity&&ref.rarity&&p.rarity!==ref.rarity)diff.push(t('稀有度不同'));const isCurrent=!lostRelease&&p===selectedPrinting&&(gid!=='yugioh'||explicitPrinting),switchable=!isCurrent&&(gid==='yugioh'||(p.cardId&&(String(p.cardId)!==String(selectedPrinting?.cardId)||p.region!==selectedPrinting?.region))),body=`<b>${e(rn(p.region,c.game))}</b>${isCurrent?`<span class="ver-seg"> · <span class="badge">${t('目前顯示')}</span></span>`:''}<span class="ver-seg"> · ${e(printingLanguage(p,gid))}</span><span class="ver-seg"> · ${e(setCodeText(p.localSetCode)||t('系列未標示'))}</span>${p.localCardNumber?`<span class="ver-seg"> · ${e(p.localCardNumber)}</span>`:''}<span class="ver-seg">${parallelLabel(p,gid)?` · <span class="badge">${e(parallelLabel(p,gid))}</span>`:''}</span><span class="ver-seg">${p.rarity?` · ${rarityMarkup(p.rarity,gid)}`:''}</span>${p.metadata?.variantName?`<span class="ver-seg"> · ${e(p.metadata.variantName)}</span>`:''}${ygoReleaseText(p)}${diff.length?`<br><span class="meta">${t('版本差異：{diff}',{diff:e(diff.join('、'))})}</span>`:''}${switchable?`<span class="sr-only">${t('，點擊查看此版本的卡圖')}</span>`:''}`;return switchable?`<button type="button" class="state version-switch" data-version-card="${e(p.cardId||id)}" data-version-region="${e(p.region||'')}" data-version-printing="${e(printingKeyOf(p))}">${body}</button>`:`<div class="state${isCurrent?' is-current':''}"${isCurrent?' aria-current="true"':''}>${body}</div>`},versions=versionOrder(listed).map(versionRow).join('');
