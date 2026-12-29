@@ -18,7 +18,20 @@
 - 查核：兩份 `status.sql`（`docs/evidence/curated/pokemon-tw-inferred-label-20261229/`、`pokemon-tw-secret-batch1-20261229/`）。現在是 26／27／168／11／0；第一批 179 張，`with_label` 11，`other_cards` 916。主庫 401.39 → 401.78 MiB。
 - 正式站驗收（未登入，Chromium、WebKit，390／768／1440）：抽 3 張看卡片頁和放大，兩個標示並列、寫「目前沒有台版價格」；九個系列的新卡都找得到，搜尋沒有重複，大獎排序正常；「烈獄狂火」在台灣圖站斷線時仍換日版圖並標示。切換時讀 5,016 次檔案沒有 404。**沒測：** 真 Safari、真手機、登入後的畫面。
 - 整站檢查的「搜尋皮卡丘」和標準圖不同是預期的：多了第一批 3 張（667 → 670），排第二的 S10a-073 多一行標示。**標準圖等人確認後更新：** `node scripts/site-check.mjs --only=/search --update-baseline`。
-- 還沒做：第 2–4 批（推定的直接寫 `'tw-jp-inferred'`）。
+
+**待審（2026-12-29，分支 `cook1e0728/tw-secret-batch234`，草稿 PR，還沒寫入正式庫）：台版舊彈大獎卡第 2–4 批 514 張，全部標「依日版推定」。** 只有資料，合併後不用部署。規則與排除名單在 ADR 0078。
+- **寫入前不要先開這些系列的卡牆或搜尋**（S9、S9a、S8、S8b、S7D、S7R、S6a、S6H、S6K、S5a、S5R、S5I、S4a），快取會留住舊畫面約 30 分鐘到 3 小時。避開每小時 24–27、38–43 分，以及 05:25–06:00、23:37–00:30。
+- 一次做一批：① `preflight.sql` 要 0 筆 → ② `status.sql` 要全 0、`other_cards` 是下表的數 → ③ 查主庫容量 → ④ 套用 → ⑤ 再跑 `status.sql` → ⑥ `node scripts/clear-browse-cache.mjs --delete` → ⑦ 才開網站看。SQL 都用 `node --env-file=.env.local scripts/run-sql.mjs <檔案>`，查核加 `--read-only`。
+
+| 批 | 檔案 | 寫入後 cards、printings、tw_only、with_label、borrowed | other_cards（前後不變） | 約增加 |
+|---|---|---:|---:|---:|
+| 2 | `20261229170000_pokemon_tw_secret_batch2.sql` | 181 | 451 | 0.40 MiB |
+| 3 | `20261229170500_pokemon_tw_secret_batch3.sql` | 196 | 553 | 0.43 MiB |
+| 4 | `20261229171000_pokemon_tw_secret_batch4.sql` | 137 | 190 | 0.30 MiB |
+
+- `linked`、`other_images`、`priced` 前後都是 0。三批合計約 1.1 MiB（用第一批 179 張增加 0.39 推算），401.78 → 約 402.9。全部寫完再跑 `pokemon-tw-inferred-label-20261229/status.sql`：26／27／168／11／181／196／137／0。
+- **退回：** 跑同名的 `.down.sql`（只撤圖用 `.images.down.sql`）→ `status.sql` 回到寫入前 → 清快取。三批互不影響，順序不拘。**之後要把網站退到 `b292180d` 或更舊，這三批也要先退。**
+- 三批都上完，再一起更新「搜尋皮卡丘」標準圖。
 
 **已上線（2026-12-29 18:49，PR #324＋#346，main 7acc4202）：搜尋排序、錯字建議、卡圖標示與備援修正。** 細節在 `docs/BATON_HISTORY.md`。
 - 卡圖規則：TCGplayer 的圖標「TCGplayer 卡圖」。只有寶可夢會借同一張卡其他版本的圖並標示；其他遊戲只用這個版本自己的圖，載不到就寫「圖片來源連不上」。

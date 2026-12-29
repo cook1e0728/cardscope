@@ -349,7 +349,7 @@ test('依日版推定：只標沒看過台版卡面的 26 張，重跑 0 筆，�
   const guessed = artBody.map(row => Object.fromEntries(artHeader.map((key, i) => [key, row[i]]))).filter(row => row.match === '推定').map(row => `pokemon-curated-tw-${row.set}-${row.number}`.toLowerCase()).sort();
   const inferred = async () => (await rows(`select card_id from tcg_printings where metadata->>'officialListing' = 'tw-jp-inferred' order by 1`)).map(row => row.card_id);
   assert.deepEqual(await inferred(), guessed);
-  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 26, sc2_plain: 27, batch1_inferred: 0, batch1_plain: 0, other_inferred: 0 }]);
+  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 26, sc2_plain: 27, batch1_inferred: 0, batch1_plain: 0, batch2_inferred: 0, batch3_inferred: 0, batch4_inferred: 0, other_inferred: 0 }]);
   assert.equal(await marked(mark), 0);
   assert.deepEqual(await state(), after);
 
