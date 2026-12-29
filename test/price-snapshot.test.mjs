@@ -43,7 +43,8 @@ function fakeDb({ printings = [], snapshots = [], runs = [], clock = makeClock()
     if (route === '/tcg_printings' && q.get('card_id')) return printings.filter(row => codesOf(q.get('card_id')).includes(row.card_id)).sort((a, b) => a.id - b.id);
     if (route === '/tcg_printings') {
       const after = Number(q.get('id').replace('gt.', ''));
-      return printings.filter(row => row.id > after && matches(row, q)).sort((a, b) => a.id - b.id).slice(0, Number(q.get('limit')));
+      const withCard = q.get('select').includes('card:tcg_cards(');
+      return printings.filter(row => row.id > after && matches(row, q)).sort((a, b) => a.id - b.id).slice(0, Number(q.get('limit'))).map(({ card, ...row }) => withCard ? { ...row, card } : row);
     }
     if (route === '/price_snapshots') {
       if (options.method === 'POST') {
@@ -105,7 +106,7 @@ test('candidates follow the detail page rules: tcgdex-ja, approved official JP s
     printing(5, { card_id: 'off-noname', source: 'pokemon-card-official-jp', provider_id: null, local_set_code: 'SV-P', local_card_number: '001', card: { game_id: 'pokemon', name_ja: null, name_en: null } }),
     printing(6, { card_id: 'us-1', source: 'pokemontcg', provider_id: 'sv1-5', region: 'US', local_set_code: 'sv1', local_card_number: '5', card: { game_id: 'pokemon', name_ja: null, name_en: 'Pikachu' } }),
     printing(7, { card_id: 'us-unmapped', source: 'pokemontcg', provider_id: 'zzz-5', region: 'US', local_set_code: 'zzz', local_card_number: '5', card: { game_id: 'pokemon', name_ja: null, name_en: 'Raichu' } }),
-    printing(8, { card_id: 'ygo', card: { game_id: 'yugioh', name_ja: 'x', name_en: null } })
+    printing(8, { card_id: 'ygo', source: 'pokemontcg', provider_id: 'sv1-8', region: 'US', local_set_code: 'sv1', card: { game_id: 'yugioh', name_ja: 'x', name_en: 'X' } })
   ];
   const state = fakeDb({ printings });
   const seen = [];
@@ -124,6 +125,29 @@ test('candidates follow the detail page rules: tcgdex-ja, approved official JP s
     assert.equal(q.get('order'), 'id.asc');
   }
   assert.ok(state.calls.every(call => call.method === 'GET'), 'listing is read-only');
+});
+
+test('tcgdex-ja pages skip the card join and still list the same cards, order and cursors at every page size and resume point', async () => {
+  const jp = { source: 'pokemon-card-official-jp', provider_id: null, local_set_code: 'SV4a', card: { game_id: 'pokemon', name_ja: 'ピカチュウ', name_en: null } };
+  const us = { source: 'pokemontcg', region: 'US', local_set_code: 'sv1' };
+  const printings = [
+    printing(3), printing(1), printing(9, { provider_id: null }), printing(12, { provider_id: '' }), printing(14, { card: { game_id: 'pokemon', name_ja: null, name_en: null } }), printing(20),
+    printing(2, jp), printing(7, { ...jp, local_set_code: 'SV-P' }), printing(8, { ...jp, card: { ...jp.card, name_ja: null } }),
+    printing(4, { ...us, provider_id: 'sv1-4', card: { game_id: 'pokemon', name_ja: null, name_en: 'Pikachu' } }), printing(5, { ...us, provider_id: 'sv1-5', card: { game_id: 'pokemon', name_ja: 'x', name_en: null } }), printing(6, { ...us, provider_id: 'sv1-6', card: { game_id: 'pokemon', name_ja: null, name_en: 'Raichu' } })
+  ];
+  const run = async (join, pageSize, cursor) => {
+    const { db } = fakeDb({ printings }), out = [], selects = [];
+    const asked = path => { const [route, query] = path.split('?'), q = new URLSearchParams(query); selects.push([q.get('source'), q.get('select').includes('tcg_cards')]); if (join && !q.get('select').includes('tcg_cards')) q.set('select', `${q.get('select')},card:tcg_cards(game_id,name_ja,name_en)`); return `${route}?${q}`; };
+    for await (const page of listSnapshotCandidates(path => db(asked(path)), { enSetMap: EN_SET_MAP, pageSize, cursor })) out.push(page);
+    return { out, selects };
+  };
+  // join = the old query, which read the card on every page
+  for (const pageSize of [1, 2, 3, 5, 6, 7, 1000]) for (const cursor of [null, '0:0', '0:1', '0:3', '0:9', '0:14', '0:20', '1:0', '1:7', '2:4', '2:6']) {
+    assert.deepEqual((await run(false, pageSize, cursor)).out, (await run(true, pageSize, cursor)).out, `page size ${pageSize}, cursor ${cursor}`);
+  }
+  const { out, selects } = await run(false, 1000, null);
+  assert.deepEqual(out.flatMap(page => page.items.map(item => [item.cursor, item.id, item.expectedName])), [['0:1', 'SV6a-001', null], ['0:3', 'SV6a-003', null], ['0:14', 'SV6a-014', null], ['0:20', 'SV6a-020', null], ['1:2', 'SV4a-2', 'ピカチュウ'], ['1:7', 'SV-P-7', 'ピカチュウ'], ['2:4', 'sv01-004', 'Pikachu'], ['2:6', 'sv01-006', 'Raichu']]);
+  assert.deepEqual(selects, [['eq.tcgdex-ja', false], ['neq.tcgdex-ja', true], ['eq.pokemontcg', true]], 'only tcgdex-ja leaves the card out');
 });
 
 test('the shared lookup function gives the same answers the detail page expects', () => {
