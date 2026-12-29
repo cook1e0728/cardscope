@@ -410,6 +410,8 @@
     if(a>b)return win;
     // 兩邊都沒選過：編號只是系統補的身分，金額仍是較新那筆的。剛加入雲端的裝置，雲端沒填的金額用它的補上（補完時間不變，其他台拿到同一時間的也要跟著補）
     if(!a&&!b&&!pa&&!editionClash(win,lose))return{...win,...only(['printingId','region','seriesId',...((joined||win.updatedAt===lose.updatedAt)&&collectedQuantity(win)>0?[...(win.refJpy?[]:['refJpy','refDate']),...(win.cost?[]:['cost'])]:[])])};
+    // 待確認的記號是系統寫的，不是使用者的選擇：編號一樣清掉，金額留較新那筆的
+    if(!a&&!pb&&lose.printingAt===PRINTING_UNKNOWN){const {printingId,...rest}=win;return{...rest,printingAt:PRINTING_UNKNOWN};}
     if(b>a||!pa&&!editionClash(win,lose)){
       const {printingId,printingAt,region,seriesId,refJpy,refDate,cost,...rest}=win;
       return{...rest,...(b>a||!region?{}:{region}),...(b>a||!seriesId?{}:{seriesId}),...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};

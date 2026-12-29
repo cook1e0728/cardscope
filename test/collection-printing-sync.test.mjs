@@ -424,6 +424,20 @@ test('剛加入雲端的裝置有自動編號和金額：雲端沒填就補上�
   }
 });
 
+test('兩台的自動編號不同、雲端已是待確認：另一台還沒同步就填的金額要留著，不會變回舊金額', async () => {
+  for (const pulled of [true, false]) {
+    const W = world(), label = `先拉到待確認=${pulled}`;
+    let phone = W.device('old', storageOf([saved(US1, { refJpy: 500, cost: 50 }), 1])), pc = W.device('old', storageOf([saved(US2), 1])); await pc.start(await phone.start()); await pc.sync();
+    phone = phone.reload('new'); assert.equal(await phone.sync(), 'ok'); pc = pc.reload('new'); assert.equal(await pc.sync(), 'ok');
+    assert.deepEqual(pick(W.cloud(YGO), 'printingId', 'printingAt', 'refJpy'), { printingId: undefined, printingAt: new Date(1).toISOString(), refJpy: 500 }, `${label}：雲端是待確認`);
+    if (pulled) await phone.sync();
+    phone.edit(YGO, { refJpy: 5000, cost: 900 });
+    for (const d of [phone, pc, phone, pc]) assert.equal(await d.sync(), 'ok', label);
+    for (const row of [phone.meta[YGO], pc.meta[YGO], W.cloud(YGO)]) assert.deepEqual(pick(row, 'printingId', 'refJpy', 'cost'), { printingId: undefined, refJpy: 5000, cost: 900 }, label);
+    for (const d of [phone, pc]) { assert.deepEqual(d.lost(), [], label); assert.deepEqual(d.value(), [0, 0, 0], `${label}：待確認不計入總值`); }
+  }
+});
+
 // 從線上版升級：兩到三台都先跑線上版（271ae2f2，收藏程式和 #322 相同），用它自己的 touchMeta／同步產生資料：本機有編號、雲端沒有。
 // 上線後各台在不同時間重新載入，中間任意離線修改、自動補編號、確認或換印刷。最後一次使用者輸入要留著；只有遇到使用者選過的印刷才可以改成列出，而且一定要列出。
 test('從線上版升級（固定種子）：先後順序任意，最後填的資料不消失、不串價，最後一致', async () => {
@@ -489,7 +503,7 @@ test('從線上版升級（固定種子）：先後順序任意，最後填的�
     if (!last) continue;
     if (got.note !== last.note || got.quantity !== last.quantity) fail(`最後的張數或備註不見了 ${JSON.stringify(last)}`);
     if (got.refJpy === last.refJpy && got.cost === last.cost) continue;
-    if (!end.printingAt) fail(`最後填的 ${last.refJpy}/${last.cost} 被蓋掉，沒有人選過印刷`);
+    if (!(Date.parse(end.printingAt) > 1)) fail(`最後填的 ${last.refJpy}/${last.cost} 被蓋掉，沒有人選過印刷`); // 1 毫秒＝兩台自動編號矛盾的待確認記號，不是使用者選的
     if (last.refJpy && !devices.some(d => d.lost().some(([, ref, cost]) => ref === last.refJpy && cost === last.cost))) fail(`最後填的 ${last.refJpy}/${last.cost} 沒有沿用，也沒有列出`);
   }
   if (rounds >= 150) assert.equal(Object.keys(stats).length, 14, `操作種類都要跑到：${JSON.stringify(stats)}`);
