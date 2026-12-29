@@ -396,6 +396,10 @@ export function createAuthSyncController({
       status: 422,
       body: { error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步', code: 'SYNC_PRINTING_CONFLICT', ...(conflicts ? { conflicts } : {}) }
     });
+    // 沒宣告認得日版收錄的舊分頁（同瀏覽器的新分頁、舊備份都會給它 jp- 編號）會開成別張、把別版的金額寫進來：
+    // 讀寫只要碰到日版收錄就回「請重新載入」，它的本機收藏與未同步的修改都保留。沒有日版收錄的帳號不受影響。
+    const blocked = items => !jpReleases && Array.isArray(items) && items.some(item => !item?.deleted && CollectionStore.isJpRelease(item));
+    if (blocked(clean)) return printingConflict();
     try {
       if (action === 'delete') {
         await supabaseFetch(`/collection_sync?sync_key_hash=eq.${hash}`, {
@@ -418,9 +422,7 @@ export function createAuthSyncController({
       if (action === 'pull') {
         const rows = await supabaseFetch(`/collection_sync?sync_key_hash=eq.${hash}&select=items,revision,updated_at&limit=1`, { db: 'ip2' });
         const row = rows?.[0];
-        // 不認得 jp- 編號的舊分頁會開成別張、把金額改到別筆：不給資料，沿用既有的「請重新載入」暫停（本機收藏與未同步的修改都保留）。
-        // 只擋 pull 就夠：沒拉過最新版，push 的 revision 對不上，會先 409 再回來 pull。
-        if (!jpReleases && Array.isArray(row?.items) && row.items.some(item => !item?.deleted && /^jp-/.test(item?.printingId || ''))) return printingConflict();
+        if (blocked(row?.items)) return printingConflict();
         return {
           status: 200,
           body: {
@@ -454,6 +456,7 @@ export function createAuthSyncController({
           { db: 'ip2' }
         );
         const currentRow = Array.isArray(existingRows) ? existingRows[0] : null;
+        if (blocked(currentRow?.items)) return printingConflict();
         if (!currentRow || currentRow.revision !== revision) return conflict();
         const currentItems = Array.isArray(currentRow.items) ? currentRow.items : [];
         const nextById = new Map(clean.map(entry => [entry.id, entry]));

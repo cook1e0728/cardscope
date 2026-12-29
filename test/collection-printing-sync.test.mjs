@@ -29,6 +29,8 @@ const versions = {
   },
   old: { CS: loadStore(read('test/fixtures/collection-legacy/collection-store.js.txt')), code: read('test/fixtures/collection-legacy/ui-enhancements.js.txt') }
 };
+// 日版收錄開放時還開著的分頁：2026-12-29 的 main 7acc4202 原文
+versions.main = { CS: loadStore(read('test/fixtures/collection-before-jp-wall/collection-store.js.txt')), code: read('test/fixtures/collection-before-jp-wall/ui-enhancements.js.txt') };
 versions.rollback = { code: versions.old.code, CS: versions.new.CS };
 const scripts = Object.fromEntries(Object.entries(versions).map(([ver, { code }]) => [ver, new vm.Script(`let syncState=null;\n${code}\nif(typeof loadShopMain==='function')loadShopMain=async()=>{};`)]));
 
@@ -56,6 +58,8 @@ function world(cards = { [YGO]: ygoCard }) {
     }
   });
   W.cloud = id => structuredClone([...W.rows.values()][0]?.items.find(item => item.id === id));
+  // 同一份 storage＝同一個瀏覽器：一個分頁寫入，其他分頁各收到一個 storage 事件，deliver() 才送達（沒送就是凍結的分頁）
+  const queues = new Map(), notify = (storage, box, key) => { for (const [other, queue] of queues) if (other !== box && queue.storage === storage) queue.push(key); };
   W.device = (ver, storage = new Map()) => {
     const { CS } = versions[ver], get = key => JSON.parse(storage.get(key) || '{}'), watchlist = get('cardscope-watchlist'), meta = get('cardscope-watchlist-meta');
     const entries = () => CS.itemsFromLegacy([], watchlist, meta).filter(item => item.quantity > 0 || item.wish);
@@ -63,14 +67,14 @@ function world(cards = { [YGO]: ygoCard }) {
       CS, watchlist, watchlistMeta: meta, wall: [], status: [], e: String, t: (key, vars) => String(key).replace(/\{(\w+)\}/g, (all, name) => vars?.[name] ?? all), $: () => null, console, structuredClone,
       window: { crypto: globalThis.crypto }, crypto: globalThis.crypto, TextEncoder, Uint8Array, btoa, URLSearchParams, AbortController,
       location: { origin: 'https://x.test', pathname: '/', search: '', hash: '' }, history: { replaceState() {} }, navigator: { onLine: true },
-      localStorage: { removeItem: key => storage.delete(key) }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      localStorage: { removeItem: key => { storage.delete(key); notify(storage, box, key); } }, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
       document: { addEventListener() {}, visibilityState: 'visible', querySelector: () => null },
-      uiLocal: { get: (key, fallback) => storage.get(key) || fallback, set: (key, value) => { storage.set(key, value); return true; } },
-      setTimeout: () => 1, clearTimeout() {}, Date: class extends Date { constructor(...args) { args.length ? super(...args) : super(W.clock); } static now() { return W.clock; } },
+      uiLocal: { get: (key, fallback) => storage.get(key) || fallback, set: (key, value) => { if (W.full?.(key)) return false; storage.set(key, value); notify(storage, box, key); return true; } },
+      setTimeout: fn => { if (String(fn).includes('restoreHeld')) box.later = fn; return 1; }, clearTimeout() {}, Date: class extends Date { constructor(...args) { args.length ? super(...args) : super(W.clock); } static now() { return W.clock; } },
       fetch: async (url, { body } = {}) => {
         const [path, query] = String(url).split('?'), [, api, action, id] = path.split('/').map(decodeURIComponent);
         if (api === 'api' && action === 'sync') { const res = await controller.handleSync({ action: id, jpReleases: !box.beforeReleases && query === 'jpwall=1', readBody: async () => JSON.parse(body) }); W.log.push(`${id}:${res.status}`); return { status: res.status, ok: res.status < 300, json: async () => structuredClone(res.body) }; }
-        if (action === 'cards') { const card = W.cards[id]; return { ok: !!card, status: card ? 200 : 404, json: async () => ({ data: structuredClone(card) }) }; }
+        if (action === 'cards') { const card = query?.startsWith('jpwall=1') && W.released?.[id] || W.cards[id]; return { ok: !!card, status: card ? 200 : 404, json: async () => ({ data: structuredClone(card) }) }; }
         return { ok: true, status: 200, json: async () => ({ data: { cards: [], meta: { exchangeRates: { rates: { JPY: 0.2 } } } } }) };
       },
       SYNC_CHEVRON: '', refreshGrid() {}, collectionStatus: text => box.status.push(text), confirm: () => true, renderCollectionExtras() {}, loadSeriesTotals: async () => {}, refreshCollectionValue() {}, recordValueHistory() {}, rerenderCollection() {},
@@ -82,16 +86,19 @@ function world(cards = { [YGO]: ygoCard }) {
       readUiObject: get, activeDetailViewingRegion: '', activeDetailCardId: '', activeBrowseRegion: () => '', inCollectionView: () => true, watchQuantity: id => watchlist[id] || 0, isWish: id => meta[id]?.wish === true,
       collectionItems: () => entries().filter(item => item.quantity > 0), collectionEntries: entries
     });
+    queues.set(box, Object.assign([], { storage }));
     scripts[ver].runInContext(box);
     const run = code => vm.runInContext(code, box), settle = async () => { for (let i = 0; i < 12; i++) await new Promise(setImmediate); };
     return {
-      ver, box, watchlist, meta, run, settle,
+      ver, box, watchlist, meta, run, settle, storage,
+      deliver() { const queue = queues.get(box); for (const key of queue.splice(0)) run(`reloadCollectionFromStorage({key:${JSON.stringify(key)}})`); box.later?.(); box.later = null; },
+      close() { queues.delete(box); },
       async start(code = '') { await run(`startSync(${JSON.stringify(code)})`); await settle(); return run('syncState.code'); },
       async sync() { W.clock += 1000; await run('syncNow()'); while (run('syncUi.busy')) await settle(); await settle(); return run('syncUi.status'); },
       edit(id, fields) { W.clock += 1000; Object.assign(meta[id], fields); run(`touchMeta(${JSON.stringify(id)});persistCollection()`); },
       switchTo(p) { W.clock += 1000; box.picked = { ...ygoCard, __printing: p }; return run(`switchCollectionPrinting('${YGO}',picked)`); },
       confirm(pid) { W.clock += 1000; return run(`confirmCollectionPrinting('${YGO}','${pid}')`); },
-      async restore(text, replace) { W.clock += 1000; const parsed = CS.parseImport(text); assert.ok(!parsed.error, parsed.error); box.collectionUi.pending = { parsed, fileName: 'backup', replace, conflictChoices: Object.fromEntries(parsed.items.map(item => [item.id, 'incoming'])) }; await run('confirmCollectionImport()'); await settle(); },
+      async restore(text, replace) { W.clock += 1000; const parsed = CS.parseImport(text); assert.ok(!parsed.error, parsed.error); box.collectionUi.pending = { parsed, fileName: 'backup', replace, conflictChoices: Object.fromEntries(parsed.items.map(item => [item.id, 'incoming'])) }; await run("typeof confirmCollectionImport==='function'?confirmCollectionImport():commitItems(CS.planImport(collectionEntries(),collectionUi.pending.parsed.items,collectionUi.pending.replace).items)"); await settle(); },
       reload(next) { W.clock += 1000; return W.device(next || ver, storage); },
       lost: () => Object.values(get('cardscope-lost-prices')).map(row => [row.printingId, row.refJpy, row.cost]),
       value: () => { const v = run("collectionValuation('')"); return [v.counted, v.mine.jpy, v.cost.total]; }
@@ -524,4 +531,201 @@ test('雲端有日版收錄（jp-）的收藏：還沒重新載入的舊分頁�
   const again = b.reload('new'); assert.equal(await again.sync(), 'ok');
   assert.deepEqual(pick(again.meta[YGO], 'printingId', 'refJpy', 'cost'), { printingId: JP2.id, refJpy: 7777, cost: 444 });
   assert.equal(await a.sync(), 'ok'); assert.equal(W.cloud(YGO).printingId, JP2.id);
+});
+
+// ── 日版收錄：新舊分頁混用（同一個瀏覽器、別台裝置、備份、退回）。組合表見 docs/JP_WALL_ROLLOUT.md，每格寫的測試名稱就是這裡的名稱 ──
+const SPECIAL = { ...printing('jp-4001.100.3.ALIN-JP001.SE.SPECIAL_RED_Ver.', 'JP', 'yugioh-jp-100', 'ALIN-JP001'), rarity: 'SE', metadata: { release: { pack: 'P', version: 'SPECIAL RED Ver.' } } };
+const releasedCard = { ...ygoCard, jpWall: 'ready', printings: [SPECIAL, { ...JP1, metadata: { release: { pack: 'P', was: { seriesId: 'jp-series', rarity: 'Ultra Rare' } } } }, US1, US2] };
+const MONEY = { refJpy: 7777, cost: 444 }, money = row => pick(row, 'printingId', 'refJpy', 'cost'), B_ROW = { printingId: SPECIAL.id, ...MONEY };
+const OLD_TABS = ['main', 'old'];
+// 舊分頁先開著，新分頁再打開；W.released 有東西代表伺服器已開啟
+function browserWith(oldVer, storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1]), W = world()) {
+  const old = W.device(oldVer, storage); W.released = { [YGO]: releasedCard };
+  const tab = W.device('new', storage);
+  const own = () => { assert.equal(tab.switchTo(SPECIAL), true); tab.edit(YGO, MONEY); };
+  return { W, old, tab, storage, own };
+}
+
+test('同瀏覽器舊分頁：看得到有這張卡，但看不到特別版的金額；在舊分頁填的價不會寫進特別版，新分頁列出沒沿用的金額', () => {
+  for (const ver of OLD_TABS) {
+    const { old, tab, own } = browserWith(ver); own(); old.deliver();
+    assert.deepEqual(money(old.meta[YGO]), { printingId: SPECIAL.id, refJpy: undefined, cost: undefined }, `${ver}：舊分頁不顯示金額`);
+    assert.equal(old.watchlist[YGO], 1);
+    old.edit(YGO, { refJpy: 3333, cost: 55, note: '舊分頁的備註' }); tab.deliver();
+    for (const [step, now] of [['新分頁', tab], ['重新載入', tab.reload('new')], ['舊分頁自己重新載入', old.reload('new')]]) {
+      assert.deepEqual(money(now.meta[YGO]), B_ROW, `${ver} ${step}`);
+      assert.equal(now.meta[YGO].note, '舊分頁的備註', `${ver} ${step}：不是版本與金額的修改照收`);
+      assert.deepEqual(now.lost(), [[SPECIAL.id, 3333, 55]], `${ver} ${step}：舊分頁填的金額列給玩家看`);
+    }
+  }
+});
+
+test('同瀏覽器舊分頁：在舊分頁改選別的印刷、移除、整包取代、或凍結後才存檔，特別版和金額都還在', async () => {
+  for (const ver of OLD_TABS) for (const how of ['pick', 'remove', 'replace', 'frozen']) {
+    const { old, tab, own, W } = browserWith(ver), label = `${ver} ${how}`; own();
+    if (how !== 'frozen') old.deliver();
+    if (how === 'pick') { Object.assign(old.meta[YGO], { printingId: US2.id, region: 'US', seriesId: 'us-series', printingAt: new Date(W.clock + 5000).toISOString(), refJpy: 3333 }); old.run('persistCollection()'); }
+    if (how === 'remove') old.run(`delete watchlist['${YGO}'];touchMeta('${YGO}');persistCollection()`);
+    if (how === 'replace') await old.restore(csv(1, 3333, 9, '備份', US2), true);
+    if (how === 'frozen') old.edit(YGO, { note: '沒收到通知' });
+    tab.deliver();
+    for (const now of [tab, tab.reload('new')]) { assert.deepEqual(money(now.meta[YGO]), B_ROW, label); assert.ok(now.watchlist[YGO] >= 1, label); }
+    if (how === 'pick' || how === 'replace') assert.ok(tab.lost().some(row => row[1] === 3333), `${label}：舊分頁選的版本與金額列出來`);
+  }
+});
+
+test('同瀏覽器舊分頁：第一次開啟同步、已在同步，碰到特別版都先暫停（422）；雲端沒有寫進錯價，舊分頁的修改留著', async () => {
+  for (const ver of OLD_TABS) for (const synced of [false, true]) {
+    const { old, tab, own, W } = browserWith(ver), label = `${ver} 已同步=${synced}`;
+    if (synced) { await old.start(); assert.equal(await old.sync(), 'ok', `${label}：還沒有特別版時照常同步`); }
+    own(); old.deliver(); old.edit(YGO, { refJpy: 3333, note: '舊分頁的備註' });
+    if (synced) { const status = await old.sync(); if (ver === 'main') assert.notEqual(status, 'ok', label); } else await old.run("startSync('')");
+    // 更舊的前端（#335 之前）送出時不帶編號，寫上去的只是「版本未確認」的一筆；現行舊前端帶得出編號，一定要擋
+    if (ver === 'main') { assert.ok(W.log.includes('push:422'), `${label} ${W.log}`); if (!synced) assert.equal(old.run('syncState'), null, `${label}：沒有開啟`); }
+    assert.ok([undefined, US1.id].includes(W.cloud(YGO)?.printingId), `${label}：雲端沒有舊分頁寫的特別版`);
+    assert.equal(old.meta[YGO].note, '舊分頁的備註'); if (synced && ver === 'main') assert.equal(old.run('syncState.dirty'), true);
+    // 重新載入成新版：接著同步，特別版和正確金額上雲端
+    old.close(); tab.close(); const now = old.reload('new'); if (now.run('syncState')) { assert.equal(await now.sync(), 'ok'); assert.deepEqual(money(W.cloud(YGO)), B_ROW, label); }
+    assert.deepEqual(money(now.meta[YGO]), B_ROW, label); assert.equal(now.meta[YGO].note, '舊分頁的備註', label);
+  }
+});
+
+test('別台裝置的舊分頁：雲端有特別版時，拉、寫、刪都先暫停；重新載入後備註併進來，特別版的金額不變', async () => {
+  for (const ver of OLD_TABS) for (const how of ['note', 'price', 'remove']) {
+    const W = world(), a = W.device('new', storageOf([legacy({ refJpy: 100, cost: 1 }), 1])), b = W.device(ver);
+    await b.start(await a.start()); assert.equal(await b.sync(), 'ok');
+    W.released = { [YGO]: releasedCard }; a.switchTo(SPECIAL); a.edit(YGO, MONEY); assert.equal(await a.sync(), 'ok');
+    const before = JSON.stringify(W.cloud(YGO)), label = `${ver} ${how}`;
+    if (how === 'remove') b.run(`delete watchlist['${YGO}'];touchMeta('${YGO}');persistCollection()`); else b.edit(YGO, how === 'note' ? { note: '別台的備註' } : { refJpy: 3333 });
+    assert.notEqual(await b.sync(), 'ok', label); assert.equal(JSON.stringify(W.cloud(YGO)), before, `${label}：雲端一個字都沒變`);
+    if (how === 'note') assert.equal(b.meta[YGO].note, '別台的備註'); if (how === 'price') assert.equal(b.meta[YGO].refJpy, 3333);
+    const again = b.reload('new'); assert.equal(await again.sync(), 'ok', label); await a.sync();
+    if (how === 'remove') { assert.equal(W.cloud(YGO).deleted, true, `${label}：玩家在別台按的移除，重新載入後照常生效`); continue; }
+    for (const row of [again.meta[YGO], a.meta[YGO], W.cloud(YGO)]) assert.deepEqual(money(row), B_ROW, label);
+    if (how === 'note') assert.equal(W.cloud(YGO).note, '別台的備註');
+  }
+});
+
+test('伺服器守門：沒帶標記的寫入，內容或雲端有特別版就 422；一般卡、一般刪除、別的遊戲剛好叫 jp-5 的編號照常；帶標記的不擋', async () => {
+  const at = n => new Date(Date.UTC(2026, 11, 29, 0, 0, n)).toISOString(), code = 'A'.repeat(28);
+  const row = (id, extra = {}) => ({ id, quantity: 1, game: 'yugioh', updatedAt: at(1), ...extra }), special = row(YGO, { ...B_ROW, region: 'JP', printingAt: at(1) });
+  const poke = row('pokemon-1', { game: 'pokemon', printingId: 'jp-5' }), other = row('yugioh-other', { printingId: US1.id }), gone = { id: YGO, deleted: true, updatedAt: at(2) };
+  const cases = [ // 雲端原有, 舊分頁送出, 預期
+    [null, [other], 200], [null, [poke], 200], [null, [{ ...poke, printingId: SPECIAL.id }], 200], [null, [{ ...other, printingId: 'jp-5' }], 200], [null, [special], 422], [null, [other, special], 422], [null, [gone], 200],
+    [[other], [{ ...other, note: 'x', updatedAt: at(3) }], 200], [[other], [{ id: other.id, deleted: true, updatedAt: at(3) }], 200], [[poke], [{ ...poke, note: 'x', updatedAt: at(3) }], 200],
+    [[other], [other, special], 422], [[special], [gone], 422], [[special], [{ ...special, refJpy: 3333, updatedAt: at(3) }], 422], [[special], [row(YGO, { printingId: US1.id, printingAt: at(3), updatedAt: at(3) })], 422],
+    [[special, other], [{ ...other, note: 'x', updatedAt: at(3) }], 422], [[gone], [other], 200]
+  ];
+  for (const [cloud, items, expected] of cases) for (const jpReleases of [false, true]) {
+    let stored = cloud && { items: cloud, revision: 1 }, writes = 0;
+    const { handleSync } = createAuthSyncController({
+      getEnv: () => ({ SUPABASE2_URL: 'https://ip2.example.test', SUPABASE2_SERVICE_KEY: 'test' }), now: () => Date.parse(at(9)),
+      supabaseFetch: async (path, { method = 'GET', body } = {}) => { if (method === 'GET') return stored ? [structuredClone(stored)] : []; writes++; stored = { ...stored, ...JSON.parse(body) }; return method === 'PATCH' ? [{ revision: stored.revision }] : []; }
+    });
+    const label = JSON.stringify([cloud?.map(x => x.printingId || x.deleted), items.map(x => x.printingId || x.deleted), jpReleases]);
+    const pushed = await handleSync({ action: 'push', jpReleases, readBody: async () => ({ code, items, revision: cloud ? 1 : 0 }) });
+    if (!jpReleases) { assert.equal(pushed.status, expected, label); if (expected === 422) { assert.equal(writes, 0, label); assert.equal(pushed.body.code, 'SYNC_PRINTING_CONFLICT'); } }
+    else if (!(cloud && items.length < cloud.length)) assert.equal(pushed.status, 200, label);
+    if (cloud) { const pulled = await handleSync({ action: 'pull', jpReleases, readBody: async () => ({ code }) }), live = (stored.items || []).some(x => x.printingId === SPECIAL.id); assert.equal(pulled.status, !jpReleases && live ? 422 : 200, label); }
+  }
+});
+
+test('含特別版的新備份：舊前端整份拒收、收藏不動；新版讀得回；沒有特別版的備份維持舊格式', () => {
+  const now = versions.new.CS, item = { id: YGO, quantity: 1, game: 'yugioh', region: 'JP', seriesId: 'yugioh-jp-100', ...B_ROW }, plainItem = { id: 'pokemon-1', quantity: 2, game: 'pokemon' };
+  const header = /const header=\[(items\.some\(CS\.isJpRelease\)\?'([^']+)':'([^']+)')/.exec(ui); assert.ok(header, 'CSV 匯出依有沒有特別版換欄名');
+  const csvOf = name => `"${name}","數量","遊戲","印刷編號","購入成本","我的參考價（日圓）"\r\n"${YGO}","1","yugioh","${SPECIAL.id}","444","7777"\r\n"pokemon-1","2","pokemon","","",""`;
+  const files = { JSON: JSON.stringify(now.exportBackup([item, plainItem])), CSV: csvOf(header[2]) };
+  for (const [kind, text] of Object.entries(files)) {
+    for (const ver of OLD_TABS) assert.ok(versions[ver].CS.parseImport(text).error, `${ver} ${kind} 要整份拒收`);
+    const back = now.parseImport(text); assert.equal(back.items.length, 2, kind); assert.deepEqual(money(back.items[0]), B_ROW, kind); assert.equal(back.lost, undefined);
+  }
+  assert.equal(now.exportBackup([plainItem]).version, 2); assert.equal(header[3], '卡片 ID');
+  assert.equal(versions.main.CS.parseImport(JSON.stringify(now.exportBackup([plainItem]))).items.length, 1, '一般備份舊前端照常讀');
+});
+
+test('舊分頁匯出的備份（舊格式卻有特別版）：版本照收，在舊分頁填的金額不掛上去，另外列出', async () => {
+  const { old, tab, own } = browserWith('main'); own(); old.deliver(); old.edit(YGO, { refJpy: 3333 });
+  const file = JSON.stringify(versions.main.CS.exportBackup(old.run('collectionEntries()')));
+  for (const text of [file, csv(1, 3333, 55, '', SPECIAL)]) {
+    const other = world(), fresh = other.device('new'); await fresh.restore(text, false);
+    assert.deepEqual(money(fresh.meta[YGO]), { printingId: SPECIAL.id, refJpy: undefined, cost: undefined }); assert.equal(fresh.lost()[0][1], 3333);
+    const stale = other.device('main'); await stale.restore(text, false); const reopened = stale.reload('new');
+    assert.equal(reopened.meta[YGO].refJpy, undefined, '舊分頁匯入的也一樣，重新載入後不沿用'); assert.equal(reopened.lost()[0][1], 3333);
+  }
+  tab.deliver(); await tab.restore(file, false); assert.deepEqual(money(tab.meta[YGO]), B_ROW, '匯回原本的瀏覽器也不蓋掉正確金額');
+});
+
+test('存到一半空間滿了：三個鍵不管停在哪一個，重新載入後特別版的金額都在', () => {
+  for (const stop of ['cardscope-jp-releases', 'cardscope-watchlist', 'cardscope-watchlist-meta']) {
+    const W = world(), storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1]), tab = W.device('new', storage); W.released = { [YGO]: releasedCard };
+    tab.switchTo(SPECIAL); tab.edit(YGO, MONEY); W.full = key => key === stop; tab.edit(YGO, { note: '存不進去' }); W.full = null;
+    assert.deepEqual(money(tab.reload('new').meta[YGO]), B_ROW, stop);
+    W.full = key => key === stop; tab.switchTo(US1); W.full = null; const now = tab.reload('new').meta[YGO];
+    assert.ok(now.printingId === SPECIAL.id ? now.refJpy === 7777 : now.printingId === US1.id && !now.refJpy, `${stop}：不是原本那一版加原金額，就是新版本加空白`);
+  }
+});
+
+test('兩個新分頁：改版本、改價、移除都跟得上，不會誤列成衝突；換回一般印刷後不留獨立那一份', () => {
+  const { tab, own, W, storage } = browserWith('main'), second = W.device('new', storage); own(); second.deliver();
+  assert.deepEqual(money(second.meta[YGO]), B_ROW); assert.deepEqual(second.lost(), []);
+  second.edit(YGO, { refJpy: 8888 }); tab.deliver(); assert.equal(tab.meta[YGO].refJpy, 8888);
+  tab.switchTo(US1); tab.edit(YGO, { refJpy: 500 }); second.deliver(); assert.deepEqual(money(second.meta[YGO]), { printingId: US1.id, refJpy: 500, cost: undefined });
+  assert.equal(storage.has('cardscope-jp-releases'), false); assert.deepEqual(second.lost(), []);
+  second.switchTo(SPECIAL); second.edit(YGO, MONEY); tab.deliver();
+  tab.run(`delete watchlist['${YGO}'];touchMeta('${YGO}');persistCollection()`); second.deliver();
+  assert.equal(second.watchlist[YGO], undefined, '新分頁移除就是移除'); assert.equal(tab.reload('new').watchlist[YGO], undefined);
+});
+
+test('舊分頁改別張卡時會把特別版一起記成剛改過：重新載入後時間還原，不會蓋掉另一台後來改的金額', async () => {
+  const other = 'yugioh-other', W = world(), storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1], [{ id: other, game: 'yugioh', region: 'US', numberChecked: true, printingChecked: true, v: 1 }, 1]);
+  const old = W.device('main', storage), code = await old.start(); W.released = { [YGO]: releasedCard };
+  const tab = W.device('new', storage), phone = W.device('new'); tab.switchTo(SPECIAL); tab.edit(YGO, MONEY); assert.equal(await tab.sync(), 'ok'); await phone.start(code); await phone.sync();
+  phone.edit(YGO, { refJpy: 9999 }); assert.equal(await phone.sync(), 'ok');
+  old.deliver(); old.edit(other, { note: '只改了這張' }); old.close(); tab.close();
+  const now = old.reload('new'); assert.equal(await now.sync(), 'ok'); await phone.sync();
+  for (const row of [now.meta[YGO], phone.meta[YGO], W.cloud(YGO)]) assert.equal(row.refJpy, 9999);
+  assert.equal(W.cloud(other).note, '只改了這張');
+});
+
+test('離線殼又給了舊程式：打開看不到金額也改不到特別版；回到新版後金額都在，先前的備註也在', () => {
+  for (const ver of OLD_TABS) {
+    const { tab, own, storage, W } = browserWith(ver); own(); tab.close();
+    const shell = W.device(ver, storage); assert.equal(shell.meta[YGO].refJpy, undefined); shell.edit(YGO, { refJpy: 3333, note: '離線時寫的' });
+    const now = W.device('new', storage); assert.deepEqual(money(now.meta[YGO]), B_ROW, ver); assert.equal(now.meta[YGO].note, '離線時寫的');
+  }
+});
+
+test('退回相容版（開關關）再打開：特別版、金額、同步都不變，舊分頁照樣先暫停', async () => {
+  const W = world(), storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1]), old = W.device('main', storage), code = await old.start(); W.released = { [YGO]: releasedCard };
+  const tab = W.device('new', storage); tab.switchTo(SPECIAL); tab.edit(YGO, MONEY); assert.equal(await tab.sync(), 'ok');
+  W.released = null; tab.close(); const off = tab.reload('new'); assert.deepEqual(money(off.meta[YGO]), B_ROW); await off.run('resolveCollection()');
+  assert.deepEqual(money(off.meta[YGO]), B_ROW, '查不到這次收錄也照原樣留著'); off.edit(YGO, { note: '退回期間寫的' }); assert.equal(await off.sync(), 'ok');
+  assert.notEqual(await old.sync(), 'ok', '開關關著，舊分頁還是不能動到它'); assert.deepEqual(money(W.cloud(YGO)), B_ROW);
+  const phone = W.device('new'); await phone.start(code); await phone.sync(); assert.deepEqual(money(phone.meta[YGO]), B_ROW);
+  W.released = { [YGO]: releasedCard }; const on = off.reload('new'); assert.equal(await on.sync(), 'ok'); assert.deepEqual(money(on.meta[YGO]), B_ROW); assert.equal(on.meta[YGO].note, '退回期間寫的');
+});
+
+test('隨機交錯（固定種子）：同瀏覽器新舊分頁、別台新舊裝置、備份任意操作，特別版只會帶新分頁替它填的金額，卡不會不見', async () => {
+  for (let seed = 1; seed <= Number(process.env.JP_WALL_SEEDS || 250); seed++) {
+    let state = seed * 7919; const rnd = n => (state = (state * 48271) % 2147483647) % n, trace = [];
+    const { W, old, tab, storage } = browserWith(OLD_TABS[seed % 2]), stale = W.device(OLD_TABS[(seed >> 1) % 2]), phone = W.device('new');
+    const good = new Set(['undefined|undefined']), all = [old, tab, stale, phone]; let n = 0, removed = false, tabNow = tab;
+    const code = seed % 3 ? await tab.start() : ''; if (code) { await stale.start(code); await phone.start(code); }
+    const check = () => { for (const [who, row] of [['tab', tabNow.meta[YGO]], ['phone', phone.meta[YGO]], ['cloud', W.cloud(YGO)], ['重新載入', JSON.parse(storage.get('cardscope-jp-releases') || '{}')[YGO]?.meta]]) if (row?.printingId === SPECIAL.id) assert.ok(good.has(`${row.refJpy}|${row.cost}`), `seed ${seed} ${who} ${row.refJpy}|${row.cost}\n${trace.join('\n')}`); };
+    for (let step = 0; step < 14; step++) {
+      const op = rnd(9), modern = rnd(2) ? tabNow : phone, legacyTab = rnd(2) ? old : stale; trace.push(`${step} op${op} ${modern === phone ? 'phone' : 'tab'}/${legacyTab === old ? 'old' : 'stale'}`);
+      if (op === 0 && modern.meta[YGO]) { modern.switchTo(SPECIAL); const row = { refJpy: 7000 + ++n, cost: 400 + n }; good.add(`${row.refJpy}|${row.cost}`); modern.edit(YGO, row); }
+      if (op === 1 && legacyTab.meta[YGO]) legacyTab.edit(YGO, { refJpy: 3000 + ++n, cost: 50 });
+      if (op === 2 && legacyTab.meta[YGO]) legacyTab.edit(YGO, { note: `舊 ${++n}` });
+      if (op === 3) await legacyTab.sync().catch(() => {});
+      if (op === 4 && code) await modern.sync();
+      if (op === 5) { old.deliver(); tabNow.deliver(); }
+      if (op === 6) { tabNow.close(); tabNow = W.device('new', storage); }
+      if (op === 7 && legacyTab.meta[YGO]) await legacyTab.restore(csv(1, 3000 + ++n, 60, '備份', rnd(2) ? US2 : null), rnd(2) === 1);
+      if (op === 8 && modern.meta[YGO]?.printingId === SPECIAL.id) modern.edit(YGO, { note: `新 ${++n}` });
+      check();
+    }
+    tabNow.close(); old.close(); const last = W.device('new', storage); if (code) { await last.sync(); await phone.sync(); await last.sync(); tabNow = last; check(); assert.deepEqual(money(last.meta[YGO]), money(phone.meta[YGO]), `seed ${seed} 最後一致\n${trace.join('\n')}`); }
+    assert.equal(last.watchlist[YGO] >= 1, true, `seed ${seed} 卡不見了\n${trace.join('\n')}`);
+  }
 });

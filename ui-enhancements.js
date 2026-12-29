@@ -535,7 +535,7 @@ function cardSnapshot(card,key,preferredRegion='',allowDetail=true,shown=null){
 // 遊戲王的 8 位數字是卡片密碼，不是印在卡上的卡號，收藏不顯示。
 function printedNumber(gameId,raw){return gameId==='yugioh'&&/^\d+$/.test(String(raw??'').trim())?'':raw||''}
 // 日版卡牆把舊印刷換成收錄：沒有編號的舊收藏要和換之前的印刷比（release.was）；後來補進來的收錄舊站沒有，不參加，免得只剩一筆時指到別張。
-const releaseOf=p=>p?.metadata?.release||null,isJpReleaseId=id=>/^jp-/.test(String(id??''));
+const releaseOf=p=>p?.metadata?.release||null,isJpReleaseId=id=>/^jp-\d+\.\d+\.\d+\./.test(String(id??''));
 function ygoPrintingBefore(p,meta){
   const release=releaseOf(p);if(!release||release.unconfirmed||release.unavailable||/^yugioh-jp-/.test(meta.seriesId||''))return p;
   return release.was?{region:p.region,...release.was}:null;
@@ -587,7 +587,35 @@ function heldReleaseLabel({meta,saved}){
 }
 const heldReleaseText=(key,held)=>watchQuantity(key)?t('你收藏的是：{version}',{version:heldReleaseLabel(held)}):t('你的願望單裡是：{version}',{version:heldReleaseLabel(held)});
 function persistCollection(){if(typeof stampSync==='function')stampSync();return writeCollection()}
-function writeCollection(){if(typeof keepPicked==='function')keepPicked();return[uiLocal.set('cardscope-watchlist',JSON.stringify(watchlist)),uiLocal.set('cardscope-watchlist-meta',JSON.stringify(watchlistMeta))].every(Boolean)}
+// 日版收錄的收藏另存一份舊前端不認得的鍵，連同當時的同步紀錄；原本的鍵只留版本、不放金額。還開著的舊分頁會把別版的價格寫進這一筆、或整包存檔蓋掉它，讀回時一律以這一份為準。
+const HELD_KEY='cardscope-jp-releases',PRICE_FIELDS=['refJpy','refDate','cost'],HELD_FIELDS=['printingId','printingAt','region','seriesId','rarity','version','image','officialCardNumber','notPrinted','numberChecked','printingChecked','printingUnconfirmed','printingChoices','picked',...PRICE_FIELDS];
+const readHeld=()=>{try{return JSON.parse(uiLocal.get(HELD_KEY,'{}'))||{}}catch{return{}}},withoutFields=(row,fields)=>Object.fromEntries(Object.entries(row).filter(([key])=>!fields.includes(key)));
+function writeCollection(){
+  if(typeof keepPicked==='function')keepPicked();
+  const held={},metas={...watchlistMeta},before=readHeld();
+  for(const [id,meta] of Object.entries(watchlistMeta))if(CS?.isJpRelease(meta)){held[id]={q:watchQuantity(id),meta,rec:syncState?.records[id]};metas[id]=withoutFields(meta,['picked',...PRICE_FIELDS])}
+  // 先存這一份再改原本的鍵，最後才拿掉不用的：存到一半失敗也不會少了金額
+  const any=Object.keys(held).length>0;
+  if(any&&!uiLocal.set(HELD_KEY,JSON.stringify({...before,...held})))return false;
+  if(![uiLocal.set('cardscope-watchlist',JSON.stringify(watchlist)),uiLocal.set('cardscope-watchlist-meta',JSON.stringify(metas))].every(Boolean))return false;
+  if(Object.keys(before).some(id=>!held[id])){if(any)uiLocal.set(HELD_KEY,JSON.stringify(held));else try{localStorage.removeItem(HELD_KEY)}catch{}}
+  return true;
+}
+// 把獨立的那一份疊回剛讀進來的收藏。舊分頁移除的卡會回來（分不出是玩家移除還是被舊資料蓋掉，寧可留著）；回傳舊分頁寫進來、沒有沿用的版本與金額。
+function restoreHeld(list,metas){
+  const held=readHeld(),lost=[],priced=meta=>meta.refJpy>0||meta.cost>0;
+  for(const [id,saved] of Object.entries(held)){
+    if(!CS?.isJpRelease(saved?.meta))continue;
+    const theirs=metas[id];
+    if(saved.q>0&&!(Number(list[id])>0))list[id]=saved.q;
+    if(theirs&&(priced(theirs)||theirs.printingId&&theirs.printingId!==saved.meta.printingId))lost.push({...theirs,id});
+    metas[id]=theirs?{...withoutFields(theirs,HELD_FIELDS),...Object.fromEntries(HELD_FIELDS.filter(key=>key in saved.meta).map(key=>[key,saved.meta[key]]))}:{...saved.meta};
+  }
+  // 沒有獨立那一份的日版收錄，只會是舊分頁匯入的：金額可能是看著別版填的，不沿用
+  for(const [id,meta] of Object.entries(metas))if(!held[id]&&CS?.isJpRelease(meta)&&priced(meta)){lost.push({...meta,id});metas[id]=withoutFields(meta,['picked',...PRICE_FIELDS])}
+  return lost;
+}
+const heldLost=restoreHeld(watchlist,watchlistMeta);
 // 舊 ☆ 清單只在第一次載入時搬成數量 1（已有數量的不變）。舊鍵原封不動留作備份；數量寫入成功才記下已搬移，失敗下次載入再搬，不會遺失。
 function migrateLegacyFavorites(){
   if(!CS||uiLocal.get('cardscope-collection-unified','')==='1')return;
@@ -1291,7 +1319,7 @@ function renderWatchlistSummary(){
 function csvCell(value){let text=String(value??'');if(/^[\s]*[=+@-]/.test(text))text="'"+text;return `"${text.replace(/"/g,'""')}"`}
 function downloadWatchlistCsv(){
   const items=typeof collectionEntries==='function'?collectionEntries():collectionItems();if(!items.length)return;
-  const header=['卡片 ID','名稱','原名','官方卡號','稀有度','數量','已驗證價格幣別','已驗證單價','已驗證小計','品況','版本','備註','作品層 ID','系列 ID','遊戲','地區','印刷編號','願望單','可換張數','購入成本','我的參考價（日圓）','我的參考價日期'];
+  const header=[items.some(CS.isJpRelease)?'卡片 ID（含日版收錄）':'卡片 ID','名稱','原名','官方卡號','稀有度','數量','已驗證價格幣別','已驗證單價','已驗證小計','品況','版本','備註','作品層 ID','系列 ID','遊戲','地區','印刷編號','願望單','可換張數','購入成本','我的參考價（日圓）','我的參考價日期'];
   const rows=items.map(item=>{const id=item.id,quantity=item.quantity||0,card=cardForWatch(id),price=card&&!card.__watchlistSnapshot&&priceFor(card),amount=price&&Number(price.price),valid=Number.isFinite(amount)&&price.currency,known=card&&(!card.__watchlistSnapshot||card.v);return[id,known?name(card):'卡片資料待載入',known?original(card):'',known?(card.__watchlistSnapshot?card.officialCardNumber:cardNumberLabel(card)):'',known?(card.__watchlistSnapshot?card.rarity:cardRarityLabel(card)):'',quantity,valid?price.currency:'',valid?amount:'',valid?amount*quantity:'',CS.CONDITIONS.find(([key])=>key===item.condition)?.[1]||'',item.finish,item.note,item.canonicalId,item.seriesId||'',item.game||'',item.region||'',item.printingId||'',item.wish?'是':'',item.trade||'',item.cost||'',item.refJpy||'',item.refDate||''].map(csvCell).join(',')});
   downloadFile('cardscope-watchlist.csv','text/csv;charset=utf-8',`\uFEFF${[header.map(csvCell).join(','),...rows].join('\r\n')}`);
 }
@@ -2454,7 +2482,7 @@ openCard=async function(id,options={}){
   else{box.removeAttribute('aria-busy');const found=detailPreviewRow(id),print=found&&cardGameId(found)==='yugioh'?printingFor(found.printings||[],options):null,row=print?{...found,__printing:print}:options.printingId&&(/^jp-/.test(options.printingId)||found?.printings?.some(p=>p.metadata?.release))?null:found,pu=row?(cardImageSourceCandidates(row,wallPrinting(row))[0]||image(row)):'';syncModalBgArt(pu);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
   try{
     // 手機網路偶爾斷一下：卡片資料讀不到（連不上或回應不是 JSON）就隔一下再試一次；兩次都失敗才算連線失敗
-    const getCard=()=>fetch('/api/cards/'+encodeURIComponent(id)+'?jpwall=1&open=1').then(response=>response.json().then(body=>[response,body]));
+    const fromRelease=isJpReleaseId(options.printingId)||(detailPreviewRow(id)?.printings||[]).some(releaseOf),getCard=()=>fetchCard('/api/cards/'+encodeURIComponent(id)+'?jpwall=1&open=1',fromRelease);
     const [cr,cb]=await getCard().catch(()=>stale()?[]:new Promise(resolve=>setTimeout(resolve,800)).then(getCard)).catch(error=>{error.network=true;throw error});
     if(stale())return;
     if(!cr.ok)throw Error(cb.error);
@@ -3156,11 +3184,21 @@ function commitItems(items){
 
 // 舊資料搬移：收藏鍵可能是作品層 ID（搜尋、詳細頁）或實體卡 ID（圖鑑）。逐筆向 /api/cards/:id 查，換成實體卡 ID 並補快照；
 // 只有一張實體卡才自動換，多版本不猜（留給使用者選）；查不到或失敗就原封不動保留。
+// 日版收錄剛開放或剛關閉時，瀏覽器可能還留著另一種狀態的卡片資料。目錄、卡牆或收藏已經是日版收錄、這份卻不是，就跳過快取重讀一次；還是不對就當成讀不到，不拿舊格式的價格來顯示。
+async function fetchCard(url,release=false){
+  const read=async options=>{const response=await fetch(url,options);return[response,await response.json()]},first=await read();
+  const stale=body=>body?.data&&cardGameId(body.data)==='yugioh'&&!body.data.jpWall;
+  if(!first[0].ok||!stale(first[1])||!release&&!(typeof C!=='undefined'&&C?.series||[]).some(item=>/^yugioh-jp-/.test(item.id)))return first;
+  const again=await read({cache:'reload'}).catch(()=>first),card=(again[0].ok?again:first)[1].data;
+  if(again[0].ok&&!stale(again[1]))return again;
+  Object.assign(card,{jpWall:'unavailable',printings:(card.printings||[]).map(p=>p.region==='JP'?{...p,metadata:{...p.metadata,release:{unavailable:true}}}:p)});
+  return again[0].ok?again:first;
+}
 async function resolveCollectionEntry(key){
-  const response=await fetch('/api/cards/'+encodeURIComponent(key)+'?jpwall=1');
+  const [response,body]=await fetchCard('/api/cards/'+encodeURIComponent(key)+'?jpwall=1');
   if(response.status===404){collectionUi.failed.add(key);if(watchlistMeta[key]?.v){watchlistMeta[key].numberChecked=true;watchlistMeta[key].printingChecked=true}return}
   if(!response.ok)throw Error(`HTTP ${response.status}`);
-  const card=(await response.json()).data;
+  const card=body.data;
   if(card.jpWall==='unavailable')throw Error('jp releases unavailable');// 日版收錄讀不到：收藏先不動，下次再查
   const where=CS.locateCard(key,card),items=where.id===key?[]:typeof collectionEntries==='function'?collectionEntries():collectionItems(),from=items.find(item=>item.id===key),keepBoth=Boolean(from&&!CS.moveItem(items,from,where.id));
   if(keepBoth)where.id=key; // 印刷不同或價格分不清是哪個印刷：不搬，兩筆都留著
@@ -3273,7 +3311,7 @@ async function confirmCollectionImport(){
   if(plan.items.length>CS.LIMITS.itemsMax)return collectionStatus(`匯入後會超過 ${CS.LIMITS.itemsMax.toLocaleString('en-US')} 款上限，沒有匯入。`);
   if(pending.replace&&!confirm(`這會刪除目前的 ${existing.length} 款收藏，只留下匯入檔的 ${plan.items.length} 款，無法復原。真的要取代全部嗎？`))return;
   if(!commitItems(plan.items))return collectionStatus('無法寫入瀏覽器儲存空間（可能是無痕模式或空間已滿），匯入已取消，既有收藏沒有變動。');
-  collectionUi.pending=null;refreshGrid();renderCollectionExtras();
+  collectionUi.pending=null;refreshGrid();renderCollectionExtras();if(pending.parsed.lost)noteLostPrices(pending.parsed.lost);
   const updatedCount=plan.updated+replacedConflicts;
   collectionStatus(`已匯入：新增 ${plan.added} 筆、更新 ${updatedCount} 筆${plan.removed?`、移除 ${plan.removed} 筆`:''}${unmergedConflicts?`、${t('未合併 {n} 筆（印刷不同或未確認）',{n:unmergedConflicts})}`:''}${skipped?`、略過 ${skipped} 筆格式錯誤`:''}。`);
   collectionUi.pricesState='idle';await resolveCollection();rerenderCollection();await loadCollectionPrices();if(collectionUi.showSeries)loadSeriesTotals();
@@ -3993,7 +4031,7 @@ const syncCanon=list=>JSON.stringify(list.map(entry=>JSON.stringify(entry,Object
 // 舊前端（還開著的舊分頁、退回舊版）不認得印刷：拉回別台資料或匯入時會只換價格、或把編號洗掉。所以每次存檔都在選過印刷的卡上留一份 picked（當時的印刷與價格），
 // 載入時對不上就是舊前端動過：版本（地區、系列）被換掉就連價格整組還原；版本沒變只有價格不同，先記在 oldTabPrices，同步時雲端是同一個印刷、這台又比較新才留著（使用者在舊分頁填的），其他就用回 picked 的價格（可能是舊前端從雲端拉下來的）。
 var oldTabPrices=new Map(); // var：開頁搬舊資料時會比這行先存檔，那時還沒核對，不可以蓋掉 picked
-const PRICE_FIELDS=['refJpy','refDate','cost'],pickFields=(from,keys)=>Object.fromEntries(keys.filter(key=>from[key]).map(key=>[key,from[key]])),priceKey=meta=>JSON.stringify(pickFields(meta,PRICE_FIELDS));
+const pickFields=(from,keys)=>Object.fromEntries(keys.filter(key=>from[key]).map(key=>[key,from[key]])),priceKey=meta=>JSON.stringify(pickFields(meta,PRICE_FIELDS));
 function keepPicked(){
   if(!oldTabPrices)return;
   for(const [id,meta] of Object.entries(watchlistMeta)){
@@ -4039,6 +4077,13 @@ function renderLostPrices(){
   if(host.__html!==html){host.innerHTML=html;host.__html=html}
 }
 restorePicked();
+// 舊分頁一存檔就把去掉金額的日版收錄都當成剛改過：張數、品況這些沒變的，時間還原成原本的，才不會贏過另一台後來改的。
+for(const [id,saved] of Object.entries(readHeld())){
+  const rec=syncState?.records[id],itemOf=(q,meta)=>CS.itemsFromLegacy([],{[id]:q},{[id]:meta})[0];if(!rec||rec[2]||!saved?.meta||!watchlistMeta[id])continue;
+  if(Array.isArray(saved.rec)&&!saved.rec[2]&&saved.rec[1]<rec[1]&&syncSig(itemOf(saved.q,saved.meta))===syncSig(itemOf(watchlist[id],watchlistMeta[id])))rec[1]=saved.rec[1];
+  resignSync(id);
+}
+if(heldLost.length){noteLostPrices(heldLost);writeCollection()}
 // persistCollection 每次寫入都會呼叫：簽名不同、剛選過印刷、或還沒有紀錄的卡記成現在，不見的卡記成墓碑；有改動就稍後同步。套用雲端變更時（applying）不記。
 function stampSync(){
   if(!syncState||syncUi.applying)return;
@@ -4312,9 +4357,12 @@ document.addEventListener?.('submit',onSyncSubmit);
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')syncIfStale()});
 window.addEventListener?.('online',()=>syncIfStale(true));
 // 別的分頁改了收藏：記憶體換成最新的，否則這個分頁下次整包存檔會蓋掉別的分頁剛加的卡（key 為 null 是 localStorage 被清空）。
+let heldTimer=0;
 function reloadCollectionFromStorage(event){
-  if(event.key!==null&&event.key!=='cardscope-watchlist'&&event.key!=='cardscope-watchlist-meta')return;
+  if(event.key!==null&&!['cardscope-watchlist','cardscope-watchlist-meta',HELD_KEY].includes(event.key))return;
   [[watchlist,'cardscope-watchlist'],[watchlistMeta,'cardscope-watchlist-meta']].forEach(([target,key])=>{const fresh=readUiObject(key);Object.keys(target).forEach(id=>delete target[id]);Object.assign(target,fresh)});
+  // 別的新分頁分幾次寫入，讀到一半會誤以為有衝突：等寫完再讀一次才列
+  if(restoreHeld(watchlist,watchlistMeta).length){clearTimeout(heldTimer);heldTimer=setTimeout(()=>noteLostPrices(restoreHeld(readUiObject('cardscope-watchlist'),readUiObject('cardscope-watchlist-meta'))),500)}
   if(typeof restorePicked==='function')restorePicked();
   refreshGrid();
 }

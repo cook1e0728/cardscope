@@ -12,7 +12,7 @@ const item = (over = {}) => ({ id: 'tw-1', canonicalId: 'pokemon-1', favorite: f
 const backup = items => JSON.stringify({ app: 'cardscope-collection', version: 1, exportedAt: '2026-10-19T00:00:00.000Z', items });
 
 test('import validator: whole-file problems reject, bad items are skipped and counted, ids stay strings', () => {
-  for (const text of ['', '   ', 'not json', '[]', '"x"', 'null', JSON.stringify({ app: 'other', version: 1, items: [] }), JSON.stringify({ app: 'cardscope-collection', version: 3, items: [] }), JSON.stringify({ app: 'cardscope-collection', version: 1 }), JSON.stringify({ app: 'cardscope-collection', version: 1, items: {} })]) {
+  for (const text of ['', '   ', 'not json', '[]', '"x"', 'null', JSON.stringify({ app: 'other', version: 1, items: [] }), JSON.stringify({ app: 'cardscope-collection', version: 4, items: [] }), JSON.stringify({ app: 'cardscope-collection', version: 1 }), JSON.stringify({ app: 'cardscope-collection', version: 1, items: {} })]) {
     assert.ok(CS.parseBackup(text).error, `rejects ${text.slice(0, 30)}`);
   }
   assert.ok(CS.parseBackup('x'.repeat(CS.LIMITS.fileMaxChars + 1)).error, 'size cap');

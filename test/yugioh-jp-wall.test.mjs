@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createReadApi } from '../providers/read-api.mjs';
-import { yugiohJpWallOn } from '../providers/yugioh-jp-wall.mjs';
+import { jpWallAsked, yugiohJpWallOn } from '../providers/yugioh-jp-wall.mjs';
 
 // 遊戲王日版卡牆測試版：開關 YUGIOH_JP_WALL 預設關，關著時 API 與快取鍵都和以前一樣。
 const read = name => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
@@ -22,9 +22,9 @@ const printing = (id, region, localCardNumber, rarity) => ({ id, cardId: 'yugioh
 const US_SERIES = { id: 'yugioh-us', game: 'yugioh', officialCode: 'LOB', nameEn: 'Legend', region: 'US', releaseDate: '2002-03-08' };
 const DETAIL = { series: [US_SERIES], games: [{ id: 'yugioh', nameZh: '遊戲王' }], cards: [{ ...detail, printings: [printing(901, 'JP', 'ALIN-JP001', 'SE'), printing(902, 'JP', '46986414', 'R'), printing(903, 'US', 'LOB-001', 'Ultra Rare')], images: [] }] };
 
-function setup(flag, { fail = null, respond = null } = {}) {
+function setup(flag, { fail = null, respond = null, edge = null, kv = null } = {}) {
   const calls = [], keys = [], puts = [];
-  const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'k', SUPABASE2_URL: 'https://two.test', SUPABASE2_SERVICE_KEY: 'k', ...(flag === undefined ? {} : { YUGIOH_JP_WALL: flag }) };
+  const env = { SUPABASE_URL: 'https://main.test', SUPABASE_SERVICE_KEY: 'k', SUPABASE2_URL: 'https://two.test', SUPABASE2_SERVICE_KEY: 'k', ...(flag === undefined ? {} : { YUGIOH_JP_WALL: flag }), ...(kv ? { SNAPSHOT_KV: kv } : {}) };
   const fetchFn = async input => {
     const url = String(input?.url || input); calls.push(url);
     if (fail?.test(url)) return new Response('{"message":"x"}', { status: 500 });
@@ -38,7 +38,7 @@ function setup(flag, { fail = null, respond = null } = {}) {
       : url.includes('/tcg_cards') && /canonicalId/.test(url) ? [1, 2, 3].map(cardRow) : [];
     return Response.json(body, { headers: { 'content-range': `0-0/${Array.isArray(body) ? body.length : 1}` } });
   };
-  const edgeCache = { match: async r => { keys.push(r.url); }, put: async (r, res) => { puts.push(r.url); await res.arrayBuffer(); } };
+  const edgeCache = { match: async r => { keys.push(r.url); return edge?.get(r.url)?.clone(); }, put: async (r, res) => { puts.push(r.url); if (edge) edge.set(r.url, res.clone()); await res.arrayBuffer(); } };
   const waits = [], api = createReadApi({ env, fetchFn, edgeCache });
   const raw = async path => {
     calls.length = keys.length = puts.length = 0;
@@ -470,4 +470,52 @@ test('日版收錄的價格區：不讀行情與美版價；讀不到就沒有�
   const flow = UI.slice(UI.indexOf('openCard=async function')), stop = flow.indexOf('if(release)return paintReleasePrice(');
   assert.ok(stop > 0 && stop < flow.indexOf("+'/market')"), '日版收錄不請求行情');
   assert.match(flow, /if\(!release\)fillSnkrdunkPrice\(/); assert.match(flow, /if\(!release\)loadUsPrice\(/);
+});
+
+// ── 開啟、關閉的切換期間：各層快取不可以拿錯狀態。組合表見 docs/JP_WALL_ROLLOUT.md ──
+test('標記只認一個 jpwall=1；重複、矛盾、寫法不同都當成沒帶，Node 伺服器和 Worker 用同一個判斷', async () => {
+  const on = setup('on'), plain = await on.raw('/api/cards/yugioh-1');
+  for (const query of ['jpwall', 'jpwall=', 'jpwall=0', 'jpwall=true', 'jpwall=01', 'jpwall=1x', 'JPWALL=1', 'jpwall=1&jpwall=0', 'jpwall=0&jpwall=1', 'jpwall=1&jpwall=1']) {
+    assert.equal(jpWallAsked(new URL(`https://x.test/?${query}`)), false, query);
+    assert.deepEqual((await on.raw(`/api/cards/yugioh-1?${query}`)).keys, plain.keys, query);
+  }
+  for (const query of ['jpwall=1', 'open=1&jpwall=1', 'jpwall=%31']) assert.equal(jpWallAsked(new URL(`https://x.test/?${query}`)), true, query);
+  assert.match(read('server.mjs'), /jpReleases:jpWallAsked\(new URL\(req\.url,/);
+});
+
+test('共用快取（edge、KV）跨過 關→開→關→開 與新舊 Worker 並存：每一種請求都只拿到自己那種狀態，日版收錄不進 KV', async () => {
+  const edge = new Map(), stored = new Map(), kv = { get: async key => stored.get(key) ?? null, put: async (key, value) => { stored.set(key, value); } };
+  const shape = body => /yugioh-jp-100|"release"/.test(JSON.stringify(body.data)) ? 'release' : 'legacy';
+  const workers = { off: setup(undefined, { edge, kv }), on: setup('on', { edge, kv }) };
+  for (const flag of ['off', 'on', 'off', 'on', 'on', 'off']) for (const path of PATHS.slice(0, 3)) for (const marked of [false, true]) {
+    const got = await workers[flag][marked ? 'ask' : 'raw'](path);
+    assert.equal(shape(got.body), flag === 'on' && marked ? 'release' : 'legacy', `${flag} ${marked ? '新' : '舊'}分頁 ${path}`);
+    if (path === '/api/cards/yugioh-1') assert.equal(got.body.data.jpWall, flag === 'on' && marked ? 'ready' : undefined);
+  }
+  assert.ok(![...stored].some(entry => /yugioh-jp-|jpwall|"release"/.test(entry.join())), 'KV 裡沒有日版收錄');
+});
+
+test('瀏覽器快取：開關切換後拿到另一種狀態的卡片資料會重讀；重讀還是不對就當成讀不到，不用舊格式的價格', async () => {
+  const ui = read('ui-enhancements.js').replace(/\r\n/g, '\n'), code = ui.slice(ui.indexOf('async function fetchCard('), ui.indexOf('async function resolveCollectionEntry('));
+  const bodies = { off: (await setup(undefined).ask('/api/cards/yugioh-1')).body, on: (await setup('on').ask('/api/cards/yugioh-1')).body };
+  const open = async ({ cached, server, catalog, release = false, offline = false, game = 'yugioh' }) => {
+    const asked = [], box = { C: { series: catalog === 'on' ? [{ id: 'yugioh-us' }, { id: 'yugioh-jp-100' }] : catalog === 'off' ? [{ id: 'yugioh-us' }] : undefined }, cardGameId: card => card.game };
+    box.fetch = async (url, options) => { asked.push(options?.cache || 'default'); if (options?.cache === 'reload' && offline) throw TypeError('offline'); const data = structuredClone(options?.cache === 'reload' ? bodies[server] : bodies[cached || server]); data.data.game = game; return { ok: true, status: 200, json: async () => data }; };
+    vm.createContext(box); vm.runInContext(code, box);
+    const [response, body] = await box.fetchCard('/api/cards/yugioh-1?jpwall=1&open=1', release);
+    assert.equal(response.ok, true); return [body.data.jpWall || 'legacy', asked.join(), body.data];
+  };
+  const cases = [ // 瀏覽器快取, 伺服器, 目錄, 從日版收錄點進來, 結果, 讀取
+    ['off', 'on', 'on', false, 'ready', 'default,reload'], ['off', 'on', 'off', true, 'ready', 'default,reload'], ['off', 'on', undefined, true, 'ready', 'default,reload'],
+    [null, 'on', 'on', true, 'ready', 'default'], ['on', 'off', 'off', false, 'ready', 'default'], [null, 'on', 'off', false, 'ready', 'default'],
+    [null, 'off', 'off', false, 'legacy', 'default'], ['off', 'on', 'off', false, 'legacy', 'default'], // 目錄也還是舊的：整頁都是開啟前的樣子，前後一致
+    [null, 'off', 'on', false, 'unavailable', 'default,reload'], [null, 'off', 'on', true, 'unavailable', 'default,reload'] // 退回後，或部署中問到舊的 Worker
+  ];
+  for (const [cached, server, catalog, release, state, reads] of cases) {
+    const label = JSON.stringify({ cached, server, catalog, release }), [got, asked, data] = await open({ cached, server, catalog, release });
+    assert.deepEqual([got, asked], [state, reads], label);
+    if (state === 'unavailable') assert.ok(data.printings.filter(p => p.region === 'JP').every(p => p.metadata.release?.unavailable) && data.printings.some(p => p.region === 'US' && !p.metadata.release), label);
+  }
+  assert.deepEqual((await open({ cached: 'off', server: 'on', catalog: 'on', offline: true })).slice(0, 2), ['unavailable', 'default,reload'], '重讀時斷線');
+  assert.deepEqual((await open({ server: 'off', catalog: 'on', game: 'pokemon' })).slice(0, 2), ['legacy', 'default'], '別的遊戲不多讀');
 });

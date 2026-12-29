@@ -5,7 +5,8 @@ import { ygoJpImageUrl } from './yugioh-official-jp.mjs';
 
 export const yugiohJpWallOn = env => String(env?.YUGIOH_JP_WALL || '').trim().toLowerCase() === 'on';
 // 只有認得日版收錄的前端會在網址帶 jpwall=1。沒帶的（開關打開前就開著的舊分頁）一律拿原本的清單：舊前端拿到換過的清單會把舊收藏配到別張。
-export const jpWallAsked = url => url.searchParams.get('jpwall') === '1';
+// 重複或互相矛盾的標記當成沒帶。
+export const jpWallAsked = url => url.searchParams.getAll('jpwall').join() === '1';
 export const jpSeriesId = pid => `yugioh-jp-${pid}`;
 export const jpPackId = seriesId => /^yugioh-jp-(\d+)$/.exec(String(seriesId || ''))?.[1] || null;
 

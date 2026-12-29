@@ -104,7 +104,7 @@ test('an unselected shared ID does not default to TW', () => {
 
 test('old v1 TW and regionless shared favorites are rechecked and held for one inline confirmation', async () => {
   const snapshotSource = between(ui, 'function cardSnapshot', 'function persistCollection');
-  const resolveSource = between(ui, 'async function resolveCollectionEntry', 'async function loadCollectionPrices');
+  const resolveSource = between(ui, 'async function fetchCard', 'async function loadCollectionPrices');
   const run = async region => {
     const watchlistMeta = { [sharedId]: { id: sharedId, game: 'onepiece', region, v: 1 } };
     let fetches = 0;
@@ -323,7 +323,7 @@ test('three back-and-forth sync rounds with a legacy device restore confirmation
     watchlist: { [sharedId]: 1 },
     watchlistMeta: { [sharedId]: { id: sharedId, canonicalId: 'onepiece-op13-113', game: 'onepiece', region: 'ASIA', versionConfirmed: true, versionChecked: true, note: 'A' } },
     syncState: stateA, syncUi: { applying: false, stamp: 0 },
-    persistCollection: () => true, collectionStatus: () => {}, refreshGrid: () => {}, inCollectionView: () => false, saveSync: () => {},
+    persistCollection: () => true, collectionStatus: () => {}, refreshGrid: () => {}, inCollectionView: () => false, saveSync: () => {}, uiLocal: { get: (key, fallback) => fallback, set: () => true },
     syncPost: async (action, body) => {
       if (action === 'pull') return { status: 200, data: { items: structuredClone(cloud.items), revision: cloud.revision } };
       if (action === 'push') {
@@ -335,7 +335,7 @@ test('three back-and-forth sync rounds with a legacy device restore confirmation
     }
   });
   vm.runInContext(
-    `${between(ui, 'function applyItems', 'async function resolveCollectionEntry')}\n${between(ui, 'const syncAllItems=', 'async function syncPost')}\n${between(ui, 'function applyMerged', 'async function syncNow')}`,
+    `${between(ui, 'const HELD_KEY=', '// 舊 ☆ 清單只在')}\n${between(ui, 'function applyItems', 'async function fetchCard')}\n${between(ui, 'const syncAllItems=', 'async function syncPost')}\n${between(ui, 'function applyMerged', 'async function syncNow')}`,
     sandboxA
   );
 
@@ -435,7 +435,7 @@ test('暫不估價的多版本卡仍要問版本：沒有 v 的收藏、已要�
     vm.runInContext([
       ui.slice(start, ui.indexOf('// 詳細頁卡名下方的價格列', start)),
       between(ui, 'function cardSnapshot', 'function persistCollection'),
-      between(ui, 'async function resolveCollectionEntry', 'async function loadCollectionPrices'),
+      between(ui, 'async function fetchCard', 'async function loadCollectionPrices'),
       between(ui, 'function collectionVersionPromptMarkup', 'function cardMarkup'),
       between(ui, 'function collectionValuation', 'function reasonText'),
       'globalThis.reload=()=>{shopMainRequest=null}'

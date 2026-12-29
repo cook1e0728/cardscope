@@ -118,7 +118,7 @@ test('root cause #1b: Yu-Gi-Oh! legacy backup without printingId marks multi-can
     between(uiSource, 'function cardSnapshot', 'function persistCollection'),
     between(uiSource, 'function collectionValuation', 'function reasonText'),
     between(uiSource, 'const collectionGameName=', 'const collectionRowMatches='),
-    between(uiSource, 'async function resolveCollectionEntry', 'async function loadCollectionPrices')
+    between(uiSource, 'async function fetchCard', 'async function loadCollectionPrices')
   ].join('\n'), sandbox);
 
   await sandbox.resolveCollection();

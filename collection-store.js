@@ -6,13 +6,15 @@
   const RAW_CONDITIONS=[['','未指定'],['NM','近全新 NM'],['LP','輕微使用痕跡 LP'],['MP','中度使用痕跡 MP'],['HP','明顯使用痕跡 HP'],['DMG','損傷 DMG'],['SLAB','鑑定卡（不計入參考總值）']];
   const CONDITIONS=[['',t('未指定')],['NM',t('近全新 NM')],['LP',t('輕微使用痕跡 LP')],['MP',t('中度使用痕跡 MP')],['HP',t('明顯使用痕跡 HP')],['DMG',t('損傷 DMG')],['SLAB',t('鑑定卡（不計入參考總值）')]];
   const LIMITS={itemsMax:10000,fileMaxChars:2097152,idMax:128,finishMax:60,noteMax:200,quantityMax:999,costMax:10000000,refJpyMax:100000000};
-  const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,BACKUP_VERSIONS=[1,2]; // v2 adds the optional seriesId／game／region hints; v1 files still import
+  const BACKUP_APP='cardscope-collection',BACKUP_VERSION=2,JP_BACKUP_VERSION=3,BACKUP_VERSIONS=[1,2,3]; // v2 adds the optional seriesId／game／region hints; v1 files still import。v3 只用在含日版收錄的備份：不認得收錄編號的舊前端會整份拒收，不會當成普通卡匯入
   // 鍵＝繁中原文，畫面端用 t() 翻譯；帶地區名，避免「日版 Cardmarket」被當成日本行情
   const PROVIDER_LABELS={cardmarket:'歐洲 Cardmarket',tcgplayer:'美國 TCGplayer'};
   const SOURCE_LABELS={snkrdunk:'日本行情',...PROVIDER_LABELS}; // 總值用的來源，依優先順序（ADR 0071）
   const CONTROL=/[\u0000-\u001f\u007f]/g,FINISH=/^[A-Za-z0-9._-]*$/,PRINTING_ID=/^[A-Za-z0-9._:-]{1,128}$/,UNSAFE_ID=new Set(['__proto__','constructor','prototype']);
   const idOf=value=>typeof value==='string'&&value.length>0&&value.length<=LIMITS.idMax&&!/[\u0000-\u001f\u007f]/.test(value);
   const printingIdOf=value=>typeof value==='string'&&PRINTING_ID.test(value)&&!UNSAFE_ID.has(value);
+  // 遊戲王日版收錄的固定編號（jp-<cid>.<pid>.<ciid>.…，見 providers/yugioh-jp-wall.mjs 的 jpReleaseKey）
+  const isJpRelease=item=>/^jp-\d+\.\d+\.\d+\./.test(String(item?.printingId??''))&&(!item.game||item.game==='yugioh');
   const plain=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 
   // Why an item is unusable (shown in the import preview), or '' when it passes. normalizeItem is this check plus the clean copy.
@@ -102,7 +104,7 @@
 
   // Compact on purpose (empty fields left out): 10,000 cards must still fit under the 2 MB import limit.
   const exportItem=({id,canonicalId,favorite,quantity,condition,finish,note,wish,trade,cost,refJpy,refDate,seriesId,game,region,printingId,versionConfirmed,versionUnconfirmed})=>Object.fromEntries(Object.entries({id,canonicalId,favorite:favorite||'',quantity,condition,finish,note,wish:wish||'',trade:trade>0?trade:'',cost:cost>0?cost:'',refJpy:refJpy>0?refJpy:'',refDate,seriesId,game,region,printingId,versionConfirmed:versionConfirmed||'',versionUnconfirmed:versionUnconfirmed||''}).filter(([,value])=>value!==''&&value!=null));
-  function exportBackup(items,now=new Date()){return{app:BACKUP_APP,version:BACKUP_VERSION,exportedAt:now.toISOString(),items:items.map(exportItem)}}
+  function exportBackup(items,now=new Date()){return{app:BACKUP_APP,version:items.some(isJpRelease)?JP_BACKUP_VERSION:BACKUP_VERSION,exportedAt:now.toISOString(),items:items.map(exportItem)}}
 
   // The one validator behind both the old parseBackup and the import preview. Whole-file problems reject the file; single bad items are skipped with a reason.
   function readBackupJson(text){
@@ -111,7 +113,7 @@
     if(!BACKUP_VERSIONS.includes(data.version))return{error:'備份檔版本不支援'};
     if(!Array.isArray(data.items))return{error:'備份檔缺少 items'};
     if(data.items.length>LIMITS.itemsMax)return{error:`備份檔超過 ${LIMITS.itemsMax.toLocaleString('en-US')} 筆上限`};
-    return{rows:data.items};
+    return{rows:data.items,beforeReleases:data.version<JP_BACKUP_VERSION};
   }
   function collect(rows,{strict=false}={}){
     const seen=new Map(),problems=[];
@@ -154,13 +156,14 @@
     if(cell!==''||row.length){row.push(cell);rows.push(row)}
     return rows.filter(cells=>cells.some(value=>value!==''));
   }
-  const CSV_COLUMNS={'卡片 ID':'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','印刷編號':'printingId','願望單':'wish','可換張數':'trade','購入成本':'cost','我的參考價（日圓）':'refJpy','我的參考價日期':'refDate'};
+  const CSV_ID='卡片 ID',JP_CSV_ID='卡片 ID（含日版收錄）'; // 含日版收錄的 CSV 換掉必要欄名：舊前端會整份拒收
+  const CSV_COLUMNS={[CSV_ID]:'id',[JP_CSV_ID]:'id','作品層 ID':'canonicalId','數量':'quantity','品況':'condition','版本':'finish','備註':'note','系列 ID':'seriesId','遊戲':'game','地區':'region','印刷編號':'printingId','願望單':'wish','可換張數':'trade','購入成本':'cost','我的參考價（日圓）':'refJpy','我的參考價日期':'refDate'};
   function readBackupCsv(text){
     const table=parseCsv(text),header=table[0]||[],cols=header.map(name=>CSV_COLUMNS[name.trim()]);
     if(!cols.includes('id')||!cols.includes('quantity'))return{error:'不是 CardSeek 匯出的 CSV（缺少「卡片 ID」或「數量」欄）'};
     if(table.length-1>LIMITS.itemsMax)return{error:`CSV 超過 ${LIMITS.itemsMax.toLocaleString('en-US')} 筆上限`};
     const unquote=value=>value.replace(/^'(?=\s*[=+@-])/,'');
-    return{rows:table.slice(1).map(cells=>{
+    return{beforeReleases:!header.some(name=>name.trim()===JP_CSV_ID),rows:table.slice(1).map(cells=>{
       const raw={};cols.forEach((key,at)=>{if(key)raw[key]=unquote(cells[at]??'')});
       // quantity is text in a CSV: digits only; anything else stays a string so the shared check rejects it
       if(/^\d+$/.test(raw.quantity))raw.quantity=Number(raw.quantity);
@@ -267,8 +270,13 @@
       }
       return file;
     }
-    const {items,problems}=collect(file.rows,{strict:true});
-    return{format,items,problems,rows:file.rows.length};
+    const {items,problems}=collect(file.rows,{strict:true}),lost=[];
+    // 舊格式卻有日版收錄：是不認得它的舊分頁匯出的，金額可能是看著別版填的。版本照收，金額不收、另外列出來。
+    const clean=file.beforeReleases?items.map(item=>{
+      if(!isJpRelease(item)||!(item.refJpy>0||item.cost>0))return item;
+      lost.push(item);const {refJpy,refDate,cost,...rest}=item;return rest;
+    }):items;
+    return{format,items:clean,problems,rows:file.rows.length,...(lost.length?{lost}:{})};
   }
   // What an import would do. Merge: the same card keeps the larger quantity (never adds, so importing twice changes nothing), and conflicting/unconfirmed printings stay separate in conflicts without cross-filling prices/cost. Replace: the file becomes the whole collection.
   function planImport(existing,incoming,replace=false){
@@ -599,5 +607,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,droppedPrices,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={isJpRelease,refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,droppedPrices,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);
