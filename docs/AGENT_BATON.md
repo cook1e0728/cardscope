@@ -19,6 +19,20 @@
 - 慢查詢（上線後 10 分鐘，前後相減）：`search_card_sort_keys` 主庫平均 135 ms。沒快取過的詞，慢的是既有的 `search_cards_ranked`（「青眼」第一次 9.8 秒，之後約 0.7 秒）。**12-29 20:00 與 12-30 各再跑一次 `slow.sql`。**
 - 待站長決定：`card_images` 有 524 筆日文卡圖的語言記成 `en-US`，畫面不受影響，還沒更正。
 
+**待審（2026-12-29，草稿 PR，疊在 #339 上，分支 `cook1e0728/tw-inferred-label`）：推定的 194 張台版大獎卡標「依日版推定」**（無極力量 26、第一批 168）。規則、更正單張卡的步驟在 ADR 0078「依日版推定的標示」。
+- **順序：** #339 合併 → 這個 PR 合併 → 用 `scripts/deploy-worker.mjs` 部署 → #339 的上線步驟 1–5 → 依序套用 `20261229160000_pokemon_tw_sc2_inferred_label.sql`（要 26）、`20261229160500_pokemon_tw_secret_batch1_inferred_label.sql`（要 168），重跑都要 0 → `20261229161000_link_same_number_refuse_curated.sql` → 清卡牆快取。套用前後跑 `docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql`。標記後 #339 的 `status.sql` 的 `with_label` 會是 11，不是 179。
+- **退回：** 先跑兩份標示的 `.down.sql`（要 168、26）並清快取，再退網站，順序不能反。連結函式不必跟著退。
+
+**待審（2026-12-29，草稿 PR，還沒合併、沒寫正式庫）：台版舊彈大獎卡第一批 179 張**（S12、S12a、S11、S11a、S10a、S10b、S10P、S10D、S4），標「非官方卡號，待確認」與「暫用日版卡圖」。只有 SQL、測試和文件，沒有改網站程式。規則、批次與排除名單在 ADR 0078。
+- **上線步驟（審過才做）：** 合併後，避開每小時 :24–:27、:38–:43，以及 05:25–06:00、23:37–00:30。
+  1. `node --env-file=.env.local scripts/run-sql.mjs docs/evidence/curated/pokemon-tw-secret-batch1-20261229/preflight.sql --read-only`，要 0 筆。
+  2. 同樣方式跑 `docs/evidence/curated/pokemon-tw-secret-batch1-20261229/status.sql`，要全部 0，只有 `other_cards` 是 916。
+  3. 查主庫容量（12-29 是 400.92 MiB，安全線 430；這批估約 +0.4 MiB）。
+  4. `node --env-file=.env.local scripts/run-sql.mjs supabase/migrations/20261229150000_pokemon_tw_secret_batch1.sql`，要 179／179／179。再跑一次要 0／0／0。
+  5. 再跑 `status.sql`：`cards`、`printings`、`tw_only`、`with_label`、`borrowed` 都是 179，`other_cards` 仍 916，其他 0。
+  6. `node scripts/clear-browse-cache.mjs --delete`，再看九個系列的卡牆、搜尋、卡片頁。
+- **退回：** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229150000_pokemon_tw_secret_batch1.down.sql`，再清卡牆快取。只想撤圖就改跑同名的 `.images.down.sql`。**若之後要把 Worker 退到 `ff014367` 或更舊，要先撤這批的圖**，舊程式不會標示日版圖。
+
 **剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
 - **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
 - **這版的退回：** `node scripts/deploy-worker.mjs --rollback 5e447659-4146-441f-ae3a-a83ad7420b18`；腳本拒絕又不能等時，PowerShell 執行 `npx.cmd wrangler rollback 5e447659-4146-441f-ae3a-a83ad7420b18`。下方各節更舊的版本沒有紀錄，只能用後者。
@@ -49,25 +63,11 @@
 - 退回：漲跌榜、兩個小索引各有一支 `supabase/rollback/20261229*.down.sql`，程式用 `git revert`，三個可以分開退。
 - 第四批 A（`cook1e0728/db-perf-4a-health-kv`）仍停放。
 
-**剛上線（2026-12-29 04:44，PR #329，main dc941e4d）：連不上的卡圖和「尚未收錄」分開寫、台版暫用日版卡圖都有標示、缺圖不顯示 SAMPLE。** Worker `f6b3b192-6e18-4abd-857d-ba540a6a7bd5`。**退回用** `npx wrangler rollback 06133a57-07a2-4838-a1c0-b5803a8dc2ea`，沒有 migration，KV 不用清。程式也要退時 `git revert -m 1 dc941e4d`，過 CI 再部署。
-- 台版官網圖載不到時改用同卡日版圖，卡牆、慢網預覽、卡片頁、放大都標「暫用日版卡圖」。官網現在整站回 503，所以正式站此刻看得到很多張，是預期的。沒有日版可借的卡寫「圖片來源連不上，恢復後會再顯示」。
-- 正式站驗收（未登入，Chromium、WebKit，390／1440）：沒有未標示的日版圖，五語都對，日版價格都寫明「日版參考價」，重試後可放大，上次 Safari 崩潰的情境沒有再崩。整站檢查各段都查到（分段補跑），沒有程式錯誤、溢出、破圖；搜尋頁深色的 SAMPLE 對比問題已消失。和標準圖不同的仍是上次那幾項（行情頁 768 寬、航海王卡片頁、寶可夢全部卡片 390 寬），標準圖沒重建。**沒測：** 真 Safari、真手機、登入後的畫面。
-
-**剛上線（2026-12-28 04:44，PR #316，main d134e86）：台版無極力量 SC2a／SC2b 補 53 張高稀有度卡（試點），標示「非官方卡號，待確認」。** Worker `915626e3-8e53-4555-9f26-d4d2a51cf2e6`，資料 04:45 套用。規則在 ADR 0078。
-- **退回：先退資料再退網站。** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261227230000_pokemon_tw_sc2_pilot.down.sql` → `node scripts/clear-browse-cache.mjs --delete` → 需要時才退網站（`git revert` #316 後重新部署；直接退到 `e84ec9d6` 會連 #318、#322 一起退掉）。後來加上的價格會一起刪掉，先盤點。
-- 主庫 SC2a 145 → 170 張、SC2b 144 → 172 張，重跑新增 0。容量 412.19 → 412.26 MiB。
-- 正式站（未登入）：53 張都有標示，其他卡沒有。整站檢查只剩首頁封面按鈕和行情頁 768 寬，都是上一批就有的。沒測真手機和登入後的畫面。
-- 看到台版實卡後，拿掉版本的 `metadata.officialListing`、把 `data_status` 改成 `verified`，標示就會消失。其他系列要不要照補，等站長看過試點再決定。
-
 **剛上線（2026-12-27 22:02，PR #304＋#305＋#306＋#308，main 251ed5f）：遊戲王日版每次收錄、掛錯的卡、站上沒有的 454 張、日版卡圖固定日文。** Worker `6abe19fc-34b6-4b32-b946-a98e75696ce5`。**退回用** `npx wrangler rollback c912f1cf-b1b0-49a4-94bb-1a3f796ede4f`（只退畫面，資料不用動）。
 - 第二庫 189 → 205 MB：遊戲王 14,633 張、日版印刷 14,594 筆；`yugioh_jp_packs` 1,546、`yugioh_jp_releases` 42,061，連到既有印刷 13,824（其餘 770 筆印刷分不出是哪次收錄，留空）。網站還沒讀這兩張新表。
 - **要退資料：先退資料再退程式。** 有卡合到美版後不能退同步程式。唯讀檢查與順序在 `docs/evidence/yugioh-jp-new-cards-20261226/README.md`「退回」。
 - 接著要看：遊戲王美版第一次用新程式自動同步約 12-29～12-30，紀錄的 `jpFirst` 要是 454 張、沒有 `conflicts`。備份表 `yugioh_swap_fix_backup` 確定不退才刪。
 - 還缺：官方 12-27 新公布的 2 張（cid 24190 反撃の手札、24191 召雷弾）還沒建卡；要不要開放日版卡牆待站長決定。抓取快取先不要刪（位置在 `docs/evidence/yugioh-jp-releases-20261226/README.md`）。
-
-**剛上線（2026-12-27 22:54，PR #309，main a27714f）：收藏、捲動、遊戲王稀有度排序、七龍珠卡名的小問題。** Worker `e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。**退回用** `npx wrangler rollback 9925898e-12f5-4486-a56e-01993d7422ee`；資料庫要一起退時，順序在 `docs/evidence/small-fixes-20261227/README.md`「退回」。
-- 七龍珠 63 張卡名已改回 `'`、`"`。備份表 `dragonball_html_entities_backup` 確定不退才刪。
-- 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
 
 **正式站檢查（2026-12-25，PR #298，只有工具，不用部署）：** 照 `docs/SITE_CHECK.md` 跑 `node scripts/site-check.mjs`；標準圖在桌機，不進 git。站上 2 項無障礙問題已由 PR #301 修好並上線。標準圖 12-26 已重建，00:23 完整跑 137 項沒有問題。12-27 22:04 上線後再跑：第一輪查 106 項，行情頁 768 寬和標準圖差約 8.6%（當天排行的卡名較長、列變高，不是程式改壞，標準圖沒重建）；沒查到的段落 22:16 補跑 31 項，沒有問題。22:56 在 #309 上線後又跑（含補跑，各段都有查到）：行情頁 768 寬的差異照舊；首頁 1440 寬多 1 項 `.ms-cover-btn` 名稱不符，是寶可夢亞洲官網卡圖回 503，按鈕裡換成「圖片待補」文字造成，12-28 已由 PR #317 修好。
 
@@ -76,8 +76,6 @@
 **待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
 
 **剛上線：航海王、七龍珠台版以日本行情為主價格（PR #279，main b4d39e9，2026-12-25；Worker `2e30fa65-e702-4cb0-b125-1a35a2256cb4`，退回用 `a80ff861-3a60-4196-aa50-d65ad06ffa2e`；PR #276 程式已隨同上線，migration 與資料清理尚未執行）：** 台版就是同一張日文卡，卡片頁、卡牆、收藏總值、首頁大獎都改用鞋店價，標「日本行情」；美版、亞洲英文版和其他遊戲的台版不變。判斷只有 `ui-enhancements.js` 的 `shopIsMain`，規則與核對在 ADR 0070「修訂」。沒有 migration，也不用跑 KV 快照。部署後有收藏這兩款的人，參考總值會一次變高，不是漲價。
-
-**已上線（2026-12-25，PR #283，main `8534844`，Worker `8abdf589`，退回點 `6462f26f`）：遊戲王、UNION ARENA 印製卡號搜尋。** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動；cardscope-ip2 已套用 `supabase/ip2/20261225030000_printing_number_search.sql`（索引 2,088,960 bytes，函式單次 3–6 ms，回復 SQL 在檔頭）。正式站驗收：`IGAS-JP000`、`IGAS-EN000`、`LB-01`、`B1-38`、`PAC1-JP010` 查得到，1440／375 畫面正常，log 沒有查詢失敗；`PAC1-JP001` 是第二庫本來沒有這張。限制：`5DS3 EN024` 用空格打查不到版本表（打 `5DS3-EN024` 可以）；函式逾時一次，該 Worker 五分鐘內不查版本表（複審建議可改短）。
 
 **CI 用的 action 升級（PR #24，取代 #115，2026-12-24）：** 6 個 workflow 的 checkout 改 v7.0.1、setup-node 改 v7.2.0，仍固定 commit SHA。PR 檢查只跑得到 `beta-reliability.yml`；其他 5 個都會寫正式資料，沒有手動試。合併後看它們各自的第一次排程有沒有紅燈，有就退回這個 PR。
 

@@ -5,17 +5,20 @@ import { sameTwName } from './pokemon-tw-official.mjs';
 // [{ code, num, jp_id, jc (JP canonical), jn, tw_id, tc, tn, jp_dupes, tw_links }]; linkedElsewhere:
 // codes whose JP cards are already linked to a TW card of another number.
 const BATCH = 100;
+// ADR 0078：這些台版卡的號碼是從日版推定的，不能反過來當成同一張或整系列對齊的證據。資料庫函式有同一條規則，要一起改。
+const assumedNumber = pair => pair.tw_id.startsWith('pokemon-curated-tw-');
 const sameName = (a, b) => sameTwName(a, b) || sameTwName(b, a);
 
 export function planJpTwSameNumberLinks(pairs, linkedElsewhere = []) {
   const misaligned = new Map(linkedElsewhere.map(code => [code, 'LINKED_TO_OTHER_NUMBER']));
   for (const pair of pairs) {
-    if (pair.jc === pair.jp_id && pair.jn && !sameName(pair.jn, pair.tn) && !misaligned.has(pair.code)) misaligned.set(pair.code, `NAME_MISMATCH:${pair.num}`);
+    if (!assumedNumber(pair) && pair.jc === pair.jp_id && pair.jn && !sameName(pair.jn, pair.tn) && !misaligned.has(pair.code)) misaligned.set(pair.code, `NAME_MISMATCH:${pair.num}`);
   }
   const rows = [], skipped = [];
   for (const pair of pairs) {
     if (misaligned.has(pair.code) || pair.jc === pair.tw_id) continue;
     const reason = pair.jc !== pair.jp_id ? 'JP_ALREADY_LINKED'
+      : assumedNumber(pair) ? 'TW_NUMBER_ASSUMED'
       : !pair.jn ? 'JP_NAME_MISSING'
       : pair.tc !== pair.tw_id || pair.tw_links > 0 ? 'TW_CANONICAL_SHARED'
       : pair.jp_dupes !== 1 ? 'JP_NUMBER_REPEATED'

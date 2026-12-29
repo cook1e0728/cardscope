@@ -1,15 +1,14 @@
 // ADR 0078：53 張補卡的 SQL 在 PGlite 上跑，資料表由 supabase/migrations 建出來，既有卡用台灣官方搜尋的存檔。
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { PGlite } from '@electric-sql/pglite';
-import { pg_trgm } from '@electric-sql/pglite/contrib/pg_trgm';
+import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { buildSeriesGapManifest, officialSeriesFromEvidence } from '../providers/series-gap-manifest.mjs';
 import { seriesNameFromLabel } from '../scripts/sync-pokemon-tw-new-series.mjs';
 import { buildTwCardImageSql } from '../providers/pokemon-tw-card-images-plan.mjs';
 import { hydrateBrowseCard } from '../providers/catalog-core.mjs';
 import { parseCsvRows } from '../scripts/build-pokemon-ja-en.mjs';
+import { migratedDb } from './helpers/main-db.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const NAME = '20261227230000_pokemon_tw_sc2_pilot';
@@ -29,23 +28,7 @@ const apply = async () => (await pg.exec(up)).flatMap(result => result.rows).fin
 const refuses = async (sql, message) => { await assert.rejects(pg.exec(sql), message); await pg.exec('rollback'); };
 
 before(async () => {
-  pg = new PGlite({ extensions: { pg_trgm } });
-  await pg.exec(`create role anon; create role authenticated; create role service_role;
-    create schema extensions; create extension pg_trgm schema extensions; set search_path = public, extensions;
-    create schema cron; create table cron.job (jobid bigint, jobname text, schedule text, command text, active boolean);
-    create function cron.schedule(n text, s text, c text) returns bigint language sql as 'select 1::bigint';
-    create function cron.unschedule(n text) returns boolean language sql as 'select true';`);
-  // 同一天的早期檔案檔名順序不是套用順序。
-  const order = name => name.replace('20260831_catalog_sync', '20260831_a').replace('20260831_canonical', '20260831_b')
-    .replace('20260908_catalog_source_rights', '20260908_a').replace('20260908_catalog_source_policy', '20260908_b').replace('20260910_incremental', '20260910_a');
-  for (const file of readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter(name => name < NAME).sort((a, b) => order(a) < order(b) ? -1 : 1)) {
-    if (file.startsWith('20260831_catalog_sync')) await pg.exec("insert into tcg_games (id, name_en) values ('pokemon','a'),('onepiece','b'),('yugioh','c'),('weiss-schwarz','d'),('haikyuu','e')");
-    const sql = read(`supabase/migrations/${file}`).replace(/create extension[^;]*;/gi, '').replace(/\bconcurrently\b/gi, '');
-    // 有幾份要正式資料才跑得過；下面會檢查這批用到的結構都在。
-    try { await pg.exec(/^\s*begin\s*;/im.test(sql) ? sql : `begin;${sql}\n;commit;`); } catch { await pg.exec('rollback'); }
-  }
-  const have = new Set((await rows(`select conname n from pg_constraint union select tgname from pg_trigger union select attname from pg_attribute where attrelid = 'tcg_cards'::regclass`)).map(row => row.n));
-  for (const name of ['tcg_cards_canonical_id_fkey', 'tcg_cards_number_or_not_printed', 'tcg_printings_source_provider_key', 'sync_tcg_canonical_from_card_trigger', 'browse_note_cards_insert', 'price_reference_note_insert', 'search_names']) assert.ok(have.has(name), name);
+  pg = await migratedDb(NAME);
 
   const cards = Object.values(official).filter(card => ['SC2a', 'SC2b', 'SC2D', 'S4a'].includes(card.list) && card.number)
     .map(card => ({ id: `pokemon-tcgdex-tw-${card.list}-${card.number}`.toLowerCase(), code: card.list, number: card.number, zh: card.nameZh }));
@@ -347,4 +330,47 @@ test('借用圖仍算缺圖：補圖工具照樣補上台版圖，畫面改用�
   await pg.exec(artDown);
   assert.deepEqual((await rows('select source from card_images')).map(row => row.source), ['pokemon-tw-official']);
   await pg.exec('delete from card_images');
+});
+
+test('依日版推定：只標沒看過台版卡面的 26 張，重跑 0 筆，更正過的不被改回，退回完全還原', async () => {
+  const LABEL = '20261229160000_pokemon_tw_sc2_inferred_label', mark = read(`supabase/migrations/${LABEL}.sql`), unmark = read(`supabase/rollback/${LABEL}.down.sql`);
+  const marked = async sql => { const row = (await pg.exec(sql)).flatMap(result => result.rows).find(item => 'marked' in item || 'unmarked' in item); return row.marked ?? row.unmarked; };
+  // updated_at 一定會變，其他欄位都要能還原
+  const state = async () => Object.fromEntries(await Promise.all(TABLES.map(async table => [table, (await rows(`select (to_jsonb(t) - 'updated_at')::text v from public.${table} t order by 1`)).map(row => row.v)])));
+  await pg.exec(artDown); await pg.exec(down);
+  await refuses(mark, /應該是 26 張，實際 0 張/);
+  await apply();
+  const original = await state();
+  assert.equal(await marked(mark), 26);
+  const after = await state();
+  for (const table of TABLES.filter(name => name !== 'tcg_printings')) assert.deepEqual(after[table], original[table], `${table} 不變`);
+  assert.equal(after.tcg_printings.filter(row => !original.tcg_printings.includes(row)).length, 26);
+  const [artHeader, ...artBody] = parseCsvRows(read(`${ART_DIR}/art-map.csv`)).filter(row => row.length > 1);
+  const guessed = artBody.map(row => Object.fromEntries(artHeader.map((key, i) => [key, row[i]]))).filter(row => row.match === '推定').map(row => `pokemon-curated-tw-${row.set}-${row.number}`.toLowerCase()).sort();
+  const inferred = async () => (await rows(`select card_id from tcg_printings where metadata->>'officialListing' = 'tw-jp-inferred' order by 1`)).map(row => row.card_id);
+  assert.deepEqual(await inferred(), guessed);
+  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 26, sc2_plain: 27, batch1_inferred: 0, batch1_plain: 0, other_inferred: 0 }]);
+  assert.equal(await marked(mark), 0);
+  assert.deepEqual(await state(), after);
+
+  // 確認一張：只改資料，標示就消失；重跑與退回都不會把它標回去
+  const ID = 'pokemon-curated-tw-sc2a-158';
+  await pg.exec(`update tcg_printings set metadata = metadata - 'officialListing', data_status = 'verified' where card_id = '${ID}'`);
+  assert.equal(await marked(mark), 0);
+  assert.deepEqual(await inferred(), guessed.filter(id => id !== ID));
+  assert.equal(await marked(unmark), 25);
+  assert.equal((await rows(`select metadata ? 'officialListing' v from tcg_printings where card_id = '${ID}'`))[0].v, false);
+  // 退回後重新套用：看過實卡的那張照樣跳過；稀有度更正過也不影響重跑
+  await pg.exec("update tcg_cards set rarity = 'SR' where id = 'pokemon-curated-tw-sc2a-159'");
+  assert.equal(await marked(mark), 25);
+  assert.equal(await marked(mark), 0);
+  assert.deepEqual(await inferred(), guessed.filter(id => id !== ID));
+  await pg.exec("update tcg_cards set rarity = 'HR' where id = 'pokemon-curated-tw-sc2a-159'");
+  assert.equal(await marked(unmark), 25);
+  await pg.exec(`update tcg_printings set data_status = 'pending' where card_id = '${ID}'`);
+  await refuses(mark, /標示或狀態和核對時不同/);
+  await pg.exec(`update tcg_printings set metadata = metadata || '{"officialListing": "tw-not-listed"}', data_status = 'pending' where card_id = '${ID}'`);
+  assert.deepEqual(await state(), original);
+  assert.equal(await marked(unmark), 0);
+  await pg.exec(down);
 });
