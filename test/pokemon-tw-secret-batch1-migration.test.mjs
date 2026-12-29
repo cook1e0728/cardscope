@@ -106,6 +106,7 @@ test('狀態和盤點不同、號碼或 id 已被占用：整批停下，一筆�
     ['帶代碼與分母', number(first, 's10a-099/071'), number(first, '001'), /已有同號.*S10a-099/, 'S10a-099'],
     ['全形與空白', number(`${S}s12-001`, ' １１５'), number(`${S}s12-001`, '001'), /已有同號.*S12-115/, 'S12-115'],
     ['只有版本同號', printing(`${S}s10p-001`, '88'), printing(`${S}s10p-001`, '001'), /已有同號.*S10P-088/, 'S10P-088'],
+    ['版本掛在別的系列', `update tcg_printings set local_set_code = 's11', local_card_number = '101' where card_id = '${S}s4a-112'`, `update tcg_printings set local_set_code = 'S4a', local_card_number = '112' where card_id = '${S}s4a-112'`, /已有同號.*S11-101/, 'S11-101'],
     ['同 id 的別張卡', "insert into tcg_cards (id, canonical_id, game_id, official_card_number, name_zh, source) values ('pokemon-curated-tw-s4-101', 'pokemon-curated-tw-s4-101', 'pokemon', '9', '別張', 'x')", "delete from tcg_cards where id = 'pokemon-curated-tw-s4-101'; delete from tcg_canonical_cards where id = 'pokemon-curated-tw-s4-101'", /同 id.*s4-101/],
     ['孤立的作品列', "insert into tcg_canonical_cards (id, game_id, name_zh) values ('pokemon-curated-tw-s4-101', 'pokemon', 'x')", "delete from tcg_canonical_cards where id = 'pokemon-curated-tw-s4-101'", /作品列.*s4-101/]
   ]) {

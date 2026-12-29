@@ -16,6 +16,8 @@ export function planJpTwSameNumberLinks(pairs, linkedElsewhere = []) {
   for (const pair of pairs) {
     if (misaligned.has(pair.code) || pair.jc === pair.tw_id) continue;
     const reason = pair.jc !== pair.jp_id ? 'JP_ALREADY_LINKED'
+      // ADR 0078：這些台版卡的號碼是從日版推定的，不能反過來當成同一張的證據。
+      : pair.tw_id.startsWith('pokemon-curated-tw-') ? 'TW_NUMBER_ASSUMED'
       : !pair.jn ? 'JP_NAME_MISSING'
       : pair.tc !== pair.tw_id || pair.tw_links > 0 ? 'TW_CANONICAL_SHARED'
       : pair.jp_dupes !== 1 ? 'JP_NUMBER_REPEATED'

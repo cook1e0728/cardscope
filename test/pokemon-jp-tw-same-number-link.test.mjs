@@ -26,3 +26,12 @@ test('ADR 0024: a series with a JP card linked to another number is not planned;
   assert.deepEqual(plans.map(plan => plan.rows.length), [100, 50]);
   assert.equal(plans.flatMap(plan => plan.rows).some(row => row.jpCardId.includes('SVM')), false);
 });
+
+test('ADR 0078：號碼是推定的台版卡不連到日版，其他卡照連', () => {
+  const { plans, skipped } = planJpTwSameNumberLinks([
+    pair('S11', '100', '大比鳥', '大比鳥'),
+    pair('S11', '101', '妖火紅狐V', '妖火紅狐V', { tw_id: 'pokemon-curated-tw-s11-101', tc: 'pokemon-curated-tw-s11-101' })
+  ]);
+  assert.deepEqual(plans[0].rows.map(row => row.jpCardId), ['jp-S11-100']);
+  assert.deepEqual(skipped.map(row => row.reason), ['TW_NUMBER_ASSUMED']);
+});
