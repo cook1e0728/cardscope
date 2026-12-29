@@ -11,7 +11,7 @@ node scripts/deploy-worker.mjs --rollback <版本>  # 退回；部署時會印�
 結束代碼 0 才算過，其他一律當失敗。參數寫錯或多寫會直接停，不碰正式站。
 
 - 訊息開頭是「沒有切換」：線上沒動，修好原因可以整支重跑。
-- 訊息說「線上可能已經切換」：**不要直接重跑**，先用 `npx wrangler deployments list` 看實際版本，再決定要不要退回。重跑會把退回點換成新版。
+- 訊息說「線上可能已經切換」：**不要直接重跑**，先用 `npx.cmd wrangler deployments list` 看部署清單，再決定要不要退回。從壞掉的版本退回時，前幾輪還會讀到壞節點，可能已經退成功卻報失敗；觀察期有一次網路失敗也會這樣。清單最新一筆是目標版 100%、首頁也正常，就不用再切換。重跑會把退回點換成新版。
 
 ## 為什麼不直接 `wrangler deploy`
 
@@ -32,7 +32,7 @@ node scripts/deploy-worker.mjs --rollback <版本>  # 退回；部署時會印�
 
 ## 緊急退回
 
-`--rollback` 停在「沒有切換」、又不能等的時候，由人執行 `npx wrangler rollback <版本>`。這條路不檢查檔案，切換期間可能有短暫 404。
+`--rollback` 停在「沒有切換」、又不能等的時候，由人在專案資料夾執行 `npx.cmd wrangler rollback <版本>`（PowerShell 預設會擋 `npx`；Mac、Linux 用 `npx`）。這條路不檢查檔案，切換期間可能有短暫 404。
 
 ## 注意
 

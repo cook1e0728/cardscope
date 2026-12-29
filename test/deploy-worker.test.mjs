@@ -152,6 +152,7 @@ test('部署腳本：線上沒有備援、R2 內容不對、線上不是單一�
   const locked = await world(t);
   await mkdir(locked.workDir);
   await assert.rejects(locked.run(['--deploy']), /另一個部署/);
+  await assert.rejects(locked.run(['--rollback', OLD]), new RegExp(`另一個部署[\\s\\S]*npx\\.cmd wrangler rollback ${OLD}`));
   assert.ok(!switched(locked));
   await locked.run([]);
 });
@@ -201,10 +202,23 @@ test('部署腳本：退回目標沒有紀錄、檔案過期、補放失敗，�
     const w = await world(t, { onCall: (args, world) => { if (args[1] === 'bulk' && world.failPut) throw new Error('上傳中斷'); } });
     await w.run(['--deploy']);
     damage(w);
-    await assert.rejects(w.run(['--rollback', OLD]), new RegExp(`沒有切換[\\s\\S]*wrangler rollback ${OLD}`));
+    await assert.rejects(w.run(['--rollback', OLD]), new RegExp(`沒有切換[\\s\\S]*npx\\.cmd wrangler rollback ${OLD}`));
     assert.ok(!w.calls.includes(`rollback ${OLD}`));
     assert.equal(w.live(), NEW);
   }
+});
+
+test('部署腳本：收尾刪不掉工作資料夾只警告，原本的錯誤和緊急指令還在，成功也照樣算成功', async t => {
+  const w = await world(t), remove = async () => { throw Object.assign(new Error('busy'), { code: 'EBUSY' }); };
+  await assert.rejects(w.run(['--rollback', NEW], { remove }), new RegExp(`沒有切換[\\s\\S]*npx\\.cmd wrangler rollback ${NEW}`));
+  assert.ok(w.logs.some(line => line.includes(w.workDir) && line.includes('EBUSY')));
+  await rm(w.workDir, { recursive: true });
+  w.ignoreSwitch = true;
+  await assert.rejects(w.run(['--deploy'], { remove }), /可能已經切換[\s\S]*npx\.cmd wrangler deployments list/);
+  await rm(w.workDir, { recursive: true });
+  w.ignoreSwitch = false;
+  await w.run(['--deploy'], { remove });
+  assert.equal(w.live(), NEW);
 });
 
 test('部署腳本：退回靠紀錄核對，首頁壞掉也能退；退回後目標首頁不正常就報失敗', async t => {
