@@ -27,6 +27,11 @@
 - 台灣官方圖站現在連不上，搜「烈獄狂火」看到的都是日版圖加「暫用日版卡圖」，是預期的。
 - 待站長決定：`card_images` 有 524 筆日文卡圖的語言記成 `en-US`，畫面不受影響，還沒更正。
 
+**待審（2026-12-29，分支 `cook1e0728/fix-fw-sync-retry`）：七龍珠每日同步斷線重試。** 12-27 到 12-29 連三天 `dragonballFw: fetch failed`，上次成功是 12-23。
+- 改了什麼：`providers/official-ip-sync.mjs` 的 `officialGet`（排球、黑白雙翼、七龍珠共用）遇到斷線、讀到一半斷線、逾時會等 10 秒、20 秒再試，共 3 次；404 和格式錯誤立刻停。最後的錯誤訊息有原因代碼、次數、網址。
+- **還不知道真正原因。** 如果是官網限制 GitHub 的連線，重試也救不了；上線後看下一次 `catalog-sync` 紀錄，錯誤訊息會寫是哪一頁。合併到 main 就生效（排程跑 main），不用部署 Worker。
+- 沒改：遊戲王日版 `providers/yugioh-official-jp.mjs` 有一份同樣的 `officialGet`，斷線一樣不重試。
+
 **剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
 - **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
 - **這版的退回：** `node scripts/deploy-worker.mjs --rollback 5e447659-4146-441f-ae3a-a83ad7420b18`；腳本拒絕又不能等時，PowerShell 執行 `npx.cmd wrangler rollback 5e447659-4146-441f-ae3a-a83ad7420b18`。下方各節更舊的版本沒有紀錄，只能用後者。
