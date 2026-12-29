@@ -103,7 +103,7 @@
       const h1 = scope.querySelector('.hero-intro h1');
       if (h1 && !h1.hasAttribute('data-home')) h1.textContent = t(h1.textContent.trim());
       // 關於頁與隱私／資料來源頁不能改 index.html 標記結構，直接走訪區塊內文字節點以原文為鍵翻譯。
-      for (const el of scope.querySelectorAll('.info-page, #aboutIntro, .beta-guidance, #coverageStatus')) {
+      for (const el of scope.querySelectorAll('.info-page, #aboutIntro, .beta-guidance, #coverageStatus, .brand-showcase')) {
         translateTextNodes(el);
       }
       for (const el of scope.querySelectorAll('footer.brand-footer')) {

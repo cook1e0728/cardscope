@@ -270,7 +270,8 @@
   }
 
   // ---- 第二層：卡牌時事 ----
-  const cleanTitle=value=>String(value??'').replace(/\s*\u2014\s*/g,'：');
+  const eventRegion=label=>({日版:t('日版'),美版:t('美版'),台版:t('台版'),亞洲版:t('亞洲版')})[label]||t(label||'');
+  const cleanTitle=value=>{const raw=String(value??'').replace(/\s*\u2014\s*/g,'：');const m=raw.match(/^(?:(日版|美版|台版|亞洲版)\s+)?新系列發售：(.+)$/);return m?(m[1]?t('{region} 新系列發售：{name}',{region:eventRegion(m[1]),name:m[2]}):t('新系列發售：{name}',{name:m[2]})):t(raw)};
   function eventsPanel(rows,today){
     return `<div class="rails-head"><h3>${t('卡牌時事')}</h3><div class="title-note"><span class="meta">${t('發售日與官方消息，不代表價格會漲跌')}</span><a class="panel-more-link" href="/?view=market#eventsSection" data-spa>${t('看完整行情與時事')} →</a></div></div>`+
       `<ul class="event-list">${rows.map(e=>`<li><time datetime="${esc(e.date)}">${esc(e.date.slice(5).replace('-','/'))}${e.date>today?`<span class="soon">${t('即將')}</span>`:''}</time><span>${esc(gameName(e.game)||e.game||'')}｜${esc(cleanTitle(e.title))}</span></li>`).join('')}</ul>`;
