@@ -5,6 +5,16 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待審（2026-12-29，草稿 PR，還沒合併、沒寫正式庫）：台版舊彈大獎卡第一批 179 張**（S12、S12a、S11、S11a、S10a、S10b、S10P、S10D、S4），標「非官方卡號，待確認」與「暫用日版卡圖」。只有 SQL、測試和文件，沒有改網站程式。規則、批次與排除名單在 ADR 0078。
+- **上線步驟（審過才做）：** 合併後，避開每小時 :24–:27、:38–:43，以及 05:25–06:00、23:37–00:30。
+  1. `node --env-file=.env.local scripts/run-sql.mjs docs/evidence/curated/pokemon-tw-secret-batch1-20261229/preflight.sql --read-only`，要 0 筆。
+  2. 同樣方式跑 `docs/evidence/curated/pokemon-tw-secret-batch1-20261229/status.sql`，要全部 0，只有 `other_cards` 是 916。
+  3. 查主庫容量（12-29 是 400.92 MiB，安全線 430；這批估約 +0.4 MiB）。
+  4. `node --env-file=.env.local scripts/run-sql.mjs supabase/migrations/20261229150000_pokemon_tw_secret_batch1.sql`，要 179／179／179。再跑一次要 0／0／0。
+  5. 再跑 `status.sql`：`cards`、`printings`、`tw_only`、`with_label`、`borrowed` 都是 179，`other_cards` 仍 916，其他 0。
+  6. `node scripts/clear-browse-cache.mjs --delete`，再看九個系列的卡牆、搜尋、卡片頁。
+- **退回：** `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229150000_pokemon_tw_secret_batch1.down.sql`，再清卡牆快取。只想撤圖就改跑同名的 `.images.down.sql`。**若之後要把 Worker 退到 `ff014367` 或更舊，要先撤這批的圖**，舊程式不會標示日版圖。
+
 **剛上線（2026-12-29 09:34，PR #335，main f012fb03）：遊戲王收藏記住印刷編號，合併與同步不串價。** Worker `036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`。沒有 migration，KV 不用清。
 - **要退就整包** `npx wrangler rollback 9e57eda8-2353-47da-8423-c875cbf93df9`，雲端編號再升級後由裝置補回。**不要只退前端**：選過印刷的收藏會停止上傳。程式也要退時 `git revert -m 1 f012fb03`。重上的版本一定要含 `a252f0f7` 與 `202df185`。之後要退到 `9e57eda8` 或更舊的 Worker（含下面各批寫的退回點），等於連這批一起退。
 - 每張卡多記 `printingAt`（選印刷的時間）與 `picked`（舊前端動過時核對用）。規則在 `collection-store.js` 的 `mergePrinting`、`moveItem`，伺服器守門在 `providers/auth-sync.mjs`。
