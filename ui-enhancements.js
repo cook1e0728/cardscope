@@ -620,7 +620,7 @@ function writeCollection(){
   const first=JSON.stringify({...before,...held});
   for(const id of Object.keys(before))if(!held[id]&&syncState&&seen(id))held[id]={up:seen(id)}; // 剛移除、還沒同步：記得這台看過哪一份，同步時才分得出雲端的是不是別台後來改的
   const last=JSON.stringify(held),any=last!=='{}',put=(at,value)=>value===prev[at]||uiLocal.set(COLL_KEYS[at],value),drop=at=>{try{localStorage.removeItem(COLL_KEYS[at])}catch{}};
-  if(!((first==='{}'||put(2,first))&&uiLocal.set(COLL_KEYS[0],JSON.stringify(watchlist))&&uiLocal.set(COLL_KEYS[1],JSON.stringify(metas)))){
+  if(!((first==='{}'||put(2,first))&&uiLocal.set(COLL_KEYS[0],JSON.stringify(watchlist))&&(!prev[1]&&!Object.keys(metas).length||uiLocal.set(COLL_KEYS[1],JSON.stringify(metas))))){
     prev.forEach((value,at)=>{if(collRaw()[at]!==value){if(value)uiLocal.set(COLL_KEYS[at],value);else drop(at)}}); // 寫到一半失敗就放回原樣，不留一半的修改
     return false;
   }
