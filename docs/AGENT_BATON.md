@@ -53,10 +53,6 @@
 - 接著要看：遊戲王美版第一次用新程式自動同步約 12-29～12-30，紀錄的 `jpFirst` 要是 454 張、沒有 `conflicts`。備份表 `yugioh_swap_fix_backup` 確定不退才刪。
 - 還缺：官方 12-27 新公布的 2 張（cid 24190 反撃の手札、24191 召雷弾）還沒建卡；要不要開放日版卡牆待站長決定。抓取快取先不要刪（位置在 `docs/evidence/yugioh-jp-releases-20261226/README.md`）。
 
-**剛上線（2026-12-27 22:54，PR #309，main a27714f）：收藏、捲動、遊戲王稀有度排序、七龍珠卡名的小問題。** Worker `e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。**退回用** `npx wrangler rollback 9925898e-12f5-4486-a56e-01993d7422ee`；資料庫要一起退時，順序在 `docs/evidence/small-fixes-20261227/README.md`「退回」。
-- 七龍珠 63 張卡名已改回 `'`、`"`。備份表 `dragonball_html_entities_backup` 確定不退才刪。
-- 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
-
 **剛上線（2026-12-27 22:45，PR #307，main 0d1b065）：資料庫效率第三批，回傳內容不變。** Worker `9925898e-12f5-4486-a56e-01993d7422ee`。**只退這批的畫面用** `npx wrangler rollback 6abe19fc-34b6-4b32-b946-a98e75696ce5`。要退資料庫，**先退 #309 的第二庫那支，再退這批的**。實測、步驟與沒確認到的在 `docs/evidence/db-efficiency-3-20261226/README.md`。
 - 滿一天的結果（12-28 23:19）：主庫 594 秒，扣掉一次性約 275～278 秒，是原本 900 的約 31%，沒到四分之一。漲跌榜閒置後第一次查詢比推估慢（實測 3.7～4.6 秒，推估 0.6～0.8；硬碟讀取是 0）。
 - 每小時 :24～:27、:38～:43 和 23:37 之後不寫庫、不部署。手動重整參考價一律用 `select public.price_reference_refresh()`。
@@ -68,8 +64,6 @@
 **待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
 
 **剛上線：航海王、七龍珠台版以日本行情為主價格（PR #279，main b4d39e9，2026-12-25；Worker `2e30fa65-e702-4cb0-b125-1a35a2256cb4`，退回用 `a80ff861-3a60-4196-aa50-d65ad06ffa2e`；PR #276 程式已隨同上線，migration 與資料清理尚未執行）：** 台版就是同一張日文卡，卡片頁、卡牆、收藏總值、首頁大獎都改用鞋店價，標「日本行情」；美版、亞洲英文版和其他遊戲的台版不變。判斷只有 `ui-enhancements.js` 的 `shopIsMain`，規則與核對在 ADR 0070「修訂」。沒有 migration，也不用跑 KV 快照。部署後有收藏這兩款的人，參考總值會一次變高，不是漲價。
-
-**已上線（2026-12-25，PR #283，main `8534844`，Worker `8abdf589`，退回點 `6462f26f`）：遊戲王、UNION ARENA 印製卡號搜尋。** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動；cardscope-ip2 已套用 `supabase/ip2/20261225030000_printing_number_search.sql`（索引 2,088,960 bytes，函式單次 3–6 ms，回復 SQL 在檔頭）。正式站驗收：`IGAS-JP000`、`IGAS-EN000`、`LB-01`、`B1-38`、`PAC1-JP010` 查得到，1440／375 畫面正常，log 沒有查詢失敗；`PAC1-JP001` 是第二庫本來沒有這張。限制：`5DS3 EN024` 用空格打查不到版本表（打 `5DS3-EN024` 可以）；函式逾時一次，該 Worker 五分鐘內不查版本表（複審建議可改短）。
 
 **CI 用的 action 升級（PR #24，取代 #115，2026-12-24）：** 6 個 workflow 的 checkout 改 v7.0.1、setup-node 改 v7.2.0，仍固定 commit SHA。PR 檢查只跑得到 `beta-reliability.yml`；其他 5 個都會寫正式資料，沒有手動試。合併後看它們各自的第一次排程有沒有紅燈，有就退回這個 PR。
 

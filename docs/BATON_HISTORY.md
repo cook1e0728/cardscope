@@ -2,6 +2,16 @@
 
 只供查歷史，不用在開工時讀。內容是當時的狀態。
 
+## 收藏、捲動、稀有度排序、七龍珠卡名的小問題（PR #309）（2026-12-29，從 AGENT_BATON 搬出）
+**剛上線（2026-12-27 22:54，PR #309，main a27714f）：收藏、捲動、遊戲王稀有度排序、七龍珠卡名的小問題。** Worker `e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。**退回用** `npx wrangler rollback 9925898e-12f5-4486-a56e-01993d7422ee`；資料庫要一起退時，順序在 `docs/evidence/small-fixes-20261227/README.md`「退回」。
+- 七龍珠 63 張卡名已改回 `'`、`"`。備份表 `dragonball_html_entities_backup` 確定不退才刪。
+- 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
+
+
+## 遊戲王、UNION ARENA 印製卡號搜尋（PR #283）（2026-12-29，從 AGENT_BATON 搬出）
+**已上線（2026-12-25，PR #283，main `8534844`，Worker `8abdf589`，退回點 `6462f26f`）：遊戲王、UNION ARENA 印製卡號搜尋。** 卡號只在第二庫用 `search_printings_by_number` 精確查，主庫不動；cardscope-ip2 已套用 `supabase/ip2/20261225030000_printing_number_search.sql`（索引 2,088,960 bytes，函式單次 3–6 ms，回復 SQL 在檔頭）。正式站驗收：`IGAS-JP000`、`IGAS-EN000`、`LB-01`、`B1-38`、`PAC1-JP010` 查得到，1440／375 畫面正常，log 沒有查詢失敗；`PAC1-JP001` 是第二庫本來沒有這張。限制：`5DS3 EN024` 用空格打查不到版本表（打 `5DS3-EN024` 可以）；函式逾時一次，該 Worker 五分鐘內不查版本表（複審建議可改短）。
+
+
 ## 目錄慢或失敗（PR #326＋#320）、robots.txt（PR #293）（2026-12-29，從 AGENT_BATON 搬出）
 **剛上線（2026-12-29 04:01，PR #326＋#320，main 5d518c98）：目錄慢或失敗時畫面不跳、選擇不被蓋掉；修好 #320 的 WebKit 分頁崩潰。** Worker `06133a57-07a2-4838-a1c0-b5803a8dc2ea`。**退回用** `npx wrangler rollback 63acc7f2-e1ea-4346-a38d-1997e3865465`，沒有 migration，KV 不用清。程式也要退時，兩批一起、照順序：`git revert -m 1 5d518c98`、`git revert -m 1 271ae2f2`，過 CI 再部署。**不能只退 #326**，崩潰會回來。
 - Safari（含 iOS 上所有瀏覽器）的換頁和開卡沒有動畫，直接切換；Chrome、Edge、Firefox 不變。
