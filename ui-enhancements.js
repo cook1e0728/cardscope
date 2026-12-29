@@ -2472,6 +2472,9 @@ async function paintReleasePrice(box,id,card,stale,needsPick,retry){
   }catch{if(stale())return;paint(detailHeadlineMarkup({retry:true}))}
   detailPainted('price');
 }
+// 從網址直接開卡時，卡片可能比目錄早到，那時還不知道有沒有日版收錄。目錄到了才發現開著的卡是舊格式，就重開一次（index.html 換目錄時呼叫）。
+let reopenOldCard=null;
+window.catalogChanged=()=>{if(reopenOldCard&&jpWallListed())reopenOldCard()};
 openCard=async function(id,options={}){
   // A slower earlier answer must not paint over the card clicked last (and leave the URL, position and shown card disagreeing).
   const version=++detailRequestVersion,stale=()=>version!==detailRequestVersion,box=$('detail'),refocusTop=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail .detail-ver-switch')),refocus=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail [data-version-card]'));
@@ -2482,13 +2485,14 @@ openCard=async function(id,options={}){
   else{box.removeAttribute('aria-busy');const found=detailPreviewRow(id),print=found&&cardGameId(found)==='yugioh'?printingFor(found.printings||[],options):null,row=print?{...found,__printing:print}:options.printingId&&(/^jp-/.test(options.printingId)||found?.printings?.some(p=>p.metadata?.release))?null:found,pu=row?(cardImageSourceCandidates(row,wallPrinting(row))[0]||image(row)):'';syncModalBgArt(pu);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
   try{
     // 手機網路偶爾斷一下：卡片資料讀不到（連不上或回應不是 JSON）就隔一下再試一次；兩次都失敗才算連線失敗
-    const fromRelease=isJpReleaseId(options.printingId)||(detailPreviewRow(id)?.printings||[]).some(releaseOf),getCard=()=>fetchCard('/api/cards/'+encodeURIComponent(id)+'?jpwall=1&open=1',fromRelease);
+    const fromRelease=isJpReleaseId(options.printingId)||/^yugioh-jp-/.test(options.seriesId||'')||(detailPreviewRow(id)?.printings||[]).some(releaseOf),getCard=()=>fetchCard('/api/cards/'+encodeURIComponent(id)+'?jpwall=1&open=1',fromRelease);
     const [cr,cb]=await getCard().catch(()=>stale()?[]:new Promise(resolve=>setTimeout(resolve,800)).then(getCard)).catch(error=>{error.network=true;throw error});
     if(stale())return;
     if(!cr.ok)throw Error(cb.error);
     const c=cb.data;
     // 從「我的收藏」打開有日版收錄的卡：回到當時存的那一次收錄，不看畫面順序
-    const asked=options,jpWall=cardGameId(c)==='yugioh'&&c.jpWall||'',savedMeta=jpWall&&!options.printingId&&inCollectionView()&&watchlistMeta[id]||null,savedState=savedMeta&&ygoPrintingState(c,savedMeta);
+    const asked=options;reopenOldCard=cardGameId(c)==='yugioh'&&!c.jpWall?()=>{if(!stale())openCard(id,{...asked,keepPosition:true})}:null;
+    const jpWall=cardGameId(c)==='yugioh'&&c.jpWall||'',savedMeta=jpWall&&!options.printingId&&inCollectionView()&&watchlistMeta[id]||null,savedState=savedMeta&&ygoPrintingState(c,savedMeta);
     if(savedState?.hit)options={...options,printingId:String(savedState.hit.id)};else if(savedMeta?.printingId)options={...options,printingId:String(savedMeta.printingId)};
     const pickSaved=Boolean(savedState?.unconfirmed&&!savedMeta.printingId);
     // 多地區共用同一個卡片 ID 時，依來源地區選中對應版本（不再把亞洲版強制改回台版）；遊戲王亦支援點選單一印刷版本（options.printingId）。
@@ -3188,12 +3192,13 @@ function commitItems(items){
 async function fetchCard(url,release=false){
   const read=async options=>{const response=await fetch(url,options);return[response,await response.json().catch(error=>{if(response.status===404)return{};throw error})]},first=await read();
   const stale=body=>body?.data&&cardGameId(body.data)==='yugioh'&&!body.data.jpWall;
-  if(!first[0].ok||!stale(first[1])||!release&&!(typeof C!=='undefined'&&C?.series||[]).some(item=>/^yugioh-jp-/.test(item.id)))return first;
+  if(!first[0].ok||!stale(first[1])||!release&&!jpWallListed())return first;
   const again=await read({cache:'reload'}).catch(()=>first),card=(again[0].ok?again:first)[1].data;
   if(again[0].ok&&!stale(again[1]))return again;
   Object.assign(card,{jpWall:'unavailable',printings:(card.printings||[]).map(p=>p.region==='JP'?{...p,metadata:{...p.metadata,release:{unavailable:true}}}:p)});
   return again[0].ok?again:first;
 }
+function jpWallListed(){return(typeof C!=='undefined'&&C?.series||[]).some(item=>/^yugioh-jp-/.test(item.id))}
 async function resolveCollectionEntry(key){
   const [response,body]=await fetchCard('/api/cards/'+encodeURIComponent(key)+'?jpwall=1');
   if(response.status===404){collectionUi.failed.add(key);if(watchlistMeta[key]?.v){watchlistMeta[key].numberChecked=true;watchlistMeta[key].printingChecked=true}return}

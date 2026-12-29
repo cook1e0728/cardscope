@@ -596,3 +596,21 @@ test('其他版本：接在價格區塊後面，頭條價格不受影響；日�
   assert.doesNotMatch(us.headline, /99/);
   assert.doesNotMatch((await show(cardOf('pk-jp', '老大的指令'))).html, /detail-versions/);
 });
+
+test('從網址直接開卡、目錄晚到：目錄到了才知道已有日版收錄，就重開一次，不留舊格式的價格；沒有日版收錄、關掉或換卡就不重開', async () => {
+  const printing = { id: 901, cardId: 'yugioh-1', region: 'JP', language: 'ja', localSetCode: 'OLD', localCardNumber: 'OLD-JP001', rarity: 'SE' };
+  const answer = ready => json({ id: 'yugioh-1', game: 'yugioh', region: 'JP', nameJa: 'カード1', officialCardNumber: 'OLD-JP001', rarity: 'SE', imageUrl: '', ...(ready ? { jpWall: 'ready' } : {}), printings: [ready ? { ...printing, metadata: { release: { key: 'jp-1.1.1.OLD-JP001.SE' } } } : printing] });
+  const jp = "C.series=[{id:'yugioh-jp-100',game:'yugioh',region:'JP'}];";
+  const start = async () => {
+    const asked = [], h = harness({ fetch: url => { if (/\/market$/.test(url)) return Promise.resolve(emptyMarket); if (/^\/api\/cards\/yugioh-1\?/.test(url)) asked.push(url); return Promise.resolve(answer(asked.length > 2)); } }); // 第 1、2 次是瀏覽器留著的舊資料，第 3 次是跳過快取的重讀
+    await h.run("openCard('yugioh-1',{printingId:'901',region:'JP'})"); for (let i = 0; i < 5; i++) await tick();
+    assert.equal(asked.length, 1); assert.equal(h.run("detailCard.jpWall||''"), '');
+    return { h, asked, arrive: async code => { h.run(code + 'window.catalogChanged()'); for (let i = 0; i < 8; i++) await tick(); return asked.length; } };
+  };
+  const late = await start();
+  assert.equal(await late.arrive(jp), 3); assert.equal(late.h.run('detailCard.jpWall'), 'ready'); assert.equal(late.h.run('activeDetailCardId'), 'yugioh-1');
+  assert.equal(await late.arrive(jp), 3, '已經是日版收錄就不再重開');
+  assert.equal(await (await start()).arrive("C.series=[{id:'yugioh-us',game:'yugioh',region:'US'}];"), 1, '還沒開放：不重開');
+  assert.equal(await (await start()).arrive(jp + 'closeCardDetail();'), 1, '已經關掉：不重開');
+  assert.equal((html.match(/window\.catalogChanged\?\.\(\)/g) || []).length, 2, '第一次載入與重試目錄都要通知');
+});

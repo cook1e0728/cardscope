@@ -6,7 +6,7 @@
 
 ## 組合表
 
-測試檔：S＝`test/collection-printing-sync.test.mjs`，W＝`test/yugioh-jp-wall.test.mjs`。S 的舊分頁用兩份原文跑：開放前的 main（`collection-before-jp-wall`）與 #335 之前（`collection-legacy`）。
+測試檔：S＝`test/collection-printing-sync.test.mjs`，W＝`test/yugioh-jp-wall.test.mjs`，D＝`test/detail-panel.test.mjs`。S 的舊分頁用兩份原文跑：開放前的 main（`collection-before-jp-wall`）與 #335 之前（`collection-legacy`）。
 
 ### 開啟前（相容版已上線，開關關）
 
@@ -34,6 +34,7 @@
 | 舊分頁匯出的備份拿來匯入 | 版本照收，金額不掛上去，另外列出 | S「舊分頁匯出的備份…」 |
 | 相容版時就開著的分頁 | 帶標記。目錄還是舊的，卡片已是新的：照日版收錄顯示 | W「瀏覽器快取…」 |
 | 新分頁，瀏覽器還留著關閉時的卡片資料 | 目錄或卡牆已有日版收錄就跳過快取重讀一次；還是不對就不顯示價格、給重試 | W「瀏覽器快取…」 |
+| 新分頁，從網址直接開卡，目錄比卡片晚到 | 目錄到之前先照開啟前的樣子；目錄到了發現已開放，就跳過快取重開一次 | D「從網址直接開卡、目錄晚到…」 |
 | 新分頁，目錄也還是舊的快取 | 整頁都是開啟前的樣子，不混。目錄快取到期後就是新的 | W「瀏覽器快取…」 |
 | 兩個新分頁 | 改版本、改價、移除都跟得上 | S「兩個新分頁…」 |
 | edge 與 Worker 記憶體 | 日版收錄用另一把鍵 | W「共用快取（edge、KV）…」 |
