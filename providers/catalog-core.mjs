@@ -677,6 +677,9 @@ export function searchReferenceCardId(card, region = 'ALL') {
   if (!card) return null;
   const printings = Array.isArray(card.printings) ? card.printings : [];
   const wanted = region && String(region).toUpperCase() !== 'ALL' ? String(region).toUpperCase() : null;
+  // 搜尋合組後 card.id 是作品代表，卡牆與詳情開啟的是 referencePrintingId 所屬的實體卡。
+  const shown = card.referencePrintingId == null ? null : printings.find(p => String(p?.id ?? p?.cardId) === String(card.referencePrintingId));
+  if (shown && (!wanted || String(shown.region).toUpperCase() === wanted)) return shown.cardId ? String(shown.cardId) : null;
   if (wanted) {
     const matched = printings.find(p => String(p?.region || '').toUpperCase() === wanted && p?.cardId);
     if (matched) return String(matched.cardId);

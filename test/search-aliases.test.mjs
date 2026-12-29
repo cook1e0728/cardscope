@@ -370,11 +370,11 @@ test('多目標（一對多）別名展開：上限 4 組、向下相容首筆�
   }
 });
 
-test('前端 index.html：別名展開後載入更多改搜展開詞並顯示「已改搜『X』」提示', async () => {
+test('前端 index.html：別名展開後載入更多照送原查詢並顯示「已改搜『X』」提示', async () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /aliasExpanded:null/);
-  assert.match(html, /requestQ=more&&previous\?\.aliasExpanded\?\.to\?previous\.aliasExpanded\.to:q/);
-  assert.match(html, /if\((?:!illustrator&&)?more&&previous\?\.aliasExpanded\?\.to\)params\.set\('noAlias','1'\)/);
+  // 後續頁照送原本的查詢，由伺服器重新展開同一組候選；只帶第一個展開詞會漏掉其他候選的卡。
+  assert.doesNotMatch(html, /previous\?\.aliasExpanded|noAlias/);
   assert.match(html, /activeSearch\.aliasExpanded=meta\.aliasExpanded\?\.to\?meta\.aliasExpanded:null/);
   assert.match(html, /t\('已改搜「\{q\}」',\{q:activeSearch\.aliasExpanded\.to\}\)/);
 });
