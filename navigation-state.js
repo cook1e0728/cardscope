@@ -17,7 +17,7 @@
   let moves=0;
   // 使用者清除搜尋時記下是哪一次還原：那次還原不能再搜尋，也不能把舊的搜尋寫回網址。之後的換頁序號不同，自動失效。
   let cleared=-1;window.cardscopeSearchCleared=()=>{cleared=moves};
-  // 已寫好新的一筆、畫面還沒換過去：這時的捲動位置是上一頁的，不能記進新的一筆。存的是那次換頁的序號，之後又有別的動作就自動失效。
+  // 已寫好新的一筆、畫面還沒換過去：這時的捲動位置與舊遊戲晚到的 cardscope:browse 都是上一頁的，不能寫進新的一筆。存的是那次換頁的序號，之後又有別的動作就自動失效。
   let arriving=-1;
 
   const node=id=>document.getElementById(id);
@@ -230,6 +230,7 @@
     if(changed)arriving=moves;
     const run=()=>{if(move!==moves)return;arriving=-1;const loading=originalChoose(id);if(changed)window.scrollTo({top:0,behavior:'auto'});return loading};
     const result=await(turn?turn(run,{kind:'tap',id}):run());
+    if(arriving===move)arriving=-1;
     if(move===moves)writeUrl('replace',fresh);
     return result;
   };
@@ -401,7 +402,7 @@
     closeDetailWithHistory();
   },true);
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
-  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址 */if(!busy()&&(event.detail?.push||!liveSearch()))writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
+  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋或正在轉場換遊戲：晚到的「載完了」不能清掉搜尋網址或把網址寫回舊遊戲 */if(!busy()&&arriving!==moves&&(event.detail?.push||!liveSearch()))writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
   document.addEventListener('cardscope:search',event=>{saveScroll();const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})});
   function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
