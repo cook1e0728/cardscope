@@ -3186,7 +3186,7 @@ function commitItems(items){
 // 只有一張實體卡才自動換，多版本不猜（留給使用者選）；查不到或失敗就原封不動保留。
 // 日版收錄剛開放或剛關閉時，瀏覽器可能還留著另一種狀態的卡片資料。目錄、卡牆或收藏已經是日版收錄、這份卻不是，就跳過快取重讀一次；還是不對就當成讀不到，不拿舊格式的價格來顯示。
 async function fetchCard(url,release=false){
-  const read=async options=>{const response=await fetch(url,options);return[response,await response.json()]},first=await read();
+  const read=async options=>{const response=await fetch(url,options);return[response,await response.json().catch(error=>{if(response.status===404)return{};throw error})]},first=await read();
   const stale=body=>body?.data&&cardGameId(body.data)==='yugioh'&&!body.data.jpWall;
   if(!first[0].ok||!stale(first[1])||!release&&!(typeof C!=='undefined'&&C?.series||[]).some(item=>/^yugioh-jp-/.test(item.id)))return first;
   const again=await read({cache:'reload'}).catch(()=>first),card=(again[0].ok?again:first)[1].data;

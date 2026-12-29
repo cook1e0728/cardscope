@@ -230,7 +230,7 @@ test('Item 5: #brandCollectionToast has immediate opacity=1 transition and >=4.5
 });
 
 test('Item 6: resolveCollectionEntry handles unloaded shopReady() without misjudging versionChecked', async () => {
-  const fnResolve = sliceBlock(uiSource, 'async function resolveCollectionEntry(');
+  const fnResolve = sliceBlock(uiSource, 'async function fetchCard(') + '\n' + sliceBlock(uiSource, 'async function resolveCollectionEntry(');
   let ready = false;
   let sharedEst = 0;
   const watchlistMeta = {
@@ -303,4 +303,14 @@ test('Item 6: resolveCollectionEntry handles unloaded shopReady() without misjud
   await ctx.resolveCollectionEntry('op01-new');
   assert.equal(watchlistMeta['op01-new'].versionChecked, true);
   assert.equal(watchlistMeta['op01-new'].versionUnconfirmed, true);
+});
+
+test('收藏查卡回 404 時，內容不是 JSON 也算查不到，不當成連線失敗', async () => {
+  const ctx = {
+    collectionUi: { failed: new Set() }, watchlistMeta: { gone: { v: 1 } },
+    fetch: async () => ({ ok: false, status: 404, json: async () => { throw new SyntaxError('Unexpected token <'); } })
+  };
+  vm.runInNewContext(sliceBlock(uiSource, 'async function fetchCard(') + '\n' + sliceBlock(uiSource, 'async function resolveCollectionEntry('), ctx);
+  await ctx.resolveCollectionEntry('gone');
+  assert.deepEqual([ctx.collectionUi.failed.has('gone'), ctx.watchlistMeta.gone.printingChecked], [true, true]);
 });
