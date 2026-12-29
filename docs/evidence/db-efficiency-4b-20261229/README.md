@@ -95,7 +95,7 @@
 
 ## 上線步驟（還沒做，等審查）
 
-不用部署 Worker，也不要順便部署：main 上的 #320 還沒修好。時間都是台灣時間，避開每小時 :24～:27、:38～:43 和 23:37～00:30。
+不用部署 Worker：這批只改資料庫和 GitHub Actions 的背景工作。時間都是台灣時間，避開每小時 :24～:27、:38～:43 和 23:37～00:30。
 
 1. 先記下改前的容量和漲跌榜雜湊：`select pg_database_size(current_database()), md5(string_agg(r::text, '|' order by n)) from price_movers(14,5,20) with ordinality r(direction, card_id, variant, currency, from_date, from_amount, to_date, to_amount, change_percent, name_zh, name_ja, card_number, series_code, series_name, image_url, name_en, n)`。
 2. 主庫：`node --env-file=.env.local scripts/run-sql.mjs supabase/migrations/20261229100000_price_movers_prefilter.sql`

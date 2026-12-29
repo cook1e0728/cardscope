@@ -706,3 +706,17 @@ test('換排序、篩選、搜尋後按上一頁：記的是卡牆清空之前�
     t.mock.timers.reset();
   }
 });
+
+test('目錄已到但卡片載入途中（await loading 空窗）使用者先搜尋：推出新歷史而非覆蓋原頁，按上一頁回得去', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all', [], [{ id: 'pokemon', nameZh: '寶可夢' }]);
+  h.run('browse.loading=true');
+  await h.flush();
+  h.nodes.get('q').value = 'mew';
+  h.run("var activeSearch={q:'mew',illustrator:'',game:'pokemon',state:browse}");
+  h.nodes.get('go').dispatchEvent({ type: 'click' });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  h.run('browse.loading=false');
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(pushes(h), 1, '原頁保留，搜尋推成新的一筆歷史');
+  assert.deepEqual(stackOf(h), ['', '?q=mew'], '原頁（第 0 筆）未被 replace 蓋掉，搜尋在下一筆');
+});
