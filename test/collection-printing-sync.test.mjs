@@ -358,6 +358,8 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
         if (d.meta[YGO].refJpy === serial && (!p || p.id !== pid)) choice = p?.id || '';
       } else await d.run('resolveCollection()');
       if (!auto && !['sync', 'resolve', 'reload', 'version'].includes(name) && row(d) !== before) last = row(d);
+      // 已知限制：舊分頁先拉到別台的金額，又在舊分頁改別的欄位，這筆就變成較新的修改，從資料分不出金額是拉來的還是這台填的
+      if (d.ver !== 'new' && ['note', 'wish', 'quantity'].includes(name) && d.meta[YGO].printingId) owner.get(d.meta[YGO].refJpy)?.add(d.meta[YGO].printingId);
       fill(d);
       trace.push(`${i ? 'b' : 'a'}(${d.ver}) ${name} → ${cards(d)}`);
       if (d.ver === 'new' && name === 'sync') check(d);
@@ -485,7 +487,7 @@ test('從線上版升級（固定種子）：先後順序任意，最後填的�
       else if (name === 'upgrade' || name === 'reload') { devices[i] = d = d.reload('new'); if (rnd(2)) await d.run('resolveCollection()'); }
       else {
         const p = card.printings[rnd(card.printings.length)]; W.clock += 1000; d.box.picked = { ...card, __printing: p };
-        if (name === 'confirm') { await d.run('resolveCollection()'); if (!d.meta[id].printingUnconfirmed || !d.run(`confirmCollectionPrinting('${id}','${p.id}')`)) { trace.push(`${i} confirm 不需要`); continue; } }
+        if (name === 'confirm') { await d.run('resolveCollection()'); if (!d.meta[id].printingUnconfirmed || !d.run(`confirmCollectionPrinting('${id}','${p.id}')`)) { claim(d); trace.push(`${i} confirm 不需要`); continue; } }
         else if (d.run(`switchCollectionPrinting('${id}',picked)`) === false) continue;
         choice = p.id; if (d.meta[id].refJpy) typed(d); // 使用者帶著這個金額選了印刷
       }
