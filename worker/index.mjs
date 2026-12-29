@@ -18,6 +18,7 @@ import { googleCallbackLocation } from '../providers/auth-sync.mjs';
 import { createReadApi, priceHistoryNote } from '../providers/read-api.mjs';
 import { isBot, isCrawler } from '../providers/page-stats.mjs';
 import { shopQuery } from '../providers/shop-listings.mjs';
+import { isVersionedPath, readSharedAsset } from '../providers/versioned-assets.mjs';
 import { applyNoindexToHtml, applySeoToHtml, homeSeo, normalizeBaseUrl, renderRobotsTxt, viewSeo, withSeriesPages } from '../providers/seo.mjs';
 
 export { KV_KEYS };
@@ -885,6 +886,13 @@ export function createWorkerHandler({ fetchFn = globalThis.fetch, now = Date.now
         });
         applyHeaders(headers, url.pathname, pageCsp);
         return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
+      }
+
+      // 這一版有的 /v/ 檔由 Static Assets 直接回，走到這裡代表這一版沒有。
+      if (isVersionedPath(url.pathname) && (request.method === 'GET' || request.method === 'HEAD')) {
+        const shared = await readSharedAsset(env?.CARD_IMAGES, url.pathname);
+        if (!shared) return respondNotFound(url.pathname, pageCsp, request.method);
+        return respondText(url.pathname, 200, shared.body, shared.contentType, 'public, max-age=31536000, immutable', pageCsp, request.method);
       }
 
       if (!isPublicStaticPath(url.pathname)) {
