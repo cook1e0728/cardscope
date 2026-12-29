@@ -5,9 +5,11 @@
 
 ## 從這裡接手（2026-12-22）
 
-**待複審（PR #324，2026-12-29，未部署）** 系列搜尋、跨頁排序、錯字提示。兩庫由 searchAcrossDatabases 合併，沒查完整時標 meta.partial、不快取，第一頁從頭重試。測試見 search-random、search-faults、search-sort-paging。
-- 搜尋參考價依卡牆顯示的實體卡查詢，無價不借別版。兩庫各有 20261227150000_search_card_sort_keys.sql 待套，未套時卡名超過 100 組只排已載入部分。快取鍵 search-v4，正式耗時待量。
-- 額度持續用完會一直提示，搬庫重疊期間總數可能偏多，目錄故障時長卡名也可能提示。後續頁排序失敗會取消排序並從頭重取。
+**已上線又退回（2026-12-29，PR #324，main f8de4bc6）：main 有 #324，線上沒有。下一批部署前必須先修好或 revert #324，否則會把問題一起帶上線。** 線上是 `56a5cea1-6dc0-4b98-b178-871f6ce069e4`（PR #341）。
+- 15:14 上線 `79da3e9c-82a9-4c2b-9abd-48e937a7d5a3`，15:31 用 `deploy-worker.mjs --rollback` 退回。兩次切換檔名都不同，都沒有 404。
+- **退回原因：** 11 個日版系列、524 張卡的圖來自 TCGplayer，是日文卡，但 `card_images.language` 記成 `en-US`。新的 `borrowedImageRegion` 照這個欄位標成「暫用美版卡圖」，一般卡牆也受影響；舊版標「TCGplayer 卡圖」。例：`pokemon-tcgdex-ja-adv1`、`pmcg1`、`pmcg6`。
+- **重上前也要處理：** 搜「烈獄狂火」改顯示台版卡，台灣官方圖站回 503 時整頁沒有卡圖，沒有改用同一張卡的日版圖；舊版搜尋顯示日版圖，系列卡牆也會改用日版圖。
+- 兩庫的 `search_card_sort_keys` 已套用並保留（主庫 15:07、第二庫 15:08），重上不用再套。舊版不會呼叫它。其他驗收項目都通過。
 
 **剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
 - **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
