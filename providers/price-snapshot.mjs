@@ -21,7 +21,8 @@ export const SNAPSHOT_BRAKE_CHECK_CHUNKS = 10;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DB_STATEMENT_TIMEOUT = /57014|statement timeout/i;
-const PRINTING_SELECT = 'id,card_id,source,provider_id,region,local_set_code,local_card_number,card:tcg_cards(game_id,name_ja,name_en)';
+const PRINTING_COLUMNS = 'id,card_id,source,provider_id,region,local_set_code,local_card_number';
+const PRINTING_SELECT = `${PRINTING_COLUMNS},card:tcg_cards(game_id,name_ja,name_en)`;
 const PRIMARY_KEY = 'card_id,provider,variant,snapshot_date';
 const quoteList = values => `in.(${[...values].map(value => `"${String(value).replaceAll('"', '')}"`).join(',')})`;
 const emptySkipped = () => ({ notFound: 0, noPrice: 0, httpError: 0, timeout: 0, networkError: 0, unchanged: 0, sameDay: 0 });
@@ -42,9 +43,10 @@ export function priceSnapshotEnabled({ env = process.env, collectionAllowed = ca
 }
 
 // The same three families the detail page prices (ADR 0036/0037/0038). Each is a keyset-paged printing query; tcgdexLookupForPrinting makes the final call.
+// tcgdex-ja is priced by provider ID alone, so its pages skip the card (the embed costs one tcg_cards lookup per row).
 export function snapshotBranches({ enSetMap, officialJpSeries = TCGDEX_OFFICIAL_JP_SERIES }) {
   return [
-    { name: 'tcgdex-ja', filter: { source: 'eq.tcgdex-ja' } },
+    { name: 'tcgdex-ja', select: PRINTING_COLUMNS, filter: { source: 'eq.tcgdex-ja' } },
     { name: 'official-jp', filter: { region: 'eq.JP', source: 'neq.tcgdex-ja', local_set_code: quoteList(officialJpSeries) } },
     { name: 'us', filter: { source: 'eq.pokemontcg', region: 'eq.US', local_set_code: quoteList(Object.keys(enSetMap)) } }
   ];
@@ -55,11 +57,11 @@ export function parseSnapshotCursor(cursor) {
   return match ? { branch: Number(match[1]), id: Number(match[2]) } : { branch: 0, id: 0 };
 }
 
-// One printing row (PRINTING_SELECT) → the card to price, or null when TCGdex cannot price it.
+// One printing row → the card to price, or null when TCGdex cannot price it. Only tcgdex-ja rows may come without the card: that source is Pokemon only.
 function snapshotItem(row, { enSetMap, officialJpSeries }) {
   const card = Array.isArray(row.card) ? row.card[0] : row.card;
-  if (card?.game_id !== 'pokemon') return null;
-  const lookup = tcgdexLookupForPrinting({ cardId: row.card_id, source: row.source, providerId: row.provider_id, region: row.region, localSetCode: row.local_set_code, localCardNumber: row.local_card_number, nameJa: card.name_ja, nameEn: card.name_en }, { nameEn: card.name_en }, { enSetMap, officialJpSeries });
+  if (card ? card.game_id !== 'pokemon' : row.source !== 'tcgdex-ja') return null;
+  const lookup = tcgdexLookupForPrinting({ cardId: row.card_id, source: row.source, providerId: row.provider_id, region: row.region, localSetCode: row.local_set_code, localCardNumber: row.local_card_number, nameJa: card?.name_ja, nameEn: card?.name_en }, { nameEn: card?.name_en }, { enSetMap, officialJpSeries });
   return lookup ? { cardId: row.card_id, ...lookup, printingId: row.id } : null;
 }
 
@@ -105,7 +107,7 @@ export async function* listSnapshotCandidates(db, { enSetMap, officialJpSeries =
     let after = branch === start.branch ? start.id : 0;
     for (;;) {
       if (signal?.aborted) return;
-      const params = new URLSearchParams({ select: PRINTING_SELECT, ...branches[branch].filter, id: `gt.${after}`, order: 'id.asc', limit: String(pageSize) });
+      const params = new URLSearchParams({ select: branches[branch].select ?? PRINTING_SELECT, ...branches[branch].filter, id: `gt.${after}`, order: 'id.asc', limit: String(pageSize) });
       const rows = (await db(`/tcg_printings?${params}`)) || [], items = [];
       for (const row of rows) {
         const item = snapshotItem(row, { enSetMap, officialJpSeries });
