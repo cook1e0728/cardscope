@@ -339,8 +339,9 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
       if (name === 'sync') {
         const was = [{ ...d.meta[YGO], own: d.run('syncState.dirty') }, { ...W.cloud(YGO), own: true }], logged = W.log.length;
         const status = await d.sync(), m = d.meta[YGO]; if (d.ver === 'new' && status !== 'ok') fail(`新前端同步失敗 ${W.log.slice(-4)}`);
+        // 兩邊合併時都沒編號、留較新的一筆，之後才補上日版唯一的編號（選擇時間沒變）：是一般的較新取代，不算被選過的印刷換掉
         // 沒編號的金額被有編號的印刷換掉時要列出（只送出、沒有拉回來合併的那種是使用者自己改的，不算）
-        if (d.ver === 'new' && m.printingId && m.printingAt && W.log.slice(logged).some(line => line.startsWith('pull'))) for (const old of was) if (old.own && !old.printingId && old.refJpy && old.refJpy !== m.refJpy && !d.lost().some(([, ref]) => ref === old.refJpy)) fail(`沒編號的 ${old.refJpy} 不見了，沒有列出`); }
+        if (d.ver === 'new' && m.printingId && m.printingAt && W.log.slice(logged).some(line => line.startsWith('pull'))) for (const old of was) if (old.own && !old.printingId && !(m.printingId === JP1.id && old.printingAt === m.printingAt) && old.refJpy && old.refJpy !== m.refJpy && !d.lost().some(([, ref]) => ref === old.refJpy)) fail(`沒編號的 ${old.refJpy} 不見了，沒有列出`); }
       else if (name === 'note') { d.edit(YGO, { note: `n${++serial}` }); }
       else if (name === 'price') { d.edit(YGO, { refJpy: ++serial, refDate: '2026-12-28' }); owner.set(serial, new Set(pid ? [pid] : d.meta[YGO].region === 'JP' ? [JP1.id] : [])); } // 日版只有一個印刷，填在日版卡上就是它的
       else if (name === 'wish') { d.box.wall = [{ ...ygoCard, printings: [JP1] }]; d.edit(YGO, { wish: !d.meta[YGO].wish }); d.box.wall = []; }
