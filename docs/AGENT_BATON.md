@@ -14,6 +14,11 @@
 - 慢查詢（上線後 10 分鐘，前後相減）：`search_card_sort_keys` 主庫平均 135 ms。沒快取過的詞，慢的是既有的 `search_cards_ranked`（「青眼」第一次 9.8 秒，之後約 0.7 秒）。**12-29 20:00 與 12-30 各再跑一次 `slow.sql`。**
 - 待站長決定：`card_images` 有 524 筆日文卡圖的語言記成 `en-US`，畫面不受影響，還沒更正。
 
+**待審（2026-12-29，分支 `cook1e0728/fix-fw-sync-retry`）：七龍珠每日同步斷線重試。** 12-27 到 12-29 連三天 `dragonballFw: fetch failed`，上次成功是 12-23。
+- 改了什麼：`providers/official-ip-sync.mjs` 的 `officialGet`（排球、黑白雙翼、七龍珠共用）遇到斷線、讀到一半斷線、逾時會等 10 秒、20 秒再試，共 3 次；404 和格式錯誤立刻停。最後的錯誤訊息有原因代碼、次數、網址。
+- **還不知道真正原因。** 如果是官網限制 GitHub 的連線，重試也救不了；上線後看下一次 `catalog-sync` 紀錄，錯誤訊息會寫是哪一頁。合併到 main 就生效（排程跑 main），不用部署 Worker。
+- 沒改：遊戲王日版 `providers/yugioh-official-jp.mjs` 有一份同樣的 `officialGet`，斷線一樣不重試。
+
 **待審（2026-12-29，草稿 PR，疊在 #339 上，分支 `cook1e0728/tw-inferred-label`）：推定的 194 張台版大獎卡標「依日版推定」**（無極力量 26、第一批 168）。規則、更正單張卡的步驟在 ADR 0078「依日版推定的標示」。
 - **順序：** #339 合併 → 這個 PR 合併 → 用 `scripts/deploy-worker.mjs` 部署 → #339 的上線步驟 1–5 → 依序套用 `20261229160000_pokemon_tw_sc2_inferred_label.sql`（要 26）、`20261229160500_pokemon_tw_secret_batch1_inferred_label.sql`（要 168），重跑都要 0 → `20261229161000_link_same_number_refuse_curated.sql` → 清卡牆快取。套用前後跑 `docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql`。標記後 #339 的 `status.sql` 的 `with_label` 會是 11，不是 179。
 - **退回：** 先跑兩份標示的 `.down.sql`（要 168、26）並清快取，再退網站，順序不能反。連結函式不必跟著退。

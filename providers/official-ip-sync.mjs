@@ -2,7 +2,7 @@
 // ADR 0034、0065：排球少年（TAKARA TOMY 官方卡表）與 Weiß Schwarz 5 部精選作品（葬送的芙莉蓮、間諜家家酒、我推的孩子、孤獨搖滾、進擊的巨人）的定時同步。
 // 使用者接受未確認條款的風險；只收文字事實與官方圖片網址（外連，不轉存）。
 // 只新增官方有而資料庫沒有的系列、卡片與版本；既有列（含手動整理的中文別名、系列中文名）一律不改，
-// 官方與既有資料不一致處只記在執行紀錄的 metadata。單一連線、每個請求間隔至少 1 秒、非 200 重試兩次後停止。
+// 官方與既有資料不一致處只記在執行紀錄的 metadata。單一連線、每個請求間隔至少 1 秒、429、500、502–504、斷線與逾時最多重試兩次，其他錯誤立刻停止。
 import { decodeHtmlEntities, weissEnToJpNumber } from './normalize.mjs';
 export { weissEnToJpNumber };
 
@@ -39,14 +39,25 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function officialGet(url, accept, read, { attempts = 3 } = {}) {
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const response = await fetch(url, { headers: { Accept: accept, 'User-Agent': 'CardScope/1.0 (catalog sync; low rate)' }, signal: AbortSignal.timeout(60000) });
-    if (response.ok) return read(response);
-    if (attempt === attempts || ![429, 500, 502, 503, 504].includes(response.status)) throw new Error(`${new URL(url).hostname}_${response.status}`);
+    const tried = `(tried ${attempt}) ${url}`;
+    let response;
+    try {
+      response = await fetch(url, { headers: { Accept: accept, 'User-Agent': 'CardScope/1.0 (catalog sync; low rate)' }, signal: AbortSignal.timeout(60000) });
+      if (response.ok) return await read(response);
+    } catch (error) {
+      // fetch 斷線與內容讀到一半斷線都是 TypeError，逾時是 TimeoutError；其他（例如 JSON 格式錯）重試也沒用。
+      const network = error instanceof TypeError || error?.name === 'TimeoutError';
+      if (network && attempt < attempts) { await pause(attempt * 10000); continue; }
+      // 同時試多個 IP 都失敗時，原因在 cause.errors 裡。原因放最前面：background-job.mjs 只留 300 字。
+      const cause = error?.cause?.errors?.[0] || error?.cause;
+      throw new Error(`${cause?.code || error?.name} ${tried}: ${cause?.message || error?.message}`, { cause: error });
+    }
+    if (attempt === attempts || ![429, 500, 502, 503, 504].includes(response.status)) throw new Error(`${new URL(url).hostname}_${response.status} ${tried}`);
     await pause(attempt * 1500);
   }
 }
 const officialJson = (url, options) => officialGet(url, 'application/json', response => response.json(), options);
-const officialText = (url, options) => officialGet(url, 'text/html', response => response.text(), options);
+export const officialText = (url, options) => officialGet(url, 'text/html', response => response.text(), options);
 
 // ---- 排球少年 ----
 
