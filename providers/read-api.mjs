@@ -1269,21 +1269,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         list.push(i);
         imageByCard.set(i.cardId, list);
       }
-      const databaseCards = (cards || []).map(c => {
-        const ps = printingByCard.get(c.id) || [];
-        const imgs = imageByCard.get(c.id) || [];
-        const primary = imgs.find(browseHasUsableImage) || ps.find(browseHasUsableImage);
-        return {
-          ...c,
-          region: ps[0]?.region || null,
-          language: ps[0]?.language || null,
-          imageUrl: primary?.imageUrl || null,
-          imageSource: primary?.source || null,
-          imageRightsStatus: primary?.imageRightsStatus || null,
-          printings: ps,
-          images: imgs
-        };
-      });
+      const databaseCards = (cards || []).map(c => hydrateBrowseCard(c, printingByCard, imageByCard));
       const merged = {
         version: 3,
         updatedAt: new Date(now()).toISOString(),

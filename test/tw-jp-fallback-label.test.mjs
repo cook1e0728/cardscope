@@ -233,6 +233,21 @@ test('台版卡的圖是 TCGplayer 上的日版圖：詳細頁與放大都標「
   assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'onepiece')), { note: 'TCGplayer 卡圖', zoom: [] });
 });
 
+test('只有借來的日版圖：放大列得出圖並列入日版標示；有台版圖就用台版圖', () => {
+  const { sandbox } = createRuntimeHarness();
+  Object.assign(sandbox, {
+    providerHighResolutionSource: url => url, cardImageSourceCandidates: card => [card.imageUrl].filter(Boolean), wallPrinting: card => card.printings?.[0],
+    image: () => '', cardOpenId: card => card.id, name: card => card.id, cardWatermarkOptions: () => ({})
+  });
+  vm.runInContext(uiSource.slice(uiSource.indexOf('function zoomItemFromCard'), uiSource.indexOf('function detailZoomList')), sandbox);
+  const url = 'https://product-images.tcgplayer.com/fit-in/400x400/570345.jpg', tw = 'https://asia.pokemon-card.com/tw/card-img/a.png';
+  const cardOf = extra => ({ id: 'x-1', game: 'pokemon', imageUrl: null, images: [], printings: [{ cardId: 'x-1', region: 'TW', language: 'zh-Hant-TW' }], fallbackImageUrls: [url], fallbackImageRegions: ['JP'], ...extra });
+  const look = card => { const item = sandbox.zoomItemFromCard(card); return [[...item.sources], [...item.jpSources]]; };
+  assert.deepEqual(look(cardOf()), [[url], [url]]);
+  assert.equal(look(cardOf({ imageUrl: tw }))[0][0], tw);
+  assert.deepEqual(look(cardOf({ fallbackImageUrls: [], fallbackImageRegions: [] })), [[], []], '沒圖就沒有放大');
+});
+
 test('卡牆卡片（圖鑑／清單）與卡片詳細頁：原圖成功不標、重試成功不標、換日版成功補標、全失敗清標', () => {
   const { doc, timers, fail, load } = createRuntimeHarness();
   const twUrl = 'https://asia.pokemon-card.com/tw/card-img/tw00012345.png';
@@ -505,14 +520,15 @@ test('詳細頁 detailImageFallbackCandidates：真實 Worker get_card_detail �
   const resp = await api.handle('card-detail', new Request(detailUrl), detailUrl, { waitUntil() {} }, {});
   assert.equal(resp.status, 200);
   const { data } = await resp.json();
-  assert.equal(data.fallbackImageUrls, undefined);
-  assert.equal(data.images.find(img => img.source === 'unlisted-source')?.imageUrl, null, '未授權來源應由 Worker 先清掉 imageUrl');
+  assert.deepEqual([data.imageUrl, data.fallbackImageUrls, data.fallbackImageRegions], [primary, [jpBackup], ['JP']], '有台版圖時主圖是台版，日版圖只當備援');
+  assert.ok(!data.images.some(img => img.language === 'ja-JP'), '借來的日版圖不混在自己的圖裡');
+  assert.ok(!JSON.stringify(data).includes(blockedJp), '未授權來源不能送到前端');
 
   const selected = data.printings[0];
   const primarySources = Array.from(sandbox.cardImageSourceCandidates(data, selected));
   assert.deepEqual(primarySources, [primary], '所選台版印刷維持主圖第一順位');
-  const extra = Array.from(sandbox.detailImageFallbackCandidates(data, selected));
-  assert.deepEqual(extra, [jpBackup], '僅納入合規同卡日版圖，不納入被清掉的未授權來源');
+  assert.deepEqual(Array.from(sandbox.detailImageFallbackCandidates({ ...data, images: twCard.images }, selected)), [jpBackup], '舊快取的回應（日版圖還在 images）只納入合規同卡日版圖');
+  const extra = data.fallbackImageUrls;
 
   const fallbackItems = sandbox.cardFallbackItems(data, selected, [...primarySources, ...extra]);
   const html = sandbox.resilientImage(primarySources[0], '皮卡丘', '圖片待補', { region: 'TW', game: 'pokemon', fallbacks: fallbackItems });

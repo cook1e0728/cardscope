@@ -131,7 +131,7 @@ test('accessibility, layout, contrast and copy fixes stay intact across UI asset
   assert.match(uiSource, /setZoomModalInert\(true\)/);
   assert.match(uiSource, /setZoomModalInert\(false\)/);
   // A3: detail-art only gets role="button" and tabindex="0" when image exists
-  assert.match(uiSource, /const artAttrs=detailImageUrl\?`role="button" tabindex="0"/);
+  assert.match(uiSource, /const artAttrs=shownImageUrl\?`role="button" tabindex="0"/);
   // A4: #a11yLive announcement helper
   assert.match(uiSource, /getElementById\('a11yLive'\)/);
   // A7: #syncDialog tracks opener and restores focus with fallback
