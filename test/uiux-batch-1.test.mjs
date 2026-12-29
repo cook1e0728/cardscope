@@ -129,8 +129,9 @@ const GLIFE = { id: 'yugioh-1', game: 'yugioh', region: 'JP', nameEn: 'Glife the
   { id: 1, cardId: 'yugioh-1', region: 'JP', seriesId: 'blrr', localCardNumber: 'CP18-JP008', rarity: 'N' },
   { id: 2, cardId: 'yugioh-1', region: 'US', seriesId: 'blrr', localCardNumber: 'BLRR-EN008', rarity: 'Secret Rare' },
   { id: 3, cardId: 'yugioh-1', region: 'US', seriesId: 'glvi', localCardNumber: 'GLVI-EN058', rarity: 'Rare' }] };
+const CS = (win => { new Function('window', read('collection-store.js'))(win); return win.CollectionStore; })({ crypto: globalThis.crypto });
 function ygoContext(extra = {}) {
-  const ctx = vm.createContext({ game: 'yugioh', browse: { seriesId: '' }, region: 'US', t: k => k, zhParts: v => ({ name: v || '' }), name: c => c.nameJa, cardGameId: c => c.game, GLIFE, image: () => '', activeBrowseRegion: () => 'US', activeDetailViewingRegion: '', activeDetailCardId: '', inCollectionView: () => false, ...extra });
+  const ctx = vm.createContext({ CS, game: 'yugioh', browse: { seriesId: '' }, region: 'US', t: k => k, zhParts: v => ({ name: v || '' }), name: c => c.nameJa, cardGameId: c => c.game, GLIFE, image: () => '', activeBrowseRegion: () => 'US', activeDetailViewingRegion: '', activeDetailCardId: '', inCollectionView: () => false, ...extra });
   ctx.$ = () => ({ value: ctx.region });
   vm.runInContext([slice(html, 'const wallPrinting=', '\n'), slice(ui, 'function cardRarityRaw', '\n'), slice(ui, 'function cardNumberLabel', '\n'), slice(ui, 'const printedEnglish', '\n'), slice(ui, 'function wallName', '\n'), slice(ui, 'function wallOpen', '\n'), slice(ui, 'function printingFor', 'function detailPreviewRow')].join('\n'), ctx);
   return ctx;

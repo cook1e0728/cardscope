@@ -9,7 +9,7 @@ const [navigation,ui,html]=await Promise.all([
   readFile(new URL('../index.html',import.meta.url),'utf8')
 ]);
 
-function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}]){
+function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&price=priced&sort=price-desc&q=luffy&pages=2&card=pk-1',catalogSeries=[],games=[{id:'pokemon',nameZh:'寶可夢'}],startGame=null){
   const location={origin:'http://localhost',pathname:'/',search:initialSearch,hash:'',get href(){return this.origin+this.pathname+this.search+this.hash}},historyCalls=[],documentListeners=new Map(),windowListeners=new Map(),nodes=new Map();
   const initialParams=new URLSearchParams(initialSearch);
   const classList=()=>{
@@ -38,7 +38,7 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
   const applyUrl=url=>{const parsed=new URL(url,location.origin);location.pathname=parsed.pathname;location.search=parsed.search;location.hash=parsed.hash};
   const history={state:{scrollY:0},replaceState(state,unused,url){this.state=state;historyCalls.push({method:'replace',url,state});applyUrl(url)},pushState(state,unused,url){this.state=state;historyCalls.push({method:'push',url,state});applyUrl(url)},back(){historyCalls.push({method:'back'})}};
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
-    C:{games,series:catalogSeries},game:initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
+    C:{games,series:catalogSeries},game:startGame||initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
     openCalls:[],chooseCalls:[]});
   context.window=context;
@@ -410,7 +410,7 @@ test('慢網下還原還在等目錄時使用者先搜尋：不重畫首頁、�
   assert.equal(h.context.chooseCalls.length,0,'restore must not re-render the landing over the results');
   assert.equal(h.nodes.get('q').value,'皮卡丘');
   assert.equal(new URLSearchParams(h.context.location.search).get('q'),'皮卡丘');
-  assert.match(html,/if\(activeSearch\?\.state===browse&&activeSearch\.game===game\)\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
+  assert.match(html,/function catalogArrived\(\)\{if\(activeSearch\?\.state===browse&&activeSearch\.game===game\|\|[^\n]*\{channels\(\);productCategories\(\);series\(\)\}else if\(game!=='all'/,'the catalog callback keeps a live search too');
 });
 
 // ---- 返回鍵：先寫歷史再載入 ----
@@ -523,6 +523,143 @@ test('換頁途中又搜尋：之後的捲動位置照樣記得住', async () =>
   assert.equal(h.historyCalls[0].state.scrollY, 512);
 });
 
+// ---- 目錄很慢：預設系列要等目錄，不能靠固定秒數先切成全部卡片 ----
+const later = (h, ms) => h.run(`{const now=Date.now;Date.now=()=>now()+${ms}}`);
+const ticks = () => new Promise(resolve => setTimeout(resolve, 120));
+const GAMES = "C.games.push({id:'pokemon',nameZh:'寶可夢'})";
+
+test('遊戲頁等目錄：超過 10 秒、甚至失敗後很久才重試成功，都不先切成全部卡片，目錄到了只載一次', async () => {
+  for (const search of ['?game=pokemon&region=JP', '?game=pokemon&series=sv4a']) {
+    const h = navigationHarness(search, [], []);
+    await h.flush(); later(h, 60000); await ticks();
+    assert.deepEqual(h.context.chooseCalls, [], search);
+    assert.equal(h.context.location.search, search, '網址不能自己加上 view=all');
+    h.run(GAMES); await ticks();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon']);
+  }
+});
+
+test('不需要系列的網址（全部卡片、搜尋、首頁）照舊最多等 10 秒', async () => {
+  for (const search of ['?game=pokemon&view=all', '?game=pokemon&q=luffy', '?view=market']) {
+    const h = navigationHarness(search, [], []); h.context.search = async () => {};
+    await h.flush(); later(h, 11000); await ticks();
+    assert.equal(h.context.chooseCalls.length, 1, search);
+  }
+});
+
+test('目錄失敗時，不需要系列的網址立刻載入，不等滿 10 秒；遊戲頁繼續等重試', async () => {
+  for (const [search, expected] of [['?game=pokemon&view=all', ['pokemon']], ['?game=pokemon', []]]) {
+    const h = navigationHarness(search, [], []); await h.flush(); h.context.catalogLoad = 'error'; await ticks();
+    assert.deepEqual(h.context.chooseCalls, expected, search); if (!expected.length) h.run(GAMES);
+  }
+});
+
+test('遊戲頁等目錄時導覽不鎖住：換頁、搜尋、換遊戲都以使用者為準，目錄晚到也不拉回來', async () => {
+  const away = navigationHarness('?game=pokemon', [], []);
+  await away.flush(); const opened = away.context.openView('collection'); await opened;
+  assert.deepEqual(away.context.chooseCalls, ['all']); assert.equal(away.context.siteView, 'collection');
+  away.run(GAMES); await ticks(); assert.deepEqual(away.context.chooseCalls, ['all']);
+  for (const view of ['market', '']) {
+    const h = navigationHarness('?game=pokemon', [], []);
+    await h.flush(); h.context.openView(view); await h.flush(); await h.flush();
+    assert.deepEqual(h.context.chooseCalls, ['all'], `「${view || '首頁'}」不需要目錄，點了就換`); assert.equal(h.context.siteView, view);
+  }
+
+  const searched = navigationHarness('?game=pokemon', [], []);
+  await searched.flush(); searched.run("var activeSearch={q:'皮卡丘',illustrator:'',game,state:browse}"); searched.nodes.get('q').value = '皮卡丘';
+  await ticks(); assert.equal(new URLSearchParams(searched.context.location.search).get('q'), '皮卡丘', '不用等目錄就寫進網址');
+  searched.run(GAMES); await ticks(); assert.deepEqual(searched.context.chooseCalls, []);
+
+  const tapped = navigationHarness('?game=pokemon', [], []);
+  await tapped.flush(); await tapped.run("window.choose('onepiece')"); tapped.run(GAMES); await ticks();
+  assert.deepEqual(tapped.context.chooseCalls, ['onepiece']);
+});
+
+test('等目錄時關掉分享連結開的卡：網址拿掉 card，目錄到了不再打開', async () => {
+  const h = navigationHarness('?game=pokemon&series=sv4a&card=pk-1', [], []);
+  await h.flush(); assert.deepEqual(h.context.openCalls, ['pk-1']);
+  h.nodes.get('close').dispatchEvent({ type: 'click' });
+  assert.equal(h.nodes.get('modal').classList.contains('open'), false);
+  assert.equal(h.context.location.search, '?game=pokemon&series=sv4a');
+  h.run(GAMES); await ticks();
+  assert.equal(h.nodes.get('modal').classList.contains('open'), false); assert.equal(new URLSearchParams(h.context.location.search).has('card'), false);
+});
+
+test('全部卡片、搜尋、首頁等目錄時，點行情也立刻換頁', async () => {
+  for (const search of ['?game=pokemon&view=all', '?game=pokemon&q=luffy', '']) {
+    const h = navigationHarness(search, [], []); h.context.search = async () => {};
+    await h.flush(); await h.context.openView('market');
+    assert.deepEqual([h.context.chooseCalls, h.context.siteView], [['all'], 'market'], search);
+    h.run(GAMES); await ticks(); assert.deepEqual(h.context.chooseCalls, ['all'], '目錄晚到不拉回來');
+  }
+});
+
+test('目錄沒到或失敗時按上一頁回遊戲頁：立刻換過去，目錄到了才開系列，網址不丟系列', async () => {
+  for (const catalogLoad of ['loading', 'error']) {
+    const h = navigationHarness('?view=market', [], []); h.context.catalogLoad = catalogLoad;
+    await h.flush(); h.setSearch('?game=pokemon&region=JP&series=sv4a'); h.dispatchPopstate(); await h.flush();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon'], '先換過去'); assert.equal(h.context.catalogHeld(), true, '預設系列先不要開');
+    h.run(GAMES); await ticks();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon', 'pokemon']); assert.equal(h.context.catalogHeld(), false);
+    assert.equal(h.context.cardscopeEntry.series, 'sv4a');
+  }
+});
+
+test('等目錄時使用者開全部卡片：寫進網址，還原作廢，目錄晚到不蓋掉', async () => {
+  const h = navigationHarness('?view=market', [], []); h.context.catalogLoad = 'loading';
+  await h.flush(); h.setSearch('?game=pokemon&region=JP'); h.dispatchPopstate(); await h.flush();
+  h.run('browse.all=true'); h.dispatchDocument('cardscope:browse', { type: 'cardscope:browse', detail: { push: true } });
+  const url = h.context.location.search; assert.match(url, /view=all/); assert.equal(h.context.catalogHeld(), false);
+  h.run(GAMES); await ticks();
+  assert.deepEqual(h.context.chooseCalls, ['pokemon']); assert.equal(h.context.location.search, url);
+});
+
+test('等目錄時換版本或排序：立刻寫進網址，目錄到了照使用者選的開，原本的網址不蓋回來', async () => {
+  const change = async (h, id, value) => { h.nodes.get(id).value = value; h.nodes.get(id).dispatchEvent({ type: 'change' }); await h.flush(); };
+  for (const search of ['?game=pokemon&region=JP&series=sv4a', '?game=pokemon&region=JP&view=all']) {
+    const h = navigationHarness(search, [], [], 'all'); h.context.catalogLoad = 'loading'; // 第一次載入：index.html 還沒設遊戲
+    await h.flush(); await change(h, 'browseRegion', 'US');
+    const params = new URLSearchParams(h.context.location.search);
+    assert.deepEqual([params.get('game'), params.get('region'), params.has('series')], ['pokemon', 'US', false]);
+    assert.deepEqual(h.context.chooseCalls, ['pokemon'], '卡牆放回骨架'); assert.equal(h.context.catalogHeld(), true);
+    h.run(GAMES); await ticks();
+    assert.deepEqual(h.context.chooseCalls, ['pokemon', 'pokemon']); assert.equal(h.nodes.get('browseRegion').value, 'US');
+  }
+  const sorted = navigationHarness('?game=pokemon&region=JP&series=sv4a', [], []); sorted.context.catalogLoad = 'loading';
+  await sorted.flush(); await change(sorted, 'cardSort', 'price-desc'); sorted.run(GAMES); await ticks();
+  assert.equal(sorted.context.cardFilters.sort, 'price-desc'); assert.equal(sorted.context.cardscopeEntry.series, 'sv4a');
+  const searching = navigationHarness('?q=luffy', [], []); let searches = 0; searching.context.search = async () => { searches++ };
+  await searching.flush(); await change(searching, 'priceFilter', 'priced'); searching.run(GAMES); await ticks();
+  assert.equal(searches, 1, '網址上的搜尋照常執行'); assert.equal(searching.context.cardFilters.price, 'priced');
+});
+
+test('等目錄時開卡：網址記下這張卡，目錄到了不關掉也不重開；關掉就退回上一步', async () => {
+  const h = navigationHarness('', [], []);
+  await h.flush(); await h.context.openCard('pk-9', {});
+  assert.equal(h.context.location.search, '?card=pk-9'); assert.equal(h.context.history.state.cardEntry, true);
+  h.run(GAMES); await ticks();
+  assert.deepEqual(h.context.openCalls, ['pk-9']); assert.equal(h.nodes.get('modal').classList.contains('open'), true); assert.equal(h.context.location.search, '?card=pk-9');
+
+  const closed = navigationHarness('', [], []);
+  await closed.flush(); await closed.context.openCard('pk-9', {}); closed.nodes.get('close').dispatchEvent({ type: 'click' });
+  assert.equal(closed.historyCalls.at(-1).method, 'back');
+  closed.setSearch(''); closed.run(GAMES); await ticks();
+  assert.equal(closed.nodes.get('modal').classList.contains('open'), false); assert.equal(closed.context.location.search, '');
+});
+
+test('等目錄或目錄失敗時搜尋：還原先寫好網址，搜尋鈕再寫一次也只有一筆歷史，按一次上一頁就回去', async () => {
+  for (const [catalogLoad, search] of [['loading', ''], ['loading', '?game=pokemon&region=JP'], ['error', '?game=pokemon&region=JP']]) for (const [id, event] of [['go', { type: 'click' }], ['q', { type: 'keydown', key: 'Enter' }]]) {
+    const h = navigationHarness(search, [], []); h.context.catalogLoad = catalogLoad;
+    await h.flush(); h.nodes.get('q').value = 'mew';
+    h.run("var activeSearch={q:'mew',illustrator:'',game,state:browse}"); await ticks();
+    assert.equal(pushes(h), 1, '還原寫的那一筆');
+    h.nodes.get(id).dispatchEvent(event); await ticks();
+    assert.equal(pushes(h), 1, `${search} ${id}`); assert.equal(urlOf(h).searchParams.get('q'), 'mew');
+    h.nodes.get('q').value = 'eevee'; h.nodes.get(id).dispatchEvent(event); await ticks();
+    assert.equal(pushes(h), 2, '換關鍵字照樣是新的一步');
+  }
+});
+
 // Safari 10 秒內最多寫 100 次歷史，超過就丟 SecurityError。假時鐘：每 16 毫秒一次捲動事件。
 async function safariHarness(t,search){
   t.mock.timers.enable({apis:['setTimeout']});
@@ -562,10 +699,95 @@ test('換排序、篩選、搜尋後按上一頁：記的是卡牆清空之前�
     const target=h.nodes.get(id);target.closest=selector=>selector===`#${id}`?target:null;
     h.dispatchDocument(type,{type,target,...event});
     h.context.scrollY=547;// 頁面自己的處理清空卡牆，瀏覽器把捲動拉回來
+    if(id==='cardSort')h.run("cardFilters.sort='price-desc';cardFilters.sortChosen=true");if(id==='rarityFilter')h.run("cardFilters.rarity='SR'");
     target.dispatchEvent({type,target,...event});await tick(5);
     const push=h.historyCalls.findLastIndex(call=>call.method==='push');
     assert.ok(push>0,id);
     assert.equal(h.historyCalls[push-1].state.scrollY,800,`${id}：上一頁的位置`);
     t.mock.timers.reset();
+  }
+});
+
+test('目錄已到但卡片載入途中（await loading 空窗）使用者先搜尋：推出新歷史而非覆蓋原頁，按上一頁回得去', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all', [], [{ id: 'pokemon', nameZh: '寶可夢' }]);
+  h.run('browse.loading=true');
+  await h.flush();
+  h.nodes.get('q').value = 'mew';
+  h.run("var activeSearch={q:'mew',illustrator:'',game:'pokemon',state:browse}");
+  h.nodes.get('go').dispatchEvent({ type: 'click' });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  h.run('browse.loading=false');
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(pushes(h), 1, '原頁保留，搜尋推成新的一筆歷史');
+  assert.deepEqual(stackOf(h), ['', '?q=mew'], '原頁（第 0 筆）未被 replace 蓋掉，搜尋在下一筆');
+});
+
+// ---- 搜尋框裡還沒送出的字 ----
+// search 照 index.html：同步換掉 activeSearch 並填回搜尋框，結果晚點才到
+const withSearch = (h, results = () => Promise.resolve()) => h.context.search = (again, more, opts) => { const q = opts?.illustrator || (typeof again === 'string' ? again : h.nodes.get('q').value); h.nodes.get('q').value = q; h.context.__q = q; h.context.__i = opts?.illustrator || ''; h.run('activeSearch={q:__q,illustrator:__i,game,state:browse}'); return results(q); };
+const submit = async (h, q) => { h.nodes.get('q').value = q; h.context.search(); h.nodes.get('go').dispatchEvent({ type: 'click' }); await ticks(); };
+const freshBrowse = "var activeSearch=null; choose=async id=>{game=id;browse={seriesId:'',offset:0,loading:false,hasMore:false,all:true}}";
+
+test('卡片載入中打字但沒送出：字留在搜尋框，不寫進原頁網址；送出後按上一頁回得到原頁', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all');
+  h.run('var activeSearch=null;browse.all=true;browse.loading=true'); await h.flush(); withSearch(h);
+  h.nodes.get('q').value = 'me'; h.run('browse.loading=false'); await ticks();
+  assert.deepEqual(stackOf(h), ['?game=pokemon&region=JP&view=all']);
+  assert.equal(h.nodes.get('q').value, 'me', '打到一半的字還在');
+  await submit(h, 'mew');
+  assert.deepEqual(stackOf(h), ['?game=pokemon&region=JP&view=all', '?q=mew']);
+});
+
+test('打字沒送出就開卡、換排序：網址不帶那些字；已送出的搜尋照樣留著', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all');
+  h.run('var activeSearch=null;browse.all=true'); await h.flush(); withSearch(h);
+  h.nodes.get('q').value = 'mew'; await h.run("openCard('pk-9')");
+  assert.equal(urlOf(h).searchParams.has('q'), false, '開卡');
+  h.nodes.get('cardSort').dispatchEvent({ type: 'change' }); await ticks();
+  assert.equal(urlOf(h).searchParams.has('q'), false, '換排序');
+  await submit(h, 'pikachu'); h.nodes.get('q').value = 'pikachu ex'; await h.run("openCard('pk-8')");
+  assert.equal(urlOf(h).searchParams.get('q'), 'pikachu', '結果頁改了字沒送出：網址是畫面上那個搜尋');
+});
+
+test('等目錄時打字沒送出：目錄到了不清掉打到一半的字', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all', [], []); h.run('var activeSearch=null'); await h.flush();
+  h.nodes.get('q').value = 'me'; h.run("C.games.push({id:'pokemon',nameZh:'寶可夢'})"); await ticks();
+  assert.equal(h.nodes.get('q').value, 'me'); assert.equal(urlOf(h).searchParams.has('q'), false);
+});
+
+test('回到搜尋頁、結果還沒到時又打字或又搜尋：搜的是原本那個字，新的搜尋是新的一筆，不蓋掉舊的', async () => {
+  for (const [url, key, word] of [['?q=mew', 'q', 'mew'], ['?illustrator=Ken+Sugimori', 'illustrator', 'Ken Sugimori']]) for (const send of [false, true]) {
+    const h = navigationHarness('?game=pokemon&view=all'); h.run(freshBrowse); await h.flush();
+    let done; const asked = []; withSearch(h, q => { asked.push(q); return asked.length === 1 ? new Promise(resolve => { done = resolve; }) : Promise.resolve(); });
+    h.setSearch(url); const back = h.dispatchPopstate(); await ticks();
+    const before = pushes(h);
+    if (send) await submit(h, 'pikachu'); else h.nodes.get('q').value = 'pika';
+    done(); await back; await ticks();
+    assert.equal(asked[0], word);
+    assert.equal(pushes(h), before + (send ? 1 : 0));
+    assert.equal(urlOf(h).searchParams.get(send ? 'q' : key), send ? 'pikachu' : word);
+    assert.equal(h.nodes.get('q').value, send ? 'pikachu' : 'pika');
+  }
+});
+
+test('還原還在補後面幾頁時就搜尋：多一筆，不蓋掉原頁，也不再補頁洗掉結果', async () => {
+  const h = navigationHarness('?game=pokemon&view=all&pages=3'); let done, loads = 0;
+  h.context.loadCardsPage = async () => { loads++; await new Promise(resolve => { done = resolve; }); h.run('browse.offset+=48'); };
+  h.run('var activeSearch=null;browse.offset=48;browse.hasMore=true;browse.all=true'); withSearch(h);
+  await ticks(); assert.equal(loads, 1);
+  await submit(h, 'mew'); done(); await ticks();
+  assert.equal(loads, 1);
+  assert.equal(pushes(h), 1); assert.equal(urlOf(h).searchParams.get('q'), 'mew');
+});
+
+test('卡片還沒載完就送出搜尋（按鈕、範例字、繪師）：馬上多一筆歷史，不等卡片載完', async () => {
+  for (const [kind, expected] of [['go', '?q=mew'], ['chip', '?q=mew'], ['artist', '?illustrator=Foo']]) {
+    const h = navigationHarness('?game=pokemon&region=JP&view=all');
+    h.run('var activeSearch=null;browse.all=true;browse.loading=true'); await h.flush(); withSearch(h);
+    if (kind === 'go') await submit(h, 'mew');
+    else { const detail = kind === 'chip' ? { q: 'mew', illustrator: '' } : { q: '', illustrator: 'Foo' }; h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail }); h.context.search(detail.q, false, detail); await ticks(); }
+    assert.deepEqual(stackOf(h), ['', expected], `${kind}：卡片還在載入`);
+    h.run('browse.loading=false'); await ticks();
+    assert.deepEqual(stackOf(h), ['', expected], `${kind}：載完也不改`);
   }
 });

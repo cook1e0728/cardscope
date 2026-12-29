@@ -189,7 +189,7 @@ body[data-view="game"]:not([data-game="pokemon"]) #trendsSection.price-movers{di
 /* Reserve room for what scripts fill in after load (IP picker, trends rail) and keep the loading notice out of the flow,
    so the page does not jump while data arrives (PRODUCT_PLAN: CLS < 0.1). Heights are the rendered ones. */
 .channels:empty{min-height:118px}
-.notice[data-state="loading"]{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:40;margin:0;width:max-content;max-width:min(92vw,520px);box-shadow:0 10px 28px rgba(17,17,17,.16)}
+.notice:is([data-state="loading"],[data-float]){position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:40;margin:0;width:max-content;max-width:min(92vw,520px);box-shadow:0 10px 28px rgba(17,17,17,.16)}
 @media(max-width:760px){.channels:empty{min-height:114px}}
 .skip-link{position:absolute;left:12px;top:-64px;z-index:100;padding:12px 16px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}
 .skip-link:focus,.skip-link:focus-visible{top:12px;outline:3px solid var(--y);outline-offset:2px}
@@ -225,27 +225,30 @@ body[data-view="game"] #trendsSection:empty{display:none}
 /* Layout shift: blocks that arrive after first paint get their height up front, and what sits below them is kept past the fold,
    so the catalog / cards arriving later never pushes visible content. Heights were measured (desktop / phone) from the real blocks.
    Phone landing: the hero grows from ~100px to ~1300px as the strip, quick grid and latest rail arrive. */
+/* 搜尋結果頁：卡片還沒來就先撐滿一屏，頁尾不會露出來再被推走；篩選列還沒被 ui-enhancements.js 收成一排以前，先用收好後的高度 */
+body[data-side="results"] #cards:empty{min-height:100vh}
+body[data-side="results"] #cardTools:not(:has(#cardToolRow)){box-sizing:border-box;height:44px;overflow:hidden;visibility:hidden}
+@media (max-width:760px){body[data-side="results"] #cardTools:not(:has(#cardToolRow)){height:52px}}
 /* Game page (look-showcase.js adds cs-no-hold-* when a block is not coming: view=all URL, or still absent after 8s): series band (inserted by series-band.js once the catalog loads), the auto-opened series panel, and the cards section. */
 html:not(.cs-no-hold-band) body[data-view="game"] .hero:not(:has(#seriesBand))::after{content:"";display:block;height:327px}
-html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty{display:block;min-height:120px}
-html:not(.cs-no-hold-tools):not(.cs-no-hold-panel) body[data-view="game"] #cardTools{min-height:249px;align-content:flex-start}
-body[data-view="game"] #cardsSection>.title{min-height:55px}
-/* 標題＋「共 N 張」說明在第一批卡回來後才長到兩行：先留好高度，標題文字不會往上跳 */
-html:not(.cs-no-hold-tools):not(.cs-no-hold-panel) body[data-view="game"] #cardsSection>.title>div:first-child{min-height:55px}
-body[data-view="game"] #cards{min-height:calc(100dvh - 400px);align-content:start}
-/* 行情、收藏頁：內容還沒到時先不顯示頁尾，免得閃一下又被推走 */
-body[data-view="market"] #main:not(:has(#shopRankSection:not(:empty))) .brand-footer,body[data-view="collection"] #main:not(:has(#cards>*)) .brand-footer{visibility:hidden}
+/* 卡牆上方（系列框、標題列、工具列）照載入後的實際尺寸預留；改這三塊的高度時要一起改。系列頁標題併進系列框，只留「共 N 張」一行，電腦版上面多一行麵包屑 */
+html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty{display:block;min-height:108px;margin-top:16px}
+html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty~#cardsSection>.title{min-height:69px}
+html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty~#cardsSection>.title h2{display:none}
+body[data-view="game"] #selectedProduct:not(.open,:empty)~#cardsSection>.title,html.cs-no-hold-panel body[data-view="game"] #selectedProduct:not(.open)~#cardsSection>.title{min-height:55px}
+body[data-view="game"] #cardTools:not(:has(#cardToolRow)){box-sizing:border-box;height:44px;overflow:hidden}
+/* 第一批卡（或說明）出來前撐滿一屏。使用說明和頁尾先隱藏並保留位置，避免 WebKit 在返回時移除版面造成崩潰。 */
+body[data-view="game"] #cards:empty{min-height:100dvh}
+body[data-view="game"] #cardsSection.wall-wait~:is(.feature-tour,.brand-footer){visibility:hidden}
+/* 收藏頁：內容還沒到時先不顯示頁尾，免得閃一下又被推走 */
+body[data-view="collection"] #cardsSection.wall-empty~.brand-footer{visibility:hidden}
 /* 篩選列的欄位會陸續長出來（檢視切換、集卡進度、稀有度快選）：第一批卡回來前先藏起來（visibility 不占 CLS，高度已由上面預留）；look-showcase.js 8 秒後仍沒好也會放行。 */
 html:not(.cs-tools-ready):not(.cs-no-hold-tools) body[data-view="game"] #cardTools>*{visibility:hidden}
 @media(max-width:760px){
   html:not(.cs-no-hold-band) body[data-view="game"] .hero:not(:has(#seriesBand))::after{height:261px}
-  html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty{min-height:94px}
-  body[data-view="game"] #cards{min-height:calc(100dvh - 320px)}
-  /* 標題區只在第一批卡回來前預留（長名稱時「全部卡片」按鈕會換行到 136px）；回來後收回，短名稱的系列才不會留下一塊空白。 */
-  html:not(.cs-no-hold-tools):not(.cs-no-hold-panel):not(.cs-tools-ready) body[data-view="game"] #cardsSection>.title{min-height:136px;justify-content:flex-start;align-content:flex-start}
-  html:not(.cs-no-hold-tools):not(.cs-no-hold-panel):not(.cs-tools-ready) body[data-view="game"] #cardsSection>.title>div:first-child{min-height:74px}
-  /* 手機篩選列：集卡進度（約 115px）與稀有度快選（約 92px）在第一批卡回來才出現，先預留最終高度，卡牆才不會被推下去；沒有系列進度的頁面（全部卡片網址、index.html 的 browse.all）加 cs-no-hold-tools 收回。 */
-  html:not(.cs-no-hold-tools):not(.cs-no-hold-panel) body[data-view="game"] #cardTools{min-height:329px;align-content:flex-start}
+  html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty{min-height:144px;margin-top:8px}
+  html:not(.cs-no-hold-panel) body[data-view="game"] #selectedProduct:empty~#cardsSection>.title{min-height:25px;}
+  body[data-view="game"] #cardTools:not(:has(#cardToolRow)){height:52px}
 }
 
 /* 價格走勢的互動時間軸（price-timeline.js）：精簡小讀數列，大價格移至上方頭條 */

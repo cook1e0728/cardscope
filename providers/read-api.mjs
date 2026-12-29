@@ -98,6 +98,7 @@ import {
   SHORT_CACHE,
   UPSTREAM_ERROR,
   amountToTwd,
+  applySiblingFallbacks,
   browseHasUsableImage,
   buildBrowseFacets,
   buildBrowsePage,
@@ -119,6 +120,8 @@ import {
   cardImageFields,
   cardMatchRank,
   chunkDatabaseRelationCardIds,
+  collectCardSiblingFallbacks,
+  collectSiblingFallbacks,
   databaseRelationQuery,
   filterBrowseCards,
   fxJump,
@@ -1268,21 +1271,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
         list.push(i);
         imageByCard.set(i.cardId, list);
       }
-      const databaseCards = (cards || []).map(c => {
-        const ps = printingByCard.get(c.id) || [];
-        const imgs = imageByCard.get(c.id) || [];
-        const primary = imgs.find(browseHasUsableImage) || ps.find(browseHasUsableImage);
-        return {
-          ...c,
-          region: ps[0]?.region || null,
-          language: ps[0]?.language || null,
-          imageUrl: primary?.imageUrl || null,
-          imageSource: primary?.source || null,
-          imageRightsStatus: primary?.imageRightsStatus || null,
-          printings: ps,
-          images: imgs
-        };
-      });
+      const databaseCards = (cards || []).map(c => hydrateBrowseCard(c, printingByCard, imageByCard));
       const merged = {
         version: 3,
         updatedAt: new Date(now()).toISOString(),
@@ -1745,13 +1734,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       list.push(image);
       imageByCard.set(image.cardId, list);
     }
-    const siblingUrls = new Map();
-    for (const image of Array.isArray(rawRpc.siblingImages) ? rawRpc.siblingImages : []) {
-      if (!browseHasUsableImage(image)) continue;
-      const list = siblingUrls.get(image.groupId) || [];
-      if (!list.includes(image.imageUrl)) list.push(image.imageUrl);
-      siblingUrls.set(image.groupId, list);
-    }
+    const siblingUrls = collectSiblingFallbacks(rawRpc.siblingImages);
     return {
       cards: rawRpc.cards,
       printingByCard,
@@ -2343,22 +2326,8 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }))
     }).cards;
 
-    const siblingUrls = new Map();
-    if (filtered) {
-      for (const c of cards) {
-        const url = byCard.has(c.id) ? null : cardImageFields(c, c.printings).imageUrl;
-        const key = c.canonicalId || c.id;
-        if (url) {
-          const list = siblingUrls.get(key) || [];
-          if (!list.includes(url)) list.push(url);
-          siblingUrls.set(key, list);
-        }
-      }
-    }
-    for (const card of canonicalCards) {
-      const urls = siblingUrls.get(card.canonicalId || card.id);
-      if (urls?.length) card.fallbackImageUrls = urls.slice(0, 3);
-    }
+    const siblingUrls = filtered ? collectCardSiblingFallbacks(cards, byCard) : null;
+    for (const card of canonicalCards) applySiblingFallbacks(card, siblingUrls);
 
     const page = paged ? canonicalCards.slice(0, limit) : canonicalCards.slice(offset, offset + limit);
     const total = paged
@@ -4687,13 +4656,15 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
             jpWall ? jpRows(jpCardReleasesPath(tail)).catch(error => { console.error('yugioh jp releases failed', error?.message || error); return null; }) : null
           ]);
           if (!stored) return jsonRes(404, { error: '找不到這張卡' });
-          const card = jpReleases ? withJpReleases(stored, jpReleases) : stored;
+          const card = jpWall ? withJpReleases(stored, jpReleases) : stored;
           recordCardOpen(request, url, card.id, ctx);
           const series = catalog.series.find(s => s.id === card.seriesId) || null;
           const game = catalog.games.find(g => g.id === card.game) || null;
           // 各版本的系列一起附上：深連結開詳細頁時前端系列清單可能還沒載入（ADR 0062 美版連結後必然遇到）。
           const seriesIds = new Set([card.seriesId, ...(card.printings || []).map(p => p.seriesId)].filter(Boolean));
           const data = { ...card, series, game, printingSeries: catalog.series.filter(s => seriesIds.has(s.id)).concat(jpReleases ? jpReleaseSeries(jpReleases) : []) };
+          // 日版收錄讀壞要明說，前端才不會把舊印刷的卡號、價格當成這次收錄；開關關閉時沒有這個欄位
+          if (jpWall) data.jpWall = jpReleases ? 'ready' : 'unavailable';
           // 無英文名的日版寶可夢卡僅動態附加 eBay 查詢名，不覆蓋 nameEn 也不寫回資料庫
           if (card.game === 'pokemon' && !card.nameEn && card.nameJa) {
             const ebayQueryName = resolvePokemonJaToEn(card.nameJa, pokemonJaEnDict);

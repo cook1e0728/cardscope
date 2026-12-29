@@ -574,4 +574,17 @@ test('collectionValuation 依目前分頁（全部／願望單／可換）重算
   assert.equal(tradeVal.total, 1);
   assert.equal(tradeVal.byProvider.cardmarket.twd, 400);
   assert.match(sandbox.collectionValueLine(tradeVal), /NT\$ 400/);
+
+  // 未確認的版本按款數計，跟著分頁變動；不改變其餘卡片的總值。
+  sandbox.watchlistMeta.o1 = { printingUnconfirmed: true };
+  sandbox.watchlistMeta.w1 = { versionUnconfirmed: true };
+  const line = list => sandbox.collectionValueLine(sandbox.collectionValuation(list));
+  assert.match(line(''), /NT\$ 900.*另有 1 款版本未確認，未計入/);
+  assert.match(line('trade'), /目前沒有可計入的參考價.*另有 1 款版本未確認，未計入/);
+  assert.match(line('wish'), /另有 1 款版本未確認，未計入/);
+  sandbox.watchlistMeta.o2 = { versionUnconfirmed: true };
+  assert.match(line(''), /另有 2 款版本未確認，未計入/);
+  delete sandbox.watchlistMeta.o2;
+  delete sandbox.watchlistMeta.o1;
+  assert.doesNotMatch(line(''), /版本未確認/);
 });

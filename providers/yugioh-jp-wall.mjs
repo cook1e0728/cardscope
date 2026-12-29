@@ -31,8 +31,8 @@ export function jpPackSeries(pack) {
   };
 }
 
-/** 收錄的固定編號：用官方資料的唯一組合，不用資料表的流水號，重建表之後收藏與網址還認得同一次收錄。 */
-export const jpReleaseKey = r => `jp-${[r.cid, r.pid, r.ciid, r.cardNumber || '', r.rarity || '', ...(r.rarityVersion ? [r.rarityVersion] : [])].join('.')}`;
+/** 收錄的固定編號：用官方資料的唯一組合，不用資料表的流水號，重建表之後收藏與網址還認得同一次收錄。收藏編號只收英數與 . _ : -（collection-store 的 PRINTING_ID），「P+HR」「SE SPECIAL」這類改成底線。 */
+export const jpReleaseKey = r => `jp-${[r.cid, r.pid, r.ciid, r.cardNumber || '', r.rarity || '', ...(r.rarityVersion ? [r.rarityVersion] : [])].join('.')}`.replace(/[^A-Za-z0-9._:-]/g, '_');
 
 /** 一次收錄 → 站上的印刷格式。卡號、稀有度、卡圖都只取這一次收錄自己的，官方沒有就留空。 */
 export function jpReleasePrinting(release) {
@@ -88,15 +88,23 @@ export const jpOwnImages = (rows, options) => rows.map(row => ({ ...row, imageUr
 /**
  * 卡片頁：原本的日版印刷換成同編號的收錄，再補上其他次收錄。
  * 對不準是哪次收錄的舊印刷照留（收藏可能存了它），標 unconfirmed，不猜。整串數字是補進來的卡片密碼，不是卡號。
+ * releases 是 null 代表這次讀不到：舊印刷全部標 unavailable，卡號、價格都不能當成某一次收錄的。
+ * 換掉的印刷原本的系列、稀有度放在 release.was：沒有印刷編號的舊收藏（匯出檔、舊同步）要拿它來對。
  */
 export function withJpReleases(card, releases) {
-  const jp = releases.map(jpReleasePrinting), linked = new Set(jp.map(p => String(p.id)));
+  const jp = (releases || []).map(jpReleasePrinting), linked = new Set(jp.map(p => String(p.id)));
   const kept = card.printings.filter(p => !linked.has(String(p.id)))
-    .map(p => (p.region === 'JP' ? { ...p, localCardNumber: /^\d+$/.test(p.localCardNumber || '') ? null : p.localCardNumber, metadata: { ...p.metadata, release: { unconfirmed: true } } } : p));
-  const updatedAt = new Map(card.printings.map(p => [String(p.id), p.updatedAt]));
+    .map(p => (p.region === 'JP' ? { ...p, localCardNumber: /^\d+$/.test(p.localCardNumber || '') ? null : p.localCardNumber, metadata: { ...p.metadata, release: releases ? { unconfirmed: true } : { unavailable: true } } } : p));
+  const before = new Map(card.printings.map(p => [String(p.id), p]));
+  const link = p => {
+    const old = before.get(String(p.id));
+    if (!old) return p;
+    const was = { seriesId: old.seriesId || '', rarity: old.rarity || '' };
+    return { ...p, ...(old.updatedAt ? { updatedAt: old.updatedAt } : {}), metadata: { release: { ...p.metadata.release, was } } };
+  };
   return {
     ...card,
-    printings: [...jp.map(p => (updatedAt.get(String(p.id)) ? { ...p, updatedAt: updatedAt.get(String(p.id)) } : p)), ...kept]
+    printings: [...jp.map(link), ...kept]
       .sort((a, b) => (REGION_PRIORITY[a.region] ?? 9) - (REGION_PRIORITY[b.region] ?? 9) || comparePrintings(a, b))
   };
 }

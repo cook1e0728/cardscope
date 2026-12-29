@@ -326,6 +326,8 @@ html.look-clean :is(body[data-view="game"],body[data-side="results"]) :is(#hero,
 /* ---- sheet：≤760px，從底部拉起 ---- */
 @media (max-width:760px){
   #sideNav{display:flex;left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(86dvh,680px);border-radius:18px 18px 0 0;transform:translateY(100%);padding-bottom:env(safe-area-inset-bottom)}
+  /* 遊戲頁的系列很多，本來就會撐到上限；先固定，開著時目錄晚到才不會長高 */
+  body[data-view="game"] #sideNav{height:min(86dvh,680px)}
   #sideNav.open{transform:none}
   #sideNav .side-head{position:relative;padding-top:12px}
   #sideNav .side-head:before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--v2-line)}
@@ -696,7 +698,7 @@ body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
   body[data-view="market"] #eventsSection ul{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:1200px){
-  html.look-clean body[data-view="market"] #main{display:grid;grid-template-columns:minmax(0,1fr) 320px;column-gap:24px;align-items:start;max-width:var(--shell-max)}
+  html.look-clean body[data-view="market"] #main{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto auto 1fr;/* 時事欄較高時，多的高度全給最後一列，左欄兩塊之間不留空白 */column-gap:24px;align-items:start;max-width:var(--shell-max)}
   body[data-view="market"] #main>*{grid-column:1/-1}
   body[data-view="market"] #main>#shopRankSection{grid-column:1;grid-row:2}
   body[data-view="market"] #main>#trendsSection{grid-column:1;grid-row:3}
@@ -708,9 +710,14 @@ body[data-view="market"] #marketIntro{display:block;padding:22px 0 0}
 }
 body[data-view="market"] #marketIntro{display:flex;flex-wrap:wrap;margin-bottom:16px;align-items:center;justify-content:space-between;gap:12px 20px}
 .market-jump{display:flex;gap:8px}
-.shop-rank-tools+.shop-rank{min-height:380px}
-#shopRankSection.is-loading{min-height:600px}
-@media (max-width:760px){#shopRankSection.is-loading{min-height:1060px}}
+/* 由上往下出現：上一塊還沒定案，下面的先不排進版面，不會被推走或拉上來。滿 8 秒或按了跳轉鈕時，price-movers.js 把上一塊換成精簡的重試訊息再放行 */
+:is(#shopRankSection,#trendsSection).is-loading{min-height:100dvh}
+body[data-view="market"] #shopRankSection.is-loading~#trendsSection,
+body[data-view="market"] :is(#shopRankSection,#trendsSection,#eventsSection).is-loading~.brand-footer{display:none}
+@media (max-width:1199px){
+  body[data-view="market"] :is(#shopRankSection,#trendsSection).is-loading~#eventsSection,
+  body[data-view="market"] #eventsSection.is-empty{display:none}
+}
 .market-intro h2{margin:0;font-size:var(--fs-title);line-height:1.15}
 .market-intro h2:focus-visible{outline:2px solid var(--v2-ink);outline-offset:4px}
 /* 「看完整行情」「看卡牌行情」：文字連結，高 44px */
@@ -770,6 +777,7 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .coll-summary[hidden]{display:none}
 .coll-summary b{color:var(--v2-ink);font-size:16px}
 .coll-sum-value{overflow-wrap:anywhere}
+.coll-sum-value>span{display:inline-block;max-width:100%;word-break:keep-all}
 .coll-series{padding:12px 14px;border-radius:12px;background:var(--v2-surface);box-shadow:var(--v2-shadow)}
 .coll-series[hidden]{display:none}
 .coll-series h3,.coll-import h3{margin:0 0 6px;font-size:16px}
@@ -784,6 +792,14 @@ body[data-view="collection"] .coll-extras{display:grid;gap:10px;margin:0 0 14px}
 .coll-empty img{width:120px;height:120px;object-fit:contain;border-radius:20px;box-shadow:var(--v2-shadow)}
 .coll-empty p{margin:0;font-size:var(--fs-body)}
 .coll-empty-cta{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:var(--btn-h);padding:0 24px;border:0;border-radius:var(--btn-r);background:var(--v2-ink);color:#fff;font:inherit;font-size:14px;font-weight:700;line-height:1;text-align:center;box-shadow:0 1px 2px rgba(60,45,20,.24);cursor:pointer}
+@media (max-width:400px) and (max-height:700px){
+  .coll-empty{gap:8px;margin:8px auto}
+  .coll-empty img{width:72px;height:72px}
+}
+@media (max-width:400px) and (max-height:600px){
+  .coll-empty img{display:none}
+  .coll-empty-cta{order:-1}
+}
 
 /* ---- 雲端同步對話框（管理 → 雲端同步）：原生 <dialog>，窄螢幕留 16px 邊 ---- */
 .sync-dialog{width:min(480px,calc(100vw - 32px));max-width:420px;max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--v2-line);border-radius:16px;background:var(--v2-surface);color:var(--v2-ink);box-shadow:var(--v2-shadow-pop);overflow:auto}
@@ -1202,11 +1218,17 @@ html.look-clean body[data-view="privacy"] #privacy>p:first-of-type{text-wrap:bal
 html.look-clean body[data-view] .cards .card .card-sample-watermark{left:4%;right:4%;font-size:clamp(12px,1.3vw,18px);letter-spacing:.06em}
 html.look-clean body[data-view] .unified-image-fallback{border:0;background:var(--v2-page);color:var(--v2-ink-2);box-shadow:none}
 html.look-clean body[data-view] .unified-image-fallback b{color:var(--v2-ink-2);font-size:var(--fs-sub)}
+html.look-clean body[data-view] .unified-image-fallback.is-unavailable small{text-wrap:balance}
+html.look-clean body[data-view] .unified-image-fallback.is-unavailable small:lang(zh){word-break:keep-all;overflow-wrap:anywhere}
+/* 卡牆：說明要整段放進卡圖框，不撐高卡片；卡名下面還有完整的，這裡最多兩行 */
+html.look-clean body[data-view] .cards .card:not(.card-list) .unified-image-fallback.is-unavailable{padding:8px}
+html.look-clean body[data-view] .cards .card:not(.card-list) .unified-image-fallback.is-unavailable b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+html.look-clean body[data-view] .cards .card:not(.card-list) .unified-image-fallback.is-unavailable small{font-size:12px;line-height:1.35}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback{padding:4px 2px}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback b{font-size:var(--fs-note);line-height:1.25;word-break:keep-all}
 html.look-clean body[data-view] .cards .card.card-list .unified-image-fallback small{display:none}
 html.look-clean body[data-view] #cardsTitle{text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
-html.look-clean #detail .detail-position{justify-content:center;padding-left:0;margin-top:8px}
+html.look-clean #detail .detail-position{flex-wrap:wrap;justify-content:center;gap:4px 8px;padding-left:0;margin-top:8px}
 html.look-clean .detail-visual .detail-ver-switch{order:1;display:flex;justify-content:center;margin:12px 0 4px}
 html.look-clean #detail .detail-ver-switch .view-switch{flex-wrap:wrap;justify-content:center}
 html.look-clean #detail .detail-ver-switch small{font-weight:500}
@@ -1353,13 +1375,17 @@ html.look-clean #detail .dqs-link{color:var(--v2-ink)}
   html.look-clean body[data-view] .selected-product-art .band-tile-art.is-type:before{font-size:12px}
   html.look-clean body[data-view] #watchlistSummary:has(#downloadWatchlist:disabled){display:none}
   html.look-clean body[data-view] .cards .card .card-sample-watermark{font-size:12px;letter-spacing:.03em}
-  html.look-clean body[data-view] .cards .card:not(.card-list) .unified-image-fallback small{display:none}
+  html.look-clean body[data-view] .cards .card:not(.card-list) .unified-image-fallback:not(.is-unavailable) small{display:none}
   /* 行情頁手機移除舊式左側紅條，卡片放寬至 148px 避免漲跌幅切邊 */
   html.look-clean body[data-view="market"] #trendsSection{border:0;border-left:0;border-radius:0;background:transparent;padding:0}
   html.look-clean body[data-view="market"] #trendsSection .trend-card{flex:0 0 148px;width:148px;padding:10px!important;border:1px solid var(--v2-line)!important;border-radius:14px;box-shadow:var(--v2-shadow)}
   html.look-clean body[data-view="market"] #trendsSection .trend-image{height:140px;border:0}
   html.look-clean body[data-view] #detail .detail-visual>.detail-actions :is(button,.source-link){padding:6px 8px;font-size:13px;text-wrap:balance}
   html.look-clean body[data-view] #detail .detail-collect-state{gap:6px}
+  /* 手機詳細頁：卡圖框較窄，說明完整收進框內；下方標題已有完整卡名，這裡最多兩行 */
+  html.look-clean body[data-view] #detail .detail-art .unified-image-fallback.is-unavailable{padding:8px}
+  html.look-clean body[data-view] #detail .detail-art .unified-image-fallback.is-unavailable b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+  html.look-clean body[data-view] #detail .detail-art .unified-image-fallback.is-unavailable small{font-size:12px;line-height:1.35}
 }
 @media (max-width:480px){
   html.look-clean body[data-view="about"] #coverageStatusGrid{grid-template-columns:1fr}
@@ -1692,6 +1718,9 @@ html.look-clean #detail .detail-head>h2{margin:0;padding-left:0;font-size:26px;f
 html.look-clean #detail .detail-head>.detail-subname{margin:4px 0 0;padding-left:0;font-size:14px;color:var(--v2-ink-2)}
 html.look-clean .detail-key-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 var(--s4);color:var(--v2-ink)}
 html.look-clean .detail-key-facts .dkf-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--v2-line);border-radius:999px;background:var(--v2-surface);color:var(--v2-ink);font-size:16px;font-weight:600;line-height:1.35;text-decoration:none;box-shadow:var(--v2-shadow)}
+/* 韓文整詞不拆（keep-all），日文長系列名沒有空白，放不下時要能斷，否則 320px 會撐寬 */
+html.look-clean .detail-key-facts .dkf-series:lang(ko){overflow-wrap:anywhere}
+html.look-clean .detail-key-facts .dkf-code:lang(ko){word-break:normal;overflow-wrap:normal}
 html.look-clean .detail-key-facts a.dkf-series{transition:border-color .14s var(--ease),box-shadow .14s var(--ease),transform .14s var(--ease)}
 html.look-clean .detail-key-facts a.dkf-series::after{content:"›";font-size:16px;line-height:1;color:var(--v2-ink-2)}
 html.look-clean .detail-key-facts a.dkf-series:active{transform:scale(.97)}
@@ -1759,19 +1788,18 @@ html.look-clean #detail .ptl-rec-details[open]>summary::after{transform:rotate(1
   html.look-clean #modal .detail.detail-flow:not(.detail-preview) .detail-flow-main>.dpanel-more{order:90}
   html.look-clean #modal #detail[aria-busy="true"]:has(.vs-thumb) :is(.detail-visual>:not(.detail-ver-switch),.detail-head,.detail-key-facts,.detail-headline-box,[data-price-body],.detail-related,.dpanel-text,.detail-flow-main>.dpanel-more){opacity:.55;transition:opacity .15s}
 }
-html.look-clean .dpanel-more-body{display:grid;gap:var(--s4);padding:14px 16px 16px;border-top:1px solid var(--v2-line)}
+html.look-clean .dpanel-more-body{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s4);padding:14px 16px 16px;border-top:1px solid var(--v2-line)}
 html.look-clean .dpanel-more-body .card-identity{margin:0}
 html.look-clean .dpanel-more-body .card-text-official{margin:0}
 html.look-clean .dpanel-sub-title{margin:0 0 8px;font-size:var(--fs-14);font-weight:700;color:var(--v2-ink)}
 html.look-clean .dpanel-more-versions{position:relative}
 html.look-clean .dpanel-more-versions>.info-tip{position:absolute;top:-8px;right:-6px}
 html.look-clean .dpanel-more-versions>.info-tip .info-body{left:auto;right:0}
-html.look-clean .dpanel-more-versions .version-list{display:grid;gap:8px}
+html.look-clean .dpanel-more-versions .version-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch){text-wrap:pretty}
 html.look-clean #detail .dpanel-more-versions :is(.state,.version-switch) b{white-space:nowrap}
-html.look-clean #detail .dpanel-more-versions .ver-seg{display:inline-block;white-space:nowrap}
-html.look-clean #detail .dpanel-more-versions .ver-pack{white-space:normal}/* 日版系列名很長，要能換行 */
-html.look-clean #detail .dpanel-more-versions .version-list:has(.ver-pack){grid-template-columns:minmax(0,1fr)}
+html.look-clean #detail .dpanel-more-versions .ver-seg,
+html.look-clean #detail .dpanel-more-source .nowrap{display:inline-block;white-space:normal;max-width:100%;overflow-wrap:anywhere}
 html.look-clean .cards .card-name-en{overflow-wrap:anywhere;line-height:1.35}
 html.look-clean #detail .dpanel-more-versions .state{padding:var(--s3) var(--s4);border:1px solid var(--v2-line);border-radius:10px;background:var(--v2-page);color:var(--v2-ink);font-size:var(--fs-14);line-height:1.45}
 html.look-clean #detail .dpanel-more-versions .state.is-current{border-color:var(--v2-ink);background:var(--v2-surface);box-shadow:inset 3px 0 0 var(--v2-ink)}

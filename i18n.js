@@ -187,8 +187,11 @@
       if (LANGS[lang].font) {
         const link = doc.createElement('link');
         link.rel = 'stylesheet';
+        link.media = 'print'; // 由 index.html 的 loadFont 決定何時套用
+        link.dataset.font = LANGS[lang].font.replace(/\+/g, ' ');
         link.href = `https://fonts.googleapis.com/css2?family=${LANGS[lang].font}:wght@400;500;700;900&display=swap`;
         doc.head.appendChild(link);
+        root.loadFont(link);
       }
       doc.title = i18n.t(doc.title);
     }

@@ -4046,6 +4046,15 @@ html.look-clean[data-cs-paused] body[data-view] .hero-art{
   outline-offset:2px;
 }
 
+.card-zoom-note{
+  flex-basis:100%;
+  margin:0;
+  text-align:center;
+  font-size:13px;
+  font-weight:600;
+  color:var(--bv-page);
+}
+
 .card-zoom-tip{
   display:none;
   flex-basis:100%;
@@ -4466,7 +4475,7 @@ html.look-clean[data-theme="dark"] body[data-view] :is(.fab-bar .nav-badge,heade
   html.look-clean body[data-view="landing"] .fab-bar button:not(#_#_):not(#_#_):not(#_#_){padding:0 18px;font-size:15px}
   html.look-clean body[data-view="landing"] .fab-bar .px-ic{width:24px;height:24px}
   html.look-clean body[data-view="landing"]{padding-bottom:80px}
-  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice[data-state="loading"]):not(#_#_){bottom:76px}
+  html.look-clean body[data-view="landing"]:has(.fab-bar.is-on) :is(.sync-hint,.cardseek-toast,.notice:is([data-state="loading"],[data-float])):not(#_#_){bottom:76px}
 }
 /* 窄桌機與平板的頂欄放不下大圖示和張數：圖示用原尺寸 16px，把寬度留給搜尋框 */
 @media (min-width:761px) and (max-width:1099px){html.look-clean body[data-view] header.top .nav .px-ic{width:16px;height:16px}html.look-clean body[data-view] header.top .nav .nav-badge:not(#_#_):not(#_#_):not(#_#_){display:none}}
@@ -4493,8 +4502,7 @@ html.look-clean body[data-view] .selected-product-actions,html.look-clean body[d
 html.look-clean body[data-view] .selected-product-actions .series-share-btn:not(#_#_){margin:0}
 html.look-clean body[data-view="game"] #cardsSection{margin-top:12px}
 html.look-clean body[data-view="game"] #seriesCrumbs ol{margin-bottom:0}
-html.look-clean body[data-view="game"] #cardsSection>.title{min-height:0;margin-bottom:8px}
-html.look-clean body[data-view="game"] #cardsSection>.title>div:first-child:not(#_#_){min-height:0}
+html.look-clean body[data-view="game"] #cardsSection>.title{margin-bottom:8px}
 html.look-clean body[data-view] #cardTools{margin-block:8px 12px}
 html.look-clean body[data-view] #filterSummary[hidden]{display:none}
 @media (min-width:761px){
@@ -4782,6 +4790,12 @@ body:is([data-view="market"],[data-view="about"],[data-view="privacy"]) #mobileH
   html.look-clean:is(:lang(ja),:lang(ko)) body[data-view="landing"] .home-secondary-tools .browse-regions:not(#_#_){flex-wrap:wrap}
   html.look-clean:is(:lang(ja),:lang(ko)) body[data-view="landing"] .home-secondary-tools .browse-regions select:not(#_#_){min-width:92px}
 }
+/* 中文、英文只在窄手機才擠到看不見字；英文留得下最長的 Simplified Chinese */
+@media (max-width:380px){
+  html.look-clean body[data-view="landing"] .home-secondary-tools .browse-regions:not(#_#_){flex-wrap:wrap}
+  html.look-clean body[data-view="landing"] .home-secondary-tools .browse-regions select:not(#_#_){min-width:92px}
+  html.look-clean:lang(en) body[data-view="landing"] .home-secondary-tools .browse-regions select:not(#_#_){min-width:200px}
+}
 /* 觸控：文字連結用 padding 加高到 40px 以上，負邊距抵掉，版面不變；position 讓加高的部分不被下一個元素蓋住。內文連結只往下加，往上加會蓋住上一行的連結 */
 @media (pointer:coarse){
   html.look-clean body[data-view="landing"] .prize-title{position:relative;padding-block:11px;margin-block:-11px}
@@ -4823,7 +4837,7 @@ html.look-clean .series-band-filter:placeholder-shown{text-overflow:ellipsis}
 /* ===== 整站美術第一批（2026-12-25） ===== */
 /* 異圖、卡圖來源標籤放在卡圖外的標籤列（以前疊在圖上，蓋住費用和卡片下緣） */
 html.look-clean body[data-view] .cards .card .card-flags .badge{white-space:normal}
-html.look-clean .detail-position .card-lang-note{display:inline-block;margin-left:8px;padding:2px 8px;background:var(--bv-well);color:var(--bv-ink);font-size:13px;font-weight:600}
+html.look-clean .detail-position .card-lang-note{display:inline-block;margin-left:0;padding:2px 8px;background:var(--bv-well);color:var(--bv-ink);font-size:13px;font-weight:600;white-space:normal}
 /* 遊戲王沒有印製卡號時顯示完整的 8 位密碼：放不下就讓稀有度換到下一行，不截斷卡號 */
 html.look-clean body[data-view] .cards .card:not(.card-list) .meta:not(#_#_){flex-wrap:wrap}
 html.look-clean body[data-view] .cards .card:not(.card-list) .card-no:not(#_#_){flex:none;max-width:100%}

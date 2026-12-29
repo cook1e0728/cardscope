@@ -158,7 +158,7 @@ test('前端：日版收錄的稀有度只用自己的；沒有收錄資料時�
   vm.runInContext(js.slice(from, js.indexOf('\n', from)) + ';this.raw=cardRarityRaw', ctx);
   assert.equal(ctx.raw({ rarity: 'Ultra Rare', printings: [{ region: 'JP', metadata: { release: {} } }, { region: 'JP', rarity: 'SE' }] }), '');
   assert.equal(ctx.raw({ rarity: 'Ultra Rare', printings: [{ region: 'JP' }] }), 'Ultra Rare');
-  assert.match(js, /rarities=\(selectedPrinting\?\.metadata\?\.release\?\[selectedPrinting\.rarity\]:/);
+  assert.match(js, /rarities=\(release\?\[selectedPrinting\.rarity\]:/);
 });
 
 // ---- Codex 審查 #315 的六項 ----
@@ -222,12 +222,13 @@ test('系列代碼有怪字元：先拒絕，不拿去讀真的系列；開關�
 
 // 從 ui-enhancements.js 取出真的函式來跑
 const UI = read('ui-enhancements.js');
+const STATE = ['releaseOf', 'ygoPrintingBefore', 'ygoPrintingState', 'ygoPrintingChoice'];
 const uiFn = name => { const at = UI.search(new RegExp(`(?:async )?function ${name}\\(|const ${name}=`)), eol = UI.indexOf('\n', at); return UI.slice(at, eol).trimEnd().endsWith('{') ? UI.slice(at, UI.indexOf('\n}', at) + 2) : UI.slice(at, eol); };
 function uiContext(names, extra = {}) {
   const ctx = vm.createContext({ watchlist: {}, watchlistMeta: {}, collectionUi: { failed: new Set() }, C: { series: [] }, URL, URLSearchParams, console, renderedCards: new Map(),
     t: (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]), e: s => String(s ?? ''), rn: r => ({ JP: '日版', US: '美版' }[r] || r), cardGameId: c => c.game?.id || c.game, wallPrinting: c => c.__printing || c.printings[0],
     rarityInfo: r => ({ code: r || 'NONE' }), image: c => c.imageUrl || '', inCollectionView: () => false, activeBrowseRegion: () => '', zhParts: () => ({ name: '' }), original: c => c.nameJa, ygoJpArt: p => p?.region === 'JP' && p.imageUrl || '', ...extra });
-  vm.runInContext([...names, 'watchQuantity', 'isWish', 'printedNumber'].map(uiFn).join('\n') + `\n;Object.assign(this,{${names.join(',')}})`, ctx);
+  vm.runInContext([...names, ...STATE.filter(n => !names.includes(n)), 'watchQuantity', 'isWish', 'printedNumber'].map(uiFn).join('\n') + `\n;Object.assign(this,{${names.join(',')}})`, ctx);
   return ctx;
 }
 const special = rel(77, 1, 1, 'ALIN-JP001', 'SE', { rarityVersion: 'SPECIAL RED Ver.' }), normalSe = rel(76, 1, 1, 'ALIN-JP001', 'SE'), otherPack = rel(66, 1, 2, 'OTHER-JP009', 'UR', { pid: '7', pack: { nameJa: '別のパック', releaseDate: '2026-01-25', codes: ['OTHER'] } });
@@ -252,15 +253,13 @@ test('收藏：存哪一次就開哪一次；快照不借別版的圖；備份�
   ctx.watchlistMeta['yugioh-1'] = meta; ctx.watchlist['yugioh-1'] = 1;
   assert.equal(ctx.printingFor(card.printings, ctx.wallOpen(ctx.collectionWallRow({ id: 'yugioh-1' }))), shown);
   assert.equal(ctx.savedYgoSnapshot(detailCard([otherPack]), 'yugioh-1', meta).image, '', '認不出來時也不借圖');
-  ctx.watchlistMeta['yugioh-1'] = { ...meta, printingId: '901', seriesId: 'yugioh-us' };
-  assert.equal(ctx.wallOpen(ctx.collectionWallRow({ id: 'yugioh-1' })).printingId, '', '不是日版收錄的收藏照舊');
   const store = {}; vm.runInNewContext(read('collection-store.js'), store); const CS = store.CollectionStore;
   const item = CS.itemsFromLegacy([], { 'yugioh-1': 1 }, { 'yugioh-1': meta })[0]; assert.equal(item.printingId, id);
   const backup = CS.parseBackup(JSON.stringify(CS.exportBackup([item]))).items[0]; assert.equal(backup.printingId, id);
-  assert.equal(CS.mergeItems([{ ...item, printingId: undefined }], [backup]).items[0].printingId, id);
-  assert.equal(CS.mergeItems([{ ...item, seriesId: 'yugioh-jp-7', printingId: 'jp-x' }], [backup]).items[0].printingId, 'jp-x');
-  const csv = `卡片 ID,數量,系列 ID,遊戲,地區,收錄編號\nyugioh-1,1,${item.seriesId},yugioh,JP,${id}`; assert.equal(CS.parseImport(csv).items[0].printingId, id, 'CSV 也帶得回來');
-  assert.equal('printingId' in CS.normalizeItem({ ...item, seriesId: 'yugioh-us', printingId: '901' }), false, '其他收藏的備份格式不變');
+  // 備份是另一次收錄：不合併，兩邊的金額不混在一起
+  const mine = { ...item, seriesId: 'yugioh-jp-7', printingId: 'jp-x', refJpy: 0 }, theirs = { ...backup, refJpy: 7777, cost: 444 }, plan = CS.planImport([mine], [theirs], false);
+  assert.equal(plan.conflicts.length, 1); assert.equal(JSON.stringify(plan.items.map(i => [i.printingId, i.refJpy || 0, i.cost || 0])), '[["jp-x",0,0]]');
+  const csv = `卡片 ID,數量,系列 ID,遊戲,地區,印刷編號\nyugioh-1,1,${item.seriesId},yugioh,JP,${id}`; assert.equal(CS.parseImport(csv).items[0].printingId, id, 'CSV 也帶得回來');
 });
 
 test('正在看的不是收藏的那一次：張數、價格、移除都停用並寫明是哪一版；開關關著的收藏照舊', () => {
@@ -313,7 +312,7 @@ test('沒有卡號的日版收錄：頁籤、複製、查價連結都不借密�
 });
 
 test('收藏的日版收錄：首頁縮圖、清單只看存的那一次；換成別版時不留舊圖', () => {
-  const other = { id: 'yugioh-1', game: 'yugioh', imageUrl: 'https://other' }, ctx = uiContext(['cardForWatch', 'applyItems'], { allKnownCards: () => [other], CS: { collectedQuantity: i => i.quantity, LIMITS: {} }, persistCollection: () => true, collectionStatus: () => {} });
+  const other = { id: 'yugioh-1', game: 'yugioh', imageUrl: 'https://other' }, ctx = uiContext(['cardForWatch', 'applyItems'], { allKnownCards: () => [other], CS: { collectedQuantity: i => i.quantity, LIMITS: {}, nextPrintingAt: () => 'now' }, persistCollection: () => true, collectionStatus: () => {} });
   const saved = { v: 1, id: 'yugioh-1', game: 'yugioh', region: 'JP', seriesId: 'yugioh-jp-100', printingId: 'jp-a', image: 'https://a', version: 'RED Ver.', officialCardNumber: 'ALIN-JP001' };
   ctx.watchlistMeta['yugioh-1'] = saved; assert.equal(ctx.cardForWatch('yugioh-1').seriesId, 'yugioh-jp-100');
   for (const next of [{ printingId: 'jp-b', seriesId: 'yugioh-jp-100', region: 'JP' }, { seriesId: 'yugioh-us', region: 'US' }]) {
@@ -324,7 +323,77 @@ test('收藏的日版收錄：首頁縮圖、清單只看存的那一次；換�
 });
 
 test('找不到當時的日版收錄：打開卡片時明說，不換成別版', () => {
-  assert.match(UI, /lostRelease=gid==='yugioh'&&!wantedPrinting&&\(jpWall\?Boolean\(options\.printingId\):\/\^jp-\/\.test\(options\.printingId\|\|''\)\)/);
+  assert.match(UI, /lostRelease=pickSaved\|\|gid==='yugioh'&&!wantedPrinting&&\(jpWall\?Boolean\(options\.printingId\):\/\^jp-\/\.test\(options\.printingId\|\|''\)\)/);
   const view = UI.slice(UI.indexOf('    if(lostRelease){'), UI.indexOf("detailPainted('detail');return;"));
   assert.match(view, /找不到當時的收錄/); assert.doesNotMatch(view, /data-price|detailQuickShopsMarkup|data-head-collect|resilientImage/);
+});
+
+test('收錄編號只用收藏存得下的字元：「P+HR」「RED SPECIAL」匯入、同步不會被丟掉', () => {
+  const store = {}; vm.runInNewContext(read('collection-store.js'), store);
+  for (const r of [rel(1, 1, 1, 'A-JP001', 'P+HR'), special]) {
+    const printingId = jpReleaseKey(r); assert.match(printingId, /^[A-Za-z0-9._:-]{1,128}$/);
+    assert.equal(store.CollectionStore.normalizeItem({ id: 'yugioh-1', quantity: 1, game: 'yugioh', printingId }).printingId, printingId);
+  }
+});
+
+test('卡片頁明說收錄讀得到、讀不到；關著時沒有這個欄位，讀不到不進快取，也不留卡片密碼當卡號', async () => {
+  const get = async (flag, options) => setup(flag, options).ask('/api/cards/yugioh-1');
+  const off = await get(undefined), on = await get('on'), bad = await get('on', { fail: /yugioh_jp_releases/ });
+  assert.equal('jpWall' in off.body.data, false); assert.equal(on.body.data.jpWall, 'ready');
+  assert.equal(bad.body.data.jpWall, 'unavailable'); assert.deepEqual(bad.puts, []);
+  const jp = bad.body.data.printings.filter(p => p.region === 'JP');
+  assert.deepEqual(jp.map(p => [p.id, p.localCardNumber, p.metadata.release]), [[901, 'ALIN-JP001', { unavailable: true }], [902, null, { unavailable: true }]]);
+  assert.equal(bad.body.data.printings.find(p => p.region === 'US').metadata.release, undefined);
+});
+
+// 沒有印刷編號的舊收藏（匯出檔、舊同步）：和換成收錄之前的印刷比
+const old = (id, seriesId, rarity, region = 'JP') => ({ id, cardId: 'yugioh-1', region, language: 'x', localCardNumber: `N-${id}`, rarity, seriesId, imageUrl: null, metadata: {} });
+const legacyCard = (printings, releases, jpWall = 'ready') => ({ ...withJpReleases({ ...detail, printings }, releases), jpWall });
+
+test('舊收藏對回原收錄：唯一才連；兩筆都符合就留給使用者選，不因為只剩一筆就指過去', () => {
+  const ctx = uiContext(['ygoPrintingState', 'savedYgoSnapshot', 'cardSnapshot']), meta = { game: 'yugioh', region: 'JP', seriesId: 'jp-old', rarity: 'Super Rare' };
+  const linked = rel(2, 1, 1, 'ALIN-JP001', 'SR', { printingId: 901 }), added = [normalSe, otherPack];
+  const one = legacyCard([old(901, 'jp-old', 'Super Rare'), old(903, 'us', 'Rare', 'US')], [linked, ...added]);
+  assert.equal(ctx.ygoPrintingState(one, meta).hit.id, 901);
+  const snapshot = ctx.savedYgoSnapshot(one, 'yugioh-1', meta);
+  assert.deepEqual([snapshot.printingId, snapshot.seriesId, snapshot.rarity, snapshot.officialCardNumber], ['901', 'jp-old', 'Super Rare', 'ALIN-JP001'], '連回去，原本存的系列、稀有度不改');
+  // 901 已換成收錄、902 還是舊印刷：兩筆在舊站都符合，不能剩 902 就選它
+  const two = ctx.ygoPrintingState(legacyCard([old(901, 'jp-old', 'Super Rare'), old(902, 'jp-old', 'Super Rare')], [linked, ...added]), meta);
+  assert.equal(two.hit, null); assert.equal(two.unconfirmed, true); assert.deepEqual(two.candidates.map(p => p.id).sort(), [901, 902], '候選只列符合的');
+  const kept = ctx.savedYgoSnapshot(legacyCard([old(901, 'jp-old', 'Super Rare'), old(902, 'jp-old', 'Super Rare')], [linked]), 'yugioh-1', { ...meta, image: 'https://mine' });
+  assert.deepEqual([kept.printingId, kept.seriesId, kept.rarity, kept.image, kept.printingUnconfirmed], [undefined, 'jp-old', 'Super Rare', 'https://mine', true]);
+  const us = [old(903, 'us', 'Rare', 'US'), old(904, 'us', 'Rare', 'US')];
+  assert.equal(ctx.ygoPrintingState(legacyCard(us, added), { region: 'US', seriesId: 'us', rarity: 'Rare' }).hit, null, '美版同系列兩張也不猜');
+  assert.equal(ctx.ygoPrintingState(legacyCard(us, added), { printingId: '904' }).hit.id, 904);
+  assert.equal(ctx.ygoPrintingState(legacyCard([old(903, 'us', 'Rare', 'US')], added), { region: 'JP' }).hit, null, '舊站沒有日版時，補進來的收錄不拿來猜');
+});
+
+test('日版收錄編號暫時查不到（讀壞、開關關閉）：收藏照舊、不標未確認；真的不見才請使用者選', () => {
+  const ctx = uiContext(['ygoPrintingState', 'savedYgoSnapshot', 'cardSnapshot']), meta = { game: 'yugioh', printingId: jpReleaseKey(special), region: 'JP', seriesId: 'yugioh-jp-100', rarity: 'SE', image: 'https://mine', version: 'V' };
+  const stored = [old(901, 'jp-old', 'SE')];
+  for (const card of [legacyCard(stored, null, 'unavailable'), { ...detail, printings: stored }]) {
+    assert.equal(ctx.ygoPrintingState(card, meta).unknown, true);
+    const kept = ctx.savedYgoSnapshot(card, 'yugioh-1', meta);
+    assert.deepEqual([kept.printingId, kept.image, kept.version, kept.printingUnconfirmed], [meta.printingId, 'https://mine', 'V', undefined]);
+  }
+  assert.equal(ctx.ygoPrintingState(legacyCard(stored, [otherPack]), meta).unconfirmed, true);
+  assert.match(UI, /if\(card\.jpWall==='unavailable'\)throw Error/, '讀不到時不寫進收藏');
+});
+
+test('日版收錄的價格區：不讀行情與美版價；讀不到就沒有金額、給重試', async () => {
+  const run = async (jpWall, shop, needsPick = false) => {
+    const mk = () => ({ innerHTML: '', removeAttribute() {}, querySelector(s) { return this.innerHTML.includes(s.slice(1, -1)) ? this.button ||= {} : null; } });
+    const slot = mk(), body = mk(), asked = [];
+    const ctx = uiContext(['paintReleasePrice'], { fillSnkrdunkPrice: async (_b, id) => { asked.push(id); if (shop instanceof Error) throw shop; return shop; }, detailPainted: () => {}, detailHeadlineMarkup: o => o.retry ? '<button data-detail-price-retry>' : o.needsVersionPick ? 'PICK' : `¥${o.shop.price}` });
+    const retry = () => {}; await ctx.paintReleasePrice({ querySelector: s => /headline/.test(s) ? slot : body }, 'yugioh-1', { jpWall, __printing: { cardId: 'yugioh-1' } }, () => false, needsPick, retry);
+    return { html: slot.innerHTML, body: body.innerHTML, asked, retries: slot.button?.onclick === retry };
+  };
+  const down = await run('unavailable', { price: 9 }); assert.match(down.html, /暫時讀不到/); assert.doesNotMatch(down.html + down.body, /¥|NT\$|US\$/); assert.deepEqual(down.asked, []); assert.ok(down.retries);
+  assert.equal((await run('ready', { price: 9 })).html, '¥9');
+  assert.match((await run('ready', null)).html, /目前沒有這次收錄/);
+  assert.equal((await run('ready', null, true)).html, 'PICK');
+  assert.ok((await run('ready', new Error('x'))).retries, '鞋店價讀壞也能重試');
+  const flow = UI.slice(UI.indexOf('openCard=async function')), stop = flow.indexOf('if(release)return paintReleasePrice(');
+  assert.ok(stop > 0 && stop < flow.indexOf("+'/market')"), '日版收錄不請求行情');
+  assert.match(flow, /if\(!release\)fillSnkrdunkPrice\(/); assert.match(flow, /if\(!release\)loadUsPrice\(/);
 });
