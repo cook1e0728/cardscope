@@ -335,7 +335,9 @@ async function runViewport(browser,viewport){
     await waitForVisible(page.locator('#modal.open .detail-art .unified-image-fallback'),'broken card image did not expose its fallback');
     const detailText=await page.locator('#modal.open').innerText();
     assert.match(detailText,/故障圖測試卡/);
-    assert.match(detailText,/圖片待補|圖片來源待補|尚未收錄可公開顯示的圖片/);
+    assert.match(detailText,/圖片來源連不上，恢復後會再顯示/);
+    assert.doesNotMatch(detailText,/尚未收錄可公開顯示的圖片|點擊卡圖可放大/);
+    assert.equal(await page.locator('#modal.open .detail-art[role="button"], #modal.open .detail-art.can-zoom').count(),0,`${viewport.name} a card without a picture must not offer zoom`);
     // 階段 4：沒有分頁。價格區塊一直在資訊下面；行情服務失敗只讓價格區塊說明讀不到（整頁仍可用），按頂端的「價格」跳到那裡。
     await page.waitForFunction(()=>{const body=document.querySelector('#modal.open [data-price-body]');return body&&body.getAttribute('aria-busy')!=='true'},undefined,{timeout:8000});
     assert.equal(await page.locator('#modal.open [data-detail-tab], #modal.open [role="tablist"]').count(),0,`${viewport.name} the detail has no tabs any more`);

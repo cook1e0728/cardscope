@@ -699,10 +699,95 @@ test('換排序、篩選、搜尋後按上一頁：記的是卡牆清空之前�
     const target=h.nodes.get(id);target.closest=selector=>selector===`#${id}`?target:null;
     h.dispatchDocument(type,{type,target,...event});
     h.context.scrollY=547;// 頁面自己的處理清空卡牆，瀏覽器把捲動拉回來
+    if(id==='cardSort')h.run("cardFilters.sort='price-desc';cardFilters.sortChosen=true");if(id==='rarityFilter')h.run("cardFilters.rarity='SR'");
     target.dispatchEvent({type,target,...event});await tick(5);
     const push=h.historyCalls.findLastIndex(call=>call.method==='push');
     assert.ok(push>0,id);
     assert.equal(h.historyCalls[push-1].state.scrollY,800,`${id}：上一頁的位置`);
     t.mock.timers.reset();
+  }
+});
+
+test('目錄已到但卡片載入途中（await loading 空窗）使用者先搜尋：推出新歷史而非覆蓋原頁，按上一頁回得去', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all', [], [{ id: 'pokemon', nameZh: '寶可夢' }]);
+  h.run('browse.loading=true');
+  await h.flush();
+  h.nodes.get('q').value = 'mew';
+  h.run("var activeSearch={q:'mew',illustrator:'',game:'pokemon',state:browse}");
+  h.nodes.get('go').dispatchEvent({ type: 'click' });
+  await new Promise(resolve => setTimeout(resolve, 20));
+  h.run('browse.loading=false');
+  await new Promise(resolve => setTimeout(resolve, 80));
+  assert.equal(pushes(h), 1, '原頁保留，搜尋推成新的一筆歷史');
+  assert.deepEqual(stackOf(h), ['', '?q=mew'], '原頁（第 0 筆）未被 replace 蓋掉，搜尋在下一筆');
+});
+
+// ---- 搜尋框裡還沒送出的字 ----
+// search 照 index.html：同步換掉 activeSearch 並填回搜尋框，結果晚點才到
+const withSearch = (h, results = () => Promise.resolve()) => h.context.search = (again, more, opts) => { const q = opts?.illustrator || (typeof again === 'string' ? again : h.nodes.get('q').value); h.nodes.get('q').value = q; h.context.__q = q; h.context.__i = opts?.illustrator || ''; h.run('activeSearch={q:__q,illustrator:__i,game,state:browse}'); return results(q); };
+const submit = async (h, q) => { h.nodes.get('q').value = q; h.context.search(); h.nodes.get('go').dispatchEvent({ type: 'click' }); await ticks(); };
+const freshBrowse = "var activeSearch=null; choose=async id=>{game=id;browse={seriesId:'',offset:0,loading:false,hasMore:false,all:true}}";
+
+test('卡片載入中打字但沒送出：字留在搜尋框，不寫進原頁網址；送出後按上一頁回得到原頁', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all');
+  h.run('var activeSearch=null;browse.all=true;browse.loading=true'); await h.flush(); withSearch(h);
+  h.nodes.get('q').value = 'me'; h.run('browse.loading=false'); await ticks();
+  assert.deepEqual(stackOf(h), ['?game=pokemon&region=JP&view=all']);
+  assert.equal(h.nodes.get('q').value, 'me', '打到一半的字還在');
+  await submit(h, 'mew');
+  assert.deepEqual(stackOf(h), ['?game=pokemon&region=JP&view=all', '?q=mew']);
+});
+
+test('打字沒送出就開卡、換排序：網址不帶那些字；已送出的搜尋照樣留著', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all');
+  h.run('var activeSearch=null;browse.all=true'); await h.flush(); withSearch(h);
+  h.nodes.get('q').value = 'mew'; await h.run("openCard('pk-9')");
+  assert.equal(urlOf(h).searchParams.has('q'), false, '開卡');
+  h.nodes.get('cardSort').dispatchEvent({ type: 'change' }); await ticks();
+  assert.equal(urlOf(h).searchParams.has('q'), false, '換排序');
+  await submit(h, 'pikachu'); h.nodes.get('q').value = 'pikachu ex'; await h.run("openCard('pk-8')");
+  assert.equal(urlOf(h).searchParams.get('q'), 'pikachu', '結果頁改了字沒送出：網址是畫面上那個搜尋');
+});
+
+test('等目錄時打字沒送出：目錄到了不清掉打到一半的字', async () => {
+  const h = navigationHarness('?game=pokemon&region=JP&view=all', [], []); h.run('var activeSearch=null'); await h.flush();
+  h.nodes.get('q').value = 'me'; h.run("C.games.push({id:'pokemon',nameZh:'寶可夢'})"); await ticks();
+  assert.equal(h.nodes.get('q').value, 'me'); assert.equal(urlOf(h).searchParams.has('q'), false);
+});
+
+test('回到搜尋頁、結果還沒到時又打字或又搜尋：搜的是原本那個字，新的搜尋是新的一筆，不蓋掉舊的', async () => {
+  for (const [url, key, word] of [['?q=mew', 'q', 'mew'], ['?illustrator=Ken+Sugimori', 'illustrator', 'Ken Sugimori']]) for (const send of [false, true]) {
+    const h = navigationHarness('?game=pokemon&view=all'); h.run(freshBrowse); await h.flush();
+    let done; const asked = []; withSearch(h, q => { asked.push(q); return asked.length === 1 ? new Promise(resolve => { done = resolve; }) : Promise.resolve(); });
+    h.setSearch(url); const back = h.dispatchPopstate(); await ticks();
+    const before = pushes(h);
+    if (send) await submit(h, 'pikachu'); else h.nodes.get('q').value = 'pika';
+    done(); await back; await ticks();
+    assert.equal(asked[0], word);
+    assert.equal(pushes(h), before + (send ? 1 : 0));
+    assert.equal(urlOf(h).searchParams.get(send ? 'q' : key), send ? 'pikachu' : word);
+    assert.equal(h.nodes.get('q').value, send ? 'pikachu' : 'pika');
+  }
+});
+
+test('還原還在補後面幾頁時就搜尋：多一筆，不蓋掉原頁，也不再補頁洗掉結果', async () => {
+  const h = navigationHarness('?game=pokemon&view=all&pages=3'); let done, loads = 0;
+  h.context.loadCardsPage = async () => { loads++; await new Promise(resolve => { done = resolve; }); h.run('browse.offset+=48'); };
+  h.run('var activeSearch=null;browse.offset=48;browse.hasMore=true;browse.all=true'); withSearch(h);
+  await ticks(); assert.equal(loads, 1);
+  await submit(h, 'mew'); done(); await ticks();
+  assert.equal(loads, 1);
+  assert.equal(pushes(h), 1); assert.equal(urlOf(h).searchParams.get('q'), 'mew');
+});
+
+test('卡片還沒載完就送出搜尋（按鈕、範例字、繪師）：馬上多一筆歷史，不等卡片載完', async () => {
+  for (const [kind, expected] of [['go', '?q=mew'], ['chip', '?q=mew'], ['artist', '?illustrator=Foo']]) {
+    const h = navigationHarness('?game=pokemon&region=JP&view=all');
+    h.run('var activeSearch=null;browse.all=true;browse.loading=true'); await h.flush(); withSearch(h);
+    if (kind === 'go') await submit(h, 'mew');
+    else { const detail = kind === 'chip' ? { q: 'mew', illustrator: '' } : { q: '', illustrator: 'Foo' }; h.dispatchDocument('cardscope:search', { type: 'cardscope:search', detail }); h.context.search(detail.q, false, detail); await ticks(); }
+    assert.deepEqual(stackOf(h), ['', expected], `${kind}：卡片還在載入`);
+    h.run('browse.loading=false'); await ticks();
+    assert.deepEqual(stackOf(h), ['', expected], `${kind}：載完也不改`);
   }
 });
