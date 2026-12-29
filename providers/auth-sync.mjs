@@ -287,7 +287,8 @@ export function createAuthSyncController({
     }
   }
 
-  async function handleSync({ action, authorizationHeader, contentLengthHeader, readBody }) {
+  // jpReleases：這個前端認得日版收錄編號（jp-）。
+  async function handleSync({ action, jpReleases = false, authorizationHeader, contentLengthHeader, readBody }) {
     const env = getEnv();
     const CollectionStore = globalThis.CollectionStore;
     const { LIMITS } = CollectionStore;
@@ -391,6 +392,14 @@ export function createAuthSyncController({
     }
     if (!google) hash = await sha256Hex(code);
 
+    const printingConflict = conflicts => ({
+      status: 422,
+      body: { error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步', code: 'SYNC_PRINTING_CONFLICT', ...(conflicts ? { conflicts } : {}) }
+    });
+    // 沒宣告認得日版收錄的舊分頁（同瀏覽器的新分頁、舊備份都會給它 jp- 編號）會開成別張、把別版的金額寫進來：
+    // 讀寫只要碰到日版收錄就回「請重新載入」，它的本機收藏與未同步的修改都保留。沒有日版收錄的帳號不受影響。
+    const blocked = items => !jpReleases && Array.isArray(items) && items.some(item => !item?.deleted && CollectionStore.isJpRelease(item));
+    if (blocked(clean)) return printingConflict();
     try {
       if (action === 'delete') {
         await supabaseFetch(`/collection_sync?sync_key_hash=eq.${hash}`, {
@@ -413,6 +422,7 @@ export function createAuthSyncController({
       if (action === 'pull') {
         const rows = await supabaseFetch(`/collection_sync?sync_key_hash=eq.${hash}&select=items,revision,updated_at&limit=1`, { db: 'ip2' });
         const row = rows?.[0];
+        if (blocked(row?.items)) return printingConflict();
         return {
           status: 200,
           body: {
@@ -446,6 +456,7 @@ export function createAuthSyncController({
           { db: 'ip2' }
         );
         const currentRow = Array.isArray(existingRows) ? existingRows[0] : null;
+        if (blocked(currentRow?.items)) return printingConflict();
         if (!currentRow || currentRow.revision !== revision) return conflict();
         const currentItems = Array.isArray(currentRow.items) ? currentRow.items : [];
         const nextById = new Map(clean.map(entry => [entry.id, entry]));
@@ -471,14 +482,7 @@ export function createAuthSyncController({
           if (staleChoice || (prev.printingId && next.printingId !== prev.printingId && !(next.printingAt && next.printingId) && next.printingAt === prev.printingAt)) strippedCount++;
         }
         if (strippedCount > 0) {
-          return {
-            status: 422,
-            body: {
-              error: '雲端收藏包含新版印刷版本資訊，請重新載入頁面後再同步',
-              code: 'SYNC_PRINTING_CONFLICT',
-              conflicts: strippedCount
-            }
-          };
+          return printingConflict(strippedCount);
         }
         const finalClean = preservedOmitted.length
           ? CollectionStore.mergeSync(preservedOmitted, clean, currentNow)

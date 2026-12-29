@@ -230,8 +230,8 @@ test('容量到安全線就不寫', async () => {
   assert.deepEqual(calls, ['/rpc/cardscope_db_size_bytes']);
 });
 
-test('網站、API、同步、預熱都沒有讀這兩張表；只有匯入程式會碰', () => {
+test('同步、預熱都沒有讀這兩張表；網站只有日版卡牆模組會讀，而且要開 YUGIOH_JP_WALL', () => {
   // yugioh_swapped_cards.sql 只是把這張表列在「不用檢查引用」的名單，不讀寫它（它照官方編號對卡，本來就掛對）
   const files = execFileSync('git', ['grep', '-l', '--untracked', 'yugioh_jp_'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }).trim().split('\n').filter(file => !file.startsWith('docs/')).sort();
-  assert.deepEqual(files, ['scripts/import-yugioh-jp-releases.mjs', 'supabase/ip2/20261226120000_yugioh_jp_releases.sql', 'supabase/ip2/20261227120000_yugioh_swapped_cards.sql', 'supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql', 'supabase/rollback/20261226130000_ip2_yugioh_jp_new_cards.down.sql', 'test/yugioh-jp-new-cards.test.mjs', 'test/yugioh-jp-releases.test.mjs']);
+  assert.deepEqual(files, ['providers/yugioh-jp-wall.mjs', 'scripts/import-yugioh-jp-releases.mjs', 'supabase/ip2/20261226120000_yugioh_jp_releases.sql', 'supabase/ip2/20261227120000_yugioh_swapped_cards.sql', 'supabase/rollback/20261226120000_ip2_yugioh_jp_releases.down.sql', 'supabase/rollback/20261226130000_ip2_yugioh_jp_new_cards.down.sql', 'test/yugioh-jp-new-cards.test.mjs', 'test/yugioh-jp-releases.test.mjs', 'test/yugioh-jp-wall.test.mjs']);
 });

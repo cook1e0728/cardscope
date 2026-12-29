@@ -5,6 +5,11 @@
 
 ## 從這裡接手（2026-12-22）
 
+**等第六輪審查，沒開放、沒合併（2026-12-29，PR #315 草稿，分支 `cook1e0728/ygo-jp-wall`）：遊戲王日版卡牆。** 站長已同意「修好、審過就開放」，開放後先顯示日版。
+- 要伺服器 `YUGIOH_JP_WALL=on`，而且請求帶 `jpwall=1` 才給日版收錄。之後新增讀目錄、卡片、同步的前端請求都要帶。
+- **收藏一律用 `persistCollection()`／`writeCollection()` 存，不要直接寫 localStorage。** 存之前會和別的分頁剛存的三方比對，只有這一頁明確移除、之後沒人再改才會刪；衝突列在收藏頁，可按「改用這一筆」。
+- **組合表、上線與退回步驟、開啟前五項檢查都在 `docs/JP_WALL_ROLLOUT.md`。** 先上關著的版本再開；退回點必須含第五輪的修正（前端有 `data-coll-lost-use`）。
+
 **剛上線（2026-12-29 20:30，PR #345，含 #339，main ad02e42f）：台版舊彈大獎卡第一批 179 張，沒看過中文卡面的 194 張標「依日版推定」**（無極力量 26、第一批 168）。對過卡面的 38 張維持「非官方卡號，待確認」。Worker `9835dc5d-6625-4ee4-b701-8500ef423988`，資料 20:32–20:33 套用。main 和線上一致，**可以從 main 部署**。規則、更正單張卡的步驟在 ADR 0078。
 - **合併方式：** 只合併 #345，用一般合併，#339 自動顯示已合併。
 - **退回順序不能反：** ① `node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261229160500_pokemon_tw_secret_batch1_inferred_label.down.sql`（要 168）→ ② 同樣跑 `20261229160000_pokemon_tw_sc2_inferred_label.down.sql`（要 26）→ ③ 要撤掉 179 張才跑 `20261229150000_pokemon_tw_secret_batch1.down.sql`（只撤圖用同名的 `.images.down.sql`）→ ④ `node scripts/clear-browse-cache.mjs --delete` → ⑤ 需要時才退網站：`node scripts/deploy-worker.mjs --rollback b292180d-4e47-4b1d-b0b8-b98f0a913952`。連結函式不必退。

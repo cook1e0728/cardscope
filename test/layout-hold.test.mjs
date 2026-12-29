@@ -137,7 +137,7 @@ test('卡牆：首繪照實際尺寸預留，沒有系列框的頁面一開始�
   const held = search => { let on = true; vm.runInNewContext(boot, { location: { search }, document: { documentElement: { classList: { add: x => { if (x === 'cs-no-hold-panel') on = false } } } } }); return on };
   assert.deepEqual(['?game=pokemon', '?game=pokemon&series=x', '?game=pokemon&view=all', '?game=pokemon&q=x'].map(held), [true, true, false, false]);
   assert.match(showcase, /dataset\.view==='game'&&window\.catalogLoad!=='ready'\)\{if\(!\$\('#cards'\)\?\.firstChild\)window\.setCardDisplayState\?\.\('loading'[^\n]*return\}/, '目錄還沒回來時不撤預留，改放骨架');
-  assert.match(html, /get\('\/api\/catalog',fetchTimeoutOpts\(\)\)/, '目錄不會無限等');
+  assert.match(html, /get\('\/api\/catalog\?jpwall=1',fetchTimeoutOpts\(\)\)/, '目錄不會無限等');
   assert.match(html, /function clearProduct\(\)\{[^\n]*classList\?\.add\('cs-no-hold-panel'\)\}/);
   assert.match(layout, /#cardTools:not\(:has\(#cardToolRow\)\)\{box-sizing:border-box;height:44px/);
   assert.doesNotMatch(layout, /#cardTools\{min-height:(?:249|329)px|#cards\{min-height:/);

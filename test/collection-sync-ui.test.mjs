@@ -18,7 +18,7 @@ const ENGINE = [between('const inAppBrowser', 'const SYNC_HINT_ADDS'), between('
 function fakeCloud() {
   const cloud = { row: null, googleRow: null, calls: [], down: false, force: null, authUrl: 'https://ip2.example.supabase.co', token: 'access-tok-1', refreshToken: 'refresh-tok-1', email: 'trainer@gmail.com' };
   cloud.fetch = async (url, { method = 'GET', headers = {}, body } = {}) => {
-    const u = String(url), action = u.split('/').pop(), request = body ? JSON.parse(body) : {};
+    const u = String(url), action = u.split('/').pop().split('?')[0], request = body ? JSON.parse(body) : {};
     cloud.calls.push({ url: u, method, headers, action, request });
     if (cloud.down) throw new TypeError('fetch failed');
     const reply = (status, data, error = '') => ({ status, ok: status >= 200 && status < 300, json: async () => (status >= 200 && status < 300 ? { data } : { error }) });
@@ -100,7 +100,7 @@ test('engine: enabling makes a code that passes the server rule; code lives only
   assert.equal(cloud.row.revision, 1);
   assert.deepEqual(cloud.row.items.map(row => [row.id, row.quantity]), [['c1', 2], ['c2', 1]]);
   for (const call of cloud.calls) {
-    assert.equal(call.method, 'POST'); assert.match(call.url, /^\/api\/sync\/(pull|push)$/, 'no query string, no code in the path');
+    assert.equal(call.method, 'POST'); assert.match(call.url, /^\/api\/sync\/(pull|push)\?jpwall=1$/, 'only the fixed marker, no code in the URL');
     assert.ok(!JSON.stringify(call.headers).includes(stored.code), 'not in headers either');
   }
   assert.deepEqual([...a.storage].filter(([, value]) => value.includes(stored.code)).map(([key]) => key), ['cardscope-sync'], 'only this one key holds the code');

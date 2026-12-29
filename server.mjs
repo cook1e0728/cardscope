@@ -33,6 +33,7 @@ import { chunkCardIds, createBoundedSnapshotCache, createRateLimiter, imageSourc
 import './collection-store.js'; // 瀏覽器與伺服器共用的收藏驗證與合併規則（掛在 globalThis.CollectionStore）
 import { createAuthSyncController, googleCallbackLocation } from './providers/auth-sync.mjs';
 import {createPriceReports} from './providers/price-reports.mjs';
+import { jpWallAsked } from './providers/yugioh-jp-wall.mjs';
 import { SERIES_SEO_SELECT, SITEMAP_MAX_URLS, seriesSeoCards, applyNoindexToHtml, applySeoToHtml, cardSeo, cardSitemapEntries, chunkEntries, homeSeo, mergeCardSitemapRows, normalizeBaseUrl, pageSitemapEntries, renderRobotsTxt, renderSitemapIndex, renderUrlSet, seriesSeo, seriesSitemapEntries, viewSeo, withSeriesPages } from './providers/seo.mjs';
 import { API_CSP, NOT_FOUND_HTML, PUBLIC_STATIC, REVALIDATE_EXTENSIONS, SECURITY_HEADERS, buildPageCsp, inlineScripts, mergeVaryHeader, renderSecurityTxt, seoRequestTarget } from './providers/http-security.mjs';
 import { BASE_CATALOG_GAME_IDS, CATALOG_REGION_IDS, MAIN_ONLY_PATH, SECOND_DB_GAMES, dbForGame, dbForId } from './providers/supabase-client.mjs';
@@ -755,7 +756,7 @@ async function handleCollectionSync(req,res,action){
   // 同一個 IP 每分鐘幾次（pull 與 push 合計）；先計數再讀內容，亂打的也算。
   if(!syncLimiter(clientIp(req)))return syncError(res,429,'同步太頻繁，請一分鐘後再試',{'Retry-After':'60'});
   if(!isJsonContentType(req.headers['content-type']))return syncError(res,415,'Content-Type 須為 application/json');
-  const result=await authSync.handleSync({action,authorizationHeader:req.headers.authorization,contentLengthHeader:req.headers['content-length'],readBody:maxBytes=>readJsonBody(req,maxBytes)});
+  const result=await authSync.handleSync({action,jpReleases:jpWallAsked(new URL(req.url,'http://localhost')),authorizationHeader:req.headers.authorization,contentLengthHeader:req.headers['content-length'],readBody:maxBytes=>readJsonBody(req,maxBytes)});
   return json(res,result.status,result.body,result.headers||{});
 }
 // 玩家回報成交價（ADR 0077），和 Worker 共用 providers/price-reports.mjs

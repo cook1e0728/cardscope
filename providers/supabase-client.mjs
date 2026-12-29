@@ -109,7 +109,7 @@ export function createSupabaseClient({ env = {}, fetchFn = globalThis.fetch, def
     return { data: await response.json(), total };
   }
 
-  async function fetchAll(pathAndQuery, pageSize = 1000, { db, maxPages = Infinity, timeoutMs } = {}) {
+  async function fetchAll(pathAndQuery, pageSize = 1000, { db, maxPages = Infinity, timeoutMs, strict = false } = {}) {
     const rows = [];
     let pages = 0;
     for (let offset = 0; ; offset += pageSize) {
@@ -117,6 +117,8 @@ export function createSupabaseClient({ env = {}, fetchFn = globalThis.fetch, def
       pages++;
       const separator = pathAndQuery.includes('?') ? '&' : '?';
       const batch = await fetchJson(`${pathAndQuery}${separator}limit=${pageSize}&offset=${offset}`, { db, timeoutMs });
+      // strict：空本文、壞 JSON 會變成 null，不能當成「讀完了」
+      if (strict && !Array.isArray(batch)) throw new Error('SUPABASE_BAD_ROWS');
       rows.push(...(batch || []));
       if (!batch || batch.length < pageSize) return rows;
     }

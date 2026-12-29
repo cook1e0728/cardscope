@@ -34,7 +34,7 @@ test('import JSON: quantity 1–999 integers only, every rejected row says why, 
   assert.equal(CS.parseImport(file([{ id: 'v1', quantity: 1 }], 1)).items.length, 1);
   // a UTF-8 BOM in front (Notepad, Excel) must not break the JSON backup
   assert.equal(CS.parseImport('﻿' + file([{ id: 'bom', quantity: 2 }])).items[0].quantity, 2);
-  for (const text of [file([], 3), JSON.stringify({ app: 'other', version: 2, items: [] }), '{ nope', '', '   ', JSON.stringify({ app: 'cardscope-collection', version: 2 })]) assert.ok(CS.parseImport(text).error, text.slice(0, 30));
+  for (const text of [file([], 4), JSON.stringify({ app: 'other', version: 2, items: [] }), '{ nope', '', '   ', JSON.stringify({ app: 'cardscope-collection', version: 2 })]) assert.ok(CS.parseImport(text).error, text.slice(0, 30));
   assert.equal(CS.parseImport(file([{ id: 'dup', quantity: 1 }, { id: 'dup', quantity: 5, note: 'n' }])).items[0].quantity, 5, 'the same card twice in one file keeps the larger quantity');
 });
 
@@ -195,7 +195,7 @@ test('只看缺的卡: applies only to the series it was switched on in, hides c
 
 function writer({ failWrites = false, watchlist = { a: 2 }, watchlistMeta = { a: { id: 'a', v: 1, seriesId: 's1', game: 'pokemon' } } } = {}) {
   const store = new Map(), status = [];
-  const sandbox = vm.createContext({ CS, watchlist, watchlistMeta, status, collectionStatus: text => status.push(text),
+  const sandbox = vm.createContext({ CS, watchlist, watchlistMeta, status, collBase: null, collectionStatus: text => status.push(text),
     persistCollection: () => { if (failWrites) return false; store.set('w', JSON.stringify(watchlist)); store.set('m', JSON.stringify(watchlistMeta)); return true; } });
   vm.runInContext(between('function applyItems', '// 舊資料搬移'), sandbox);
   return { sandbox, store, run: code => vm.runInContext(code, sandbox) };
