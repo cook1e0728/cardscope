@@ -140,6 +140,7 @@ function createRuntimeHarness(localeDict = {}) {
     ygoJpArt: () => '',
     missingImageMarkup: () => '<span class="image-fallback">圖片待補</span>'
   });
+  vm.runInContext(uiSource.slice(uiSource.indexOf('const hasListing='), uiSource.indexOf('// Search merges a canonical group')), sandbox);
   vm.runInContext(uiSource.slice(uiSource.indexOf('function setDetailZoom'), uiSource.indexOf('function installViewToggle')), sandbox);
   vm.runInContext(uiSource.slice(uiSource.indexOf('function collectImageSources'), uiSource.indexOf('function versionThumbState')), sandbox);
   vm.runInContext(uiSource.slice(uiSource.indexOf('const sameLang='), uiSource.indexOf('function cardZoomSourcesFromElement')), sandbox);
@@ -255,6 +256,8 @@ test('只有借來的日版圖：放大列得出圖並列入日版標示；有�
   assert.deepEqual(look(cardOf()), [[url], [url]]);
   assert.equal(look(cardOf({ imageUrl: tw }))[0][0], tw);
   assert.deepEqual(look(cardOf({ fallbackImageUrls: [], fallbackImageRegions: [] })), [[], []], '沒圖就沒有放大');
+  const inferred = officialListing => sandbox.zoomItemFromCard(cardOf({ printings: [{ cardId: 'x-1', region: 'TW', metadata: { officialListing } }] })).jpInferred;
+  assert.deepEqual(['tw-jp-inferred', 'tw-not-listed', undefined].map(inferred), [true, false, false], '放大只有推定的卡標「依日版推定」');
 });
 
 test('卡牆卡片（圖鑑／清單）與卡片詳細頁：原圖成功不標、重試成功不標、換日版成功補標、全失敗清標', () => {
@@ -619,6 +622,9 @@ test('慢網預覽：詳細資料還沒回來時，日版圖一出現就有標�
   const only = sandbox.detailPreviewMarkup({ ...card, imageUrl: jp, printings: [{ region: 'TW', imageUrl: jp }], fallbackImageUrls: [] });
   assert.match(only, /<div class="detail-position"><span class="badge card-lang-note"[^>]*>暫用日版卡圖<\/span>/);
   assert.match(only, /data-fallback-region="JP"/);
+  // 推定的卡在預覽就要看得到，不等詳細資料；其他卡沒有
+  const inferred = officialListing => /listing-note[^>]*>依日版推定</.test(sandbox.detailPreviewMarkup({ ...card, printings: [{ region: 'TW', metadata: { officialListing } }] }));
+  assert.deepEqual(['tw-jp-inferred', 'tw-not-listed', undefined].map(inferred), [true, false, false]);
   // 日版卡看日版圖不標
   assert.doesNotMatch(sandbox.detailPreviewMarkup({ ...card, region: 'JP', imageUrl: jp, fallbackImageUrls: [] }), /card-lang-note|data-fallback-region/);
 });
@@ -639,13 +645,17 @@ test('放大視窗：換成日版圖才標示，換卡、換回台版圖、全�
       return parts.get(sel);
     };
     const rows = [{ id: 'a' }, { id: 'b' }];
+    const inferredText = { 'zh-TW': '依日版推定', 'zh-CN': '依日版推定', en: 'Inferred from JP card', ja: '日本版から推定', ko: '일본판 기준 추정' }[lang];
     Object.assign(sandbox, {
       $: () => zoom, clearTimeout() {}, window: { installDialogFocus() {} }, setZoomModalInert() {}, announceLive() {}, triggerLightBuzz() {}, mobileMotionAllowed: () => false,
       wrapCardIndex: (i, d, n) => (i + d + n) % n,
-      zoomItemFromCard: row => (row.id === 'a' ? { alt: 'a', sources: [tw, jp], jpSources: [jp] } : { alt: 'b', sources: [ok], jpSources: [] })
+      zoomItemFromCard: row => (row.id === 'a' ? { alt: 'a', sources: [tw, jp], jpSources: [jp], jpInferred: true } : { alt: 'b', sources: [ok], jpSources: [] })
     });
     vm.runInContext(uiSource.slice(uiSource.indexOf('let cardZoomSession=0;'), uiSource.indexOf('function activateDetailInteractions')), sandbox);
     sandbox.openCardZoom([tw, jp], '皮卡丘', { jpSources: [jp], list: { items: rows, index: 0 } });
+    assert.ok(zoom.innerHTML.includes(` data-zoom-inferred hidden>${inferredText}<`), `${lang} 沒標記的卡先藏著`);
+    sandbox.openCardZoom([tw, jp], '皮卡丘', { jpSources: [jp], jpInferred: true, list: { items: rows, index: 0 } });
+    assert.ok(zoom.innerHTML.includes(` data-zoom-inferred>${inferredText}<`), `${lang} 推定的卡直接標`);
     const img = () => parts.get('.card-zoom-image'), note = parts.get('[data-zoom-note]');
     assert.ok(note, `${lang} 放大視窗要有標示`);
     const text = zoom.innerHTML.match(/data-zoom-note hidden>([^<]*)</)[1];
@@ -660,11 +670,34 @@ test('放大視窗：換成日版圖才標示，換卡、換回台版圖、全�
     assert.deepEqual(state(), [ok, true, 'hidden'], '新圖到之前不留著沒標示的日版圖');
     img().onload();
     assert.deepEqual(state(), [ok, true, '']);
+    assert.equal(parts.get('[data-zoom-inferred]').hidden, true, '換到一般卡就收掉');
     zoom.onkeydown({ key: 'ArrowLeft', preventDefault() {} });
+    assert.equal(parts.get('[data-zoom-inferred]').hidden, false);
     img().onerror(); img().onload();
     assert.deepEqual(state(), [jp, false, '']);
     zoom.onkeydown({ key: 'ArrowLeft', preventDefault() {} });
     img().onerror();
     assert.deepEqual([img().hidden, note.hidden], [true, true], '缺圖不留標示');
+  }
+});
+
+test('依日版推定：卡牆、詳細頁與提示文字五語都寫清楚；對過卡面的維持原標示，日版、美版與一般台版都沒有', async () => {
+  const cardWith = (region, officialListing) => ({ id: 'x-1', game: 'pokemon', printings: [{ cardId: 'x-1', region, metadata: officialListing ? { officialListing } : {} }] });
+  const words = {
+    'zh-TW': ['依日版推定', /卡號、稀有度與卡圖依日版推定，還沒對過中文版實卡/], 'zh-CN': ['依日版推定', /卡号、稀有度与卡图依日版推定，还没对过繁中版实卡/],
+    en: ['Inferred from JP card', /number, rarity and image.*Japanese.*not been checked.*Traditional Chinese card/], ja: ['日本版から推定', /番号・レアリティ・画像.*日本版.*繁体字中国語版の実物では未確認/], ko: ['일본판 기준 추정', /번호, 레어도, 이미지.*일본판.*번체 중국어판 실물/]
+  };
+  for (const lang of LOCALES) {
+    const { sandbox } = createRuntimeHarness(await readLocale(lang));
+    Object.assign(sandbox, { printingSeries: () => null, setCodeText: () => '', detailNumber: () => '101', rarityMarkup: text => text });
+    vm.runInContext(uiSource.slice(uiSource.indexOf('function detailKeyFacts'), uiSource.indexOf('// 詳細頁的收藏按鈕')), sandbox);
+    const [text, tip] = words[lang], card = cardWith('TW', 'tw-jp-inferred');
+    for (const html of [sandbox.listingBadge(card), sandbox.listingNote(card), sandbox.detailKeyFacts(card, card.printings[0])]) {
+      assert.ok(html.includes(`>${text}<`), `${lang} ${html}`);
+      assert.match(html, tip, lang);
+    }
+    const checked = sandbox.listingBadge(cardWith('TW', 'tw-not-listed'));
+    assert.ok(checked && !checked.includes(text) && !/非官方卡表|unofficial card list|非公式カードリスト|비공식 카드 목록/.test(checked), `${lang} ${checked}`);
+    for (const [region, listing] of [['TW'], ['JP'], ['US'], ['JP', 'jp-not-listed']]) assert.ok(!sandbox.listingBadge(cardWith(region, listing)).includes(text), `${lang} ${region}`);
   }
 });

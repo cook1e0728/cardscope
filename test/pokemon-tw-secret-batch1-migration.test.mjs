@@ -2,6 +2,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { parseCsvRows } from '../scripts/build-pokemon-ja-en.mjs';
 import { buildTwCardImageSql } from '../providers/pokemon-tw-card-images-plan.mjs';
 import { hydrateBrowseCard } from '../providers/catalog-core.mjs';
@@ -205,4 +206,67 @@ test('核對表：卡號不重複、中文名都在台灣官方存檔、日版�
   // 只有 S4 的 11 張 SR 對過繁中卡面，其餘都是推定。
   assert.deepEqual(plan.filter(card => card.match !== '推定').map(card => `${card.set}-${card.number}`), Array.from({ length: 11 }, (_, i) => `S4-${101 + i}`));
   for (const skipped of ['S10b-082', 'S10b-089', 'S12a-251', 'S12a-258']) assert.ok(!plan.some(card => `${card.set}-${card.number}` === skipped), skipped);
+});
+
+test('依日版推定：標 168 張，S4 對過繁中卡面的 11 張不標；系列、搜尋、詳細頁看得到，日版與一般台版沒有；退回還原', async () => {
+  const LABEL = '20261229160500_pokemon_tw_secret_batch1_inferred_label', mark = read(`supabase/migrations/${LABEL}.sql`), unmark = read(`supabase/rollback/${LABEL}.down.sql`);
+  const marked = async sql => { const row = (await pg.exec(sql)).flatMap(result => result.rows).find(item => 'marked' in item || 'unmarked' in item); return row.marked ?? row.unmarked; };
+  const state = async () => Object.fromEntries(await Promise.all(TABLES.map(async table => [table, (await rows(`select (to_jsonb(t) - 'updated_at')::text v from public.${table} t order by 1`)).map(row => row.v)])));
+  await refuses(mark, /應該是 168 張，實際 0 張/);
+  await apply();
+  const original = await state();
+  assert.equal(await marked(mark), 168);
+  const after = await state();
+  for (const table of TABLES.filter(name => name !== 'tcg_printings')) assert.deepEqual(after[table], original[table], `${table} 不變`);
+  assert.deepEqual((await rows(`select card_id from tcg_printings where metadata->>'officialListing' = 'tw-jp-inferred' order by 1`)).map(row => row.card_id), plan.filter(card => card.match === '推定').map(idOf).sort());
+  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 0, sc2_plain: 0, batch1_inferred: 168, batch1_plain: 11, other_inferred: 0 }]);
+  assert.equal(await marked(mark), 0);
+
+  const ui = read('ui-enhancements.js');
+  const { badge } = vm.runInNewContext(`${ui.slice(ui.indexOf('const hasListing='), ui.indexOf('// Search merges a canonical group'))};({ badge: listingBadge })`, { t: key => key, e: text => text });
+  const label = card => badge(card).match(/>([^<]+)</)?.[1] || '';
+  const expected = card => (card.match === '推定' ? '依日版推定' : '非官方卡號，待確認');
+  for (const set of SETS) {
+    const page = await value('browse_series_cards($1, $2)', ['pokemon', `pokemon-tcgdex-tw-${set}`.toLowerCase()]);
+    const got = Object.fromEntries(page.cards.map(card => [card.id, label({ ...card, printings: page.printings.filter(item => item.cardId === card.id) })]).filter(([, text]) => text));
+    assert.deepEqual(got, Object.fromEntries(plan.filter(card => card.set === set).map(card => [idOf(card), expected(card)])), set);
+  }
+  for (const card of plan) {
+    assert.equal(label((await value('get_card_detail($1)', [idOf(card)])).cards.find(item => item.id === idOf(card))), expected(card), `${idOf(card)} 詳細頁`);
+    const found = await value(`search_cards_ranked(array[$1], array[$2], 40, null, 0, null)`, [`%${card.set}-${card.number}%`.toLowerCase(), `${card.set}-${card.number}`]);
+    assert.equal(label(found.cards.find(item => item.id === idOf(card))), expected(card), `${idOf(card)} 搜尋`);
+    assert.ok(found.cards.filter(item => item.id !== idOf(card)).every(item => !label(item)), `${idOf(card)} 同號的日版沒有標示`);
+  }
+  assert.equal(await marked(unmark), 168);
+  assert.deepEqual(await state(), original);
+  await pg.exec(down);
+});
+
+test('同號連結函式：拒絕連推定卡，推定卡的中文名不影響整系列檢查；一般卡照連；退回後函式和原本相同', async () => {
+  const LINK = '20261229161000_link_same_number_refuse_curated', change = read(`supabase/migrations/${LINK}.sql`), undo = read(`supabase/rollback/${LINK}.down.sql`);
+  const source = () => value(`pg_get_functiondef('private.link_pokemon_jp_tw_same_number(jsonb,text,boolean)'::regprocedure)`);
+  const link = async (...pairs) => (await value(`private.link_pokemon_jp_tw_same_number($1::jsonb, 'test', true)`, [JSON.stringify({ version: 1, rule: 'adr-0024', rows: pairs.map(([jpCardId, twCardId]) => ({ jpCardId, twCardId })) })])).links;
+  await apply();
+  // 日版 S11-101 有中文名時，舊函式會把它連到推定卡
+  const JP = 'pokemon-tcgdex-ja-s11-101', TW = 'pokemon-curated-tw-s11-101', JP1 = 'pokemon-tcgdex-ja-s11-001', TW1 = 'pokemon-tcgdex-tw-s11-001';
+  await pg.exec(`update tcg_cards set name_zh = '妖火紅狐V' where id = '${JP}';
+    insert into tcg_cards (id, canonical_id, game_id, series_id, provider_id, official_card_number, name_zh, source) select '${JP1}', '${JP1}', 'pokemon', 'pokemon-tcgdex-ja-s11', 'S11-001', '001', name_zh, 'tcgdex-ja' from tcg_cards where id = '${TW1}'`);
+  const original = await source();
+  assert.equal(await link([JP, TW]), 1);
+  await pg.exec(change); await pg.exec(change);
+  await assert.rejects(link([JP, TW]), /tw-number-assumed/);
+  assert.equal(await link([JP1, TW1]), 1);
+  // 推定卡和日版的中文名不同：以前整個系列都不能連
+  await pg.exec(`update tcg_cards set name_zh = '別的名字' where id = '${JP}'`);
+  assert.equal(await link([JP1, TW1]), 1);
+  // 一般台版卡名字對不上，整個系列照樣停下
+  await pg.exec(`update tcg_cards set name_zh = '別的名字', official_card_number = '002' where id = '${JP}'`);
+  await assert.rejects(link([JP1, TW1]), /series not aligned: S11/);
+  await pg.exec(`update tcg_cards set official_card_number = '101' where id = '${JP}'`);
+  assert.equal((await rows(`select has_function_privilege('service_role', 'private.link_pokemon_jp_tw_same_number(jsonb,text,boolean)', 'execute') s, has_function_privilege('anon', 'private.link_pokemon_jp_tw_same_number(jsonb,text,boolean)', 'execute') a`)).map(row => `${row.s}${row.a}`)[0], 'truefalse');
+  await pg.exec(undo); await pg.exec(undo);
+  assert.equal(await source(), original);
+  await assert.rejects(link([JP1, TW1]), /series not aligned: S11/);
+  await pg.exec(`delete from tcg_cards where id = '${JP1}'; delete from tcg_canonical_cards where id = '${JP1}'; update tcg_cards set name_zh = null where id = '${JP}'`);
+  await pg.exec(down);
 });

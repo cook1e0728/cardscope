@@ -35,3 +35,11 @@ test('ADR 0078：號碼是推定的台版卡不連到日版，其他卡照連', 
   assert.deepEqual(plans[0].rows.map(row => row.jpCardId), ['jp-S11-100']);
   assert.deepEqual(skipped.map(row => row.reason), ['TW_NUMBER_ASSUMED']);
 });
+
+test('ADR 0078：推定卡的中文名和日版不同，不會讓整個系列停連', () => {
+  const guessed = { tw_id: 'pokemon-curated-tw-s11-101', tc: 'pokemon-curated-tw-s11-101' };
+  const { plans, misaligned } = planJpTwSameNumberLinks([pair('S11', '100', '大比鳥', '大比鳥'), pair('S11', '101', '別的名字', '妖火紅狐V', guessed)]);
+  assert.deepEqual(plans.flatMap(plan => plan.rows).map(row => row.jpCardId), ['jp-S11-100']);
+  assert.deepEqual(misaligned, {});
+  assert.deepEqual(planJpTwSameNumberLinks([pair('S11', '100', '大比鳥', '大比鳥'), pair('S11', '099', '別的名字', '妖火紅狐V')]).misaligned, { S11: 'NAME_MISMATCH:099' });
+});

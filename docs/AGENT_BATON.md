@@ -5,6 +5,10 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待審（2026-12-29，草稿 PR，疊在 #339 上，分支 `cook1e0728/tw-inferred-label`）：推定的 194 張台版大獎卡標「依日版推定」**（無極力量 26、第一批 168）。規則、更正單張卡的步驟在 ADR 0078「依日版推定的標示」。
+- **順序：** #339 合併 → 這個 PR 合併 → 用 `scripts/deploy-worker.mjs` 部署 → #339 的上線步驟 1–5 → 依序套用 `20261229160000_pokemon_tw_sc2_inferred_label.sql`（要 26）、`20261229160500_pokemon_tw_secret_batch1_inferred_label.sql`（要 168），重跑都要 0 → `20261229161000_link_same_number_refuse_curated.sql` → 清卡牆快取。套用前後跑 `docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql`。標記後 #339 的 `status.sql` 的 `with_label` 會是 11，不是 179。
+- **退回：** 先跑兩份標示的 `.down.sql`（要 168、26）並清快取，再退網站，順序不能反。連結函式不必跟著退。
+
 **待審（2026-12-29，草稿 PR，還沒合併、沒寫正式庫）：台版舊彈大獎卡第一批 179 張**（S12、S12a、S11、S11a、S10a、S10b、S10P、S10D、S4），標「非官方卡號，待確認」與「暫用日版卡圖」。只有 SQL、測試和文件，沒有改網站程式。規則、批次與排除名單在 ADR 0078。
 - **上線步驟（審過才做）：** 合併後，避開每小時 :24–:27、:38–:43，以及 05:25–06:00、23:37–00:30。
   1. `node --env-file=.env.local scripts/run-sql.mjs docs/evidence/curated/pokemon-tw-secret-batch1-20261229/preflight.sql --read-only`，要 0 筆。
@@ -68,9 +72,6 @@
 **剛上線（2026-12-27 22:45，PR #307，main 0d1b065）：資料庫效率第三批，回傳內容不變。** Worker `9925898e-12f5-4486-a56e-01993d7422ee`。**只退這批的畫面用** `npx wrangler rollback 6abe19fc-34b6-4b32-b946-a98e75696ce5`。要退資料庫，**先退 #309 的第二庫那支，再退這批的**。實測、步驟與沒確認到的在 `docs/evidence/db-efficiency-3-20261226/README.md`。
 - 滿一天的結果（12-28 23:19）：主庫 594 秒，扣掉一次性約 275～278 秒，是原本 900 的約 31%，沒到四分之一。漲跌榜閒置後第一次查詢比推估慢（實測 3.7～4.6 秒，推估 0.6～0.8；硬碟讀取是 0）。
 - 每小時 :24～:27、:38～:43 和 23:37 之後不寫庫、不部署。手動重整參考價一律用 `select public.price_reference_refresh()`。
-**剛上線（2026-12-27 22:54，PR #309，main a27714f）：收藏、捲動、遊戲王稀有度排序、七龍珠卡名的小問題。** Worker `e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。**退回用** `npx wrangler rollback 9925898e-12f5-4486-a56e-01993d7422ee`；資料庫要一起退時，順序在 `docs/evidence/small-fixes-20261227/README.md`「退回」。
-- 七龍珠 63 張卡名已改回 `'`、`"`。備份表 `dragonball_html_entities_backup` 確定不退才刪。
-- 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
 
 **正式站檢查（2026-12-25，PR #298，只有工具，不用部署）：** 照 `docs/SITE_CHECK.md` 跑 `node scripts/site-check.mjs`；標準圖在桌機，不進 git。站上 2 項無障礙問題已由 PR #301 修好並上線。標準圖 12-26 已重建，00:23 完整跑 137 項沒有問題。12-27 22:04 上線後再跑：第一輪查 106 項，行情頁 768 寬和標準圖差約 8.6%（當天排行的卡名較長、列變高，不是程式改壞，標準圖沒重建）；沒查到的段落 22:16 補跑 31 項，沒有問題。22:56 在 #309 上線後又跑（含補跑，各段都有查到）：行情頁 768 寬的差異照舊；首頁 1440 寬多 1 項 `.ms-cover-btn` 名稱不符，是寶可夢亞洲官網卡圖回 503，按鈕裡換成「圖片待補」文字造成，12-28 已由 PR #317 修好。
 

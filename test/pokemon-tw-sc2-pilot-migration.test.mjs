@@ -331,3 +331,46 @@ test('借用圖仍算缺圖：補圖工具照樣補上台版圖，畫面改用�
   assert.deepEqual((await rows('select source from card_images')).map(row => row.source), ['pokemon-tw-official']);
   await pg.exec('delete from card_images');
 });
+
+test('依日版推定：只標沒看過台版卡面的 26 張，重跑 0 筆，更正過的不被改回，退回完全還原', async () => {
+  const LABEL = '20261229160000_pokemon_tw_sc2_inferred_label', mark = read(`supabase/migrations/${LABEL}.sql`), unmark = read(`supabase/rollback/${LABEL}.down.sql`);
+  const marked = async sql => { const row = (await pg.exec(sql)).flatMap(result => result.rows).find(item => 'marked' in item || 'unmarked' in item); return row.marked ?? row.unmarked; };
+  // updated_at 一定會變，其他欄位都要能還原
+  const state = async () => Object.fromEntries(await Promise.all(TABLES.map(async table => [table, (await rows(`select (to_jsonb(t) - 'updated_at')::text v from public.${table} t order by 1`)).map(row => row.v)])));
+  await pg.exec(artDown); await pg.exec(down);
+  await refuses(mark, /應該是 26 張，實際 0 張/);
+  await apply();
+  const original = await state();
+  assert.equal(await marked(mark), 26);
+  const after = await state();
+  for (const table of TABLES.filter(name => name !== 'tcg_printings')) assert.deepEqual(after[table], original[table], `${table} 不變`);
+  assert.equal(after.tcg_printings.filter(row => !original.tcg_printings.includes(row)).length, 26);
+  const [artHeader, ...artBody] = parseCsvRows(read(`${ART_DIR}/art-map.csv`)).filter(row => row.length > 1);
+  const guessed = artBody.map(row => Object.fromEntries(artHeader.map((key, i) => [key, row[i]]))).filter(row => row.match === '推定').map(row => `pokemon-curated-tw-${row.set}-${row.number}`.toLowerCase()).sort();
+  const inferred = async () => (await rows(`select card_id from tcg_printings where metadata->>'officialListing' = 'tw-jp-inferred' order by 1`)).map(row => row.card_id);
+  assert.deepEqual(await inferred(), guessed);
+  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 26, sc2_plain: 27, batch1_inferred: 0, batch1_plain: 0, other_inferred: 0 }]);
+  assert.equal(await marked(mark), 0);
+  assert.deepEqual(await state(), after);
+
+  // 確認一張：只改資料，標示就消失；重跑與退回都不會把它標回去
+  const ID = 'pokemon-curated-tw-sc2a-158';
+  await pg.exec(`update tcg_printings set metadata = metadata - 'officialListing', data_status = 'verified' where card_id = '${ID}'`);
+  assert.equal(await marked(mark), 0);
+  assert.deepEqual(await inferred(), guessed.filter(id => id !== ID));
+  assert.equal(await marked(unmark), 25);
+  assert.equal((await rows(`select metadata ? 'officialListing' v from tcg_printings where card_id = '${ID}'`))[0].v, false);
+  // 退回後重新套用：看過實卡的那張照樣跳過；稀有度更正過也不影響重跑
+  await pg.exec("update tcg_cards set rarity = 'SR' where id = 'pokemon-curated-tw-sc2a-159'");
+  assert.equal(await marked(mark), 25);
+  assert.equal(await marked(mark), 0);
+  assert.deepEqual(await inferred(), guessed.filter(id => id !== ID));
+  await pg.exec("update tcg_cards set rarity = 'HR' where id = 'pokemon-curated-tw-sc2a-159'");
+  assert.equal(await marked(unmark), 25);
+  await pg.exec(`update tcg_printings set data_status = 'pending' where card_id = '${ID}'`);
+  await refuses(mark, /標示或狀態和核對時不同/);
+  await pg.exec(`update tcg_printings set metadata = metadata || '{"officialListing": "tw-not-listed"}', data_status = 'pending' where card_id = '${ID}'`);
+  assert.deepEqual(await state(), original);
+  assert.equal(await marked(unmark), 0);
+  await pg.exec(down);
+});
