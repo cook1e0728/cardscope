@@ -614,3 +614,33 @@ test('從網址直接開卡、目錄晚到：目錄到了才知道已有日版�
   assert.equal(await (await start()).arrive(jp + 'closeCardDetail();'), 1, '已經關掉：不重開');
   assert.equal((html.match(/window\.catalogChanged\?\.\(\)/g) || []).length, 2, '第一次載入與重試目錄都要通知');
 });
+
+test('重讀日版收錄期間與重讀失敗：舊格式的價格、版本與複製內容先整個拿掉，讀完回到原本的捲動位置', async () => {
+  const printing = { id: 901, cardId: 'yugioh-1', region: 'JP', language: 'ja', localSetCode: 'OLD', localCardNumber: 'OLD-JP001', rarity: 'SE' };
+  const answer = ready => json({ id: 'yugioh-1', game: 'yugioh', region: 'JP', nameJa: 'カード1', officialCardNumber: 'OLD-JP001', rarity: 'SE', imageUrl: '', ...(ready ? { jpWall: 'ready' } : {}), printings: [ready ? { ...printing, localCardNumber: 'NEW-JP001', metadata: { release: { key: 'jp-1.1.1.NEW-JP001.SE' } } } : printing] });
+  const old = html => /OLD-JP001|data-detail-copy|data-price-headline/.test(html), settle = async () => { for (let i = 0; i < 10; i++) await tick(); };
+  for (const how of ['目錄晚到', '點版本']) for (const fails of [false, true]) {
+    let release, opened = false; const gate = new Promise(resolve => { release = resolve; }), label = `${how} 重讀失敗=${fails}`;
+    const h = harness({ fetch: url => { if (/\/market$/.test(url)) return Promise.resolve(emptyMarket); return opened ? gate.then(() => fails ? { ok: false, status: 503, json: async () => ({ error: 'down' }) } : answer(true)) : Promise.resolve(answer(false)); } });
+    const box = h.document.getElementById('detail');
+    await h.run("openCard('yugioh-1',{printingId:'901',region:'JP'})"); await settle(); assert.ok(old(box.innerHTML), `${label}：開放前照舊顯示`); assert.equal(h.run('Boolean(detailCard)'), true);
+    opened = true; box.scrollTop = 140; h.run("C.series=[{id:'yugioh-jp-100',game:'yugioh',region:'JP'}]");
+    h.run(how === '目錄晚到' ? 'window.catalogChanged()' : "openCard('yugioh-1',{printingId:'901',region:'JP',keepPosition:true})");
+    assert.equal(old(box.innerHTML), false, `${label}：發出請求的當下就不留舊價`); box.scrollTop = 0; await settle(); assert.equal(old(box.innerHTML), false, `${label}：懸著時也沒有`); assert.equal(h.run('detailCard'), null);
+    release(); await settle(); assert.doesNotMatch(box.innerHTML, /OLD-JP001/, `${label}：最後也沒有舊格式`);
+    if (fails) assert.match(box.innerHTML, /data-detail-retry/); else { assert.match(box.innerHTML, /NEW-JP001/); assert.equal(box.scrollTop, 140, `${label}：回到原本的位置`); }
+  }
+});
+
+test('從網址直接開卡、目錄還在路上：舊格式的遊戲王卡等目錄決定再畫；沒開放就照畫，已開放就跳過快取重讀；別的遊戲不等', async () => {
+  const card = (game, ready) => json({ id: 'x-1', game, region: 'JP', nameJa: 'カード1', officialCardNumber: 'OLD-JP001', rarity: 'SE', imageUrl: '', ...(ready ? { jpWall: 'ready' } : {}), printings: [{ id: 901, cardId: 'x-1', region: 'JP', language: 'ja', localSetCode: 'OLD', localCardNumber: ready ? 'NEW-JP001' : 'OLD-JP001', rarity: 'SE', ...(ready ? { metadata: { release: { key: 'jp-1.1.1.NEW-JP001.SE' } } } : {}) }] });
+  const settle = async () => { for (let i = 0; i < 10; i++) await tick(); };
+  for (const [game, open] of [['yugioh', false], ['yugioh', true], ['pokemon', false]]) {
+    const asked = [], h = harness({ fetch: url => { if (/\/market$/.test(url)) return Promise.resolve(emptyMarket); if (/^\/api\/cards\/x-1\?/.test(url)) asked.push(url); return Promise.resolve(card(game, open && asked.length > 2)); } // 第 1、2 次是瀏覽器留著的舊資料，第 3 次是跳過快取的重讀
+     }), box = h.document.getElementById('detail');
+    h.run("window.catalogLoad='loading';window.catalogTask=new Promise(done=>{window.arrive=done})"); const opening = h.run("openCard('x-1',{printingId:'901',region:'JP'})"); await settle();
+    assert.equal(/OLD-JP001/.test(box.innerHTML), game === 'pokemon', `${game}：目錄還沒到`);
+    h.run(`${open ? "C.series=[{id:'yugioh-jp-100',game:'yugioh',region:'JP'}];" : ''}window.catalogLoad='ready';window.arrive()`); await opening; await settle();
+    assert.match(box.innerHTML, open ? /NEW-JP001/ : /OLD-JP001/); assert.equal(asked.length, open ? 3 : 1);
+  }
+});

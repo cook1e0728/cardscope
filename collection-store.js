@@ -420,9 +420,11 @@
     if(!a&&!b&&!pa&&!editionClash(win,lose))return{...win,...only(['printingId','region','seriesId',...((joined||win.updatedAt===lose.updatedAt)&&collectedQuantity(win)>0?[...(win.refJpy?[]:['refJpy','refDate']),...(win.cost?[]:['cost'])]:[])])};
     // 待確認的記號是系統寫的，不是使用者的選擇：編號一樣清掉，金額留較新那筆的
     if(!a&&!pb&&lose.printingAt===PRINTING_UNKNOWN){const {printingId,...rest}=win;return{...rest,printingAt:PRINTING_UNKNOWN};}
-    if(b>a||!pa&&!editionClash(win,lose)){
+    // 明確清掉一定會換新的時間：時間一樣卻少了編號，是舊前端匯入時弄丟的，照有編號的那份（伺服器也不收弄丟的，不這樣會一直同步失敗）
+    const dropped=a>0&&a===b&&!pa;
+    if(b>a||dropped||!pa&&!editionClash(win,lose)){
       const {printingId,printingAt,region,seriesId,refJpy,refDate,cost,...rest}=win;
-      return{...rest,...(b>a||!region?{}:{region}),...(b>a||!seriesId?{}:{seriesId}),...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};
+      return{...rest,...(b>a||dropped||!region?{}:{region}),...(b>a||dropped||!seriesId?{}:{seriesId}),...only(['printingId','printingAt','region','seriesId',...(collectedQuantity(win)>0?['refJpy','refDate','cost']:[])])};
     }
     if(a||!pb||joined)return win;
     const {printingId,...rest}=win;return{...rest,printingAt:PRINTING_UNKNOWN};
@@ -456,6 +458,42 @@
     }};
     scan(local,true);scan(remote,false);
     return[...out.values()];
+  }
+  // ---- 同一個瀏覽器的兩個分頁 ----
+  // base＝這個分頁上次讀到或寫出的，mine＝這個分頁現在的，theirs＝剛讀到的最新資料；都是 {list:{id:張數},metas:{id:快照}}。只有一邊改過就用那一邊；
+  // 移除只在另一邊沒有再改過時才算數；兩邊都改過就逐欄合併，印刷和金額（printFields）屬於同一版，不拆開混用。沒留下的那一份放進 lost，由畫面列出，玩家可以改回來。
+  function mergeTabs(base,mine,theirs,printFields){
+    const out={list:{},metas:{},lost:[]},side=(from,id)=>({q:Number(from.list[id])||0,meta:from.metas[id]||{}}),alive=x=>x.q>0||x.meta.wish===true;
+    const flat=(x,keys=Object.keys(x.meta))=>JSON.stringify([x.q,...keys.filter(key=>key!=='picked'&&x.meta[key]&&!(Array.isArray(x.meta[key])&&!x.meta[key].length)).sort().map(key=>[key,x.meta[key]])]);
+    const typed=['wish','trade','condition','finish','note','cost','refJpy','printingAt','versionConfirmed'],edited=(x,b)=>!alive(b)||flat(x,typed)!==flat(b,typed)||Boolean(b.meta.printingId)&&x.meta.printingId!==b.meta.printingId;
+    const differs=(x,b,key)=>JSON.stringify(x.meta[key]||'')!==JSON.stringify(b.meta[key]||'');
+    const merge=(id,b,m,t)=>{
+      const mineNow=flat(m),baseNow=flat(b),theirsNow=flat(t);
+      if(mineNow===baseNow||mineNow===theirsNow)return t;
+      if(theirsNow===baseNow)return m;
+      if(!alive(m)||!alive(t)){const [kept,gone]=alive(m)?[m,t]:[t,m];return alive(kept)&&edited(kept,b)?kept:gone}
+      const meta={},moved=x=>differs(x,b,'printingAt')||Boolean(b.meta.printingId)&&differs(x,b,'printingId')||editionClash(x.meta,b.meta),take=(key,from)=>{if(key in from.meta)meta[key]=from.meta[key]};
+      for(const key of new Set([...Object.keys(t.meta),...Object.keys(m.meta)]))if(!printFields.includes(key))take(key,differs(m,b,key)?m:t);
+      const sameId=(m.meta.printingId||'')===(t.meta.printingId||''),keepsMoney=(x,from)=>['refJpy','cost'].every(key=>!(x.meta[key]>0)||x.meta[key]===from.meta[key]||!differs(x,b,key));
+      if(!editionClash(m.meta,t.meta)&&(sameId||!moved(m)&&!moved(t))){
+        const choose=key=>differs(m,b,key)&&(m.meta[key]||!differs(t,b,key))?m:t,money=choose('refJpy');
+        for(const key of printFields)take(key,key==='refDate'?money:key==='picked'?moved(m)||differs(m,b,'refJpy')||differs(m,b,'cost')?m:t:choose(key));
+        if(timeOf(t.meta.printingAt)>timeOf(meta.printingAt))meta.printingAt=t.meta.printingAt;
+        if(!keepsMoney(t,{meta}))out.lost.push({id,...t});
+      }else{
+        const won=moved(m)!==moved(t)?moved(m)?m:t:timeOf(m.meta.printingAt)>=timeOf(t.meta.printingAt)?m:t,other=won===m?t:m;
+        for(const key of printFields)take(key,won);
+        if(moved(other)||!keepsMoney(other,won))out.lost.push({id,...other});
+      }
+      const q=m.q===b.q?t.q:m.q;if(meta.trade>q)meta.trade=q;
+      return{q,meta};
+    };
+    for(const id of new Set([theirs,mine].flatMap(from=>[...Object.keys(from.list),...Object.keys(from.metas)]))){
+      if(UNSAFE_ID.has(id))continue;
+      const {q,meta}=merge(id,side(base,id),side(mine,id),side(theirs,id));
+      if(q>0)out.list[id]=q;if(Object.keys(meta).length)out.metas[id]=meta;
+    }
+    return out;
   }
   function mergeSync(local,remote,now=Date.now()){
     const nowMs=now instanceof Date?now.getTime():typeof now==='string'?Date.parse(now):Number(now),winners=new Map();
@@ -607,5 +645,5 @@
     return{...row,printings:own,images:[],rarity:pick.rarity||row.rarity,seriesId:pick.seriesId||row.seriesId,region:pick.region||row.region,language:pick.language||row.language,imageUrl:pick.imageUrl||row.imageUrl,imageRightsStatus:pick.imageRightsStatus||row.imageRightsStatus,providerId:pick.providerId||row.providerId};
   }
 
-  root.CollectionStore={isJpRelease,refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeSync,droppedPrices,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
+  root.CollectionStore={isJpRelease,refTotal,CONDITIONS,LIMITS,PROVIDER_LABELS,SOURCE_LABELS,BACKUP_APP,BACKUP_VERSION,SHARED_LIST_MAX,normalizeItem,problem,collect,readExternalCsv,cardNumberKey,pickExternalMatch,parseImport,planImport,parseCsv,ownedInSeries,seriesProgress,seriesBreakdown,finishKey,soleFinish,migrateFavorites,collectedQuantity,printingMismatch,mergeItems,moveItem,nextPrintingAt,exportBackup,parseBackup,itemsFromLegacy,locateCard,valuate,tradeBalance,mergeTabs,mergeSync,droppedPrices,generateSyncCode,formatSyncCode,normalizeSyncEntry,normalizeSyncCode,SYNC_TOMBSTONE_DAYS,SYNC_FUTURE_MS,missingListText,collectionListText,tradeListText,encodeSharedList,decodeSharedList,sharedListCardRow};
 })(typeof window!=='undefined'?window:globalThis);

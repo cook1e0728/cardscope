@@ -368,7 +368,7 @@ test('import preview UI reports unmerged conflicts with resolution options and r
     cardForWatch: id => watchlistMeta[id] ? { ...watchlistMeta[id], __watchlistSnapshot: true } : null,
     name: c => c.nameZh || c.id,
     collectionStatus: msg => statuses.push(msg),
-    persistCollection: () => true, refreshGrid: () => {}, renderCollectionExtras: () => {},
+    persistCollection: () => true, collBase: null, refreshGrid: () => {}, renderCollectionExtras: () => {},
     rerenderCollection: () => {}, resolveCollection: async () => false, loadCollectionPrices: async () => {}, loadSeriesTotals: async () => {},
     TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw'])
   });
@@ -944,7 +944,7 @@ test('r2 blocker #1: replacing confirmed printing with legacy CSV missing printi
       collectionItems: () => CS.itemsFromLegacy([], watchlist, watchlistMeta).filter(i => i.quantity > 0),
       cardForWatch: id => watchlistMeta[id] ? { ...watchlistMeta[id], __watchlistSnapshot: true } : null,
       name: c => c.nameZh || c.id,
-      collectionStatus: () => {}, persistCollection: () => true, refreshGrid: () => {},
+      collectionStatus: () => {}, persistCollection: () => true, collBase: null, refreshGrid: () => {},
       renderCollectionExtras: () => {}, rerenderCollection: () => {}, loadCollectionPrices: async () => {},
       loadSeriesTotals: async () => {}, refreshCollectionValue: () => {},
       loadShopMain: async () => {}, shopMain: {}, shopEst: () => 0, shopBlocked: () => false, jpyRate: 0.2,

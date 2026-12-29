@@ -91,8 +91,8 @@ function world(cards = { [YGO]: ygoCard }) {
     const run = code => vm.runInContext(code, box), settle = async () => { for (let i = 0; i < 12; i++) await new Promise(setImmediate); };
     return {
       ver, box, watchlist, meta, run, settle, storage,
-      deliver() { const queue = queues.get(box); for (const key of queue.splice(0)) run(`reloadCollectionFromStorage({key:${JSON.stringify(key)}})`); box.later?.(); box.later = null; },
-      close() { queues.delete(box); },
+      deliver(count = Infinity) { const queue = queues.get(box); for (const key of queue.splice(0, count)) run(`reloadCollectionFromStorage({key:${JSON.stringify(key)}})`); box.later?.(); box.later = null; },
+      waiting: () => queues.get(box)?.length || 0, close() { queues.delete(box); },
       async start(code = '') { await run(`startSync(${JSON.stringify(code)})`); await settle(); return run('syncState.code'); },
       async sync() { W.clock += 1000; await run('syncNow()'); while (run('syncUi.busy')) await settle(); await settle(); return run('syncUi.status'); },
       edit(id, fields) { W.clock += 1000; Object.assign(meta[id], fields); run(`touchMeta(${JSON.stringify(id)});persistCollection()`); },
@@ -100,7 +100,7 @@ function world(cards = { [YGO]: ygoCard }) {
       confirm(pid) { W.clock += 1000; return run(`confirmCollectionPrinting('${YGO}','${pid}')`); },
       async restore(text, replace) { W.clock += 1000; const parsed = CS.parseImport(text); assert.ok(!parsed.error, parsed.error); box.collectionUi.pending = { parsed, fileName: 'backup', replace, conflictChoices: Object.fromEntries(parsed.items.map(item => [item.id, 'incoming'])) }; await run("typeof confirmCollectionImport==='function'?confirmCollectionImport():commitItems(CS.planImport(collectionEntries(),collectionUi.pending.parsed.items,collectionUi.pending.replace).items)"); await settle(); },
       reload(next) { W.clock += 1000; return W.device(next || ver, storage); },
-      lost: () => Object.values(get('cardscope-lost-prices')).map(row => [row.printingId, row.refJpy, row.cost]),
+      kept: () => Object.entries(get('cardscope-lost-prices')).filter(([, row]) => row.kept), lost: () => Object.values(get('cardscope-lost-prices')).map(row => [row.printingId, row.refJpy, row.cost]),
       value: () => { const v = run("collectionValuation('')"); return [v.counted, v.mine.jpy, v.cost.total]; }
     };
   };
@@ -665,12 +665,12 @@ test('存到一半空間滿了：三個鍵不管停在哪一個，重新載入�
   }
 });
 
-test('兩個新分頁：改版本、改價、移除都跟得上，不會誤列成衝突；換回一般印刷後不留獨立那一份', () => {
+test('兩個新分頁：改版本、改價、移除都跟得上，不會誤列成衝突；換回一般印刷後獨立那一份跟著換', () => {
   const { tab, own, W, storage } = browserWith('main'), second = W.device('new', storage); own(); second.deliver();
   assert.deepEqual(money(second.meta[YGO]), B_ROW); assert.deepEqual(second.lost(), []);
   second.edit(YGO, { refJpy: 8888 }); tab.deliver(); assert.equal(tab.meta[YGO].refJpy, 8888);
   tab.switchTo(US1); tab.edit(YGO, { refJpy: 500 }); second.deliver(); assert.deepEqual(money(second.meta[YGO]), { printingId: US1.id, refJpy: 500, cost: undefined });
-  assert.equal(storage.has('cardscope-jp-releases'), false); assert.deepEqual(second.lost(), []);
+  assert.equal(JSON.parse(storage.get('cardscope-jp-releases'))[YGO].meta.printingId, US1.id, '獨立那一份改記現在這一版，舊分頁再寫回特別版時認得出是舊的'); assert.deepEqual(second.lost(), []);
   second.switchTo(SPECIAL); second.edit(YGO, MONEY); tab.deliver();
   tab.run(`delete watchlist['${YGO}'];touchMeta('${YGO}');persistCollection()`); second.deliver();
   assert.equal(second.watchlist[YGO], undefined, '新分頁移除就是移除'); assert.equal(tab.reload('new').watchlist[YGO], undefined);
@@ -728,4 +728,160 @@ test('隨機交錯（固定種子）：同瀏覽器新舊分頁、別台新舊�
     tabNow.close(); old.close(); const last = W.device('new', storage); if (code) { await last.sync(); await phone.sync(); await last.sync(); tabNow = last; check(); assert.deepEqual(money(last.meta[YGO]), money(phone.meta[YGO]), `seed ${seed} 最後一致\n${trace.join('\n')}`); }
     assert.equal(last.watchlist[YGO] >= 1, true, `seed ${seed} 卡不見了\n${trace.join('\n')}`);
   }
+});
+
+const POKE_ROW = [{ id: 'pokemon-1', game: 'pokemon', v: 1, numberChecked: true }, 1], specialKept = (d, note) => assert.deepEqual([money(d.meta[YGO]), d.watchlist[YGO] >= 1], [B_ROW, true], note);
+const dropCard = d => d.run(`delete watchlist['${YGO}'];touchMeta('${YGO}');persistCollection()`);
+const removeSeen = (W, d) => { W.clock += 1000; dropCard(d); };
+
+test('第五輪必修 1：另一分頁還沒收到通知就改別張卡、匯入、移除別張、同步或開啟同步，剛存的特別版與金額都還在；本分頁明確移除與換版照常有效', async () => {
+  for (const how of ['note', 'price', 'import', 'replace', 'drop', 'sync', 'start', 'quantity']) for (const first of ['開關關閉時就開著', '開放後才開']) {
+    const W = world(), storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1], POKE_ROW, [{ id: 'pokemon-2', game: 'pokemon', v: 1, numberChecked: true }, 1]), label = `${how} ${first}`;
+    let quiet = first[0] === '開' && first[1] === '關' ? W.device('new', storage) : null; W.released = { [YGO]: releasedCard }; quiet ||= W.device('new', storage); const tab = W.device('new', storage);
+    if (how === 'sync') { await tab.start(); quiet.close(); quiet = quiet.reload(); }
+    assert.equal(tab.switchTo(SPECIAL), true); tab.edit(YGO, MONEY); assert.equal(quiet.meta[YGO].printingId, US1.id, `${label}：前提是還沒收到通知`);
+    if (how === 'note' || how === 'price') quiet.edit('pokemon-1', how === 'note' ? { note: '只改寶可夢' } : { refJpy: 5 });
+    if (how === 'import') await quiet.restore('"卡片 ID","數量"\r\n"pokemon-3","2"', false);
+    if (how === 'replace') await quiet.restore('"卡片 ID","數量"\r\n"pokemon-3","2"', true);
+    if (how === 'drop') { delete quiet.watchlist['pokemon-1']; quiet.run("touchMeta('pokemon-1');persistCollection()"); }
+    if (how === 'quantity') { quiet.watchlist[YGO] = 3; quiet.edit(YGO, {}); }
+    if (how === 'sync') { quiet.edit('pokemon-1', { note: 'x' }); assert.equal(await quiet.sync(), 'ok'); assert.deepEqual(money(W.cloud(YGO)), B_ROW, label); }
+    if (how === 'start') { await quiet.start(); assert.deepEqual(money(W.cloud(YGO)), B_ROW, label); }
+    specialKept(quiet, label); tab.deliver(); specialKept(tab, label); const again = tab.reload(); specialKept(again, label);
+    if (how === 'quantity') assert.equal(again.watchlist[YGO], 3, '這個分頁自己改的張數也留著');
+    if (how === 'drop') assert.equal(again.watchlist['pokemon-1'], undefined, '明確移除的別張照常移除');
+    if (how === 'replace') assert.deepEqual([again.watchlist['pokemon-1'], again.watchlist['pokemon-3']], [undefined, 2]);
+    quiet.deliver(); removeSeen(W, quiet); assert.equal(tab.reload().watchlist[YGO], undefined, `${label}：看過之後移除就是移除`);
+  }
+});
+
+test('兩個新分頁都沒收到通知：這頁移除、那頁剛改價就留著改過的；兩頁各填不同金額或各選不同版本，沒留下的那筆列出來，按「改用這一筆」換回，再按可以換回來', async () => {
+  const start = () => { const x = browserWith('main'); x.own(); const quiet = x.W.device('new', x.storage); return { ...x, quiet }; };
+  { const { W, tab, quiet } = start(); tab.edit(YGO, { refJpy: 8888 }); removeSeen(W, quiet); assert.deepEqual(money(tab.reload().meta[YGO]), { ...B_ROW, refJpy: 8888 }, '移除時看到的是 7777，之後有人改過'); }
+  { const { W, tab, quiet } = start(); tab.edit(YGO, { note: '備註' }); quiet.edit(YGO, { refJpy: 9999 }); const now = tab.reload(); assert.deepEqual([now.meta[YGO].refJpy, now.meta[YGO].note, now.lost()], [9999, '備註', []], '改不同欄位就都留'); void W; }
+  for (const how of ['金額', '版本']) {
+    const { tab, quiet } = start(); let want;
+    if (how === '金額') { tab.edit(YGO, { refJpy: 8888 }); quiet.edit(YGO, { refJpy: 9999, note: '後改' }); want = { ...B_ROW, refJpy: 8888 }; }
+    else { tab.edit(YGO, { refJpy: 8888 }); quiet.switchTo(US2); want = { ...B_ROW, refJpy: 8888 }; }
+    let now = tab.reload(); const before = money(now.meta[YGO]); assert.equal(before.refJpy, how === '金額' ? 9999 : undefined);
+    assert.equal(now.kept().length, 1, how); assert.deepEqual(now.lost(), [[SPECIAL.id, 8888, 444]]);
+    now.run(`useLostPrice(${JSON.stringify(now.kept()[0][0])})`); now = now.reload(); assert.deepEqual(money(now.meta[YGO]), want, how); if (how === '金額') assert.equal(now.meta[YGO].note, '後改', '備註不跟著換');
+    assert.deepEqual(now.lost().map(row => row.slice(0, 2)), [[before.printingId, before.refJpy]].map(row => JSON.parse(JSON.stringify(row)).map(x => x ?? undefined)), `${how}：換下來的那筆也列著`);
+    now.run(`useLostPrice(${JSON.stringify(now.kept()[0][0])})`); assert.deepEqual(money(now.reload().meta[YGO]), before);
+  }
+});
+
+test('第五輪必修 2：舊分頁刪的是普通版，還沒上傳的特別版與金額重載同步後還在；已經上傳、之後別台看著它移除的照常刪掉', async () => {
+  for (const ver of OLD_TABS) for (const uploaded of [false, true]) for (const reopen of [true, false]) {
+    const { old, tab, W } = browserWith(ver), label = `${ver} 已上傳=${uploaded} 重載=${reopen}`; const code = await old.start(), now = tab.reload('new'); now.switchTo(SPECIAL); now.edit(YGO, MONEY); if (uploaded) await now.sync();
+    assert.equal(old.meta[YGO].printingId, US1.id, '舊分頁只看過普通版'); removeSeen(W, old); await old.sync(); if (!uploaded) assert.equal(W.cloud(YGO).deleted, true, '普通版的移除已經上雲端');
+    let last = now; if (reopen) { now.close(); last = old.reload('new'); } else now.deliver();
+    for (let i = 0; i < 2; i++) { assert.equal(await last.sync(), 'ok', label); specialKept(last, label); assert.deepEqual(money(W.cloud(YGO)), B_ROW, `${label}：雲端也有`); }
+    const phone = W.device('new'); await phone.start(code); await phone.sync(); specialKept(phone, label); removeSeen(W, phone); assert.equal(await phone.sync(), 'ok'); assert.deepEqual(phone.lost(), [], '看著它移除的不用提示');
+    assert.equal(await last.sync(), 'ok'); assert.equal(last.watchlist[YGO], undefined, `${label}：新版明確移除照常生效`); assert.equal(last.reload().watchlist[YGO], undefined);
+  }
+});
+
+test('別台沒看過特別版就換版、改備註或移除：同步後照較新的選擇，但特別版與金額要列出來，可以改回', async () => {
+  for (const how of ['switch', 'note', 'remove']) for (const uploadedFirst of [true, false]) {
+    const W = world(), a = W.device('new', storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1])), b = W.device('new'); await b.start(await a.start()); await b.sync(); W.released = { [YGO]: releasedCard };
+    a.switchTo(SPECIAL); if (how === 'note') { a.edit(YGO, { refJpy: 1 }); await a.sync(); await b.sync(); } a.edit(YGO, MONEY); if (uploadedFirst) await a.sync();
+    if (how === 'switch') b.switchTo(US2); if (how === 'note') b.edit(YGO, { note: '沒看過新金額' }); if (how === 'remove') removeSeen(W, b);
+    const order = uploadedFirst ? [b, a, b] : [b, a, b, a], label = `${how} 先上傳=${uploadedFirst}`; for (const d of order) assert.equal(await d.sync(), 'ok', label);
+    const at = [a, b].find(d => money(d.meta[YGO]).refJpy === 7777) || [a, b].find(d => d.kept().some(([, row]) => row.refJpy === 7777)); assert.ok(at, `${label}：不是還在，就是列出來`);
+    if (at.meta[YGO]?.refJpy !== 7777) { W.clock += 1000; at.run(`useLostPrice(${JSON.stringify(at.kept().find(([, row]) => row.refJpy === 7777)[0])})`); for (const d of [at, a, b]) await d.sync(); }
+    for (const row of [a.meta[YGO], b.meta[YGO], W.cloud(YGO)]) assert.deepEqual(money(row), B_ROW, label);
+  }
+});
+
+test('換回一般印刷後，還開著的舊分頁把特別版（沒有金額）整包寫回來：新版本與它的金額還在', () => {
+  for (const ver of OLD_TABS) {
+    const { old, tab, own, storage } = browserWith(ver, storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1], POKE_ROW)); own(); old.deliver(); tab.switchTo(US1); tab.edit(YGO, { refJpy: 500, cost: 5 });
+    old.edit('pokemon-1', { note: '舊分頁' }); assert.equal(JSON.parse(storage.get('cardscope-watchlist-meta'))[YGO].printingId, SPECIAL.id, '前提：共用的鍵已經被寫回特別版');
+    for (const now of [tab.reload('new'), (tab.deliver(), tab)]) assert.deepEqual(money(now.meta[YGO]), { printingId: US1.id, refJpy: 500, cost: 5 }, ver);
+  }
+});
+
+test('匯入寫到一半失敗：別的分頁剛存的特別版接進來，這次匯入整個取消，不留一半', async () => {
+  for (const stop of ['cardscope-watchlist', 'cardscope-watchlist-meta', 'cardscope-jp-releases']) {
+    const { W, tab, storage } = browserWith('main'), quiet = W.device('new', storage); tab.switchTo(SPECIAL); tab.edit(YGO, MONEY);
+    W.full = key => key === stop; W.clock += 1000; await quiet.restore('"卡片 ID","數量"\r\n"pokemon-3","2"', true).catch(() => {}); W.full = null;
+    for (const now of [quiet, tab.reload()]) { specialKept(now, stop); if (stop !== 'cardscope-jp-releases') assert.equal(now.watchlist['pokemon-3'], undefined, stop); }
+  }
+});
+
+test('兩個分頁共用同步：沒收到通知的那頁先同步或存檔，不會把另一頁剛改的時間蓋掉，也不會當成自己剛改的', async () => {
+  const W = world(), storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1], POKE_ROW), tab = W.device('new', storage), code = await tab.start(), quiet = W.device('new', storage), phone = W.device('new'); W.released = { [YGO]: releasedCard }; await phone.start(code); await phone.sync();
+  tab.switchTo(SPECIAL); tab.edit(YGO, MONEY); await tab.sync(); await phone.sync(); phone.edit(YGO, { refJpy: 9999 }); await phone.sync();
+  quiet.edit('pokemon-1', { note: '只改這張' }); assert.equal(await quiet.sync(), 'ok'); for (const d of [tab, phone]) await d.sync();
+  for (const row of [quiet.meta[YGO], tab.meta[YGO], phone.meta[YGO], W.cloud(YGO)]) assert.equal(row.refJpy, 9999, '手機後來改的金額沒有被舊時間重新蓋過');
+  assert.equal(W.cloud('pokemon-1').note, '只改這張');
+});
+
+test('舊分頁匯入備份弄丟印刷編號、選擇時間還是原本的：同步不會一直被退回，雲端的特別版與金額留著，匯入的金額列出來', async () => {
+  const W = world(), a = W.device('new', storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1])); W.released = { [YGO]: releasedCard }; const code = await a.start(); a.switchTo(SPECIAL); a.edit(YGO, MONEY); await a.sync();
+  const b = W.device('new'); await b.start(code); W.clock += 1000; const row = b.meta[YGO]; delete row.printingId; b.edit(YGO, { region: 'US', seriesId: 'us-series', refJpy: 3008, cost: 50 }); assert.equal(b.meta[YGO].printingAt, W.cloud(YGO).printingAt, '前提：選擇時間一樣');
+  assert.equal(await b.sync(), 'ok'); specialKept(b); assert.deepEqual(money(W.cloud(YGO)), B_ROW); assert.ok(b.lost().some(row => row[1] === 3008), '匯入的金額列出來');
+});
+
+// 同一個瀏覽器最多四個分頁（開放前的舊分頁、關閉時就開著的相容版、兩個新分頁）＋別台的新版與舊版。通知可以不送、只送一部分或晚送；每一筆玩家在新版填的收錄與金額都記帳，
+// 只有「看得到它的那個分頁明確改掉、換版、移除、匯入取代」才銷帳（別台移除時雲端已經有的那份照移除算）。最後每一筆沒銷帳的都要還在，或列在可以改回的清單。
+test('隨機交錯（固定種子）：通知沒送到或晚到、舊版／相容版／新版混用、刪除、換版、匯入、同步，沒有明確移除的收錄與金額最後都在或可以改回', async () => {
+  const stats = {}, POKE = 'pokemon-1';
+  for (let seed = Number(process.env.TAB_FROM || 1), end = seed + Number(process.env.TAB_SEEDS || 300); seed < end; seed++) {
+    let state = seed * 2654435761 >>> 0; const rnd = n => { state = Math.imul(state ^ state >>> 15, 2246822519) + 0x9e3779b9 >>> 0; return ((state ^ state >>> 13) >>> 0) % n; }, trace = [], fail = why => assert.fail(`分頁 seed ${seed}：${why}\n${trace.join('\n')}`);
+    const storage = storageOf([saved(US1, { refJpy: 100, cost: 1 }), 1], [{ id: POKE, game: 'pokemon', v: 1, numberChecked: true }, 1]), W = world({ [YGO]: ygoCard, [POKE]: { id: POKE, canonicalId: POKE, game: 'pokemon', physicalCardIds: [POKE], printings: [] } });
+    const ver = OLD_TABS[seed % 2], tabs = [W.device(ver, storage), W.device('new', storage)]; W.released = { [YGO]: releasedCard }; tabs.push(W.device('new', storage), W.device('new', storage));
+    let staleNow = W.device(OLD_TABS[(seed >> 1) % 2]), phone = W.device('new');
+    if (seed % 4) { const code = await tabs[rnd(2) + 1].start(); for (const d of rnd(2) ? [staleNow, phone] : [phone]) { await d.start(code); if (rnd(2)) await d.sync(); } if (rnd(2)) { tabs[0].close(); tabs[0] = tabs[0].reload(ver); } }
+    let n = 0; const ledger = []; // {id, pid, ref, cost, at, up}
+    const has = (e, row) => row && (row.printingId || '') === e.pid && (!e.ref || row.refJpy === e.ref && row.cost === e.cost);
+    const view = (d, id) => d.watchlist[id] > 0 || d.meta[id]?.wish ? d.meta[id] : null, inCloud = () => { for (const e of ledger) if (has(e, W.cloud(e.id))) e.up = true; };
+    // 明確改掉：那個分頁當時看得到的才銷帳；pid 是空的代表沒有新的一筆
+    const change = (d, id, run, next) => { const seen = ledger.filter(e => !e.done && has(e, view(d, id))); if (run() === false) return; for (const e of seen) e.done = true; if (next && (id === POKE || /^jp-/.test(next.pid))) ledger.push({ id, at: W.clock, ...next }); };
+    const typed = () => ({ refJpy: 7000 + ++n, cost: 400 + n }), short = d => `${d.meta[YGO]?.printingId?.slice(0, 5) || '-'} ¥${d.meta[YGO]?.refJpy || 0} ×${d.watchlist[YGO] || 0}｜P¥${d.meta[POKE]?.refJpy || 0}`;
+    // 三分之一的種子固定用「必修 2」開場（存特別版還沒上傳，舊分頁或別台移除普通版並同步），三分之一用「必修 1」開場（另一頁沒收到通知就改別張），之後照樣隨機
+    const remover = [0, 4, 5][rnd(3)], maker = 1 + rnd(3), opening = [[], [[maker, 'special'], [1 + maker % 3, 'poke']], [[maker, 'special'], [remover, 'remove'], [remover, 'sync'], [maker, 'sync']]][seed % 3];
+    for (let step = 0; step < opening.length + Number(process.env.TAB_STEPS ?? 16); step++) {
+      const at = opening[step]?.[0] ?? rnd(6), d = at < 4 ? tabs[at] : at === 4 ? phone : staleNow, modern = d.ver === 'new', local = at < 4, ops = ['deliver', 'some', 'sync', 'sync', 'poke', 'note', 'remove', 'reload', ...(modern ? ['special', 'special', 'price', 'price', 'switch', 'add', 'backup', 'jpBackup', 'use'] : ['price', 'pick', 'backup'])], op = opening[step]?.[1] || ops[rnd(ops.length)], row = view(d, YGO), pid = row?.printingId || '';
+      stats[`${modern ? 'new' : 'old'}:${op}`] = (stats[`${modern ? 'new' : 'old'}:${op}`] || 0) + 1; W.clock += 1000;
+      if (op === 'deliver') d.deliver(); else if (op === 'some') d.deliver(1 + rnd(3));
+      else if (op === 'sync') { if (d.run('Boolean(syncState)')) await d.sync(); }
+      else if (op === 'poke' && local && d.meta[POKE]) { if (modern) { const m = typed(); change(d, POKE, () => d.edit(POKE, m), { pid: '', ref: m.refJpy, cost: m.cost }); } else d.edit(POKE, { note: `p${++n}` }); }
+      else if (op === 'note' && row) d.edit(YGO, { note: `n${++n}` });
+      else if (op === 'remove' && row) {
+        const run = () => d.run(`delete watchlist['${YGO}'];delete watchlistMeta['${YGO}'].wish;touchMeta('${YGO}');persistCollection()`);
+        if (modern) change(d, YGO, run); else { run(); if (!local) for (const e of ledger) if (e.up && e.id === YGO) e.gone = W.clock; }
+      }
+      else if (op === 'reload') { d.close(); const now = d.reload('new'); if (local) tabs[at] = now; else if (at === 5) staleNow = now; else phone = now; }
+      else if (op === 'special' && row) { const m = typed(); if (pid !== SPECIAL.id) change(d, YGO, () => d.switchTo(SPECIAL), { pid: SPECIAL.id }); if (rnd(4) && view(d, YGO)) change(d, YGO, () => d.edit(YGO, m), { pid: d.meta[YGO].printingId || '', ref: m.refJpy, cost: m.cost }); }
+      else if (op === 'price' && row) { const m = modern ? typed() : { refJpy: 3000 + ++n, cost: 50 }; if (modern) change(d, YGO, () => d.edit(YGO, m), { pid, ref: m.refJpy, cost: m.cost }); else d.edit(YGO, m); }
+      else if (op === 'switch' && row) { const p = [JP1, US1, US2][rnd(3)]; if (p.id !== pid) change(d, YGO, () => d.switchTo(p)); }
+      else if (op === 'pick' && row) { Object.assign(d.meta[YGO], { printingId: US2.id, region: 'US', seriesId: 'us-series', printingAt: new Date(W.clock).toISOString(), refJpy: 3000 + ++n }); d.run('persistCollection()'); }
+      else if (op === 'add' && !row) { d.watchlist[YGO] = 1; d.meta[YGO] = saved(US1); d.edit(YGO, {}); }
+      else if (op === 'backup') {
+        const replace = rnd(2) === 1, ref = 5000 + ++n; if (replace && !local) for (const e of ledger) if (e.id === POKE) e.done = true; // 別台按了取代全部：一般卡照移除算
+        if (!modern) { await d.restore(csv(1, ref, 60, '備份', US2), replace); }
+        else { const seen = ledger.filter(e => !e.done && (has(e, view(d, e.id)) && (e.id === YGO ? replace || pid !== US2.id : replace))); await d.restore(csv(1, ref, 60, '備份', US2), replace); for (const e of seen) e.done = true; }
+      }
+      else if (op === 'jpBackup') {
+        const m = typed(), text = JSON.stringify(versions.new.CS.exportBackup([{ id: YGO, quantity: 1, game: 'yugioh', region: 'JP', seriesId: SPECIAL.seriesId, printingId: SPECIAL.id, ...m }]));
+        if (pid !== SPECIAL.id || !(row.refJpy > 0)) { const seen = ledger.filter(e => !e.done && e.id === YGO && has(e, row)); await d.restore(text, false); for (const e of seen) e.done = true; ledger.push({ id: YGO, pid: SPECIAL.id, ref: m.refJpy, cost: m.cost, at: W.clock }); }
+      }
+      else if (op === 'use') { const pickRow = d.kept().find(([, item]) => item.id === YGO); if (pickRow) { const item = pickRow[1]; assert.equal(d.run(`useLostPrice(${JSON.stringify(pickRow[0])})`), true); if (!has({ pid: item.printingId || '', ref: item.refJpy, cost: item.cost }, view(d, YGO))) fail('按了改用這一筆卻沒有換回'); } }
+      else { trace.push(`${step} ${op} 跳過`); continue; }
+      // 一般卡被舊分頁整包蓋掉是開放前就有的行為，新程式從資料分不出來，不在這裡查
+      if (local && !modern && op !== 'reload') for (const e of ledger) if (e.id === POKE && !has(e, view(d, POKE))) e.done = true;
+      inCloud(); trace.push(`${step} ${['old', 'compat', 'tabA', 'tabB', 'phone', 'stale'][at]}(${d.ver}) ${op} → ${short([...tabs, phone, staleNow][at])}`);
+    }
+    for (const d of tabs) d.close(); if (rnd(2)) phone.deliver();
+    const end = [W.device('new', storage), phone, staleNow.reload('new')]; for (let i = 0; i < 3; i++) for (const d of end) if (d.run('Boolean(syncState)')) { if (await d.sync() !== 'ok') fail(`收尾同步失敗 ${W.log.slice(-4)}`); }
+    trace.push(`最後 ${end.map(short).join('  ||  ')}`);
+    for (const e of ledger) {
+      if (e.done || e.gone > e.at) continue;
+      if (end.some(d => has(e, view(d, e.id)) || d.kept().some(([, item]) => item.id === e.id && has(e, item)))) continue;
+      fail(`${e.id} ${e.pid} ¥${e.ref || 0}/${e.cost || 0} 沒有人移除，卻不見了，也沒有列出可以改回\n列出 ${JSON.stringify(end.map(d => d.lost()))}`);
+    }
+  }
+  if (!process.env.TAB_SEEDS) assert.equal(Object.keys(stats).length, 24, `操作種類都要跑到：${JSON.stringify(stats)}`);
 });

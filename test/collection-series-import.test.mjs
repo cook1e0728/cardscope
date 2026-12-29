@@ -195,7 +195,7 @@ test('只看缺的卡: applies only to the series it was switched on in, hides c
 
 function writer({ failWrites = false, watchlist = { a: 2 }, watchlistMeta = { a: { id: 'a', v: 1, seriesId: 's1', game: 'pokemon' } } } = {}) {
   const store = new Map(), status = [];
-  const sandbox = vm.createContext({ CS, watchlist, watchlistMeta, status, collectionStatus: text => status.push(text),
+  const sandbox = vm.createContext({ CS, watchlist, watchlistMeta, status, collBase: null, collectionStatus: text => status.push(text),
     persistCollection: () => { if (failWrites) return false; store.set('w', JSON.stringify(watchlist)); store.set('m', JSON.stringify(watchlistMeta)); return true; } });
   vm.runInContext(between('function applyItems', '// 舊資料搬移'), sandbox);
   return { sandbox, store, run: code => vm.runInContext(code, sandbox) };
