@@ -15,8 +15,9 @@
 - **待修（#322 就有）：** 卡片還在載入時在搜尋框打字、還沒送出，字會混進原頁網址，之後按上一頁會回到錯的頁或離開網站。原因是還原收尾時 `navigation-state.js` 的 `urlFor()` 讀了搜尋框，改用 `state.query` 即可，另開小 PR。
 - 之後加新的導覽入口要用 `navigation-state.js` 的 `busy()` 判斷，不要直接看 `restoring`。
 
-**等複審、還沒上線（本機分支 `cook1e0728/tw-borrowed-art`）：台版沒有官方圖的卡暫用日版圖，標「暫用日版卡圖」。** 規則在 ADR 0078，先做無極力量 53 張。
+**等複審、還沒上線（分支 `cook1e0728/tw-borrowed-art`）：台版沒有官方圖的卡暫用日版圖，標「暫用日版卡圖」。** 規則在 ADR 0078，先做無極力量 53 張。
 - **順序不能反：先部署程式，再跑 `docs/evidence/curated/pokemon-tw-sc2-jp-art-20261229/preflight.sql`，數字對了才套 `20261229120000_pokemon_tw_sc2_borrowed_art.sql`，最後清卡牆快取。** 先寫資料，畫面會出現沒標示的日版圖。
+- 這批圖的 `rights_note` 帶 `stand-in:`，補圖工具仍當成缺台版圖，之後補上就自動換成台版圖。
 - 退回：先跑同名的 `.down.sql` 並清快取，再退程式。
 
 **剛上線（2026-12-28 07:54，PR #322＝#317＋#321，main 87354f55）：缺圖按鈕的讀屏名稱、卡片頁「版本與資料來源」不再撐寬。** Worker `63acc7f2-e1ea-4346-a38d-1997e3865465`。**退回用** `npx wrangler rollback 3e97aeff-5abd-419b-92f2-0e2b546c7276`，沒有 migration，KV 不用清。只退一批：#321 `git revert -m 1 b3f966f1`、#317 `git revert -m 1 612d3a3d`，過 CI 再部署。
