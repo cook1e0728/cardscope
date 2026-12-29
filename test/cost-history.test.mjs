@@ -390,7 +390,7 @@ test('loadCollectionPrices records history on ready and skips on error; detail e
   const cloud = { row: null };
   const clock = { t: Date.now() };
   const fetchCloud = async (url, { body } = {}) => {
-    const action = String(url).split('/').pop(), req = JSON.parse(body || '{}');
+    const action = String(url).split('/').pop().split('?')[0], req = JSON.parse(body || '{}');
     const reply = (status, data, error = '') => ({ status, ok: status >= 200 && status < 300, json: async () => (status >= 200 && status < 300 ? { data } : { error }) });
     if (action === 'pull') return reply(200, { items: cloud.row?.items || [], revision: cloud.row?.revision || 0, updatedAt: null });
     const rows = req.items.map(CS.normalizeSyncEntry);

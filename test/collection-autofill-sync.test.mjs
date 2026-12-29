@@ -47,7 +47,7 @@ function device({ meta, quantity = {}, times = {}, cards = {}, cloud = null, pul
     TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), loadShopMain: async () => {}, shopReady: () => true, shopEst: () => 0, shopBlocked: () => false,
     seriesWall: () => true, seriesTotals: new Map(), browse: { seriesId: 'lob', rows: [], total: 9, hasMore: false }, cardFilters: { rarity: 'all' }, game: 'yugioh',
     fetch: async (url, options = {}) => {
-      const [, kind, name] = String(url).match(/^\/api\/(cards|sync)\/(.+)$/);
+      const [, kind, name] = String(url).match(/^\/api\/(cards|sync)\/([^?]+)(?:\?.*)?$/);
       log.push(kind === 'cards' ? name : `${name}`);
       if (kind === 'cards') { await wait(cardMs); const card = cards[decodeURIComponent(name)]; return reply(card ? 200 : 404, card && structuredClone(card)); }
       const body = JSON.parse(options.body);
