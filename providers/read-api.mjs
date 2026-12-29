@@ -2320,8 +2320,9 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       }))
     }).cards;
 
-    const siblingUrls = filtered ? collectCardSiblingFallbacks(cards, byCard) : null;
     if (paged && ranked.shown) for (const card of canonicalCards) showPrinting(card, ranked.shown.get(card.canonicalId || card.id));
+    // 卡牆沒有顯示的其他版本（合組的或被篩選濾掉的）：圖留給本卡沒圖或載不到時改用，與系列卡牆的 fallbackImageUrls 一致
+    const siblingUrls = collectCardSiblingFallbacks(cards, new Set(canonicalCards.map(card => searchReferenceCardId(card))));
     for (const card of canonicalCards) applySiblingFallbacks(card, siblingUrls);
 
     // 系列內搜尋的退路已把整個系列拿在手上（沒有碰到筆數上限），直接排。

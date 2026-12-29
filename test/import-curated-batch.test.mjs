@@ -148,6 +148,14 @@ test('卡圖規則：https、imageHosts、risk-accepted、禁止 external-only/d
   assert.equal(okStandin.imageInserts[0].language, 'en-US');
   assert.equal(okStandin.imageInserts[0].rightsNote, 'ADR 0031 curated b1 stand-in:c-donor-num');
 
+  // TCGplayer 同時賣日文與英文卡：日版、台版卡用的是日文商品圖，不能一律記成英文
+  for (const [region, language] of [['JP', 'ja-JP'], ['TW', 'ja-JP'], ['US', 'en-US']]) {
+    const card = makeCard({ card_id: `c-tcg-${region}`, canonical_id: `canon-tcg-${region}`, region, has_image: false, has_primary_image: false });
+    cardsById.set(card.card_id, card);
+    const result = runOne(card, { image_url: 'https://product-images.tcgplayer.com/fit-in/400x400/575571.jpg', image_source: 'tcgplayer' });
+    assert.equal(result.imageInserts[0]?.language, language, JSON.stringify(result.errors));
+  }
+
   const secondary = runOne(hasImg, {
     image_url: 'https://www.pokemon-card.com/assets/images/card_images/1.jpg',
     image_source: 'pokemon-card-official-jp'
