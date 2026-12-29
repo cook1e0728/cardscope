@@ -24,7 +24,7 @@ async function wranglerCli(args, env = {}) {
 }
 
 // fetchFn、wrangler 刻意沒有預設值：測試漏傳時會直接出錯，不會動到正式環境。
-export async function deployWorker({ args, fetchFn, wrangler, site = 'https://cardseektcg.com', prepare = prepareWorkerAssets, workDir = join(tmpdir(), 'cardseek-deploy'), log = console.log, wait = ms => new Promise(done => setTimeout(done, ms)) }) {
+export async function deployWorker({ args, fetchFn, wrangler, site = 'https://cardseektcg.com', prepare = prepareWorkerAssets, workDir = join(tmpdir(), 'cardseek-deploy'), log = console.log, remove = rm, wait = ms => new Promise(done => setTimeout(done, ms)) }) {
   const deploying = args.length === 1 && args[0] === '--deploy';
   const rollbackTo = args.length === 2 && args[0] === '--rollback' && UUID.test(args[1]) ? args[1] : '';
   if (args.length && !deploying && !rollbackTo) throw new Error(USAGE);
@@ -77,8 +77,10 @@ export async function deployWorker({ args, fetchFn, wrangler, site = 'https://ca
     return log('只做比對，沒有上傳或部署。要部署請加 --deploy');
   }
 
+  // PowerShell 預設會擋 npx，要用 npx.cmd。
+  const emergency = rollbackTo ? `\n真的要緊急退回，由人執行 npx.cmd wrangler rollback ${rollbackTo}，切換期間可能有短暫 404` : '';
   // 工作資料夾同時是鎖：同一台電腦一次只能有一個部署或退回。
-  await mkdir(workDir).catch(error => { throw error.code === 'EEXIST' ? new Error(`另一個部署或退回正在進行。確定沒有的話，刪掉 ${workDir} 再跑`) : error; });
+  await mkdir(workDir).catch(error => { throw error.code === 'EEXIST' ? new Error(`另一個部署或退回正在進行。確定沒有的話，刪掉 ${workDir} 再跑${emergency}`) : error; });
   const put = async files => {
     const list = [];
     for (const [path, body] of files) {
@@ -166,10 +168,11 @@ export async function deployWorker({ args, fetchFn, wrangler, site = 'https://ca
     if (bad.size) throw new Error(`切換後檢查沒過：${[...bad].join('、')}`);
     log(`完成，線上是 ${target}，新舊兩套檔案全程讀得到`);
   } catch (error) {
-    if (switched) throw new Error(`${error.message}\n線上可能已經切換。先跑 npx wrangler deployments list 看實際版本，不要直接重跑`);
-    throw new Error(`沒有切換：${error.message}${rollbackTo ? `\n真的要緊急退回，由人執行 npx wrangler rollback ${rollbackTo}，切換期間可能有短暫 404` : ''}`);
+    if (switched) throw new Error(`${error.message}\n線上可能已經切換。先跑 npx.cmd wrangler deployments list 看實際版本，不要直接重跑`);
+    throw new Error(`沒有切換：${error.message}${emergency}`);
   } finally {
-    await rm(workDir, { recursive: true, force: true });
+    // 刪不掉只警告，不能蓋掉上面的錯誤訊息。
+    await remove(workDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(error => log(`刪不掉 ${workDir}（${error.code}），下次執行前請手動刪除`));
   }
 }
 
