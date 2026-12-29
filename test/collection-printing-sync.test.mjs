@@ -462,7 +462,11 @@ test('從線上版升級（固定種子）：先後順序任意，最後填的�
       if (name === 'price') { d.edit(id, { refJpy: ++serial, refDate: '2026-12-29', cost: serial }); typed(d); }
       else if (name === 'note') d.edit(id, { note: `n${++serial}` });
       else if (name === 'quantity') { d.watchlist[id] = 1 + (d.watchlist[id] + rnd(4)) % 5; d.edit(id, {}); }
-      else if (name === 'sync') { const status = await d.sync(); if (d.ver === 'new' && status !== 'ok') fail(`新前端同步失敗 ${W.log.slice(-4)}`); }
+      else if (name === 'sync') {
+        const was = d.meta[id].refJpy, status = await d.sync(), m = d.meta[id]; if (d.ver === 'new' && status !== 'ok') fail(`新前端同步失敗 ${W.log.slice(-4)}`);
+        // 線上版的雲端沒有編號，會把別台的金額接到這台本來的編號上：畫面早就這樣顯示，升級後也分不出來
+        if (d.ver === 'old' && m.printingId && m.refJpy && m.refJpy !== was) owner.get(m.refJpy).add(m.printingId);
+      }
       else if (name === 'resolve') await d.run('resolveCollection()');
       else if (name === 'upgrade' || name === 'reload') { devices[i] = d = d.reload('new'); if (rnd(2)) await d.run('resolveCollection()'); }
       else {
