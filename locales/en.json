@@ -1719,5 +1719,15 @@
  "切換成其他印刷版本時，原版本的「我的參考價」與「購入成本」不會沿用並會清除，確定切換嗎？": "Switching to a different printing clears your saved reference price and cost from the previous printing. Continue?",
  "本機收藏與尚未同步的修改都已保留，已暫停自動重試。": "Your local collection and unsynced changes are preserved; automatic retries are paused.",
  "另有 {n} 款版本未確認，未計入": "Unconfirmed versions excluded ({n})",
- "知道了": "Got it"
+ "知道了": "Got it",
+ "共 {n} 種": "{n} versions",
+ "對不準是哪一次收錄": "Exact release not identified",
+ "日版收錄資料暫時讀不到，先不顯示價格。": "Japanese release data is temporarily unavailable, so prices are hidden for now.",
+ "目前沒有這次收錄的成交行情": "No sales data for this release yet",
+ "這張卡在這個系列有 {n} 次收錄（卡號、卡圖、稀有度或特別版不同），點開可以看全部": "This card has {n} releases in this set (different number, artwork, rarity or special version); open it to see all of them",
+ "這裡只放這次收錄自己的價格，不放美版或其他收錄的行情。": "Only prices for this exact release are shown here, not US or other releases.",
+ "鞋店有這張卡的價格，但不能確定是這一版，所以不顯示。": "SNKRDUNK has prices for this card, but we can't confirm they are for this version, so they are not shown.",
+ "找不到這次收錄": "This release was not found",
+ "日版收錄暫時不能加入收藏": "Japanese releases can't be added to your collection yet",
+ "網址記下的收錄現在讀不到，所以不顯示其他版本的圖片和價格。": "The release in this link can't be loaded right now, so the image and prices of other versions are not shown."
 }

@@ -111,15 +111,16 @@ function breadcrumbList(items) {
 function describe(parts, tail = DESCRIPTION_TAIL) { return clamp(`${parts}${tail}`, DESCRIPTION_MAX); }
 
 // card: canonical card with printings (as returned by the card detail loader); series: that card's reference series.
-export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BASE_URL, rarityLabel = (gameId, value) => value, seriesById = new Map() } = {}) {
+// neutral：只介紹這張卡，不寫任何一版的卡號、系列、稀有度（遊戲王日版卡牆打開時，網址可能指向別次收錄）。
+export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BASE_URL, rarityLabel = (gameId, value) => value, seriesById = new Map(), neutral = false } = {}) {
   if (!card?.id) return null;
-  const base = normalizeBaseUrl(baseUrl), printings = Array.isArray(card.printings) ? card.printings : [], printing = printings[0] || null;
+  const base = normalizeBaseUrl(baseUrl), printings = Array.isArray(card.printings) ? card.printings : [], printing = neutral ? null : printings[0] || null, edition0 = neutral ? {} : card;
   const names = cardNames(card, printing);
   if (!names.primary) return null;
   const gameId = card.game || game?.id || '', gameLabel = gameName(gameId, game);
-  const region = regionLabel(printing?.region || card.region, gameId), setCode = pickFirst(printing?.localSetCode, series?.officialCode);
-  const number = pickFirst(printing?.localCardNumber, card.officialCardNumber);
-  const rawRarity = pickFirst(printing?.rarityCode, printing?.rarity, card.rarity);
+  const region = regionLabel(printing?.region || edition0.region, gameId), setCode = pickFirst(printing?.localSetCode, series?.officialCode);
+  const number = pickFirst(printing?.localCardNumber, edition0.officialCardNumber);
+  const rawRarity = pickFirst(printing?.rarityCode, printing?.rarity, edition0.rarity);
   let rarity = rawRarity && rawRarity.toUpperCase() !== 'NONE' ? pickFirst(rarityLabel(gameId, rawRarity), printing?.rarityLabel, rawRarity) : '';
   if (rarity.toUpperCase() === 'NONE') rarity = '';
   const seriesLabel = seriesName(series), edition = [region, setCode, number].filter(Boolean).join(' ');

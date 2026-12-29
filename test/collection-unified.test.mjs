@@ -197,8 +197,8 @@ test('詳細頁收藏按鈕: 卡名右側寶箱一鍵切換（aria-pressed＋名
   head.onclick();
   assert.equal(c.run('watchQuantity("k1")'), 0);
   assert.equal(attrs['aria-pressed'], 'false');
-  assert.match(ui, /<div class="detail-head"><div class="detail-title-row"><h2>\$\{e\(wallName\(c\)\)\}<\/h2><button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle"/, 'chest sits right of the card name');
-  assert.match(ui, /<div class="detail-actions"><div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'wish and editor stay in detail-actions');
+  assert.match(ui, /<div class="detail-head"><div class="detail-title-row"><h2>\$\{e\(wallName\(c\)\)\}<\/h2>\$\{release\?'':'<button type="button" class="detail-head-collect" data-head-collect data-collect-act="toggle"/, 'chest sits right of the card name');
+  assert.match(ui, /<div class="detail-actions">\$\{release\?[^\n]*?`:`<div class="detail-collect" data-detail-collect="\$\{e\(collectKey\)\}"/, 'wish and editor stay in detail-actions');
   assert.match(readFileSync(new URL('../look-v2.css', import.meta.url), 'utf8'), /#detail \.detail-head-collect\{flex:none;width:auto;height:44px;min-width:44px/);
 });
 

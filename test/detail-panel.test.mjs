@@ -37,7 +37,7 @@ function harness({ fetch, shop = null, mode = 'panel', tiles = () => [], scrollB
   const dom = makeDom();
   dom.document.querySelectorAll = selector => (selector === '#cards .card-open-hit' ? tiles() : []);
   const context = vm.createContext({
-    document: dom.document, console, fetch: url => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(shop)) : /exchange-rates/.test(url) ? Promise.resolve(json({ rates: { USD: 32, JPY: .2 } })) : fetch(url)),
+    document: dom.document, console, fetch: (url, options) => (/\/related$/.test(url) ? Promise.resolve(json([])) : /snkrdunk-prices/.test(url) ? Promise.resolve(json(shop)) : /exchange-rates/.test(url) ? Promise.resolve(json({ rates: { USD: 32, JPY: .2 } })) : fetch(url, options)),
     matchMedia: query => ({ matches: query === '(min-width:1200px) and (min-height:501px)' ? mode === 'wide' : query === '(min-width:1000px) and (min-height:501px)' ? mode === 'panel' || mode === 'wide' : false, addEventListener() {} }),
     setTimeout: () => 1, clearTimeout() {}, Blob, URL, URLSearchParams,
     localStorage: { getItem: () => null, setItem() {} }, addEventListener() {}, innerWidth: mode === 'wide' ? 1440 : mode === 'panel' ? 1080 : 375, innerHeight: 900, scrollBy, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, confirm: () => true, location: { origin: 'http://localhost', search: '' }
@@ -595,4 +595,63 @@ test('其他版本：接在價格區塊後面，頭條價格不受影響；日�
   assert.ok(us.html.indexOf('id="detailPrice"') < us.html.indexOf('class="detail-versions"'));
   assert.doesNotMatch(us.headline, /99/);
   assert.doesNotMatch((await show(cardOf('pk-jp', '老大的指令'))).html, /detail-versions/);
+});
+
+// 日版卡牆（只能瀏覽）：伺服器在原本的卡片資料之外多給 jpPrintings
+const jpOld = { id: 901, cardId: 'yugioh-1', region: 'JP', language: 'ja', localSetCode: 'OLD', localCardNumber: 'OLD-JP001', rarity: 'SE' }, jpUs = { id: 903, cardId: 'yugioh-1', region: 'US', language: 'en', localSetCode: 'LOB', localCardNumber: 'LOB-001', rarity: 'UR' };
+const jpNew = [{ ...jpOld, localCardNumber: 'NEW-JP001', metadata: { release: { key: 'jp-1.1.1.NEW-JP001.SE', pack: 'P' } } }, { ...jpOld, id: 'jp-1.2.1.TWO-JP002.UR', localCardNumber: 'TWO-JP002', rarity: 'UR', metadata: { release: { pack: 'Q' } } }];
+const jpAnswer = (ready, printings = [jpOld, jpUs]) => json({ id: 'yugioh-1', game: 'yugioh', region: 'JP', nameJa: 'カード1', officialCardNumber: 'OLD-JP001', rarity: 'SE', imageUrl: '', printings, ...(ready ? { jpWall: 'ready', jpPrintings: [...jpNew, ...printings.filter(p => p.region !== 'JP')], jpSeries: [] } : {}) });
+const JP_LISTED = "C.series=[{id:'yugioh-jp-100',game:'yugioh',region:'JP'}];", settle = async () => { for (let i = 0; i < 10; i++) await tick(); };
+const jpHarness = answer => { const asked = [], h = harness({ fetch: (url, options) => { if (/\/market$/.test(url)) return Promise.resolve(emptyMarket); if (/^\/api\/cards\/yugioh-1\?/.test(url)) asked.push(options?.cache === 'reload' ? `${url} reload` : url); return Promise.resolve(answer(asked, options)); } }); return { h, asked, box: h.document.getElementById('detail') }; };
+
+test('日版收錄只能瀏覽：卡號、版本是日版自己的，收藏、願望單、我的參考價的位置換成一句話；點到美版就和以前一樣可以收藏', async () => {
+  const { h, box } = jpHarness(() => jpAnswer(true)); h.run(JP_LISTED);
+  for (const options of ["{printingId:'901',region:'JP'}", "{printingId:'jp-1.2.1.TWO-JP002.UR',region:'JP'}", '{}']) {
+    await h.run(`openCard('yugioh-1',${options})`); await settle();
+    assert.match(box.innerHTML, /detail-no-collect">日版收錄暫時不能加入收藏/, options); assert.doesNotMatch(box.innerHTML, /data-detail-collect|data-head-collect|data-my-price|OLD-JP001/, options);
+    assert.equal(h.run("renderedCards.has('yugioh-1')"), false, '不會留下給收藏用的快照');
+  }
+  await h.run("openCard('yugioh-1',{printingId:'903',region:'US'})"); await settle();
+  assert.match(box.innerHTML, /data-detail-collect/); assert.match(box.innerHTML, /data-head-collect/); assert.doesNotMatch(box.innerHTML, /detail-no-collect/);
+  assert.match(box.innerHTML, /TWO-JP002/, '版本清單仍列出日版收錄'); assert.doesNotMatch(box.innerHTML, /OLD-JP001/);
+  assert.deepEqual(h.run("detailCard.printings.map(p=>p.id).join()"), '901,903', '收藏拿到的是原本的資料');
+  assert.equal(h.run("detailCard.__printing.id"), 903);
+  await h.run("openCard('yugioh-1',{printingId:'jp-9.9.9.X.N',region:'JP'})"); await settle();
+  assert.match(box.innerHTML, /data-lost-release/); assert.doesNotMatch(box.innerHTML, /data-price-headline|data-detail-collect|data-head-collect/);
+});
+
+test('從收藏頁、分享清單打開：請求和畫面都和以前一樣，看得到原本那筆、可以照舊編輯', async () => {
+  for (const view of ['collection', 'list']) {
+    const { h, asked, box } = jpHarness(() => jpAnswer(true)); h.run(JP_LISTED); h.document.body.dataset.view = view;
+    await h.run("openCard('yugioh-1',{printingId:'901',region:'JP'})"); await settle();
+    assert.deepEqual(asked, ['/api/cards/yugioh-1?open=1'], view);
+    assert.match(box.innerHTML, /OLD-JP001/); assert.match(box.innerHTML, /data-detail-collect/); assert.match(box.innerHTML, /data-head-collect/); assert.doesNotMatch(box.innerHTML, /detail-no-collect|TWO-JP002/);
+  }
+});
+
+test('目錄還在路上或讀失敗：直接問伺服器，不用瀏覽器快取；目錄到了才發現已開放就重開一次，換卡或關掉就不重開', async () => {
+  for (const load of ['loading', 'error']) {
+    const { h, asked, box } = jpHarness((_, options) => jpAnswer(options?.cache === 'reload')); h.run(`window.catalogLoad='${load}'`); // 快取裡是舊格式，伺服器已經開放
+    await h.run("openCard('yugioh-1',{printingId:'901',region:'JP'})"); await settle();
+    assert.deepEqual(asked, ['/api/cards/yugioh-1?jpwall=1&open=1 reload'], load); assert.match(box.innerHTML, /NEW-JP001/); assert.doesNotMatch(box.innerHTML, /OLD-JP001/);
+  }
+  const start = async () => { const s = jpHarness(asked => jpAnswer(asked.length > 1)); await s.h.run("openCard('yugioh-1',{printingId:'901',region:'JP'})"); await settle(); assert.equal(s.asked.length, 1); return { ...s, arrive: async code => { s.h.run(code + 'window.catalogChanged()'); await settle(); return s.asked.length; } }; };
+  const late = await start(); assert.equal(await late.arrive(JP_LISTED), 2); assert.equal(late.h.run('detailCard.jpWall'), 'ready'); assert.equal(await late.arrive(JP_LISTED), 2, '已經是日版收錄就不再重開');
+  assert.equal(await (await start()).arrive("C.series=[{id:'yugioh-us',game:'yugioh',region:'US'}];"), 1, '還沒開放：不重開');
+  assert.equal(await (await start()).arrive(JP_LISTED + 'closeCardDetail();'), 1, '已經關掉：不重開');
+  assert.equal((html.match(/window\.catalogChanged\?\.\(\)/g) || []).length, 2, '第一次載入與重試目錄都要通知');
+});
+
+test('重讀日版收錄期間與重讀失敗：舊格式的價格、版本與複製內容先整個拿掉，讀完回到原本的捲動位置', async () => {
+  const old = markup => /OLD-JP001|data-detail-copy|data-price-headline/.test(markup);
+  for (const how of ['目錄晚到', '點版本']) for (const fails of [false, true]) {
+    let release, opened = false; const gate = new Promise(resolve => { release = resolve; }), label = `${how} 重讀失敗=${fails}`;
+    const { h, box } = jpHarness(() => opened ? gate.then(() => fails ? { ok: false, status: 503, json: async () => ({ error: 'down' }) } : jpAnswer(true)) : jpAnswer(false));
+    await h.run("openCard('yugioh-1',{printingId:'901',region:'JP'})"); await settle(); assert.ok(old(box.innerHTML), `${label}：開放前照舊顯示`); assert.equal(h.run('Boolean(detailCard)'), true);
+    opened = true; box.scrollTop = 140; h.run(JP_LISTED);
+    h.run(how === '目錄晚到' ? 'window.catalogChanged()' : "openCard('yugioh-1',{printingId:'901',region:'JP',keepPosition:true})");
+    assert.equal(old(box.innerHTML), false, `${label}：發出請求的當下就不留舊價`); box.scrollTop = 0; await settle(); assert.equal(old(box.innerHTML), false, `${label}：懸著時也沒有`); assert.equal(h.run('detailCard'), null);
+    release(); await settle(); assert.doesNotMatch(box.innerHTML, /OLD-JP001/, `${label}：最後也沒有舊格式`);
+    if (fails) assert.match(box.innerHTML, /data-detail-retry/); else { assert.match(box.innerHTML, /NEW-JP001/); assert.equal(box.scrollTop, 140, `${label}：回到原本的位置`); }
+  }
 });
