@@ -5,6 +5,10 @@
 
 ## 從這裡接手（2026-12-22）
 
+**待複審（PR #324，2026-12-29，未部署）** 系列搜尋、跨頁排序、錯字提示。兩庫由 searchAcrossDatabases 合併，沒查完整時標 meta.partial、不快取，第一頁從頭重試。測試見 search-random、search-faults、search-sort-paging。
+- 搜尋參考價依卡牆顯示的實體卡查詢，無價不借別版。兩庫各有 20261227150000_search_card_sort_keys.sql 待套，未套時卡名超過 100 組只排已載入部分。快取鍵 search-v4，正式耗時待量。
+- 額度持續用完會一直提示，搬庫重疊期間總數可能偏多，目錄故障時長卡名也可能提示。後續頁排序失敗會取消排序並從頭重取。
+
 **剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
 - **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
 - **這版的退回：** `node scripts/deploy-worker.mjs --rollback 5e447659-4146-441f-ae3a-a83ad7420b18`；腳本拒絕又不能等時，PowerShell 執行 `npx.cmd wrangler rollback 5e447659-4146-441f-ae3a-a83ad7420b18`。下方各節更舊的版本沒有紀錄，只能用後者。
@@ -54,10 +58,6 @@
 **剛上線（2026-12-27 22:54，PR #309，main a27714f）：收藏、捲動、遊戲王稀有度排序、七龍珠卡名的小問題。** Worker `e84ec9d6-75ae-48f4-9ac2-c74408cbc9eb`。**退回用** `npx wrangler rollback 9925898e-12f5-4486-a56e-01993d7422ee`；資料庫要一起退時，順序在 `docs/evidence/small-fixes-20261227/README.md`「退回」。
 - 七龍珠 63 張卡名已改回 `'`、`"`。備份表 `dragonball_html_entities_backup` 確定不退才刪。
 - 自動補資料不改同步時間、不猜版本：`resignSync`、`moveSync`、`savedYgoPrinting`（`ui-enhancements.js`）。之後新增自動補資料的路徑也要照這樣。
-
-**剛上線（2026-12-27 22:45，PR #307，main 0d1b065）：資料庫效率第三批，回傳內容不變。** Worker `9925898e-12f5-4486-a56e-01993d7422ee`。**只退這批的畫面用** `npx wrangler rollback 6abe19fc-34b6-4b32-b946-a98e75696ce5`。要退資料庫，**先退 #309 的第二庫那支，再退這批的**。實測、步驟與沒確認到的在 `docs/evidence/db-efficiency-3-20261226/README.md`。
-- 滿一天的結果（12-28 23:19）：主庫 594 秒，扣掉一次性約 275～278 秒，是原本 900 的約 31%，沒到四分之一。漲跌榜閒置後第一次查詢比推估慢（實測 3.7～4.6 秒，推估 0.6～0.8；硬碟讀取是 0）。
-- 每小時 :24～:27、:38～:43 和 23:37 之後不寫庫、不部署。手動重整參考價一律用 `select public.price_reference_refresh()`。
 
 **正式站檢查（2026-12-25，PR #298，只有工具，不用部署）：** 照 `docs/SITE_CHECK.md` 跑 `node scripts/site-check.mjs`；標準圖在桌機，不進 git。站上 2 項無障礙問題已由 PR #301 修好並上線。標準圖 12-26 已重建，00:23 完整跑 137 項沒有問題。12-27 22:04 上線後再跑：第一輪查 106 項，行情頁 768 寬和標準圖差約 8.6%（當天排行的卡名較長、列變高，不是程式改壞，標準圖沒重建）；沒查到的段落 22:16 補跑 31 項，沒有問題。22:56 在 #309 上線後又跑（含補跑，各段都有查到）：行情頁 768 寬的差異照舊；首頁 1440 寬多 1 項 `.ms-cover-btn` 名稱不符，是寶可夢亞洲官網卡圖回 503，按鈕裡換成「圖片待補」文字造成，12-28 已由 PR #317 修好。
 

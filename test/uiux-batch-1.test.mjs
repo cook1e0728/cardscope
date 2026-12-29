@@ -133,7 +133,7 @@ const CS = (win => { new Function('window', read('collection-store.js'))(win); r
 function ygoContext(extra = {}) {
   const ctx = vm.createContext({ CS, game: 'yugioh', browse: { seriesId: '' }, region: 'US', t: k => k, zhParts: v => ({ name: v || '' }), name: c => c.nameJa, cardGameId: c => c.game, GLIFE, image: () => '', activeBrowseRegion: () => 'US', activeDetailViewingRegion: '', activeDetailCardId: '', inCollectionView: () => false, ...extra });
   ctx.$ = () => ({ value: ctx.region });
-  vm.runInContext([slice(html, 'const wallPrinting=', '\n'), slice(ui, 'function cardRarityRaw', '\n'), slice(ui, 'function cardNumberLabel', '\n'), slice(ui, 'const printedEnglish', '\n'), slice(ui, 'function wallName', '\n'), slice(ui, 'function wallOpen', '\n'), slice(ui, 'function printingFor', 'function detailPreviewRow')].join('\n'), ctx);
+  vm.runInContext([slice(html, 'const wallPrinting=', '\n'), slice(ui, 'function cardRarityRaw', '\n'), slice(ui, 'function cardNumberLabel', '\n'), slice(ui, 'const printedEnglish', '\n'), slice(ui, 'function wallName', '\n'), slice(ui, 'const searchPrinting=', '\n'), slice(ui, 'function wallOpen', '\n'), slice(ui, 'function printingFor', 'function detailPreviewRow')].join('\n'), ctx);
   return ctx;
 }
 // openCard 選印刷的那兩行原樣拿來跑：點開後的卡號、稀有度、卡名要和卡牆一致
@@ -151,6 +151,9 @@ test('遊戲王：卡牆點開的是同一個印刷（美版系列牆、LOB 同�
     [{ activeSearch: { q: 'グライフ' } }, GLIFE, ['CP18-JP008', 'N', '怪鳥グライフ']],
   ]) assert.deepEqual(openedLikeWall(ygoContext(extra), card), { wall, open: wall, explicitPrinting: true });
   assert.equal(vm.runInContext("wallOpen({game:'pokemon',region:'JP',printings:[{region:'JP'}]})", ygoContext()), null, '其他遊戲照原本的地區開');
+  const twin = "wallOpen({game:'pokemon',referencePrintingId:2,printings:[{id:2,cardId:'a',region:'JP',rarity:'SAR'},{id:1,cardId:'a',region:'JP',rarity:'C'}]})";
+  assert.equal(vm.runInContext(twin, ygoContext()), null, '瀏覽系列照舊');
+  assert.equal(vm.runInContext(twin, ygoContext({ activeSearch: { q: 'x' } })).printingId, '2', '搜尋結果點開的是卡牆顯示的那個印刷');
 });
 
 test('遊戲王：目前地區的印刷缺卡號時顯示密碼，不拿別的地區的卡號和稀有度', () => {

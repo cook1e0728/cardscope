@@ -233,6 +233,15 @@ test('台版卡的圖是 TCGplayer 上的日版圖：詳細頁與放大都標「
   assert.deepEqual(look(cardOf('TW', 'zh-Hant-TW', 'onepiece')), { note: 'TCGplayer 卡圖', zoom: [] });
 });
 
+test('美版搜尋卡牆：同作品的日版圖即使是第一張，也要標出來源並在載入後保留', () => {
+  const { sandbox } = createRuntimeHarness();
+  const url = 'https://www.pokemon-card.com/assets/images/card_images/large/SV1S/083.jpg';
+  const options = { game: 'pokemon', region: 'US', fallbacks: [{ url, region: 'JP' }] };
+  assert.match(sandbox.cardImageNote(url, options), /暫用日版卡圖/);
+  assert.match(sandbox.resilientImage(url, '插畫獸', '圖片待補', options), /data-fallback-region="JP"/);
+  assert.equal(sandbox.cardImageNote('https://images.pokemontcg.io/sv1/211.png', options), '');
+});
+
 test('只有借來的日版圖：放大列得出圖並列入日版標示；有台版圖就用台版圖', () => {
   const { sandbox } = createRuntimeHarness();
   Object.assign(sandbox, {
