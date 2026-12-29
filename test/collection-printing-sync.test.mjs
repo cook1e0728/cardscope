@@ -332,7 +332,7 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
     const fill = d => { const m = d.meta[YGO]; if (m.printingId && !m.printingAt && owner.get(m.refJpy)?.size === 0) owner.get(m.refJpy).add(m.printingId); };
     const claim = d => { const m = d.meta[YGO]; choice = m.printingId; last = row(d); owner.get(m.refJpy)?.add(m.printingId); };
     for (let step = 0; step < 14; step++) {
-      const i = rnd(2); let d = devices[i]; const before = row(d), pid = d.meta[YGO].printingId || '';
+      const i = rnd(2); let d = devices[i], auto = false; const before = row(d), pid = d.meta[YGO].printingId || '';
       const ops = ['sync', 'sync', 'sync', 'note', 'price', 'price', 'wish', 'quantity', 'addCard', 'dropCard', 'reload', 'version'];
       if (d.ver === 'new') ops.push('switch', 'switch', 'confirm', 'backup', 'backup', 'resolve', 'version', 'version');
       const name = ops[rnd(ops.length)]; const kind = `${d.ver === 'new' ? 'new' : 'old'}:${name}`; stats[kind] = (stats[kind] || 0) + 1;
@@ -351,13 +351,13 @@ test('隨機交錯（固定種子）：兩台裝置新舊前端任意操作，�
       else if (name === 'reload') devices[i] = d = d.reload();
       else if (name === 'version') { devices[i] = d = d.reload(d.ver === 'new' ? back : 'new'); choiceTimeLost ||= d.ver === 'rollback'; }
       else if (name === 'switch') { const p = [JP1, US1, US2][rnd(3)]; if (d.switchTo(p) !== false) claim(d); }
-      else if (name === 'confirm') { await d.run('resolveCollection()'); if (d.confirm(rnd(2) ? '59992' : '59993')) claim(d); }
+      else if (name === 'confirm') { await d.run('resolveCollection()'); if (d.confirm(rnd(2) ? '59992' : '59993')) claim(d); else auto = true; } // 不需要確認：只有系統補編號，不算使用者輸入
       else if (name === 'backup') {
         const p = [null, US1, US2][rnd(3)]; owner.set(++serial, new Set(p ? [p.id] : []));
         await d.restore(csv(1 + rnd(5), serial, serial, `n${serial}`, p), false);
         if (d.meta[YGO].refJpy === serial && (!p || p.id !== pid)) choice = p?.id || '';
       } else await d.run('resolveCollection()');
-      if (!['sync', 'resolve', 'reload', 'version'].includes(name) && row(d) !== before) last = row(d);
+      if (!auto && !['sync', 'resolve', 'reload', 'version'].includes(name) && row(d) !== before) last = row(d);
       fill(d);
       trace.push(`${i ? 'b' : 'a'}(${d.ver}) ${name} → ${cards(d)}`);
       if (d.ver === 'new' && name === 'sync') check(d);
