@@ -527,7 +527,13 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   if (pokemonCards.length) {
     const fetchedCanon = new Set([...(ids.length ? groupIds : []), ...artCanonicalIds]);
     const missingCanon = [...new Set(pokemonCards.map(c => c.canonicalId || c.id).filter(cid => cid && !fetchedCanon.has(cid)))];
-    const extraSibs = missingCanon.length ? await loadCanonicalSiblings(fetchJson, missingCanon).catch(() => []) : [];
+    const extraSibs = missingCanon.length
+      ? await loadCanonicalSiblings(fetchJson, missingCanon).catch(error => {
+          partial = true;
+          log('related fallback siblings failed', error?.message || error);
+          return [];
+        })
+      : [];
     const siblingMap = collectCardSiblingFallbacks([...artSiblings, ...siblings, ...extraSibs], new Set(pokemonCards.map(c => c.id)));
     for (const c of pokemonCards) applySiblingFallbacks(c, siblingMap);
   }
