@@ -48,6 +48,8 @@ W＝`test/yugioh-jp-wall.test.mjs`，D＝`test/detail-panel.test.mjs`。
 
 ## 退回
 
+2026-12-30 已開啟：關閉版 `097a7079-86a0-44a9-bc7d-b31b0ea0c908`，開啟版 `4693610b-df6b-4da5-b4fd-c4ac0d641667`，上線前是 `653a8f98-489a-4083-95ef-fae79cdb960b`。
+
 - **優先退到關閉版：** `node scripts/deploy-worker.mjs --rollback <步驟 1 的版本>`。
 - **關閉版本身有問題，才退到這次上線前的版本。** 沒有新的收藏格式，不會有舊程式讀不懂的收藏，順序沒有限制。但開啟期間留下的日版網址會開成別的版本，而且可以收藏，玩家可能收錯。
 
@@ -57,6 +59,7 @@ W＝`test/yugioh-jp-wall.test.mjs`，D＝`test/detail-panel.test.mjs`。
 | 日版系列 `series=yugioh-jp-…` | 0 張，要重新選系列 | 0 張，要重新選系列 |
 
 - 退回後還沒重新載入的分頁：日版系列的卡牆讀不到新內容，卡片寫「暫時讀不到」、沒有金額。卡片重新載入後照上表；**日版系列的網址重新載入後仍是 0 張**，要重新選系列。
+- **退回只換線上的 Worker，`main` 的 `wrangler.toml` 還是開的。** 部署下一批之前要先開 PR 拿掉 `YUGIOH_JP_WALL`，否則又會打開。
 
 ## 已知的限制
 

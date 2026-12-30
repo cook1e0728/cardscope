@@ -5,10 +5,12 @@
 
 ## 從這裡接手（2026-12-22）
 
-**複審通過、等站長說要上線（2026-12-30，分支 `cook1e0728/ygo-jp-browse`，PR #351）：遊戲王日版卡牆「只能瀏覽」版，開關 `YUGIOH_JP_WALL` 預設關。** 站長決定：日版還不能收藏時先顯示美版，第二步再把 `series-band.js` 的 `YGO_JP_FIRST` 改成 `true`。
-- 收藏、同步、備份的程式和 main 相同；日版收錄的收藏鈕換成一句話。做法、上線與退回看 `docs/JP_WALL_ROLLOUT.md`。
-- 可以收藏的版本（PR #315）原樣留著，是第二步，第六輪審查還有必修沒修。**兩個 PR 不要都合併**，第二步要從這版重做。
-- 待辦，不在這批修：① 上一張卡還沒還原完就點另一格，畫面和收藏正確，但網址留著舊版本編號（main 就有，`navigation-state.js` 的 `openCard` 還原期間不寫網址）。② `?game=yugioh&region=JP` 沒帶系列時會開美版。
+**剛上線並開啟（2026-12-30 20:57，PR #351＋#356，main d7537926）：遊戲王日版卡牆「只能瀏覽」版。** 開啟版 Worker `4693610b-df6b-4da5-b4fd-c4ac0d641667`，關閉版 `097a7079-86a0-44a9-bc7d-b31b0ea0c908`。沒有 migration，KV 不用清。
+- **退回順序：** ① 先退到關閉版：`node scripts/deploy-worker.mjs --rollback 097a7079-86a0-44a9-bc7d-b31b0ea0c908`，不用動資料。② 關閉版本身有問題，才退到上線前的 `653a8f98-489a-4083-95ef-fae79cdb960b`：那版會把日版網址開成可以收藏的別的版本。退回後 `main` 還是開的，**要先把 `wrangler.toml` 的 `YUGIOH_JP_WALL` 拿掉再部署別的**，否則下次部署又會打開。
+- 進遊戲王頁先開美版，日版用按鈕或版本選單切換。收藏、同步、備份和以前相同。規則看 `docs/JP_WALL_ROLLOUT.md`。
+- **第二步「日版可以收藏」還沒做：** 從這版重做，PR #315 只當參考，**不要合併**。做完把 `series-band.js` 的 `YGO_JP_FIRST` 改成 `true`，就會先開日版。
+- 待辦：① 上一張卡還沒還原完就點另一格，畫面和收藏正確，但網址留著舊版本編號（`navigation-state.js` 的 `openCard` 還原期間不寫網址）。② `?game=yugioh&region=JP` 沒帶系列時會開美版。
+- 正式站驗收結果在 PR 說明。**沒測：** 真 iPhone、真實帳號同步。
 
 **剛上線（2026-12-30 17:16，PR #354，main 7b92987d）：三項畫面小修。** 桌機清單開著側欄時卡名不再消失；小手機「收錄版本」說明泡泡不超出；相關卡與「上一張／下一張」可用核准的日版備援圖，並標「暫用日版卡圖」。Worker `653a8f98-489a-4083-95ef-fae79cdb960b`，沒有 migration，KV 不用清。
 - **退回：** `node scripts/deploy-worker.mjs --rollback 9835dc5d-6625-4ee4-b701-8500ef423988`，不用動資料。
@@ -48,11 +50,6 @@
 - 台灣官方圖站現在連不上，搜「烈獄狂火」看到的都是日版圖加「暫用日版卡圖」，是預期的。
 - 待站長決定：`card_images` 有 524 筆日文卡圖的語言記成 `en-US`，畫面不受影響，還沒更正。
 
-**待審（2026-12-29，分支 `cook1e0728/fix-fw-sync-retry`）：七龍珠每日同步斷線重試。** 12-27 到 12-29 連三天 `dragonballFw: fetch failed`，上次成功是 12-23。
-- 改了什麼：`providers/official-ip-sync.mjs` 的 `officialGet`（排球、黑白雙翼、七龍珠共用）遇到斷線、讀到一半斷線、逾時會等 10 秒、20 秒再試，共 3 次；404 和格式錯誤立刻停。最後的錯誤訊息有原因代碼、次數、網址。
-- **還不知道真正原因。** 如果是官網限制 GitHub 的連線，重試也救不了；上線後看下一次 `catalog-sync` 紀錄，錯誤訊息會寫是哪一頁。合併到 main 就生效（排程跑 main），不用部署 Worker。
-- 沒改：遊戲王日版 `providers/yugioh-official-jp.mjs` 有一份同樣的 `officialGet`，斷線一樣不重試。
-
 **部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`**（PR #341，12-29 上線）。做法與出錯處理在 `docs/DEPLOY.md`，上線紀錄在 `docs/BATON_HISTORY.md`。
 
 **已上線（2026-12-29 10:16，PR #336，main 86907abc）** 五語切字、留白與圓角，空的 `#collLostHost` 不再佔間距。Worker `5e447659-4146-441f-ae3a-a83ad7420b18`。整包退回 `npx wrangler rollback 036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`，不動資料庫或 KV。
@@ -83,7 +80,7 @@
 
 **正式站檢查（2026-12-25，PR #298，只有工具，不用部署）：** 照 `docs/SITE_CHECK.md` 跑 `node scripts/site-check.mjs`；標準圖在桌機，不進 git。站上 2 項無障礙問題已由 PR #301 修好並上線。標準圖 12-26 已重建，00:23 完整跑 137 項沒有問題。12-27 22:04 上線後再跑：第一輪查 106 項，行情頁 768 寬和標準圖差約 8.6%（當天排行的卡名較長、列變高，不是程式改壞，標準圖沒重建）；沒查到的段落 22:16 補跑 31 項，沒有問題。22:56 在 #309 上線後又跑（含補跑，各段都有查到）：行情頁 768 寬的差異照舊；首頁 1440 寬多 1 項 `.ms-cover-btn` 名稱不符，是寶可夢亞洲官網卡圖回 503，按鈕裡換成「圖片待補」文字造成，12-28 已由 PR #317 修好。
 
-**現況：** 正式站 Worker 是 9835dc5d（PR #345），前一版 b292180d（PR #324＋#346），再前一版 56a5cea1（PR #341）。更早的版本和退回注意事項在 `docs/BATON_HISTORY.md` 最上面。**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
+**現況：** 正式站 Worker 是 4693610b（PR #356），前一版 097a7079（PR #351），再前一版 653a8f98（PR #354）。更早的版本和退回注意事項在 `docs/BATON_HISTORY.md` 最上面。**退到 PR #253 之前的版本，遊戲王卡圖會被 CSP 擋掉**，要先把 `card_images` 網址換回去，見「遊戲王卡圖搬到 R2」。沒有做到一半的實作。開工前先讀 `docs/COMMON_PITFALLS.md`。
 
 **待上線（2026-12-25，PR #284，分支 `fix/shop-single-sale-no-estimate`，還沒合併、沒部署）：鞋店近 90 天只有 1 筆成交、最低開價又低 20% 以上，主價格改標「暫不估價」。** 上線順序：(1) 站長電腦跑一次 `py -3.12 -X utf8 publish_site.py`（在 `C:\Users\99wye\orca\projects\Home\crawler`；總表 `snkrdunk-main:v1` 那幾列多第 4 個元素 `1`，舊站會忽略），(2) 合併後 `npx wrangler deploy`。沒有 migration。沒先發布總表就部署，卡牆與總值仍顯示舊成交價。退回用部署前的版本（12-25 查是 `2e30fa65-e702-4cb0-b125-1a35a2256cb4`）；改前腳本在 `crawler-backup\20261225-single-sale\`。
 
