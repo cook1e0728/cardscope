@@ -522,11 +522,13 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   const prevClone = prevCard ? cloneForFallbacks(prevCard) : null;
   const nextClone = nextCard ? cloneForFallbacks(nextCard) : null;
 
-  // 寶可夢推薦卡與上下張：沿用卡牆的同作品層備用圖（台版主圖連不上或留空時改讀日版圖並標示）。
-  const pokemonCards = [...outEntries.map(([c]) => c), prevClone, nextClone].filter(c => c?.game === 'pokemon');
-  if (pokemonCards.length) {
+  // 寶可夢台版推薦卡與上下張：依 ADR 0031 補充，只允許台版向同作品層日版借備用圖（台版主圖連不上或留空時改讀日版圖並標示）；
+  // 日版或其他地區不反向借圖，沒有需要備援的台版卡時也不額外查詢同作品兄弟卡。
+  const twPokemonCards = [...outEntries.map(([c]) => c), prevClone, nextClone]
+    .filter(c => c?.game === 'pokemon' && cardHasRegion(c, 'TW') && !c.fallbackImageRegions?.includes('JP'));
+  if (twPokemonCards.length) {
     const fetchedCanon = new Set([...(ids.length ? groupIds : []), ...artCanonicalIds]);
-    const missingCanon = [...new Set(pokemonCards.map(c => c.canonicalId || c.id).filter(cid => cid && !fetchedCanon.has(cid)))];
+    const missingCanon = [...new Set(twPokemonCards.map(c => c.canonicalId || c.id).filter(cid => cid && !fetchedCanon.has(cid)))];
     const extraSibs = missingCanon.length
       ? await loadCanonicalSiblings(fetchJson, missingCanon).catch(error => {
           partial = true;
@@ -534,8 +536,12 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
           return [];
         })
       : [];
-    const siblingMap = collectCardSiblingFallbacks([...artSiblings, ...siblings, ...extraSibs], new Set(pokemonCards.map(c => c.id)));
-    for (const c of pokemonCards) applySiblingFallbacks(c, siblingMap);
+    const jpSiblingMap = new Map();
+    for (const [key, list] of collectCardSiblingFallbacks([...artSiblings, ...siblings, ...extraSibs], new Set(twPokemonCards.map(c => c.id)))) {
+      const jpOnly = list.filter(item => item.region === 'JP');
+      if (jpOnly.length) jpSiblingMap.set(key, jpOnly);
+    }
+    for (const c of twPokemonCards) applySiblingFallbacks(c, jpSiblingMap);
   }
 
   const data = outEntries.map(([c, extra]) => publicCard(c, extra));

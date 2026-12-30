@@ -723,3 +723,120 @@ test('同卡備援查詢失敗：標 meta.partial 並記錄錯誤，server.mjs �
     await closeHttpServer(mock);
   }
 });
+
+test('相關卡借圖方向合規：只准寶可夢台版借日版，日版不反向借台版、台版不借美版，無需備援台版卡時不打兄弟查詢', async () => {
+  const twUrl = 'https://asia.pokemon-card.com/tw/card-img/tw000100.png';
+  const jpUrl = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/100.jpg';
+  const usUrl = 'https://images.pokemontcg.io/swsh11/100_hires.png';
+
+  // 1) 日版詳情頁的相關卡：不反向借台版圖，且完全不打 canonical_id 查詢
+  {
+    const jpSelf = card('jp-s11-101', {
+      canonicalId: 'canon-s11-101',
+      seriesId: 's-jp-s11',
+      region: 'JP',
+      officialCardNumber: '101',
+      rarity: 'R',
+      nameZh: '',
+      nameJa: 'ギラティナV',
+      printings: [printing('jp-s11-101', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '101', rarity: 'R', rarityCode: 'R' })]
+    });
+    const jpPrev = card('jp-s11-100', {
+      canonicalId: 'canon-s11-100',
+      seriesId: 's-jp-s11',
+      region: 'JP',
+      officialCardNumber: '100',
+      rarity: 'R',
+      printings: [printing('jp-s11-100', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: null })]
+    });
+    const twSibling = {
+      ...card('tw-s11-100', {
+        canonicalId: 'canon-s11-100',
+        seriesId: 's-tw-s11',
+        region: 'TW',
+        officialCardNumber: '100',
+        rarity: 'R',
+        printings: [printing('tw-s11-100', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: twUrl })]
+      }),
+      images: [{ cardId: 'tw-s11-100', source: 'pokemon-tw-official', language: 'zh-Hant-TW', imageUrl: twUrl, isPrimary: true, imageRightsStatus: 'not-provided' }]
+    };
+    const db = fakeDb({ prevNextCards: [jpPrev], siblingCards: [jpPrev, twSibling] });
+    const res = await relatedForCard({ card: jpSelf, seriesList: [], fetchJson: db.fetchJson, resolved: { cards: {} } });
+    assert.equal(res.meta.prev.id, 'jp-s11-100');
+    assert.equal(res.meta.prev.fallbackImageUrls, undefined, '日版卡不可反向借台版圖');
+    assert.equal(res.meta.prev.fallbackImageRegions, undefined);
+    assert.equal(db.calls.filter(c => c.includes('canonical_id=in.')).length, 0, '沒有需要備援的台版卡時不應打同作品兄弟查詢');
+  }
+
+  // 2) 台版相關卡同時有 JP 與 US 兄弟卡：只借 JP，不借 US
+  {
+    const twSelf = card('tw-s11-101', {
+      canonicalId: 'canon-s11-101',
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '101',
+      rarity: 'R',
+      nameZh: '騎拉帝納V',
+      printings: [printing('tw-s11-101', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '101', rarity: 'R', rarityCode: 'R' })]
+    });
+    const twPrev = card('tw-s11-100', {
+      canonicalId: 'canon-s11-100',
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '100',
+      rarity: 'R',
+      printings: [printing('tw-s11-100', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: twUrl })]
+    });
+    const jpSibling = card('jp-s11-100', {
+      canonicalId: 'canon-s11-100',
+      seriesId: 's-jp-s11',
+      region: 'JP',
+      officialCardNumber: '100',
+      rarity: 'R',
+      printings: [printing('jp-s11-100', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: jpUrl })]
+    });
+    const usSibling = {
+      ...card('us-swsh11-100', {
+        canonicalId: 'canon-s11-100',
+        seriesId: 's-us-swsh11',
+        region: 'US',
+        officialCardNumber: '100',
+        rarity: 'R',
+        printings: [printing('us-swsh11-100', { seriesId: 's-us-swsh11', region: 'US', language: 'en-US', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: usUrl })]
+      }),
+      images: [{ cardId: 'us-swsh11-100', source: 'pokemontcg', language: 'en-US', imageUrl: usUrl, isPrimary: true, imageRightsStatus: 'not-provided' }]
+    };
+    const db = fakeDb({ prevNextCards: [twPrev], siblingCards: [twPrev, jpSibling, usSibling] });
+    const res = await relatedForCard({ card: twSelf, seriesList: [], fetchJson: db.fetchJson, resolved: { cards: {} } });
+    assert.deepEqual(res.meta.prev.fallbackImageUrls, [jpUrl], '台版相關卡只借日版圖，不借美版圖');
+    assert.deepEqual(res.meta.prev.fallbackImageRegions, ['JP']);
+  }
+
+  // 3) 台版相關卡已透過自有 card_images 具備日版借圖（ADR 0078）：不額外打兄弟查詢
+  {
+    const twSelf = card('tw-s11-101', {
+      canonicalId: 'canon-s11-101',
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '101',
+      rarity: 'R',
+      nameZh: '騎拉帝納V',
+      printings: [printing('tw-s11-101', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '101', rarity: 'R', rarityCode: 'R' })]
+    });
+    const twCuratedNext = {
+      ...card('tw-s11-102', {
+        seriesId: 's-tw-s11',
+        region: 'TW',
+        officialCardNumber: '102',
+        rarity: 'SR',
+        printings: [printing('tw-s11-102', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '102', rarity: 'SR', rarityCode: 'SR', imageUrl: null })]
+      }),
+      images: [{ cardId: 'tw-s11-102', language: 'ja-JP', source: 'tcgplayer', imageUrl: jpUrl, isPrimary: false, imageRightsStatus: 'not-provided' }]
+    };
+    const db = fakeDb({ prevNextCards: [twCuratedNext] });
+    const res = await relatedForCard({ card: twSelf, seriesList: [], fetchJson: db.fetchJson, resolved: { cards: {} } });
+    assert.deepEqual(res.meta.next.fallbackImageUrls, [jpUrl]);
+    assert.deepEqual(res.meta.next.fallbackImageRegions, ['JP']);
+    assert.equal(db.calls.filter(c => c.includes('canonical_id=in.')).length, 0, '已有日版備援圖的台版卡不應再打兄弟查詢');
+  }
+});
