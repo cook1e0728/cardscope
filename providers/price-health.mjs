@@ -110,9 +110,12 @@ export async function runPriceHealth({ db, fetchFn = globalThis.fetch, now = Dat
   const sample = new Date(now()).getUTCDay() === 1 ? await rpc(db, 'price_health_sample') : null;
   const audit = sample ? await cardmarketAudit(sample, fetchFn, site).catch(error => ({ error: error?.message || String(error) })) : null;
   const snkrdunk = await snkrdunkFreshness({ fetchFn, now, site }).catch(error => ({ error: error?.message || String(error) }));
-  const markdown = healthMarkdown({ fx, snkrdunk, jumps: jumps || [], staleness: staleness || [], sample, audit, date: new Date(now()).toISOString().slice(0, 10) });
+  // 每週壓瀏覽索引的結果：只有明確正常才算過；沒跑、失敗、沒有結果、超過 8 天沒跑、讀不到都亮紅燈。
+  const upkeep = await rpc(db, 'browse_index_upkeep_status').catch(error => ({ ok: false, note: `讀不到：${error?.message || error}` }));
+  const markdown = healthMarkdown({ fx, snkrdunk, jumps: jumps || [], staleness: staleness || [], sample, audit, date: new Date(now()).toISOString().slice(0, 10) })
+    + `\n瀏覽索引每週整理：${upkeep?.ok === true ? '正常' : '要看一下'}，索引 ${upkeep?.indexMib ?? '？'} MiB，${upkeep?.note || '沒有紀錄'}\n`;
   log.log(markdown);
-  // 匯率寫不進去、鞋店價格停更才算失敗（亮紅燈）；異常價格只是清單，網站一時連不上也不算。
-  const error = fx.status !== 'saved' ? `FX_${fx.status}` : snkrdunk.late ? 'SNKRDUNK_STALE' : undefined;
+  // 匯率寫不進去、鞋店價格停更、瀏覽索引每週整理異常才算失敗（亮紅燈）；異常價格只是清單，網站一時連不上也不算。
+  const error = fx.status !== 'saved' ? `FX_${fx.status}` : snkrdunk.late ? 'SNKRDUNK_STALE' : upkeep?.ok !== true ? 'BROWSE_INDEX_UPKEEP' : undefined;
   return { status: error ? 'failed' : 'completed', error, jumps: (jumps || []).length, markdown };
 }
