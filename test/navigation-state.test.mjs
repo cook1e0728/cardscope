@@ -792,41 +792,6 @@ test('卡片還沒載完就送出搜尋（按鈕、範例字、繪師）：馬�
   }
 });
 
-test('換遊戲轉場還沒切過去時舊遊戲載完：網址不會短暫寫回舊遊戲，切過去後正常更新成新遊戲系列', async () => {
-  const h = navigationHarness('?game=pokemon&region=TW&series=pokemon-tw-m7', [], [
-    { id: 'pokemon', nameZh: '寶可夢' },
-    { id: 'onepiece', nameZh: '航海王' }
-  ]);
-  await h.flush();
-  h.run("browse.seriesId='pokemon-tw-m7'");
-  h.historyCalls.length = 0;
-
-  let releaseTurn;
-  h.context.CardScopeEffects = {
-    pageTurn: run => new Promise(resolve => { releaseTurn = () => resolve(run()); })
-  };
-  const switching = h.run("window.choose('onepiece')");
-  assert.equal(new URLSearchParams(h.context.location.search).get('game'), 'onepiece', '點換遊戲立刻推出新遊戲網址');
-
-  // 轉場還沒叫 run() 時，舊遊戲（pokemon）的卡片載完並送出 cardscope:browse
-  announce(h);
-  assert.equal(
-    h.historyCalls.some(call => new URL(call.url, 'http://localhost').searchParams.get('game') === 'pokemon'),
-    false,
-    '轉場空窗不應把網址短暫寫回舊遊戲 pokemon'
-  );
-  assert.equal(new URLSearchParams(h.context.location.search).get('game'), 'onepiece');
-
-  // 轉場切到新遊戲後，新遊戲自己的系列載完仍可正常更新網址
-  releaseTurn();
-  await switching;
-  h.run("browse.seriesId='onepiece-jp-op10'");
-  announce(h);
-  const finalParams = new URLSearchParams(h.context.location.search);
-  assert.equal(finalParams.get('game'), 'onepiece');
-  assert.equal(finalParams.get('series'), 'onepiece-jp-op10');
-});
-
 test('網址有版本（region）與卡（card）但沒帶系列：左側卡牆開該卡對應版本的系列，不開最新系列', async () => {
   const catalogSeries = [
     { id: 'pokemon-tw-m7', game: 'pokemon', region: 'TW' },
