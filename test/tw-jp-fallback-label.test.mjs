@@ -775,3 +775,71 @@ test('卡片頁上下張與推薦區小圖：台版主圖 503 改載日版圖後
     assert.deepEqual([simg.hidden, smissing.hidden], [true, false]);
   }
 });
+
+test('相關卡延遲載入借圖：佔位圖期間「暫用日版卡圖」維持隱藏，備援圖真的載入後才顯示，載入失敗清掉', () => {
+  const jpUrl = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/102.jpg';
+  const placeholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 195'/%3E";
+  const { timers, fail, load } = createRuntimeHarness();
+
+  // 建立與 mountRelatedCards 相同結構（shelf 卡片，初始帶 data-src 與 hidden 的 .card-lang-note）
+  const rel = makeNode('section', { className: 'detail-related recs' });
+  const shelf = makeNode('div', { className: 'shelf' });
+  const a = makeNode('a');
+  const img = makeNode('img', {
+    dataset: {
+      src: jpUrl,
+      imgError: 'card',
+      imgRegion: 'TW',
+      imgGame: 'pokemon',
+      fallbackRegion: 'JP'
+    }
+  });
+  img.src = placeholder;
+  const missing = makeNode('span', { className: 'rec-art-missing' });
+  missing.hidden = true;
+  const cap = makeNode('span', { className: 'cap' });
+  const note = makeNode('span', { className: 'badge card-lang-note', dataset: { runtimeFallbackNote: '1' } });
+  note.hidden = true;
+  note.textContent = '暫用日版卡圖';
+  cap.append(note);
+  a.append(img, missing, cap);
+  shelf.append(a);
+  rel.append(shelf);
+
+  // 1) 未捲入視窗：透明佔位 SVG 觸發 load，因 data-src 仍在，標示維持 hidden
+  load(img);
+  assert.equal(note.hidden, true, '透明佔位圖 load 不可提早顯示借圖標示');
+
+  // 2) 捲入視窗：loadWhenNear 換上日版網址並移除 data-src，圖片尚未 load 前標示仍 hidden
+  img.src = jpUrl;
+  delete img.dataset.src;
+  assert.equal(note.hidden, true, '備援圖尚未載入完成前標示不可顯示');
+
+  // 3) 日版備援圖真的載入成功：標示轉為可見
+  load(img);
+  assert.equal(note.hidden, false, '備援圖載入成功後應顯示「暫用日版卡圖」');
+  assert.equal(cap.querySelector('.card-lang-note')?.textContent, '暫用日版卡圖');
+
+  // 4) 若另一張借圖備援一開始載入失敗（含重試失敗）：清掉標示並顯示「圖片待補」
+  const a2 = makeNode('a');
+  const img2 = makeNode('img', {
+    dataset: { imgError: 'card', imgRegion: 'TW', imgGame: 'pokemon', fallbackRegion: 'JP' }
+  });
+  img2.src = jpUrl;
+  const missing2 = makeNode('span', { className: 'rec-art-missing' });
+  missing2.hidden = true;
+  const cap2 = makeNode('span', { className: 'cap' });
+  const note2 = makeNode('span', { className: 'badge card-lang-note', dataset: { runtimeFallbackNote: '1' } });
+  note2.hidden = true;
+  note2.textContent = '暫用日版卡圖';
+  cap2.append(note2);
+  a2.append(img2, missing2, cap2);
+  shelf.append(a2);
+
+  fail(img2);
+  assert.equal(cap2.querySelector('.card-lang-note'), null, '第一次失敗即清掉標示');
+  timers.pop()[0]();
+  fail(img2);
+  assert.equal(cap2.querySelector('.card-lang-note'), null, '重試仍失敗不可殘留標示');
+  assert.deepEqual([img2.hidden, missing2.hidden], [true, false]);
+});

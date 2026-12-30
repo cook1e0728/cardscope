@@ -697,7 +697,7 @@ function cardImageNote(src,options={}){
   if(!src)return '';
   const otherVersion=!own;
   const borrowed=borrowedImageRegion(src,options);
-  if(borrowed){const region=rn(borrowed,options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
+  if(borrowed){const region=rn(borrowed,options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1"${options.hidden?' hidden':''} title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
   return /^https:\/\/product-images\.tcgplayer\.com\//.test(src)?`<span class="badge card-lang-note" title="${e(t('官方與 TCGdex 都沒有這張卡的圖，暫用 TCGplayer 的商品圖'))}">${t('TCGplayer 卡圖')}</span>`:options.englishStandIn?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用英文版同一張卡的圖；卡面文字不同'))}">${t('英文版卡圖')}</span>`:otherVersion?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(options.otherVersionLabel||t('其他版本卡圖'))}</span>`:'';
 }
 
@@ -2346,7 +2346,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       const borrowedAttr=plan.borrowed?` data-fallback-region="${e(plan.borrowed)}"`:'';
       return `<img data-src="${e(plan.src)}" alt="${e(alt)}" loading="lazy" width="${w}" height="${h}"${fbAttr}${regAttr}${gameAttr}${borrowedAttr} data-img-error="card"><span class="rec-art-missing" hidden>${t('圖片待補')}</span>`;
     };
-    const recNote=item=>{const plan=recImagePlan(item);return plan.borrowed?cardImageNote(plan.ownUrl,plan.options):''};
+    const recNote=item=>{const plan=recImagePlan(item);return plan.borrowed?cardImageNote(plan.ownUrl,{...plan.options,hidden:true}):''};
     const showcaseStrips=[];
     const showcaseBtn=list=>{
       if(list.filter(item=>Boolean(recImgUrl(item))).length<2)return '';
@@ -2400,6 +2400,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
     else host.insertAdjacentHTML('beforeend',relatedHtml);
     const rel=host.querySelector('.detail-related');
     window.loadWhenNear?.(rel);
+    syncLoadedCardImages(rel);
     if(rel&&ctx.relatedScroll)rel.scrollTop=ctx.relatedScroll;
     rel?.querySelectorAll?.('[data-strip-showcase]').forEach(btn=>{
       btn.addEventListener('click',()=>{

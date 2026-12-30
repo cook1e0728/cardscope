@@ -386,16 +386,16 @@ test('mountRelatedCards：上下張與同稀有度／同名小圖改讀備援日
   assert.match(prevHtml, /data-img-error="card"/);
   assert.doesNotMatch(prevHtml, /暫用日版卡圖/);
 
-  // 下一張（主圖留空＋日版備援）：改讀日版備援圖並立刻標示「暫用日版卡圖」
+  // 下一張（主圖留空＋日版備援）：改讀日版備援圖，標示初始為 hidden，待備援圖真正載入後才顯示
   assert.match(nextHtml, /data-src="https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\/S11\/102\.jpg"/);
   assert.match(nextHtml, /data-fallback-region="JP"/);
-  assert.match(nextHtml, /class="badge card-lang-note"[^>]*>暫用日版卡圖<\/span>/);
+  assert.match(nextHtml, /class="badge card-lang-note" data-runtime-fallback-note="1" hidden[^>]*>暫用日版卡圖<\/span>/);
 
-  // 同稀有度與同名推薦卡：有備援圖的讀備援圖並標示；真的無圖的仍顯示「圖片待補」且不標示
+  // 同稀有度與同名推薦卡：有備援圖的讀備援圖、標示初始為 hidden；真的無圖的仍顯示「圖片待補」且不標示
   assert.match(card103, /data-src="https:\/\/product-images\.tcgplayer\.com\/fit-in\/400x400\/570345\.jpg"/);
-  assert.match(card103, /暫用日版卡圖/);
+  assert.match(card103, /class="badge card-lang-note" data-runtime-fallback-note="1" hidden[^>]*>暫用日版卡圖<\/span>/);
   assert.match(card050, /data-src="https:\/\/www\.pokemon-card\.com\/assets\/images\/card_images\/large\/S11\/102\.jpg"/);
-  assert.match(card050, /暫用日版卡圖/);
+  assert.match(card050, /class="badge card-lang-note" data-runtime-fallback-note="1" hidden[^>]*>暫用日版卡圖<\/span>/);
   assert.match(card105, /<span class="rec-art-missing">圖片待補<\/span>/);
   assert.doesNotMatch(card105, /<img|暫用日版卡圖/);
 });
