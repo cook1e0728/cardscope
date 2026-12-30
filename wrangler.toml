@@ -29,6 +29,7 @@ run_worker_first = [
 [vars]
 ORIGIN_URL = "https://cardscope.onrender.com"
 PUBLIC_BASE_URL = "https://cardseektcg.com"
+YUGIOH_JP_WALL = "on"
 # 端點開關（預設全部 36 項公開 API、Sitemap 與需 DB SEO 頁皆由 Worker 處理）：可用 "none" 全數退回 Render，或 "-cards,-search,-card-price-history,-sitemaps,-seo-db" 單支切回代理。
 # MIGRATED_API = "all"
 # 可選非機密調整：
