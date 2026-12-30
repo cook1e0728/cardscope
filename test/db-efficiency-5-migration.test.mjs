@@ -112,13 +112,18 @@ test('篩選選項先算好稀有度數量：和逐張算、和即時算都相�
       assert.deepEqual(await others(), kinds);
     }
     // 和重建、發布用同一把鎖，而且在改任何東西之前就拿到（兩個連線互撞的情況在 docs/evidence/db-efficiency-5-20261230/race.mjs）。
+    // 狀態表和待發布表裡、目錄已經沒有的遊戲也要鎖到；卡片不會有這種情況，外鍵會擋。
+    await assert.rejects(() => pg.exec(`update public.tcg_cards set game_id = 'gone' where id = 'c1'`), /violates foreign key/);
+    await pg.exec(`insert into public.browse_key_state (game_id, gen, refreshed_at, card_count, refresh_ms) values ('gone-state', 0, now(), 0, 0);
+      insert into public.browse_key_pending (game_id, gen, seen, card_count, build_ms, built_at) values ('gone-pending', 0, '{}', 0, 0, now())`);
     for (const sql of [up, down, up]) {
       await pg.exec(sql.slice(0, sql.indexOf('end $$;', sql.indexOf('pg_try_advisory_xact_lock')) + 7));
-      const held = (await pg.query(`select g.id, exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.granted and l.objsubid = 1 and ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended('browse_keys:' || g.id, 0)) ok from public.tcg_games g`)).rows;
-      assert.ok(held.length >= 2 && held.every(row => row.ok), JSON.stringify(held));
+      const held = (await pg.query(`select g.id, exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.granted and l.objsubid = 1 and ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended('browse_keys:' || g.id, 0)) ok from (select id from public.tcg_games union all values ('gone-state'), ('gone-pending')) g`)).rows;
+      assert.ok(held.length >= 4 && held.every(row => row.ok), JSON.stringify(held));
       await pg.exec('rollback');
       assert.ok(sql.indexOf('pg_try_advisory_xact_lock') < sql.search(/create or replace function|drop function|execute replace/i));
     }
+    await pg.exec(`delete from public.browse_key_state where game_id = 'gone-state'; delete from public.browse_key_pending where game_id = 'gone-pending'`);
     assert.equal((await pg.query(`select has_function_privilege('anon', 'public.browse_store_rarity_sets(text, bigint)', 'execute') v`)).rows[0].v, false);
     // 新卡寫入、索引還沒重建：照舊即時算；重建後先算好的數量跟著換新，也沒有留下舊組合。
     await seed(401, 520);

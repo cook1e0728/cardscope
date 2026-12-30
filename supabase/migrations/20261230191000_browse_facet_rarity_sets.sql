@@ -13,8 +13,9 @@ end $$;
 
 -- 正在重建或發布的遊戲會握著同一把鎖。拿不到就整筆失敗，等它結束再跑：否則已經開跑的舊版發布會在這裡算完舊世代之後才換上新世代，留下過期的數量。
 -- 不等待：每小時那個工作一次握好幾個遊戲的鎖，等它可能互等，反而讓發布被取消。
+-- 瀏覽索引的狀態表和待發布表沒有外鍵，可能留著已從目錄刪掉的遊戲，發布照樣會處理，所以一起鎖。卡片有外鍵，一定在 tcg_games 裡。
 do $$ declare g text; begin
-  for g in select t.id from public.tcg_games t order by t.id loop
+  for g in select t.id from public.tcg_games t union select s.game_id from public.browse_key_state s union select p.game_id from public.browse_key_pending p order by 1 loop
     if not pg_try_advisory_xact_lock(hashtextextended('browse_keys:' || g, 0)) then raise exception '% 正在重建或發布瀏覽索引，這次完全沒有改動；等它結束再跑一次', g; end if;
   end loop;
 end $$;

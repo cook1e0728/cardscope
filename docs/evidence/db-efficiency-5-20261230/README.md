@@ -75,7 +75,7 @@
 | 熱，8 人同時，最慢的 | 725 → 314 | 794 → 363 | 404 → 139 |
 
 - 資料是正式庫匯出的卡片（主庫 78,771 張），記憶體設定和正式庫相同，限 2 顆核心。「冷」是清空資料庫的記憶體、並繞過作業系統快取直接讀碟。各三次取中間值。沒有匯入版本和圖片，兩邊少算的一樣多。
-- **沒有哪一種情況比舊的慢**，所以不用另外設門檻。
+- **在這個設定、最多 8 人同時，沒有哪一種情況比舊的慢**，所以不用另外設門檻。更多人同時、或記憶體被別的大查詢占滿時沒有量，不能推論。
 - 本機磁碟比正式庫快很多，而且 Windows 版不會預先讀取，冷的時候對舊寫法比較不利，所以毫秒只能看方向。較可靠的是讀碟頁數：主庫冷的第一次 7,431～7,626 → 6,583～6,598，第二次都是 0。
 - **審查時的版本在超過門檻後，第二次仍要讀 7,468 頁**；改掃法後是 0。
 - 文字裡很常見的兩個字（`bw`）本來就很快找滿 100 張，前後都是 5～6 毫秒。
@@ -123,9 +123,11 @@
 - 還沒有先算好的資料時，自動照舊逐張算。
 
 ### 套用時剛好在重建
-審查指出：舊版發布已經開始、還沒結束時套用，會留下舊世代的數量。**成立，已在本機用兩個連線重現。** 現在套用和復原都先拿每個遊戲的重建鎖，依固定順序；拿不到就整筆失敗、完全沒有改動。不排隊等，因為每小時那個工作一次握好幾個遊戲的鎖，等它可能互等，反而讓發布被取消。
+審查指出：舊版發布已經開始、還沒結束時套用，會留下舊世代的數量。**成立，已在本機用多個連線重現。** 現在套用和復原都先拿每個遊戲的重建鎖，依固定順序；拿不到就整筆失敗、完全沒有改動。不排隊等，因為每小時那個工作一次握好幾個遊戲的鎖，等它可能互等，反而讓發布被取消。
 
-`race.mjs`（本機 Postgres 17.6，兩個連線）：
+要鎖的遊戲取自三張表：`tcg_games`、`browse_key_state`、`browse_key_pending`。後兩張沒有外鍵，遊戲從目錄刪掉後可能還留著，發布照樣會處理（複審指出，已重現並補上）。`tcg_cards` 不用列：它有指向 `tcg_games` 的外鍵，遊戲刪掉時卡片一起刪。`browse_key_changes` 也不用：重建時沒有卡片就會停下，不會寫任何東西。
+
+`race.mjs`（本機 Postgres 17.6，跑法在檔頭和第九節）：
 
 | 先後 | 結果 |
 |---|---|
@@ -134,6 +136,8 @@
 | 先套用，發布在等鎖（還是舊版函式） | 數量正確。單獨發布的那種會暫時沒有先算好的資料，改逐張算，下一次發布補齊 |
 | 每小時的工作（重建加發布），兩種先後 | 同上，數量正確 |
 | 發布先開始，再復原 | 失敗、沒有改動；發布完再復原成功 |
+| 目錄已刪掉的遊戲正在發布，只鎖 `tcg_games` | 重現問題：照樣套用，留下舊世代 |
+| 同上，三張表一起鎖 | 失敗、沒有改動；發布完再套一次，數量正確 |
 
 ### 修改前後
 | 遊戲 | 前（毫秒） | 後（毫秒） | 資料頁 |
@@ -180,10 +184,13 @@
 4. 主庫低於 430 MiB。
 5. 沒有目錄同步、匯入在跑或排隊，也沒有別人在部署或驗收。
 6. 避開 :24～:28、:38～:43、23:37～00:30。
+7. `cards_fk` 是 1（卡片的外鍵在），`orphans` 是 0（狀態表和待發布表裡沒有目錄已刪掉的遊戲）。`orphans` 不是 0 也不會套錯，但那是別的問題，先查清楚。
+
+查詢只是先看一眼。查完到套用之間才開始的發布，由 migration 自己的鎖擋下。
 
 ```sh
 # 1. 唯讀，看開始條件
-node --env-file=.env.local scripts/run-sql.mjs --read-only -e "select (select count(*) from public.browse_key_pending) pending, (select count(*) from public.browse_key_changes) changes, (select count(*) from pg_stat_activity where pid <> pg_backend_pid() and state <> 'idle' and query ~* 'browse_refresh_keys|browse_publish_pending') publish_running, (select json_agg(x) from (select r.status, r.start_time, r.end_time from cron.job_run_details r join cron.job j using (jobid) where j.jobname = 'browse-keys-publish' order by r.runid desc limit 1) x) last_publish, (select count(*) from pg_index where indrelid = 'public.browse_card_keys_mat'::regclass and not indisvalid) invalid_indexes, round(pg_database_size(current_database())/1048576.0, 1) mib"
+node --env-file=.env.local scripts/run-sql.mjs --read-only -e "select (select count(*) from public.browse_key_pending) pending, (select count(*) from public.browse_key_changes) changes, (select count(*) from pg_stat_activity where pid <> pg_backend_pid() and state <> 'idle' and query ~* 'browse_refresh_keys|browse_publish_pending') publish_running, (select json_agg(x) from (select r.status, r.start_time, r.end_time from cron.job_run_details r join cron.job j using (jobid) where j.jobname = 'browse-keys-publish' order by r.runid desc limit 1) x) last_publish, (select count(*) from pg_index where indrelid = 'public.browse_card_keys_mat'::regclass and not indisvalid) invalid_indexes, (select count(*) from pg_constraint where conrelid = 'public.tcg_cards'::regclass and confrelid = 'public.tcg_games'::regclass and contype = 'f' and convalidated) cards_fk, (select count(*) from (select game_id from public.browse_key_state union select game_id from public.browse_key_pending) k where not exists (select 1 from public.tcg_games g where g.id = k.game_id)) orphans, round(pg_database_size(current_database())/1048576.0, 1) mib"
 # 2. 搜尋，兩庫各一次，各自看有沒有成功
 node --env-file=.env.local scripts/run-sql.mjs supabase/migrations/20261230190000_search_short_terms.sql
 node --env-file=.env.local scripts/run-sql.mjs supabase/ip2/20261230190000_search_short_terms.sql --db ip2
@@ -220,4 +227,9 @@ node --env-file=.env.local scripts/run-sql.mjs supabase/rollback/20261230191000_
 `test/db-efficiency-5-migration.test.mjs`：兩庫的搜尋、篩選選項，改前、改後、重跑、復原都比對；確認兩個字不再讀文字索引、三個字以上照舊；權限不變；函式和預期不同時會停下不改。
 也確認套用前就拿到每個遊戲的鎖、掃表用的是會留在記憶體的那種。這份是 PGlite（Postgres 19），只有一個連線。
 
-兩個連線互撞用 `race.mjs`，在本機 Postgres 17.6 跑，不在 CI 裡。正式庫只跑過唯讀比對，沒有實際套用。
+多個連線互撞用 `race.mjs`，不在 CI 裡。它自己在暫存資料夾開一個全新的 Postgres 17.6，用隨機的埠，跑完關掉並刪除，不會碰到其他資料庫。約 15 秒，全部通過時結束代碼是 0：
+```sh
+npm install --prefix <暫存資料夾> pg@8 @embedded-postgres/windows-x64@17.6.0-beta.15
+node docs/evidence/db-efficiency-5-20261230/race.mjs <暫存資料夾>
+```
+正式庫只跑過唯讀比對，沒有實際套用。

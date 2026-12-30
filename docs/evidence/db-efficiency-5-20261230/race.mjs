@@ -1,23 +1,45 @@
-// 雙連線測試（本機 Postgres 17，不連正式庫）：稀有度數量的 migration 和正在跑的發布誰先誰後，篩選選項都要和即時計算相同。
-//   PG=<pg 套件的 index 路徑> PGPORT=54917 node docs/evidence/db-efficiency-5-20261230/race.mjs
-// 需要一個空的本機 Postgres 17（使用者 postgres、不用密碼），會建立並刪除資料庫 race5。正式庫的 schema 用 supabase/ip2 那份，兩庫的瀏覽函式相同。
+// 多連線測試（本機 Postgres 17，不連正式庫）：稀有度數量的 migration 和正在跑的發布誰先誰後，篩選選項都要和即時計算相同。
+// 自己在暫存資料夾開一個全新的資料庫，跑完就關掉並刪除，不會碰到其他 Postgres。約 10 秒。在 repo 根目錄：
+//   npm install --prefix <暫存資料夾> pg@8 @embedded-postgres/windows-x64@17.6.0-beta.15
+//   node docs/evidence/db-efficiency-5-20261230/race.mjs <暫存資料夾>
+// 其他系統把 windows-x64 換成 linux-x64 或 darwin-arm64。正式庫的 schema 用 supabase/ip2 那份，兩庫的瀏覽函式相同。
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve as absolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const { default: pg } = await import(process.env.PG ? pathToFileURL(process.env.PG).href : 'pg');
+if (!process.argv[2]) { console.error('用法：node race.mjs <裝好 pg 和 @embedded-postgres 的資料夾>，安裝指令看檔頭'); process.exit(1); }
+const modules = join(absolute(process.argv[2]), 'node_modules'), native = join(modules, '@embedded-postgres');
+const bin = join(native, readdirSync(native)[0], 'native', 'bin');
+const { default: pg } = await import(pathToFileURL(join(modules, 'pg', 'lib', 'index.js')).href);
 const read = path => readFileSync(new URL(`../../../supabase/${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-const conf = { host: '127.0.0.1', port: Number(process.env.PGPORT || 5432), user: 'postgres' };
-const open = async database => { const c = new pg.Client({ ...conf, database }); await c.connect(); return c; };
+
+const home = mkdtempSync(join(tmpdir(), 'race5-')), data = join(home, 'data');
+const tool = (name, ...args) => execFileSync(join(bin, name), args, { stdio: 'ignore', windowsHide: true });
+process.on('exit', () => {
+  try { tool('pg_ctl', '-D', data, '-m', 'immediate', '-w', 'stop'); } catch { /* 還沒啟動 */ }
+  rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
+});
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130));
+const port = await new Promise(done => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)); }); });
+tool('initdb', '-D', data, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--no-locale', '--no-sync');
+tool('pg_ctl', '-D', data, '-l', join(home, 'log'), '-o', `-p ${port} -c listen_addresses=127.0.0.1 -c fsync=off`, '-w', 'start');
+
+const open = async database => { const c = new pg.Client({ host: '127.0.0.1', port, user: 'postgres', database }); await c.connect(); return c; };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const NAME = '20261230191000_browse_facet_rarity_sets', up = read(`migrations/${NAME}.sql`), down = read(`rollback/${NAME}.down.sql`);
-const unlocked = up.replace(/do \$\$ declare g text;[\s\S]*?end \$\$;\n/, ''); // 審查時的版本：沒有鎖
-assert.notEqual(unlocked, up);
+const unlocked = up.replace(/do \$\$ declare g text;[\s\S]*?end \$\$;\n/, ''); // 第一次審查時的版本：沒有鎖
+const gamesOnly = up.replace(/ union select s\.game_id[^\n]*? order by 1 loop/, ' order by 1 loop'); // 第二次審查時的版本：只鎖 tcg_games
+assert.ok(unlocked !== up && gamesOnly !== up);
 
 const admin = await open('postgres');
-for (const role of ['anon', 'authenticated', 'service_role']) await admin.query(`do $$ begin create role ${role}; exception when duplicate_object or unique_violation then null; end $$`);
+console.log((await admin.query('show server_version')).rows[0].server_version);
+await admin.query('create role anon; create role authenticated; create role service_role');
 let next = 1000;
 async function scenario(name, run) {
-  await admin.query('drop database if exists race5'); await admin.query('create database race5 template template0');
+  await admin.query('create database race5');
   const c = await open('race5'), p = await open('race5'), m = await open('race5');
   try {
     await c.query(`create schema extensions; create schema cron; create function cron.schedule(n text, s text, c text) returns bigint language sql as 'select 1::bigint'; set search_path = public, extensions`);
@@ -39,6 +61,7 @@ async function scenario(name, run) {
     const fresh = async () => assert.deepEqual(await facets(''), await facets('_live'));
     console.log(name, '→', await run({ c, p, m, seed, facets, stored, hooked, attempt, fresh }));
   } finally { for (const x of [c, p, m]) await x.end(); }
+  await admin.query('drop database race5');
 }
 
 await scenario('1 沒有鎖、舊發布先開始', async ({ p, seed, facets, stored, attempt, c }) => {
@@ -88,4 +111,24 @@ await scenario('4 復原檔、發布先開始', async ({ c, p, seed, hooked, att
   assert.deepEqual([await stored(), await hooked()], [0, false]);
   return '擋下、沒有改動；發布完再復原成功';
 });
-await admin.query('drop database race5'); await admin.end();
+
+// 發布途中目錄刪掉了這個遊戲：卡片跟著刪，狀態表和待發布表沒有外鍵，還留著它。
+for (const [label, sql] of [['只鎖 tcg_games', gamesOnly], ['連狀態表和待發布表一起鎖', up]]) await scenario(`5 目錄已刪掉的遊戲正在發布、${label}`, async ({ c, p, seed, stored, hooked, attempt }) => {
+  // 先算好的卡數 − 目前世代的卡數；0 才對
+  const gap = async () => (await c.query(`select (select sum(n) from public.browse_key_facets where game_id = 'yugioh' and region = '' and kind = 'raws')::int
+    - (select count(*) from public.browse_card_keys_mat m join public.browse_key_state s using (game_id, gen) where game_id = 'yugioh')::int g`)).rows[0].g;
+  await seed('yugioh', 30); await c.query(`select public.browse_refresh_keys_build('yugioh')`);
+  await c.query(`delete from public.tcg_games where id = 'yugioh'`);
+  await p.query('begin'); await p.query(`select public.browse_refresh_keys_publish('yugioh')`);
+  if (sql === gamesOnly) {
+    assert.equal(await attempt(sql), null); await p.query('commit');
+    assert.equal(await gap(), -30);
+    return '重現審查說的問題：照樣套用，留下舊世代（少算 30 張）';
+  }
+  assert.match(await attempt(sql), /yugioh 正在重建或發布/);
+  assert.deepEqual([await stored(), await hooked()], [0, false], '整筆沒有改動');
+  await p.query('commit');
+  assert.equal(await attempt(sql), null); assert.equal(await gap(), 0);
+  return '擋下、沒有改動；發布完再跑一次成功，數量正確';
+});
+await admin.end();
