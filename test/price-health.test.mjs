@@ -9,6 +9,7 @@ const fakeDb = (stored, calls = []) => async (path, options = {}) => {
   if (path.startsWith('/exchange_rates?select')) return stored;
   if (path === '/rpc/price_health_jumps') return [{ card_id: 'pokemon-x-1', provider: 'cardmarket', variant: 'holo', currency: 'EUR', from_date: '2026-12-19', from_amount: '10', to_date: '2026-12-21', to_amount: '30', change_percent: '200.0', name_en: 'Snorlax' }];
   if (path === '/rpc/price_health_staleness') return [{ provider: 'cardmarket', cards: 100, stale_7d: 6, latest: '2026-12-21' }];
+  if (path === '/rpc/browse_index_upkeep_status') return { ok: true, note: '壓完', indexMib: 5.2 };
   if (path === '/rpc/price_health_sample') return [{ bucket: 'high', card_id: 'pokemon-x-2' }];
   return null;
 };
@@ -76,4 +77,27 @@ test('Cardmarket 對照：一般版對 trend、reverse 對 trend-holo，差 10% 
   const own = compareCardmarket([{ cardId: 'd', records: [{ market: 'Cardmarket', priceType: 'market', variant: 'reverse', amount: 0.35, idProduct: 5 }] }], { priceGuides: [{ idProduct: 5, trend: 0.35, 'trend-holo': 9 }] });
   assert.equal(own[0].ok, true);
   assert.equal(rows[2].source, null);
+});
+
+test('瀏覽索引每週整理：只有明確正常才算過，沒跑、失敗、沒有結果、讀不到都亮紅燈', async () => {
+  const run = async upkeep => runPriceHealth({
+    now: () => NOW,
+    log: { log() {} },
+    fetchFn: async url => url.includes('snkrdunk') ? { ok: true, json: async () => ({ data: { collectedAt: '2026-12-21' } }) } : erApi(),
+    db: async (path, options) => path === '/rpc/browse_index_upkeep_status' ? upkeep() : fakeDb(storedRows)(path, options)
+  });
+  const good = await run(() => ({ ok: true, note: '壓完', indexMib: 5.2 }));
+  assert.deepEqual([good.status, good.error], ['completed', undefined]);
+  assert.match(good.markdown, /瀏覽索引每週整理：正常，索引 5\.2 MiB/);
+  for (const bad of [
+    () => ({ ok: false, note: '已放行，還沒有結果' }),
+    () => ({ ok: false, note: '本週排程（2026-12-31 06:31 台北）沒有執行紀錄' }),
+    () => ({ ok: null }),
+    () => null,
+    () => { throw new Error('404'); }
+  ]) {
+    const result = await run(bad);
+    assert.deepEqual([result.status, result.error], ['failed', 'BROWSE_INDEX_UPKEEP']);
+    assert.match(result.markdown, /要看一下/);
+  }
 });
