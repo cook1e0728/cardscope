@@ -40,15 +40,18 @@ for (const [name, main, up] of [['主庫', true, `migrations/${SEARCH}.sql`], ['
       from unnest($1::text[]) t, unnest(array['JP','TW',null]) r, unnest(array[0,40]) o, (values (null::text[]), (array['sr'])) x(y)`, [terms])).rows;
     const two = async () => (await pg.query(`select public.search_cards_ranked(array['%沒有%','%青眼%'], array['沒有','青眼'], 100, null, 0, null) v`)).rows[0].v;
     const access = async () => (await pg.query(`select proacl::text a, provolatile v, proconfig c from pg_proc where oid = 'public.search_cards_ranked(text[],text[],integer,text,integer,text[])'::regprocedure`)).rows[0];
-    const usesTextIndex = async term => {
+    const plan = async (term, forced) => {
       const { d } = (await pg.query(`select prosrc d from pg_proc where oid = 'public.search_cards_ranked(text[],text[],integer,text,integer,text[])'::regprocedure`)).rows[0];
       const body = main ? d.slice(d.indexOf('return (') + 8, d.lastIndexOf(');')) : d.trim().replace(/;$/, '');
       const values = { p_patterns: `array['%${term}%']`, p_needles: `array['${term}']`, p_limit: '40', p_region: 'null::text', p_offset: '0', p_rarities: 'null::text[]' };
-      await pg.exec('set enable_seqscan = off');
-      const plan = (await pg.query(`explain (analyze, costs off, timing off, summary off) ${body.replace(/\bp_(patterns|needles|limit|region|offset|rarities)\b/g, key => values[key])}`)).rows.map(row => row['QUERY PLAN']);
+      await pg.exec(`set random_page_cost = 1.1; set enable_seqscan = ${forced ? 'off' : 'on'}`); // 1.1 是正式庫的設定
+      const lines = (await pg.query(`explain (analyze, costs off, timing off, summary off) ${body.replace(/\bp_(patterns|needles|limit|region|offset|rarities)\b/g, key => values[key])}`)).rows.map(row => row['QUERY PLAN']);
       await pg.exec('reset enable_seqscan');
-      return plan.some(line => line.includes('on tcg_cards_search_trgm_idx') && !line.includes('never executed'));
+      return lines.filter(line => !line.includes('never executed'));
     };
+    const usesTextIndex = async term => (await plan(term, true)).some(line => line.includes('on tcg_cards_search_trgm_idx'));
+    // 一般掃表（Seq Scan）在表超過記憶體四分之一後，每次都會從磁碟重讀；要走 Tid Range Scan 才留得在記憶體。
+    const staysCached = async term => { const lines = await plan(term); return lines.some(line => line.includes('Tid Range Scan on tcg_cards')); };
     const before = await answers(), mixed = await two(), permissions = await access();
     const hit = term => before.find(row => row.t === term && row.r === null && !row.y).v;
     assert.deepEqual([hit('青眼').matchedBy, hit('青眼').matchCount, hit('zq').matchedBy, hit('zz').matchedBy ?? null, hit('海馬').matchedBy], ['text', 100, 'text', null, 'series'], '測資真的走到要改的那一段');
@@ -58,6 +61,7 @@ for (const [name, main, up] of [['主庫', true, `migrations/${SEARCH}.sql`], ['
       assert.deepEqual(await answers(), before);
       assert.deepEqual(await two(), mixed);
       assert.equal(await usesTextIndex('青眼'), !applied);
+      assert.deepEqual([await staysCached('青眼'), await staysCached('zq')], [applied, applied]);
       assert.equal(await usesTextIndex('青眼套'), true, '三個字以上照舊走索引');
       const now = await access();
       assert.deepEqual({ ...now, c: now.c.filter(x => !x.startsWith('synchronize_seqscans')) }, permissions);
@@ -106,6 +110,14 @@ test('篩選選項先算好稀有度數量：和逐張算、和即時算都相�
       assert.equal(await stored() > 0, applied);
       assert.equal(await reads() === 0, applied, '改後不再逐張讀瀏覽索引表');
       assert.deepEqual(await others(), kinds);
+    }
+    // 和重建、發布用同一把鎖，而且在改任何東西之前就拿到（兩個連線互撞的情況在 docs/evidence/db-efficiency-5-20261230/race.mjs）。
+    for (const sql of [up, down, up]) {
+      await pg.exec(sql.slice(0, sql.indexOf('end $$;', sql.indexOf('pg_try_advisory_xact_lock')) + 7));
+      const held = (await pg.query(`select g.id, exists (select 1 from pg_locks l where l.locktype = 'advisory' and l.granted and l.objsubid = 1 and ((l.classid::bigint << 32) | l.objid::bigint) = hashtextextended('browse_keys:' || g.id, 0)) ok from public.tcg_games g`)).rows;
+      assert.ok(held.length >= 2 && held.every(row => row.ok), JSON.stringify(held));
+      await pg.exec('rollback');
+      assert.ok(sql.indexOf('pg_try_advisory_xact_lock') < sql.search(/create or replace function|drop function|execute replace/i));
     }
     assert.equal((await pg.query(`select has_function_privilege('anon', 'public.browse_store_rarity_sets(text, bigint)', 'execute') v`)).rows[0].v, false);
     // 新卡寫入、索引還沒重建：照舊即時算；重建後先算好的數量跟著換新，也沒有留下舊組合。
