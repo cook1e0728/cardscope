@@ -699,3 +699,23 @@ test('重讀日版收錄期間與重讀失敗：舊格式的價格、版本與�
     if (fails) assert.match(box.innerHTML, /data-detail-retry/); else { assert.match(box.innerHTML, /NEW-JP001/); assert.equal(box.scrollTop, 140, `${label}：回到原本的位置`); }
   }
 });
+test('桌機清單開側板：只調整側板開啟時的清單列為雙列堆疊，保留卡名寬度且不影響未開側板或格狀檢視', () => {
+  const h = harness({ fetch: () => deferred().promise, mode: 'wide' });
+  h.run("cardViewMode='list'");
+  const row = h.run(`cardMarkup(${JSON.stringify({
+    ...cardOf('pk-list-1', '噴火龍 ex'),
+    referencePrice: { source: 'cardmarket', currency: 'EUR', amount: 12.5, amountTwd: 430, observedAt: '2026-12-28T00:00:00Z' }
+  })})`);
+  assert.match(row, /<article class="card card-list[^"]*">/);
+  assert.match(row, /<div class="art">[\s\S]*<div class="card-list-main">[\s\S]*<h3>噴火龍 ex<\/h3>[\s\S]*<div class="card-list-facts"><b>001<\/b><span>[\s\S]*<div class="card-price card-reference"[\s\S]*<div class="card-actions"/);
+
+  const block = css.match(/@media \(min-width:1000px\) and \(min-height:501px\)\{\s*\/\* 側板([\s\S]*?)\r?\n\}/)?.[1];
+  assert.ok(block, '有桌機側板媒體查詢區段');
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) \.cards\.list-view \.card\.card-list\{grid-template-columns:76px minmax\(0,1fr\) auto;/, '開側板時清單列改為三欄，不塞入 476px 固定欄位');
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) \.cards\.list-view \.card\.card-list \.art\{grid-column:1;grid-row:1\/3;/, '卡圖跨兩列對齊');
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) \.cards\.list-view \.card\.card-list \.card-list-main\{grid-column:2;grid-row:1\}/, '卡名獨佔中欄第一列');
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) \.cards\.list-view \.card\.card-list \.card-list-facts\{grid-column:2;grid-row:2;display:flex;flex-wrap:wrap;/, '卡號稀有度與價格在中欄第二列自動換行');
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) \.cards\.list-view \.card\.card-list \.card-list-facts \.card-price\{flex:1 0 100%;[^}]*white-space:normal\}/, '價格獨立一行且允許換行，不水平溢出');
+  assert.match(block, /body\[data-side\]:has\(#modal\[data-mode="panel"\]\.open\) \.cards\.list-view \.card\.card-list \.card-actions\{grid-column:3;grid-row:1\/3;/, '收藏鈕跨兩列置中');
+  assert.match(css, /@media \(min-width:1000px\)\{\s*html\.look-clean \.cards\.list-view \.card-list-facts\{display:grid;grid-template-columns:72px 72px 300px;/, '未開側板的桌機清單固定對齊規則保持不變');
+});

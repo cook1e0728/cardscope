@@ -653,7 +653,7 @@ function syncLoadedCardImages(root=document){
   root?.querySelectorAll?.('img[data-img-error="card"]')?.forEach?.(img=>{if(img.complete&&img.naturalWidth>0)cardImageLoaded(img)});
 }
 function cardImageLoaded(img){
-  if(img.hidden)return;
+  if(img.hidden||img.dataset?.src)return;
   img.style.visibility='';
   const sample=img.parentElement?.querySelector?.('.card-sample-watermark');if(sample)sample.hidden=img.naturalWidth===0;
   const region=String(img.dataset?.fallbackRegion||'').trim().toUpperCase(),ownRegion=String(img.dataset?.imgRegion||'').trim().toUpperCase();
@@ -662,11 +662,12 @@ function cardImageLoaded(img){
 }
 function syncCardFallbackNote(img,region,allFailed=false){
   if(!img?.closest||typeof document?.createElement!=='function')return;
-  const detailVisual=img.closest('.detail-visual'),cardEl=!detailVisual&&img.closest('article.card');
-  if(!detailVisual&&!cardEl)return;
+  const detailVisual=img.closest('.detail-visual'),cardEl=!detailVisual&&img.closest('article.card'),relItem=!detailVisual&&!cardEl&&img.closest('.detail-related')&&img.closest('.recs-nav-prev,.recs-nav-next,.rec-strip-item,a');
+  if(!detailVisual&&!cardEl&&!relItem)return;
   const isList=Boolean(cardEl&&cardEl.classList?.contains?.('card-list'));
-  const host=detailVisual?detailVisual.querySelector('.detail-position'):isList?cardEl.querySelector('.card-list-facts'):cardEl.querySelector('.card-flags');
-  const scope=host||detailVisual||cardEl;
+  const relHost=relItem?(relItem.classList?.contains?.('rec-strip-item')?relItem:relItem.querySelector('.cap')||[...(relItem.children||[])].find(el=>el.tagName==='SPAN'&&!el.classList?.contains?.('rec-art-missing'))):null;
+  const host=detailVisual?detailVisual.querySelector('.detail-position'):relItem?relHost:isList?cardEl.querySelector('.card-list-facts'):cardEl.querySelector('.card-flags');
+  const scope=host||detailVisual||cardEl||relItem;
   const clearNote=()=>{
     const prev=scope?.querySelector?.('.card-lang-note[data-runtime-fallback-note]');
     if(prev){const parent=prev.parentElement;prev.remove();if(parent?.dataset?.runtimeFlags==='1'&&!parent.children.length)parent.remove()}
@@ -709,7 +710,7 @@ function cardImageNote(src,options={}){
   if(!src)return '';
   const otherVersion=!own;
   const borrowed=borrowedImageRegion(src,options);
-  if(borrowed){const region=rn(borrowed,options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
+  if(borrowed){const region=rn(borrowed,options.game);return `<span class="badge card-lang-note" data-runtime-fallback-note="1"${options.hidden?' hidden':''} title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(t('暫用{region}卡圖',{region}))}</span>`}
   return /^https:\/\/product-images\.tcgplayer\.com\//.test(src)?`<span class="badge card-lang-note" title="${e(t('官方與 TCGdex 都沒有這張卡的圖，暫用 TCGplayer 的商品圖'))}">${t('TCGplayer 卡圖')}</span>`:options.englishStandIn?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用英文版同一張卡的圖；卡面文字不同'))}">${t('英文版卡圖')}</span>`:otherVersion?`<span class="badge card-lang-note" title="${e(t('這個版本沒有可用的卡圖，暫用其他版本同一張卡的圖；卡面文字可能不同'))}">${e(options.otherVersionLabel||t('其他版本卡圖'))}</span>`:'';
 }
 
@@ -2171,10 +2172,34 @@ function syncModalBgArt(rawUrl){
   if(nextImg.complete&&nextImg.naturalWidth>0)(nextImg.decode?nextImg.decode().catch(()=>{}):Promise.resolve()).then(activate);
 }
 
-function recImgUrl(item){
-  const raw=typeof displayImageUrl==='function'?displayImageUrl(item?.imageUrl):item?.imageUrl;
-  return raw&&/^(?:https?:\/\/|\/)/i.test(String(raw))?String(raw):'';
+function recSafeUrl(raw){
+  const shown=typeof displayImageUrl==='function'?displayImageUrl(raw):raw;
+  return shown&&/^(?:https?:\/\/|\/)/i.test(String(shown))?String(shown):'';
 }
+function recImagePlan(item){
+  const ownUrl=recSafeUrl(item?.imageUrl);
+  const rawFallbacks=(Array.isArray(item?.fallbackImageUrls)?item.fallbackImageUrls:[]).map(recSafeUrl).filter(Boolean);
+  const fallbacks=cardFallbackItems(item,null,[ownUrl,...rawFallbacks]);
+  const region=String(item?.region||'').trim().toUpperCase(),cleanRegion=/^(JP|TW|US|KR|CN|ASIA)$/.test(region)?region:'';
+  const gameId=cardGameId(item)||'';
+  const options={region:cleanRegion,game:gameId,fallbacks};
+  const fallbackMap=new Map();
+  for(const raw of fallbacks){
+    const url=recSafeUrl(typeof raw==='string'?raw:raw?.url||'');
+    const r=typeof raw==='string'?'':String(raw?.region||'').trim().toUpperCase();
+    const cr=/^(JP|TW|US|KR|CN|ASIA)$/.test(r)?r:'';
+    if(!url||url===ownUrl)continue;
+    const prev=fallbackMap.get(url);
+    if(!prev)fallbackMap.set(url,{url,region:cr});
+    else if(!prev.region&&cr)prev.region=cr;
+  }
+  const queue=[...fallbackMap.values()];
+  let src=ownUrl;
+  if(!src&&queue.length)src=queue.shift().url;
+  const borrowed=src?borrowedImageRegion(src,options):'';
+  return {src,ownUrl,queue,region:cleanRegion,gameId,borrowed,options};
+}
+function recImgUrl(item){return recImagePlan(item).src}
 function stripShowcaseCssUrl(url){return String(url||'').replace(/["'()\\\r\n]/g,ch=>encodeURIComponent(ch))}
 function stripShowcaseMarkup(list){
   const items=Array.isArray(list)?list.filter(Boolean):[];
@@ -2190,9 +2215,9 @@ function stripShowcaseMarkup(list){
     return `<button type="button" class="strip-card${item.current?' is-current':''}" data-showcase-card="${e(item.id)}">${media}<span class="sr-only"> ${e(t('開啟{name}的卡片詳細資料',{name:label}))}</span></button>`;
   }).join('');
   const captionItems=items.map(item=>{
-    const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'';
+    const plan=recImagePlan(item),r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',note=plan.borrowed?cardImageNote(plan.ownUrl,plan.options):'';
     const meta=[r,num].filter(Boolean).join(' · ');
-    return `<li><b>${e(name(item))}</b>${meta?` <span class="strip-cap-meta">${meta}</span>`:''}</li>`;
+    return `<li><b>${e(name(item))}</b>${meta?` <span class="strip-cap-meta">${meta}</span>`:''}${note?` ${note}`:''}</li>`;
   }).join('');
   return `<h2 id="stripShowcaseTitle" class="sr-only">${titleText}</h2><button type="button" class="strip-showcase-close" aria-label="${e(t('關閉整組展示'))}" title="${e(t('關閉'))}">×</button><div class="strip-showcase-stage"><div class="strip-showcase-scroll" data-many="${items.length>3?'1':'0'}" data-count="${items.length}"><div class="strip-frame" style="--strip-count:${items.length}"><span class="strip-screw tl" aria-hidden="true"></span><span class="strip-screw tr" aria-hidden="true"></span><span class="strip-screw bl" aria-hidden="true"></span><span class="strip-screw br" aria-hidden="true"></span><div class="strip-backdrop" aria-hidden="true">${bgLayers}</div><div class="strip-vignette" aria-hidden="true"></div><div class="strip-cards">${cardsHtml}</div></div></div><div class="strip-showcase-caption"><ul class="strip-caption-cards">${captionItems}</ul>${by?`<p class="strip-caption-by">${t('畫家 {il}',{il:e(by)})}</p>`:''}</div><div class="strip-zoom-bar" role="toolbar" aria-label="${e(t('縮放整組卡圖'))}"><button type="button" data-strip-zoom="out" aria-label="${e(t('縮小'))}">－</button><span class="strip-zoom-label" data-strip-zoom-label aria-live="polite">${t('整組')}</span><button type="button" data-strip-zoom="in" aria-label="${e(t('放大'))}">＋</button><button type="button" data-strip-zoom="reset">${t('看整組')}</button></div><p class="strip-zoom-hint">${t('雙指可縮放、放大後可拖曳；點卡片開啟該卡')}</p></div>`;
 }
@@ -2330,10 +2355,16 @@ async function mountRelatedCards(box,id,stale,ctx={}){
     if(!prev&&!next&&!stripItems.length&&!otherStrips.length&&!groupItems.length&&!sameRarityItems.length&&!sameNameItems.length)return;
     const recHref=item=>e(window.cardHref?.(item.game,item.id)||'#');
     const recImg=(item,w)=>{
-      const h=Math.round(w*1.396),safeUrl=recImgUrl(item),alt=[name(item),item.rarity,item.officialCardNumber].filter(Boolean).join(' ');
-      if(!safeUrl)return `<span class="rec-art-missing">${t('圖片待補')}</span>`;
-      return `<img data-src="${e(safeUrl)}" alt="${e(alt)}" loading="lazy" width="${w}" height="${h}" data-img-error="swap-hidden"><span class="rec-art-missing" hidden>${t('圖片待補')}</span>`;
+      const h=Math.round(w*1.396),plan=recImagePlan(item),alt=[name(item),item.rarity,item.officialCardNumber].filter(Boolean).join(' ');
+      if(!plan.src)return `<span class="rec-art-missing">${t('圖片待補')}</span>`;
+      const serialized=plan.queue.map(f=>f.region?{url:f.url,region:f.region}:f.url);
+      const fbAttr=serialized.length?` data-fallbacks="${e(JSON.stringify(serialized))}"`:'';
+      const regAttr=plan.region?` data-img-region="${e(plan.region)}"`:'';
+      const gameAttr=plan.region&&plan.gameId?` data-img-game="${e(plan.gameId)}"`:'';
+      const borrowedAttr=plan.borrowed?` data-fallback-region="${e(plan.borrowed)}"`:'';
+      return `<img data-src="${e(plan.src)}" alt="${e(alt)}" loading="lazy" width="${w}" height="${h}"${fbAttr}${regAttr}${gameAttr}${borrowedAttr} data-img-error="card"><span class="rec-art-missing" hidden>${t('圖片待補')}</span>`;
     };
+    const recNote=item=>{const plan=recImagePlan(item);return plan.borrowed?cardImageNote(plan.ownUrl,{...plan.options,hidden:true}):''};
     const showcaseStrips=[];
     const showcaseBtn=list=>{
       if(list.filter(item=>Boolean(recImgUrl(item))).length<2)return '';
@@ -2341,13 +2372,13 @@ async function mountRelatedCards(box,id,stale,ctx={}){
       return `<button type="button" class="strip-showcase-btn" data-strip-showcase="${idx}">${t('整組展示')}</button>`;
     };
     const renderStrip=(list,imgW)=>`<div class="art-strip">${list.map(item=>{
-      const r=rarityMarkup(item.rarity,item.game),rPlain=rarityInfo(item.rarity,item.game).text||item.rarity||'',num=item.officialCardNumber?e(item.officialCardNumber):'',fullCap=[name(item),rPlain,item.officialCardNumber].filter(Boolean).join(' '),cap=`<span class="cap"${item.current?` data-here-label="${e(t('這張'))}"`:''} title="${e(fullCap)}"><b>${e(name(item))}</b>${r?' '+r:''}${num?' '+num:''}</span>`;
-      if(item.current)return `<div class="rec-strip-item here" aria-current="page">${recImg(item,imgW)}${cap}</div>`;
-      return `<a class="rec-strip-item" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,imgW)}${cap}</a>`;
+      const r=rarityMarkup(item.rarity,item.game),rPlain=rarityInfo(item.rarity,item.game).text||item.rarity||'',num=item.officialCardNumber?e(item.officialCardNumber):'',fullCap=[name(item),rPlain,item.officialCardNumber].filter(Boolean).join(' '),cap=`<span class="cap"${item.current?` data-here-label="${e(t('這張'))}"`:''} title="${e(fullCap)}"><b>${e(name(item))}</b>${r?' '+r:''}${num?' '+num:''}</span>`,note=recNote(item);
+      if(item.current)return `<div class="rec-strip-item here" aria-current="page">${recImg(item,imgW)}${cap}${note}</div>`;
+      return `<a class="rec-strip-item" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,imgW)}${cap}${note}</a>`;
     }).join('')}</div>`;
     const renderShelf=list=>`<div class="shelf">${list.map(item=>{
-      const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',sub=[r,num].filter(Boolean).join(' · ');
-      return `<a href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,140)}<span class="cap">${e(name(item))}${sub?`<small>${sub}</small>`:''}</span></a>`;
+      const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',sub=[r,num].filter(Boolean).join(' · '),note=recNote(item);
+      return `<a href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${recImg(item,140)}<span class="cap">${e(name(item))}${sub?`<small>${sub}</small>`:''}${note}</span></a>`;
     }).join('')}</div>`;
     const block=(titleHtml,whyHtml,innerHtml,actionHtml='')=>`<div class="rec-block"><div class="rec-head${actionHtml?' has-action':''}">${actionHtml?`<div class="rec-head-main"><h3>${titleHtml}</h3>${whyHtml?`<p class="rec-why">${whyHtml}</p>`:''}</div>${actionHtml}`:`<h3>${titleHtml}</h3>${whyHtml?`<p class="rec-why">${whyHtml}</p>`:''}`}</div>${innerHtml}</div>`;
     const parts=[];
@@ -2359,7 +2390,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
     if(prev||next){
       const navItem=(item,dir)=>{
         // 箭頭與數字間改用不換行空白，避免窄欄在箭頭和卡號之間斷行
-        const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',rawLabel=dir==='prev'?(num?t('← 上一張 {num}',{num}):t('← 上一張')):(num?t('下一張 {num} →',{num}):t('下一張 →')),label=rawLabel.replace(/←\s+/g,'←\u00A0').replace(/\s+→/g,'\u00A0→').replace(/\s+(?=\S+(?:\u00A0→)?$)/g,'\u00A0'),text=`<span><small>${label}</small><b>${e(name(item))}${r?' '+r:''}</b></span>`;
+        const r=rarityMarkup(item.rarity,item.game),num=item.officialCardNumber?e(item.officialCardNumber):'',rawLabel=dir==='prev'?(num?t('← 上一張 {num}',{num}):t('← 上一張')):(num?t('下一張 {num} →',{num}):t('下一張 →')),label=rawLabel.replace(/←\s+/g,'←\u00A0').replace(/\s+→/g,'\u00A0→').replace(/\s+(?=\S+(?:\u00A0→)?$)/g,'\u00A0'),text=`<span><small>${label}</small><b>${e(name(item))}${r?' '+r:''}</b>${recNote(item)}</span>`;
         return `<a class="recs-nav-${dir}" href="${recHref(item)}" data-do="openCard" data-arg="${e(item.id)}">${dir==='prev'?recImg(item,40)+text:text+recImg(item,40)}</a>`;
       };
       parts.push(`<p class="rec-why recs-nav-cap">${t('同系列上下張')}</p><nav class="recs-nav" aria-label="${e(t('同系列上下張'))}">${prev?navItem(prev,'prev'):''}${next?navItem(next,'next'):''}</nav>`);
@@ -2387,6 +2418,7 @@ async function mountRelatedCards(box,id,stale,ctx={}){
     else host.insertAdjacentHTML('beforeend',relatedHtml);
     const rel=host.querySelector('.detail-related');
     window.loadWhenNear?.(rel);
+    syncLoadedCardImages(rel);
     if(rel&&ctx.relatedScroll)rel.scrollTop=ctx.relatedScroll;
     rel?.querySelectorAll?.('[data-strip-showcase]').forEach(btn=>{
       btn.addEventListener('click',()=>{
