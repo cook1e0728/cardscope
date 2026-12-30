@@ -227,15 +227,12 @@
     const changed=id!==game;
     writeUrl('push',{...fresh,series:entry?.series||'',...(id==='all'?{region:'all'}:{view:entry?.all?'all':''}),...(changed?{scrollY:0}:{})});
     const move=moves,turn=changed&&window.CardScopeEffects?.pageTurn;
-    if(changed)arriving=move;
-    let ran=false;
-    const run=()=>{if(move!==moves)return;ran=true;if(arriving===move)arriving=-1;const loading=originalChoose(id);if(changed)window.scrollTo({top:0,behavior:'auto'});return loading};
-    try{
-      return await(turn?turn(run,{kind:'tap',id}):run());
-    }finally{
-      if(arriving===move)arriving=-1;
-      if(move===moves)writeUrl('replace',ran&&game===id?fresh:{});
-    }
+    if(changed)arriving=moves;
+    const run=()=>{if(move!==moves)return;arriving=-1;const loading=originalChoose(id);if(changed)window.scrollTo({top:0,behavior:'auto'});return loading};
+    const result=await(turn?turn(run,{kind:'tap',id}):run());
+    if(arriving===move)arriving=-1;
+    if(move===moves)writeUrl('replace',fresh);
+    return result;
   };
 
   const originalOpenProduct=window.openProduct;
