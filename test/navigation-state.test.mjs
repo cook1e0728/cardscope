@@ -1450,3 +1450,113 @@ test('過期同遊戲被動 cardscope:browse（兩種放行順序）與側欄切
     assert.equal(new URLSearchParams(h.context.location.search).has('card'), false, '關閉詳情後被動事件不可把舊卡寫回');
   }
 });
+
+test('卡牆還原期間主動選新系列：立即 push 新歷程並作廢舊還原，兩種放行順序與被動事件皆不覆蓋原頁，Back 回原遊戲頁、Forward 回新系列', async () => {
+  const catalogSeries = [
+    { id: 'pokemon-tw-s11', game: 'pokemon', region: 'TW' },
+    { id: 'pokemon-tw-new', game: 'pokemon', region: 'TW' },
+  ];
+  const card101 = { id: 'tw-s11-101', game: 'pokemon', region: 'TW', seriesId: 'pokemon-tw-s11' };
+  const settle = () => new Promise(r => setTimeout(r, 80));
+
+  // 1. 關閉詳情後點新系列（兩種放行順序：new-first 與 old-first）
+  for (const order of ['new-first', 'old-first']) {
+    let releaseOldWall;
+    const oldWallGate = new Promise(resolve => { releaseOldWall = resolve; });
+    const h = cardSeriesHarness('?game=pokemon&region=TW&card=tw-s11-101', {
+      catalogSeries,
+      wallGate: oldWallGate,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: card101 }) }),
+    });
+    await settle();
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-s11');
+    assert.equal(h.context.browse.loading, true);
+
+    // 等待期間收到被動事件不可推入歷程
+    const pushesBeforePassive = h.historyCalls.filter(c => c.method === 'push').length;
+    h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+    assert.equal(h.historyCalls.filter(c => c.method === 'push').length, pushesBeforePassive, `${order}: 被動事件不可推入歷程`);
+
+    // 關閉詳情（原遊戲頁保留已解析系列 ?game=pokemon&region=TW&series=pokemon-tw-s11）
+    h.nodes.get('close').dispatchEvent({ type: 'click' });
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-s11');
+    const callsAfterClose = h.historyCalls.length;
+
+    // 點擊新系列：主動發出 cardscope:browse { push: true }
+    h.run("browse.seriesId='pokemon-tw-new'; browse.loading=true");
+    h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: true } });
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-new', `${order}: 主動選系列立即更新網址`);
+    assert.deepEqual(
+      h.historyCalls.slice(callsAfterClose).map(c => c.method),
+      ['push'],
+      `${order}: 新系列應只推入一次歷程，不可覆蓋原遊戲頁`,
+    );
+
+    if (order === 'new-first') {
+      h.run('browse.loading=false');
+      h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+      releaseOldWall();
+      await settle();
+      h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+    } else {
+      releaseOldWall();
+      await settle();
+      h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+      h.run('browse.loading=false');
+      h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+    }
+
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-new', `${order}: 舊卡牆與被動完成不可改回舊網址`);
+    assert.equal(h.historyCalls.filter(c => c.method === 'push').length, 1, `${order}: 整個流程只 push 一次`);
+    assert.equal(h.historyCalls.slice(callsAfterClose).length, 1, `${order}: 舊 restore 與冗餘被動事件不再補寫 replaceState`);
+
+    // Back 回到原遊戲頁系列 ?game=pokemon&region=TW&series=pokemon-tw-s11，Forward 回到新系列
+    h.setSearch('?game=pokemon&region=TW&series=pokemon-tw-s11');
+    await h.dispatchPopstate();
+    await settle();
+    assert.equal(h.context.game, 'pokemon');
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-s11');
+    assert.equal(h.nodes.get('modal').classList.contains('open'), false);
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-s11');
+
+    h.setSearch('?game=pokemon&region=TW&series=pokemon-tw-new');
+    await h.dispatchPopstate();
+    await settle();
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-new');
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-new');
+  }
+
+  // 2. 詳情仍開啟時直接主動選新系列（對應 active-pending 測例）：push 新歷程並保留 card，舊還原不覆蓋
+  {
+    let releaseOldWall;
+    const oldWallGate = new Promise(resolve => { releaseOldWall = resolve; });
+    const h = cardSeriesHarness('?game=pokemon&region=TW&card=tw-s11-101', {
+      catalogSeries,
+      wallGate: oldWallGate,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: card101 }) }),
+    });
+    await settle();
+    h.run("browse.seriesId='pokemon-tw-new'; browse.loading=false");
+    h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: true } });
+    releaseOldWall();
+    await settle();
+    assert.deepEqual(h.historyCalls.map(c => c.method), ['push']);
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-new&card=tw-s11-101');
+  }
+
+  // 3. pageTurn 換頁動畫期間（restoring=true 且 restoringState=null）仍擋下主動 cardscope:browse，不影響第二批換遊戲策略
+  {
+    const h = navigationHarness('?view=collection', catalogSeries, [{ id: 'pokemon', nameZh: '寶可夢' }]);
+    await h.flush();
+    let releaseTurn;
+    h.context.CardScopeEffects = { pageTurn: run => new Promise(resolve => { releaseTurn = () => resolve(run()); }) };
+    h.setSearch('?game=pokemon&region=TW');
+    const turning = h.dispatchPopstate();
+    const pushesDuringTurn = h.historyCalls.filter(c => c.method === 'push').length;
+    h.run("browse.seriesId='pokemon-tw-new'");
+    h.dispatchDocument('cardscope:browse', { type: 'cardscope:browse', detail: { push: true } });
+    assert.equal(h.historyCalls.filter(c => c.method === 'push').length, pushesDuringTurn, 'pageTurn 轉場期間不應提前 push');
+    releaseTurn();
+    await turning;
+  }
+});

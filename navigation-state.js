@@ -157,8 +157,8 @@
   // and closing just drops card= from it, so Esc never walks back to the previous series.
   function writeUrl(mode='replace',overrides={}){
     if(restoring){
-      if(mode!=='push'||!waiting&&!overrides.query&&!overrides.illustrator)return;
-      // 等目錄時使用者自己開全部卡片、系列或商品，或還原途中送出搜尋：以使用者為準，還原作廢。搜尋要馬上多一筆歷史，不能等卡片載完，否則這時按上一頁會離開網站
+      if(mode!=='push'||!waiting&&!overrides.query&&!overrides.illustrator&&!(restoringState&&overrides.browsePush))return;
+      // 等目錄或卡牆還原時使用者自己開全部卡片、選系列、開商品，或還原途中送出搜尋：以使用者為準，還原作廢，馬上多一筆歷史，不讓舊還原收尾覆蓋原頁
       restoring=false;waiting=restoringState=pendingSpaUrl=pendingSpaAfter=null;window.cardscopeKeepScroll=false;
     }
     if(mode==='push'){moves++;clearTimeout(scrollSaveTimer);scrollSaveTimer=0}
@@ -278,7 +278,7 @@
     const active=activeRestore();
     if(active){
       active.card='';active.printing='';active.opened=true;
-      if(!back){const url=new URL(location.href);url.searchParams.delete('card');url.searchParams.delete('printing');history.replaceState({...history.state,cardEntry:false},'',url.pathname+url.search+url.hash);return}
+      if(!back){const url=new URL(location.href);url.searchParams.delete('card');url.searchParams.delete('printing');if(!waiting&&active.series){if(!url.searchParams.get('series'))url.searchParams.set('series',active.series);if(active.region&&active.region!=='all'&&!url.searchParams.get('region'))url.searchParams.set('region',active.region)}history.replaceState({...history.state,cardEntry:false},'',url.pathname+url.search+url.hash);return}
     }
     if(back){skipRestore=true;setTimeout(()=>{skipRestore=false},1500);history.back()}else writeUrl('replace',{card:''});
   }
@@ -483,7 +483,7 @@
     closeDetailWithHistory();
   },true);
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
-  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址；被動卡牆事件亦保留已選版本與印刷、網址相同時不重寫 */if(busy()||!event.detail?.push&&liveSearch())return;const push=Boolean(event.detail?.push),overrides=push?{pages:1,query:'',illustrator:''}:{query:'',illustrator:''};if(!push&&new URL(urlFor(overrides),location.href).href===location.href)return;writeUrl(push?'push':'replace',overrides)});
+  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址；卡牆還原期間主動換系列／全部卡片立刻推入新歷程並作廢舊還原；被動事件保留已選版本與印刷、網址相同時不重寫 */const push=Boolean(event.detail?.push);if(push?(busy()&&!restoringState):(busy()||liveSearch()))return;const overrides=push?{pages:1,query:'',illustrator:'',browsePush:true}:{query:'',illustrator:''};if(!push&&new URL(urlFor(overrides),location.href).href===location.href)return;writeUrl(push?'push':'replace',overrides)});
   document.addEventListener('cardscope:search',event=>{saveScroll();const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})});
   function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
