@@ -43,12 +43,21 @@ status: accepted
 
 | 批 | 系列 | 張數 | 狀態 |
 |---|---|---:|---|
-| 1 | S12 11、S12a 4、S11 27、S11a 26、S10a 28、S10b 20、S10P 21、S10D 21、S4 21 | 179 | SQL 已備好，還沒寫入正式庫 |
-| 2 | S9 27、S9a 26、S8 29、S8b 99 | 181 | 未做 |
-| 3 | S7D 23、S7R 23、S6a 32、S6H 25、S6K 25、S5a 26、S5R 21、S5I 21 | 196 | 未做 |
-| 4 | S4a 137 | 137 | 未做 |
+| 1 | S12 11、S12a 4、S11 27、S11a 26、S10a 28、S10b 20、S10P 21、S10D 21、S4 21 | 179 | 已上線（2026-12-29，PR #345） |
+| 2 | S9 27、S9a 26、S8 29、S8b 99 | 181 | 已上線（2026-12-30，PR #350＋#352） |
+| 3 | S7D 23、S7R 23、S6a 32、S6H 25、S6K 25、S5a 26、S5R 21、S5I 21 | 196 | 已上線（2026-12-30，PR #350＋#352） |
+| 4 | S4a 137 | 137 | 已上線（2026-12-30，PR #350＋#352） |
 
 第一批：`supabase/migrations/20261229150000_pokemon_tw_secret_batch1.sql`，逐張依據與查核 SQL 在 `docs/evidence/curated/pokemon-tw-secret-batch1-20261229/`，測試是 `test/pokemon-tw-secret-batch1-migration.test.mjs`。S4 的 11 張 SR 對過香港站官方卡表 PDF 的繁中卡面，其餘 168 張是推定。
+
+第 2–4 批：`supabase/migrations/20261229170000_pokemon_tw_secret_batch2.sql`、`20261229170500_…batch3.sql`、`20261229171000_…batch4.sql`，各有整批退回與只撤圖兩份退回檔，逐張依據在 `docs/evidence/curated/pokemon-tw-secret-batch2-20261229/`、`batch3`、`batch4`，測試是 `test/pokemon-tw-secret-batch234-migration.test.mjs`。
+
+- 514 張日版圖逐張看過，印的卡號、稀有度、日文名都和名單相同。沒有一張對過中文卡面，全部寫 `'tw-jp-inferred'`。
+- 中文名多數取自有卡號的官方卡。沒有卡號的 12 張：基本能量 8 張對站上的 S8a（用屬性代碼當號碼），莫魯貝可V-UNION 4 張對站上的 S8b 056–059。
+- 日本官方卡表沒列、只有 TCGplayer 的有 122 張，`cards.csv` 的 `basis` 欄有寫。
+- 中文名照站上台灣官方卡的寫法，包含全形字：S8b-233、S8b-234、S5I-073 是「謎擬ＱV」「謎擬ＱVMAX」（官方存檔是半形 Q）。卡名有全形字時，`search_text` 多存一份半形小寫，用半形才搜得到。
+- 三批各自獨立，順序不拘，單獨退一批不影響另外兩批。重跑只補缺的卡，不會蓋掉單張更正；整批退回再套用則會回到推定。
+- **網站要退到 PR #345 之前的版本，先把已寫入的這幾批都退掉**，舊程式不認得 `'tw-jp-inferred'`。
 
 ## 依日版推定的標示（2026-12-29）
 

@@ -219,7 +219,7 @@ test('依日版推定：標 168 張，S4 對過繁中卡面的 11 張不標；�
   const after = await state();
   for (const table of TABLES.filter(name => name !== 'tcg_printings')) assert.deepEqual(after[table], original[table], `${table} 不變`);
   assert.deepEqual((await rows(`select card_id from tcg_printings where metadata->>'officialListing' = 'tw-jp-inferred' order by 1`)).map(row => row.card_id), plan.filter(card => card.match === '推定').map(idOf).sort());
-  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 0, sc2_plain: 0, batch1_inferred: 168, batch1_plain: 11, other_inferred: 0 }]);
+  assert.deepEqual(await rows(read('docs/evidence/curated/pokemon-tw-inferred-label-20261229/status.sql')), [{ sc2_inferred: 0, sc2_plain: 0, batch1_inferred: 168, batch1_plain: 11, batch2_inferred: 0, batch3_inferred: 0, batch4_inferred: 0, other_inferred: 0 }]);
   assert.equal(await marked(mark), 0);
 
   const ui = read('ui-enhancements.js');
