@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { seoRequestTarget } from '../providers/http-security.mjs';
 import { createReadApi } from '../providers/read-api.mjs';
 import { jpWallAsked, yugiohJpWallOn } from '../providers/yugioh-jp-wall.mjs';
 
@@ -208,11 +209,15 @@ test('第二頁讀壞也算失敗，不會只給前 1,000 筆', async () => {
   const got = await ask(wall()); assert.equal(got.status, 502); assert.deepEqual(got.puts, []);
 });
 
-test('分享頁：系列讀壞不當成「查無資料」；日版卡牆打開時卡片預覽不寫任何一版的卡號、系列、稀有度', async () => {
+test('分享頁：系列讀壞不當成「查無資料」；網址指定日版收錄時卡片預覽不寫任何一版的卡號、系列、稀有度，沒指定就和關著時相同', async () => {
   const bad = setup('on', { respond: url => url.includes('/yugioh_jp_packs') ? new Response('[{') : null });
   assert.deepEqual(await bad.api.loadSeo({ kind: 'series', id: 'yugioh-jp-100' }, 'https://cardseektcg.com'), { fallback: true });
   assert.deepEqual(await setup('on').api.loadSeo({ kind: 'series', id: 'yugioh-jp-404' }, 'https://cardseektcg.com'), { missing: true });
-  const seo = async flag => (await setup(flag).api.loadSeo({ kind: 'card', id: 'yugioh-1' }, 'https://cardseektcg.com')).seo;
+  const target = query => seoRequestTarget(new URL(`https://cardseektcg.com/?game=yugioh&card=yugioh-1${query}`)), jp = target('&printing=jp-1.2.1.TWO-JP002.UR');
+  const load = async (flag, ask, api = setup(flag).api) => (await api.loadSeo(ask, 'https://cardseektcg.com')).seo, seo = flag => load(flag, jp);
+  const { api } = setup('on'), plain = await load(undefined, target(''));
+  for (const query of ['', '&printing=901', '&printing=903', '&region=US']) assert.deepEqual(await load('on', target(query), api), plain, query);
+  assert.doesNotMatch((await load('on', jp, api)).title, /JP001/, '同一張卡的兩種標題不共用快取'); assert.deepEqual(await load('on', target(''), api), plain);
   const on = await seo('on'), head = JSON.stringify([on.title, on.description, on.summary.lines]);
   assert.match(on.title, /カード1/); assert.doesNotMatch(head, /JP001|LOB|46986414|SE|Ultra/);
   assert.match((await seo(undefined)).title, /ALIN-JP001/, '開關關著照舊');
@@ -398,4 +403,22 @@ test('只能瀏覽：日版收錄的格子沒有收藏鈕與已收藏標記，�
   assert.equal((UI.match(/\$\{release\?'':cardActionsMarkup\(card\)\}/g) || []).length, 2); assert.match(UI, /owned=!release&&watchQuantity/);
   assert.match(UI, /if\(!seriesWall\(\)\|\|\/\^yugioh-jp-\/\.test\(browse\.seriesId\)\)return null;/, '日版系列不算收集進度、沒有缺卡清單');
   for (const lang of ['zh-TW', 'zh-CN', 'en', 'ja', 'ko']) assert.ok(JSON.parse(read(`locales/${lang}.json`))['日版收錄暫時不能加入收藏'], lang);
+});
+
+test('日版還不能收藏時：遊戲王先開美版，首頁最新系列不列日版；自己切到日版就留在日版；改一個設定就換回先開日版', () => {
+  const band = read('series-band.js'), part = band.slice(band.indexOf('  function regionsFor('), band.indexOf('  const label=item=>'));
+  const start = (jpFirst, wall = true) => {
+    const select = { value: 'all' }, C = { series: [...['a', 'b', 'c'].map(id => ({ id, game: 'yugioh', region: 'US' })), ...(wall ? [1, 2, 3].map(n => ({ id: `yugioh-jp-${n}`, game: 'yugioh', region: 'JP' })) : []), ...[1, 2, 3].flatMap(n => ['JP', 'TW'].map(region => ({ id: `${region}${n}`, game: 'pokemon', region })))] };
+    const ctx = vm.createContext({ C, P: [], browse: {}, game: 'yugioh', window: {}, regionOrder: ['JP', 'TW', 'US'], regionSelect: () => select });
+    vm.runInContext((jpFirst ? part.replace('YGO_JP_FIRST=false', 'YGO_JP_FIRST=true') : part) + ';this.held=item=>heldBack(item);this.pick=value=>{jpPicked=value}', ctx);
+    return { ctx, go: (value, game = 'yugioh', browse = {}, entry) => { select.value = value; ctx.game = game; ctx.browse = browse; ctx.window.cardscopeEntry = entry; const regions = vm.runInContext('ensureRegion().join()', ctx); return `${select.value} ${regions}`; } };
+  };
+  const s = start(false);
+  assert.equal(s.go('all'), 'US JP,US', '直接進遊戲王'); assert.equal(s.go('JP', 'pokemon'), 'JP JP,TW'); assert.equal(s.go('JP'), 'US JP,US', '從日版寶可夢換過來');
+  assert.equal(s.go('JP', 'yugioh', {}, { series: 'yugioh-jp-1' }), 'JP JP,US', '網址指定日版系列'); assert.equal(s.go('JP'), 'JP JP,US', '看過日版就留在日版');
+  s.go('JP', 'pokemon'); assert.equal(s.go('JP'), 'US JP,US', '換過遊戲再回來'); s.ctx.pick(true); assert.equal(s.go('JP'), 'JP JP,US', '用版本選單切到日版');
+  assert.equal(start(false).go('JP', 'yugioh', { all: true }), 'JP JP,US'); assert.equal(start(false).go('JP', 'yugioh', {}, { series: 'yugioh-old' }), 'US JP,US', '卡片網址帶出的舊日版系列不算選了日版'); assert.equal(s.ctx.held({ id: 'yugioh-jp-1' }), true); assert.equal(s.ctx.held({ id: 'yugioh-us' }), false);
+  for (const value of ['all', 'JP', 'TW']) assert.equal(start(false, false).go(value), 'US US', '開關關著：和以前一樣');
+  const later = start(true); assert.equal(later.go('all'), 'JP JP,US'); assert.equal(later.go('JP'), 'JP JP,US'); assert.equal(later.ctx.held({ id: 'yugioh-jp-1' }), false);
+  assert.match(band, /YGO_JP_FIRST=false/); assert.match(band, /releaseDate<=today\(\)&&!heldBack\(item\)/, '首頁最新系列');
 });

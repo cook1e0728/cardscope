@@ -37,7 +37,7 @@ test('the series band replaces the old title band and the game-page 商品圖鑑
   assert.ok(theme.includes('body[data-view="game"] section.section:has(> #series)'));
   assert.doesNotMatch(html,/renderLatestSeries|latestSeriesEntry/,'the retired 最新系列 button is gone');
   assert.ok(band.includes("regionOrder=['JP','TW','US'"),'Japanese first, per the data priority');
-  assert.ok(band.includes('if(!regions.includes(select.value))select.value=regions[0]'),'a game page always browses one region');
+  assert.ok(band.includes('if(!regions.includes(select.value)||')&&band.includes('select.value=first[0]||regions[0]'),'a game page always browses one region');
 });
 
 test('a region-limited search offers the IP\'s other regions and survives a region switch',async()=>{

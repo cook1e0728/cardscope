@@ -2430,10 +2430,14 @@ function jpWallListed(){return(typeof C!=='undefined'&&C?.series||[]).some(item=
 // 開著的卡是舊格式、之後目錄才帶來日版收錄（剛開放、目錄先前讀失敗）：重開一次（index.html 換目錄時呼叫）。
 let reopenOldCard=null;
 window.catalogChanged=()=>{if(reopenOldCard&&jpWallListed())reopenOldCard()};
+let detailView;
 openCard=async function(id,options={}){
   // A slower earlier answer must not paint over the card clicked last (and leave the URL, position and shown card disagreeing).
   // 收藏頁與分享清單照原本的資料開卡：看得到原本那筆收藏，也照舊編輯。日版收錄只在其他頁面顯示。
-  const plain=inCollectionView()||inSharedListView()||!/^yugioh-/.test(id);
+  // 上一頁、下一頁會先開卡、後換頁：以要去的那一頁（options.view）為準；換版本（keepPosition）沿用這張卡打開時的頁面。
+  const plain=/^(collection|list)$/.test(detailView=options.view??(options.keepPosition?detailView:null)??document.body?.dataset?.view)||!/^yugioh-/.test(id);
+  // 日版收錄一點開就把編號記進網址，不等卡片載完：還沒載完就換頁，按上一頁才回得到同一次收錄
+  if(!plain&&(/^jp-/.test(options.printingId||'')||options.printingId&&/^yugioh-jp-/.test(options.seriesId||''))){const query=new URLSearchParams(location.search);if(query.get('card')===id&&query.get('printing')!==options.printingId){query.set('printing',options.printingId);try{history.replaceState(history.state,'',`?${query}${location.hash}`)}catch{}}}
   const version=++detailRequestVersion,stale=()=>version!==detailRequestVersion,box=$('detail'),refocusTop=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail .detail-ver-switch')),refocus=Boolean(options.keepPosition&&document.activeElement?.closest?.('#detail [data-version-card]'));
   if(!options.keepPosition){activeDetailCardId=id;if(window.detailMode()!=='dialog'||!$('modal').classList.contains('open'))detailReturnCardId=id}if(!options.keepPosition)detailTitleInfo=null;
   if(!$('modal').classList.contains('open'))holdPlace(id,()=>$('modal').classList.add('open'));
@@ -2442,7 +2446,7 @@ openCard=async function(id,options={}){
   if(outdated){box.removeAttribute('aria-busy');detailCard=null;box.innerHTML=typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
   // 換版本時保留目前內容、只標記忙碌（變淡），不閃回骨架；新內容換上或失敗時拿掉
   else if(options.keepPosition&&box.querySelector('.detail'))box.setAttribute('aria-busy','true');
-  else{box.removeAttribute('aria-busy');const row0=detailPreviewRow(id),found=plain&&isReleaseRow(row0)?null:row0,print=found&&cardGameId(found)==='yugioh'?printingFor(found.printings||[],options):null,row=print?{...found,__printing:print}:!plain&&options.printingId&&(/^jp-/.test(options.printingId)||isReleaseRow(found))?null:found,pu=row?(cardImageSourceCandidates(row,wallPrinting(row))[0]||image(row)):'';syncModalBgArt(pu);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
+  else{box.removeAttribute('aria-busy');const row0=detailPreviewRow(id),found=plain&&isReleaseRow(row0)?null:row0,print=found&&cardGameId(found)==='yugioh'?printingFor(found.printings||[],options):null,row=print?{...found,__printing:print}:/^jp-/.test(options.printingId||'')||isReleaseRow(found)?null:found,pu=row?(cardImageSourceCandidates(row,wallPrinting(row))[0]||image(row)):'';syncModalBgArt(pu);box.innerHTML=row?detailPreviewMarkup(row):typeof detailSkeleton==='function'?detailSkeleton():t('正在載入…');detailPainted('preview')}
   try{
     // 手機網路偶爾斷一下：卡片資料讀不到（連不上或回應不是 JSON）就隔一下再試一次；兩次都失敗才算連線失敗
     const cardUrl='/api/cards/'+encodeURIComponent(id),fromRelease=/^jp-/.test(options.printingId||'')||/^yugioh-jp-/.test(options.seriesId||'')||isReleaseRow(detailPreviewRow(id));
@@ -2461,9 +2465,11 @@ openCard=async function(id,options={}){
       const selectedPrinting=wantedPrinting||(reqRegion&&ps.find(p=>p.region===reqRegion&&p.cardId&&String(p.cardId)===String(id)))||ps.find(p=>p.cardId&&String(p.cardId)===String(id))||(reqRegion&&ps.find(p=>p.region===reqRegion))||ps.find(p=>c.referencePrintingId&&String(p.id??p.cardId)===String(c.referencePrintingId))||ps.find(p=>p.region===c.region&&p.language===c.language)||ref;
       return{ref,wantedPrinting,explicitPrinting,selectedPrinting};
     };
-    let listed=wall||ps,picked=pick(listed);const ref=picked.ref;
+    let listed=wall||ps;const ref=pick(listed).ref;
+    // 沒指定是哪一次收錄（搜尋引擎、舊網址）：開到和沒有日版收錄時同一個版本，不自己換成日版
+    let picked=pick(options.printingId?listed:ps);
     // 指定的日版收錄找不到（還沒讀到、開關關了、資料改了）：照實說，不換成別版
-    const lostRelease=gid==='yugioh'&&!plain&&!picked.wantedPrinting&&(wall?Boolean(options.printingId):/^jp-/.test(options.printingId||''));
+    const lostRelease=gid==='yugioh'&&!picked.wantedPrinting&&(/^jp-/.test(options.printingId||'')||Boolean(wall&&options.printingId));
     // 選到日版收錄才換成新清單；選到美版等其他版本就整張用原本的資料，價格與收藏都照舊
     if(wall&&(lostRelease||releaseOf(picked.selectedPrinting))){ps=wall;c={...c,printings:wall,printingSeries:[...(c.printingSeries||[]),...(c.jpSeries||[])]}}
     else if(wall){

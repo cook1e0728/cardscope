@@ -111,7 +111,7 @@ function breadcrumbList(items) {
 function describe(parts, tail = DESCRIPTION_TAIL) { return clamp(`${parts}${tail}`, DESCRIPTION_MAX); }
 
 // card: canonical card with printings (as returned by the card detail loader); series: that card's reference series.
-// neutral：只介紹這張卡，不寫任何一版的卡號、系列、稀有度（遊戲王日版卡牆打開時，網址可能指向別次收錄）。
+// neutral：只介紹這張卡，不寫任何一版的卡號、系列、稀有度（網址指定了遊戲王日版的某次收錄時）。
 export function cardSeo({ card, series = null, game = null, baseUrl = DEFAULT_BASE_URL, rarityLabel = (gameId, value) => value, seriesById = new Map(), neutral = false } = {}) {
   if (!card?.id) return null;
   const base = normalizeBaseUrl(baseUrl), printings = Array.isArray(card.printings) ? card.printings : [], printing = neutral ? null : printings[0] || null, edition0 = neutral ? {} : card;

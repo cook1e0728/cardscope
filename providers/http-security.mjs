@@ -117,7 +117,8 @@ export function seoRequestTarget(url) {
     return SEO_ID_PATTERN.test(text) ? text : null;
   };
   const card = clean(url.searchParams.get('card'));
-  if (card) return { kind: 'card', id: card };
+  // 網址指定了遊戲王日版的某次收錄（jp-…）：預覽不能寫成這張卡預設版本的卡號與稀有度
+  if (card) return { kind: 'card', id: card, ...(/^jp-/.test(url.searchParams.get('printing') || '') ? { release: true } : {}) };
   const series = clean(url.searchParams.get('series'));
   return series ? { kind: 'series', id: series, pages: url.searchParams.get('pages') } : null;
 }

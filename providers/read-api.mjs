@@ -3420,7 +3420,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     while (seoCache.size > SEO_CACHE_MAX) seoCache.delete(seoCache.keys().next().value);
   }
 
-  async function loadSeoForCard(cardId, publicBaseUrl) {
+  async function loadSeoForCard(cardId, publicBaseUrl, neutral = false) {
     const loaded = db.supabaseConfigured() ? await loadCardCached(cardId) : await getCard(cardId);
     if (!loaded?.card) return null;
     const { catalog, card } = loaded;
@@ -3428,7 +3428,6 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
     const series = (catalog.series || []).find(s => s.id === seriesId) || null;
     const game = (catalog.games || []).find(g => g.id === card.game) || null;
     const seriesById = new Map([...(catalog.series || []), ...(card.printingSeries || [])].filter(s => s?.id).map(s => [s.id, s]));
-    const neutral = jpWallCard(cardId);
     return cardSeo({ card, series: neutral ? null : series, game, baseUrl: publicBaseUrl, rarityLabel: rarityDisplayLabel, seriesById, neutral });
   }
 
@@ -3475,10 +3474,11 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
   async function loadSeo(target, publicBaseUrl, ctx = null, runtimeEnv = env) {
     currentEnv = runtimeEnv || env;
     const baseUrl = normalizeBaseUrl(publicBaseUrl || currentEnv?.PUBLIC_BASE_URL);
-    const key = `${target.kind}:${target.id}:${baseUrl}`;
+    const jpWall = target.kind === 'series' ? Boolean(jpWallPack('yugioh', target.id)) : Boolean(target.release && jpWallCard(target.id));
+    const key = `${target.kind}:${target.id}:${baseUrl}${jpWall ? ':jpwall' : ''}`;
     let entry = seoCacheGet(key);
     if (entry === undefined) {
-      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl, jpwall: (target.kind === 'series' ? jpWallPack('yugioh', target.id) : jpWallCard(target.id)) ? 1 : null });
+      const cacheReq = canonicalEdgeKeyRequest('seo', '/seo', { kind: target.kind, id: target.id, base: baseUrl, jpwall: jpWall ? 1 : null });
       const edgeHit = await matchEdgeCache(cacheReq);
       if (edgeHit) {
         try {
@@ -3492,7 +3492,7 @@ export function createReadApi({ env = {}, fetchFn = globalThis.fetch, now = Date
       let partial = null;
       const load = (async () => {
         const seo = await (target.kind === 'card'
-          ? loadSeoForCard(target.id, baseUrl)
+          ? loadSeoForCard(target.id, baseUrl, jpWall)
           : loadSeoForSeries(target.id, baseUrl, ctx, value => { partial = value; }));
         const loaded = seo ? { seo } : { missing: true };
         const ttlMs = seo ? SEO_CACHE_TTL_MS : SEO_NEGATIVE_TTL_MS;
