@@ -79,5 +79,5 @@ test('retryCatalog 不依賴 init() 裡的區域 get（資料庫降級時重試�
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const body = html.slice(html.indexOf('function retryCatalog('), html.indexOf('function retryCatalog(') + 200);
   assert.doesNotMatch(body, /[^.\w]get\(/);
-  assert.match(body, /fetch\('\/api\/catalog'\)/);
+  assert.match(body, /fetch\('\/api\/catalog\?jpwall=1'\)/);
 });

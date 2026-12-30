@@ -11,7 +11,7 @@ function harness(responses){
   const nodes=new Map(),requests=[];
   const node=(id='')=>{
     if(id&&nodes.has(id))return nodes.get(id);
-    const value={id,value:'all',innerHTML:'',textContent:'',style:{},classList:{add(){},remove(){}},disabled:false,scrollIntoView(){}};
+    const value={id,value:'all',innerHTML:'',textContent:'',style:{},dataset:{},classList:{add(){},remove(){}},disabled:false,scrollIntoView(){}};
     if(id)nodes.set(id,value);return value;
   };
   for(const id of ['browseRegion','rarityFilter','priceFilter','cardSort','notice','loadMore','cards','filterSummary','cardsTitle','cardsMeta','selectedProduct'])node(id);
@@ -95,4 +95,12 @@ test('clearLocalFilters reloads from server when rarity filter was active',async
   ctx.clearLocalFilters();
   assert.equal(loaded,1,'沒有稀有度篩選時改重繪本機卡牆');
   assert.equal(redrawn,1);
+});
+
+test('日版系列的卡牆在總數那行就說明暫時不能加入收藏；別的系列不變',async()=>{
+  const page=()=>({ok:true,json:async()=>({data:[{id:'yugioh-1',game:'yugioh'}],meta:{hasMore:false,total:1}})}),h=harness([page(),page()]);
+  h.run(`rarityRankings=${JSON.stringify(rankings)};game='yugioh';C={games:[{id:'yugioh',nameZh:'遊戲王'}],cards:[]};cardFilters={rarity:'all',price:'all',sort:'number-asc'}`);
+  const meta=async id=>{h.run(`browse={rows:[],offset:0,seriesId:'${id}',product:null,hasMore:false,loading:false,total:0,facets:null}`);await h.run('loadCardsPage(true)');return h.node('cardsMeta').textContent};
+  assert.equal(await meta('yugioh-jp-100'),'共 1 張，已顯示 1 張・日版收錄暫時不能加入收藏');
+  assert.equal(await meta('yugioh-lob'),'共 1 張，已顯示 1 張');
 });

@@ -125,15 +125,22 @@
   function recent(){try{return JSON.parse(localStorage.getItem(recentKey)||'[]')}catch{return[]}}
   function remember(id){try{localStorage.setItem(recentKey,JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,12)))}catch{}}
   // A region is offered when it has a real catalog behind it (3+ series or products), or when it is the only one.
-  function regionsFor(g){
-    const counts={};for(const item of [...(C.series||[]),...(P||[])])if(item.game===g&&item.region)counts[item.region]=(counts[item.region]||0)+1;
+  function regionsFor(g,keep=()=>true){
+    const counts={};for(const item of [...(C.series||[]),...(P||[])])if(item.game===g&&item.region&&keep(item))counts[item.region]=(counts[item.region]||0)+1;
     const present=regionOrder.filter(region=>counts[region]),offered=present.filter(region=>counts[region]>=3);
     return offered.length?offered:present;
   }
+  // 遊戲王日版還不能收藏：遊戲頁先開美版，首頁最新系列也不列日版，要看日版就用版本選單切換。日版可以收藏後，這裡改成 true 就會先顯示日版。
+  const YGO_JP_FIRST=false;
+  const heldBack=item=>!YGO_JP_FIRST&&/^yugioh-jp-/.test(item.id);
+  let jpPicked=false;// 使用者自己切到（或網址指定）日版；換到別的遊戲就重新算
   // Keep the browse region on one of this IP's regions; set silently so the card load that follows uses it.
   function ensureRegion(){
+    if(game!=='yugioh')jpPicked=false;
     const select=regionSelect(),regions=regionsFor(game);if(!select||!regions.length)return regions;
-    if(!regions.includes(select.value))select.value=regions[0];
+    const first=regionsFor(game,item=>!heldBack(item)),entry=window.cardscopeEntry;
+    if(game==='yugioh'&&select.value==='JP'&&(browse.all||entry?.all||/^yugioh-jp-/.test(browse.seriesId||entry?.series||'')))jpPicked=true;
+    if(!regions.includes(select.value)||!jpPicked&&first.length&&!first.includes(select.value))select.value=first[0]||regions[0];
     return regions;
   }
   const label=item=>String(item.label).replace(/／.*$/,'');
@@ -228,14 +235,15 @@
   function sameSeries(item,region){
     let code=String(item?.officialCode||'').toUpperCase();
     if(code&&item.game==='pokemon'&&(item.region==='US')!==(region==='US'))code=item.region==='US'?String(POKEMON_US_JP[code.toLowerCase()]||'').toUpperCase():POKEMON_JP_US[code]||'';
-    if(!code)return null;
-    return (C.series||[]).find(row=>row.game===item.game&&row.region===region&&String(row.officialCode||'').toUpperCase()===code)||null;
+    if(!code||/^yugioh-jp-/.test(item.id))return null;// 遊戲王日版新系列：代號和美版相同不代表同一個商品（例：DL1、JMP）
+    return (C.series||[]).find(row=>row.game===item.game&&row.region===region&&!/^yugioh-jp-/.test(row.id)&&String(row.officialCode||'').toUpperCase()===code)||null;
   }
   // 切換版本時留在同一系列：change 事件在 capture 階段先記下對應系列（此時 browse.seriesId 還是舊的），
   // 接著 index.html 的 onchange 呼叫 loadGameCards 時，沒有指定入口就改開這個系列。
   let pendingSame=null,focusTitleUntil=0;
   document.addEventListener('change',event=>{
     if(event.target?.id!=='browseRegion'||game==='all')return;
+    jpPicked=event.target.value==='JP';
     pendingSame=sameSeries((C.series||[]).find(row=>row.id===browse.seriesId),event.target.value)?.id||null;
     setTimeout(()=>{pendingSame=null},0);
   },true);
@@ -252,8 +260,8 @@
     if(!auto)remember(item.id);resetRarityFilter();clearProduct();
     browse.product={...item,seriesId:item.id,versionLabel:regionText(item.region,item.game)};browse.seriesId=item.id;
     const box=document.getElementById('selectedProduct');box.classList.add('open');
-    const art=cover(item),others=regionsFor(item.game).filter(region=>region!==item.region).map(region=>sameSeries(item,region)).filter(Boolean);
-    const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="${esc(t('同系列其他版本'))}"><span class="meta">${t('其他版本：')}</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
+    const art=cover(item),others=regionsFor(item.game).filter(region=>region!==item.region).map(region=>sameSeries(item,region)||(item.game==='yugioh'?{region,game:item.game}:null)).filter(Boolean);// 遊戲王日美版沒有同系列對照，直接切到那個版本
+    const otherLinks=others.length?`<div class="selected-other-regions" role="group" aria-label="${esc(item.game==='yugioh'?t('地區版本'):t('同系列其他版本'))}"><span class="meta">${t('其他版本：')}</span>${others.map(row=>`<button type="button" data-other-region="${esc(row.region)}">${esc(regionText(row.region,row.game)||row.region)} ${esc(row.officialCode||'')}</button>`).join('')}</div>`:'';
     box.innerHTML=`<div class="selected-product-art"><span class="band-tile-art${art?'':' is-type'}" data-code="${esc(item.officialCode||'')}">${art?`<img src="${esc(thumb(art))}" alt="" data-img-error="retry-type">`:''}</span></div><div class="selected-product-info"><h2 tabindex="-1">${esc(seriesName(item))}</h2><div class="meta">${esc(regionText(item.region,item.game)||item.region||t('版本待補'))} · ${esc(item.officialCode||t('系列代碼待補'))} · ${esc(item.releaseDate||t('發售日待補'))}</div>${item.nameJa&&item.nameZh?`<p class="meta">${esc(item.nameJa)}</p>`:''}</div><div class="selected-product-actions">${otherLinks}<button type="button" class="series-share-btn" data-share-series>${t('分享此系列')}</button></div>`;
     const shareBtn=box.querySelector('[data-share-series]');
     if(shareBtn){
@@ -283,7 +291,7 @@
   }
   // Default view of a game page: the newest released series of the browsing region; one with no cards yet falls through to the next (three at most).
   async function openLatestSeries(){
-    ensureRegion();const startGame=game,region=regionSelect()?.value||'all',list=byDate((C.series||[]).filter(item=>item.game===game&&(region==='all'||item.region===region)&&!(item.releaseDate&&item.releaseDate>today()))).slice(0,3);
+    ensureRegion();const startGame=game,region=regionSelect()?.value||'all',list=byDate((C.series||[]).filter(item=>item.game===game&&(region==='all'||item.region===region)&&!(item.releaseDate&&item.releaseDate>today())&&!item.metadata?.sideRelease)).slice(0,3);
     for(const item of list){
       await openSeries(item,{auto:true});
       // A failed load keeps its retry button; only an empty series falls through to the next one.
@@ -299,7 +307,7 @@
     if(game!=='all'){host.hidden=true;return}
     const ids=(window.CARD_GAMES||C.games||[]).map(choice=>choice.id).filter(id=>id&&id!=='all'),picks=[];
     for(const id of ids){
-      const rows=(C.series||[]).filter(item=>item.game===id&&item.releaseDate&&item.releaseDate<=today()).sort((a,b)=>compare(a,b)||regionOrder.indexOf(a.region)-regionOrder.indexOf(b.region));
+      const rows=(C.series||[]).filter(item=>item.game===id&&item.releaseDate&&item.releaseDate<=today()&&!heldBack(item)&&!item.metadata?.sideRelease).sort((a,b)=>compare(a,b)||regionOrder.indexOf(a.region)-regionOrder.indexOf(b.region));
       const grouped=[],used=new Set();
       for(const row of rows){
         if(used.has(row.id))continue;
@@ -422,6 +430,7 @@
     band.querySelector('.series-band-tabs').onkeydown=event=>{const tab=tabKey(event,'[data-band-tab]:not([hidden])');if(tab){tab.focus();pickBand(tab)}};
     band.onclick=event=>{
       const regionButton=event.target.closest('[data-region],[data-search-region]'),target=regionButton?.dataset.region||regionButton?.dataset.searchRegion;
+      if(regionButton)jpPicked=target==='JP';
       if(regionButton&&search&&regionButton.dataset.region){if(search.parsed?.region!==target)window.searchInRegion?.(target);return}
       if(regionButton){const select=regionSelect();if(select&&select.value!==target){select.value=target;select.dispatchEvent(new Event('change',{bubbles:true}))}return}
       const tab=event.target.closest('[data-band-tab]');if(tab){pickBand(tab);return}
@@ -439,7 +448,7 @@
     };
   }
   const previous=series;
-  series=function(){if(game!=='all')ensureRegion();previous();render()};
+  series=function(){if(game==='all')jpPicked=false;else ensureRegion();previous();render()};
   window.renderSeriesBand=render;window.openBandSeries=openSeries;window.openLatestSeries=openLatestSeries;window.renderHomeLatest=renderHome;window.renderHomeFranchises=renderHomeFranchises;window.openFranchiseShortcut=openFranchiseShortcut;
   document.addEventListener('click',event=>{
     const chip=event.target?.closest?.('[data-franchise-game][data-franchise-query]');

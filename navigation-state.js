@@ -299,7 +299,7 @@
     const landOnSeries=!state.query&&!state.illustrator&&!state.card&&state.game!=='all'&&Boolean(state.series||state.rarity!=='all')&&!state.scrollY&&history.state?.scrollY==null;
     // 分享連結直接開卡：先開詳細頁（只等卡片 API），列表在背後照常還原
     // 網址帶 card 時 index.html 會先打開視窗放骨架，那不算已經開著卡片
-    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region,printingId:state.printing}).then(installDetailShare).catch(()=>{}):null;
+    const earlyCard=state.card&&typeof originalOpenCard==='function'&&(!node('modal')?.classList.contains('open')||node('detail')?.querySelector('.dsk'))?originalOpenCard(state.card,{region:state.region,printingId:state.printing,view:state.view}).then(installDetailShare).catch(()=>{}):null;
     try{
       // 遊戲頁要靠目錄決定開哪個系列：等到目錄真的回來（失敗就等使用者按重試），不用秒數猜，否則會先切成全部卡片再切回系列。其他網址不需要系列，最多等 10 秒，失敗就不等。
       const inSite=move>1,needsSeries=state.game!=='all'&&state.view!=='all'&&!state.query&&!state.illustrator;
@@ -348,7 +348,7 @@
         searchBefore=liveSearch();await running;
       }
       if(move!==moves||searched())return;
-      if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else if(!state.opened){await originalOpenCard(state.card,{region:state.region,printingId:state.printing});installDetailShare()}}
+      if(state.card&&typeof originalOpenCard==='function'){if(earlyCard)await earlyCard;else if(!state.opened){await originalOpenCard(state.card,{region:state.region,printingId:state.printing,view:state.view});installDetailShare()}}
       else closeDetail();
       if(move!==moves)return;
       const hashEl=!state.scrollY&&history.state?.scrollY==null&&!landOnSeries&&!landOnResults&&location.hash?findHashTarget(location.hash):null;

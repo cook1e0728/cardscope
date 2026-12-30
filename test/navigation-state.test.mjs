@@ -40,11 +40,11 @@ function navigationHarness(initialSearch='?game=pokemon&region=JP&rarity=SR&pric
   const context=vm.createContext({document,history,location,URL,URLSearchParams,console,setTimeout,clearTimeout,requestAnimationFrame:callback=>{callback();return 1},window:null,
     C:{games,series:catalogSeries},game:startGame||initialParams.get('game')||'all',siteView:'',browse:{seriesId:'',offset:Number(initialParams.get('pages')||1)>1?96:0,loading:false,hasMore:false},
     cardFilters:{rarity:initialParams.get('rarity')||'all',price:initialParams.get('price')||'all',sort:initialParams.get('sort')||'number-asc'},
-    openCalls:[],chooseCalls:[]});
+    openCalls:[],openOptions:[],chooseCalls:[]});
   context.window=context;
   context.scrollTo=()=>{};
   context.addEventListener=(type,handler)=>{const handlers=windowListeners.get(type)||[];handlers.push(handler);windowListeners.set(type,handlers)};
-  vm.runInContext("let activeDetailCardId=null; choose=async id=>{chooseCalls.push(id);game=id}; openCard=async id=>{openCalls.push(id);activeDetailCardId=id;document.getElementById('modal').classList.add('open')};",context);
+  vm.runInContext("let activeDetailCardId=null; choose=async id=>{chooseCalls.push(id);game=id}; openCard=async (id,options)=>{openCalls.push(id);openOptions.push(options);activeDetailCardId=id;document.getElementById('modal').classList.add('open')};",context);
   vm.runInContext(navigation,context);
   const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
   const dispatchWindow=(type,event={type})=>Promise.all((windowListeners.get(type)||[]).map(handler=>handler(event)));
@@ -72,7 +72,7 @@ test('primary catalog content is moved ahead of secondary coverage content',()=>
 });
 
 test('card detail waits only for core card data',()=>{
-  const coreFetch=ui.indexOf("const getCard=()=>fetch('/api/cards/'");
+  const coreFetch=ui.indexOf("const getCard=()=>");
   const optionalFetch=ui.indexOf('Promise.allSettled',coreFetch);
   const coreCheck=ui.indexOf('if(!cr.ok)throw Error',coreFetch);
   assert.ok(coreFetch>=0&&coreCheck>coreFetch&&optionalFetch>coreCheck,'optional market/report requests must start after the core card response succeeds');
@@ -202,7 +202,18 @@ test('遊戲王：網址記下打開的印刷，分享、重新整理回到同�
   assert.equal(h.historyCalls.filter(call=>call.method==='push').length,1);
   await h.run("openCard('yugioh-2')");
   assert.equal(param(),null,'換一張卡不沿用上一張的印刷');
-  assert.equal(navigation.match(/originalOpenCard\(state\.card,\{region:state\.region,printingId:state\.printing\}\)/g).length,2,'兩條還原路徑都帶印刷');
+  assert.equal(navigation.match(/originalOpenCard\(state\.card,\{region:state\.region,printingId:state\.printing,view:state\.view\}\)/g).length,2,'兩條還原路徑都帶印刷和要去的頁面');
+});
+
+test('上一頁、下一頁、重新整理開卡時，把要去的頁面一起傳過去（畫面上可能還是離開前的那一頁）',async()=>{
+  const card='card=yugioh-1&printing=jp-1.2.1.TWO-JP002.UR',games=[{id:'yugioh',nameZh:'遊戲王'}],pages=[['?game=yugioh&region=US&'+card,''],['?view=collection&'+card,'collection'],['?view=list&t=coll&ids=yugioh-1&'+card,'list']];
+  for(const [search,view] of pages){
+    const first=navigationHarness(search,[],games);await first.flush();assert.equal(first.context.openOptions.at(-1)?.view,view,'重新整理 '+search);
+    for(const [from] of pages.filter(([other])=>other!==search)){
+      const h=navigationHarness(from.replace('&'+card,''),[],games);await h.flush();h.setSearch(search);await h.dispatchPopstate();await h.flush();
+      assert.deepEqual([h.context.openCalls.at(-1),h.context.openOptions.at(-1)?.view,h.context.openOptions.at(-1)?.printingId],['yugioh-1',view,'jp-1.2.1.TWO-JP002.UR'],from+' → '+search);
+    }
+  }
 });
 
 test('opening a card from the list pushes one history entry; next/previous replace it, switching version replaces the card in the URL, and closing steps back once',async()=>{
