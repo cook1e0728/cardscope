@@ -1257,3 +1257,196 @@ test('第二等待點（所屬系列已查完、卡牆請求未完成）：換�
     assert.equal(h.context.location.search, '?game=onepiece&region=JP&series=onepiece-jp-op10');
   }
 });
+
+test('永久作品 ID（實際 canonicalizeCatalog／sitemap 與多區合併作品）：無地區、有地區、缺地區與明確 printing 皆對齊規則且不放寬實體卡限制', async () => {
+  const { canonicalizeCatalog } = await import('../providers/catalog-core.mjs');
+  const { cardSitemapEntries, mergeCardSitemapRows } = await import('../providers/seo.mjs');
+
+  // 1. 受追蹤 data/catalog.json 經 canonicalizeCatalog 與 sitemap 產生的噴火龍永久連結
+  {
+    const catalog = canonicalizeCatalog(JSON.parse(await readFile(new URL('../data/catalog.json', import.meta.url), 'utf8')));
+    const chosen = catalog.cards.find(c => c.id === 'pokemon-charizard-base-set-4');
+    assert.ok(chosen, 'catalog.json 應包含噴火龍作品');
+    const gameRow = catalog.games.find(g => g.id === chosen.game);
+    const seriesRow = catalog.series.find(s => s.id === chosen.seriesId);
+    const data = { ...chosen, game: gameRow, series: seriesRow };
+    const [link] = cardSitemapEntries('https://fixture.invalid', mergeCardSitemapRows([
+      { id: chosen.physicalCardIds[0], canonical_id: chosen.id, game_id: gameRow.id, name_en: 'Charizard' },
+    ]));
+    assert.equal(new URL(link.loc).search, '?game=pokemon&card=pokemon-charizard-base-set-4');
+    const h = cardSeriesHarness(new URL(link.loc).search, {
+      catalogSeries: catalog.series,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry?.series, 'pokemon-base1-us');
+    assert.equal(h.nodes.get('browseRegion').value, 'US');
+    assert.equal(h.context.location.search, '?game=pokemon&region=US&series=pokemon-base1-us&card=pokemon-charizard-base-set-4');
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=pokemon-charizard-base-set-4');
+  }
+
+  // 2. 多區合併作品（無地區、有地區、缺地區、指定不存在 printing，以及實體卡不借別區系列）
+  const catalogSeries = [
+    { id: 'pokemon-jp-s11', game: 'pokemon', region: 'JP' },
+    { id: 'pokemon-tw-s11', game: 'pokemon', region: 'TW' },
+  ];
+  const jp = { id: 'jp-print', cardId: 'jp-s11-101', region: 'JP', language: 'ja-JP', seriesId: 'pokemon-jp-s11' };
+  const tw = { id: 'tw-print', cardId: 'tw-s11-101', region: 'TW', language: 'zh-Hant-TW', seriesId: 'pokemon-tw-s11' };
+  const canonicalWork = {
+    id: 'pokemon-canonical-s11-101',
+    canonicalId: 'pokemon-canonical-s11-101',
+    physicalCardIds: ['jp-s11-101', 'tw-s11-101'],
+    referencePrintingId: 'jp-print',
+    game: { id: 'pokemon' },
+    region: 'JP',
+    language: 'ja-JP',
+    seriesId: 'pokemon-jp-s11',
+    printings: [jp, tw],
+  };
+
+  // 2a. 無地區作品連結：依 referencePrintingId 開 JP 系列，維持作品分享連結
+  {
+    const h = cardSeriesHarness('?game=pokemon&card=pokemon-canonical-s11-101', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: canonicalWork }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry?.series, 'pokemon-jp-s11');
+    assert.equal(h.nodes.get('browseRegion').value, 'JP');
+    assert.equal(h.context.location.search, '?game=pokemon&region=JP&series=pokemon-jp-s11&card=pokemon-canonical-s11-101');
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=pokemon-canonical-s11-101');
+  }
+
+  // 2b. 有地區 TW 的作品連結：依作品內 TW 印刷開 TW 系列，維持作品分享連結
+  {
+    const h = cardSeriesHarness('?game=pokemon&region=TW&card=pokemon-canonical-s11-101', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: canonicalWork }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry?.series, 'pokemon-tw-s11');
+    assert.equal(h.nodes.get('browseRegion').value, 'TW');
+    assert.equal(h.context.location.search, '?game=pokemon&region=TW&series=pokemon-tw-s11&card=pokemon-canonical-s11-101');
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=pokemon-canonical-s11-101');
+  }
+
+  // 2c. 有地區 US 但作品只有 JP/TW 印刷：保留 US 並退回預設卡牆，不借 JP/TW
+  {
+    const h = cardSeriesHarness('?game=pokemon&region=US&card=pokemon-canonical-s11-101', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: canonicalWork }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry, null);
+    assert.equal(h.nodes.get('browseRegion').value, 'US');
+    assert.equal(new URLSearchParams(h.context.location.search).get('region'), 'US');
+    assert.equal(new URLSearchParams(h.context.location.search).has('series'), false);
+  }
+
+  // 2d. 作品連結帶不存在的明確 printing：保留 printing 走預設卡牆，不借其他印刷系列
+  {
+    const h = cardSeriesHarness('?game=pokemon&card=pokemon-canonical-s11-101&printing=missing-print', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: canonicalWork }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry, null);
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'missing-print');
+    assert.equal(new URLSearchParams(h.context.location.search).has('series'), false);
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=pokemon-canonical-s11-101&printing=missing-print');
+  }
+
+  // 2e. 實體卡號自身當 canonicalId 且缺對應印刷時，不可借同作品他版印刷系列
+  {
+    const physicalMissingOwn = {
+      ...canonicalWork,
+      id: 'tw-s11-101',
+      canonicalId: 'tw-s11-101',
+      physicalCardIds: ['tw-s11-101', 'jp-s11-101'],
+      printings: [jp],
+    };
+    const h = cardSeriesHarness('?game=pokemon&card=tw-s11-101', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: physicalMissingOwn }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry, null);
+    assert.equal(new URLSearchParams(h.context.location.search).has('series'), false);
+  }
+});
+
+test('過期同遊戲被動 cardscope:browse（兩種放行順序）與側欄切換：不可用 activeDetailCardId 蓋掉已切換的版本、printing、分享與分頁', async () => {
+  const catalogSeries = [
+    { id: 'pokemon-tw-s11', game: 'pokemon', region: 'TW' },
+    { id: 'pokemon-tw-new', game: 'pokemon', region: 'TW' },
+    { id: 'pokemon-jp-s11', game: 'pokemon', region: 'JP' },
+  ];
+  const card101 = {
+    id: 'tw-s11-101', game: { id: 'pokemon' }, region: 'TW', seriesId: 'pokemon-tw-s11',
+    printings: [
+      { id: 'jp-print', cardId: 'jp-s11-101', region: 'JP', seriesId: 'pokemon-jp-s11' },
+      { id: 'tw-print', cardId: 'tw-s11-101', region: 'TW', seriesId: 'pokemon-tw-s11' },
+    ],
+  };
+
+  for (const order of ['series-first', 'wall-first']) {
+    let releaseSeries;
+    const h = cardSeriesHarness('?game=pokemon&region=TW&card=tw-s11-101', {
+      catalogSeries,
+      fetchImpl: () => new Promise(resolve => {
+        releaseSeries = () => resolve({ ok: true, json: async () => ({ data: card101 }) });
+      }),
+    });
+    // 模擬真實 ui-enhancements.js：keepPosition:true 時 activeDetailCardId 保持原本的列表定位 ID（tw-s11-101）
+    h.run(`
+      const _origOpen = openCard;
+      openCard = async (id, options) => {
+        const prev = activeDetailCardId;
+        await _origOpen(id, options);
+        if (options?.keepPosition && prev) activeDetailCardId = prev;
+      };
+    `);
+    // 等候初始 earlyCard 與 series 查詢掛住
+    await h.flush();
+    assert.equal(h.run('activeDetailCardId'), 'tw-s11-101');
+    // 還原途中切到 JP 版本（keepPosition:true，保留 activeDetailCardId='tw-s11-101'）
+    await h.run("window.openCard('jp-s11-101', { keepPosition: true, region: 'JP', printingId: 'jp-print' })");
+    assert.equal(h.run('activeDetailCardId'), 'tw-s11-101', `${order}: activeDetailCardId 應保留定位 ID`);
+    assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'jp-s11-101');
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'jp-print');
+
+    const fireStaleBrowse = () => h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+    if (order === 'wall-first') {
+      fireStaleBrowse();
+      assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'jp-s11-101');
+      assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'jp-print');
+      releaseSeries();
+      await h.flush();
+    } else {
+      releaseSeries();
+      await h.flush();
+      h.run("browse.seriesId='pokemon-tw-new'");
+      h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+      const writesBefore = h.historyCalls.length;
+      fireStaleBrowse();
+      assert.equal(h.historyCalls.length, writesBefore, '網址未變動時，過期被動 cardscope:browse 不應多寫一次 replaceState');
+    }
+    assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'jp-s11-101', `${order}: 網址維持已切版本`);
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'jp-print', `${order}: 網址維持已切 printing`);
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=jp-s11-101&printing=jp-print', `${order}: 分享維持已切版本與 printing`);
+
+    // 側欄主動切系列（push:true）仍保留已切版本與 printing；關閉詳情後被動事件不可把卡片寫回網址
+    h.run("browse.seriesId='pokemon-tw-s11'; browse.offset=96");
+    h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: false } });
+    assert.equal(new URLSearchParams(h.context.location.search).get('pages'), '2', `${order}: 被動事件不覆蓋已載入分頁`);
+    h.dispatchDoc('cardscope:browse', { type: 'cardscope:browse', detail: { push: true } });
+    assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'jp-s11-101');
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'jp-print');
+    assert.equal(new URLSearchParams(h.context.location.search).has('pages'), false, '主動切系列回到第一頁');
+    h.nodes.get('close').dispatchEvent({ type: 'click' });
+    assert.equal(new URLSearchParams(h.context.location.search).has('card'), false);
+    assert.equal(new URLSearchParams(h.context.location.search).has('printing'), false);
+    fireStaleBrowse();
+    assert.equal(new URLSearchParams(h.context.location.search).has('card'), false, '關閉詳情後被動事件不可把舊卡寫回');
+  }
+});

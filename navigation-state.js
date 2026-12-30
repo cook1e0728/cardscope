@@ -56,6 +56,13 @@
     catch{return window.activeDetailCardId}
   };
   const currentCardId=()=>clean(activeCardId()||document.querySelector('#modal.open [data-card-id]')?.dataset.cardId);
+  // 詳情開啟中若切換過版本（keepPosition），網址上的 card 才是目前顯示與分享的版本，activeDetailCardId 保留給列表上一張／下一張定位。
+  const urlCardId=()=>{
+    const current=currentCardId();
+    if(!current)return '';
+    const inUrl=typeof location!=='undefined'?clean(new URLSearchParams(location.search).get('card')):'';
+    return inUrl||current;
+  };
   const waitFor=(predicate,timeout=10000)=>new Promise((resolve,reject)=>{const started=Date.now(),tick=()=>{if(predicate())return resolve();if(Date.now()-started>=timeout)return reject(new Error('STATE_RESTORE_TIMEOUT'));setTimeout(tick,40)};tick()});
 
   function clearActiveDetailCard(){
@@ -112,7 +119,7 @@
   const searchScope=q=>q&&game!=='all'?{game:'all',series:'',region:'all'}:{};
   function urlFor(overrides={}){
     const curSearch=typeof location!=='undefined'?new URLSearchParams(location.search):null;
-    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??(cardFilters?.sortChosen?cardFilters.sort:''),live=liveSearch(),activeIllustrator=clean(live?.illustrator),illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':/* 不讀搜尋框：裡面可能是還沒送出的字 */clean(live?.q)),card=overrides.card??currentCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
+    const params=new URLSearchParams(),selectedGame=overrides.game??(crossGameSearch()?'all':game),region=overrides.region??(crossGameSearch()?'all':node('browseRegion')?.value??'all'),series=overrides.series??(crossGameSearch()?'':browse?.seriesId??''),rarity=overrides.rarity??cardFilters?.rarity??'all',price=overrides.price??cardFilters?.price??'all',sort=overrides.sort??(cardFilters?.sortChosen?cardFilters.sort:''),live=liveSearch(),activeIllustrator=clean(live?.illustrator),illustrator=overrides.illustrator!==undefined?clean(overrides.illustrator):(overrides.query?'':activeIllustrator),query=overrides.query!==undefined?clean(overrides.query):(illustrator?'':/* 不讀搜尋框：裡面可能是還沒送出的字 */clean(live?.q)),card=overrides.card??urlCardId(),view=overrides.view??(selectedGame==='all'?(SITE_VIEWS.includes(document.body?.dataset?.view)?document.body.dataset.view:''):!series&&browse?.all?'all':''),pages=overrides.pages??Math.max(1,Math.ceil(number(browse?.offset,0)/PAGE_SIZE));
     const listType=overrides.listType!==undefined?clean(overrides.listType):clean(curSearch?.get('t')),listIds=overrides.listIds!==undefined?clean(overrides.listIds):clean(curSearch?.get('ids'));
     if(selectedGame&&selectedGame!=='all')params.set('game',selectedGame);
     if(region&&region!=='all')params.set('region',region);
@@ -299,6 +306,10 @@
     const refId=own.referencePrintingId!=null?String(own.referencePrintingId):'';
     const exactCard=p=>Boolean(clean(p?.cardId))&&String(p.cardId)===state.card;
     const compatibleCard=p=>!clean(p?.cardId)||String(p.cardId)===state.card;
+    const ownCanonical=clean(own.canonicalId);
+    const physicalIds=Array.isArray(own.physicalCardIds)?own.physicalCardIds.map(clean).filter(Boolean):[];
+    // 僅在 API 回應可證實為作品 ID（canonicalId 相符、含實體卡清單且網址卡號不在實體卡或印刷 cardId 內）時走作品規則。
+    const isCanonicalWork=Boolean(ownCanonical&&ownCanonical===state.card&&physicalIds.length>0&&!physicalIds.includes(state.card)&&!ps.some(exactCard));
     const sameTopPrinting=p=>Boolean(clean(own.seriesId))
       &&(!p.region||!own.region||p.region===own.region)
       &&(!p.localSetCode||!own.series?.officialCode||String(p.localSetCode).toUpperCase()===String(own.series.officialCode).toUpperCase())
@@ -315,7 +326,19 @@
       if(!byPrinting)return null;
       return build(byPrinting.seriesId||(sameTopPrinting(byPrinting)?own.seriesId:''),byPrinting.region);
     }
-    // 未指定 printing：與詳情頁 ui-enhancements.js:2496 的優先序一致（同區確切卡號 → 確切卡號 → 同區相容印刷）；
+    if(isCanonicalWork){
+      // 永久作品連結（sitemap / canonicalId）：與詳情頁 ui-enhancements.js:2496 同規則解析地區與 referencePrintingId；
+      // 有明確地區但同作品無該區印刷時保留原地區，退回預設卡牆。
+      const ref=ps.find(p=>p?.region==='JP')||ps.find(p=>p?.region==='TW')||ps.find(p=>p?.region==='US')||ps.find(p=>p?.region==='KR')||ps[0]||null;
+      const picked=reqRegion
+        ?(ps.find(p=>p?.region===reqRegion)||null)
+        :((refId&&ps.find(p=>String(p?.id??p?.cardId)===refId))||ps.find(p=>p?.region===own.region&&(!own.language||p?.language===own.language))||ps.find(p=>p?.region===own.region)||ref);
+      if(picked)return build(picked.seriesId||(sameTopPrinting(picked)?own.seriesId:''),picked.region);
+      if(ps.length)return null;
+      if(reqRegion&&own.region&&own.region!==reqRegion)return null;
+      return build(own.seriesId,own.region);
+    }
+    // 未指定 printing 的實體卡連結：與詳情頁 ui-enhancements.js:2496 的優先序一致（同區確切卡號 → 確切卡號 → 同區相容印刷）；
     // 不拿不同 cardId 的印刷湊用；有明確地區且缺相符資料時保留原地區，退回預設卡牆。
     const picked=(reqRegion&&refId&&ps.find(p=>p?.region===reqRegion&&exactCard(p)&&String(p?.id??p?.cardId)===refId))
       ||(reqRegion&&ps.find(p=>p?.region===reqRegion&&exactCard(p)))
@@ -417,7 +440,7 @@
     }finally{
       if(waiting===state)waiting=null;
       if(restoringState===state)restoringState=null;
-      if(cleared===move){state.illustrator=state.query='';state.card=currentCardId()||state.card}
+      if(cleared===move){state.illustrator=state.query='';state.card=urlCardId()||state.card}
       if(move===moves)endBootSearch();
       if(move===moves){
         window.cardscopeKeepScroll=false;restoring=false;/* 還原途中使用者自己搜尋了：是新的一步，按返回要回得來 */
@@ -460,7 +483,7 @@
     closeDetailWithHistory();
   },true);
   // index.html announces a browse view the page picked (newest series) or the user chose (series tile, 全部卡片), and searches it started itself (example chips, cancelled conditions).
-  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址 */if(!busy()&&(event.detail?.push||!liveSearch()))writeUrl(event.detail?.push?'push':'replace',{pages:1,query:'',illustrator:''})});
+  document.addEventListener('cardscope:browse',event=>{/* 載入途中使用者已經開始搜尋：晚到的「載完了」不能清掉搜尋網址；被動卡牆事件亦保留已選版本與印刷、網址相同時不重寫 */if(busy()||!event.detail?.push&&liveSearch())return;const push=Boolean(event.detail?.push),overrides=push?{pages:1,query:'',illustrator:''}:{query:'',illustrator:''};if(!push&&new URL(urlFor(overrides),location.href).href===location.href)return;writeUrl(push?'push':'replace',overrides)});
   document.addEventListener('cardscope:search',event=>{saveScroll();const q=clean(event.detail?.q),illustrator=clean(event.detail?.illustrator);writeUrl('push',{...searchScope(q||illustrator),query:illustrator?'':q,illustrator,pages:1})});
   function navigateSpa(url,after){
     saveScroll();if(node('modal')?.classList.contains('open'))closeDetail();
