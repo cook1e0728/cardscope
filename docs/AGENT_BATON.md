@@ -53,11 +53,7 @@
 - **還不知道真正原因。** 如果是官網限制 GitHub 的連線，重試也救不了；上線後看下一次 `catalog-sync` 紀錄，錯誤訊息會寫是哪一頁。合併到 main 就生效（排程跑 main），不用部署 Worker。
 - 沒改：遊戲王日版 `providers/yugioh-official-jp.mjs` 有一份同樣的 `officialGet`，斷線一樣不重試。
 
-**剛上線（2026-12-29 14:48，PR #341，main b3b81bc7）：部署和退回途中，新舊頁面都讀得到自己的 `/v/` 檔。** Worker `56a5cea1-6dc0-4b98-b178-871f6ce069e4`。沒有 migration，KV 不用清，畫面沒變。
-- **之後部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`。** 做法與出錯處理在 `docs/DEPLOY.md`。
-- **這版的退回：** `node scripts/deploy-worker.mjs --rollback 5e447659-4146-441f-ae3a-a83ad7420b18`；腳本拒絕又不能等時，PowerShell 執行 `npx.cmd wrangler rollback 5e447659-4146-441f-ae3a-a83ad7420b18`。下方各節更舊的版本沒有紀錄，只能用後者。
-- 切換前後 200 秒讀 2,144 次，沒有 404。這次新舊檔名相同，**第一次真的跨版切換是下一批前端改動，要看完整輸出。**
-- PR #342（緊急指令改 `npx.cmd`、收尾失敗不蓋掉錯誤訊息）已合併，不用部署。
+**部署和退回一律用 `scripts/deploy-worker.mjs`，不要直接 `wrangler deploy`**（PR #341，12-29 上線）。做法與出錯處理在 `docs/DEPLOY.md`，上線紀錄在 `docs/BATON_HISTORY.md`。
 
 **已上線（2026-12-29 10:16，PR #336，main 86907abc）** 五語切字、留白與圓角，空的 `#collLostHost` 不再佔間距。Worker `5e447659-4146-441f-ae3a-a83ad7420b18`。整包退回 `npx wrangler rollback 036a54fa-e0ef-42a4-ade4-dd4435c5f6f5`，不動資料庫或 KV。
 - 版本切換時舊 HTML 引用的雜湊檔短暫 404，曾退回一次。重上後每 5 秒驗 31 檔，約第 16 秒起連續 65 秒正常。五語兩引擎驗收通過，已更新 110 張標準圖。詳見 #336 留言。
