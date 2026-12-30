@@ -804,7 +804,7 @@ test('卡片還沒載完就送出搜尋（按鈕、範例字、繪師）：馬�
 });
 
 // ---- 卡片網址有版本無系列：卡牆開到所屬系列，且背景查詢期間操作不丟失 ----
-function cardSeriesHarness(initialSearch, { catalogSeries = [], games = [{ id: 'pokemon', nameZh: '寶可夢' }, { id: 'yugioh', nameZh: '遊戲王' }, { id: 'onepiece', nameZh: '航海王' }], fetchImpl } = {}) {
+function cardSeriesHarness(initialSearch, { catalogSeries = [], games = [{ id: 'pokemon', nameZh: '寶可夢' }, { id: 'yugioh', nameZh: '遊戲王' }, { id: 'onepiece', nameZh: '航海王' }], fetchImpl, wallGate } = {}) {
   const location = { origin: 'http://localhost', pathname: '/', search: initialSearch, hash: '', get href() { return this.origin + this.pathname + this.search + this.hash; } };
   const historyCalls = [], documentListeners = new Map(), windowListeners = new Map(), nodes = new Map(), fetchCalls = [];
   const initialParams = new URLSearchParams(initialSearch);
@@ -859,6 +859,7 @@ function cardSeriesHarness(initialSearch, { catalogSeries = [], games = [{ id: '
   context.window = context;
   context.scrollTo = () => {};
   context.addEventListener = (type, fn) => { const a = windowListeners.get(type) || []; a.push(fn); windowListeners.set(type, a); };
+  context.__wallGate = wallGate || null;
   vm.runInContext(`
     let activeDetailCardId = null;
     choose = async id => {
@@ -869,6 +870,13 @@ function cardSeriesHarness(initialSearch, { catalogSeries = [], games = [{ id: '
       document.body.dataset.view = id !== 'all' ? 'game' : (siteView || 'landing');
       browse.seriesId = entry?.series || '';
       browse.all = Boolean(entry?.all);
+      browse.loading = false;
+      if (__wallGate && id !== 'all') {
+        const gate = __wallGate;
+        __wallGate = null;
+        browse.loading = true;
+        gate.then(() => { browse.loading = false; });
+      }
     };
     openCard = async (id, options) => {
       openCalls.push(id); openOptions.push(options);
@@ -901,7 +909,7 @@ test('卡片網址有版本、沒系列：查卡所屬系列並對齊卡牆，�
   for (const [search, cardData, wantSeries, wantRegion, wantShare] of [
     ['?game=pokemon&region=TW&card=tw-s11-101', { id: 'tw-s11-101', game: { id: 'pokemon' }, region: 'TW', seriesId: 'pokemon-tw-s11' }, 'pokemon-tw-s11', 'TW', 'http://localhost/?game=pokemon&card=tw-s11-101'],
     ['?game=pokemon&region=TW&card=tw-s11-101', merged, 'pokemon-tw-s11', 'TW', 'http://localhost/?game=pokemon&card=tw-s11-101'],
-    ['?game=pokemon&region=TW&card=jp-s11-101', merged, 'pokemon-tw-s11', 'TW', 'http://localhost/?game=pokemon&card=jp-s11-101'],
+    ['?game=pokemon&region=TW&card=jp-s11-101', merged, 'pokemon-jp-s11', 'JP', 'http://localhost/?game=pokemon&card=jp-s11-101'],
     ['?game=pokemon&card=tw-s11-101', merged, 'pokemon-tw-s11', 'TW', 'http://localhost/?game=pokemon&card=tw-s11-101'],
     ['?game=yugioh&region=US&card=ygo-1&printing=p-2', {
       id: 'ygo-1', game: { id: 'yugioh' }, region: 'US', seriesId: 'ygo-lob',
@@ -910,6 +918,10 @@ test('卡片網址有版本、沒系列：查卡所屬系列並對齊卡牆，�
         { id: 'p-2', cardId: 'ygo-1', region: 'US', seriesId: 'ygo-mrd' },
       ],
     }, 'ygo-mrd', 'US', 'http://localhost/?game=yugioh&card=ygo-1&printing=p-2'],
+    ['?game=yugioh&region=US&card=ygo-1&printing=p-only', {
+      id: 'ygo-1', game: { id: 'yugioh' }, region: 'US', seriesId: 'ygo-mrd', series: { id: 'ygo-mrd', officialCode: 'MRD' },
+      printings: [{ id: 'p-only', cardId: 'ygo-1', region: 'US', seriesId: null, localSetCode: 'MRD' }],
+    }, 'ygo-mrd', 'US', 'http://localhost/?game=yugioh&card=ygo-1&printing=p-only'],
   ]) {
     const h = cardSeriesHarness(search, { catalogSeries, fetchImpl: async () => ({ ok: true, json: async () => ({ data: cardData }) }) });
     await h.flush();
@@ -1066,6 +1078,180 @@ test('延遲背景查系列期間：換卡、關卡（按鈕與 Esc）、切版�
     await h.dispatchPopstate();
     release();
     await h.flush();
+    assert.equal(h.context.game, 'onepiece');
+    assert.equal(h.context.browse.seriesId, 'onepiece-jp-op10');
+    assert.equal(h.context.location.search, '?game=onepiece&region=JP&series=onepiece-jp-op10');
+  }
+});
+
+test('明確 printing 找不到或無法證實系列歸屬、以及明確地區無對應印刷時：保留原印刷與原地區，退回預設卡牆', async () => {
+  const catalogSeries = [
+    { id: 'pokemon-tw-s11', game: 'pokemon', region: 'TW' },
+    { id: 'pokemon-jp-s11', game: 'pokemon', region: 'JP' },
+    { id: 'ygo-lob', game: 'yugioh', region: 'US' },
+    { id: 'ygo-mrd', game: 'yugioh', region: 'US' },
+  ];
+  const lob = { id: 'lob-print', cardId: 'ygo-1', region: 'US', seriesId: 'ygo-lob', localSetCode: 'LOB' };
+  const mrdNull = { id: 'mrd-print', cardId: 'ygo-1', region: 'US', seriesId: null, localSetCode: 'MRD' };
+  const jp = { id: 'jp-print', cardId: 'jp-s11-101', region: 'JP', seriesId: 'pokemon-jp-s11', localSetCode: 'S11' };
+
+  // 1. 指定一般 printing ID 找不到：不可採用其他 printing（LOB）
+  {
+    const h = cardSeriesHarness('?game=yugioh&region=US&card=ygo-1&printing=missing-print', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: { id: 'ygo-1', game: { id: 'yugioh' }, region: 'US', seriesId: 'ygo-lob', printings: [lob] } }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry, null, '找不到 printing 應走預設卡牆');
+    assert.equal(h.nodes.get('browseRegion').value, 'US');
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'missing-print');
+    assert.equal(new URLSearchParams(h.context.location.search).has('series'), false);
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=yugioh&card=ygo-1&printing=missing-print');
+  }
+
+  // 2. 指定 printing 有命中但 seriesId 為 null，同地區不同彈不可借頂層系列
+  {
+    const h = cardSeriesHarness('?game=yugioh&region=US&card=ygo-1&printing=mrd-print', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: { id: 'ygo-1', game: { id: 'yugioh' }, region: 'US', seriesId: 'ygo-lob', series: { id: 'ygo-lob', officialCode: 'LOB' }, printings: [lob, mrdNull] } }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry, null, '無法證實系列歸屬應走預設卡牆');
+    assert.equal(h.nodes.get('browseRegion').value, 'US');
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'mrd-print');
+    assert.equal(new URLSearchParams(h.context.location.search).has('series'), false);
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=yugioh&card=ygo-1&printing=mrd-print');
+  }
+
+  // 3. 明確地區 TW 但 API 只回同作品 JP 印刷：保留 TW，不可改寫為 JP 與 JP 系列
+  {
+    const h = cardSeriesHarness('?game=pokemon&region=TW&card=tw-s11-101', {
+      catalogSeries,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: { id: 'jp-s11-101', game: { id: 'pokemon' }, region: 'JP', seriesId: 'pokemon-jp-s11', printings: [jp] } }) }),
+    });
+    await h.flush();
+    assert.equal(h.context.chooseCalls.at(-1)?.entry, null, '明確地區無相符列應走預設卡牆');
+    assert.equal(h.nodes.get('browseRegion').value, 'TW', '保留原本明確地區 TW');
+    assert.equal(new URLSearchParams(h.context.location.search).get('region'), 'TW');
+    assert.equal(new URLSearchParams(h.context.location.search).has('series'), false);
+  }
+});
+
+test('第二等待點（所屬系列已查完、卡牆請求未完成）：換卡、關卡（按鈕與 Esc）、切版本／printing、進收藏與 popstate 皆不被舊回應蓋掉，且不多打卡牆', async () => {
+  const catalogSeries = [
+    { id: 'pokemon-tw-s11', game: 'pokemon', region: 'TW' },
+    { id: 'pokemon-jp-s11', game: 'pokemon', region: 'JP' },
+    { id: 'onepiece-jp-op10', game: 'onepiece', region: 'JP' },
+    { id: 'ygo-lob', game: 'yugioh', region: 'US' },
+    { id: 'ygo-mrd', game: 'yugioh', region: 'US' },
+  ];
+  const card101 = {
+    id: 'tw-s11-101', game: { id: 'pokemon' }, region: 'TW', seriesId: 'pokemon-tw-s11',
+    printings: [
+      { id: 'jp-print', cardId: 'jp-s11-101', region: 'JP', seriesId: 'pokemon-jp-s11' },
+      { id: 'tw-print', cardId: 'tw-s11-101', region: 'TW', seriesId: 'pokemon-tw-s11' },
+    ],
+  };
+  const ygoCard = {
+    id: 'ygo-1', game: { id: 'yugioh' }, region: 'US', seriesId: 'ygo-lob',
+    printings: [
+      { id: 'lob-print', cardId: 'ygo-1', region: 'US', seriesId: 'ygo-lob' },
+      { id: 'mrd-print', cardId: 'ygo-1', region: 'US', seriesId: 'ygo-mrd' },
+    ],
+  };
+  const makeWallHeld = (search, cardPayload) => {
+    let releaseWall;
+    const wallGate = new Promise(resolve => { releaseWall = resolve; });
+    const h = cardSeriesHarness(search, {
+      catalogSeries,
+      wallGate,
+      fetchImpl: async () => ({ ok: true, json: async () => ({ data: cardPayload }) }),
+    });
+    return { h, releaseWall: () => releaseWall?.() };
+  };
+  const settle = () => new Promise(r => setTimeout(r, 80));
+
+  // 1. 換卡 103：畫面、網址、分享皆為 103，卡牆維持 pokemon-tw-s11 且只呼叫一次 choose
+  {
+    const { h, releaseWall } = makeWallHeld('?game=pokemon&region=TW&card=tw-s11-101', card101);
+    await settle();
+    assert.equal(h.context.browse.loading, true);
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-s11');
+    await h.run("openCard('tw-s11-103')");
+    assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'tw-s11-103', '卡牆未完成前網址已更新');
+    releaseWall();
+    await settle();
+    assert.equal(h.run('activeDetailCardId'), 'tw-s11-103');
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-s11');
+    assert.equal(new URLSearchParams(h.context.location.search).get('series'), 'pokemon-tw-s11');
+    assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'tw-s11-103');
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=tw-s11-103');
+    assert.equal(h.context.chooseCalls.length, 1, '詳情換卡不多打一輪卡牆');
+  }
+
+  // 2. 關閉（#close 與 Esc）：立即關閉並清網址，卡牆完成後不重開
+  for (const via of ['close', 'esc']) {
+    const { h, releaseWall } = makeWallHeld('?game=pokemon&region=TW&card=tw-s11-101', card101);
+    await settle();
+    if (via === 'close') h.nodes.get('close').dispatchEvent({ type: 'click' });
+    else h.dispatchDoc('keydown', { type: 'keydown', key: 'Escape', target: null, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } });
+    assert.equal(h.nodes.get('modal').classList.contains('open'), false, `${via} 立即關閉`);
+    assert.equal(new URLSearchParams(h.context.location.search).has('card'), false, `${via} 網址立刻清 card`);
+    releaseWall();
+    await settle();
+    assert.equal(h.nodes.get('modal').classList.contains('open'), false, `${via} 卡牆完成不重開`);
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-s11');
+    assert.equal(new URLSearchParams(h.context.location.search).get('series'), 'pokemon-tw-s11');
+    assert.equal(new URLSearchParams(h.context.location.search).has('card'), false);
+    assert.equal(h.context.chooseCalls.length, 1);
+  }
+
+  // 3. 切版本（jp-s11-101）與切 printing（mrd-print）：卡牆維持原系列且不多查
+  {
+    const { h, releaseWall } = makeWallHeld('?game=pokemon&region=TW&card=tw-s11-101', card101);
+    await settle();
+    await h.run("openCard('jp-s11-101', { keepPosition: true, region: 'JP', printingId: 'jp-print' })");
+    releaseWall();
+    await settle();
+    assert.equal(h.context.browse.seriesId, 'pokemon-tw-s11');
+    assert.equal(new URLSearchParams(h.context.location.search).get('card'), 'jp-s11-101');
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'jp-print');
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=pokemon&card=jp-s11-101&printing=jp-print');
+    assert.equal(h.context.chooseCalls.length, 1);
+  }
+  {
+    const { h, releaseWall } = makeWallHeld('?game=yugioh&region=US&card=ygo-1&printing=lob-print', ygoCard);
+    await settle();
+    await h.run("openCard('ygo-1', { keepPosition: true, region: 'US', printingId: 'mrd-print' })");
+    releaseWall();
+    await settle();
+    assert.equal(h.context.browse.seriesId, 'ygo-lob');
+    assert.equal(new URLSearchParams(h.context.location.search).get('series'), 'ygo-lob');
+    assert.equal(new URLSearchParams(h.context.location.search).get('printing'), 'mrd-print');
+    assert.equal(h.run('window.cardShareUrl()'), 'http://localhost/?game=yugioh&card=ygo-1&printing=mrd-print');
+    assert.equal(h.context.chooseCalls.length, 1);
+  }
+
+  // 4. 進收藏：立即進收藏，舊卡牆完成不覆蓋
+  {
+    const { h, releaseWall } = makeWallHeld('?game=pokemon&region=TW&card=tw-s11-101', card101);
+    await settle();
+    await h.context.openView('collection');
+    releaseWall();
+    await settle();
+    assert.equal(h.context.siteView, 'collection');
+    assert.equal(h.nodes.get('modal').classList.contains('open'), false);
+    assert.equal(h.context.location.search, '?view=collection');
+  }
+
+  // 5. popstate 到航海王 OP10：立即還原 OP10，舊卡牆完成不覆蓋
+  {
+    const { h, releaseWall } = makeWallHeld('?game=pokemon&region=TW&card=tw-s11-101', card101);
+    await settle();
+    h.setSearch('?game=onepiece&region=JP&series=onepiece-jp-op10');
+    await h.dispatchPopstate();
+    releaseWall();
+    await settle();
     assert.equal(h.context.game, 'onepiece');
     assert.equal(h.context.browse.seriesId, 'onepiece-jp-op10');
     assert.equal(h.context.location.search, '?game=onepiece&region=JP&series=onepiece-jp-op10');
