@@ -187,7 +187,7 @@ insert into tw_secret values
   ('S5R', '091', 'UR', '連擊能量', 'れんげきエネルギー', 'Rapid Strike Energy', 'S5R-070', 'S5R-091/070', '569131'),
   ('S5I', '071', 'SR', '蘋裹龍V', 'アップリューV', 'Flapple V', 'S5I-007', 'S5I-071/070', '569020'),
   ('S5I', '072', 'SR', '卡璞・鳴鳴V', 'カプ・コケコV', 'Tapu Koko V', 'S5I-017', 'S5I-072/070', '569021'),
-  ('S5I', '073', 'SR', '謎擬QV', 'ミミッキュV', 'Mimikyu V', 'S5I-027', 'S5I-073/070', '569022'),
+  ('S5I', '073', 'SR', '謎擬ＱV', 'ミミッキュV', 'Mimikyu V', 'S5I-027', 'S5I-073/070', '569022'),
   ('S5I', '074', 'SR', '一擊武道熊師V', 'いちげきウーラオスV', 'Single Strike Urshifu V', 'S5I-036', 'S5I-074/070', '569023'),
   ('S5I', '075', 'SR', '一擊武道熊師V', 'いちげきウーラオスV', 'Single Strike Urshifu V', 'S5I-036', 'S5I-075/070', '569024'),
   ('S5I', '076', 'SR', '班基拉斯V', 'バンギラスV', 'Tyranitar V', 'S5I-046', 'S5I-076/070', '569025'),
@@ -230,7 +230,7 @@ begin
     where s.game_id = 'pokemon' and s.region = 'TW' and s.official_code = split_part(p.zh_card, '-', 1)
       and c.official_card_number = split_part(p.zh_card, '-', 2) and replace(c.name_zh, ' ', '') = replace(p.name_zh, ' ', ''));
   if bad is not null then raise exception '中文名和站上的台灣官方卡不同：%', bad; end if;
-  -- 總張數對不代表卡號沒被占用。寫法和 20261227230000 相同，多一步：這批卡號有前導零，兩邊都去掉再比。上線前檢查 preflight.sql 用同一段條件，要一起改。
+  -- 總張數對不代表卡號沒被占用。寫法和 20261227230000 相同，多一步：這批卡號有前導零，兩邊都去掉再比。上線前檢查 preflight.sql 的對照表和每一項條件都和這裡相同，要一起改。
   select string_agg(distinct p.code || '-' || p.num, ', ') into bad from tw_secret p
   join (
     select r.*, v.code, ltrim(substring(regexp_replace(
@@ -259,7 +259,9 @@ create temp table tw_secret_done on commit drop as select 0 cards, 0 printings, 
 with c as (
   insert into public.tcg_cards (id, canonical_id, game_id, series_id, provider_id, official_card_number, rarity, rarity_tier, name_zh, name_ja, name_en, aliases, search_text, source, data_status, metadata)
   select 'pokemon-curated-tw-' || lower(p.code || '-' || p.num), 'pokemon-curated-tw-' || lower(p.code || '-' || p.num), 'pokemon', 'pokemon-tcgdex-tw-' || lower(code), code || '-' || num, num,
-    p.rarity, r.rarity_tier, name_zh, name_ja, name_en, array[code || '-' || num], concat_ws(' ', name_zh, num, code || '-' || num, lower(code) || num, name_ja, name_en), 'tcgplayer', 'pending',
+    p.rarity, r.rarity_tier, name_zh, name_ja, name_en, array[code || '-' || num], concat_ws(' ', name_zh, num, code || '-' || num, lower(code) || num, name_ja, name_en,
+      -- 站上卡名有全形字時，搜尋文字多存一份半形小寫（和 catalog-sync 的 searchText 相同），不然用半形搜不到。
+      nullif(lower(normalize(name_zh, NFKC)), lower(name_zh))), 'tcgplayer', 'pending',
     jsonb_build_object('curatedBatch', 'pokemon-tw-secret-batch3-20261229', 'referenceUrl', 'https://www.tcgplayer.com/product/' || product, 'nameZhOfficialCard', zh_card, 'jpCounterpart', jp_card)
   from tw_secret p join public.tcg_rarities r on r.game_id = 'pokemon' and r.rarity_code = p.rarity
   -- 先排除已有的卡：寫入前的觸發器在 on conflict 略過時仍會改作品列。

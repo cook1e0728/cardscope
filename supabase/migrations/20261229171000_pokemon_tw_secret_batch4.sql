@@ -171,7 +171,7 @@ begin
     where s.game_id = 'pokemon' and s.region = 'TW' and s.official_code = split_part(p.zh_card, '-', 1)
       and c.official_card_number = split_part(p.zh_card, '-', 2) and replace(c.name_zh, ' ', '') = replace(p.name_zh, ' ', ''));
   if bad is not null then raise exception '中文名和站上的台灣官方卡不同：%', bad; end if;
-  -- 總張數對不代表卡號沒被占用。寫法和 20261227230000 相同，多一步：這批卡號有前導零，兩邊都去掉再比。上線前檢查 preflight.sql 用同一段條件，要一起改。
+  -- 總張數對不代表卡號沒被占用。寫法和 20261227230000 相同，多一步：這批卡號有前導零，兩邊都去掉再比。上線前檢查 preflight.sql 的對照表和每一項條件都和這裡相同，要一起改。
   select string_agg(distinct p.code || '-' || p.num, ', ') into bad from tw_secret p
   join (
     select r.*, v.code, ltrim(substring(regexp_replace(
