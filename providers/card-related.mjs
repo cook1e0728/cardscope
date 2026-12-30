@@ -522,10 +522,10 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   const prevClone = prevCard ? cloneForFallbacks(prevCard) : null;
   const nextClone = nextCard ? cloneForFallbacks(nextCard) : null;
 
-  // 寶可夢台版推薦卡與上下張：依 ADR 0031 補充，只允許台版向同作品層日版借備用圖（台版主圖連不上或留空時改讀日版圖並標示）；
-  // 日版或其他地區不反向借圖，沒有需要備援的台版卡時也不額外查詢同作品兄弟卡。
+  // 寶可夢台版推薦卡與上下張：依 ADR 0031 補充，只有本身已有合規原圖可先嘗試的台版卡才查同作品層日版作備用圖（原圖維護失聯時切換並標示）；
+  // 沒有原圖的卡須仰賴 separateBorrowedArt 已分離的核准借圖（ADR 0078），未核准的無圖台版卡不借圖也不查兄弟卡；日版或其他地區不反向借圖。
   const twPokemonCards = [...outEntries.map(([c]) => c), prevClone, nextClone]
-    .filter(c => c?.game === 'pokemon' && cardHasRegion(c, 'TW') && !c.fallbackImageRegions?.includes('JP'));
+    .filter(c => c?.game === 'pokemon' && cardHasRegion(c, 'TW') && Boolean(c.imageUrl) && !c.fallbackImageRegions?.includes('JP'));
   if (twPokemonCards.length) {
     const fetchedCanon = new Set([...(ids.length ? groupIds : []), ...artCanonicalIds]);
     const missingCanon = [...new Set(twPokemonCards.map(c => c.canonicalId || c.id).filter(cid => cid && !fetchedCanon.has(cid)))];

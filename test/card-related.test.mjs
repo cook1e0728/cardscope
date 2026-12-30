@@ -840,3 +840,218 @@ test('相關卡借圖方向合規：只准寶可夢台版借日版，日版不�
     assert.equal(db.calls.filter(c => c.includes('canonical_id=in.')).length, 0, '已有日版備援圖的台版卡不應再打兄弟查詢');
   }
 });
+
+test('相關卡核准範圍（審查第 3 點）：無合規原圖且無核准配對的台版卡不得借兄弟圖也不查兄弟卡（provider、server.mjs、Worker 一致）', async () => {
+  const tw100Url = 'https://asia.pokemon-card.com/tw/card-img/tw000100.png';
+  const jp100Url = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/100.jpg';
+  const jp102Url = 'https://www.pokemon-card.com/assets/images/card_images/large/S11/102.jpg';
+  const jp103Url = 'https://product-images.tcgplayer.com/fit-in/400x400/570345.jpg';
+
+  const twSelf = card('tw-s11-101', {
+    canonicalId: 'canon-s11-101',
+    seriesId: 's-tw-s11',
+    region: 'TW',
+    officialCardNumber: '101',
+    rarity: 'SAR',
+    nameZh: '騎拉帝納V',
+    metadata: {},
+    printings: [printing('tw-s11-101', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '101', rarity: 'SAR', rarityCode: 'SAR' })]
+  });
+  const twUnapprovedNoArt = card('tw-s11-102', {
+    canonicalId: 'canon-s11-102',
+    seriesId: 's-tw-s11',
+    region: 'TW',
+    officialCardNumber: '102',
+    rarity: 'R',
+    metadata: {},
+    printings: [printing('tw-s11-102', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '102', rarity: 'R', rarityCode: 'R', imageUrl: null })]
+  });
+  const twBlockedSource = {
+    ...card('tw-s11-104', {
+      canonicalId: 'canon-s11-104',
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '104',
+      rarity: 'SAR',
+      metadata: {},
+      printings: [printing('tw-s11-104', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '104', rarity: 'SAR', rarityCode: 'SAR', imageUrl: null })]
+    }),
+    images: [{ cardId: 'tw-s11-104', source: 'unlisted-source', language: 'zh-Hant-TW', imageUrl: 'https://example.invalid/blocked.png', isPrimary: true, imageRightsStatus: 'not-provided' }]
+  };
+  const twHasOwnArt = {
+    ...card('tw-s11-100', {
+      canonicalId: 'canon-s11-100',
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '100',
+      rarity: 'R',
+      metadata: {},
+      printings: [printing('tw-s11-100', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: tw100Url })]
+    }),
+    images: [{ cardId: 'tw-s11-100', source: 'pokemon-tw-official', language: 'zh-Hant-TW', imageUrl: tw100Url, isPrimary: true, imageRightsStatus: 'not-provided' }]
+  };
+  const twCuratedApproved = {
+    ...card('tw-s11-103', {
+      canonicalId: 'canon-s11-103',
+      seriesId: 's-tw-s11',
+      region: 'TW',
+      officialCardNumber: '103',
+      rarity: 'SAR',
+      metadata: {},
+      printings: [printing('tw-s11-103', { seriesId: 's-tw-s11', region: 'TW', language: 'zh-Hant-TW', localCardNumber: '103', rarity: 'SAR', rarityCode: 'SAR', imageUrl: null })]
+    }),
+    images: [{ cardId: 'tw-s11-103', language: 'ja-JP', source: 'tcgplayer', imageUrl: jp103Url, isPrimary: false, imageRightsStatus: 'not-provided' }]
+  };
+  const jpSib100 = {
+    ...card('jp-s11-100', {
+      canonicalId: 'canon-s11-100',
+      seriesId: 's-jp-s11',
+      region: 'JP',
+      officialCardNumber: '100',
+      rarity: 'R',
+      printings: [printing('jp-s11-100', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '100', rarity: 'R', rarityCode: 'R', imageUrl: jp100Url })]
+    }),
+    images: [{ cardId: 'jp-s11-100', source: 'pokemon-card-official-jp', language: 'ja-JP', imageUrl: jp100Url, isPrimary: true, imageRightsStatus: 'not-provided' }]
+  };
+  const jpSib102 = {
+    ...card('jp-s11-102', {
+      canonicalId: 'canon-s11-102',
+      seriesId: 's-jp-s11',
+      region: 'JP',
+      officialCardNumber: '102',
+      rarity: 'R',
+      printings: [printing('jp-s11-102', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '102', rarity: 'R', rarityCode: 'R', imageUrl: jp102Url })]
+    }),
+    images: [{ cardId: 'jp-s11-102', source: 'pokemon-card-official-jp', language: 'ja-JP', imageUrl: jp102Url, isPrimary: true, imageRightsStatus: 'not-provided' }]
+  };
+  const jpSib104 = {
+    ...card('jp-s11-104', {
+      canonicalId: 'canon-s11-104',
+      seriesId: 's-jp-s11',
+      region: 'JP',
+      officialCardNumber: '104',
+      rarity: 'SAR',
+      printings: [printing('jp-s11-104', { seriesId: 's-jp-s11', region: 'JP', language: 'ja-JP', localCardNumber: '104', rarity: 'SAR', rarityCode: 'SAR', imageUrl: jp102Url })]
+    }),
+    images: [{ cardId: 'jp-s11-104', source: 'pokemon-card-official-jp', language: 'ja-JP', imageUrl: jp102Url, isPrimary: true, imageRightsStatus: 'not-provided' }]
+  };
+
+  // 1) 純無圖無核准配對台版上下張：完全不查 canonical_id，不給備援圖
+  {
+    const db = fakeDb({ prevNextCards: [twUnapprovedNoArt], siblingCards: [twUnapprovedNoArt, jpSib102] });
+    const res = await relatedForCard({ card: twSelf, seriesList: [], fetchJson: db.fetchJson, resolved: { cards: {} } });
+    assert.equal(res.meta.next.id, 'tw-s11-102');
+    assert.equal(res.meta.next.imageUrl, null);
+    assert.equal(res.meta.next.fallbackImageUrls, undefined, '無合規原圖且無核准配對時不可借兄弟卡圖');
+    assert.equal(res.meta.next.fallbackImageRegions, undefined);
+    assert.equal(db.calls.filter(c => c.includes('canonical_id=in.')).length, 0, '不應為無原圖無核准配對的台版卡打兄弟查詢');
+  }
+
+  // 2) 混合：有合規原圖（100）＋無原圖無核准（102）＋未授權原圖（104）＋ADR 0078 核准借圖（103）
+  const checkMixed = (body, siblingQueries, label) => {
+    assert.equal(siblingQueries.length, 1, `${label}: 只發一次兄弟查詢`);
+    assert.match(siblingQueries[0], /canon-s11-100/, `${label}: 查詢應包含有合規原圖的 canon-s11-100`);
+    assert.doesNotMatch(siblingQueries[0], /canon-s11-102|canon-s11-103|canon-s11-104/, `${label}: 不應查詢無原圖／未授權／已有核准借圖的 canonicalId`);
+
+    assert.equal(body.meta.prev.imageUrl, tw100Url, `${label}: 有合規原圖保留台版主圖`);
+    assert.deepEqual(body.meta.prev.fallbackImageUrls, [jp100Url], `${label}: 有合規原圖可帶日版備援`);
+    assert.deepEqual(body.meta.prev.fallbackImageRegions, ['JP']);
+
+    assert.equal(body.meta.next.imageUrl, null, `${label}: 無原圖無核准維持無圖`);
+    assert.equal(body.meta.next.fallbackImageUrls, undefined, `${label}: 無原圖無核准不可帶兄弟圖`);
+    assert.equal(body.meta.next.fallbackImageRegions, undefined);
+
+    const curated = body.data.find(x => x.id === 'tw-s11-103');
+    assert.equal(curated.imageUrl, null, `${label}: ADR 0078 核准借圖不冒充主圖`);
+    assert.deepEqual(curated.fallbackImageUrls, [jp103Url], `${label}: ADR 0078 核准借圖保留`);
+    assert.deepEqual(curated.fallbackImageRegions, ['JP']);
+
+    const blocked = body.data.find(x => x.id === 'tw-s11-104');
+    assert.equal(blocked.imageUrl, null, `${label}: 未授權原圖不可當合規原圖`);
+    assert.equal(blocked.fallbackImageUrls, undefined, `${label}: 未授權原圖不可因此借兄弟圖`);
+    assert.equal(blocked.fallbackImageRegions, undefined);
+  };
+
+  const mixedPrintings = [
+    { cardId: 'tw-s11-103', seriesId: 's-tw-s11', rarity: 'SAR', rarityCode: 'SAR', localCardNumber: '103' },
+    { cardId: 'tw-s11-104', seriesId: 's-tw-s11', rarity: 'SAR', rarityCode: 'SAR', localCardNumber: '104' }
+  ];
+  const seriesList = [{ id: 's-tw-s11', game: 'pokemon', region: 'TW', releaseDate: '2022-07-15', nameZh: '迷途深淵' }];
+  const allSiblings = [twHasOwnArt, twUnapprovedNoArt, twBlockedSource, jpSib100, jpSib102, jpSib104];
+
+  // 2a) provider
+  {
+    const db = fakeDb({
+      prevNextCards: [twHasOwnArt, twUnapprovedNoArt],
+      printings: mixedPrintings,
+      cards: { 'tw-s11-103': twCuratedApproved, 'tw-s11-104': twBlockedSource },
+      siblingCards: allSiblings
+    });
+    const res = await relatedForCard({ card: twSelf, seriesList, fetchJson: db.fetchJson, resolved: { cards: {} } });
+    checkMixed(res, db.calls.filter(c => c.includes('canonical_id=in.')), 'provider');
+  }
+
+  // 共用假 Supabase 路由（供 Worker 與 server.mjs 使用）
+  const routeMockDb = (pathname, searchParams, bodyText, siblingQueries) => {
+    const name = pathname.split('/').at(-1);
+    if (name === 'get_card_detail') {
+      const id = JSON.parse(bodyText || '{}').p_id;
+      return id === twSelf.id ? { cards: [twSelf], series: seriesList, games: [{ id: 'pokemon', nameZh: '寶可夢' }] } : { cards: [], series: [], games: [] };
+    }
+    if (name === 'tcg_printings') return searchParams.get('series_id') ? mixedPrintings : [];
+    if (name === 'tcg_cards') {
+      if (searchParams.get('canonical_id')?.startsWith('in.')) {
+        siblingQueries.push(`${pathname}?${searchParams}`);
+        const raw = searchParams.get('canonical_id') || '';
+        return allSiblings.filter(c => raw.includes(c.canonicalId));
+      }
+      if (searchParams.has('canonical_id')) return [];
+      if (searchParams.has('official_card_number')) return [twHasOwnArt, twUnapprovedNoArt];
+      const idParam = searchParams.get('id') || '';
+      if (idParam.startsWith('eq.')) return [twSelf];
+      if (idParam.startsWith('in.')) return [twCuratedApproved, twBlockedSource].filter(c => idParam.includes(c.id));
+    }
+    return [];
+  };
+
+  // 2b) Worker（createReadApi）
+  {
+    const siblingQueries = [];
+    const api = createReadApi({
+      env: { SUPABASE_URL: 'https://db.fixture.invalid', SUPABASE_SERVICE_KEY: 'local-fixture-key' },
+      fetchFn: async (url, init) => {
+        const parsed = new URL(url);
+        return Response.json(routeMockDb(parsed.pathname, parsed.searchParams, init?.body || '', siblingQueries));
+      }
+    });
+    const reqUrl = new URL(`https://cardseek.fixture.invalid/api/cards/${twSelf.id}/related`);
+    const workerRes = await api.handle('card-related', new Request(reqUrl), reqUrl, { waitUntil() {} }, {});
+    assert.equal(workerRes.status, 200);
+    checkMixed(await workerRes.json(), siblingQueries, 'Worker');
+  }
+
+  // 2c) server.mjs
+  {
+    const siblingQueries = [];
+    const mock = createServer((req, res) => {
+      const url = new URL(req.url, 'http://mock-supabase'), chunks = [];
+      req.on('data', chunk => chunks.push(chunk));
+      req.on('end', () => {
+        const payload = routeMockDb(url.pathname, url.searchParams, Buffer.concat(chunks).toString('utf8'), siblingQueries);
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(payload));
+      });
+    });
+    const supabasePort = await listenOnUsablePort(mock);
+    let started;
+    try {
+      started = await spawnTestServer({ env: { SUPABASE_URL: `http://127.0.0.1:${supabasePort}`, SUPABASE_SERVICE_KEY: 'local-fixture-key' } });
+      const response = await fetch(`${started.baseUrl}/api/cards/${twSelf.id}/related`);
+      assert.equal(response.status, 200);
+      checkMixed(await response.json(), siblingQueries, 'server.mjs');
+    } finally {
+      await started?.stop();
+      await closeHttpServer(mock);
+    }
+  }
+});
