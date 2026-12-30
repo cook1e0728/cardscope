@@ -1,7 +1,7 @@
 // 卡片詳情的「你可能有興趣」：依連圖（strip / set-strip）、策展對卡（group）、同系列高階稀有度（same-rarity）、同套同名其他版本（same-name）分區推薦，並提供同系列上下張（prev / next）。
 // 資料庫存取由呼叫端的 fetchJson 提供（Worker 與 server.mjs 各自的 Supabase 客戶端），這個模組只有純邏輯與查詢字串。
 import RESOLVED from '../data/card-related-resolved.json' with { type: 'json' };
-import { BROWSE_CARD_SELECT, BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, buildPrintingIndex, hydrateBrowseCard } from './catalog-core.mjs';
+import { BROWSE_CARD_SELECT, BROWSE_IMAGE_SELECT, BROWSE_PRINTING_SELECT, applySiblingFallbacks, buildPrintingIndex, collectCardSiblingFallbacks, hydrateBrowseCard } from './catalog-core.mjs';
 import { rarityCanonicalCode, rarityDefinition, rarityRank } from './normalize.mjs';
 import { rarityMatchValues } from './search-query.mjs';
 
@@ -217,8 +217,16 @@ const publicCard = (card, extra = {}) => ({
   rarity: topRarityCode(card) || card.rarity || null,
   region: card.region || null,
   imageUrl: card.imageUrl || null,
+  ...(card.fallbackImageUrls?.length ? { fallbackImageUrls: card.fallbackImageUrls } : {}),
+  ...(card.fallbackImageRegions?.length ? { fallbackImageRegions: card.fallbackImageRegions } : {}),
   ...(card.metadata?.art?.illustrator ? { illustrator: card.metadata.art.illustrator } : {}),
   ...extra
+});
+
+const cloneForFallbacks = card => ({
+  ...card,
+  ...(card.fallbackImageUrls ? { fallbackImageUrls: [...card.fallbackImageUrls] } : {}),
+  ...(card.fallbackImageRegions ? { fallbackImageRegions: [...card.fallbackImageRegions] } : {})
 });
 
 const numberSpellings = (prefix, n, width) => [...new Set([String(n), String(n).padStart(width, '0'), String(n).padStart(3, '0')].map(d => prefix + d))];
@@ -235,7 +243,7 @@ const pickNeighbor = (rows, prefix, targetInt, preferredLen, selfId) => {
     const bMatch = cardNumberRaw(b).length === preferredLen ? 0 : 1;
     return aMatch - bMatch || String(a.id).localeCompare(String(b.id));
   });
-  return publicCard(candidates[0]);
+  return candidates[0];
 };
 
 const sliceStripAroundCurrent = (strip, currentId) => {
@@ -357,11 +365,15 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   };
 
   // 借來的整組換成目前這張卡的地區版本（沒有該地區版本就留原卡）；畫家資料跟著帶過去，借資料的那張換成目前這張卡。
+  let artSiblings = [];
+  const artCanonicalIds = new Set();
   const localizeStrips = async strips => {
     const region = card.region || card.printings?.[0]?.region || null;
     const members = strips.flat(), canon = [...new Set(members.map(c => c.canonicalId || c.id))];
+    canon.forEach(cid => artCanonicalIds.add(cid));
     let sibs = [];
     try { sibs = await loadCanonicalSiblings(fetchJson, canon); } catch (error) { partial = true; log('related art siblings failed', error?.message || error); }
+    artSiblings = sibs;
     const inRegion = c => c.region === region || (c.printings || []).some(p => p.region === region);
     const pick = c => {
       if (c.id === artDonor.id) return { ...card, metadata: { ...(card.metadata || {}), art: c.metadata.art } };
@@ -440,9 +452,9 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
 
   const stripIds = shownStrips.flatMap(([c]) => (c.poolOnly ? [c.id] : []));
   const ids = [...new Set([...[...wanted.map(w => w.id), ...autoIds].filter(id => id !== card.id), ...stripIds])];
+  const groupIds = [...new Set(wanted.map(w => w.id))];
   let loaded = [], siblings = [];
   if (ids.length) {
-    const groupIds = [...new Set(wanted.map(w => w.id))];
     const [cards, sibs] = await Promise.all([
       loadRelatedCards(fetchJson, ids).catch(error => { partial = true; log('related cards failed', error?.message || error); return []; }),
       loadCanonicalSiblings(fetchJson, groupIds).catch(error => { partial = true; log('related siblings failed', error?.message || error); return []; })
@@ -453,9 +465,9 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
   const byId = new Map(loaded.map(c => [c.id, c]));
   const siblingsOf = new Map();
   for (const c of siblings) if (c.id !== card.id) (siblingsOf.get(c.canonicalId) || siblingsOf.set(c.canonicalId, []).get(c.canonicalId)).push(c);
-  const data = shownStrips.flatMap(([c, extra]) => {
+  const outEntries = shownStrips.flatMap(([c, extra]) => {
     const full = c.poolOnly ? byId.get(c.id) : c;
-    return full ? [publicCard(full, extra)] : [];
+    return full ? [[cloneForFallbacks(full), extra]] : [];
   });
 
   // 3. group (curated, region-filtered when any same-region members exist)
@@ -477,7 +489,7 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
       const key = m.canonicalId || m.id;
       if (seenIds.has(m.id) || seenCanonical.has(key)) continue;
       markSeen(m);
-      data.push(publicCard(m, { reason: 'group', ...(group.label ? { groupLabel: group.label } : {}) }));
+      outEntries.push([cloneForFallbacks(m), { reason: 'group', ...(group.label ? { groupLabel: group.label } : {}) }]);
       groupCount++;
     }
   }
@@ -491,7 +503,7 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     const key = found.canonicalId || found.id;
     if (seenIds.has(found.id) || seenCanonical.has(key)) continue;
     markSeen(found);
-    data.push(publicCard(found, { reason: 'same-rarity' }));
+    outEntries.push([cloneForFallbacks(found), { reason: 'same-rarity' }]);
     sameRarityCount++;
   }
 
@@ -501,12 +513,40 @@ export async function relatedForCard({ card, seriesList = [], fetchJson, resolve
     if (sameNameCount >= SAME_NAME_LIMIT) break;
     if (!found || seenIds.has(found.id)) continue;
     seenIds.add(found.id);
-    data.push(publicCard(found, { reason: 'same-name' }));
+    outEntries.push([cloneForFallbacks(found), { reason: 'same-name' }]);
     sameNameCount++;
   }
 
-  const prev = prevInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, prevInt, curNumRaw.length, card.id) : null;
-  const next = nextInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, nextInt, curNumRaw.length, card.id) : null;
+  const prevCard = prevInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, prevInt, curNumRaw.length, card.id) : null;
+  const nextCard = nextInt !== null ? pickNeighbor(prevNextRows, curNum.prefix, nextInt, curNumRaw.length, card.id) : null;
+  const prevClone = prevCard ? cloneForFallbacks(prevCard) : null;
+  const nextClone = nextCard ? cloneForFallbacks(nextCard) : null;
+
+  // 寶可夢台版推薦卡與上下張：依 ADR 0031 補充，只有本身已有合規原圖可先嘗試的台版卡才查同作品層日版作備用圖（原圖維護失聯時切換並標示）；
+  // 沒有原圖的卡須仰賴 separateBorrowedArt 已分離的核准借圖（ADR 0078），未核准的無圖台版卡不借圖也不查兄弟卡；日版或其他地區不反向借圖。
+  const twPokemonCards = [...outEntries.map(([c]) => c), prevClone, nextClone]
+    .filter(c => c?.game === 'pokemon' && cardHasRegion(c, 'TW') && Boolean(c.imageUrl) && !c.fallbackImageRegions?.includes('JP'));
+  if (twPokemonCards.length) {
+    const fetchedCanon = new Set([...(ids.length ? groupIds : []), ...artCanonicalIds]);
+    const missingCanon = [...new Set(twPokemonCards.map(c => c.canonicalId || c.id).filter(cid => cid && !fetchedCanon.has(cid)))];
+    const extraSibs = missingCanon.length
+      ? await loadCanonicalSiblings(fetchJson, missingCanon).catch(error => {
+          partial = true;
+          log('related fallback siblings failed', error?.message || error);
+          return [];
+        })
+      : [];
+    const jpSiblingMap = new Map();
+    for (const [key, list] of collectCardSiblingFallbacks([...artSiblings, ...siblings, ...extraSibs], new Set(twPokemonCards.map(c => c.id)))) {
+      const jpOnly = list.filter(item => item.region === 'JP');
+      if (jpOnly.length) jpSiblingMap.set(key, jpOnly);
+    }
+    for (const c of twPokemonCards) applySiblingFallbacks(c, jpSiblingMap);
+  }
+
+  const data = outEntries.map(([c, extra]) => publicCard(c, extra));
+  const prev = prevClone ? publicCard(prevClone) : null;
+  const next = nextClone ? publicCard(nextClone) : null;
 
   return {
     data,
