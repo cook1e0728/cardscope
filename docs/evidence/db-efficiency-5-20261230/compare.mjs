@@ -1,5 +1,6 @@
 // 正式庫唯讀比對與計時：同一筆查詢裡，正式庫現在的函式和 migration 裡的新寫法各跑一次。不寫入任何東西。
-//   node docs/evidence/db-efficiency-5-20261230/compare.mjs search main|ip2 <第幾批，0 起>   一批約 40 個詞
+//   node docs/evidence/db-efficiency-5-20261230/compare.mjs search main|ip2 <第幾批，0 起> [從第幾筆，預設 0]   一批約 40 個詞
+//   node docs/evidence/db-efficiency-5-20261230/compare.mjs suggest main|ip2                 沒有結果的詞，與那時的「你可能要找」
 //   node docs/evidence/db-efficiency-5-20261230/compare.mjs facets main <遊戲...>
 //   node docs/evidence/db-efficiency-5-20261230/compare.mjs time main|ip2 old|new <詞...>     每個詞量 4 次（伺服器端毫秒）
 // 要先有 .env.local（或設 ENV_FILE）。避開每小時 :24～:28、:38～:43 與 23:37～00:30。套用 migration 之後「現在的函式」就是新寫法，比對失去意義。
@@ -34,7 +35,7 @@ function searchBodies() {
 
 try {
   if (mode === 'search') {
-    const bodies = searchBodies(), batch = Number(args[0] || 0);
+    const bodies = searchBodies(), batch = Number(args[0] || 0), offset = Number(args[1] || 0);
     // 固定的常見詞，加上隨機（每批固定）取出、只有備援文字才有的兩個字；一半帶版本，一部分帶稀有度。
     const fixed = ['青眼', '閃刀', '伊布', '夢幻', '魯夫', '皮丘', '悟空', '炭治', '眼', 'V', 'ex', 'qx', 'zz', 'DP', 'dp', 'S4', 'bw', '25', '々', '7', '擴充', '強化', 'デッ', 'パッ', '沒有', '가디', '리', '皮卡丘', 'リーリエ', 'Next Destinies', 'OP01-001', 'mbd', 'ＥＸ', 'é', 'ß', '%', '_'];
     const picked = run(`select t from (select distinct substr(k.search_text, 1 + abs(hashtext(k.id || ${batch})::bigint)::int % greatest(length(k.search_text) - 1, 1), 2) t
@@ -44,19 +45,30 @@ try {
     const cases = terms.flatMap((term, i) => {
       const list = searchQueryTerms(term);
       if (!list.length) return [];
-      const v = { p_patterns: `array[${list.map(x => q(`%${x.replace(/[\\%_]/g, '\\$&')}%`))}]::text[]`, p_needles: `array[${list.map(q)}]::text[]`, p_limit: '48', p_region: `${['null', "'JP'", 'null', "'TW'"][i % 4]}::text`, p_offset: '0', p_rarities: `${i % 7 === 3 ? "array['r','sr']" : 'null'}::text[]` };
-      return [`select ${i} i, public.search_cards_ranked(${v.p_patterns}, ${v.p_needles}, 48, ${v.p_region}, 0, ${v.p_rarities})::text o, (${inline(bodies.new, v)})::text n`];
+      const v = { p_patterns: `array[${list.map(x => q(`%${x.replace(/[\\%_]/g, '\\$&')}%`))}]::text[]`, p_needles: `array[${list.map(q)}]::text[]`, p_limit: '48', p_region: `${['null', "'JP'", 'null', "'TW'"][i % 4]}::text`, p_offset: String(offset), p_rarities: `${i % 7 === 3 ? "array['r','sr']" : 'null'}::text[]` };
+      return [`select ${i} i, public.search_cards_ranked(${v.p_patterns}, ${v.p_needles}, 48, ${v.p_region}, ${offset}, ${v.p_rarities})::text o, (${inline(bodies.new, v)})::text n`];
     });
     // 一次 8 個：主庫舊寫法一個詞要 0.4 秒到幾秒，太多個會碰到 2 分鐘上限。
-    const total = { cases: 0, equal: 0, by_name: 0, by_text: 0, by_series: 0, none: 0 }, different = [];
+    const total = { cases: 0, equal: 0, with_cards: 0, by_name: 0, by_text: 0, by_series: 0, none: 0 }, different = [];
     for (let from = 0; from < cases.length; from += 8) {
       const [row] = run(`set local synchronize_seqscans = off; with r as (${cases.slice(from, from + 8).join('\nunion all\n')})
-      select count(*)::int cases, count(*) filter (where o = n)::int equal, coalesce(json_agg(i) filter (where o is distinct from n), '[]') different, count(*) filter (where o::jsonb->>'matchedBy' = 'name')::int by_name, count(*) filter (where o::jsonb->>'matchedBy' = 'text')::int by_text, count(*) filter (where o::jsonb->>'matchedBy' = 'series')::int by_series, count(*) filter (where o::jsonb->>'matchedBy' is null)::int none from r`);
+      select count(*)::int cases, count(*) filter (where o = n)::int equal, count(*) filter (where jsonb_array_length(o::jsonb->'cards') > 0)::int with_cards, coalesce(json_agg(i) filter (where o is distinct from n), '[]') different, count(*) filter (where o::jsonb->>'matchedBy' = 'name')::int by_name, count(*) filter (where o::jsonb->>'matchedBy' = 'text')::int by_text, count(*) filter (where o::jsonb->>'matchedBy' = 'series')::int by_series, count(*) filter (where o::jsonb->>'matchedBy' is null)::int none from r`);
       for (const key in total) total[key] += row[key];
       different.push(...row.different.map(i => terms[i]));
     }
-    console.log(db, `第 ${batch} 批`, JSON.stringify({ ...total, different }));
+    console.log(db, `第 ${batch} 批，從第 ${offset} 筆`, JSON.stringify({ ...total, different }));
     if (total.equal !== total.cases) process.exitCode = 1;
+  } else if (mode === 'suggest') {
+    // 網站只在兩庫都沒有結果時才問 search_name_suggestion，而且它只收三個字以上。
+    const bodies = searchBodies();
+    for (const term of ['皮卡邱', '噴火瀧', 'リーリヱ', '青眼白籠', 'pikachuu', 'charizrd', '羅羅亞索隆隆', '沒有', 'qx', 'zzzz']) {
+      const list = searchQueryTerms(term);
+      const v = { p_patterns: `array[${list.map(x => q(`%${x}%`))}]::text[]`, p_needles: `array[${list.map(q)}]::text[]`, p_limit: '48', p_region: 'null::text', p_offset: '0', p_rarities: 'null::text[]' };
+      const [row] = run(`set local synchronize_seqscans = off; with r as materialized (select public.search_cards_ranked(${v.p_patterns}, ${v.p_needles}, 48, null, 0, null)::text o, (${inline(bodies.new, v)})::text n)
+        select o = n equal, o::jsonb->>'matchedBy' is null no_result, public.search_name_suggestion(${q(term)}, null) suggestion from r`);
+      console.log(db, term, JSON.stringify(row));
+      if (!row.equal) process.exitCode = 1;
+    }
   } else if (mode === 'facets') {
     const sql = migration('20261230191000_browse_facet_rarity_sets.sql');
     const store = sql.match(/\n  (with scoped as [\s\S]*?);\n\$function\$/)[1];

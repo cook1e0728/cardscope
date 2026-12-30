@@ -6,6 +6,14 @@ do $$ begin
   if to_regclass('public.card_other_versions') is null then raise exception '這份只給主庫用（不要加 --db ip2）'; end if;
 end $$;
 
+-- 正在重建或發布的遊戲會握著同一把鎖。拿不到就整筆失敗，等它結束再跑：否則已經開跑的發布會找不到被移除的函式而失敗。
+-- 不等待：每小時那個工作一次握好幾個遊戲的鎖，等它可能互等，反而讓發布被取消。
+do $$ declare g text; begin
+  for g in select t.id from public.tcg_games t order by t.id loop
+    if not pg_try_advisory_xact_lock(hashtextextended('browse_keys:' || g, 0)) then raise exception '% 正在重建或發布瀏覽索引，這次完全沒有改動；等它結束再跑一次', g; end if;
+  end loop;
+end $$;
+
 do $mig$
 declare
   d text := pg_get_functiondef('public.browse_refresh_keys_publish(text)'::regprocedure);
