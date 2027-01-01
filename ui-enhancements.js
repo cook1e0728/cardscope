@@ -3103,9 +3103,31 @@ function exactPokemonPrinting(card,key,meta){
     (!meta.printingId||String(p.id)===String(meta.printingId)));
   return matches.length===1?matches[0]:null;
 }
-function collectionPrintingImage(printing){
-  if(!/^https:\/\//i.test(printing.imageUrl||'')||printing.imageRehostRequired||printing.imageRightsStatus==='not-displayable')return '';
-  return !printing.imageLicenseExpiresAt||Date.parse(printing.imageLicenseExpiresAt)>Date.now()?printing.imageUrl:'';
+function collectionPrintingImage(printing,url=printing.imageUrl){
+  if(!/^https:\/\//i.test(url||'')||printing.imageRehostRequired||printing.imageRightsStatus==='not-displayable')return '';
+  return !printing.imageLicenseExpiresAt||Date.parse(printing.imageLicenseExpiresAt)>Date.now()?url:'';
+}
+function savedCollectionTwImage(card,printing,meta){
+  // API 沒有新圖時，只沿用已確認是同一台版印刷的台版圖；有權限限制或其他印刷的圖址紀錄時不沿用。
+  if(printing.region!=='TW'||meta.region!=='TW'||printing.imageUrl)return '';
+  const saved=collectionPrintingImage(printing,meta.image);
+  if(!saved)return '';
+  let url;
+  try{url=new URL(saved)}catch{return ''}
+  const official=url.origin==='https://asia.pokemon-card.com'&&url.pathname.startsWith('/tw/card-img/');
+  const tcgdex=url.origin==='https://assets.tcgdex.net'&&url.pathname.startsWith('/zh-tw/');
+  if((!official&&!tcgdex)||url.username||url.password)return '';
+  const sameUrl=item=>String(item.imageUrl||'').split(/[?#]/)[0]===url.origin+url.pathname;
+  if(card.printings.some(p=>p!==printing&&sameUrl(p)))return '';
+  const conflicts=(card.images||[]).some(item=>{
+    if(!sameUrl(item))return false;
+    const imagePrintingId=item.printingId??item.printing_id,variant=item.variantKey??item.metadata?.variantKey;
+    return item.cardId!=null&&String(item.cardId)!==String(printing.cardId)||
+      imagePrintingId!=null&&String(imagePrintingId)!==String(printing.id)||
+      variant&&printing.metadata?.variantKey&&variant!==printing.metadata.variantKey||
+      !collectionPrintingImage(item,saved)||cardImageRegionFromRecord(item,saved)!=='TW';
+  });
+  return conflicts?'':saved;
 }
 function collectionArtFromCard(card,id,meta){
   const printing=exactPokemonPrinting(card,id,meta);
@@ -3113,8 +3135,11 @@ function collectionArtFromCard(card,id,meta){
   const peers=card.printings.filter(p=>p.region==='JP'&&p.cardId&&p.cardId!==printing.cardId);
   const peer=peers.length===1&&(!peers[0].metadata?.variantKey||!printing.metadata?.variantKey||peers[0].metadata.variantKey===printing.metadata.variantKey)?collectionPrintingImage(peers[0]):'';
   // 詳細 API 的日版同組印刷與有來源標記的備援只用於圖片，保留原收藏實體 ID 與價格版本。
-  const fallbacks=[...new Set([...borrowedArtSources(card,printing),...detailImageFallbackCandidates(card,printing),peer].filter(Boolean))];
-  return {imageUrl:collectionPrintingImage(printing),fallbacks};
+  const fallbacks=[...new Set([...borrowedArtSources(card,printing),...detailImageFallbackCandidates(card,printing),peer]
+    .filter(url=>url&&(cardImageRegionFromRecord(null,url)||'JP')==='JP'))];
+  const own=collectionPrintingImage(printing);
+  const imageUrl=(own&&(cardImageRegionFromRecord(null,own)||'TW')==='TW'?own:'')||savedCollectionTwImage(card,printing,meta);
+  return {imageUrl,fallbacks};
 }
 function loadCollectionArt(art){
   if(!art.isConnected||art.dataset.collectionArtRequested)return;
@@ -3158,13 +3183,14 @@ function observeMissingCollectionArt(host){
 }
 function collectionWallRow(item){
   const meta=watchlistMeta[item.id]||{},known=Boolean(meta.v),region=meta.region||item.region||'',seriesId=meta.seriesId||item.seriesId||'',variant={variantName:meta.version||''},
+    checkingEdition=(!region||region==='TW')&&needsPokemonEdition(item.id,meta),
     art=region==='TW'&&meta.game==='pokemon'&&!meta.ambiguous&&!meta.versionUnconfirmed&&!meta.printingUnconfirmed?collectionArtLookups.get(collectionArtKey(item.id,meta))?.data:null,
-    imageUrl=art?.imageUrl??meta.image??'',
+    imageUrl=art?.imageUrl??(checkingEdition?'':meta.image??''),
     rawNum=printedNumber(meta.game||item.game,meta.officialCardNumber),
     printingId=!meta.printingUnconfirmed&&(meta.printingId||item.printingId)?String(meta.printingId||item.printingId):'',
     pendingName=collectionUi.failed.has(item.id)?t('查無這張卡的資料（{id}）',{id:item.id}):t('卡片資料載入中（{id}）',{id:item.id});
   return{id:item.id,game:meta.game||item.game||'',region,seriesId,nameZh:known?meta.nameZh||'':pendingName,nameEn:known?meta.nameEn||'':'',nameJa:known?meta.nameJa||'':'',nameKo:known?meta.nameKo||'':'',officialCardNumber:rawNum,notPrinted:meta.notPrinted===true,rarity:meta.rarity||'',imageUrl,physicalCardIds:[item.id],metadata:variant,
-    ...(art?{fallbackImageUrls:art.fallbacks,fallbackImageRegions:art.fallbacks.map(()=>'JP'),__collectionArtChecked:true}:{}),
+    ...(art?{fallbackImageUrls:art.fallbacks,fallbackImageRegions:art.fallbacks.map(()=>'JP')}:{}),__collectionArtChecked:Boolean(art)||checkingEdition,
     printings:[{...(printingId?{id:printingId}:{}),cardId:item.id,region,seriesId,rarity:meta.rarity||'',localCardNumber:rawNum,imageUrl,metadata:variant}],__collection:true,__ambiguous:Boolean(meta.ambiguous||meta.versionUnconfirmed||meta.printingUnconfirmed),__regionAmbiguous:Boolean(meta.versionUnconfirmed),__printingUnconfirmed:Boolean(meta.printingUnconfirmed)};
 }
 const collectionRowMatches=row=>{const filter=collectionUi.filter;return(!filter.game||row.game===filter.game)&&(!filter.series||row.seriesId===filter.series)};
@@ -3277,10 +3303,10 @@ async function resolveCollectionEntry(key){
     if(watchlistMeta[key]!==before)return;
     const printing=exactPokemonPrinting(card,key,before);
     if(!printing)return;
+    const data=collectionArtFromCard(card,key,before);
     const meta={...before,game:'pokemon',region:printing.region,seriesId:printing.seriesId||before.seriesId,
-      officialCardNumber:printing.localCardNumber||before.officialCardNumber,rarity:printing.rarity||before.rarity,image:collectionPrintingImage(printing)};
+      officialCardNumber:printing.localCardNumber||before.officialCardNumber,rarity:printing.rarity||before.rarity,image:data?.imageUrl??collectionPrintingImage(printing)};
     watchlistMeta[key]=meta;
-    const data=collectionArtFromCard(card,key,meta);
     if(data)collectionArtLookups.set(collectionArtKey(key,meta),{data});
     return;
   }
