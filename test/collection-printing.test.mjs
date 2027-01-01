@@ -25,6 +25,70 @@ function loadStore(code = storeSource) {
 const CS = loadStore();
 const T = n => new Date(Date.now() - 86400000 + n * 1000).toISOString();
 
+test('TW collection art uses only an eligible JP image and keeps the saved printing', () => {
+  const id = 'pokemon-tw-art';
+  const tw = { id: 10, cardId: id, region: 'TW', seriesId: 'tw-set', imageUrl: null, metadata: { variantKey: 'same' } };
+  const jp = { id: 20, cardId: 'pokemon-jp-art', region: 'JP', imageUrl: 'https://www.pokemon-card.com/approved.jpg' };
+  const card = { id, game: 'pokemon', printings: [jp, tw] };
+  const meta = { game: 'pokemon', v: 1, region: 'TW', seriesId: 'tw-set', rarity: 'SAR', refJpy: 400 };
+  const sb = vm.createContext({
+    cardGameId: item => item.game, borrowedArtSources: () => [], detailImageFallbackCandidates: () => [],
+    watchlistMeta: { [id]: meta }, collectionUi: { failed: new Set() }, printedNumber: (_game, value) => value, t
+  });
+  vm.runInContext(between(uiSource, 'const collectionGameName=', 'const collectionRowMatches='), sb);
+  const art = sb.collectionArtFromCard(card, id, meta);
+  assert.equal(art.imageUrl, '');
+  assert.deepEqual(Array.from(art.fallbacks), [jp.imageUrl]);
+  assert.equal(sb.collectionArtFromCard(card, id, { ...meta, seriesId: 'wrong-series' }), null);
+  assert.equal(sb.collectionArtFromCard(card, id, { ...meta, versionUnconfirmed: true }), null);
+  for (const unsafe of [
+    { ...jp, imageLicenseExpiresAt: '2020-01-01' },
+    { ...jp, imageRehostRequired: true },
+    { ...jp, imageRightsStatus: 'not-displayable' },
+    { ...jp, metadata: { variantKey: 'different' } }
+  ]) {
+    assert.equal(sb.collectionArtFromCard({ ...card, printings: [unsafe, tw] }, id, meta).fallbacks.length, 0);
+  }
+  sb.id = id;
+  sb.art = art;
+  vm.runInContext('collectionArtLookups.set(collectionArtKey(id,watchlistMeta[id]),{data:art})', sb);
+  const row = sb.collectionWallRow({ id });
+  assert.equal(row.printings[0].cardId, id);
+  assert.equal(row.region, 'TW');
+  assert.equal(row.imageUrl, '');
+  assert.equal(row.fallbackImageRegions[0], 'JP');
+  assert.equal(row.referencePrice, undefined);
+  assert.equal(meta.refJpy, 400);
+});
+
+test('an incomplete Pokémon snapshot repairs the exact printing and preserves unmatched keys', async () => {
+  const id = 'pokemon-tw-201';
+  const missingId = 'pokemon-legacy-201';
+  const ambiguousId = 'pokemon-shared-201';
+  const unknown = { v: 1, game: 'pokemon', officialCardNumber: '201', note: 'keep', refJpy: 777, cost: 123, finish: 'holo' };
+  const watchlistMeta = { [id]: { ...unknown }, [missingId]: { ...unknown }, [ambiguousId]: { ...unknown } };
+  const physical = { cardId: id, id: 5, region: 'TW', seriesId: 'sv2a-tw', localCardNumber: '201', rarity: 'SAR', imageUrl: 'https://asia.pokemon-card.com/tw/art.png' };
+  const siblings = { id: 'pokemon-canonical', game: 'pokemon', officialCardNumber: '199', printings: [physical, { cardId: 'pokemon-jp-201', id: 10, region: 'JP' }] };
+  const shared = { ...siblings, printings: ['TW', 'JP'].map(region => ({ ...physical, cardId: ambiguousId, region })) };
+  const sb = vm.createContext({
+    watchlistMeta, cardGameId: item => item.game, borrowedArtSources: () => [], detailImageFallbackCandidates: () => [],
+    fetch: async url => ({ ok: true, status: 200, json: async () => ({ data: url.endsWith(ambiguousId) ? shared : siblings }) })
+  });
+  vm.runInContext([
+    between(uiSource, 'const collectionGameName=', 'const collectionRowMatches='),
+    between(uiSource, 'async function resolveCollectionEntry', 'async function loadCollectionPrices'),
+    between(uiSource, 'function syncSig', 'const syncIso')
+  ].join('\n'), sb);
+  const before = sb.syncSig(CS.itemsFromLegacy([], { [id]: 1 }, watchlistMeta)[0]);
+  await sb.resolveCollectionEntry(id);
+  await sb.resolveCollectionEntry(missingId);
+  await sb.resolveCollectionEntry(ambiguousId);
+  assert.deepEqual({ ...watchlistMeta[id] }, { ...unknown, region: 'TW', seriesId: 'sv2a-tw', rarity: 'SAR', image: physical.imageUrl });
+  assert.deepEqual(watchlistMeta[missingId], unknown);
+  assert.deepEqual(watchlistMeta[ambiguousId], unknown);
+  assert.equal(sb.syncSig(CS.itemsFromLegacy([], { [id]: 1 }, watchlistMeta)[0]), before);
+});
+
 // 1. 根因 #1：JSON、CSV、legacy 與雲端同步必須保留 printingId；無編號舊備份照舊規則，多候選標示「版本未確認」且不套別版價。
 test('root cause #1: printingId survives legacy storage, JSON export/import, CSV export/import, and sync normalization', () => {
   const meta = {

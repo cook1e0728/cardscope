@@ -648,6 +648,8 @@ function cardImageFailed(img){
   delete img.dataset.fallbackRegion;
   syncCardFallbackNote(img,'',true);
   img.hidden=true;img.nextElementSibling.hidden=false;
+  const art=img.closest?.('[data-collection-art]');
+  if(art?.dataset?.collectionArt)loadCollectionArt(art);
 }
 function syncLoadedCardImages(root=document){
   root?.querySelectorAll?.('img[data-img-error="card"]')?.forEach?.(img=>{if(img.complete&&img.naturalWidth>0)cardImageLoaded(img)});
@@ -915,11 +917,12 @@ function cardMarkup(card){
   const openLabel=t('開啟{name}的卡片詳細資料',{name:title}),open=wallOpen(card);
   const openControl=`<a class="card-open-hit" href="${e(window.cardHref?.(cardGameId(card),cardOpenId(card),open?.printingId))}" data-card-open="${id}" data-card-region="${e(open?open.region:card.region||'')}"${open?` data-card-print="${e(JSON.stringify(open))}"`:''} aria-label="${e(openLabel)}"><span class="sr-only">${e([title,number].filter(Boolean).join(' '))}</span></a>`; // 錨點文字給搜尋引擎；畫面上卡名已在 h3
   const collTags=card.__collection?(()=>{const key=entryKey(card),qty=watchQuantity(key),tr=tradeQuantity(key),list=[];if(isWish(key)&&qty===0)list.push(`<span class="coll-wish-tag">${t('徵')}</span>`);if(tr>0)list.push(`<span class="coll-trade-tag">${t('可換 ×{n}',{n:tr})}</span>`);return list.length?`<div class="coll-card-tags">${list.join('')}</div>`:''})():'';
-  if(cardViewMode==='list')return `<article class="card card-list${owned}">${openControl}<div class="art">${picture}</div><div class="card-list-main">${mixed?`<span class="badge ip-badge">${e(gameLabel)}</span>`:''}<h3>${e(title)}</h3>${collTags}${seriesMarkup}${original(card)?(original(card)!==title?`<div class="meta">${e(original(card))}</div>`:releaseEn):`<div class="meta">${t('原名待補')}</div>`}</div><div class="card-list-facts">${number?`<b>${e(number)}</b>`:''}<span>${rarityHtml}</span>${versionMarkup}${flags}${releaseBadges}${priceMarkup?`<strong>${priceMarkup}</strong>`:''}${referenceMarkup||(priceMarkup?'':`<span class="meta">${t('參考價待補')}</span>`)}</div>${regionPrompt}${release?'':cardActionsMarkup(card)}</article>`;
+  const artLookup=card.__collection&&card.game==='pokemon'&&ownRegion==='TW'&&!card.__ambiguous&&!card.__collectionArtChecked?` data-collection-art="${id}"`:'';
+  if(cardViewMode==='list')return `<article class="card card-list${owned}">${openControl}<div class="art"${artLookup}>${picture}</div><div class="card-list-main">${mixed?`<span class="badge ip-badge">${e(gameLabel)}</span>`:''}<h3>${e(title)}</h3>${collTags}${seriesMarkup}${original(card)?(original(card)!==title?`<div class="meta">${e(original(card))}</div>`:releaseEn):`<div class="meta">${t('原名待補')}</div>`}</div><div class="card-list-facts">${number?`<b>${e(number)}</b>`:''}<span>${rarityHtml}</span>${versionMarkup}${flags}${releaseBadges}${priceMarkup?`<strong>${priceMarkup}</strong>`:''}${referenceMarkup||(priceMarkup?'':`<span class="meta">${t('參考價待補')}</span>`)}</div>${regionPrompt}${release?'':cardActionsMarkup(card)}</article>`;
   // 卡片三行：卡名（旁邊是收藏）、卡號＋稀有度、價格（有才顯示）。遊戲、系列、版本只在混合牆出現。
   const pricing=priceMarkup||referenceMarkup||releaseEn?`<div class="card-pricing">${releaseEn}${priceMarkup?`<div class="card-price">${priceMarkup}</div>`:''}${referenceMarkup}</div>`:'';
   const numberMeta=number?`<span class="card-no">${e(number)}</span><span class="card-sep"> · </span>`:'';
-  return `<article class="card${mixed?' card-mixed':''}${owned}">${openControl}<div class="art">${picture}${collTags}</div>${mixed?`<div class="card-ctx">${cardGameLine(card,gameLabel,versionMarkup)}${seriesMarkup}</div>`:''}<h3>${e(title)}</h3><div class="meta">${numberMeta}<span class="card-rarity" data-tier="${rarityTier(rarity,card.game)}"${rarityHtml===RARITY_PENDING?` title="${e(RARITY_PENDING)}"`:''}>${rarityHtml===RARITY_PENDING?t('待補'):rarityHtml}</span></div>${pricing}${regionPrompt}${flags||releaseBadges?`<div class="card-flags">${flags}${releaseBadges}</div>`:''}${release?'':cardActionsMarkup(card)}</article>`;
+  return `<article class="card${mixed?' card-mixed':''}${owned}">${openControl}<div class="art"${artLookup}>${picture}${collTags}</div>${mixed?`<div class="card-ctx">${cardGameLine(card,gameLabel,versionMarkup)}${seriesMarkup}</div>`:''}<h3>${e(title)}</h3><div class="meta">${numberMeta}<span class="card-rarity" data-tier="${rarityTier(rarity,card.game)}"${rarityHtml===RARITY_PENDING?` title="${e(RARITY_PENDING)}"`:''}>${rarityHtml===RARITY_PENDING?t('待補'):rarityHtml}</span></div>${pricing}${regionPrompt}${flags||releaseBadges?`<div class="card-flags">${flags}${releaseBadges}</div>`:''}${release?'':cardActionsMarkup(card)}</article>`;
 }
 
 function activeLocalFilterLabels(){
@@ -1080,6 +1083,7 @@ cards=function(rows,keepSource=false){
   $('filterSummary').dataset.filtered=filtered?'1':'';
   setFilterSummary(t('目前載入 {loaded} 張，篩選後 {shown} 張',{loaded:currentCardRows.length.toLocaleString(),shown:shown.length.toLocaleString()})+(favoritesOnly?t('；目前只看我的收藏'):'')+(missingOnlyActive()?t('；目前只看缺的卡'):''),!filtered);
   host.innerHTML=renderCardRows(shown,filteredEmpty);
+  observeMissingCollectionArt(host);
   if(typeof primeCardImages==='function')primeCardImages(host.dataset.cardscopeGame||game,browse);
   if(shown.length&&!shopMain)loadShopMain().then(()=>shopMain&&paintShopPrices(host));
   activateCardActions(host);renderFavoritesControl();renderWatchlistSummary();renderSeriesProgress();syncPageTitle();
@@ -3089,13 +3093,79 @@ function refreshCollectionValue(){
 function choiceLabels(choices,gameId){const labels=choices.map(choice=>[choice.cardId,[rn(choice.region,gameId),choice.set,choice.number,choice.rarity,choice.variant].filter(Boolean).join(' · ')]);return labels.map(([cardId,label])=>[cardId,labels.filter(row=>row[1]===label).length>1?`${label} · ${cardId}`:label])}
 // 卡牆的列：把本機快照整理成與 /api/cards 相同形狀，卡片、工具列、側板都沿用圖鑑那一套。還沒補到快照的卡先顯示「資料載入中」，由 resolveCollection 補齊。
 const collectionGameName=id=>t(G(id).nameZh||(window.CARD_GAMES||[]).find(item=>item.id===id)?.name||id);
+const collectionArtLookups=new Map();
+let collectionArtQueue=Promise.resolve(),collectionArtObserver;
+const collectionArtKey=(id,meta)=>JSON.stringify([id,meta.game,meta.region,meta.seriesId,meta.printingId,meta.image,meta.ambiguous,meta.versionUnconfirmed,meta.printingUnconfirmed]);
+function exactPokemonPrinting(card,key,meta){
+  if(cardGameId(card)!=='pokemon'||meta.ambiguous||meta.versionUnconfirmed||meta.printingUnconfirmed)return null;
+  const matches=(card.printings||[]).filter(p=>String(p.cardId)===key&&p.region&&
+    (!meta.region||p.region===meta.region)&&(!meta.seriesId||p.seriesId===meta.seriesId)&&
+    (!meta.printingId||String(p.id)===String(meta.printingId)));
+  return matches.length===1?matches[0]:null;
+}
+function collectionPrintingImage(printing){
+  if(!/^https:\/\//i.test(printing.imageUrl||'')||printing.imageRehostRequired||printing.imageRightsStatus==='not-displayable')return '';
+  return !printing.imageLicenseExpiresAt||Date.parse(printing.imageLicenseExpiresAt)>Date.now()?printing.imageUrl:'';
+}
+function collectionArtFromCard(card,id,meta){
+  const printing=exactPokemonPrinting(card,id,meta);
+  if(printing?.region!=='TW')return null;
+  const peers=card.printings.filter(p=>p.region==='JP'&&p.cardId&&p.cardId!==printing.cardId);
+  const peer=peers.length===1&&(!peers[0].metadata?.variantKey||!printing.metadata?.variantKey||peers[0].metadata.variantKey===printing.metadata.variantKey)?collectionPrintingImage(peers[0]):'';
+  // 詳細 API 的日版同組印刷與有來源標記的備援只用於圖片，保留原收藏實體 ID 與價格版本。
+  const fallbacks=[...new Set([...borrowedArtSources(card,printing),...detailImageFallbackCandidates(card,printing),peer].filter(Boolean))];
+  return {imageUrl:collectionPrintingImage(printing),fallbacks};
+}
+function loadCollectionArt(art){
+  if(!art.isConnected||art.dataset.collectionArtRequested)return;
+  const id=art.dataset.collectionArt,meta=watchlistMeta[id];
+  if(meta?.game!=='pokemon'||meta.region!=='TW'||meta.ambiguous||meta.versionUnconfirmed||meta.printingUnconfirmed)return;
+  art.dataset.collectionArtRequested='1';
+  const key=collectionArtKey(id,meta),current=()=>watchlistMeta[id]&&collectionArtKey(id,watchlistMeta[id])===key;
+  let lookup=collectionArtLookups.get(key);
+  if(!lookup){
+    lookup={data:null};
+    collectionArtLookups.set(key,lookup);
+    // 只查已顯示的空圖或載圖失敗的卡，每次一筆，同一快照在本頁只查一次。
+    lookup.request=collectionArtQueue=collectionArtQueue.then(async()=>{
+      if(!current()||!inCollectionView()){collectionArtLookups.delete(key);return}
+      const response=await fetch('/api/cards/'+encodeURIComponent(id),fetchTimeoutOpts());
+      if(!response.ok)return;
+      const {data}=await response.json();
+      if(current())lookup.data=collectionArtFromCard(data,id,meta);
+    }).catch(()=>{});
+  }
+  Promise.resolve(lookup.request).then(()=>{
+    if(!lookup.data||!art.isConnected||!current())return;
+    const old=art.querySelector('img[data-img-error="card"]'),title=old?.alt||art.closest('.card')?.querySelector('h3')?.textContent||'';
+    const previous=(old?.getAttribute('src')||'').replace(/[?&]retry=1$/,''),own=lookup.data.imageUrl===previous?'':lookup.data.imageUrl;
+    const fallbacks=lookup.data.fallbacks.filter(url=>url!==previous).map(url=>({url,region:'JP'}));
+    if(!own&&!fallbacks.length)return;
+    art.closest('.card')?.querySelector('.card-lang-note')?.remove();
+    art.querySelectorAll(':scope > img, :scope > .image-fallback, :scope > .card-sample-watermark').forEach(node=>node.remove());
+    art.insertAdjacentHTML('afterbegin',resilientImage(own,title,t('這張卡尚未收錄可公開顯示的圖片'),{game:'pokemon',region:'TW',fallbacks}));
+  });
+}
+function observeMissingCollectionArt(host){
+  collectionArtObserver?.disconnect();
+  if(!inCollectionView())return;
+  const missing=[...host.querySelectorAll('[data-collection-art]')].filter(art=>!art.querySelector('img'));
+  if(typeof IntersectionObserver!=='function'){missing.forEach(loadCollectionArt);return}
+  collectionArtObserver??=new IntersectionObserver(entries=>{
+    for(const entry of entries)if(entry.isIntersecting){collectionArtObserver.unobserve(entry.target);loadCollectionArt(entry.target)}
+  });
+  missing.forEach(art=>collectionArtObserver.observe(art));
+}
 function collectionWallRow(item){
   const meta=watchlistMeta[item.id]||{},known=Boolean(meta.v),region=meta.region||item.region||'',seriesId=meta.seriesId||item.seriesId||'',variant={variantName:meta.version||''},
+    art=region==='TW'&&meta.game==='pokemon'&&!meta.ambiguous&&!meta.versionUnconfirmed&&!meta.printingUnconfirmed?collectionArtLookups.get(collectionArtKey(item.id,meta))?.data:null,
+    imageUrl=art?.imageUrl??meta.image??'',
     rawNum=printedNumber(meta.game||item.game,meta.officialCardNumber),
     printingId=!meta.printingUnconfirmed&&(meta.printingId||item.printingId)?String(meta.printingId||item.printingId):'',
     pendingName=collectionUi.failed.has(item.id)?t('查無這張卡的資料（{id}）',{id:item.id}):t('卡片資料載入中（{id}）',{id:item.id});
-  return{id:item.id,game:meta.game||item.game||'',region,seriesId,nameZh:known?meta.nameZh||'':pendingName,nameEn:known?meta.nameEn||'':'',nameJa:known?meta.nameJa||'':'',nameKo:known?meta.nameKo||'':'',officialCardNumber:rawNum,notPrinted:meta.notPrinted===true,rarity:meta.rarity||'',imageUrl:meta.image||'',physicalCardIds:[item.id],metadata:variant,
-    printings:[{...(printingId?{id:printingId}:{}),cardId:item.id,region,seriesId,rarity:meta.rarity||'',localCardNumber:rawNum,imageUrl:meta.image||'',metadata:variant}],__collection:true,__ambiguous:Boolean(meta.ambiguous||meta.versionUnconfirmed||meta.printingUnconfirmed),__regionAmbiguous:Boolean(meta.versionUnconfirmed),__printingUnconfirmed:Boolean(meta.printingUnconfirmed)};
+  return{id:item.id,game:meta.game||item.game||'',region,seriesId,nameZh:known?meta.nameZh||'':pendingName,nameEn:known?meta.nameEn||'':'',nameJa:known?meta.nameJa||'':'',nameKo:known?meta.nameKo||'':'',officialCardNumber:rawNum,notPrinted:meta.notPrinted===true,rarity:meta.rarity||'',imageUrl,physicalCardIds:[item.id],metadata:variant,
+    ...(art?{fallbackImageUrls:art.fallbacks,fallbackImageRegions:art.fallbacks.map(()=>'JP'),__collectionArtChecked:true}:{}),
+    printings:[{...(printingId?{id:printingId}:{}),cardId:item.id,region,seriesId,rarity:meta.rarity||'',localCardNumber:rawNum,imageUrl,metadata:variant}],__collection:true,__ambiguous:Boolean(meta.ambiguous||meta.versionUnconfirmed||meta.printingUnconfirmed),__regionAmbiguous:Boolean(meta.versionUnconfirmed),__printingUnconfirmed:Boolean(meta.printingUnconfirmed)};
 }
 const collectionRowMatches=row=>{const filter=collectionUi.filter;return(!filter.game||row.game===filter.game)&&(!filter.series||row.seriesId===filter.series)};
 // 側欄：有收藏的遊戲（後面是款數），選了某個遊戲才展開它底下有收藏的系列。選中＝粗體＋左側線（aria-pressed），不只靠顏色。
@@ -3198,10 +3268,23 @@ function commitItems(items){
 // 舊資料搬移：收藏鍵可能是作品層 ID（搜尋、詳細頁）或實體卡 ID（圖鑑）。逐筆向 /api/cards/:id 查，換成實體卡 ID 並補快照；
 // 只有一張實體卡才自動換，多版本不猜（留給使用者選）；查不到或失敗就原封不動保留。
 async function resolveCollectionEntry(key){
+  const before=watchlistMeta[key],editionMissing=needsPokemonEdition(key,before);
   const response=await fetch('/api/cards/'+encodeURIComponent(key));
-  if(response.status===404){collectionUi.failed.add(key);if(watchlistMeta[key]?.v){watchlistMeta[key].numberChecked=true;watchlistMeta[key].printingChecked=true}return}
+  if(response.status===404){collectionUi.failed.add(key);if(!editionMissing&&watchlistMeta[key]?.v){watchlistMeta[key].numberChecked=true;watchlistMeta[key].printingChecked=true}return}
   if(!response.ok)throw Error(`HTTP ${response.status}`);
-  const card=(await response.json()).data,where=CS.locateCard(key,card),items=where.id===key?[]:typeof collectionEntries==='function'?collectionEntries():collectionItems(),from=items.find(item=>item.id===key),keepBoth=Boolean(from&&!CS.moveItem(items,from,where.id));
+  const card=(await response.json()).data;
+  if(editionMissing){
+    if(watchlistMeta[key]!==before)return;
+    const printing=exactPokemonPrinting(card,key,before);
+    if(!printing)return;
+    const meta={...before,game:'pokemon',region:printing.region,seriesId:printing.seriesId||before.seriesId,
+      officialCardNumber:printing.localCardNumber||before.officialCardNumber,rarity:printing.rarity||before.rarity,image:collectionPrintingImage(printing)};
+    watchlistMeta[key]=meta;
+    const data=collectionArtFromCard(card,key,meta);
+    if(data)collectionArtLookups.set(collectionArtKey(key,meta),{data});
+    return;
+  }
+  const where=CS.locateCard(key,card),items=where.id===key?[]:typeof collectionEntries==='function'?collectionEntries():collectionItems(),from=items.find(item=>item.id===key),keepBoth=Boolean(from&&!CS.moveItem(items,from,where.id));
   if(keepBoth)where.id=key; // 印刷不同或價格分不清是哪個印刷：不搬，兩筆都留著
   const oldMeta=watchlistMeta[where.id]||watchlistMeta[key]||{},savedRegion=String(oldMeta.region||'').toUpperCase(),allPrintings=Array.isArray(card.printings)?card.printings:[],own=allPrintings.filter(printing=>String(printing.cardId)===String(where.id)),regionChoices=[...new Set((own.length?own:allPrintings).map(printing=>String(printing.region||'').toUpperCase()).filter(Boolean))],gid=cardGameId(card);
   const shopLoaded=typeof shopReady==='function'?shopReady():true,sharedMainPrice=TW_IS_JP_CARD.has(gid)&&(shopEst(where.id)>0||shopBlocked(where.id))&&regionChoices.length>1,keepUnconfirmed=Boolean(!shopLoaded&&oldMeta.versionUnconfirmed&&!oldMeta.versionConfirmed&&(!savedRegion||savedRegion==='TW')),versionUnconfirmed=(sharedMainPrice&&!oldMeta.versionConfirmed&&(oldMeta.versionUnconfirmed||!savedRegion||savedRegion==='TW'))||keepUnconfirmed;
@@ -3220,6 +3303,10 @@ async function resolveCollectionEntry(key){
   watchlistMeta[where.id]=mergedMeta;if(typeof resignSync==='function')resignSync(where.id);
   return keepBoth;
 }
+function needsPokemonEdition(id,meta){
+  return Boolean(meta?.v&&(meta.game||(/^pokemon-/.test(id)?'pokemon':''))==='pokemon'&&
+    !meta.ambiguous&&!meta.versionUnconfirmed&&!meta.printingUnconfirmed&&(!meta.versionConfirmed||meta.region)&&(!meta.region||!meta.rarity));
+}
 const keptBothText=()=>t('同一張卡有兩筆收藏，印刷版本不同，或分不清價格屬於哪個版本，所以兩筆都保留，沒有合併。');
 async function resolveCollection(){
   // 每批 200 筆、補到完；tried 擋住暫時失敗（非 404）的卡，避免同一批無限重試。
@@ -3228,7 +3315,7 @@ async function resolveCollection(){
   if(allOf().some(item=>regionCheckCandidate(item.id)))await loadShopMain();
   const needsRegionCheck=id=>regionCheckCandidate(id)&&Boolean(shopEst(id)||shopBlocked(id));
   // 舊快照沒有記「卡片上本來就沒印卡號」，沒有卡號的補查一次；遊戲王舊快照存成 8 位密碼或缺印刷確認的也重查一次（查過就記 numberChecked／printingChecked，對不到也不再查）
-  const needsData=id=>{const meta=watchlistMeta[id];return !meta?.v||needsRegionCheck(id)||(!meta.numberChecked&&meta.notPrinted===undefined&&!printedNumber(meta.game,meta.officialCardNumber))||(meta.game==='yugioh'&&!meta.printingId&&!meta.printingChecked)};
+  const needsData=id=>{const meta=watchlistMeta[id];return !meta?.v||needsPokemonEdition(id,meta)||needsRegionCheck(id)||(!meta.numberChecked&&meta.notPrinted===undefined&&!printedNumber(meta.game,meta.officialCardNumber))||(meta.game==='yugioh'&&!meta.printingId&&!meta.printingChecked)};
   const tried=new Set(),next=()=>allOf().map(item=>item.id).filter(id=>needsData(id)&&!collectionUi.failed.has(id)&&!tried.has(id)).slice(0,200);
   let pending=next();if(!pending.length)return false;
   const kept=collectionUi.progress,total=allOf().filter(item=>needsData(item.id)&&!collectionUi.failed.has(item.id)).length;let done=0,keptBoth=false;
