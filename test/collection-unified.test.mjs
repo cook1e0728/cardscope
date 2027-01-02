@@ -96,7 +96,7 @@ test('collection page: wall rows keep the saved snapshot, the side list counts o
   assert.doesNotMatch(ui, /最近瀏覽系列|collStatRecent|recentSeriesCount|collectionGameCount/);
   const meta = { a: { v: 1, game: 'pokemon', region: 'JP', seriesId: 's1', nameZh: '皮卡丘', officialCardNumber: '025', rarity: 'RR', image: 'https://x.test/a.png', version: '版本 2' }, b: { v: 1, game: 'onepiece' }, c: {} };
   const sandbox = vm.createContext({ t: tStub, printedNumber: (game, raw) => raw || '', collectionUi: { filter: { game: '', series: '' }, failed: new Set() }, watchlistMeta: meta, G: () => ({}), window: { CARD_GAMES: [{ id: 'pokemon', name: '寶可夢' }, { id: 'onepiece', name: '航海王' }] }, e: esc, seriesLabel: id => id });
-  vm.runInContext(between('const collectionGameName', 'window.collectionFilterLabel'), sandbox);
+  vm.runInContext(between('const collectionGameName', 'window.collectionFilterLabel') + between('function needsPokemonEdition(', 'const keptBothText='), sandbox);
   const run = code => vm.runInContext(code, sandbox);
   const rows = ['a', 'b', 'c'].map(id => run(`collectionWallRow({id:'${id}'})`));
   assert.deepEqual([rows[0].region, rows[0].seriesId, rows[0].printings[0].cardId, rows[0].printings[0].imageUrl, rows[0].printings[0].metadata.variantName, rows[0].__collection], ['JP', 's1', 'a', 'https://x.test/a.png', '版本 2', true]);

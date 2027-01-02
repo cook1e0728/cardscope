@@ -24,6 +24,120 @@ function loadStore(code = storeSource) {
 
 const CS = loadStore();
 const T = n => new Date(Date.now() - 86400000 + n * 1000).toISOString();
+const pokemonArtSource = [
+  between(uiSource, 'function cardImageRegionFromRecord(', 'function cardFallbackItems('),
+  between(uiSource, 'const collectionGameName=', 'const collectionRowMatches=')
+].join('\n');
+
+test('TW collection art uses only an eligible JP image and keeps the saved printing', () => {
+  const id = 'pokemon-tw-art';
+  const tw = { id: 10, cardId: id, region: 'TW', seriesId: 'tw-set', imageUrl: null, metadata: { variantKey: 'same' } };
+  const jp = { id: 20, cardId: 'pokemon-jp-art', region: 'JP', imageUrl: 'https://www.pokemon-card.com/approved.jpg' };
+  const card = { id, game: 'pokemon', printings: [jp, tw] };
+  const meta = { game: 'pokemon', v: 1, region: 'TW', seriesId: 'tw-set', rarity: 'SAR', refJpy: 400 };
+  const sb = vm.createContext({
+    cardGameId: item => item.game, borrowedArtSources: () => [], detailImageFallbackCandidates: () => [],
+    watchlistMeta: { [id]: meta }, collectionUi: { failed: new Set() }, printedNumber: (_game, value) => value, t
+  });
+  vm.runInContext(pokemonArtSource + between(uiSource, 'function needsPokemonEdition(', 'const keptBothText='), sb);
+  const art = sb.collectionArtFromCard(card, id, meta);
+  assert.equal(art.imageUrl, '');
+  assert.deepEqual(Array.from(art.fallbacks), [jp.imageUrl]);
+  assert.equal(sb.collectionArtFromCard(card, id, { ...meta, seriesId: 'wrong-series' }), null);
+  assert.equal(sb.collectionArtFromCard(card, id, { ...meta, versionUnconfirmed: true }), null);
+  for (const unsafe of [
+    { ...jp, imageLicenseExpiresAt: '2020-01-01' },
+    { ...jp, imageRehostRequired: true },
+    { ...jp, imageRightsStatus: 'not-displayable' },
+    { ...jp, metadata: { variantKey: 'different' } }
+  ]) {
+    assert.equal(sb.collectionArtFromCard({ ...card, printings: [unsafe, tw] }, id, meta).fallbacks.length, 0);
+  }
+  sb.id = id;
+  sb.art = art;
+  vm.runInContext('collectionArtLookups.set(collectionArtKey(id,watchlistMeta[id]),{data:art})', sb);
+  const row = sb.collectionWallRow({ id });
+  assert.equal(row.printings[0].cardId, id);
+  assert.equal(row.region, 'TW');
+  assert.equal(row.imageUrl, '');
+  assert.equal(row.fallbackImageRegions[0], 'JP');
+  assert.equal(row.referencePrice, undefined);
+  assert.equal(meta.refJpy, 400);
+});
+
+test('an incomplete Pokémon snapshot repairs the exact printing and preserves unmatched keys', async () => {
+  const id = 'pokemon-tw-201';
+  const missingId = 'pokemon-legacy-201';
+  const ambiguousId = 'pokemon-shared-201';
+  const unknown = { v: 1, game: 'pokemon', officialCardNumber: '201', note: 'keep', refJpy: 777, cost: 123, finish: 'holo' };
+  const watchlistMeta = { [id]: { ...unknown }, [missingId]: { ...unknown }, [ambiguousId]: { ...unknown } };
+  const physical = { cardId: id, id: 5, region: 'TW', seriesId: 'sv2a-tw', localCardNumber: '201', rarity: 'SAR', imageUrl: 'https://asia.pokemon-card.com/tw/art.png' };
+  const siblings = { id: 'pokemon-canonical', game: 'pokemon', officialCardNumber: '199', printings: [physical, { cardId: 'pokemon-jp-201', id: 10, region: 'JP' }] };
+  const shared = { ...siblings, printings: ['TW', 'JP'].map(region => ({ ...physical, cardId: ambiguousId, region })) };
+  const sb = vm.createContext({
+    watchlistMeta, cardGameId: item => item.game, borrowedArtSources: () => [], detailImageFallbackCandidates: () => [],
+    fetch: async url => ({ ok: true, status: 200, json: async () => ({ data: url.endsWith(ambiguousId) ? shared : siblings }) })
+  });
+  vm.runInContext([
+    pokemonArtSource,
+    between(uiSource, 'async function resolveCollectionEntry', 'async function loadCollectionPrices'),
+    between(uiSource, 'function syncSig', 'const syncIso')
+  ].join('\n'), sb);
+  const before = sb.syncSig(CS.itemsFromLegacy([], { [id]: 1 }, watchlistMeta)[0]);
+  await sb.resolveCollectionEntry(id);
+  await sb.resolveCollectionEntry(missingId);
+  await sb.resolveCollectionEntry(ambiguousId);
+  assert.deepEqual({ ...watchlistMeta[id] }, { ...unknown, region: 'TW', seriesId: 'sv2a-tw', rarity: 'SAR', image: physical.imageUrl });
+  assert.deepEqual(watchlistMeta[missingId], unknown);
+  assert.deepEqual(watchlistMeta[ambiguousId], unknown);
+  assert.equal(sb.syncSig(CS.itemsFromLegacy([], { [id]: 1 }, watchlistMeta)[0]), before);
+});
+
+test('rarity repair keeps eligible saved TW art and excludes conflicting or blocked art', async () => {
+  const id = 'pokemon-tw-legacy-083';
+  const saved = 'https://asia.pokemon-card.com/tw/card-img/legacy.png';
+  const jp = 'https://www.pokemon-card.com/assets/images/card_images/large/legacy.jpg';
+  const printing = { id: 17, cardId: id, seriesId: 'tw-set', region: 'TW', rarity: 'AR', localCardNumber: '083', imageUrl: null };
+  const initial = { v: 1, game: 'pokemon', region: 'TW', seriesId: 'tw-set', printingId: '17',
+    officialCardNumber: '083', image: saved, cost: 99, refJpy: 400, note: 'keep' };
+  const watchlistMeta = { [id]: { ...initial } };
+  const card = { game: 'pokemon', printings: [printing, { id: 18, cardId: 'pokemon-jp-083', region: 'JP', imageUrl: jp }] };
+  const sb = vm.createContext({
+    URL, watchlistMeta, cardGameId: item => item.game, collectionUi: { failed: new Set() },
+    borrowedArtSources: () => [], detailImageFallbackCandidates: () => [],
+    printedNumber: (_game, value) => value, t,
+    fetch: async () => ({ ok: true, status: 200, json: async () => ({ data: card }) })
+  });
+  vm.runInContext([
+    pokemonArtSource, between(uiSource, 'async function resolveCollectionEntry', 'async function loadCollectionPrices'),
+    between(uiSource, 'function syncSig', 'const syncIso')
+  ].join('\n'), sb);
+  const sig = sb.syncSig(CS.itemsFromLegacy([], { [id]: 1 }, watchlistMeta)[0]);
+  const initialRow = sb.collectionWallRow({ id });
+  assert.equal(initialRow.imageUrl, '', 'wait for exact-printing verification before showing an old image');
+  await sb.resolveCollectionEntry(id);
+  assert.deepEqual({ ...watchlistMeta[id] }, { ...initial, rarity: 'AR' });
+  const row = sb.collectionWallRow({ id });
+  assert.equal(row.imageUrl, saved);
+  assert.deepEqual(Array.from(row.fallbackImageUrls), [jp]);
+  assert.equal(row.printings[0].id, '17');
+  assert.equal(sb.syncSig(CS.itemsFromLegacy([], { [id]: 1 }, watchlistMeta)[0]), sig);
+
+  for (const image of [jp, 'https://example.com/tw/card-img/legacy.png', 'https://asia.pokemon-card.com/tw/card-img/../../jp/legacy.png']) {
+    assert.equal(sb.collectionArtFromCard(card, id, { ...initial, image }).imageUrl, '', image);
+  }
+  assert.equal(sb.collectionArtFromCard(card, id, { ...initial, region: '' }).imageUrl, '');
+  for (const restriction of [{ imageRehostRequired: true }, { imageLicenseExpiresAt: '2020-01-01' }, { imageRightsStatus: 'not-displayable' }]) {
+    const restricted = { ...card, printings: [{ ...printing, ...restriction }] };
+    assert.equal(sb.collectionArtFromCard(restricted, id, initial).imageUrl, '');
+    const blockedImage = { ...card, images: [{ imageUrl: saved, ...restriction }] };
+    assert.equal(sb.collectionArtFromCard(blockedImage, id, initial).imageUrl, '');
+  }
+  const conflicting = { ...card, printings: [...card.printings, { id: 19, cardId: 'pokemon-other-083', region: 'TW', imageUrl: saved + '?v=1' }] };
+  assert.equal(sb.collectionArtFromCard(conflicting, id, initial).imageUrl, '');
+  assert.equal(sb.collectionArtFromCard({ ...card, images: [{ imageUrl: saved, printingId: 19 }] }, id, initial).imageUrl, '');
+  assert.equal(sb.collectionArtFromCard({ ...card, printings: [{ ...printing, imageUrl: jp }] }, id, initial).imageUrl, '');
+});
 
 // 1. 根因 #1：JSON、CSV、legacy 與雲端同步必須保留 printingId；無編號舊備份照舊規則，多候選標示「版本未確認」且不套別版價。
 test('root cause #1: printingId survives legacy storage, JSON export/import, CSV export/import, and sync normalization', () => {

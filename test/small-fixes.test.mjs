@@ -284,7 +284,7 @@ test('Item 6: resolveCollectionEntry handles unloaded shopReady() without misjud
       })
     })
   };
-  vm.runInNewContext(fnResolve, ctx);
+  vm.runInNewContext(`${sliceBlock(uiSource, 'function needsPokemonEdition(')}\n${fnResolve}`, ctx);
 
   // Before shopMain finishes loading:
   // 1) Unchecked TW multi-region entry must stay versionChecked=false so resolveCollection re-checks it after shopMain loads.

@@ -49,7 +49,7 @@ test('resolveCollection fills the whole collection in batches of 200 and does no
   const watchlistMeta = {}, collectionUi = { failed: new Set(), progress: '' };
   const context = vm.createContext({ watchlistMeta, collectionUi, printedNumber: (game, raw) => raw || '', TW_IS_JP_CARD: new Set(['onepiece', 'dragonball-fw']), collectionItems: () => ids.map(id => ({ id })), collectionStatus() {}, persistCollection() {}, calls,
     resolveCollectionEntry: async key => { calls.push(key); if (key === 'c7') throw new Error('HTTP 503'); watchlistMeta[key] = { v: 1 }; } });
-  vm.runInContext(slice(ui, 'async function resolveCollection()', 'async function loadCollectionPrices'), context);
+  vm.runInContext(slice(ui, 'function needsPokemonEdition(', 'async function loadCollectionPrices'), context);
   assert.equal(await vm.runInContext('resolveCollection()', context), true);
   assert.equal(calls.length, total, 'every pending card was tried exactly once (the failing one is not retried forever)');
   assert.equal(Object.keys(watchlistMeta).length, total - 1);
